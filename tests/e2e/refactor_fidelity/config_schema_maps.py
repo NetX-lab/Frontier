@@ -22,7 +22,7 @@ from __future__ import annotations
 import copy
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 
 from frontier.config.vllm_versions import variant
 
@@ -94,6 +94,10 @@ class RemovedKey:
     writes only where it applies.  ``inactive_value`` is the value the
     reference carries where the key does not take effect. A removed input
     with no version variant must equal ``inactive_value`` everywhere.
+
+    ``variant_by_reference_value`` maps each value the removed field could
+    hold to the variant name it stood for.  It is None where the field held
+    variant names already.  A value outside the mapping stands for no variant.
     """
 
     path: str
@@ -102,6 +106,16 @@ class RemovedKey:
     active_when: tuple[str, str] | None
     inactive_value: Any
     source: str
+    variant_by_reference_value: Mapping[str, str] | None = None
+
+    def reference_values(self, variant_name: str) -> tuple:
+        """Return the reference values that stand for one variant name."""
+        if self.variant_by_reference_value is None:
+            return (variant_name,)
+        return tuple(
+            value for value, name in self.variant_by_reference_value.items()
+            if name == variant_name
+        )
 
 
 @dataclass(frozen=True)
@@ -279,15 +293,15 @@ class ConfigSchemaMap:
                 entry.active_when is None
                 or parent.get(entry.active_when[0]) == entry.active_when[1]
             )
-            expected = (
-                variant(migrated["vllm_version"], entry.variant)
+            permitted = (
+                entry.reference_values(variant(migrated["vllm_version"], entry.variant))
                 if takes_effect and entry.variant is not None
-                else entry.inactive_value
+                else (entry.inactive_value,)
             )
-            if parent[key] != expected:
+            if parent[key] not in permitted:
                 raise SchemaMapMismatch(
                     f"{entry.path}: the reference holds {parent[key]!r}, and the "
-                    f"merged schema requires {expected!r}"
+                    f"merged schema permits only {', '.join(map(repr, permitted)) or 'no value'}"
                 )
             del parent[key]
         return migrated
@@ -501,6 +515,7 @@ VARIANT_REMOVED_KEYS = (
         active_when=None,
         inactive_value=None,
         source="D4: the version table names the DP placement variant; policy_version is removed",
+        variant_by_reference_value={"v0.10.2": "weighted_waiting", "v0.28.0": "inflight_floor"},
     ),
     RemovedKey(
         path="/kv_cache_transfer_config/nixl_read_completion",

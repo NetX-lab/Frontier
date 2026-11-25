@@ -316,6 +316,35 @@ def test_a_variant_replaced_key_with_another_value_is_a_schema_map_finding(tmp_p
     assert "'engine_step'" in differences[0]["detail"]
 
 
+def _placement_label_differences(tmp_path: Path, reference_value: str) -> list[dict]:
+    baseline = _branch_head_config()
+    baseline["cluster_config"]["cluster_scheduler_config"]["policy_version"] = reference_value
+    return _compare(tmp_path, baseline, _glm_merged_config(), GLM_00D7E15A)
+
+
+def test_a_legacy_placement_label_of_another_behavior_is_a_schema_map_finding(tmp_path: Path) -> None:
+    differences = _placement_label_differences(tmp_path, "v0.10.2")
+
+    assert [difference["kind"] for difference in differences] == ["schema_map"]
+    assert "holds 'v0.10.2'" in differences[0]["detail"]
+    assert "permits only 'v0.28.0'" in differences[0]["detail"]
+
+
+def test_a_placement_value_that_is_no_legacy_label_is_a_schema_map_finding(tmp_path: Path) -> None:
+    differences = _placement_label_differences(tmp_path, "inflight_floor")
+
+    assert [difference["kind"] for difference in differences] == ["schema_map"]
+    assert "holds 'inflight_floor'" in differences[0]["detail"]
+    assert "permits only 'v0.28.0'" in differences[0]["detail"]
+
+
+def test_each_legacy_placement_label_stands_for_one_behavior() -> None:
+    entry, = (entry for entry in GLM_00D7E15A.removed if entry.variant == "dp_placement")
+
+    assert entry.reference_values("weighted_waiting") == ("v0.10.2",)
+    assert entry.reference_values("inflight_floor") == ("v0.28.0",)
+
+
 def test_a_glm_replica_config_without_the_backend_is_a_difference(tmp_path: Path) -> None:
     candidate = _glm_merged_config()
     del candidate["cluster_config"]["decode_replica_config"]["moe_all2all_backend"]

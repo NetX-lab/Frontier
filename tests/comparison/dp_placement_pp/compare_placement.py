@@ -59,7 +59,7 @@ def replay_native_history(chain: dict, num_engines: int) -> list[dict]:
     ]
     events.sort(key=lambda event: (event[0], event[1]))
     origin = events[0][0]
-    balancer = VllmDPLoadBalancer(num_engines, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(num_engines, placement_variant="weighted_waiting")
     rows = []
     for time, kind, record in events:
         if kind == 0:

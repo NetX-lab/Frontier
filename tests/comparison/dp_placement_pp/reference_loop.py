@@ -164,7 +164,7 @@ class ReferenceDeployment:
 
     def __init__(self, *, num_engines: int, queue_depth: int) -> None:
         self.engines = [ReferenceEngine(queue_depth) for _ in range(num_engines)]
-        self.balancer = VllmDPLoadBalancer(num_engines, placement_variant="v0.10.2")
+        self.balancer = VllmDPLoadBalancer(num_engines, placement_variant="weighted_waiting")
 
     def step(self, time: float, engine: int, iteration: Iteration) -> IterationRecord:
         record = self.engines[engine].step(iteration)

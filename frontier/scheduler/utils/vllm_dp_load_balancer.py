@@ -1,8 +1,9 @@
 """vLLM V1 internal DP selection and coordinator count publication.
 
-References: vLLM v0.10.2 and the explicitly selected v0.28.0 internal policy in
-`vllm/v1/engine/core_client.py`; publication uses the existing coordinator
-contract from `vllm/v1/engine/coordinator.py`.
+References: the `weighted_waiting` placement of vLLM v0.10.2 and the
+`inflight_floor` placement of vLLM v0.28.0 in `vllm/v1/engine/core_client.py`;
+publication uses the existing coordinator contract from
+`vllm/v1/engine/coordinator.py`.
 
 What is modeled: which engine a request is routed to, given counts the frontend
 observes with a delay, and when the coordinator publishes a new snapshot of
@@ -16,6 +17,7 @@ the balancer is consulted.
 
 from collections.abc import Iterable
 
+from frontier.config.vllm_versions import registered_variant
 from frontier.logger import init_logger
 from frontier.scheduler.request_load import RequestLoad
 
@@ -54,6 +56,7 @@ class VllmDPLoadBalancer:
         if client_count < 1 or not 0 <= client_index < client_count:
             raise ValueError("DP client_index must be in [0, client_count), client_count > 0")
         self.placement_variant = placement_variant
+        self._place = registered_variant("dp_placement", placement_variant, PLACEMENT_RULES)
         self.client_count = client_count
         self.request_owners: dict[int, int] = {}
         self.engine_inflight = [0] * num_engines
@@ -150,44 +153,55 @@ class VllmDPLoadBalancer:
         self.next_publish_ms = self._poll_deadline(now_ms)
 
     def select(self, time: float, request_id: int | None = None) -> int:
-        """Choose a minimum-score engine and reserve local waiting load.
+        """Choose a minimum-score engine by the placement rule and reserve local waiting load."""
 
-        The legacy policy keeps the lowest-index tie. v0.28 rotates the scan
-        and retains each assigned request until terminal output; snapshot
+        return self._place(self, time, request_id)
+
+    def _place_by_weighted_waiting(self, time: float, request_id: int | None) -> int:
+        """Take the lowest `waiting * 4 + running` score; the lowest index wins a tie."""
+
+        self._advance(time)
+        engine = min(
+            range(len(self.frontend_counts)),
+            key=lambda index: (
+                WAITING_SCORE_WEIGHT * self.frontend_counts[index].waiting
+                + self.frontend_counts[index].running
+            ),
+        )
+        self._reserve_waiting(engine, 1)
+        return engine
+
+    def _place_by_inflight_floor(self, time: float, request_id: int | None) -> int:
+        """Rotate the scan and floor each score at this client's unfinished requests.
+
+        Each assigned request is retained until terminal output, so snapshot
         replacement cannot erase that client's unfinished-request floor.
         """
 
-        if self.placement_variant == "v0.28.0" and request_id is None:
-            raise ValueError("v0.28.0 DP selection requires request_id")
+        if request_id is None:
+            raise ValueError("inflight_floor DP selection requires request_id")
         if request_id in self.request_owners:
             # Native streaming-input affinity neither reserves nor rotates again.
             return self.request_owners[request_id]
         self._advance(time)
-        if self.placement_variant == "v0.28.0":
-            num_engines = len(self.frontend_counts)
-            engine = min(
-                ((self.eng_start_index + i) % num_engines for i in range(num_engines)),
-                key=self._v028_score,
-            )
-            self.eng_start_index = (self.eng_start_index + 1) % num_engines
-            self.request_owners[request_id] = engine
-            self.engine_inflight[engine] += 1
-        else:
-            engine = min(
-                range(len(self.frontend_counts)),
-                key=lambda index: (
-                    WAITING_SCORE_WEIGHT * self.frontend_counts[index].waiting
-                    + self.frontend_counts[index].running
-                ),
-            )
-        load = self.frontend_counts[engine]
-        self.frontend_counts[engine] = RequestLoad(
-            load.waiting + (self.client_count if self.placement_variant == "v0.28.0" else 1),
-            load.running, load.kv_cache_usage,
+        num_engines = len(self.frontend_counts)
+        engine = min(
+            ((self.eng_start_index + i) % num_engines for i in range(num_engines)),
+            key=self._inflight_floor_score,
         )
+        self.eng_start_index = (self.eng_start_index + 1) % num_engines
+        self.request_owners[request_id] = engine
+        self.engine_inflight[engine] += 1
+        self._reserve_waiting(engine, self.client_count)
         return engine
 
-    def _v028_score(self, engine: int) -> float:
+    def _reserve_waiting(self, engine: int, count: int) -> None:
+        load = self.frontend_counts[engine]
+        self.frontend_counts[engine] = RequestLoad(
+            load.waiting + count, load.running, load.kv_cache_usage,
+        )
+
+    def _inflight_floor_score(self, engine: int) -> float:
         load = self.frontend_counts[engine]
         return max(self.client_count * self.engine_inflight[engine], load.waiting + load.running) + (
             load.waiting
@@ -202,3 +216,10 @@ class VllmDPLoadBalancer:
             engine = self.request_owners.pop(request_id, None)
             if engine is not None:
                 self.engine_inflight[engine] -= 1
+
+
+#: Placement rule of each ``dp_placement`` variant.
+PLACEMENT_RULES = {
+    "weighted_waiting": VllmDPLoadBalancer._place_by_weighted_waiting,
+    "inflight_floor": VllmDPLoadBalancer._place_by_inflight_floor,
+}

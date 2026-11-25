@@ -80,7 +80,7 @@ def reset_simulation_globals():
 
 
 def test_selection_weights_waiting_four_times_against_running() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     # Engine 0 scores 4*1 + 0 = 4; engine 1 scores 4*0 + 3 = 3.
     balancer.frontend_counts = [RequestLoad(1, 0), RequestLoad(0, 3)]
 
@@ -88,30 +88,30 @@ def test_selection_weights_waiting_four_times_against_running() -> None:
 
 
 def test_selection_weight_is_exactly_four_at_the_boundary() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     # 4*1 + 0 == 4*0 + 4, so the tie falls to the lowest index.
     balancer.frontend_counts = [RequestLoad(1, 0), RequestLoad(0, 4)]
     assert balancer.select(0.0) == 0
 
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     # One more running unit on engine 1 breaks the tie the other way.
     balancer.frontend_counts = [RequestLoad(1, 0), RequestLoad(0, 5)]
     assert balancer.select(0.0) == 0
 
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.frontend_counts = [RequestLoad(1, 1), RequestLoad(0, 4)]
     assert balancer.select(0.0) == 1
 
 
 def test_equal_scores_always_choose_the_lowest_engine_index() -> None:
-    balancer = VllmDPLoadBalancer(4, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(4, placement_variant="weighted_waiting")
     balancer.frontend_counts = [RequestLoad(2, 1)] * 4
 
     assert balancer.select(0.0) == 0
 
 
 def test_local_reservations_spread_requests_between_snapshots() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
 
     # Counts start empty, and nothing is published in between, so the local
     # waiting reservation is the only thing that moves the choice.
@@ -119,7 +119,7 @@ def test_local_reservations_spread_requests_between_snapshots() -> None:
 
 
 def test_a_published_snapshot_replaces_local_reservations() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.select(0.0)
     balancer.select(0.0)
     assert balancer.frontend_counts == [RequestLoad(1, 0), RequestLoad(1, 0)]
@@ -132,7 +132,7 @@ def test_a_published_snapshot_replaces_local_reservations() -> None:
 
 
 def test_one_engine_always_selects_lane_zero() -> None:
-    balancer = VllmDPLoadBalancer(1, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(1, placement_variant="weighted_waiting")
 
     assert [balancer.select(0.0), balancer.select(0.5), balancer.select(9.0)] == [0] * 3
 
@@ -143,7 +143,7 @@ def test_one_engine_always_selects_lane_zero() -> None:
 
 
 def test_the_first_publish_waits_only_the_collection_interval() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
 
     # 50 ms, because the reference's `wait_for - elapsed` is deeply negative on
     # its first iteration and `min_timeout` decides.
@@ -151,7 +151,7 @@ def test_the_first_publish_waits_only_the_collection_interval() -> None:
 
 
 def test_changed_counts_republish_after_the_changed_interval() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 0, 0, RequestLoad(1, 0))
     # First publish consumes the collection wait.
     balancer.select(0.06)
@@ -164,7 +164,7 @@ def test_changed_counts_republish_after_the_changed_interval() -> None:
 
 
 def test_unchanged_counts_republish_after_the_idle_interval() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 0, 0, RequestLoad(1, 0))
     balancer.select(0.06)
 
@@ -174,7 +174,7 @@ def test_unchanged_counts_republish_after_the_idle_interval() -> None:
 
 
 def test_a_newer_step_latches_the_previous_counts_when_changes_are_pending() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 0, 0, RequestLoad(1, 0))
     assert balancer.last_step_counts is None
 
@@ -195,7 +195,7 @@ def test_a_newer_step_latches_the_previous_counts_when_changes_are_pending() -> 
 
 
 def test_a_newer_step_without_pending_changes_latches_nothing() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 0, 0, RequestLoad(1, 0))
     balancer.select(0.06)
     assert balancer.stats_changed is False
@@ -209,7 +209,7 @@ def test_a_newer_step_without_pending_changes_latches_nothing() -> None:
 def test_peer_engines_reporting_one_forward_do_not_latch_a_snapshot() -> None:
     """Both attention-DP lanes of one shared forward carry the same key."""
 
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 0, 3, RequestLoad(1, 0))
     assert balancer.last_report_step == 3
 
@@ -222,7 +222,7 @@ def test_peer_engines_reporting_one_forward_do_not_latch_a_snapshot() -> None:
 
 
 def test_an_unchanged_report_changes_nothing_at_all() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 0, 0, RequestLoad(1, 1))
     before = (
         list(balancer.engine_counts),
@@ -244,7 +244,7 @@ def test_an_unchanged_report_changes_nothing_at_all() -> None:
 
 
 def test_an_out_of_order_step_warns_and_still_applies_the_counts(caplog) -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 0, 7, RequestLoad(1, 0))
 
     with caplog.at_level("WARNING"):
@@ -262,7 +262,7 @@ def test_an_out_of_order_step_warns_and_still_applies_the_counts(caplog) -> None
 
 
 def test_a_report_on_its_deadline_is_processed_before_that_publish() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 0, 0, RequestLoad(1, 0))
     assert balancer.next_publish_ms == 50
 
@@ -276,7 +276,7 @@ def test_a_report_on_its_deadline_is_processed_before_that_publish() -> None:
 
 
 def test_a_selection_on_a_passed_deadline_sees_the_new_snapshot() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 1, 0, RequestLoad(0, 6))
     assert balancer.frontend_counts == [RequestLoad(0, 0), RequestLoad(0, 0)]
 
@@ -286,7 +286,7 @@ def test_a_selection_on_a_passed_deadline_sees_the_new_snapshot() -> None:
 
 
 def test_several_reports_inside_one_millisecond_stay_in_one_publish_window() -> None:
-    balancer = VllmDPLoadBalancer(3, placement_variant="v0.10.2")
+    balancer = VllmDPLoadBalancer(3, placement_variant="weighted_waiting")
     for engine in range(3):
         balancer.report(0.0001 * engine, engine, 0, RequestLoad(engine + 1, 0))
 
@@ -1077,7 +1077,7 @@ def test_every_policy_config_round_trips_through_copy_and_dict(config_type) -> N
 
 
 def test_v028_low_pressure_counts_waiting_once() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.28.0")
+    balancer = VllmDPLoadBalancer(2, placement_variant="inflight_floor")
     balancer.report(0.0, 0, 0, RequestLoad(1, 0, kv_cache_usage=0.5))
     balancer.report(0.0, 1, 0, RequestLoad(0, 2, kv_cache_usage=1.0))
 
@@ -1097,7 +1097,7 @@ def test_load_metadata_keeps_the_legacy_count_sequence_and_equality() -> None:
 
 @pytest.mark.parametrize(("usage", "expected"), [(0.5, 0), (0.75, 1), (1.0, 1)])
 def test_v028_kv_pressure_penalizes_only_waiting_requests(usage, expected) -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.28.0")
+    balancer = VllmDPLoadBalancer(2, placement_variant="inflight_floor")
     balancer.report(0.0, 0, 0, RequestLoad(2, 1, usage))
     balancer.report(0.0, 1, 0, RequestLoad(0, 4, 1.0))
 
@@ -1106,7 +1106,7 @@ def test_v028_kv_pressure_penalizes_only_waiting_requests(usage, expected) -> No
 
 
 def test_v028_snapshot_replacement_retains_unfinished_request_ownership() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.28.0")
+    balancer = VllmDPLoadBalancer(2, placement_variant="inflight_floor")
     balancer.report(0.0, 1, 0, RequestLoad(0, 7))
     assert balancer.select(0.06, request_id=100) == 0
     assert balancer.select(0.06, request_id=101) == 0
@@ -1119,7 +1119,7 @@ def test_v028_snapshot_replacement_retains_unfinished_request_ownership() -> Non
 
 
 def test_v028_ties_rotate_after_terminal_output_and_fresh_empty_snapshot() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.28.0")
+    balancer = VllmDPLoadBalancer(2, placement_variant="inflight_floor")
     choices = []
     for request_id, time in enumerate((0.06, 5.1, 10.2)):
         choices.append(balancer.select(time, request_id=request_id))
@@ -1133,13 +1133,13 @@ def test_v028_ties_rotate_after_terminal_output_and_fresh_empty_snapshot() -> No
 
 
 def test_v028_selection_requires_a_real_request_identity() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.28.0")
+    balancer = VllmDPLoadBalancer(2, placement_variant="inflight_floor")
     with pytest.raises(ValueError, match="request_id"):
         balancer.select(0.0)
 
 
 def test_v028_kv_only_changes_do_not_refresh_or_replace_latched_pressure() -> None:
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.28.0")
+    balancer = VllmDPLoadBalancer(2, placement_variant="inflight_floor")
     balancer.report(0.0, 0, 0, RequestLoad(1, 1, 0.5))
     balancer.report(0.001, 1, 0, RequestLoad(0, 1, 0.75))
     balancer.report(0.002, 0, 9, RequestLoad(1, 1, 1.0))
@@ -1197,7 +1197,7 @@ def test_v028_config_binds_real_requests_and_releases_terminal_outputs() -> None
         [(replica_id, lane_id, assigned)] = scheduler.schedule_at(0.0)
         assert assigned is request
         balancer = scheduler._load_balancer
-        assert balancer.placement_variant == "v0.28.0"
+        assert balancer.placement_variant == "inflight_floor"
         assert balancer.request_owners == {request.id: lane_id}
         lane = scheduler.get_replica_scheduler(replica_id, lane_id)
         lane.add_request(request)
@@ -1329,7 +1329,7 @@ def test_the_selected_vllm_version_picks_the_dp_placement_through_the_cli(monkey
     selected = flat_config.create_from_cli_args().reconstruct_original_dataclass()
     config = selected.cluster_config.cluster_scheduler_config
     assert selected.vllm_version == "v0.28.0"
-    assert global_vars.get_vllm_variant("dp_placement") == "v0.28.0"
+    assert global_vars.get_vllm_variant("dp_placement") == "inflight_floor"
     # The policy itself carries no version field, so its serialized identity is
     # the selector token alone.
     assert deepcopy(config) == config

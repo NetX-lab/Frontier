@@ -163,26 +163,26 @@ def _scheduler(role=ClusterType.DECODE, **changes):
 
 
 def test_client_count_scales_inflight_and_local_waiting():
-    balancer = VllmDPLoadBalancer(4, placement_variant="v0.28.0", client_count=3, client_index=2)
+    balancer = VllmDPLoadBalancer(4, placement_variant="inflight_floor", client_count=3, client_index=2)
     assert balancer.eng_start_index == 2  # floor(4 * 2 / 3), native :1638-1640.
     assert balancer.select(0, 10) == 2
     assert balancer.frontend_counts[2].waiting == 3
     balancer.frontend_counts = [RequestLoad(0, 2)] * 4
     # Native inflight floor is 3, not 1, even after stats reset.
-    assert balancer._v028_score(2) == 3
+    assert balancer._inflight_floor_score(2) == 3
     assert balancer.select(0, 11) == 3
     assert balancer.engine_inflight == [0, 0, 1, 1]
 
 
 @pytest.mark.parametrize(("usage", "score"), [(0, 3), (0.5, 3), (0.625, 4.5), (0.75, 6), (1, 9)])
 def test_native_kv_pressure_ramp(usage, score):
-    balancer = VllmDPLoadBalancer(2, placement_variant="v0.28.0", client_count=2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="inflight_floor", client_count=2)
     balancer.frontend_counts[0] = RequestLoad(2, 1, usage)
-    assert balancer._v028_score(0) == score
+    assert balancer._inflight_floor_score(0) == score
 
 
 def test_affinity_does_not_rotate_or_double_count_and_terminal_is_idempotent():
-    balancer = VllmDPLoadBalancer(4, placement_variant="v0.28.0", client_count=2)
+    balancer = VllmDPLoadBalancer(4, placement_variant="inflight_floor", client_count=2)
     assert balancer.select(0, 10) == 0
     assert balancer.select(0, 10) == 0
     assert balancer.eng_start_index == 1
@@ -194,7 +194,7 @@ def test_affinity_does_not_rotate_or_double_count_and_terminal_is_idempotent():
 
 
 def test_rotating_tie_after_stats_reset_keeps_unfinished_floor():
-    balancer = VllmDPLoadBalancer(4, placement_variant="v0.28.0")
+    balancer = VllmDPLoadBalancer(4, placement_variant="inflight_floor")
     assert [balancer.select(0, i) for i in range(4)] == [0, 1, 2, 3]
     # Idle publication replaces local counts but not request ownership.
     assert balancer.select(0.05, 4) == 0
@@ -204,7 +204,7 @@ def test_rotating_tie_after_stats_reset_keeps_unfinished_floor():
 
 
 def test_source_coordinator_previous_step_then_current_after_100ms():
-    balancer = VllmDPLoadBalancer(4, placement_variant="v0.28.0")
+    balancer = VllmDPLoadBalancer(4, placement_variant="inflight_floor")
     balancer.report(0, 0, 0, RequestLoad(0, 4))
     balancer.report(0.001, 1, 1, RequestLoad(0, 8))
     # The first publish delivers the prior step: lane 1 ties with 2 and 3.
@@ -212,7 +212,7 @@ def test_source_coordinator_previous_step_then_current_after_100ms():
     assert balancer.frontend_counts[1] == RequestLoad(1, 0)
     assert balancer.stats_changed
     # Current reports would have picked lane 2, so the stale view matters.
-    assert balancer._v028_score(1) == 1
+    assert balancer._inflight_floor_score(1) == 1
     # Latching removes the 50 ms collection minimum, so the first publish
     # happened at 1 ms; the next is 100 ms later (coordinator :274-285).
     assert balancer.next_publish_ms == 101
