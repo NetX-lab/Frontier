@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -35,9 +36,12 @@ def small_forest():
     )
 
 
-def run_of(cases, results, skipped=()):
+def run_of(cases, results, skipped=(), tables=None):
     """A comparison run from (case, split, (feature set, estimator), blind group, median error) results."""
+    if tables is None:
+        tables = {case[0] for case in cases} | {case[0] for case, _, _ in skipped}
     return acceptance.ComparisonRun(
+        tables=tuple(sorted(tables)),
         cases=pd.DataFrame(cases, columns=acceptance.CASE),
         results=pd.DataFrame(
             [
@@ -233,6 +237,7 @@ def test_the_blind_sizes_of_the_split_are_reported_and_not_counted_a_second_time
 
 def test_a_refused_table_is_unsupported_and_a_family_passes_only_when_every_supported_unit_does():
     refused_attention = "h800/other/attention_kernel_only.csv"
+    every_setting_refused = "rtx_pro_6000/model/attention_mixed.csv"
     refused_moe = "a800/model/moe.csv"
     run = run_of(
         [GROUPED_GEMM, PREFILL],
@@ -246,10 +251,18 @@ def test_a_refused_table_is_unsupported_and_a_family_passes_only_when_every_supp
             ((refused_attention, "", "", ""), "", "the table has no measurement_type column"),
             ((refused_moe, "", "", "moe_grouped_gemm"), "", "the table does not record the padded count"),
             ((ATTENTION_TABLE, "TP8", "", ""), "", "No standard decode rows found"),
+            ((every_setting_refused, "TP1", "", ""), "", "No standard prefill rows found"),
+            ((every_setting_refused, "TP2", "", ""), "", "No standard prefill rows found"),
         ],
     )
 
     _, units = judged(run)
+
+    of_refused_settings = units[units.table == every_setting_refused]
+    assert of_refused_settings.kernel.tolist() == ["attn_decode", "attn_prefill"]
+    assert of_refused_settings.verdict.tolist() == [acceptance.UNSUPPORTED] * 2
+    assert of_refused_settings.reason.tolist() == ["No standard prefill rows found"] * 2
+    assert of_refused_settings.refused_settings.tolist() == [2, 2]
 
     assert verdict_of(units, refused_attention, "attn_prefill")[0] == acceptance.UNSUPPORTED
     assert verdict_of(units, refused_attention, "attn_decode")[0] == acceptance.UNSUPPORTED
@@ -261,9 +274,20 @@ def test_a_refused_table_is_unsupported_and_a_family_passes_only_when_every_supp
     assert families.loc["grouped_gemm", ["units", acceptance.PASS, acceptance.UNSUPPORTED]].tolist() == [2, 1, 1]
     assert bool(families.loc["grouped_gemm", "every_supported_unit_passes"])
     assert families.loc["dense_attention", ["units", acceptance.FAIL_DEFINED_MISS, acceptance.UNSUPPORTED]].tolist() == [
-        3, 1, 2,
+        5, 1, 4,
     ]
     assert not bool(families.loc["dense_attention", "every_supported_unit_passes"])
+
+
+def test_a_run_that_lacks_one_of_its_tables_is_not_judged():
+    run = run_of(
+        [GROUPED_GEMM],
+        [*scored_in_both_ranges(GROUPED_GEMM, TODAY, 2.0, 9.0), *scored_in_both_ranges(GROUPED_GEMM, CANDIDATE, 2.0, 5.0)],
+        tables=[MOE_TABLE, ATTENTION_TABLE],
+    )
+
+    with pytest.raises(ValueError, match=f"neither compared nor refused 1 of its tables, the first: {ATTENTION_TABLE}"):
+        judged(run)
 
 
 def test_a_comparison_run_is_judged_from_its_files(tmp_path):
@@ -273,6 +297,7 @@ def test_a_comparison_run_is_judged_from_its_files(tmp_path):
     )
     run_dir = tmp_path / "run"
     run_dir.mkdir()
+    (run_dir / "run.json").write_text(json.dumps({"tables": [MOE_TABLE]}))
     pd.DataFrame(compared, columns=comparison.CASE_COLUMNS).to_csv(run_dir / "cases.csv", index=False)
     pd.DataFrame(results, columns=comparison.RESULT_COLUMNS).to_csv(run_dir / "results.csv", index=False)
     pd.DataFrame(skipped, columns=comparison.SKIP_COLUMNS).to_csv(run_dir / "skipped.csv", index=False)

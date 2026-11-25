@@ -1,7 +1,7 @@
 """Judge a work-count candidate against today's operator models, per table and kernel.
 
-Reads ``cases.csv``, ``results.csv`` and ``skipped.csv`` of one run of
-``operator_feature_comparison.py`` and applies the acceptance rule of decision
+Reads ``run.json``, ``cases.csv``, ``results.csv`` and ``skipped.csv`` of one
+run of ``operator_feature_comparison.py`` and applies the acceptance rule of decision
 D18 on the ``exact_then_fit`` query path, which answers a blind row as Frontier
 answers a query:
 
@@ -23,7 +23,7 @@ A unit is one kernel of one table. Its verdict is:
   rule on a group;
 - ``UNVERIFIED``: nothing fails, but a Frontier model is not scored or the unit
   lacks blind rows inside or outside the range;
-- ``UNSUPPORTED``: the comparison refuses the table.
+- ``UNSUPPORTED``: the comparison refuses the table, or every TP/EP setting of it.
 
 Run from the repository root:
 
@@ -35,6 +35,7 @@ Run from the repository root:
 from __future__ import annotations
 
 import argparse
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -78,8 +79,9 @@ ERRORS = ["median_ape_percent", "median_absolute_error_us"]
 
 @dataclass(frozen=True)
 class ComparisonRun:
-    """The compared cases of a run, its results on the Frontier query path, and what it skipped."""
+    """The tables of a run, its compared cases, its results on the Frontier query path, and what it skipped."""
 
+    tables: tuple[str, ...]
     cases: pd.DataFrame
     results: pd.DataFrame
     skipped: pd.DataFrame
@@ -88,6 +90,7 @@ class ComparisonRun:
 def load_run(run_dir: Path) -> ComparisonRun:
     results = pd.read_csv(run_dir / "results.csv")
     return ComparisonRun(
+        tables=tuple(json.loads((run_dir / "run.json").read_text())["tables"]),
         cases=pd.read_csv(run_dir / "cases.csv"),
         results=results[results.query_path == comparison.EXACT_THEN_FIT],
         skipped=pd.read_csv(run_dir / "skipped.csv", keep_default_na=False),
@@ -169,9 +172,18 @@ def _verdict(counted: pd.DataFrame, models: Sequence[str]) -> tuple[str, str]:
 
 
 def unit_verdicts(run: ComparisonRun, judged: pd.DataFrame) -> pd.DataFrame:
-    """The verdict of every kernel of every table the run compared or refused."""
+    """The verdict of every kernel of every table of the run."""
     counted = judged[judged.counted]
-    refused_settings = run.skipped[(run.skipped.setting != "") & (run.skipped.model == "")].groupby("table").size()
+    # The comparison refuses a table or one of its settings with a row that names no split.
+    refusals = run.skipped[run.skipped.split == ""]
+    refused_settings = refusals[refusals.setting != ""].groupby("table").size()
+    without_cases = refusals[~refusals.table.isin(run.cases.table)]
+    neither = sorted(set(run.tables) - set(run.cases.table) - set(without_cases.table))
+    if neither:
+        raise ValueError(
+            f"the run neither compared nor refused {len(neither)} of its tables, the first: {neither[0]}; "
+            "a run that has not ended lacks its last tables"
+        )
     units = []
     for (table, kernel), cases in run.cases.groupby(["table", "kernel"]):
         of_unit = counted[(counted.table == table) & (counted.kernel == kernel)]
@@ -188,14 +200,15 @@ def unit_verdicts(run: ComparisonRun, judged: pd.DataFrame) -> pd.DataFrame:
                 refused_settings=int(refused_settings.get(table, 0)),
             )
         )
-    refused_tables = run.skipped[(run.skipped.setting == "") & (run.skipped.split == "")]
-    for refusal in refused_tables.itertuples():
-        for kernel in kernels_of_refused_table(refusal.table):
+    for table, of_table in without_cases.groupby("table"):
+        reason = "; ".join(of_table.reason.unique())
+        for kernel in kernels_of_refused_table(table):
             units.append(
                 dict(
-                    family=FAMILY_OF_KERNEL[kernel], table=refusal.table, kernel=kernel, verdict=UNSUPPORTED,
-                    reason=refusal.reason, cases=0, scored_cases=0, in_range_groups=0, outside_range_groups=0,
-                    undefined=0, miss_in_range=0, miss_outside_range=0, refused_settings=0,
+                    family=FAMILY_OF_KERNEL[kernel], table=table, kernel=kernel, verdict=UNSUPPORTED,
+                    reason=reason, cases=0, scored_cases=0, in_range_groups=0, outside_range_groups=0,
+                    undefined=0, miss_in_range=0, miss_outside_range=0,
+                    refused_settings=int(refused_settings.get(table, 0)),
                 )
             )
     return pd.DataFrame(units).sort_values(["family", "table", "kernel"], ignore_index=True)
