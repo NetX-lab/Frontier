@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -499,4 +500,109 @@ def test_a_table_comparison_lists_the_cases_it_compared():
              rows=len(case.rows), comparable_rows=len(case.rows))
     ]
     assert {row["split"] for row in results} == {"random_80"}
-    assert {row["feature_set"] for row in results} == set(case.feature_sets)
+    assert {row["feature_set"] for row in results} == {*case.feature_sets, comparison.WORK_COUNTS_SHARED_TP}
+
+
+def prefill_at_tp(tp, cached_tokens, draws, measured):
+    key_tokens = 1 + np.array(cached_tokens)
+    requests, query, keys, pairs = comparison.PREFILL_KERNEL_WORK
+    size = comparison.CACHED_TOKENS_PER_PREFILL_REQUEST
+    rows = pd.DataFrame({requests: 1, query: 1, keys: key_tokens, pairs: key_tokens, size: cached_tokens,
+                         "n_q_head": 8, "n_kv_head": 2, TENSOR_PARALLEL: tp,
+                         comparison.RANDOM_SPLIT_DRAW: draws, TARGET: measured})
+    return comparison.OperatorCase(
+        table="attention.csv", setting=f"TP{tp}", model="attn_prefill", rows=rows, target=TARGET,
+        feature_sets={comparison.CURRENT: (size,), comparison.WORK_COUNTS: comparison.PREFILL_KERNEL_WORK},
+        size_columns=(size,), calls=comparison.ATTENTION_CALLS["attn_prefill"],
+    )
+
+
+def test_rank_attention_counts_shard_query_heads_and_replicate_kv_heads():
+    for tp, prefill, decode in [(2, [1, 4, 3, 12], [8, 10, 4]), (8, [1, 1, 3, 3], [2, 10, 1])]:
+        case = prefill_at_tp(tp, [2], [0.1], [0.5])
+        assert comparison.rank_work_counts(case).tolist() == [prefill]
+        counts = comparison.DECODE_KERNEL_WORK
+        mixed = replace(case, target="time_stats.attn_decode.median",
+                        rows=case.rows.assign(**dict(zip(counts, [2, 10, 1]))),
+                        feature_sets={comparison.WORK_COUNTS: counts})
+        assert comparison.rank_work_counts(mixed).tolist() == [decode]
+
+
+def test_rank_gemm_counts_use_domain_elements_and_the_lanes_own_padded_products():
+    domain, local = comparison.GROUPED_GEMM_WORK
+    case = prefill_at_tp(1, [1], [0.1], [0.5])
+    for tp, ep, local_rows, expected in [(1, 2, 4, [192, 384]), (2, 1, 8, [144, 384])]:
+        # Eight routed rows (four tokens). The sum reads eight hidden vectors
+        # and writes four; the activation reads two local widths and writes one.
+        rows = pd.DataFrame([{domain: 8, local: local_rows, "hidden_dim": 8, "expert_hidden_dim": 4,
+                              "router_topk": 2, "use_gated": True, TENSOR_PARALLEL: tp}])
+        gemm = replace(case, setting=f"TP{tp} EP{ep}", target="time_stats.moe_grouped_gemm.median",
+                       rows=rows, feature_sets={comparison.WORK_COUNTS: comparison.GROUPED_GEMM_WORK})
+        assert comparison.rank_work_counts(gemm).tolist() == [expected]
+
+
+def test_shared_random_fit_uses_no_blind_time_even_from_a_case_without_a_scored_split():
+    cases = [prefill_at_tp(tp, [1, 1, 1], [0.1, 0.2, 0.9], [time, time, 2 * time])
+             for tp, time in [(1, 18), (4, 12)]]
+    # All three settings have one raw shape. Neither scored case defines a
+    # per-unit time alone; the two ranks together determine both trained times.
+    for case in cases:
+        with pytest.raises(comparison.EstimatorUndefined, match="follows no work count"):
+            comparison.PerUnitTimes(comparison.rank_work_counts(case)[:2], case.measured[:2],
+                                    case.calls_of(comparison.WORK_COUNTS))
+    no_train = prefill_at_tp(2, [1], [0.95], [10000])
+    results, skipped = comparison.compare_shared_tp([*cases, no_train], small_forest(), ["random_80"])
+    assert skipped == []
+    assert {(r["setting"], r["estimator"], r["query_path"]) for r in results} == set(itertools.product(
+        ["TP1", "TP4"], comparison.PER_UNIT_TIME_ESTIMATORS, [comparison.FIT, comparison.EXACT_THEN_FIT]))
+    for row in results:
+        assert (row["train_rows"], row["blind_rows"]) == (4, 1)
+        assert row["blind_group"] in (comparison.ALL_BLIND, comparison.REPEATED_SHAPE)
+        assert row["median_ape_percent"] == pytest.approx(50)
+        assert row["exact_rows"] == int(row["query_path"] == comparison.EXACT_THEN_FIT)
+
+
+def test_shared_size_fit_holds_the_scored_settings_blind_sizes_out_of_every_setting():
+    cases = []
+    for tp, sizes in [(1, np.arange(4)), (2, np.arange(2, 6))]:
+        cases.append(prefill_at_tp(tp, sizes, [0.5] * len(sizes), 5 + (1 + sizes) * (8 // tp)))
+    results, skipped = comparison.compare_shared_tp(cases, small_forest(), ["small_to_large:*", "every_other:*"])
+    assert skipped == []
+    for row in results:
+        every_other = row["split"].startswith("every_other:")
+        # TP1 reserves 1,3 (or all >1.5); TP2 reserves 3,5 (or all >3.5).
+        expected = 5 if every_other else {"TP1": 2, "TP2": 6}[row["setting"]]
+        assert row["train_rows"] == expected
+        assert row["median_ape_percent"] < 1e-8
+    for case in cases:
+        baseline, _ = comparison.compare_kernel([case], small_forest(), ["small_to_large:*", "every_other:*"])
+        def groups(rows, feature_set):
+            return {(r["split"], r["query_path"], r["blind_group"], r["blind_rows"], r["blind_shapes"])
+                    for r in rows if r["feature_set"] == feature_set and r["setting"] == case.setting}
+        assert groups(results, comparison.WORK_COUNTS_SHARED_TP) == groups(baseline, comparison.CURRENT)
+
+
+def test_a_constant_shared_fit_records_its_reason_for_each_scored_setting_and_estimator():
+    cases = [prefill_at_tp(tp, [1, 2, 3], [0.1, 0.2, 0.9], [1, 1, 1]) for tp in [1, 4]]
+    results, skipped = comparison.compare_shared_tp(cases, small_forest(), ["random_80"])
+    assert not results
+    assert {(s["setting"], s["reason"]) for s in skipped} == {
+        (setting, f"{comparison.WORK_COUNTS_SHARED_TP} {estimator}: "
+                  "the fitted time of the trained rows follows no work count")
+        for setting in ["TP1", "TP4"] for estimator in comparison.PER_UNIT_TIME_ESTIMATORS
+    }
+
+
+def test_a_blind_call_outside_the_trained_directions_only_skips_its_own_case():
+    single = prefill_at_tp(1, [0, 1, 2], [0.1, 0.2, 0.9], [11, 12, 13])
+    mixed = prefill_at_tp(2, [0, 1, 0], [0.1, 0.2, 0.9], [10.5, 11, 12])
+    # Every trained call has one request, so fixed and per-request times can
+    # trade off. Only the mixed model asks for the time of two requests.
+    mixed.rows.loc[2, list(comparison.PREFILL_KERNEL_WORK)] = [2, 2, 2, 2]
+    mixed = replace(mixed, model="attn_prefill_mixed", calls=comparison.ATTENTION_CALLS["attn_prefill_mixed"])
+
+    results, skipped = comparison.compare_shared_tp([single, mixed], small_forest(), ["random_80"])
+
+    assert {r["setting"] for r in results} == {"TP1"}
+    assert len(skipped) == 2
+    assert all(s["setting"] == "TP2" and "do not determine the time of 1 rows" in s["reason"] for s in skipped)

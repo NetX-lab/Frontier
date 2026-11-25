@@ -12,7 +12,9 @@ answers a query:
 Today's model is the forest on the ``current`` feature set, the columns
 Frontier's own training code selects for the table. The candidate is the given
 work-count set and estimator, fitted as one model per kernel; where a kernel
-has one Frontier model, that model's fit is the one model.
+has one Frontier model, that model's fit is the one model. The shared-TP
+candidate (``work_counts_shared_tp``) uses its table-wide fit regardless of the
+number of Frontier models.
 
 A unit is one kernel of one table. Its verdict is:
 
@@ -99,10 +101,13 @@ def load_run(run_dir: Path) -> ComparisonRun:
 
 def judged_groups(run: ComparisonRun, feature_set: str, estimator: str) -> pd.DataFrame:
     """One row per case, split and group of blind rows that today's model is scored on."""
-    models_of_kernel = run.cases.groupby(["table", "setting", "kernel"]).model.transform("nunique")
-    cases = run.cases[CASE].assign(
-        candidate_feature_set=np.where(models_of_kernel > 1, feature_set + comparison.ONE_MODEL, feature_set)
-    )
+    if feature_set == comparison.WORK_COUNTS_SHARED_TP:
+        cases = run.cases[CASE].assign(candidate_feature_set=feature_set)
+    else:
+        models_of_kernel = run.cases.groupby(["table", "setting", "kernel"]).model.transform("nunique")
+        cases = run.cases[CASE].assign(
+            candidate_feature_set=np.where(models_of_kernel > 1, feature_set + comparison.ONE_MODEL, feature_set)
+        )
     results = run.results
     today = results[
         (results.feature_set == comparison.CURRENT)
@@ -251,7 +256,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                         help="output directory of one operator_feature_comparison.py run")
     parser.add_argument("--output-dir", type=Path, required=True,
                         help="new directory for judged_groups.csv, units.csv, families.csv and group_medians.csv")
-    parser.add_argument("--feature-set", required=True, help="the candidate's work-count set, such as work_counts")
+    parser.add_argument("--feature-set", required=True,
+                        help="the candidate's work-count set: work_counts or work_counts_shared_tp")
     parser.add_argument("--estimator", required=True, choices=comparison.WORK_COUNT_ESTIMATORS)
     arguments = parser.parse_args(argv)
 

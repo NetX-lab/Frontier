@@ -14,6 +14,8 @@ For attention the work counts are also fitted as one model per kernel, trained
 on the rows of every Frontier model of that kernel; under a split by size it
 is fitted once per scored model, on no row whose size is blind for that model.
 Further work-count sets drop or split one count, to show what each is worth.
+The shared-TP candidate fits the per-rank work of every setting of the table
+with the same split rule, including across EP settings for the grouped GEMM.
 No split reads the measured time.
 
 Every estimator is scored twice: as fitted, and as Frontier queries it, where a
@@ -47,7 +49,7 @@ import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Mapping, Optional, Sequence
+from typing import Mapping, Optional, Sequence
 
 import numpy as np
 import pandas as pd
@@ -59,6 +61,7 @@ from sklearn.metrics import make_scorer
 from sklearn.model_selection import GridSearchCV
 
 from frontier.attention.families import DENSE_ATTENTION_FAMILY
+from frontier.attention.model_binding import resolve_attention_head_partition
 from frontier.config import RandomForrestExecutionTimePredictorConfig
 from frontier.execution_time_predictor.attention_dataset_contract import (
     enforce_mixed_attention_input_contract,
@@ -75,6 +78,7 @@ from frontier.operator_work.grouped_gemm import (
     grouped_gemm_lane_work_of_profiling_rows,
     local_padded_rows_known,
 )
+from frontier.operator_work.roofline.ffn import GATED_UP_PROJECTION_HALVES
 from frontier.types import MeasurementType
 
 WORK = "work."
@@ -143,6 +147,7 @@ WORK_COUNTS_WITHOUT_PREFILL_TOKENS = "work_counts_without_prefill_tokens"
 # Suffix of a work-count set fitted as one model per kernel.
 ONE_MODEL = "_one_model"
 WORK_COUNTS_ONE_MODEL = WORK_COUNTS + ONE_MODEL
+WORK_COUNTS_SHARED_TP = "work_counts_shared_tp"
 
 ATTENTION_KERNEL_WORK = {
     "time_stats.attn_prefill.median": {
@@ -484,7 +489,18 @@ class Split:
 
     trained: np.ndarray
     size_column: Optional[str] = None
-    size_is_blind: Optional[Callable[[np.ndarray], np.ndarray]] = None
+    blind_sizes: tuple[float, ...] = ()
+    # Random training fraction, or upper training size of a small-to-large split.
+    bound: Optional[float] = None
+
+    def trained_in(self, case: OperatorCase) -> np.ndarray:
+        """Apply this fold to another model or setting, even if it has no scored split."""
+        if self.size_column is None:
+            return case.rows[RANDOM_SPLIT_DRAW].to_numpy() < self.bound
+        sizes = case.rows[self.size_column].to_numpy(dtype=float)
+        if self.blind_sizes:
+            return ~np.isnan(sizes) & ~np.isin(sizes, self.blind_sizes)
+        return sizes <= self.bound
 
 
 def splits_of_case(case: OperatorCase) -> tuple[dict[str, Split], list[dict]]:
@@ -498,7 +514,7 @@ def splits_of_case(case: OperatorCase) -> tuple[dict[str, Split], list[dict]]:
     """
     draw = case.rows[RANDOM_SPLIT_DRAW].to_numpy()
     candidates = {
-        f"random_{round(fraction * 100)}": Split(draw < fraction)
+        f"random_{round(fraction * 100)}": Split(draw < fraction, bound=fraction)
         for fraction in RANDOM_TRAIN_FRACTIONS
     }
     skipped = []
@@ -516,12 +532,12 @@ def splits_of_case(case: OperatorCase) -> tuple[dict[str, Split], list[dict]]:
         candidates[f"every_other:{name}"] = Split(
             np.isin(size, values[0::2]),
             size_column,
-            lambda sizes, blind_values=values[1::2]: np.isin(sizes, blind_values),
+            blind_sizes=tuple(values[1::2]),
         )
         candidates[f"small_to_large:{name}"] = Split(
             size <= np.median(values),
             size_column,
-            lambda sizes, largest_trained=np.median(values): sizes > largest_trained,
+            bound=np.median(values),
         )
 
     splits = {}
@@ -793,9 +809,8 @@ def pooled_training_rows(
         own_split = splits_by_model[case.model].get(split)
         if case is scored_case:
             rows = rows & scored_split.trained
-        elif scored_split.size_is_blind is not None:
-            sizes = case.rows[scored_split.size_column].to_numpy(dtype=float)
-            rows = rows & ~np.isnan(sizes) & ~scored_split.size_is_blind(sizes)
+        elif scored_split.size_column is not None:
+            rows = rows & scored_split.trained_in(case)
         elif own_split is not None:
             rows = rows & own_split.trained
         features.append(case.rows.loc[rows, list(case.feature_sets[feature_set])].to_numpy(dtype=float))
@@ -848,7 +863,7 @@ def compare_kernel(
         return results, skipped
     for split in dict.fromkeys(split for splits in splits_by_model.values() for split in splits):
         scored_cases = [case for case in cases if split in splits_by_model[case.model]]
-        by_size = splits_by_model[scored_cases[0].model][split].size_is_blind is not None
+        by_size = splits_by_model[scored_cases[0].model][split].size_column is not None
         # A random split gives every scored case the same training rows; a split by size does not.
         for scored_together in ([[case] for case in scored_cases] if by_size else [scored_cases]):
             for feature_set in ONE_MODEL_FEATURE_SETS:
@@ -890,6 +905,81 @@ def compare_kernel(
     return results, skipped
 
 
+def rank_work_counts(case: OperatorCase) -> np.ndarray:
+    """The work-count columns in units shared across the settings of one table."""
+    rows = case.rows
+    shape = rows.iloc[0]  # Frontier selects one model shape and one TP/EP setting per case.
+    tp = int(shape[TENSOR_PARALLEL])
+    if case.kernel == "moe_grouped_gemm":
+        hidden = int(shape["hidden_dim"])
+        width = int(shape["expert_hidden_dim"]) // tp
+        # Elements read/written by the domain's gated activation and expert sum;
+        # weight elements per local padded row of the up and down products.
+        halves = GATED_UP_PROJECTION_HALVES if shape["use_gated"] else 1
+        scales = ((halves + 1) * width + hidden * (1 + 1 / shape["router_topk"]),
+                  (halves + 1) * hidden * width)
+    else:
+        query_heads = int(shape["n_q_head"]) // tp
+        kv_heads, _ = resolve_attention_head_partition(int(shape["n_kv_head"]), tp)
+        # Head width is constant within the table. Count query/output work and
+        # pairs per query head, cache reads per KV head, prefill requests once.
+        if case.kernel == "attn_prefill":
+            scales = (1, query_heads, kv_heads, query_heads)
+        else:
+            scales = (query_heads, kv_heads, query_heads)
+    return rows[list(case.feature_sets[WORK_COUNTS])].to_numpy(dtype=float) * scales
+
+
+def compare_shared_tp(
+    cases: Sequence[OperatorCase], forest: ForestSetting, split_patterns: Sequence[str]
+) -> tuple[list[dict], list[dict]]:
+    """Fit one kernel across settings once per distinct training fold; score each case's own blind groups."""
+    work = [rank_work_counts(case) for case in cases]
+    usable = [case.usable(WORK_COUNTS) for case in cases]
+    calls = {kind: counts for case in cases for kind, counts in case.calls_of(WORK_COUNTS).items()}
+    folds = {}
+    for index, case in enumerate(cases):
+        splits, _ = splits_of_case(case)
+        for name, split in splits.items():
+            if any(fnmatch.fnmatchcase(name, pattern) for pattern in split_patterns):
+                # The same named size split can keep different sizes blind in two settings.
+                folds.setdefault((name, split.blind_sizes, split.bound), []).append((index, split))
+
+    results, skipped = [], []
+    for (name, _, _), scored_cases in folds.items():
+        split = scored_cases[0][1]
+        trained = [mask & split.trained_in(case) for case, mask in zip(cases, usable)]
+        features = np.concatenate([counts[mask] for counts, mask in zip(work, trained)])
+        measured = np.concatenate([case.measured[mask] for case, mask in zip(cases, trained)])
+        try:
+            fit = PerUnitTimes(features, measured, calls)
+            ratio = forest.fit(features, measured / fit.time(features))
+        except EstimatorUndefined as undefined:
+            for index, _ in scored_cases:
+                case = cases[index]
+                for estimator in PER_UNIT_TIME_ESTIMATORS:
+                    skipped.append(_skip(case.table, f"{WORK_COUNTS_SHARED_TP} {estimator}: {undefined}",
+                                         case.setting, case.model, name))
+            continue
+        for index, case_split in scored_cases:
+            case = cases[index]
+            blind = blind_rows_of_case(case, case_split)
+            blind_features = work[index][blind.of_case]
+            try:
+                time = fit.time(blind_features)
+            except EstimatorUndefined as undefined:
+                for estimator in PER_UNIT_TIME_ESTIMATORS:
+                    skipped.append(_skip(case.table, f"{WORK_COUNTS_SHARED_TP} {estimator}: {undefined}",
+                                         case.setting, case.model, name))
+                continue
+            exact = exact_measured_time(features, measured, blind_features)
+            for estimator, fitted in ((PER_UNIT_TIMES, time),
+                                      (PER_UNIT_TIMES_WITH_FOREST_RATIO, time * ratio.predict(blind_features))):
+                results += _results(case, name, WORK_COUNTS_SHARED_TP, features.shape[1], estimator, forest,
+                                    len(measured), blind, fitted, exact, fit.fixed_time)
+    return results, skipped
+
+
 def compare_table(
     compute_root: Path,
     table_name: str,
@@ -915,6 +1005,11 @@ def compare_table(
     for key in dict.fromkeys((case.setting, case.target) for case in selected):
         kernel_cases = [case for case in selected if (case.setting, case.target) == key]
         kernel_results, kernel_skipped = compare_kernel(kernel_cases, forest, split_patterns)
+        results += kernel_results
+        skipped += kernel_skipped
+    for target in dict.fromkeys(case.target for case in selected):
+        kernel_cases = [case for case in selected if case.target == target]
+        kernel_results, kernel_skipped = compare_shared_tp(kernel_cases, forest, split_patterns)
         results += kernel_results
         skipped += kernel_skipped
     compared = [

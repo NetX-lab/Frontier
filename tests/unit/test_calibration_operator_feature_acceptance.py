@@ -320,3 +320,22 @@ def test_a_comparison_run_is_judged_from_its_files(tmp_path):
         "families.csv", "group_medians.csv", "judged_groups.csv", "units.csv",
     ]
 
+
+def test_shared_tp_is_judged_by_its_own_results_and_skips_on_single_and_multi_model_kernels():
+    shared = comparison.WORK_COUNTS_SHARED_TP
+    cases = [PREFILL, PREFILL_MIXED, DECODE]
+    reason = "the fitted time of the trained rows follows no work count"
+    run = run_of(cases, [
+        *(row for case in cases for row in scored_in_both_ranges(case, TODAY, 2, 8)),
+        *scored_in_both_ranges(PREFILL, (shared, D8), 2.1, 4),
+        *scored_in_both_ranges(PREFILL_MIXED, (shared, D8), 2.2, 4),
+        *scored_in_both_ranges(DECODE, CANDIDATE, 2, 1),
+        (DECODE, "random_80", (shared, D8), INSIDE, 2),
+    ], [(DECODE, "small_to_large:num_tokens", f"{shared} {D8}: {reason}")])
+
+    groups = acceptance.judged_groups(run, shared, D8)
+    units = acceptance.unit_verdicts(run, groups)
+    assert set(groups.candidate_feature_set) == {shared}
+    assert groups[groups.status == acceptance.UNDEFINED].undefined_reason.tolist() == [reason]
+    assert verdict_of(units, ATTENTION_TABLE, "attn_prefill") == (acceptance.PASS, "")
+    assert verdict_of(units, ATTENTION_TABLE, "attn_decode") == (acceptance.FAIL_UNDEFINED, "")
