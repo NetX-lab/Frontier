@@ -14,7 +14,7 @@ from frontier.operators.families import MOE_FAMILY
 from frontier.moe_gating_runtime import DEFAULT_MOE_GATING_RUNTIME_CONTEXT
 from frontier.moe_load_imbalance import MoELoadImbalanceInput
 from frontier.profiling.linear_op.profiling_plan import build_profiling_plan
-from frontier.profiling.utils.replicated_ops import split_replicated_result
+from frontier.profiling.linear_op.replicated_ops import split_replicated_result
 from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
 from frontier.types import ClusterType, MeasurementType
 from tests.unit.test_step5_measured_training import _manager

@@ -51,8 +51,8 @@ from frontier.profiling.moe.routed_layer_groups import (
     SILU_ACTIVATION,
     RoutedLayerGroup,
 )
-from frontier.profiling.utils import ProfileMethod, normalize_profile_method
-from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
+from frontier.profiling.common.profile_method import ProfileMethod, normalize_profile_method
+from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
 from frontier.moe_gating_runtime import (
     DEFAULT_MOE_GATING_RUNTIME_CONTEXT,
     PREFILL_HOT_MOE_GATING_RUNTIME_CONTEXT,

@@ -45,7 +45,7 @@ def planned_cells(plan, input_path):
 
 
 def gating_trace(trace_path):
-    from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
+    from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
 
     tracer = RecordFunctionTracer(str(trace_path.parent.parent))
     events = json.loads(trace_path.read_text())["traceEvents"]
@@ -86,7 +86,7 @@ def run(plan, calls, output_dir):
     )
     from frontier.profiling.moe.moe_wrapper import ACTIVE_STEPS, WARMUP_STEPS, MoEWrapper
     from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
-    from frontier.profiling.utils import ProfileMethod
+    from frontier.profiling.common.profile_method import ProfileMethod
 
     assert (WARMUP_STEPS, ACTIVE_STEPS) == (plan["warmup_steps"], plan["active_steps"])
     config = ModelConfig.from_model_name(plan["model"])

@@ -12,7 +12,7 @@ from frontier.attention.families import GATED_DELTA_NET_ATTENTION_FAMILY
 from frontier.profiling.common.device_timer import DeviceTimer
 from frontier.profiling.common.timer_stats_store import TimerStatsStore
 from frontier.profiling.attention.gdn.inputs import GDNProfileInput, validate_profile_iterations
-from frontier.profiling.utils import (
+from frontier.profiling.common.profile_method import (
     normalize_profile_method,
     profile_method_to_measurement_type,
     validate_profile_method_platform,

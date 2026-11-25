@@ -61,7 +61,7 @@ from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.profiling.other_overhead.kernel_gap.schema import (EXECUTION_MODE_COLUMN, EXECUTION_MODES, KERNEL_GAP_US_COLUMN,
                                                 TENSOR_PARALLEL_COLUMN)
 from frontier.profiling.common.runtime_identity import collect_driver_version
-from frontier.profiling.utils import build_profiling_output_path
+from frontier.profiling.common.output_paths import build_profiling_output_path
 
 # torch.cuda._sleep launches this kernel; it holds the stream and is not part of a chain.
 SPIN_KERNEL_NAME = "spin_kernel"
@@ -227,7 +227,7 @@ def decoder_layer_chain(model: str, num_tensor_parallel_workers: int,
 
     from frontier.profiling.common.model_config import ModelConfig
     from frontier.profiling.linear_op.linear_op_wrapper import LinearOpWrapper
-    from frontier.profiling.utils import build_profile_position_indices
+    from frontier.profiling.common.token_grids import build_profile_position_indices
 
     model_config = ModelConfig.from_model_name(model)
     # The record_function method keeps the block's operator timers on the host,

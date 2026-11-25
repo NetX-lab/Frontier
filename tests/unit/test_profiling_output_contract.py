@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from frontier.profiling.utils import (
+from frontier.profiling.common.output_paths import build_profiling_output_path
+from frontier.profiling.common.profile_method import (
     ProfileMethod,
-    build_profiling_output_path,
     profile_method_to_measurement_type,
 )
 from frontier.types import MeasurementType
@@ -54,7 +54,7 @@ def test_profile_method_accepts_release_time_metric_aliases(
 
 
 def test_build_profiling_output_path_uses_kernel_only_suffix_for_kernel_metric() -> None:
-    from frontier.profiling.utils import build_profile_method_output_path
+    from frontier.profiling.common.output_paths import build_profile_method_output_path
 
     path = build_profile_method_output_path(
         output_root="data/profiling/vllm/v0.10.2",
@@ -71,7 +71,7 @@ def test_build_profiling_output_path_uses_kernel_only_suffix_for_kernel_metric()
 
 
 def test_build_profiling_output_path_keeps_cuda_metric_canonical_filename() -> None:
-    from frontier.profiling.utils import build_profile_method_output_path
+    from frontier.profiling.common.output_paths import build_profile_method_output_path
 
     path = build_profile_method_output_path(
         output_root="data/profiling/vllm/v0.10.2",

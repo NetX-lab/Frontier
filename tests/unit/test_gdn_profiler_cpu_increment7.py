@@ -8,10 +8,8 @@ import pytest
 from frontier.profiling.attention.gdn.inputs import GDNProfileInput
 from frontier.profiling.attention.gdn.main import build_profile_inputs
 from frontier.profiling.attention.gdn.vllm_wrapper import VllmQwen35GDNWrapper
-from frontier.profiling.utils import (
-    build_profiling_output_path,
-    validate_profile_method_platform,
-)
+from frontier.profiling.common.output_paths import build_profiling_output_path
+from frontier.profiling.common.profile_method import validate_profile_method_platform
 
 
 def test_one_token_continuation_keeps_explicit_prefill_phase() -> None:

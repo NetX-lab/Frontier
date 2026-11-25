@@ -36,7 +36,7 @@ from frontier.attention.profiling_mapping import (
 )
 from frontier.training.attention_trainer import AttentionTrainer
 from frontier.metrics.constants import OperationMetrics as E2EOperationMetrics
-from frontier.profiling.common.constants import (
+from frontier.profiling.attention.standalone.operation_metrics import (
     OperationMetrics as ProfilingOperationMetrics,
 )
 from frontier.types import MeasurementType

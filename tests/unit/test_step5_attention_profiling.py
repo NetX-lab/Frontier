@@ -366,7 +366,7 @@ def test_eager_activity_windows_use_gpu_work_not_restore_or_host_gaps(tmp_path, 
         def __exit__(self, *_):
             Path(self.trace_path).write_text(json.dumps({"traceEvents": events}))
 
-    tracer_module = ModuleType("frontier.profiling.utils.record_function_tracer")
+    tracer_module = ModuleType("frontier.profiling.common.trace.record_function_tracer")
     tracer_module.RecordFunctionTracer = Tracer
     monkeypatch.setitem(sys.modules, tracer_module.__name__, tracer_module)
     torch = SimpleNamespace(cuda=SimpleNamespace(Event=Event),

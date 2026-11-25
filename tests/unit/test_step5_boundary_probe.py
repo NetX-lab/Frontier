@@ -225,7 +225,7 @@ def test_native_wiring_owns_exactly_one_graph_and_reuses_it_for_both_traces(modu
     import frontier.profiling.common.trace.device_activity as activity
     import frontier.profiling.attention.step5_attn.replay as replay
     import frontier.profiling.attention.step5_attn.vllm_wrapper as native
-    import frontier.profiling.utils.record_function_tracer as tracer_module
+    import frontier.profiling.common.trace.record_function_tracer as tracer_module
 
     clock = BoundaryClock("0.002")
     calls = {"captures": 0, "forwards": 0, "validations": 0, "trace_replays": [], "closed": False}

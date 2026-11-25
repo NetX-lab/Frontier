@@ -335,7 +335,7 @@ def test_attention_builder_ignores_generic_implementation_when_profile_owns_no_p
 def test_model_profiles_native_step_norm_dtypes_for_both_timing_modes(config, monkeypatch, tmp_path, profile_method):
     from frontier.config.quantization_manager import QuantizationManager
     from frontier.profiling.linear_op.linear_op_wrapper import ACTIVE_STEPS, LinearOpWrapper
-    from frontier.profiling.utils.singleton import Singleton
+    from frontier.profiling.common.singleton import Singleton
 
     # Keep the real model, block, embedding and normalization adapters. Only
     # device allocation, event timing and the native CUDA factory stand in on

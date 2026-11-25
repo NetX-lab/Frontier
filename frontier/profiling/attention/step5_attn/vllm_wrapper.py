@@ -386,7 +386,7 @@ class VllmStep5AttentionWrapper:
 
     def _gpu_activity(self, hidden, prepared, initial, active, stem, *, sample_count, min_window_ms):
         from frontier.profiling.common.trace.device_activity import parse_device_activity
-        from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
+        from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
 
         torch = self.torch
 

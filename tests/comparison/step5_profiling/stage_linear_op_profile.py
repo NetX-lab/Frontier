@@ -42,7 +42,7 @@ def planned_profile(output, *, tokens=TOKENS, device="h800"):
     from frontier.profiling.linear_op.main import (
         _build_profiling_plans, _materialize_profile_result_rows, _plan_summary,
     )
-    from frontier.profiling.utils.replicated_ops import deduplicate_tp1_rows
+    from frontier.profiling.linear_op.replicated_ops import deduplicate_tp1_rows
 
     config = ModelConfig.from_model_name(MODEL)
     profile = config.get_model_architecture_profile()
@@ -98,7 +98,7 @@ def planned_profile(output, *, tokens=TOKENS, device="h800"):
 
 
 def csv_paths(output, *, device="h800"):
-    from frontier.profiling.utils import build_profile_method_output_path
+    from frontier.profiling.common.output_paths import build_profile_method_output_path
 
     return {method: build_profile_method_output_path(
         output_root=output, profiling_type="compute", hardware=device,

@@ -254,7 +254,7 @@ def test_sample_orchestration_reuses_native_setup_and_retains_only_timed_outputs
             stats = {s: {'count': 2, 'mean': 1.0, 'kernel_count': 1} for s in module.attention.OWNERS[kind]}
             stats[module.attention.WHOLE_FORWARD] = {'count': 2, 'mean': float(len(stats)), 'kernel_count': len(stats)}
             return stats
-    tracer = ModuleType('frontier.profiling.utils.record_function_tracer')
+    tracer = ModuleType('frontier.profiling.common.trace.record_function_tracer')
     tracer.RecordFunctionTracer = Tracer
     monkeypatch.setitem(sys.modules, tracer.__name__, tracer)
     fake_vllm(monkeypatch, {
@@ -391,9 +391,9 @@ def measured_sample(tmp_path, monkeypatch):
                 ProfilerActivity=SimpleNamespace(CPU='cpu', CUDA='cuda')),
             save=lambda value, stream: stream.write(b'FAKE_TIMED_OUTPUT'))
         monkeypatch.setitem(sys.modules, 'torch', torch)
-        tracer_path = PATH.parents[3]/'frontier/profiling/utils/record_function_tracer.py'
+        tracer_path = PATH.parents[3]/'frontier/profiling/common/trace/record_function_tracer.py'
         tracer_spec = importlib.util.spec_from_file_location(
-            'frontier.profiling.utils.record_function_tracer', tracer_path)
+            'frontier.profiling.common.trace.record_function_tracer', tracer_path)
         tracer_module = importlib.util.module_from_spec(tracer_spec)
         tracer_spec.loader.exec_module(tracer_module)
         monkeypatch.setitem(sys.modules, tracer_spec.name, tracer_module)

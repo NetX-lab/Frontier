@@ -35,7 +35,7 @@ from frontier.profiling.other_overhead.kernel_gap.schema import (
     DSV4_EXECUTION_MODES, EXECUTION_MODE_COLUMN, KERNEL_GAP_US_COLUMN,
     TENSOR_PARALLEL_COLUMN,
 )
-from frontier.profiling.utils import build_profiling_output_path
+from frontier.profiling.common.output_paths import build_profiling_output_path
 
 HOLD_DIAGNOSTICS = "hold_by_step_mode_and_case"
 NUM_GAPS_COLUMN, CHAIN_COLUMN, GPU_NAME_COLUMN = "num_gaps", "chain", "gpu_name"

@@ -15,7 +15,7 @@ from frontier.execution_time_predictor.step5 import step5_operator_training_rows
 from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_duration_statistic
 from frontier.operators.families import get_moe_profiling_operators
 from frontier.profiling.common.trace.device_activity import parse_device_activity
-from frontier.profiling.utils import ProfileMethod
+from frontier.profiling.common.profile_method import ProfileMethod
 from frontier.scheduler.utils.expert_parallel import EPWavePhaseTimes, calculate_ep_wave_timing
 from frontier.types import ClusterType, MeasurementType
 from tests.unit.test_moe_prediction_coverage import curve_rows

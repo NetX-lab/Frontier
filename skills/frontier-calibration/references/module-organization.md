@@ -145,6 +145,31 @@ One moved file built a path from its own location; one directory deeper,
 `parents[4]` named a directory that does not exist, and nothing failed at
 import. The anchor check of a move finds such lines.
 
+**Two shared packages, and code in package files.** A `utils/` package sat in
+`frontier/profiling/` beside `common/`. Its package file held the helpers of
+several producers, so it imported `common`, `collectives`, and the standard
+attention producer, and each of them imported it back (questions 2 and 3). The
+definitions were placed one by one, by their users:
+
+| Definitions | Answers | Place |
+| --- | --- | --- |
+| the profile methods, their platform rule, and the measurement type each one exports | the producers of three categories and three `common` modules read them (O5) | `frontier/profiling/common/profile_method.py` |
+| the two builders of a table's output path | the producers of four categories call them (O5) | `frontier/profiling/common/output_paths.py` |
+| the token-count grid and the position indices | the linear-op, MoE, and kernel-gap producers call them (O5) | `frontier/profiling/common/token_grids.py` |
+| the input grids of attention profiling | one user, the standard attention producer, whose input type they build (O3) | `frontier/profiling/attention/standalone/input_grids.py` |
+| the size grid and the inputs of the collectives benchmark | one user, in the file that defines the input type (O3) | `frontier/profiling/collectives/collectives_input.py` |
+| the batch-size grid of CPU-overhead profiling | one user (O3) | `frontier/profiling/cpu_overhead/planning.py` |
+| `confirmation.py`, `singleton.py` | shared by several producers, or used by a `common` module (O5) | `frontier/profiling/common/` |
+| `record_function_tracer.py` | a trace reader that three categories call (O5) | `frontier/profiling/common/trace/` |
+| `replicated_ops.py` | one user, the linear-op producer (O3) | `frontier/profiling/linear_op/` |
+| `OperationMetrics` of `common/constants.py` | only the backends of the standard attention producer use it (O3) | `frontier/profiling/attention/standalone/operation_metrics.py` |
+
+Code without any user was deleted instead of placed. Seven package files
+held code. Six held only re-exports, and each importer now names the
+defining module. The seventh held the backend selection of the standard
+attention producer, which became
+`frontier/profiling/attention/standalone/backends/factory.py` (O10).
+
 ## Recorded Exceptions
 
 Each row is a known difference between the tree and the rules. A change that
@@ -153,9 +178,6 @@ the user's decision.
 
 | Rule | Exception | Reason | Removed by |
 | --- | --- | --- | --- |
-| O6 (a) | `frontier/profiling/utils` and each of `frontier/profiling/common`, `frontier/profiling/collectives`, and `frontier/profiling/attention/standalone` import each other | helpers placed with their first user | the merge of `frontier/profiling/utils` into `frontier/profiling/common` |
-| O5 | `frontier/profiling/utils` beside `frontier/profiling/common` | two shared packages grew in parallel | the merge of `frontier/profiling/utils` into `frontier/profiling/common` |
-| O10 | seven package files hold code: `frontier/profiling/attention/standalone/backends/__init__.py`, `frontier/profiling/non_kv_cache_overhead/__init__.py`, `frontier/profiling/cpu_overhead/__init__.py`, `frontier/profiling/cpu_overhead/backends/__init__.py`, `frontier/profiling/common/parallel_utils/__init__.py`, `frontier/profiling/attention/gdn/__init__.py`, `frontier/profiling/common/layers/__init__.py` | re-export blocks, and the backend selection of the attention producer | the merge of `frontier/profiling/utils` into `frontier/profiling/common`, which also cleans the package files |
 | O6 (d) | `frontier/profiling/other_overhead/engine_step_ops/dsv4_tables.py` imports table names from the runtime predictor | the table names are defined on the runtime side | the rename of the engine-step tables, which gives them a leaf schema |
 | O6 (d) | `frontier/profiling/attention/dsv4_attn/replay_records.py`, `frontier/profiling/moe/main.py`, and `frontier/profiling/moe/moe_wrapper.py` each import one function of the runtime predictor | the profiler reuses the runtime's feature code | open |
 | O7 | `kernel_gap.csv` and the engine-step tables are stored under `compute/` and belong to `other_overhead` | the files predate the category | the move of the kernel-gap and engine-step tables to their category's data directory |

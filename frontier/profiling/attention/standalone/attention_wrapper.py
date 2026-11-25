@@ -10,7 +10,7 @@ from frontier.attention.model_binding import bind_attention_family
 from frontier.attention.ops import AttentionMemoryLayout, AttentionOperatorRole
 from frontier.attention.profiling_mapping import get_profiling_metric_name_by_role
 from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, profiling_data_dir
-from frontier.profiling.attention.standalone.backends import (
+from frontier.profiling.attention.standalone.backends.factory import (
     AttentionBackend,
     get_attention_wrapper,
     set_attention_backend,
@@ -25,8 +25,8 @@ from frontier.profiling.common.utils import (
     configure_quantization_manager_for_model_name,
     raise_if_fp8_requested,
 )
-from frontier.profiling.utils import ProfileMethod, normalize_profile_method
-from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
+from frontier.profiling.common.profile_method import ProfileMethod, normalize_profile_method
+from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
 
 WARMUP_STEPS = 3
 ACTIVE_STEPS = 5

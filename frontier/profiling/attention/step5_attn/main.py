@@ -12,7 +12,7 @@ from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.attention.step5_attn.inputs import build_profile_inputs, read_profile_inputs
 from frontier.profiling.attention.step5_attn.rows import rows_to_dataframe
-from frontier.profiling.utils import build_profile_method_output_path
+from frontier.profiling.common.output_paths import build_profile_method_output_path
 
 
 def parse_args(argv=None):

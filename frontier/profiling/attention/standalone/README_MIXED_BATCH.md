@@ -243,11 +243,9 @@ frontier/profiling/attention/
 └── standalone/
     ├── mixed_attention_input.py    # MixedAttentionInput dataclass
     ├── true_mixed_batch_input.py   # TrueMixedBatchInput dataclass
+    ├── input_grids.py              # get_mixed_prefill_input_combinations(),
+    │                               # get_true_mixed_attention_input_combinations()
     └── attention_wrapper.py        # profile_mixed() and profile_true_mixed()
-
-frontier/profiling/utils/
-└── __init__.py                 # get_mixed_prefill_input_combinations(),
-                                # get_true_mixed_attention_input_combinations()
 
 frontier/training/
 └── attention_trainer.py        # attn_prefill_mixed training integration

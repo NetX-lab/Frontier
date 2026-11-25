@@ -15,7 +15,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 ATTENTION_WRAPPER_PATH = PROJECT_ROOT / "frontier/profiling/attention/standalone/attention_wrapper.py"
 LINEAR_WRAPPER_PATH = PROJECT_ROOT / "frontier/profiling/linear_op/linear_op_wrapper.py"
 MOE_WRAPPER_PATH = PROJECT_ROOT / "frontier/profiling/moe/moe_wrapper.py"
-RECORD_FUNCTION_TRACER_PATH = PROJECT_ROOT / "frontier/profiling/utils/record_function_tracer.py"
+RECORD_FUNCTION_TRACER_PATH = PROJECT_ROOT / "frontier/profiling/common/trace/record_function_tracer.py"
 
 
 def _source(path: Path) -> str:

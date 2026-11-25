@@ -69,13 +69,3 @@ class OperationMetrics(enum.Enum):
     ADD = "add"
     NCCL_SEND = "nccl_send"
     NCCL_RECV = "nccl_recv"
-
-
-class CpuOperationMetrics(enum.Enum):
-    """Enum for CPU operation metrics used in profiling."""
-    
-    SCHEDULE = "schedule"
-    SAMPLER_E2E = "sample_e2e"
-    PREPARE_INPUTS_E2E = "prepare_inputs_e2e"
-    MODEL_EXECUTION_E2E = "model_execution_e2e"
-    PROCESS_MODEL_OUTPUTS = "process_model_outputs"

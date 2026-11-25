@@ -64,26 +64,30 @@ from frontier.attention.profiling_mapping import (
 )
 from frontier.attention.string_coercion import coerce_truthy_bool
 from frontier.model_architectures import MODEL_ARCHITECTURE_REGISTRY
-from frontier.profiling.attention.standalone.backends import AttentionBackend
+from frontier.profiling.attention.standalone.backends.factory import AttentionBackend
 from frontier.profiling.common.parallel_config import ParallelConfig
 
 from frontier.profiling.attention.standalone.attention_input import AttentionInput
 from frontier.profiling.attention.standalone.metadata_utils import add_chunked_prefill_metadata
 from frontier.profiling.common.model_config import ModelConfig
-from frontier.profiling.utils import (
-    EXPORTABLE_PROFILE_METHOD_CHOICES,
-    ProfileMethod,
-    build_profile_method_output_path,
-    build_profiling_output_path,
+from frontier.profiling.attention.standalone.input_grids import (
     get_attention_input_combinations,
     get_max_num_blocks,
     get_mixed_prefill_input_combinations,
     get_online_grid_mixed_prefill_input_combinations,
     get_true_mixed_attention_input_combinations,
+    _resolve_profile_max_model_len,
+)
+from frontier.profiling.common.output_paths import (
+    build_profile_method_output_path,
+    build_profiling_output_path,
+)
+from frontier.profiling.common.profile_method import (
+    EXPORTABLE_PROFILE_METHOD_CHOICES,
+    ProfileMethod,
     normalize_profile_method,
     profile_method_to_measurement_type,
     require_profiling_dependencies,
-    _resolve_profile_max_model_len,
 )
 
 
@@ -1854,7 +1858,7 @@ def main():
         )
 
     # Interactive confirmation before profiling
-    from frontier.profiling.utils.confirmation import (
+    from frontier.profiling.common.confirmation import (
         confirm_profiling_execution,
         build_attention_config_sections,
     )

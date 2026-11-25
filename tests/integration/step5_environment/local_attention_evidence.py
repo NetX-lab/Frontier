@@ -211,7 +211,7 @@ def measure_samples(torch, output, native, kind, selected, plan, module, spec, s
         raise ValueError('Positive copy, sample evidence and query budgets required')
     from vllm.forward_context import set_forward_context
     from vllm.v1.attention.backend import CommonAttentionMetadata
-    from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
+    from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     staging_root = output.parent/(output.name+'_trace_staging')

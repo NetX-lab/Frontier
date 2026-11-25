@@ -504,8 +504,8 @@ def test_real_device_timer_annotations_parser_replay_and_event_preservation(tmp_
     from frontier.profiling.common.device_timer import DeviceTimer
     from frontier.profiling.common.timer_stats_store import TimerStatsStore
     from frontier.profiling.moe.moe_wrapper import MoEWrapper, ACTIVE_STEPS, WARMUP_STEPS
-    from frontier.profiling.utils import ProfileMethod
-    from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
+    from frontier.profiling.common.profile_method import ProfileMethod
+    from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
     store = TimerStatsStore.get_existing() or TimerStatsStore("cuda_event")
     previous_method = store.profile_method
     previous_disabled = store.disabled

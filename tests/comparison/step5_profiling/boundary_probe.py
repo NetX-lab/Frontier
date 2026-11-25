@@ -176,7 +176,7 @@ def native_run(settings, model_path, output):
     from frontier.profiling.common.trace.device_activity import parse_device_activity
     from frontier.profiling.attention.step5_attn.replay import capture_native_replay
     from frontier.profiling.attention.step5_attn.vllm_wrapper import VllmStep5AttentionWrapper
-    from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
+    from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
 
     plan = describe(settings)
     cell_data = plan["cell"]

@@ -542,7 +542,7 @@ def test_measure_samples_persists_every_observation_before_attestation(monkeypat
             stats = {scope: dict(mean=1.0, kernel_count=1, count=2) for scope in scopes}
             stats[module.WHOLE_FORWARD] = dict(mean=float(len(scopes)), kernel_count=len(scopes), count=2)
             return stats
-    tracer_module = ModuleType('frontier.profiling.utils.record_function_tracer')
+    tracer_module = ModuleType('frontier.profiling.common.trace.record_function_tracer')
     tracer_module.RecordFunctionTracer = Tracer
     monkeypatch.setitem(sys.modules, tracer_module.__name__, tracer_module)
     fake_vllm(monkeypatch, {

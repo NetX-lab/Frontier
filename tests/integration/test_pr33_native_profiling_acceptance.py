@@ -36,7 +36,7 @@ def attention_runtime(mi355x_torch):
     pytest.importorskip("vllm.v1.attention.backends.rocm_attn",
                         reason="Native vLLM ROCm attention backend unavailable")
     from frontier.profiling.common.timer_stats_store import TimerStatsStore
-    from frontier.profiling.utils.singleton import Singleton
+    from frontier.profiling.common.singleton import Singleton
 
     previous = Singleton._instances.pop(TimerStatsStore, None)
     try:

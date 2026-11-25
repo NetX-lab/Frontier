@@ -195,7 +195,7 @@ def _engine_identity_fields(records: list[dict]) -> dict:
 
 def _aggregate_command(args: argparse.Namespace) -> None:
     from frontier.profiling.common.model_config import ModelConfig
-    from frontier.profiling.utils import build_profile_method_output_path
+    from frontier.profiling.common.output_paths import build_profile_method_output_path
 
     plan = build_plan(args)
     require_scope_timing(plan.limits.engine_policy)

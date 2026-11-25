@@ -10,7 +10,7 @@ import pytest
 import torch
 
 from frontier.profiling.moe import moe_vllm_kernel as kernel
-from frontier.profiling.utils import profile_method_to_measurement_type
+from frontier.profiling.common.profile_method import profile_method_to_measurement_type
 from frontier.types import MeasurementType
 
 

@@ -436,3 +436,15 @@ remove code.
 
 The removed profile fields leave no branch behind. The planned split above is
 unchanged and is not performed here.
+
+
+## Merge of `profiling/utils` into `profiling/common` on `integrate/vllm-versions` (2026-11-25)
+
+Against `381605ef`, one module above the limit changes.
+
+| Module | Before | After | Change |
+| --- | ---: | ---: | --- |
+| `frontier/profiling/attention/main.py` | 2,168 | 2,172 (+12/-8) | The imports name the modules that now define the names: one import block of `frontier.profiling.utils` becomes three blocks, and the backend selection is imported from `backends/factory.py`. |
+
+Only import statements change. The planned split above is unchanged and is not
+performed here.

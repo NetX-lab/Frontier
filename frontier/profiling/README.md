@@ -52,7 +52,7 @@ Profiling-time `profile_method` and training-time `measurement_type` are related
 | `device_event` | `DEVICE_EVENT` | `<op>_device_event.csv` | ROCm device events (the ROCm counterpart of `cuda_event`) |
 
 - `kineto` / `perf_counter` are debug-only and must not be used as predictor-training inputs.
-- The platform check rejects `cuda_event` on ROCm and `device_event` on CUDA (`validate_profile_method_platform` in `utils/__init__.py`).
+- The platform check rejects `cuda_event` on ROCm and `device_event` on CUDA (`validate_profile_method_platform` in `common/profile_method.py`).
 
 The lower-level profiling CLIs default to `record_function`, which writes
 `KERNEL_ONLY` rows. The release wrappers under `examples/profiling/` override
@@ -104,12 +104,15 @@ frontier/profiling/
 │   │   ├── attention_input.py       # AttentionInput dataclass
 │   │   ├── mixed_attention_input.py # MixedAttentionInput for varied-length batches
 │   │   ├── true_mixed_batch_input.py # Inputs for true mixed prefill+decode batches
+│   │   ├── input_grids.py           # Batch, chunk and sequence-length grids of the profiled inputs
+│   │   ├── operation_metrics.py     # OperationMetrics enum: names of the timed operations
 │   │   ├── metadata_utils.py        # Metadata post-processing for attention rows
 │   │   ├── vllm_mla_profile_importer.py # Imports measured vLLM MLA rows into the attention schema
 │   │   ├── sequence_metadata.py     # Sequence metadata structures
 │   │   ├── sequence_proxy.py        # SequenceMetadataProxy for profiling
 │   │   ├── backends/                # Attention backend implementations
-│   │   │   ├── __init__.py          # AttentionBackend enum and factory
+│   │   │   ├── __init__.py
+│   │   │   ├── factory.py           # AttentionBackend enum and backend selection
 │   │   │   ├── base_attention_wrapper.py
 │   │   │   ├── flashinfer_attention_wrapper.py
 │   │   │   ├── vllm_rocm_attention_wrapper.py
@@ -205,16 +208,20 @@ frontier/profiling/
 │   ├── cuda_timer.py            # CudaTimer context manager
 │   ├── device_timer.py          # Device-event timing for CUDA and ROCm
 │   ├── timer_stats_store.py     # TimerStatsStore singleton
-│   ├── typed_contracts.py       # Imports of the typed operator contract schema
+│   ├── singleton.py             # Singleton metaclass
+│   ├── profile_method.py        # ProfileMethod enum, platform rules, dependency check
+│   ├── output_paths.py          # Canonical output paths of profiling tables
+│   ├── token_grids.py           # Token-count grids and RoPE position indices
+│   ├── confirmation.py          # Interactive confirmation prompt (`--yes` skips it)
 │   ├── vllm_compat.py           # Helpers for standalone use of vLLM custom ops
 │   ├── fp8_quantization.py      # Checkpoint-driven vLLM quantization resolution
 │   ├── utils.py                 # Utility functions
-│   ├── constants.py             # Constants
 │   ├── trace/                   # Readers of Kineto traces and CUDA Graph captures
 │   │   ├── graph_capture.py         # Operator ownership recorded while CUDA graphs are captured
 │   │   ├── graph_replay_trace.py    # Joins replay activities to captured operator scopes
 │   │   ├── kernel_trace.py          # Kernel-only scope timing from a torch.profiler trace
-│   │   └── device_activity.py       # Device activity correlated with CPU scopes
+│   │   ├── device_activity.py       # Device activity correlated with CPU scopes
+│   │   └── record_function_tracer.py # PyTorch profiler integration
 │   ├── layers/                  # Common layer implementations
 │   │   ├── __init__.py
 │   │   ├── activation.py        # Activation functions
@@ -226,13 +233,6 @@ frontier/profiling/
 │       ├── tensor_parallel_layers.py  # TP layer implementations
 │       ├── tensor_parallel_mappings.py
 │       └── tensor_parallel_utils.py
-│
-├── utils/                       # Profiling utilities
-│   ├── __init__.py              # ProfileMethod enum, output paths, input generators
-│   ├── confirmation.py          # Interactive confirmation prompt (`--yes` skips it)
-│   ├── record_function_tracer.py # PyTorch profiler integration
-│   ├── replicated_ops.py        # Splits results into sharded and replicated rows
-│   └── singleton.py             # Singleton metaclass
 │
 └── example/                     # Legacy/internal profiling scripts; release-facing wrappers live in examples/profiling/
     ├── README.md                # Legacy script documentation

@@ -14,7 +14,7 @@ from frontier.profiling.attention.standalone.backends.base_attention_wrapper imp
     BaseAttentionWrapper,
 )
 from frontier.profiling.attention.standalone.sequence_metadata import SequenceMetadata
-from frontier.profiling.common.constants import OperationMetrics
+from frontier.profiling.attention.standalone.operation_metrics import OperationMetrics
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.common.parallel_config import ParallelConfig
 

@@ -44,7 +44,7 @@ import multiprocessing as mp
 from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
 from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.config.precision_type import PrecisionType
-from frontier.profiling.utils.replicated_ops import (
+from frontier.profiling.linear_op.replicated_ops import (
     deduplicate_tp1_rows,
     split_replicated_result,
 )
@@ -82,14 +82,14 @@ from frontier.profiling.linear_op.profiling_plan import (
     tensor_parallel_sweep_exclusion,
 )
 from frontier.operators.typed_contracts import serialize_typed_operator_contract_column
-from frontier.profiling.utils import (
+from frontier.profiling.common.output_paths import build_profile_method_output_path
+from frontier.profiling.common.profile_method import (
     EXPORTABLE_PROFILE_METHOD_CHOICES,
-    build_profile_method_output_path,
-    get_num_tokens_to_profile,
     normalize_profile_method,
     profile_method_to_measurement_type,
     require_profiling_dependencies,
 )
+from frontier.profiling.common.token_grids import get_num_tokens_to_profile
 
 
 LINEAR_OP_SCHEMA_VERSION = "linear_op.v1"
@@ -1088,7 +1088,7 @@ def main():
     )
 
     # Interactive confirmation before profiling
-    from frontier.profiling.utils.confirmation import (
+    from frontier.profiling.common.confirmation import (
         confirm_profiling_execution,
         build_linear_op_config_sections,
     )

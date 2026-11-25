@@ -18,7 +18,7 @@ from frontier.model_architectures import (
 )
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.linear_op.profiling_plan import build_profiling_plan
-from frontier.profiling.utils.replicated_ops import (
+from frontier.profiling.linear_op.replicated_ops import (
     deduplicate_tp1_rows,
     split_replicated_result,
 )

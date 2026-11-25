@@ -13,10 +13,8 @@ from frontier.profiling.common.version_args import add_vllm_version_argument, re
 from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.attention.gdn.inputs import GDNProfileInput, validate_profile_iterations
-from frontier.profiling.utils import (
-    build_profiling_output_path,
-    profile_method_to_measurement_type,
-)
+from frontier.profiling.common.output_paths import build_profiling_output_path
+from frontier.profiling.common.profile_method import profile_method_to_measurement_type
 
 
 def _parse_args() -> argparse.Namespace:

@@ -165,7 +165,7 @@ def _run_command(args: argparse.Namespace) -> None:
 
 def _aggregate_command(args: argparse.Namespace) -> None:
     from frontier.profiling.common.model_config import ModelConfig
-    from frontier.profiling.utils import build_profile_method_output_path
+    from frontier.profiling.common.output_paths import build_profile_method_output_path
 
     plan = build_plan(args)
     raw_paths = sorted(Path(args.raw_dir).glob(_RAW_FILE_PATTERN))

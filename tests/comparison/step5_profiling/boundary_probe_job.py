@@ -27,7 +27,7 @@ SOURCE_FILES = (
     *IMPORTED_FILES, "frontier/profiling/attention/step5_attn/vllm_wrapper.py",
     "frontier/profiling/attention/step5_attn/replay.py", "frontier/profiling/attention/step5_attn/timing.py",
     "frontier/profiling/attention/step5_attn/inputs.py",
-    "frontier/profiling/common/trace/device_activity.py", "frontier/profiling/utils/record_function_tracer.py",
+    "frontier/profiling/common/trace/device_activity.py", "frontier/profiling/common/trace/record_function_tracer.py",
     "data/config/models/stepfun-ai__Step-5-Preview.json",
     *(str(SCRIPTS / name) for name in FILES),
     str(SCRIPTS / "submit_profiling_job.py"), str(SCRIPTS / "run_on_worker.sh"),

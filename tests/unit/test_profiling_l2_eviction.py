@@ -9,7 +9,7 @@ torch = pytest.importorskip("torch")
 from frontier.profiling.common import l2_cache
 from frontier.profiling.moe import moe_vllm_kernel as kernel
 from frontier.profiling.moe import moe_wrapper as moe
-from frontier.profiling.utils import record_function_tracer
+from frontier.profiling.common.trace import record_function_tracer
 from frontier.moe_gating_runtime import PREFILL_HOT_MOE_GATING_RUNTIME_CONTEXT
 
 

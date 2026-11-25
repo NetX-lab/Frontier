@@ -20,7 +20,10 @@ from frontier.profiling.cpu_overhead.backends.factory import (
 from frontier.profiling.cpu_overhead.backends.base_backend import (
     BaseCpuOverheadProfilerBackend,
 )
-from frontier.profiling.cpu_overhead.planning import resolve_single_node_tp_plan
+from frontier.profiling.cpu_overhead.planning import (
+    get_cpu_overhead_batch_sizes_to_profile,
+    resolve_single_node_tp_plan,
+)
 from frontier.profiling.cpu_overhead.validation import validate_cpu_overhead_dataframe
 
 logger = init_logger(__name__)
@@ -34,19 +37,6 @@ def _require_tqdm():
             "CPU overhead profiling requires 'tqdm'. Install tqdm before profiling."
         ) from exc
     return tqdm
-
-
-def _get_cpu_overhead_batch_sizes(max_batch_size: int) -> list[int]:
-    try:
-        from frontier.profiling.utils import (  # pylint: disable=import-outside-toplevel
-            get_cpu_overhead_batch_sizes_to_profile,
-        )
-    except ModuleNotFoundError as exc:
-        raise RuntimeError(
-            "CPU overhead profiling requires profiling utility dependencies "
-            "(including torch). Install them before profiling."
-        ) from exc
-    return get_cpu_overhead_batch_sizes_to_profile(max_batch_size)
 
 
 def parse_args():
@@ -271,7 +261,7 @@ def main():
                     f"got {batch_sizes_to_profile}"
                 )
         else:
-            batch_sizes_to_profile = _get_cpu_overhead_batch_sizes(args.max_batch_size)
+            batch_sizes_to_profile = get_cpu_overhead_batch_sizes_to_profile(args.max_batch_size)
 
         input_combos = product(
             args.models, args.num_tensor_parallel_workers, batch_sizes_to_profile
