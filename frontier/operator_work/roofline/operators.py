@@ -1,0 +1,127 @@
+"""The roofline work function of each operator.
+
+Operators are keyed by the name the execution-time predictor asks for, which is
+``OperatorSpec.profiling_name()``: the two residual adds share ``add``. An
+operator of the operator registry, a linear attention operator of a model
+architecture profile or a linear operator of an embedded multi-token-prediction
+head is either in ``ROOFLINE_OPERATORS`` or named with a reason in one of the
+two tables below it. Communication operators stay on the communication backend
+and families the simulator does not execute have no work to price; neither is
+listed here.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, Callable
+
+from frontier.operator_work.attention import AttentionWork
+from frontier.operator_work.grouped_gemm import GroupedGEMMLaneWork
+from frontier.operator_work.roofline import (
+    attention_linear,
+    dense_attention,
+    ffn,
+    memory,
+    moe,
+    mtp,
+)
+from frontier.operator_work.roofline.dimensions import OperatorDimensions
+from frontier.operator_work.roofline.work import RooflineWork
+from frontier.operators.families import OPERATOR_REGISTRY
+
+
+@dataclass(frozen=True)
+class RooflineOperator:
+    """An operator's work function and the work counts it reads.
+
+    ``counts`` is ``int`` for an operator whose work follows from a token
+    count alone: the tokens of the batch, or for ``attn_kv_cache_extract`` the
+    tokens of the extracted cache blocks.
+    """
+
+    work: Callable[[OperatorDimensions, Any], RooflineWork]
+    counts: type
+
+
+ROOFLINE_OPERATORS: dict[str, RooflineOperator] = {
+    # Dense attention family.
+    "attn_prefill": RooflineOperator(dense_attention.attn_prefill, AttentionWork),
+    "attn_decode": RooflineOperator(dense_attention.attn_decode, AttentionWork),
+    "attn_kv_cache_save": RooflineOperator(dense_attention.attn_kv_cache_save, AttentionWork),
+    "attn_kv_cache_extract": RooflineOperator(dense_attention.attn_kv_cache_extract, int),
+    # Linear attention operators of the model architecture profiles.
+    "attn_pre_proj": RooflineOperator(attention_linear.attn_pre_proj, int),
+    "attn_inter_norm": RooflineOperator(attention_linear.attn_inter_norm, int),
+    "attn_wq_proj": RooflineOperator(attention_linear.attn_wq_proj, int),
+    "attn_rope": RooflineOperator(attention_linear.attn_rope, int),
+    "attn_post_proj": RooflineOperator(attention_linear.attn_post_proj, int),
+    # Memory family.
+    "input_layernorm": RooflineOperator(memory.layer_norm, int),
+    "post_attention_layernorm": RooflineOperator(memory.layer_norm, int),
+    "add": RooflineOperator(memory.residual_add, int),
+    "emb": RooflineOperator(memory.emb, int),
+    # FFN and shared-expert families.
+    "mlp_up_proj": RooflineOperator(ffn.mlp_up_proj, int),
+    "mlp_act": RooflineOperator(ffn.mlp_act, int),
+    "mlp_down_proj": RooflineOperator(ffn.mlp_down_proj, int),
+    "share_expert_up_proj": RooflineOperator(ffn.share_expert_up_proj, int),
+    "share_expert_act": RooflineOperator(ffn.share_expert_act, int),
+    "share_expert_down_proj": RooflineOperator(ffn.share_expert_down_proj, int),
+    # MoE family.
+    "moe_gating_linear": RooflineOperator(moe.moe_gating_linear, int),
+    "moe_gating_routing_topk": RooflineOperator(moe.moe_gating_routing_topk, int),
+    "moe_shuffling": RooflineOperator(moe.moe_shuffling, int),
+    "moe_input_quantize": RooflineOperator(moe.moe_input_quantize, int),
+    "moe_grouped_gemm": RooflineOperator(moe.moe_grouped_gemm, GroupedGEMMLaneWork),
+    # Linear operators of a multi-token-prediction head embedded in the target model.
+    "mtp_fusion_proj": RooflineOperator(mtp.mtp_fusion_proj, int),
+    "lm_head_linear": RooflineOperator(mtp.lm_head_linear, int),
+}
+
+_NOT_IN_FIRST_PHASE = "is outside the first roofline phase"
+# Operator families without a roofline work model, by registry family ID.
+FAMILIES_WITHOUT_ROOFLINE_WORK: dict[str, str] = {
+    "latent_mla_attention": f"latent attention {_NOT_IN_FIRST_PHASE}",
+    "dsa_attention": f"sparse attention {_NOT_IN_FIRST_PHASE}",
+    "deepseek_v4_attention": f"DeepSeek-V4 {_NOT_IN_FIRST_PHASE}",
+    "deepseek_v4_mhc": f"DeepSeek-V4 {_NOT_IN_FIRST_PHASE}",
+    "step5_attention": f"Step5 {_NOT_IN_FIRST_PHASE}",
+    "step5_ffn": f"Step5 {_NOT_IN_FIRST_PHASE}",
+}
+_PROFILING_SCOPE_OF_PRE_PROJECTION = (
+    "is a profiling scope inside attn_pre_proj; the roofline prices attn_pre_proj as a whole"
+)
+# Single operators without a roofline work model, in families that otherwise have one.
+OPERATORS_WITHOUT_ROOFLINE_WORK: dict[str, str] = {
+    "input_cast": f"Step5 {_NOT_IN_FIRST_PHASE}",
+    "final_residual": f"Step5 {_NOT_IN_FIRST_PHASE}",
+    "attn_pre_proj_qkv": _PROFILING_SCOPE_OF_PRE_PROJECTION,
+    "attn_pre_proj_q_norm": _PROFILING_SCOPE_OF_PRE_PROJECTION,
+    "attn_pre_proj_wq": _PROFILING_SCOPE_OF_PRE_PROJECTION,
+}
+
+
+def _reason_without_roofline_work(operator_name: str) -> str:
+    if operator_name in OPERATORS_WITHOUT_ROOFLINE_WORK:
+        return OPERATORS_WITHOUT_ROOFLINE_WORK[operator_name]
+    for family_id, reason in FAMILIES_WITHOUT_ROOFLINE_WORK.items():
+        family = OPERATOR_REGISTRY.get_family(family_id)
+        if any(operator.name == operator_name for operator in family.operators):
+            return reason
+    return "it is not an operator the roofline timing mode knows"
+
+
+def roofline_work(operator_name: str, dimensions: OperatorDimensions, counts: Any) -> RooflineWork:
+    """Roofline work of one call of ``operator_name`` on one rank."""
+    operator = ROOFLINE_OPERATORS.get(operator_name)
+    if operator is None:
+        raise ValueError(
+            f"Operator {operator_name!r} has no roofline work model: "
+            f"{_reason_without_roofline_work(operator_name)}."
+        )
+    if not isinstance(counts, operator.counts):
+        raise TypeError(
+            f"Operator {operator_name!r} reads {operator.counts.__name__} work counts, "
+            f"got {type(counts).__name__}."
+        )
+    return operator.work(dimensions, counts)

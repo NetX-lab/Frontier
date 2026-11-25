@@ -1,0 +1,80 @@
+"""Roofline work of the two kernel shapes most operators are made of.
+
+A linear projection is one matrix product per token. An element-wise kernel
+reads and writes a fixed number of elements per output element and moves far
+more bytes than it computes, so on every listed device its time is set by the
+memory bandwidth and its operation count only has to be of the right size.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from frontier.operator_work.roofline.dimensions import OperatorDimensions
+from frontier.operator_work.roofline.work import RooflineWork
+
+# One multiply and one add per weight element and token.
+_OPERATIONS_PER_WEIGHT_AND_TOKEN = 2
+
+
+def linear_projection(
+    dimensions: OperatorDimensions,
+    tokens: int,
+    in_features: int,
+    out_features: int,
+    *,
+    bias: bool = False,
+) -> RooflineWork:
+    """One matrix product of ``tokens`` rows with an ``in_features`` by ``out_features`` weight.
+
+    The weight is read once, the input activations are read and the output
+    activations written. Quantizing the input of an FP8 product is not counted.
+    """
+    weight_elements = in_features * out_features + (out_features if bias else 0)
+    return RooflineWork(
+        arithmetic_operations=(
+            _OPERATIONS_PER_WEIGHT_AND_TOKEN * tokens * in_features * out_features
+            + (tokens * out_features if bias else 0)
+        ),
+        bytes_moved=(
+            weight_elements * dimensions.weight_bytes
+            + tokens * (in_features + out_features) * dimensions.activation_bytes
+        ),
+        arithmetic_precision=dimensions.precision,
+    )
+
+
+@dataclass(frozen=True)
+class ElementwiseKernel:
+    """Elements read, elements written and arithmetic operations per output element."""
+
+    reads: int
+    writes: int
+    operations: int
+
+
+# A transcendental function counts as one operation.
+# Square, accumulate, scale by the reciprocal root, scale by the weight.
+RMS_NORM = ElementwiseKernel(reads=1, writes=1, operations=4)
+# Reads the hidden states and the residual, writes the new residual and the normalized output.
+FUSED_ADD_RMS_NORM = ElementwiseKernel(reads=2, writes=2, operations=5)
+# Two accumulations, center, square, scale, weight and bias.
+LAYER_NORM = ElementwiseKernel(reads=1, writes=1, operations=7)
+RESIDUAL_ADD = ElementwiseKernel(reads=2, writes=1, operations=1)
+# In-place rotation of each element pair: two multiplies and one add per element.
+ROTARY_EMBEDDING = ElementwiseKernel(reads=1, writes=1, operations=3)
+# x * sigmoid(x) * y over the two halves of a gated up-projection; other gated activations count the same.
+SILU_AND_MUL = ElementwiseKernel(reads=2, writes=1, operations=5)
+GELU = ElementwiseKernel(reads=1, writes=1, operations=5)
+COPY = ElementwiseKernel(reads=1, writes=1, operations=0)
+
+
+def elementwise(
+    kernel: ElementwiseKernel, dimensions: OperatorDimensions, output_elements: int
+) -> RooflineWork:
+    """One element-wise kernel over activations."""
+    return RooflineWork(
+        arithmetic_operations=kernel.operations * output_elements,
+        bytes_moved=(kernel.reads + kernel.writes) * output_elements * dimensions.activation_bytes,
+        arithmetic_precision=dimensions.precision,
+    )

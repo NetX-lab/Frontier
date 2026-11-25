@@ -27,14 +27,17 @@ class AttentionWork:
     """Work counts of the attention call of one batch.
 
     ``key_tokens`` is the sum of ``q + c`` and ``query_key_pairs`` the sum of
-    ``q * (q + c)`` over the prefill requests. A decode request adds nothing to
-    the prefill counts.
+    ``q * (q + c)`` over the prefill requests. ``causal_query_key_pairs`` counts
+    only the pairs a causal mask keeps, ``q * c + q * (q + 1) / 2`` per request:
+    each new token reads the cached context, the new tokens before it and
+    itself. A decode request adds nothing to the prefill counts.
     """
 
     prefill_requests: int
     query_tokens: int
     key_tokens: int
     query_key_pairs: int
+    causal_query_key_pairs: int
     decode_requests: int
     decode_context_tokens: int
 
@@ -58,6 +61,9 @@ def attention_work(
         query_tokens=sum(query for query, _ in prefill),
         key_tokens=sum(query + cached for query, cached in prefill),
         query_key_pairs=sum(query * (query + cached) for query, cached in prefill),
+        causal_query_key_pairs=sum(
+            query * cached + query * (query + 1) // 2 for query, cached in prefill
+        ),
         decode_requests=len(decode_context_tokens),
         decode_context_tokens=sum(int(context) for context in decode_context_tokens),
     )
