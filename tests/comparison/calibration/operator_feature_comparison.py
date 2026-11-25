@@ -13,9 +13,15 @@ training rows and scored on the rest, the blind rows:
 For attention the work counts are also fitted as one model per kernel, trained
 on the rows of every Frontier model of that kernel; under a split by size it
 is fitted once per scored model, on no row whose size is blind for that model.
-No split reads the measured time. The comparison scores the fitted estimator
-only: at run time Frontier answers a query that equals a trained row with that
-row's measured mean, which no blind row can use.
+Further work-count sets drop or split one count, to show what each is worth.
+No split reads the measured time.
+
+Every estimator is scored twice: as fitted, and as Frontier queries it, where a
+row whose features equal those of trained rows gets their mean measured time
+and only the other rows get the fit. A random split keeps repeated measurements
+of a trained shape blind, so the blind rows are also scored in three groups:
+shapes that were trained, unseen shapes inside the trained sizes, and rows with
+a size outside them.
 
 Run from the repository root:
 
@@ -39,9 +45,10 @@ from typing import Callable, Mapping, Optional, Sequence
 
 import numpy as np
 import pandas as pd
+import scipy
 import sklearn
+from scipy.optimize import lsq_linear
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.linear_model import LinearRegression
 from sklearn.metrics import make_scorer
 from sklearn.model_selection import GridSearchCV
 
@@ -53,6 +60,7 @@ from frontier.execution_time_predictor.attention_dataset_contract import (
 from frontier.execution_time_predictor.moe_dataset_training import select_moe_operator_features
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
+    _build_exact_feature_lookup,
 )
 from frontier.moe_load_imbalance import MOE_LOAD_IMBALANCE_FEATURES
 from frontier.operator_work.attention import attention_work_of_profiling_rows
@@ -71,10 +79,26 @@ DECODE_KERNEL_WORK = tuple(
     WORK + count for count in ("decode_requests", "decode_context_tokens", "query_tokens")
 )
 GROUPED_GEMM_WORK = (WORK + "domain_routed_rows", WORK + "local_padded_rows")
-ATTENTION_KERNEL_WORK = {
-    "time_stats.attn_prefill.median": PREFILL_KERNEL_WORK,
-    "time_stats.attn_decode.median": DECODE_KERNEL_WORK,
+# The query-key pairs of the prefill requests, split by the kind of key token.
+QUERY_CACHED_PAIRS = WORK + "query_cached_pairs"
+QUERY_NEW_PAIRS = WORK + "query_new_pairs"
+
+# The kinds of call each Frontier model answers, with the work counts that every
+# call of the kind has above zero. Per-unit times are never negative, so the
+# smallest call of a kind has a positive fitted time exactly when the fixed time
+# or the per-unit time of one of these counts is positive.
+PREFILL_CALL_COUNTS = (*PREFILL_KERNEL_WORK, QUERY_NEW_PAIRS)
+PURE_DECODE_CALL_COUNTS = (WORK + "decode_requests", WORK + "decode_context_tokens")
+ATTENTION_CALLS = {
+    "attn_prefill": {"prefill": PREFILL_CALL_COUNTS},
+    "attn_prefill_mixed": {"prefill beside other requests": PREFILL_CALL_COUNTS},
+    "attn_decode": {"decode": PURE_DECODE_CALL_COUNTS},
+    "attn_decode_in_mixed": {"decode beside prefill": DECODE_KERNEL_WORK},
 }
+LANE_WITH_LOCAL_ROWS = (*GROUPED_GEMM_WORK, WORK + "active_local_experts")
+# Under expert parallelism a lane runs the grouped GEMM over the routed rows of
+# its domain even when none of them is routed to its own experts.
+LANE_WITHOUT_LOCAL_ROWS = (WORK + "domain_routed_rows",)
 
 # Sizes the profiling sweeps vary, per kernel. Splits by size use them.
 NEW_TOKENS_PER_PREFILL_REQUEST = "size.new_tokens_per_prefill_request"
@@ -102,18 +126,73 @@ CURRENT = "current"
 LOAD_IMBALANCE = "load_imbalance"
 WORK_COUNTS = "work_counts"
 WORK_COUNTS_WITH_ACTIVE_EXPERTS = "work_counts_with_active_experts"
-WORK_COUNTS_ONE_MODEL = "work_counts_one_model"
+# Work counts with one count dropped or split in two.
+WORK_COUNTS_WITHOUT_KEY_TOKENS = "work_counts_without_key_tokens"
+WORK_COUNTS_WITHOUT_QUERY_KEY_PAIRS = "work_counts_without_query_key_pairs"
+WORK_COUNTS_WITH_CACHED_AND_NEW_PAIRS = "work_counts_with_cached_and_new_pairs"
+WORK_COUNTS_WITHOUT_PREFILL_TOKENS = "work_counts_without_prefill_tokens"
+# Suffix of a work-count set fitted as one model per kernel.
+ONE_MODEL = "_one_model"
+WORK_COUNTS_ONE_MODEL = WORK_COUNTS + ONE_MODEL
+
+ATTENTION_KERNEL_WORK = {
+    "time_stats.attn_prefill.median": {
+        WORK_COUNTS: PREFILL_KERNEL_WORK,
+        WORK_COUNTS_WITHOUT_KEY_TOKENS: tuple(
+            count for count in PREFILL_KERNEL_WORK if count != WORK + "key_tokens"
+        ),
+        WORK_COUNTS_WITHOUT_QUERY_KEY_PAIRS: tuple(
+            count for count in PREFILL_KERNEL_WORK if count != WORK + "query_key_pairs"
+        ),
+        WORK_COUNTS_WITH_CACHED_AND_NEW_PAIRS: (
+            *(count for count in PREFILL_KERNEL_WORK if count != WORK + "query_key_pairs"),
+            QUERY_CACHED_PAIRS,
+            QUERY_NEW_PAIRS,
+        ),
+    },
+    "time_stats.attn_decode.median": {
+        WORK_COUNTS: DECODE_KERNEL_WORK,
+        WORK_COUNTS_WITHOUT_PREFILL_TOKENS: tuple(
+            count for count in DECODE_KERNEL_WORK if count != WORK + "query_tokens"
+        ),
+    },
+}
 
 FOREST = "forest"
 PER_UNIT_TIMES = "per_unit_times"
 PER_UNIT_TIMES_WITH_FOREST_RATIO = "per_unit_times_with_forest_ratio"
-WORK_COUNT_ESTIMATORS = (FOREST, PER_UNIT_TIMES, PER_UNIT_TIMES_WITH_FOREST_RATIO)
+PER_UNIT_TIME_ESTIMATORS = (PER_UNIT_TIMES, PER_UNIT_TIMES_WITH_FOREST_RATIO)
+WORK_COUNT_ESTIMATORS = (FOREST, *PER_UNIT_TIME_ESTIMATORS)
 ESTIMATORS_BY_FEATURE_SET = {
     CURRENT: (FOREST,),
     LOAD_IMBALANCE: (FOREST,),
     WORK_COUNTS: WORK_COUNT_ESTIMATORS,
     WORK_COUNTS_WITH_ACTIVE_EXPERTS: WORK_COUNT_ESTIMATORS,
+    WORK_COUNTS_WITHOUT_KEY_TOKENS: PER_UNIT_TIME_ESTIMATORS,
+    WORK_COUNTS_WITHOUT_QUERY_KEY_PAIRS: PER_UNIT_TIME_ESTIMATORS,
+    WORK_COUNTS_WITH_CACHED_AND_NEW_PAIRS: PER_UNIT_TIME_ESTIMATORS,
+    WORK_COUNTS_WITHOUT_PREFILL_TOKENS: PER_UNIT_TIME_ESTIMATORS,
 }
+# The work-count sets of attention that are also fitted as one model per kernel.
+ONE_MODEL_FEATURE_SETS = (
+    WORK_COUNTS,
+    WORK_COUNTS_WITHOUT_KEY_TOKENS,
+    WORK_COUNTS_WITHOUT_QUERY_KEY_PAIRS,
+    WORK_COUNTS_WITH_CACHED_AND_NEW_PAIRS,
+    WORK_COUNTS_WITHOUT_PREFILL_TOKENS,
+)
+
+# How a blind row is answered: by the fitted estimator, or as Frontier answers a
+# query, with the mean measured time of the trained rows that have the same
+# features and with the fitted estimator when there are none.
+FIT = "fit"
+EXACT_THEN_FIT = "exact_then_fit"
+
+# Blind rows by what the trained rows of the same case hold of them.
+ALL_BLIND = "all"
+REPEATED_SHAPE = "repeated_shape"
+UNSEEN_SHAPE_INSIDE_RANGE = "unseen_shape_inside_range"
+OUTSIDE_RANGE = "outside_range"
 
 # The three kinds of split. A random split trains each fraction of the rows; the
 # small fraction stands for a sparse profiling sweep.
@@ -122,9 +201,15 @@ SPLIT_SEED = 0
 # A split by size needs two trained and two blind sizes.
 MINIMUM_SIZES = 4
 
+MICROSECONDS_PER_MILLISECOND = 1000
+# Relative size below which a difference between floats counts as none.
+RELATIVE_TOLERANCE = float(np.sqrt(np.finfo(float).eps))
+
 RESULT_COLUMNS = (
     "table", "setting", "kernel", "model", "split", "feature_set", "feature_count", "estimator",
-    "forest", "train_rows", "blind_rows", "median_ape_percent", "p90_ape_percent", "fixed_time",
+    "forest", "query_path", "blind_group", "train_rows", "blind_rows", "blind_shapes", "exact_rows",
+    "median_ape_percent", "p90_ape_percent", "median_absolute_error_us", "p90_absolute_error_us",
+    "fixed_time",
 )
 SKIP_COLUMNS = ("table", "setting", "model", "split", "reason")
 
@@ -180,8 +265,9 @@ class OperatorCase:
     """The training rows of one operator model that Frontier trains from one table.
 
     ``feature_sets`` maps a name to feature columns; ``current`` holds the
-    columns Frontier trains on. Cases with the same table, setting and target
-    time the same kernel.
+    columns Frontier trains on. ``calls`` maps each kind of call the model
+    answers to the work counts that every call of that kind has above zero.
+    Cases with the same table, setting and target time the same kernel.
     """
 
     table: str
@@ -191,6 +277,7 @@ class OperatorCase:
     target: str
     feature_sets: Mapping[str, tuple[str, ...]]
     size_columns: tuple[str, ...]
+    calls: Mapping[str, tuple[str, ...]]
 
     @property
     def kernel(self) -> str:
@@ -208,6 +295,16 @@ class OperatorCase:
     def comparable(self) -> np.ndarray:
         """Rows every feature set can describe, so all are scored on the same blind rows."""
         return np.logical_and.reduce([self.usable(name) for name in self.feature_sets])
+
+    @property
+    def shape_columns(self) -> tuple[str, ...]:
+        """The columns of every feature set; rows equal on all of them have one shape."""
+        return tuple(dict.fromkeys(column for columns in self.feature_sets.values() for column in columns))
+
+    def calls_of(self, feature_set: str) -> dict[str, np.ndarray]:
+        """Per kind of call, which columns of a feature set every call of that kind has above zero."""
+        columns = list(self.feature_sets[feature_set])
+        return {kind: np.isin(columns, counts) for kind, counts in self.calls.items()}
 
 
 class AttentionTrainingRows:
@@ -276,8 +373,12 @@ def attention_cases(
     work = attention_work_of_profiling_rows(table)
     prefill_requests = work.prefill_requests.where(work.prefill_requests > 0)
     decode_requests = work.decode_requests.where(work.decode_requests > 0)
+    # A request with q new tokens has q*q pairs with new keys, q*(q+1)/2 of them causal.
+    query_new_pairs = 2 * (work.query_key_pairs - work.causal_query_key_pairs) + work.query_tokens
     table = table.join(work.add_prefix(WORK)).assign(
         **{
+            QUERY_CACHED_PAIRS: work.query_key_pairs - query_new_pairs,
+            QUERY_NEW_PAIRS: query_new_pairs,
             NEW_TOKENS_PER_PREFILL_REQUEST: work.query_tokens / prefill_requests,
             CACHED_TOKENS_PER_PREFILL_REQUEST: (work.key_tokens - work.query_tokens) / prefill_requests,
             CONTEXT_TOKENS_PER_DECODE_REQUEST: work.decode_context_tokens / decode_requests,
@@ -300,8 +401,9 @@ def attention_cases(
                     model=model,
                     rows=model_rows,
                     target=target,
-                    feature_sets={CURRENT: current_features, WORK_COUNTS: ATTENTION_KERNEL_WORK[target]},
+                    feature_sets={CURRENT: current_features, **ATTENTION_KERNEL_WORK[target]},
                     size_columns=ATTENTION_KERNEL_SIZES[target],
+                    calls=ATTENTION_CALLS[model],
                 )
             )
     return cases, skipped
@@ -332,7 +434,10 @@ def grouped_gemm_cases(table_path: Path, table_name: str) -> tuple[list[Operator
             feature_sets[LOAD_IMBALANCE] = tuple(features_without_padded_count)
         work = grouped_gemm_lane_work_of_profiling_rows(rows[local_padded_rows_known(rows)])
         feature_sets[WORK_COUNTS] = GROUPED_GEMM_WORK
-        feature_sets[WORK_COUNTS_WITH_ACTIVE_EXPERTS] = (*GROUPED_GEMM_WORK, WORK + "active_local_experts")
+        feature_sets[WORK_COUNTS_WITH_ACTIVE_EXPERTS] = LANE_WITH_LOCAL_ROWS
+        calls = {"lane with local rows": LANE_WITH_LOCAL_ROWS}
+        if key[-1] > 1:
+            calls["lane without local rows"] = LANE_WITHOUT_LOCAL_ROWS
         cases.append(
             OperatorCase(
                 table=table_name,
@@ -342,6 +447,7 @@ def grouped_gemm_cases(table_path: Path, table_name: str) -> tuple[list[Operator
                 target=f"time_stats.{model}.median",
                 feature_sets=feature_sets,
                 size_columns=GROUPED_GEMM_SIZES,
+                calls=calls,
             )
         )
     return cases, []
@@ -411,8 +517,118 @@ def splits_of_case(case: OperatorCase) -> tuple[dict[str, Split], list[dict]]:
     return splits, skipped
 
 
+@dataclass(frozen=True)
+class BlindRows:
+    """The blind rows of a case under a split, grouped by what the trained rows hold of them.
+
+    ``repeated_shape`` rows have the shape of a trained row. ``outside_range``
+    rows have a swept size below or above every trained value of that size, and
+    the remaining rows are ``unseen_shape_inside_range``. Trained rows are the
+    ones every feature set describes, and the groups do not depend on a feature
+    set, so every estimator is scored on the same rows of a group.
+    """
+
+    of_case: np.ndarray
+    shape: np.ndarray
+    groups: Mapping[str, np.ndarray]
+
+
+def blind_rows_of_case(case: OperatorCase, split: Split) -> BlindRows:
+    trained = split.trained & case.comparable
+    blind = ~split.trained & case.comparable
+    shape = case.rows.groupby(list(case.shape_columns), dropna=False, sort=False).ngroup().to_numpy()
+    repeated = np.isin(shape[blind], shape[trained])
+    outside = np.zeros(int(blind.sum()), dtype=bool)
+    for size_column in case.size_columns:
+        size = case.rows[size_column].to_numpy(dtype=float)
+        known = ~np.isnan(size)
+        trained_size = size[trained & known]
+        inside = (size[blind] >= trained_size.min(initial=np.inf)) & (
+            size[blind] <= trained_size.max(initial=-np.inf)
+        )
+        outside |= known[blind] & ~inside
+    return BlindRows(
+        of_case=blind,
+        shape=shape[blind],
+        groups={
+            ALL_BLIND: np.ones(int(blind.sum()), dtype=bool),
+            REPEATED_SHAPE: repeated,
+            UNSEEN_SHAPE_INSIDE_RANGE: ~repeated & ~outside,
+            OUTSIDE_RANGE: ~repeated & outside,
+        },
+    )
+
+
 class EstimatorUndefined(ValueError):
-    """The estimator has no value on these training rows."""
+    """The estimator has no value on these training rows or for these blind rows."""
+
+
+class PerUnitTimes:
+    """A fixed time plus a time per unit of each work count, fitted on relative error.
+
+    The fixed time and the per-unit times are fitted together and none is
+    negative, so no fitted time is. The fit is undefined when the fitted time of
+    the trained rows follows no work count, or when it gives the smallest call
+    of a kind the model answers no time. ``calls`` tells, per kind of call,
+    which work counts every call of that kind has above zero. The time of a row
+    is undefined when the trained rows do not determine it: every best fit gives
+    the same time only to rows that are a linear combination of trained rows,
+    taking each row as a one for the fixed time followed by its work counts.
+    """
+
+    def __init__(self, work_counts: np.ndarray, measured_time: np.ndarray, calls: Mapping[str, np.ndarray]):
+        columns = self._columns(work_counts)
+        largest = np.abs(columns).max(axis=0)
+        self._column_scale = np.where(largest > 0, largest, 1.0)
+        scaled = columns / self._column_scale
+        # Bounded-variable least squares solves its subproblems by minimum norm,
+        # so it stays exact when work counts are proportional or constant.
+        fit = lsq_linear(
+            scaled / measured_time[:, None], np.ones(len(measured_time)), bounds=(0, np.inf), method="bvls"
+        )
+        if not fit.success:
+            raise RuntimeError(f"the per-unit-time fit did not finish: {fit.message}")
+        self._times = fit.x / self._column_scale
+        trained_time = columns @ self._times
+        if np.ptp(trained_time) <= RELATIVE_TOLERANCE * trained_time.max():
+            raise EstimatorUndefined("the fitted time of the trained rows follows no work count")
+        for kind, above_zero in calls.items():
+            if not (self._times[0] > 0 or (self._times[1:][above_zero] > 0).any()):
+                raise EstimatorUndefined(f"the fitted time of the smallest {kind} call is zero")
+        _, singular_values, directions = np.linalg.svd(scaled, full_matrices=False)
+        rank_tolerance = singular_values.max() * max(scaled.shape) * np.finfo(float).eps
+        self._trained_directions = directions[singular_values > rank_tolerance]
+
+    @staticmethod
+    def _columns(work_counts: np.ndarray) -> np.ndarray:
+        return np.column_stack([np.ones(len(work_counts)), work_counts])
+
+    def _determined(self, columns: np.ndarray) -> np.ndarray:
+        scaled = columns / self._column_scale
+        outside_span = scaled - scaled @ self._trained_directions.T @ self._trained_directions
+        return np.linalg.norm(outside_span, axis=1) <= RELATIVE_TOLERANCE * np.linalg.norm(scaled, axis=1)
+
+    @property
+    def fixed_time(self) -> Optional[float]:
+        """The time of a call without work, when the trained rows determine it."""
+        without_work = np.zeros((1, len(self._times)))
+        without_work[0, 0] = 1.0
+        return float(self._times[0]) if self._determined(without_work).all() else None
+
+    def time(self, work_counts: np.ndarray) -> np.ndarray:
+        columns = self._columns(work_counts)
+        undetermined = ~self._determined(columns)
+        if undetermined.any():
+            raise EstimatorUndefined(
+                f"the trained rows do not determine the time of {int(undetermined.sum())} rows"
+            )
+        time = columns @ self._times
+        not_positive = ~(np.isfinite(time) & (time > 0))
+        if not_positive.any():
+            raise EstimatorUndefined(
+                f"the fitted time of {int(not_positive.sum())} rows is not finite and positive"
+            )
+        return time
 
 
 def blind_predictions(
@@ -421,43 +637,68 @@ def blind_predictions(
     train_target: np.ndarray,
     blind_features: np.ndarray,
     forest: ForestSetting,
+    calls: Mapping[str, np.ndarray],
 ) -> tuple[np.ndarray, Optional[float]]:
-    """Predicted time of the blind rows, and the fitted fixed time when the estimator has one."""
+    """Fitted time of the blind rows, and the fitted fixed time when the estimator determines one."""
     if estimator == FOREST:
         return forest.fit(train_features, train_target).predict(blind_features), None
-    # Fixed time plus non-negative per-unit times, fitted on relative error.
-    per_unit_times = LinearRegression(positive=True).fit(
-        train_features, train_target, sample_weight=1.0 / train_target**2
-    )
-    blind_time = per_unit_times.predict(blind_features)
+    per_unit_times = PerUnitTimes(train_features, train_target, calls)
+    blind_time = per_unit_times.time(blind_features)
     if estimator == PER_UNIT_TIMES_WITH_FOREST_RATIO:
-        train_time = per_unit_times.predict(train_features)
-        if (train_time <= 0).any():
-            raise EstimatorUndefined(
-                f"{estimator}: the per-unit-time fit gives a non-positive time on "
-                f"{int((train_time <= 0).sum())} trained rows, so the ratio to learn is undefined"
-            )
-        ratio = forest.fit(train_features, train_target / train_time)
+        ratio = forest.fit(train_features, train_target / per_unit_times.time(train_features))
         blind_time = blind_time * ratio.predict(blind_features)
-    return blind_time, float(per_unit_times.intercept_)
+    return blind_time, per_unit_times.fixed_time
 
 
-def _result(case, split, feature_set, feature_count, estimator, forest, train_rows, blind, predicted, fixed_time):
-    measured = case.measured[blind]
+def exact_measured_time(
+    train_features: np.ndarray, train_target: np.ndarray, blind_features: np.ndarray
+) -> np.ndarray:
+    """Mean measured time of the trained rows with a blind row's features; NaN where there are none."""
+    feature_columns = list(range(train_features.shape[1]))
+    trained = pd.DataFrame(train_features, columns=feature_columns).assign(measured=train_target)
+    lookup = _build_exact_feature_lookup(trained, feature_columns, "measured")
+    return np.array([lookup.get(tuple(features), np.nan) for features in blind_features.tolist()])
+
+
+def _results(
+    case, split, feature_set, feature_count, estimator, forest, train_rows, blind, fitted, exact, fixed_time
+) -> list[dict]:
+    """One result per query path and group of blind rows that has rows."""
+    measured = case.measured[blind.of_case]
     if (measured <= 0).any():
         raise ValueError(
             f"{case.table} {case.setting} {case.model}: relative error is undefined on "
             f"{int((measured <= 0).sum())} blind rows whose measured time is not positive"
         )
-    error_percent = np.abs(predicted - measured) / measured * 100
-    return dict(
-        table=case.table, setting=case.setting, kernel=case.kernel, model=case.model, split=split,
-        feature_set=feature_set, feature_count=feature_count, estimator=estimator, forest=forest.label,
-        train_rows=train_rows, blind_rows=int(blind.sum()),
-        median_ape_percent=float(np.median(error_percent)),
-        p90_ape_percent=float(np.percentile(error_percent, 90)),
-        fixed_time="" if fixed_time is None else fixed_time,
-    )
+    answered_exactly = ~np.isnan(exact)
+    predicted_by_path = {
+        FIT: (fitted, np.zeros(len(fitted), dtype=bool)),
+        EXACT_THEN_FIT: (np.where(answered_exactly, exact, fitted), answered_exactly),
+    }
+    results = []
+    for query_path, (predicted, exact_rows) in predicted_by_path.items():
+        error = np.abs(predicted - measured)
+        for group, rows in blind.groups.items():
+            if not rows.any():
+                continue
+            error_percent = error[rows] / measured[rows] * 100
+            error_us = error[rows] * MICROSECONDS_PER_MILLISECOND
+            results.append(
+                dict(
+                    table=case.table, setting=case.setting, kernel=case.kernel, model=case.model,
+                    split=split, feature_set=feature_set, feature_count=feature_count,
+                    estimator=estimator, forest=forest.label, query_path=query_path, blind_group=group,
+                    train_rows=train_rows, blind_rows=int(rows.sum()),
+                    blind_shapes=len(np.unique(blind.shape[rows])),
+                    exact_rows=int(exact_rows[rows].sum()),
+                    median_ape_percent=float(np.median(error_percent)),
+                    p90_ape_percent=float(np.percentile(error_percent, 90)),
+                    median_absolute_error_us=float(np.median(error_us)),
+                    p90_absolute_error_us=float(np.percentile(error_us, 90)),
+                    fixed_time="" if fixed_time is None else fixed_time,
+                )
+            )
+    return results
 
 
 def pooled_training_rows(
@@ -465,6 +706,7 @@ def pooled_training_rows(
     splits_by_model: Mapping[str, Mapping[str, Split]],
     split: str,
     scored_case: OperatorCase,
+    feature_set: str,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Work counts and measured time one model per kernel trains on to score a case under a split.
 
@@ -476,7 +718,7 @@ def pooled_training_rows(
     scored_split = splits_by_model[scored_case.model][split]
     features, target = [], []
     for case in cases:
-        rows = case.usable(WORK_COUNTS)
+        rows = case.usable(feature_set)
         own_split = splits_by_model[case.model].get(split)
         if case is scored_case:
             rows = rows & scored_split.trained
@@ -485,7 +727,7 @@ def pooled_training_rows(
             rows = rows & ~np.isnan(sizes) & ~scored_split.size_is_blind(sizes)
         elif own_split is not None:
             rows = rows & own_split.trained
-        features.append(case.rows.loc[rows, list(case.feature_sets[WORK_COUNTS])].to_numpy(dtype=float))
+        features.append(case.rows.loc[rows, list(case.feature_sets[feature_set])].to_numpy(dtype=float))
         target.append(case.measured[rows])
     return np.concatenate(features), np.concatenate(target)
 
@@ -504,65 +746,76 @@ def compare_kernel(
         }
         skipped += case_skipped
 
+    blind_rows = {
+        (case.model, split): blind_rows_of_case(case, case_split)
+        for case in cases
+        for split, case_split in splits_by_model[case.model].items()
+    }
     for case in cases:
         for split, case_split in splits_by_model[case.model].items():
-            blind = ~case_split.trained & case.comparable
+            blind = blind_rows[case.model, split]
             for feature_set, columns in case.feature_sets.items():
                 features = case.rows[list(columns)].to_numpy(dtype=float)
                 train = case_split.trained & case.usable(feature_set)
+                exact = exact_measured_time(features[train], case.measured[train], features[blind.of_case])
                 for estimator in ESTIMATORS_BY_FEATURE_SET[feature_set]:
                     try:
-                        predicted, fixed_time = blind_predictions(
-                            estimator, features[train], case.measured[train], features[blind], forest
+                        fitted, fixed_time = blind_predictions(
+                            estimator, features[train], case.measured[train], features[blind.of_case], forest,
+                            case.calls_of(feature_set),
                         )
                     except EstimatorUndefined as undefined:
                         skipped.append(
-                            _skip(case.table, f"{feature_set}: {undefined}", case.setting, case.model, split)
+                            _skip(case.table, f"{feature_set} {estimator}: {undefined}",
+                                  case.setting, case.model, split)
                         )
                         continue
-                    results.append(
-                        _result(case, split, feature_set, len(columns), estimator, forest,
-                                int(train.sum()), blind, predicted, fixed_time)
-                    )
+                    results += _results(case, split, feature_set, len(columns), estimator, forest,
+                                        int(train.sum()), blind, fitted, exact, fixed_time)
 
     if len(cases) < 2:
         return results, skipped
-    work_columns = list(cases[0].feature_sets[WORK_COUNTS])
     for split in dict.fromkeys(split for splits in splits_by_model.values() for split in splits):
         scored_cases = [case for case in cases if split in splits_by_model[case.model]]
         by_size = splits_by_model[scored_cases[0].model][split].size_is_blind is not None
         # A random split gives every scored case the same training rows; a split by size does not.
         for scored_together in ([[case] for case in scored_cases] if by_size else [scored_cases]):
-            blind_by_case = [
-                ~splits_by_model[case.model][split].trained & case.comparable for case in scored_together
-            ]
-            blind_features = [
-                case.rows.loc[blind, work_columns].to_numpy(dtype=float)
-                for case, blind in zip(scored_together, blind_by_case)
-            ]
-            train_features, train_target = pooled_training_rows(
-                cases, splits_by_model, split, scored_together[0]
-            )
-            for estimator in WORK_COUNT_ESTIMATORS:
-                try:
-                    predicted, fixed_time = blind_predictions(
-                        estimator, train_features, train_target, np.concatenate(blind_features), forest
-                    )
-                except EstimatorUndefined as undefined:
-                    skipped += [
-                        _skip(case.table, f"{WORK_COUNTS_ONE_MODEL}: {undefined}",
-                              case.setting, case.model, split)
-                        for case in scored_together
-                    ]
+            for feature_set in ONE_MODEL_FEATURE_SETS:
+                if feature_set not in scored_together[0].feature_sets:
                     continue
+                columns = list(scored_together[0].feature_sets[feature_set])
+                blind_features = [
+                    case.rows.loc[blind_rows[case.model, split].of_case, columns].to_numpy(dtype=float)
+                    for case in scored_together
+                ]
                 case_ends = np.cumsum([len(features) for features in blind_features])[:-1]
-                for case, blind, case_predicted in zip(
-                    scored_together, blind_by_case, np.split(predicted, case_ends)
-                ):
-                    results.append(
-                        _result(case, split, WORK_COUNTS_ONE_MODEL, len(work_columns), estimator, forest,
-                                len(train_target), blind, case_predicted, fixed_time)
-                    )
+                train_features, train_target = pooled_training_rows(
+                    cases, splits_by_model, split, scored_together[0], feature_set
+                )
+                exact = exact_measured_time(train_features, train_target, np.concatenate(blind_features))
+                # One model per kernel answers the calls of every model of the kernel.
+                calls = {kind: counts for case in cases for kind, counts in case.calls_of(feature_set).items()}
+                for estimator in ESTIMATORS_BY_FEATURE_SET[feature_set]:
+                    try:
+                        fitted, fixed_time = blind_predictions(
+                            estimator, train_features, train_target, np.concatenate(blind_features), forest,
+                            calls,
+                        )
+                    except EstimatorUndefined as undefined:
+                        skipped += [
+                            _skip(case.table, f"{feature_set}{ONE_MODEL} {estimator}: {undefined}",
+                                  case.setting, case.model, split)
+                            for case in scored_together
+                        ]
+                        continue
+                    for case, case_fitted, case_exact in zip(
+                        scored_together, np.split(fitted, case_ends), np.split(exact, case_ends)
+                    ):
+                        results += _results(
+                            case, split, feature_set + ONE_MODEL, len(columns), estimator, forest,
+                            len(train_target), blind_rows[case.model, split], case_fitted, case_exact,
+                            fixed_time,
+                        )
     return results, skipped
 
 
@@ -652,6 +905,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
                 tables=names,
                 python=platform.python_version(),
                 scikit_learn=sklearn.__version__,
+                scipy=scipy.__version__,
                 pandas=pd.__version__,
                 numpy=np.__version__,
             ),
