@@ -1,0 +1,117 @@
+# Module Organization
+
+Read this file before creating, moving, renaming, or splitting a module under
+`frontier/`. It owns where a module goes. `contract.md`, "Profiling Input
+Categories", owns the category of a measured input, and `repair-approval.md`
+owns the approval a change needs. The place of a core module is a decision for
+the user: prepare the placement with the five questions below and ask before
+the module or its public name exists.
+
+The rules were written while reorganizing `frontier/profiling/`, and the
+examples come from that package. They apply to every package under `frontier/`.
+
+## Rules
+
+- **O1. One axis per level.** The directories and files at one level of a
+  package are peers on one stated axis. `frontier/profiling/` is divided by
+  input category, and the `compute` category is written out at the top level
+  as its three operator classes (`linear_op`, `attention`, `moe`). A model, an
+  engine version, or a campaign is never a directory beside them. The same
+  holds one level down: under an operator class every member directory is one
+  operator family. A model is never a member. A model enters profiling as a
+  config that selects families (`frontier/attention/model_binding.py`) and
+  producers (`COMPUTE_PROFILERS` in
+  `frontier/execution_time_predictor/required_compute_inputs.py`).
+- **O2. First level of a package.** It holds the package's main entry point
+  and the modules that two or more of its members use. Everything that belongs
+  to one member is in that member's subpackage.
+- **O3. When a subpackage is required.** Three or more files that belong to
+  one member, among files that do not, become a subpackage, and the files drop
+  the member prefix. One or two such files keep the prefix and stay. A package
+  whose files are all peers on the package's axis stays flat, whatever their
+  number. A member is a registered family, an operator subclass, a backend, a
+  producer with its own measurement method, or a named table. A shared name
+  prefix alone does not make a member: files that import their parent level
+  while the parent level imports them, such as the mixins of one class or the
+  modes of one benchmark, stay together.
+- **O4. Names.** A member subpackage is named after the operator family or the
+  established table name (`dsa`, `gdn`, `kernel_gap`). The name tells a model's
+  operator from the model: where the registered family id carries a model
+  name, the directory is the model's short name, in the spelling the tree
+  already uses, with the operator suffix `_attn`. The family
+  `deepseek_v4_attention` gets `dsv4_attn` and `step5_attention` gets
+  `step5_attn`; the model name alone is never the directory. A file keeps its
+  name when it moves, apart from the dropped member prefix; any other rename
+  needs its own reason. No file repeats the name of its package.
+- **O5. Shared packages.** A shared package holds only helpers that two or
+  more member packages use, and it imports no member package. A helper with
+  one user lives with that user. A package has one shared package, not a
+  `common` and a `utils` side by side.
+- **O6. Import direction.**
+  (a) The member packages, with each subpackage counted as a package, have a
+  stated order and import only downward. The package import graph has no
+  cycle. Imports inside functions count.
+  (b) A `schema.py` that imports nothing from Frontier is a leaf and may be
+  imported from any package, including the runtime.
+  (c) The runtime imports from `frontier/profiling` only schema, validation,
+  and contract modules that load without `torch` and `vllm` and hold no
+  command line and no runner. The list is the `RUNTIME_IMPORTS` table of
+  `tests/unit/test_profiling_runtime_boundary.py`.
+  (d) `frontier/profiling` does not import `frontier/execution_time_predictor`
+  or `frontier/scheduler`.
+- **O7. Category, code, and data agree.** Every measured input has one
+  category (`contract.md`, "Profiling Input Categories"). The package that
+  produces an input, the data directory that holds it, and its category row
+  name the same category.
+- **O8. Campaign code is not package code.** Job launchers, staging scripts,
+  campaign plans, and one-off probes live under `tests/`. A module that only
+  stages or calls producers for one model is campaign code.
+- **O9. Placement is final.** A file is placed where these rules put it, not
+  where it is convenient for the current change. A remaining exception is
+  written into the table below with its reason and the change that removes it.
+- **O10. Package files.** A package `__init__.py` is empty or holds a
+  docstring: no definition and no import. Code lives in named modules, and a
+  user imports a name from the module that defines it.
+
+## Five Questions for a Placement
+
+Answer each in the proposal, with the code that was read as evidence.
+
+1. Which axis does this level have, and is the new file or directory a peer on
+   it (O1)?
+2. Is the file general to the package, or does it belong to one member (O2,
+   O3, O5)?
+3. Who imports it, and in which direction (O6)? List the importers; include
+   imports inside functions, module names held in strings, and paths in
+   staged file lists.
+4. Do its package, its data directory, and its category agree (O7)?
+5. Is this its final place (O9)? If not, name the exception and the change
+   that removes it.
+
+A move changes names only. Check it against the commit before the move: the
+import graph is the old graph under the name map, every module name in a
+string and every path string still resolves, a path that a moved file builds
+from its own location names the same target, no old name remains outside
+historical records, and the unit-test outcomes are equal. A definition that
+changes files, or a call that changes sides, is a separate commit from the
+move.
+
+## Recorded Exceptions
+
+Each row is a known difference between the tree and the rules. A change that
+removes one deletes its row in the same commit; a change that adds one needs
+the user's decision.
+
+| Rule | Exception | Reason | Removed by |
+| --- | --- | --- | --- |
+| O1, O2, O3 | `frontier/profiling/gdn`, `frontier/profiling/step5`, `frontier/profiling/kernel_gap`, and `frontier/profiling/model_runner` are top-level directories that are not input categories; `frontier/profiling/attention` holds the files of several operator families side by side | grew one producer at a time | the move of the profiling packages into category and family directories |
+| O8 | job launchers, staging code, campaign plans, and one-off probes sit in `frontier/profiling/step5`, `frontier/profiling/linear_op`, `frontier/profiling/common`, `frontier/profiling/collectives`, and `frontier/profiling/attention` | written for one measurement campaign | the removal of campaign code from `frontier/profiling/` |
+| O6 (a) | package pairs under `frontier/profiling/` import each other | helpers placed with their first user | the cuts of upward imports, then the merge of the two shared packages |
+| O5 | `frontier/profiling/utils` beside `frontier/profiling/common` | two shared packages grew in parallel | the merge of `frontier/profiling/utils` into `frontier/profiling/common` |
+| O10 | seven package files hold code: `frontier/profiling/attention/backends/__init__.py`, `frontier/profiling/non_kv_cache_overhead/__init__.py`, `frontier/profiling/cpu_overhead/__init__.py`, `frontier/profiling/cpu_overhead/backends/__init__.py`, `frontier/profiling/common/parallel_utils/__init__.py`, `frontier/profiling/gdn/__init__.py`, `frontier/profiling/common/layers/__init__.py` | re-export blocks, and the backend selection of the attention producer | the merge of `frontier/profiling/utils` into `frontier/profiling/common`, which also cleans the package files |
+| O6 (d) | `frontier/profiling/model_runner/dsv4_runner_tables.py` imports table names from the runtime predictor | the table names are defined on the runtime side | the rename of the engine-step tables, which gives them a leaf schema |
+| O6 (d) | `frontier/profiling/kernel_gap/dsv4_replay_gaps.py`, `frontier/profiling/moe/main.py`, and `frontier/profiling/moe/moe_wrapper.py` each import one function of the runtime predictor | the profiler reuses the runtime's feature code | open |
+| O7 | `kernel_gap.csv` is stored under `compute/` and belongs to another category | the file predates the category table | the move of the kernel-gap and engine-step tables to their category's data directory |
+| O1 | `frontier/profiling/collectives/nixl_kv_read_benchmark.py` measures a KV-cache transfer inside the collectives package; `frontier/profiling/experimental/sglang` is divided by engine; `frontier/profiling/migrate_csv_metadata.py` sits at the top level | one file each, no member package to hold them | open |
+| O5 | `frontier/profiling/common/utils.py` holds helpers of several producers that need `torch` | not yet split by user | open |
+| all | the packages under `frontier/` other than `frontier/profiling/` have not been checked against these rules | out of the first reorganization's scope | a later reorganization with its own design |
