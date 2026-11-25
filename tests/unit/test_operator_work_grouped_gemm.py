@@ -16,7 +16,8 @@ from frontier.moe_ep_workload import (
     materialize_balanced_ep_workload,
     split_global_expert_tokens_into_lanes,
 )
-from frontier.operator_work import (
+from frontier.operator_work import grouped_gemm
+from frontier.operator_work.grouped_gemm import (
     GROUPED_GEMM_LANE_WORK_COUNTS,
     GroupedGEMMLaneWork,
     grouped_gemm_lane_work,
@@ -24,7 +25,6 @@ from frontier.operator_work import (
     grouped_gemm_lane_work_of_profiling_rows,
     local_padded_rows_known,
 )
-from frontier.operator_work import grouped_gemm
 
 COMPUTE_ROOT = Path(__file__).resolve().parents[2] / "data/profiling/vllm/v0.10.2/compute"
 TABLES_WITH_PADDED_COUNT = (

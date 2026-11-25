@@ -56,6 +56,9 @@ class A40DeviceSKUConfig(BaseDeviceSKUConfig):
     peak_arithmetic_tflops = {
         PrecisionType.FP32: 37.4,
         PrecisionType.FP16: 149.7,
+        PrecisionType.BF16: 149.7,
+        PrecisionType.INT8: 299.3,
+        PrecisionType.INT4: 598.7,
     }
     memory_bandwidth_gb_per_s = 696.0
 

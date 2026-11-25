@@ -12,7 +12,7 @@ import pytest
 from frontier.attention.string_coercion import coerce_truthy_bool
 from frontier.entities import Batch, Request
 from frontier.entities.batch import SpecDecodeBatchMetadata
-from frontier.operator_work import (
+from frontier.operator_work.attention import (
     ATTENTION_WORK_COUNTS,
     AttentionWork,
     attention_work,

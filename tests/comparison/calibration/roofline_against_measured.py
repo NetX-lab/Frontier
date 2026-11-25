@@ -3,10 +3,10 @@
 For every linear-operator, dense attention and MoE table under a compute root,
 each measured operator call that has a roofline work model is priced with
 ``frontier.operator_work.roofline`` on the table's device and set beside the
-measured median time. The roofline is a lower bound from vendor peak rates, so
-the ratio roofline / measured is expected to stay at or below 1; a ratio above 1
-means the work model counts more work than the kernel does, or the measurement
-does not cover the whole operator. Where a table records the number of launched
+measured median time. The roofline is an ideal estimate from vendor peak rates,
+so the ratio roofline / measured is expected to stay at or below 1; a ratio above
+1 fails that check and means the work model counts more work than the kernel
+does, or the measurement does not cover the whole operator. Where a table records the number of launched
 kernels, it is set beside the number the work model assumes.
 
 The result says how optimistic the bound is. It is not calibration evidence.
@@ -36,20 +36,15 @@ import pandas as pd
 from frontier.config.device_sku_config import BaseDeviceSKUConfig
 from frontier.config.model_config import BaseModelConfig
 from frontier.config.precision_type import PrecisionType
-from frontier.operator_work import (
-    attention_work_of_profiling_rows,
+from frontier.operator_work.attention import AttentionWork, attention_work_of_profiling_rows
+from frontier.operator_work.grouped_gemm import (
+    GroupedGEMMLaneWork,
     grouped_gemm_lane_work_of_profiling_rows,
     local_padded_rows_known,
 )
-from frontier.operator_work.attention import AttentionWork
-from frontier.operator_work.grouped_gemm import GroupedGEMMLaneWork
-from frontier.operator_work.roofline import (
-    ROOFLINE_OPERATORS,
-    OperatorDimensions,
-    RooflineSettings,
-    roofline_time_ms,
-    roofline_work,
-)
+from frontier.operator_work.roofline.dimensions import OperatorDimensions
+from frontier.operator_work.roofline.operators import ROOFLINE_OPERATORS, roofline_work
+from frontier.operator_work.roofline.work import RooflineSettings, roofline_time_ms
 from frontier.operators import resolve_operator_query_tp_mode
 from frontier.operators.spec import TensorParallelMode
 
@@ -72,7 +67,8 @@ SUMMARY_COLUMNS = (
     "ratio_median",
     "ratio_p90",
     "ratio_max",
-    "share_of_rows_above_measured",
+    "rows_above_measured",
+    "not_above_measured",
     "share_of_rows_bound_by_arithmetic",
     "small_roofline_ms",
     "small_measured_ms",
@@ -203,6 +199,26 @@ class TablePricer:
                 self._frame[selected],
                 [call for call, keep in zip(work, selected) if keep],
             )
+        yield from self._kv_cache_extract_calls(work_counts)
+
+    def _kv_cache_extract_calls(self, work_counts: pd.DataFrame) -> Iterator[PricedCall]:
+        """The gather of each prefill request's KV blocks, on rows with one prefill request.
+
+        The profiler times one gather per prefill request, so only a row with a
+        single prefill request has a measured time of one known gather. The
+        gather copies whole blocks: the request's key tokens rounded up to the
+        block size.
+        """
+        operator = "attn_kv_cache_extract"
+        if f"time_stats.{operator}.median" not in self._frame.columns:
+            return
+        single_prefill = (work_counts["prefill_requests"] == 1).to_numpy()
+        block_size = self._frame["block_size"].to_numpy(dtype=int)[single_prefill]
+        key_tokens = work_counts["key_tokens"].to_numpy(dtype=int)[single_prefill]
+        gathered_tokens = -(-key_tokens // block_size) * block_size
+        yield from self._calls(
+            operator, self._frame[single_prefill], [int(tokens) for tokens in gathered_tokens]
+        )
 
     def moe_calls(self) -> Iterator[PricedCall]:
         tokens = [int(value) for value in self._frame["num_tokens"]]
@@ -250,7 +266,8 @@ def summarize(calls: pd.DataFrame) -> dict[str, object]:
         "ratio_median": calls["ratio"].median(),
         "ratio_p90": calls["ratio"].quantile(0.9),
         "ratio_max": calls["ratio"].max(),
-        "share_of_rows_above_measured": (calls["ratio"] > 1).mean(),
+        "rows_above_measured": int((calls["ratio"] > 1).sum()),
+        "not_above_measured": "FAIL" if (calls["ratio"] > 1).any() else "PASS",
         "share_of_rows_bound_by_arithmetic": calls["bound_by_arithmetic"].mean(),
         **{f"small_{name}": value for name, value in small.items()},
         **{f"large_{name}": value for name, value in large.items()},
@@ -363,6 +380,7 @@ def main(argv: list[str] | None = None) -> int:
                 "python": platform.python_version(),
                 "pandas": pd.__version__,
                 "summary_rows": len(summaries),
+                "rows_above_measured": sum(row["rows_above_measured"] for row in summaries),
                 "skipped_tables": len(skipped),
             },
             indent=2,

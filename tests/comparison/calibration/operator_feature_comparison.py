@@ -55,12 +55,12 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
 )
 from frontier.moe_load_imbalance import MOE_LOAD_IMBALANCE_FEATURES
-from frontier.operator_work import (
-    attention_work_of_profiling_rows,
+from frontier.operator_work.attention import attention_work_of_profiling_rows
+from frontier.operator_work.grouped_gemm import (
+    NUM_TOKENS_POST_PADDED_COLUMN,
     grouped_gemm_lane_work_of_profiling_rows,
     local_padded_rows_known,
 )
-from frontier.operator_work.grouped_gemm import NUM_TOKENS_POST_PADDED_COLUMN
 from frontier.types import MeasurementType
 
 WORK = "work."

@@ -7,6 +7,7 @@ from dataclasses import fields
 import pytest
 
 from frontier.config.device_sku_config import (
+    A40DeviceSKUConfig,
     BaseDeviceSKUConfig,
     H100DeviceSKUConfig,
     H200DeviceSKUConfig,
@@ -80,6 +81,16 @@ def test_hopper_rates_are_the_dense_half_of_the_printed_figures():
         assert device.peak_arithmetic_rate(PrecisionType.FP8) == 3958e12 / 2
     assert H100DeviceSKUConfig().memory_bandwidth() == 3.35e12
     assert H200DeviceSKUConfig().memory_bandwidth() == 4.8e12
+
+
+def test_a40_rates_are_the_columns_without_sparsity():
+    assert A40DeviceSKUConfig().peak_arithmetic_tflops == {
+        PrecisionType.FP32: 37.4,
+        PrecisionType.FP16: 149.7,
+        PrecisionType.BF16: 149.7,
+        PrecisionType.INT8: 299.3,
+        PrecisionType.INT4: 598.7,
+    }
 
 
 def test_peak_rates_stay_out_of_the_config_artifact_and_leave_the_mfu_rate_unchanged():

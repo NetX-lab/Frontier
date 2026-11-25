@@ -2,11 +2,12 @@
 
 The time is the larger of the arithmetic work over the device's peak arithmetic
 rate and the bytes moved over its memory bandwidth. It reads no profiling data
-and is a lower bound of the measured time, never calibration evidence.
+and is an ideal estimate of the measured time, never calibration evidence.
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING
 
@@ -60,9 +61,10 @@ class RooflineSettings:
     memory_efficiency: float = 1.0
 
     def __post_init__(self) -> None:
-        if self.kernel_launch_time_ms < 0:
+        if not (math.isfinite(self.kernel_launch_time_ms) and self.kernel_launch_time_ms >= 0):
             raise ValueError(
-                f"kernel_launch_time_ms must not be negative, got {self.kernel_launch_time_ms}"
+                "kernel_launch_time_ms must be finite and not negative, "
+                f"got {self.kernel_launch_time_ms}"
             )
         for name in ("compute_efficiency", "memory_efficiency"):
             efficiency = getattr(self, name)

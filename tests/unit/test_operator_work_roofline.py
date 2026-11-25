@@ -15,18 +15,17 @@ from frontier.config.model_config import BaseModelConfig
 from frontier.config.precision_type import PrecisionType
 from frontier.config.utils import get_all_subclasses
 from frontier.model_architectures import MODEL_ARCHITECTURE_REGISTRY
-from frontier.operator_work import AttentionWork, GroupedGEMMLaneWork
-from frontier.operator_work.roofline import (
+from frontier.operator_work.attention import AttentionWork
+from frontier.operator_work.grouped_gemm import GroupedGEMMLaneWork
+from frontier.operator_work.roofline import kernels
+from frontier.operator_work.roofline.dimensions import OperatorDimensions
+from frontier.operator_work.roofline.operators import (
     FAMILIES_WITHOUT_ROOFLINE_WORK,
     OPERATORS_WITHOUT_ROOFLINE_WORK,
     ROOFLINE_OPERATORS,
-    OperatorDimensions,
-    RooflineSettings,
-    RooflineWork,
-    roofline_time_ms,
     roofline_work,
 )
-from frontier.operator_work.roofline import kernels
+from frontier.operator_work.roofline.work import RooflineSettings, RooflineWork, roofline_time_ms
 from frontier.operators.binding import build_operator_manifest
 from frontier.operators.families import OPERATOR_REGISTRY
 from frontier.operators.spec import ResourceClass
@@ -490,7 +489,9 @@ def test_user_set_terms_change_the_time_and_the_defaults_do_not():
 @pytest.mark.parametrize(
     "settings, message",
     [
-        (dict(kernel_launch_time_ms=-0.1), "kernel_launch_time_ms must not be negative"),
+        (dict(kernel_launch_time_ms=-0.1), "kernel_launch_time_ms must be finite and not negative"),
+        (dict(kernel_launch_time_ms=float("nan")), "kernel_launch_time_ms must be finite"),
+        (dict(kernel_launch_time_ms=float("inf")), "kernel_launch_time_ms must be finite"),
         (dict(compute_efficiency=0.0), r"compute_efficiency must be in \(0, 1\]"),
         (dict(memory_efficiency=1.5), r"memory_efficiency must be in \(0, 1\]"),
     ],

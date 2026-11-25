@@ -57,7 +57,7 @@ The few physical counts that describe how much one operator call has to do, such
 _Avoid_: features (when the physical quantity is meant)
 
 **Roofline timing mode**:
-A predictor mode in which each operator's time is the larger of its arithmetic work over the device's peak arithmetic rate and its bytes moved over the device's memory bandwidth. It uses no measured data and is a lower bound, never calibration evidence.
+A predictor mode in which each operator's time is the larger of its arithmetic work over the device's peak arithmetic rate and its bytes moved over the device's memory bandwidth. It uses no measured data and is an ideal estimate, never calibration evidence.
 _Avoid_: analytical mode (that names a communication backend), theoretical mode
 
 **Device peak rates**:
