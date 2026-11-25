@@ -61,9 +61,12 @@ def moe_prediction_coverage(declaration=None):
 
 
 # Features of the grouped-GEMM model when the MoE table records
-# moe_align_block_size's padded token count: the w13 and w2 GEMMs run over
-# BLOCK_SIZE_M-padded expert blocks, the activation and moe_sum kernels over the
-# routed tokens.
+# moe_align_block_size's padded token count. total_routed_tokens counts the
+# lane's local rows. num_tokens_post_padded pads every expert of the EP domain,
+# so at EP>1 it is a domain count: the lane's w13 and w2 GEMMs compute only the
+# blocks of its local experts, and the activation and moe_sum kernels run over
+# all routed rows of the domain. The two features follow the lane's work only
+# under balanced routing.
 MOE_GROUPED_GEMM_PADDED_FEATURES = ("total_routed_tokens", "num_tokens_post_padded")
 
 
