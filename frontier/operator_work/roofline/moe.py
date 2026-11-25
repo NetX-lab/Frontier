@@ -20,6 +20,10 @@ _SHUFFLING_IDS_PER_ROW = 2
 _QUANTIZE_OPERATIONS_PER_ELEMENT = 3
 # One multiply and one add per weight element and row.
 _OPERATIONS_PER_WEIGHT_AND_ROW = 2
+# Device kernels per call in the kernel-only profiling tables of vLLM v0.10.2.
+_ROUTING_KERNELS = 4
+# Counting and placing; selecting an EP lane's rows adds kernels that are not counted.
+_SHUFFLING_KERNELS = 2
 # First expert product, gated activation, second expert product, sum over a token's experts.
 _GROUPED_GEMM_KERNELS = 4
 
@@ -53,6 +57,7 @@ def moe_gating_routing_topk(dimensions: OperatorDimensions, tokens: int) -> Roof
             * (dimensions.activation_bytes + _routed_expert_id_bytes(dimensions))
         ),
         arithmetic_precision=dimensions.precision,
+        launched_kernels=_ROUTING_KERNELS,
     )
 
 
@@ -66,6 +71,7 @@ def moe_shuffling(dimensions: OperatorDimensions, tokens: int) -> RooflineWork:
         arithmetic_operations=_SHUFFLING_OPERATIONS_PER_ROW * routed_rows,
         bytes_moved=_SHUFFLING_IDS_PER_ROW * routed_rows * _routed_expert_id_bytes(dimensions),
         arithmetic_precision=dimensions.precision,
+        launched_kernels=_SHUFFLING_KERNELS,
     )
 
 

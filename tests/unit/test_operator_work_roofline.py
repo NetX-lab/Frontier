@@ -159,15 +159,20 @@ def llama_expectations(tensor_parallel_size):
             3 * TOKENS * 2 * heads_width, 2 * TOKENS * 2 * heads_width * FP16_BYTES
         ),
         ("attn_prefill", ONE_PREFILL_REQUEST): work(
-            4 * 5_050 * heads_width, (2 * 100 * heads_width + 2 * 100 * heads_width) * FP16_BYTES
+            4 * 5_050 * heads_width,
+            (2 * 100 * heads_width + 2 * 100 * heads_width) * FP16_BYTES,
+            launched_kernels=3,
         ),
         ("attn_prefill", A_CHUNK_ON_CACHED_CONTEXT): work(
             4 * (512 * 1024 + 512 * 513 // 2) * heads_width,
             (2 * 1536 * heads_width + 2 * 512 * heads_width) * FP16_BYTES,
+            launched_kernels=3,
         ),
         # Each of the two new tokens reads its context and itself: 30 + 2 keys.
         ("attn_decode", TWO_DECODE_REQUESTS): work(
-            4 * 32 * heads_width, (2 * 32 * heads_width + 2 * 2 * heads_width) * FP16_BYTES
+            4 * 32 * heads_width,
+            (2 * 32 * heads_width + 2 * 2 * heads_width) * FP16_BYTES,
+            launched_kernels=2,
         ),
         ("attn_kv_cache_save", A_MIXED_BATCH): work(0, 2 * 102 * 2 * heads_width * FP16_BYTES),
         ("attn_kv_cache_extract", TOKENS): work(0, 2 * TOKENS * 2 * heads_width * FP16_BYTES),
@@ -279,10 +284,13 @@ def test_moe_routing_operators_match_the_tensor_shapes():
     )
     # Reads 16 logits, writes 8 weights and 8 expert ids of 4 bytes per token.
     assert roofline_work("moe_gating_routing_topk", qwen, TOKENS) == work(
-        4 * TOKENS * 16, TOKENS * (16 * FP16_BYTES + 8 * (FP16_BYTES + 4)), PrecisionType.BF16
+        4 * TOKENS * 16,
+        TOKENS * (16 * FP16_BYTES + 8 * (FP16_BYTES + 4)),
+        PrecisionType.BF16,
+        launched_kernels=4,
     )
     assert roofline_work("moe_shuffling", qwen, TOKENS) == work(
-        2 * routed_rows, 2 * routed_rows * 4, PrecisionType.BF16
+        2 * routed_rows, 2 * routed_rows * 4, PrecisionType.BF16, launched_kernels=2
     )
     assert roofline_work(
         "moe_input_quantize", dimensions(QWEN, precision=PrecisionType.FP8), TOKENS

@@ -14,10 +14,19 @@ _OPERATIONS_PER_PAIR_AND_ELEMENT = 4
 _KEY_AND_VALUE = 2
 # The kernel reads each query and writes one output of the same width.
 _QUERY_AND_OUTPUT = 2
+# Device kernels per call in the kernel-only profiling tables of vLLM v0.10.2.
+_PREFILL_KERNELS = 3
+# A decode call records 2 or 3 kernels depending on the batch; the lower count is used.
+_DECODE_KERNELS = 2
 
 
 def _attention_kernel(
-    dimensions: OperatorDimensions, *, query_key_pairs: int, key_tokens: int, query_tokens: int
+    dimensions: OperatorDimensions,
+    *,
+    query_key_pairs: int,
+    key_tokens: int,
+    query_tokens: int,
+    launched_kernels: int,
 ) -> RooflineWork:
     return RooflineWork(
         arithmetic_operations=(
@@ -29,6 +38,7 @@ def _attention_kernel(
         )
         * dimensions.activation_bytes,
         arithmetic_precision=dimensions.precision,
+        launched_kernels=launched_kernels,
     )
 
 
@@ -43,6 +53,7 @@ def attn_prefill(dimensions: OperatorDimensions, work: AttentionWork) -> Rooflin
         query_key_pairs=work.causal_query_key_pairs,
         key_tokens=work.key_tokens,
         query_tokens=work.query_tokens,
+        launched_kernels=_PREFILL_KERNELS,
     )
 
 
@@ -54,6 +65,7 @@ def attn_decode(dimensions: OperatorDimensions, work: AttentionWork) -> Roofline
         query_key_pairs=keys_read,
         key_tokens=keys_read,
         query_tokens=work.decode_requests,
+        launched_kernels=_DECODE_KERNELS,
     )
 
 
