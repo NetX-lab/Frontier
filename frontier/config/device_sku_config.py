@@ -1,7 +1,8 @@
 from dataclasses import dataclass, field
-from typing import ClassVar
+from typing import ClassVar, Mapping, Optional
 
 from frontier.config.base_fixed_config import BaseFixedConfig
+from frontier.config.precision_type import PrecisionType
 from frontier.logger import init_logger
 from frontier.types import DeviceSKUType
 
@@ -17,12 +18,46 @@ class BaseDeviceSKUConfig(BaseFixedConfig):
     #: builds by default on this device. vLLM uses 1024 on compute capability
     #: family 100 and 512 elsewhere; a SKU of that family overrides it.
     default_max_cudagraph_capture_size: ClassVar[int] = 512
+    #: Vendor-published peak rate of dense arithmetic per operand precision,
+    #: in TFLOPS (TOPS for integers): 1e12 operations per second. Figures the
+    #: vendor states "with sparsity" are not peak rates of dense arithmetic
+    #: and are not entered. A precision without an entry has no published
+    #: dense rate on this device.
+    peak_arithmetic_tflops: ClassVar[Mapping[PrecisionType, float]] = {}
+    #: Vendor-published memory bandwidth in GB/s: 1e9 bytes per second.
+    memory_bandwidth_gb_per_s: ClassVar[Optional[float]] = None
+
+    def peak_arithmetic_rate(self, precision: PrecisionType) -> float:
+        """Peak dense arithmetic operations per second at one operand precision."""
+        if precision not in self.peak_arithmetic_tflops:
+            raise ValueError(
+                f"Device {self.get_type().name} has no peak arithmetic rate for precision "
+                f"{precision.name}; {type(self).__name__}.peak_arithmetic_tflops covers "
+                f"{sorted(known.name for known in self.peak_arithmetic_tflops)}."
+            )
+        return self.peak_arithmetic_tflops[precision] * 1e12
+
+    def memory_bandwidth(self) -> float:
+        """Memory bandwidth in bytes per second."""
+        if self.memory_bandwidth_gb_per_s is None:
+            raise ValueError(
+                f"Device {self.get_type().name} has no memory bandwidth; "
+                f"{type(self).__name__}.memory_bandwidth_gb_per_s is not set."
+            )
+        return self.memory_bandwidth_gb_per_s * 1e9
 
 
 @dataclass
 class A40DeviceSKUConfig(BaseDeviceSKUConfig):
     fp16_tflops: int = 150
     total_memory_gb: int = 45
+    # NVIDIA A40 datasheet, columns without structural sparsity:
+    # https://images.nvidia.com/content/Solutions/data-center/a40/nvidia-a40-datasheet.pdf
+    peak_arithmetic_tflops = {
+        PrecisionType.FP32: 37.4,
+        PrecisionType.FP16: 149.7,
+    }
+    memory_bandwidth_gb_per_s = 696.0
 
     @staticmethod
     def get_type():
@@ -33,6 +68,16 @@ class A40DeviceSKUConfig(BaseDeviceSKUConfig):
 class A100DeviceSKUConfig(BaseDeviceSKUConfig):
     fp16_tflops: int = 312
     total_memory_gb: int = 80
+    # NVIDIA A100 datasheet, A100 80GB SXM column, figures without sparsity
+    # (the 80GB PCIe card has the same rates and 1,935 GB/s):
+    # https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet-us-nvidia-1758950-r4-web.pdf
+    peak_arithmetic_tflops = {
+        PrecisionType.FP32: 19.5,
+        PrecisionType.FP16: 312.0,
+        PrecisionType.BF16: 312.0,
+        PrecisionType.INT8: 624.0,
+    }
+    memory_bandwidth_gb_per_s = 2039.0
 
     @staticmethod
     def get_type():
@@ -43,6 +88,16 @@ class A800DeviceSKUConfig(BaseDeviceSKUConfig):
     # A800的性能与A100相近，但有一些差异
     fp16_tflops: int = 320  # 可以根据实际情况调整
     total_memory_gb: int = 80
+    # NVIDIA A800 datasheet (zh-CN, document 2521686), A800 80GB SXM column,
+    # figures without sparsity; FP32 from the Lenovo Press guide LP1813:
+    # https://www.deepbaytech.com/images/nvidia-a800-datasheet-nvidia-a4-2521686-zhCN.pdf
+    # https://lenovopress.lenovo.com/lp1813-thinksystem-nvidia-a800-pcie-gpu
+    peak_arithmetic_tflops = {
+        PrecisionType.FP32: 19.5,
+        PrecisionType.FP16: 312.0,
+        PrecisionType.INT8: 624.0,
+    }
+    memory_bandwidth_gb_per_s = 2039.0
 
     @staticmethod
     def get_type():
@@ -52,6 +107,18 @@ class A800DeviceSKUConfig(BaseDeviceSKUConfig):
 class H100DeviceSKUConfig(BaseDeviceSKUConfig):
     fp16_tflops: int = 1000
     total_memory_gb: int = 80
+    # NVIDIA H100 datasheet, H100 SXM column. Its Tensor Core rows are "shown
+    # with sparsity. Specifications 1/2 lower without sparsity", so each entry
+    # below FP32 is half the printed figure (1,979 and 3,958):
+    # https://resources.nvidia.com/en-us-gpu-resources/h100-datasheet-24306
+    peak_arithmetic_tflops = {
+        PrecisionType.FP32: 67.0,
+        PrecisionType.FP16: 989.5,
+        PrecisionType.BF16: 989.5,
+        PrecisionType.FP8: 1979.0,
+        PrecisionType.INT8: 1979.0,
+    }
+    memory_bandwidth_gb_per_s = 3350.0
 
     @staticmethod
     def get_type():
@@ -62,6 +129,8 @@ class H100DeviceSKUConfig(BaseDeviceSKUConfig):
 class H800DeviceSKUConfig(BaseDeviceSKUConfig):
     fp16_tflops: int = 989
     total_memory_gb: int = 80
+    # No NVIDIA data sheet of the H800 SXM module was found, so no peak rate
+    # and no memory bandwidth is entered.
 
     @staticmethod
     def get_type():
@@ -72,6 +141,18 @@ class H800DeviceSKUConfig(BaseDeviceSKUConfig):
 class H200DeviceSKUConfig(BaseDeviceSKUConfig):
     fp16_tflops: int = 1979
     total_memory_gb: int = 141
+    # NVIDIA H200 datasheet, H200 SXM column. Its Tensor Core rows are marked
+    # "with sparsity" and print the H100 SXM figures (1,979 and 3,958), which
+    # the H100 datasheet states are halved without sparsity:
+    # https://dam-cdn.nvd.orangelogic.com/AssetLink/5o2qgy5d2835ve2pm11i62kv8mphqta8.pdf
+    peak_arithmetic_tflops = {
+        PrecisionType.FP32: 67.0,
+        PrecisionType.FP16: 989.5,
+        PrecisionType.BF16: 989.5,
+        PrecisionType.FP8: 1979.0,
+        PrecisionType.INT8: 1979.0,
+    }
+    memory_bandwidth_gb_per_s = 4800.0
 
     @staticmethod
     def get_type():
@@ -84,6 +165,8 @@ class H20DeviceSKUConfig(BaseDeviceSKUConfig):
     # MegaScale-Infer hardware table used by this repository's evaluation notes.
     fp16_tflops: int = 148
     total_memory_gb: int = 96
+    # NVIDIA publishes no H20 data sheet, so no peak rate and no memory
+    # bandwidth is entered.
 
     @staticmethod
     def get_type():
@@ -96,6 +179,14 @@ class RtxPro6000DeviceSKUConfig(BaseDeviceSKUConfig):
     # 1 PFLOP FP16/BF16 Tensor Core throughput per NVIDIA's official specs.
     fp16_tflops: int = 1000
     total_memory_gb: int = 96
+    # NVIDIA RTX PRO 6000 Blackwell Server Edition specifications. The Tensor
+    # Core rows (FP16/BF16 1 PFLOPS, FP8 2 PFLOPS, FP4 4 PFLOPS) do not say
+    # whether they include sparsity, so they are not entered:
+    # https://www.nvidia.com/en-us/data-center/rtx-pro-6000-blackwell-server-edition/
+    peak_arithmetic_tflops = {
+        PrecisionType.FP32: 120.0,
+    }
+    memory_bandwidth_gb_per_s = 1597.0
 
     @staticmethod
     def get_type():
@@ -109,6 +200,16 @@ class MI355XDeviceSKUConfig(BaseDeviceSKUConfig):
     fp16_tflops: int = 2516
     total_memory_gb: int = 288
     gpu_platform: str = "rocm"
+    # AMD Instinct MI355X specifications, matrix rates without structured
+    # sparsity (the AMD datasheet prints them as 2.52 and 5.03 PFLOPS):
+    # https://www.amd.com/en/products/accelerators/instinct/mi350/mi355x.html
+    peak_arithmetic_tflops = {
+        PrecisionType.FP32: 157.3,
+        PrecisionType.FP16: 2516.6,
+        PrecisionType.FP8: 5033.2,
+        PrecisionType.INT8: 5033.2,
+    }
+    memory_bandwidth_gb_per_s = 8000.0
 
     @staticmethod
     def get_type():

@@ -1,0 +1,89 @@
+"""Device peak arithmetic rates and memory bandwidth: units, coverage and the message for a missing value."""
+
+from __future__ import annotations
+
+from dataclasses import fields
+
+import pytest
+
+from frontier.config.device_sku_config import (
+    BaseDeviceSKUConfig,
+    H100DeviceSKUConfig,
+    H200DeviceSKUConfig,
+)
+from frontier.config.precision_type import PrecisionType
+from frontier.config.utils import get_all_subclasses
+from frontier.types import DeviceSKUType
+
+DEVICES = {device.get_type(): device for device in get_all_subclasses(BaseDeviceSKUConfig)}
+# Devices with a vendor-published memory bandwidth and at least one dense peak rate.
+DEVICES_WITH_PUBLISHED_VALUES = {
+    DeviceSKUType.A40,
+    DeviceSKUType.A100,
+    DeviceSKUType.A800,
+    DeviceSKUType.H100,
+    DeviceSKUType.H200,
+    DeviceSKUType.RTX_PRO_6000,
+    DeviceSKUType.MI355X,
+}
+DEVICES_WITHOUT_PUBLISHED_VALUES = {DeviceSKUType.H800, DeviceSKUType.H20}
+# Narrower operands never have a lower peak rate on the same device.
+NARROWING_FLOAT_PRECISIONS = (PrecisionType.FP32, PrecisionType.FP16, PrecisionType.FP8, PrecisionType.FP4)
+
+
+def test_every_registered_device_is_classified():
+    assert set(DEVICES) == set(DeviceSKUType)
+    assert DEVICES_WITH_PUBLISHED_VALUES | DEVICES_WITHOUT_PUBLISHED_VALUES == set(DEVICES)
+
+
+@pytest.mark.parametrize("device_type", sorted(DEVICES_WITH_PUBLISHED_VALUES), ids=lambda device: device.name)
+def test_published_values_are_returned_in_base_units(device_type):
+    device = DEVICES[device_type]()
+
+    assert device.memory_bandwidth() == device.memory_bandwidth_gb_per_s * 1e9 > 0
+    assert device.peak_arithmetic_tflops
+    for precision, tflops in device.peak_arithmetic_tflops.items():
+        assert isinstance(precision, PrecisionType)
+        assert device.peak_arithmetic_rate(precision) == tflops * 1e12 > 0
+    published = [
+        device.peak_arithmetic_tflops[precision]
+        for precision in NARROWING_FLOAT_PRECISIONS
+        if precision in device.peak_arithmetic_tflops
+    ]
+    assert published == sorted(published)
+
+
+@pytest.mark.parametrize("device_type", sorted(DEVICES_WITHOUT_PUBLISHED_VALUES), ids=lambda device: device.name)
+def test_device_without_published_values_names_the_missing_value(device_type):
+    device = DEVICES[device_type]()
+
+    with pytest.raises(ValueError, match=f"Device {device_type.name} has no memory bandwidth"):
+        device.memory_bandwidth()
+    with pytest.raises(
+        ValueError, match=f"Device {device_type.name} has no peak arithmetic rate for precision BF16"
+    ):
+        device.peak_arithmetic_rate(PrecisionType.BF16)
+
+
+def test_precision_without_a_published_dense_rate_is_rejected_by_name():
+    device = DEVICES[DeviceSKUType.RTX_PRO_6000]()
+
+    assert device.peak_arithmetic_rate(PrecisionType.FP32) == 120e12
+    with pytest.raises(ValueError, match=r"precision FP16; .* covers \['FP32'\]"):
+        device.peak_arithmetic_rate(PrecisionType.FP16)
+
+
+def test_hopper_rates_are_the_dense_half_of_the_printed_figures():
+    for device in (H100DeviceSKUConfig(), H200DeviceSKUConfig()):
+        assert device.peak_arithmetic_rate(PrecisionType.FP16) == 1979e12 / 2
+        assert device.peak_arithmetic_rate(PrecisionType.BF16) == 1979e12 / 2
+        assert device.peak_arithmetic_rate(PrecisionType.FP8) == 3958e12 / 2
+    assert H100DeviceSKUConfig().memory_bandwidth() == 3.35e12
+    assert H200DeviceSKUConfig().memory_bandwidth() == 4.8e12
+
+
+def test_peak_rates_stay_out_of_the_config_artifact_and_leave_the_mfu_rate_unchanged():
+    for device in DEVICES.values():
+        assert [field.name for field in fields(device)] == ["fp16_tflops", "total_memory_gb", "gpu_platform"]
+    assert H200DeviceSKUConfig().fp16_tflops == 1979
+    assert H100DeviceSKUConfig().fp16_tflops == 1000
