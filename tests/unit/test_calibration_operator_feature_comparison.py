@@ -24,6 +24,9 @@ COUNT = comparison.WORK + "query_tokens"
 SIZE = comparison.NEW_TOKENS_PER_PREFILL_REQUEST
 FIXED_TIME = 5.0
 TIME_PER_TOKEN = 0.01
+# A time per unit whose multiples by whole counts are floats without rounding: a measured
+# time written with it is that multiple, and a term it leaves at zero is zero in the fit.
+TIME_PER_UNIT_WITHOUT_ROUNDING = 2.0**-7
 
 
 def small_forest():
@@ -591,10 +594,14 @@ def test_equal_counts_on_many_trained_rows_are_dependent_and_the_other_counts_ar
     # to either count of the pair.
     work = np.column_stack([requests, requests, keys, keys])
 
-    fit = comparison.PerUnitTimes(work, 0.01 * requests + 0.001 * keys, {"prefill": np.ones(4)})
+    time = TIME_PER_UNIT_WITHOUT_ROUNDING * (requests + keys / 8)
+
+    fit = comparison.PerUnitTimes(work, time, {"prefill": np.ones(4)})
 
     assert fit.fixed_time == 0
-    assert fit.time(np.array([[5.0, 5.0, 7.0, 7.0]])) == pytest.approx([0.057])
+    assert fit.time(np.array([[5.0, 5.0, 7.0, 7.0]])) == pytest.approx(
+        [TIME_PER_UNIT_WITHOUT_ROUNDING * (5 + 7 / 8)]
+    )
     assert np.isnan(fit.time(np.array([[5.0, 4.0, 7.0, 7.0], [5.0, 5.0, 7.0, 8.0]]))).all()
 
 
@@ -611,41 +618,59 @@ def test_terms_that_differ_on_one_trained_row_are_independent():
     assert fit.time(np.array([[1.0, 1.0, 100.0, 100.0]])) == pytest.approx([0.0102011], rel=1e-6)
 
 
-def test_a_term_the_solver_leaves_a_rounding_error_below_zero_is_zero(monkeypatch):
-    solve = comparison.lsq_linear
+def decode_beside_prefill_with_a_small_time_per_request(context_tokens, fixed_time, time_per_request):
+    """Six trained calls of one or two decode requests, and their time without rounding.
 
-    def with_the_fixed_time_below_zero(*arguments, **settings):
-        fit = solve(*arguments, **settings)
-        # As a step toward zero leaves a term that is not the first to arrive there.
-        fit.x[0] = -np.finfo(float).eps / 16
-        return fit
+    The time per request is some 1e-7 of the time of a call, far below the rounding error
+    of a least-squares solver in floats and far above the tolerance of a fitted time.
+    """
+    requests = np.array([1.0, 2.0, 1.0, 2.0, 1.0, 2.0])
+    context = context_tokens + np.array([0.0, 0.0, 1.0, 2.0, 2.0, 4.0])
+    time = fixed_time + 2.0**-8 / context_tokens * context + time_per_request * requests
+    return requests, context, time
 
-    monkeypatch.setattr(comparison, "lsq_linear", with_the_fixed_time_below_zero)
-    size = np.arange(1.0, 9.0)
 
-    fit = comparison.PerUnitTimes(size[:, None], TIME_PER_TOKEN * size, ONE_COUNT_CALLS)
+def test_a_time_per_unit_far_below_the_others_still_leaves_the_smallest_call_undetermined():
+    requests, context, time = decode_beside_prefill_with_a_small_time_per_request(32768.0, 2.0**-30, 2.0**-46)
+    # Every trained call has two prefill query tokens per decode request, so a best fit can
+    # give the 2**-46 ms to a request or half of it to a query token. The smallest call has
+    # one of each and takes 2**-47 ms less in the second fit, four times the tolerance.
+    work = np.column_stack([requests, context, 2 * requests])
 
-    assert fit.fixed_time == 0
-    assert fit.time(np.array([[100.0]])) == pytest.approx([100 * TIME_PER_TOKEN])
+    with pytest.raises(comparison.EstimatorUndefined, match="do not determine the time of the smallest decode"):
+        comparison.PerUnitTimes(work, time, {"decode beside prefill": np.ones(3)})
+
+
+def test_a_time_per_unit_far_below_the_others_still_leaves_a_blind_row_undetermined():
+    requests, context, time = decode_beside_prefill_with_a_small_time_per_request(65536.0, 2.0**-8, 2.0**-45)
+    # Every trained call has one prefill query token per decode request, so a best fit can
+    # give the 2**-45 ms to either count: the smallest call takes the same time in both.
+    work = np.column_stack([requests, context, requests])
+
+    fit = comparison.PerUnitTimes(work, time, {"decode beside prefill": np.ones(3)})
+
+    # 8,191 more query tokens than requests take 2.3e-10 ms more in one best fit, four times the tolerance.
+    assert np.isnan(fit.time(np.array([[1.0, 1.0, 8192.0]]))).all()
+    assert fit.time(work) == pytest.approx(time, rel=1e-12)
 
 
 def test_a_fit_that_gives_the_smallest_call_of_a_kind_no_time_is_undefined():
     decode_beside_prefill = np.array([[1.0, 1.0, 1.0], [1.0, 2.0, 2.0], [2.0, 3.0, 3.0], [2.0, 4.0, 5.0]])
-    # 0.01 ms per prefill query token, a count that a pure decode call does not have.
-    time = np.array([0.01, 0.02, 0.03, 0.05])
+    # A time per prefill query token, a count that a pure decode call does not have.
+    time = TIME_PER_UNIT_WITHOUT_ROUNDING * decode_beside_prefill[:, 2]
 
     with pytest.raises(comparison.EstimatorUndefined, match="smallest decode call is zero"):
         comparison.PerUnitTimes(decode_beside_prefill, time, DECODE_CALLS)
 
     fit = comparison.PerUnitTimes(decode_beside_prefill, time, {"decode beside prefill": np.ones(3)})
     assert fit.fixed_time == 0
-    assert fit.time(np.array([[1.0, 1.0, 1.0]])) == pytest.approx([0.01])
+    assert fit.time(np.array([[1.0, 1.0, 1.0]])) == pytest.approx([TIME_PER_UNIT_WITHOUT_ROUNDING])
 
 
 def test_the_order_of_the_trained_rows_does_not_decide_whether_the_fit_is_defined():
     decode_beside_prefill = np.array([[1.0, 1.0, 1.0], [1.0, 2.0, 2.0], [2.0, 3.0, 3.0], [2.0, 4.0, 5.0]])
-    # The solver leaves rounding residue on the decode counts in some orders of these rows.
-    time = 0.01 * decode_beside_prefill[:, 2]
+    # A solver in floats leaves rounding residue on the decode counts in some orders of these rows.
+    time = TIME_PER_UNIT_WITHOUT_ROUNDING * decode_beside_prefill[:, 2]
 
     for order in itertools.permutations(range(len(time))):
         with pytest.raises(comparison.EstimatorUndefined, match="smallest decode call is zero"):
@@ -654,15 +679,18 @@ def test_the_order_of_the_trained_rows_does_not_decide_whether_the_fit_is_define
 
 def test_a_row_every_best_fit_times_alike_is_answered_outside_the_trained_rows():
     # Context tokens and prefill query tokens are equal on every trained row, and the time
-    # is 0.01 ms per decode request. A best fit could move time between the two equal counts
+    # is one time per decode request. A best fit could move time between the two equal counts
     # only by taking one of them below zero, so every best fit holds both at zero.
     work = np.array([[1.0, 2.0, 2.0], [2.0, 3.0, 3.0], [2.0, 5.0, 5.0], [3.0, 4.0, 4.0]])
+    time = TIME_PER_UNIT_WITHOUT_ROUNDING * work[:, 0]
 
     for order in itertools.permutations(range(len(work))):
-        fit = comparison.PerUnitTimes(work[list(order)], 0.01 * work[list(order), 0], DECODE_CALLS)
+        fit = comparison.PerUnitTimes(work[list(order)], time[list(order)], DECODE_CALLS)
 
         assert fit.fixed_time == 0
-        assert fit.time(np.array([[1.0, 2.0, 0.0], [4.0, 0.0, 9.0]])) == pytest.approx([0.01, 0.04])
+        assert fit.time(np.array([[1.0, 2.0, 0.0], [4.0, 0.0, 9.0]])).tolist() == [
+            TIME_PER_UNIT_WITHOUT_ROUNDING, 4 * TIME_PER_UNIT_WITHOUT_ROUNDING
+        ]
 
 
 def test_a_table_comparison_lists_the_cases_it_compared():
