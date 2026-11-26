@@ -783,8 +783,9 @@ def test_best_fits_that_as_floats_give_a_trained_row_no_single_finite_time_leave
             [2.0**-1000, 2.0**-999, 2.0**-998],
             id="zero_in_the_one_best_fit",
         ),
-        # The time per unit is three quarters of the smallest float, which as a float is the smallest float.
-        pytest.param([[0.0], [4.0]], [2.0**-1022, 2.0**-1022 + 3 * 2.0**-1074], id="rounded_up"),
+        # The time per unit is three quarters of the smallest float, which as a float is the smallest float: the
+        # second row would be fitted a third of its 3 * 2**-1016 above the first too high.
+        pytest.param([[0.0], [2.0**60]], [2.0**-1000, 2.0**-1000 + 3 * 2.0**-1016], id="rounded_up"),
     ],
 )
 def test_a_time_per_unit_below_the_normal_floats_that_is_no_float_leaves_the_fit_undefined(work, time):
