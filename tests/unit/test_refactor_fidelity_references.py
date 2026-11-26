@@ -595,3 +595,115 @@ def test_v028_reference_commands_have_no_class2_flag_equal_to_resolved_value() -
     for row in report.dropped_rows:
         assert row.resolved_value == "engine_step"
 
+
+
+# These are the identities measured on the two private configs in I-01, not
+# values taken from the transform under test.
+_I01_OLD = "3f6ef3d32d9e2c99450f505dc0246d07729a625fda4d17abd5d42d0d21893d06"
+_I01_NEW = "10c7602b15940e67ac7882a927ca9c2b8d0f77eb0d4893b060fbb77fb692c25d"
+_I01_ROWS = ("attn_pre_proj", "attn_post_proj", "mlp_up_proj", "mlp_down_proj",
+             "share_expert_up_proj", "share_expert_down_proj")
+
+
+def _i01_artifacts(*, old: bool):
+    rows = [[op, "FP8" if old else "BF16", "profiling", ""] for op in _I01_ROWS]
+    rows.append(["moe_grouped_gemm", "FP8", "profiling", ""])
+    system = {"requests": 1, "quantization_config": {
+        "custom_operation_count": 7 if old else 1, "config_hash": _I01_OLD if old else _I01_NEW,
+    }}
+    return rows, system
+
+
+def _write_precision_pair(root, case, label, *, old, fault=None):
+    rows, system = _i01_artifacts(old=old)
+    config = {"precision": "original"}
+    if fault == "missing_row":
+        rows.pop(0)
+    elif fault == "repeated_row":
+        rows.append(rows[0])
+    elif fault in ("precision", "data_source", "approximation_factor"):
+        rows[0][{"precision": 1, "data_source": 2, "approximation_factor": 3}[fault]] = "wrong"
+    elif fault == "other_row":
+        rows[-1][1] = "BF16"
+    elif fault in ("config_hash", "custom_operation_count", "boolean_count"):
+        key = "custom_operation_count" if fault == "boolean_count" else fault
+        system["quantization_config"][key] = {"config_hash": "wrong", "custom_operation_count": 5,
+                                              "boolean_count": True}[fault]
+    elif fault == "other_key":
+        system["requests"] += 1
+    elif fault == "config":
+        config["precision"] = "different"
+    csv_text = "operation,precision,data_source,approximation_factor\n" + "".join(
+        ",".join(row) + "\n" for row in rows
+    )
+    for name, content in (("op_precision_metadata.csv", csv_text), (ARTIFACT, json.dumps(system)),
+                          ("config.json", json.dumps(config))):
+        _write_artifact(root, label, case.case_id, name, content.encode())
+
+
+def _compare_i01(root):
+    rc = main(["compare-same-side", "--output-root", str(root), "--baseline-label", "baseline",
+               "--candidate-label", "candidate", "--apply-i01"])
+    return rc, json.loads((root / "comparison_same_side_baseline_vs_candidate.json").read_text())
+
+
+def test_i01_rewrites_only_the_baseline_of_each_step_fixture(tmp_path):
+    cases = _same_side_runs(tmp_path)
+    for case in cases:
+        for label in SAME_SIDE_LABELS:
+            _write_precision_pair(tmp_path, case, label, old=label == "baseline")
+    assert _compare_same_side(tmp_path)[0] == 1
+    rc, report = _compare_i01(tmp_path)
+    assert rc == 0 and report["identical_cases"] == sorted(case.case_id for case in cases)
+    assert _compare_same_side(tmp_path)[0] == 1  # original files still differ
+
+
+@pytest.mark.parametrize("side,fault", [
+    ("both", "missing_row"), ("both", "repeated_row"),
+    ("candidate", "missing_row"), ("candidate", "repeated_row"),
+    ("baseline", "precision"), ("baseline", "custom_operation_count"), ("baseline", "config_hash"),
+    ("candidate", "precision"), ("candidate", "custom_operation_count"), ("candidate", "boolean_count"),
+    ("candidate", "config_hash"), ("candidate", "data_source"), ("candidate", "approximation_factor"),
+    ("candidate", "other_row"), ("candidate", "other_key"), ("candidate", "config"),
+    ("both", "reversed"),
+])
+def test_i01_rejects_changes_outside_its_exact_transition(tmp_path, side, fault):
+    cases = _same_side_runs(tmp_path)
+    for case in cases:
+        for label in SAME_SIDE_LABELS:
+            corrupt = case == cases[0] and side in (label, "both")
+            _write_precision_pair(tmp_path, case, label,
+                                  old=(label == "baseline") != (corrupt and fault == "reversed"),
+                                  fault=fault if corrupt else None)
+    rc, report = _compare_i01(tmp_path)
+    assert rc == 1
+    assert [entry["case_id"] for entry in report["mismatched_cases"]] == [cases[0].case_id]
+
+
+def test_i01_is_scoped_to_the_fixture_version(tmp_path):
+    cases = _same_side_runs(tmp_path, version="v0.28.0")
+    for case in cases:
+        for label in SAME_SIDE_LABELS:
+            _write_precision_pair(tmp_path, case, label, old=label == "baseline" or case != cases[0])
+    rc, report = _compare_i01(tmp_path)
+    assert rc == 1
+    assert [entry["case_id"] for entry in report["mismatched_cases"]] == [cases[0].case_id]
+    assert {d["artifact"] for d in report["mismatched_cases"][0]["differences"]} == {
+        ARTIFACT, "op_precision_metadata.csv",
+    }
+
+
+def test_branch_comparison_rejects_i01_changes(tmp_path):
+    cases = build_cases(COMPARE_VERSION)
+    for label in ("branch", "merged"):
+        _write_side(tmp_path, label, side=label, cases=cases)
+        _, system = _i01_artifacts(old=label == "branch")
+        for case in cases:
+            _write_artifact(tmp_path, label, case.case_id, ARTIFACT, json.dumps(system).encode())
+    rc, report = _compare(tmp_path, COMPARE_VERSION)
+    assert rc == 1
+    assert len(report["mismatched_cases"]) == len(cases)
+    for entry in report["mismatched_cases"]:
+        assert {d["detail"].split(":")[0] for d in entry["differences"]} == {
+            "/quantization_config/config_hash", "/quantization_config/custom_operation_count",
+        }

@@ -27,6 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
+from tests.e2e.refactor_fidelity import step5_precision
 from tests.e2e.refactor_fidelity.config_schema_maps import ConfigSchemaMap, SchemaMapMismatch
 
 
@@ -152,12 +153,19 @@ def _compare_json(
     candidate: Path,
     substitutions_pair: tuple[Sequence[PathSubstitution], Sequence[PathSubstitution]],
     migrate_baseline: Callable[[Any], Any] | None = None,
+    *, step5_metrics: bool = False,
 ) -> list[ArtifactDifference]:
     baseline_subs, candidate_subs = substitutions_pair
     baseline_value = json.loads(_read_text(baseline, baseline_subs))
     if migrate_baseline is not None:
         baseline_value = migrate_baseline(baseline_value)
     candidate_value = json.loads(_read_text(candidate, candidate_subs))
+    if step5_metrics:
+        step5_precision.update_baseline_metrics(baseline_value)
+        # Ordinary JSON comparison accepts numerically equal values (including True).
+        quant = candidate_value.get("quantization_config") if isinstance(candidate_value, dict) else None
+        if not isinstance(quant, dict) or type(quant.get("custom_operation_count")) is not int:
+            raise step5_precision.PrecisionMismatch("expected integer candidate custom_operation_count")
     differences = _json_leaf_differences(baseline_value, candidate_value)
     return [ArtifactDifference(name, "content", detail) for detail in differences]
 
@@ -244,10 +252,13 @@ def _compare_csv(
     candidate: Path,
     substitutions_pair: tuple[Sequence[PathSubstitution], Sequence[PathSubstitution]],
     added_columns: Sequence[str] = (),
+    *, step5_metadata: bool = False,
 ) -> list[ArtifactDifference]:
     baseline_subs, candidate_subs = substitutions_pair
     baseline_rows = list(csv.reader(io.StringIO(_read_text(baseline, baseline_subs))))
     candidate_rows = list(csv.reader(io.StringIO(_read_text(candidate, candidate_subs))))
+    if step5_metadata:
+        step5_precision.update_baseline_rows(baseline_rows)
     if added_columns:
         candidate_rows = _without_added_columns(name, baseline_rows, candidate_rows, added_columns)
     if len(baseline_rows) != len(candidate_rows):
@@ -303,6 +314,7 @@ def compare_artifact_directories(
     ignored_artifacts: Iterable[str] = (),
     config_schema_map: ConfigSchemaMap | None = None,
     command_args: Iterable[str] = (),
+    *, apply_step5_precision: bool = False,
 ) -> list[ArtifactDifference]:
     """Compare every artifact under the two directories.
 
@@ -341,6 +353,10 @@ def compare_artifact_directories(
     for name in sorted(set(candidate_names) - set(baseline_names)):
         differences.append(ArtifactDifference(name, "missing_in_baseline", "produced only by the candidate"))
 
+    if apply_step5_precision:
+        for name in sorted({"op_precision_metadata.csv", "system_metrics.json"} - set(baseline_names) - set(candidate_names)):
+            differences.append(ArtifactDifference(name, "missing", "I-01 requires this artifact on both sides"))
+
     added_columns: dict[str, tuple[str, ...]] = {}
     if config_schema_map is not None and config_schema_map.added_columns:
         candidate_config = json.loads((candidate_dir / CONFIG_ARTIFACT).read_text(encoding="utf-8"))
@@ -365,6 +381,7 @@ def compare_artifact_directories(
                 )
                 differences.extend(_compare_json(
                     name, baseline_path, candidate_path, substitutions_pair, migrate_baseline,
+                    step5_metrics=apply_step5_precision and name == "system_metrics.json",
                 ))
             elif suffix == ".jsonl":
                 differences.extend(_compare_jsonl(
@@ -375,6 +392,7 @@ def compare_artifact_directories(
                 differences.extend(_compare_csv(
                     name, baseline_path, candidate_path, substitutions_pair,
                     added_columns.get(name, ()),
+                    step5_metadata=apply_step5_precision and name == "op_precision_metadata.csv",
                 ))
             else:
                 differences.extend(_compare_bytes(name, baseline_path, candidate_path))
@@ -382,6 +400,8 @@ def compare_artifact_directories(
             differences.append(ArtifactDifference(
                 name, "unreadable", f"{type(error).__name__}: {error}",
             ))
+        except step5_precision.PrecisionMismatch as error:
+            differences.append(ArtifactDifference(name, "step5_precision", str(error)))
         except SchemaMapMismatch as error:
             differences.append(ArtifactDifference(name, "schema_map", str(error)))
     return differences

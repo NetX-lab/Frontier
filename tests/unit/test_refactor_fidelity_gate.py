@@ -596,3 +596,17 @@ def test_old_matrix_manifests_use_the_declared_wrapper_flags(tmp_path):
     exit_code, report = _compare(tmp_path)
     assert exit_code == 0
     assert report["mismatched_cases"] == []
+
+
+def test_matrix_comparison_rejects_step_precision_change(tmp_path: Path) -> None:
+    case_id = ALL_CASES[0].case_id
+    for label, revision, precision in (("baseline", BASELINE_REVISION, "FP8"),
+                                       ("candidate", CANDIDATE_REVISION, "BF16")):
+        _write_side(tmp_path, label, revision=revision, artifact_name="op_precision_metadata.csv",
+                    content_overrides={case_id: f"operation,precision\nattn_pre_proj,{precision}\n"})
+    rc, report = _compare(tmp_path)
+    assert rc == 1
+    assert report["mismatched_cases"] == [{"case_id": case_id, "differences": [{
+        "artifact": "op_precision_metadata.csv", "kind": "content",
+        "detail": "row 1 [precision]: 'FP8' != 'BF16'",
+    }]}]
