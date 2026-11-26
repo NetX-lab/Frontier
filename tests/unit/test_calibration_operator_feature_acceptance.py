@@ -26,6 +26,8 @@ PREFILL = (ATTENTION_TABLE, "TP1", "attn_prefill", "attn_prefill")
 PREFILL_MIXED = (ATTENTION_TABLE, "TP1", "attn_prefill", "attn_prefill_mixed")
 DECODE = (ATTENTION_TABLE, "TP1", "attn_decode", "attn_decode")
 GROUPED_GEMM = (MOE_TABLE, "TP1 EP2", "moe_grouped_gemm", "moe_grouped_gemm")
+# Of every result of a run built here: the trees of its forest, its trained rows and its features.
+TREES, TRAIN_ROWS, FEATURES = 250, 697, 2
 
 
 def small_forest():
@@ -45,15 +47,17 @@ def run_of(cases, results, skipped=(), tables=None):
         tables = {case[0] for case in cases} | {case[0] for case, _, _ in skipped}
     return acceptance.ComparisonRun(
         tables=tuple(sorted(tables)),
+        most_trees=TREES,
         cases=pd.DataFrame(cases, columns=acceptance.CASE),
         results=pd.DataFrame(
             [
-                (*case, split, feature_set, estimator, blind_group, 10, 10, sum(undetermined_rows), error, error)
+                (*case, split, feature_set, FEATURES, estimator, blind_group, TRAIN_ROWS, 10, 10,
+                 sum(undetermined_rows), error, error)
                 for case, split, (feature_set, estimator), blind_group, error, *undetermined_rows in results
             ],
             columns=[
-                *acceptance.CASE, "split", "feature_set", "estimator", "blind_group", "blind_rows", "blind_shapes",
-                "undetermined_rows", *acceptance.ERRORS,
+                *acceptance.CASE, "split", "feature_set", "feature_count", "estimator", "blind_group", "train_rows",
+                "blind_rows", "blind_shapes", "undetermined_rows", *acceptance.ERRORS,
             ],
         ),
         skipped=pd.DataFrame(
@@ -116,9 +120,12 @@ def test_todays_grouped_gemm_model_is_the_forest_on_the_features_frontier_trains
         # the two forests give the same times, and a second run moved one median in its last digits.
         (OUTSIDE, 4.53939804658303636, 4.53939804658301593, acceptance.MISS_OUTSIDE_RANGE),
         (OUTSIDE, 4.53939804658301593, 4.53939804658303636, acceptance.MISS_OUTSIDE_RANGE),
-        (OUTSIDE, 2.0, 2.0 - 1e-5, acceptance.PASS),
-        (INSIDE, 2.0, 2.3 + 1e-13, acceptance.PASS),
-        (INSIDE, 2.0, 2.3 + 1e-5, acceptance.MISS_IN_RANGE),
+        (INSIDE, 2.0, 2.3 + 2e-14, acceptance.PASS),
+        # A measured 1 ms that today's model answers with 0.96875 ms, 3.125 % off. A candidate that
+        # answers 1.03125 ms less 2**-27 ms is 7.5e-7 points lower, one that answers 1.03425 ms plus
+        # 2**-27 ms is 0.3 points and 7.5e-7 points higher: these are other times, not rounding.
+        (OUTSIDE, 3.125, 100 * (1.03125 - 2**-27 - 1), acceptance.PASS),
+        (INSIDE, 3.125, 100 * (1.03425 + 2**-27 - 1), acceptance.MISS_IN_RANGE),
     ],
 )
 def test_a_group_passes_within_the_allowance_inside_the_range_and_only_when_lower_outside(

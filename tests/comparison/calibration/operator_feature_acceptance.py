@@ -9,10 +9,11 @@ answers a query:
   at most 0.3 percentage points above that of today's model;
 - on blind rows outside the trained range, it must be lower.
 
-Two median errors whose fitted times are the same to within the comparison's
-tolerance are the same error: a forest adds up its trees in the order their
+Two median errors that differ by no more than the rounding of the arithmetic
+behind them are the same error: a forest adds up its trees in the order their
 threads finish, so a second run of the same comparison moves a fitted time in
-its last digits.
+its last digits, and two models that give the same times add them up in
+different orders.
 
 Today's model is the forest on the ``current`` feature set, the columns
 Frontier's own training code selects for the table. The candidate is the given
@@ -75,6 +76,16 @@ OUTSIDE_RANGE_GROUPS = (comparison.OUTSIDE_RANGE,)
 # already counted in outside_range.
 REPORTED_GROUPS = (comparison.OUTSIDE_SPLIT_SIZE_RANGE,)
 
+# The relative error of one rounded floating-point operation.
+ROUNDING = np.finfo(float).eps / 2
+# Operations that round a fitted time or its percentage error once, beside the
+# sums over trained rows, trees and terms: a trained time over its per-unit
+# time, times its weight in a tree; the division of the mean of a leaf and of
+# the mean over the trees; that mean times a per-unit time; the fitted time
+# minus the measured one, over the measured one, times 100; the mean of the two
+# middle errors of a group.
+OPERATIONS_ROUNDED_ONCE = 9
+
 PASS = "PASS"
 MISS_IN_RANGE = "MISS_IN_RANGE"
 MISS_OUTSIDE_RANGE = "MISS_OUTSIDE_RANGE"
@@ -97,9 +108,13 @@ ERRORS = ["median_ape_percent", "median_absolute_error_us"]
 
 @dataclass(frozen=True)
 class ComparisonRun:
-    """The tables of a run, its compared cases, its results on the Frontier query path, and what it skipped."""
+    """The tables of a run, its compared cases, its results on the Frontier query path, and what it skipped.
+
+    ``most_trees`` is the most trees one of its forests has.
+    """
 
     tables: tuple[str, ...]
+    most_trees: int
     cases: pd.DataFrame
     results: pd.DataFrame
     skipped: pd.DataFrame
@@ -115,12 +130,40 @@ def load_run(run_dir: Path) -> ComparisonRun:
     if limits:
         raise ValueError(f"the run compared a part of its tables, limited by {limits}; a verdict covers whole tables")
     results = pd.read_csv(run_dir / "results.csv")
+    forest = comparison.ForestSetting.of_arguments(
+        manifest["arguments"]["fixed_forest"], manifest["arguments"]["forest_threads"]
+    )
     return ComparisonRun(
         tables=tuple(manifest["tables"]),
+        most_trees=forest.most_trees,
         cases=pd.read_csv(run_dir / "cases.csv"),
         results=results[results.query_path == comparison.EXACT_THEN_FIT],
         skipped=pd.read_csv(run_dir / "skipped.csv", keep_default_na=False),
     )
+
+
+def points_of_rounding(judged: pd.DataFrame, most_trees: int) -> pd.Series:
+    """The most that rounding alone moves the difference of the two median errors of a group, in percentage points.
+
+    A forest's fitted time is a mean over its trees of means over trained rows.
+    The D8 estimator divides each trained time by a per-unit time and
+    multiplies the forest's mean by one; a per-unit time adds up its terms and
+    is the mean of the lowest and the highest best fit. Each row, tree and term
+    added rounds once. A fitted time that moves by a share of itself moves its
+    percentage error, and the median error of its group, by at most that share
+    of 100 plus the error.
+    """
+    # The fixed time and a time per feature of the candidate.
+    terms = judged.feature_count + 1
+    operations = (
+        judged[["train_rows", "train_rows_candidate"]].max(axis=1)
+        + most_trees
+        + 2 * (terms + 1)
+        + OPERATIONS_ROUNDED_ONCE
+    )
+    largest_error = judged[["median_ape_percent", "median_ape_percent_candidate"]].max(axis=1)
+    # Today's fitted times and the candidate's round separately.
+    return 2 * operations * ROUNDING * (PERCENT + largest_error)
 
 
 def judged_groups(run: ComparisonRun, feature_set: str, estimator: str) -> pd.DataFrame:
@@ -138,7 +181,7 @@ def judged_groups(run: ComparisonRun, feature_set: str, estimator: str) -> pd.Da
         & (results.estimator == comparison.FOREST)
         & results.blind_group.isin((*IN_RANGE_GROUPS, *OUTSIDE_RANGE_GROUPS, *REPORTED_GROUPS))
     ]
-    judged = today[[*CASE, "split", "blind_group", "blind_rows", "blind_shapes", *ERRORS]].merge(
+    judged = today[[*CASE, "split", "blind_group", "train_rows", "blind_rows", "blind_shapes", *ERRORS]].merge(
         cases, on=CASE, how="left", validate="many_to_one"
     )
     if judged.candidate_feature_set.isna().any():
@@ -146,7 +189,10 @@ def judged_groups(run: ComparisonRun, feature_set: str, estimator: str) -> pd.Da
 
     candidate = results[results.estimator == estimator].rename(columns={"feature_set": "candidate_feature_set"})
     judged = judged.merge(
-        candidate[[*CASE, "split", "blind_group", "candidate_feature_set", "undetermined_rows", *ERRORS]],
+        candidate[
+            [*CASE, "split", "blind_group", "candidate_feature_set", "feature_count", "train_rows",
+             "undetermined_rows", *ERRORS]
+        ],
         on=[*CASE, "split", "blind_group", "candidate_feature_set"],
         how="left",
         suffixes=("", "_candidate"),
@@ -176,16 +222,15 @@ def judged_groups(run: ComparisonRun, feature_set: str, estimator: str) -> pd.Da
             f"the first: {unexplained.iloc[0][[*CASE, 'split', 'candidate_feature_set']].to_dict()}"
         )
     difference = judged.median_ape_percent_candidate - judged.median_ape_percent
-    # A fitted time that moves by the comparison's tolerance moves its percentage error by at most this.
-    points_of_the_same_time = comparison.RELATIVE_TOLERANCE * (PERCENT + judged.median_ape_percent)
+    rounding = points_of_rounding(judged, run.most_trees)
     in_range = judged.blind_group.isin(IN_RANGE_GROUPS)
     judged["difference_points"] = difference
     judged["status"] = np.select(
         [
             without_value,
-            in_range & (difference <= IN_RANGE_ALLOWANCE_POINTS + points_of_the_same_time),
+            in_range & (difference <= IN_RANGE_ALLOWANCE_POINTS + rounding),
             in_range,
-            difference < -points_of_the_same_time,
+            difference < -rounding,
         ],
         [UNDEFINED, PASS, MISS_IN_RANGE, PASS],
         default=MISS_OUTSIDE_RANGE,

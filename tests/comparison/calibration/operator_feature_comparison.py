@@ -253,6 +253,23 @@ class ForestSetting:
     fixed_parameters: Optional[tuple[int, int, int]]
     threads: int
 
+    @classmethod
+    def of_arguments(cls, fixed_forest: Optional[Sequence[int]], threads: int) -> "ForestSetting":
+        """The setting that --fixed-forest, absent for the grid search, and --forest-threads select."""
+        return cls(
+            predictor_config=RandomForrestExecutionTimePredictorConfig(),
+            fixed_parameters=None if fixed_forest is None else tuple(fixed_forest),
+            threads=threads,
+        )
+
+    @property
+    def most_trees(self) -> int:
+        """The most trees a forest of this setting has."""
+        if self.fixed_parameters is not None:
+            return self.fixed_parameters[0]
+        # The grid search, or scikit-learn's own forest for a single trained row.
+        return max(*self.predictor_config.num_estimators, RandomForestRegressor().n_estimators)
+
     @property
     def label(self) -> str:
         if self.fixed_parameters is None:
@@ -1156,11 +1173,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     if (arguments.forest == "fixed") != (arguments.fixed_forest is not None):
         parser.error("--fixed-forest is required with --forest fixed and not allowed with --forest grid")
 
-    forest = ForestSetting(
-        predictor_config=RandomForrestExecutionTimePredictorConfig(),
-        fixed_parameters=None if arguments.fixed_forest is None else tuple(arguments.fixed_forest),
-        threads=arguments.forest_threads,
-    )
+    forest = ForestSetting.of_arguments(arguments.fixed_forest, arguments.forest_threads)
     arguments.output_dir.mkdir(parents=True, exist_ok=False)
     outputs = {
         arguments.output_dir / "cases.csv": CASE_COLUMNS,
