@@ -78,8 +78,20 @@ class BaseExecutionTimePredictorConfig(BasePolyConfig):
         default="./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/moe_kernel_only.csv",
         metadata={"help": "Path to the kernel-only MoE profiling input file."},
     )
+    kv_cache_blocks_kernel_only_input_file: str = field(
+        default="./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/kv_cache_blocks_kernel_only.csv",
+        metadata={"help": "Path to the kernel-only KV cache block operations table."},
+    )
+    input_preparation_kernel_only_input_file: str = field(
+        default="./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/input_preparation_kernel_only.csv",
+        metadata={"help": "Path to the kernel-only input preparation table."},
+    )
+    sampling_kernel_only_input_file: str = field(
+        default="./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/sampling_kernel_only.csv",
+        metadata={"help": "Path to the kernel-only sampling table."},
+    )
     kernel_gap_input_file: str = field(
-        default="./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/kernel_gap.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/kernel_gap.csv",
         metadata={
             "help": "Path to the mean device gap between kernels, per execution mode. "
             "When the file exists, kernel-only steps pay it once per launched kernel."

@@ -18,6 +18,11 @@ from frontier.profiling.cpu_overhead.validation import select_cpu_overhead_rows
 from frontier.types import ClusterType, MeasurementType
 
 
+ENGINE_STEP_TABLE_STEMS = (
+    "kv_cache_blocks_kernel_only", "input_preparation_kernel_only", "sampling_kernel_only",
+)
+
+
 @dataclass(frozen=True)
 class MeasurementInputPaths:
     """Resolved paths shared by model-manager and predictor entry points."""
@@ -60,6 +65,14 @@ def substitute_input_path(
             raise ValueError("Profiling path contains {CLUSTER_TYPE} but no cluster_type was supplied")
         resolved = resolved.replace("{CLUSTER_TYPE}", str(cluster_type))
     return resolved
+
+
+def resolve_common_input_path(config, name, *, device, model, network_device, cluster_type=None, overrides=None):
+    """Resolve a configured table whose name does not vary by measurement family."""
+    key = f"{name}_input_file"
+    value = (overrides or {}).get(key, getattr(config, key, ""))
+    return substitute_input_path(value, device=device, model=model, network_device=network_device,
+                                 cluster_type=cluster_type)
 
 
 def resolve_measurement_input_paths(
@@ -124,12 +137,8 @@ def resolve_measurement_input_paths(
         )
 
     def common(name: str) -> str:
-        key = f"{name}_input_file"
-        return substitute_input_path(
-            explicit.get(key, getattr(config, key, "")),
-            device=device, model=model, network_device=network_device,
-            cluster_type=cluster_type,
-        )
+        return resolve_common_input_path(config, name, device=device, model=model, network_device=network_device,
+                                         cluster_type=cluster_type, overrides=explicit)
 
     return MeasurementInputPaths(
         compute=selected("compute", compute),
@@ -167,11 +176,11 @@ def resolve_training_file_paths(
         elif measurement_type == MeasurementType.KERNEL_ONLY:
             resolved["cpu_overhead_kernel_only_input_file"] = paths.cpu_overhead
     for name in ("pp_stage_boundary", "pp_receiver_head", "pp_producer_send_path", "pp_prefill_consumer_active",
-                 "kernel_gap"):
-        key = f"{name}_input_file"
-        value = (overrides or {}).get(key, getattr(config, key, ""))
-        resolved[key] = substitute_input_path(value, device=device, model=model,
-                                             network_device=network_device, cluster_type=cluster_type)
+                 "kernel_gap", *ENGINE_STEP_TABLE_STEMS):
+        resolved[f"{name}_input_file"] = resolve_common_input_path(
+            config, name, device=device, model=model, network_device=network_device,
+            cluster_type=cluster_type, overrides=overrides,
+        )
     return resolved
 
 

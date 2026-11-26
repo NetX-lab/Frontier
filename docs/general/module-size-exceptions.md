@@ -471,3 +471,11 @@ unchanged.
 | `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 8,625 | 8,620 | Model loading and profiling-metadata registration no longer test for a measured V4 step table. |
 
 The edit removes a branch in its existing owner. The planned module splits above are unchanged.
+
+## Engine-step table paths (D107, 2026-11-26)
+
+The main sklearn predictor goes from 8,620 to 8,621 lines: its existing path
+loop also binds the three configured engine-step inputs. The metrics store
+stays at 5,893 lines; its trace filter reads the same four operators from three
+families. Neither module owns new parsing or pricing logic. The splits above
+remain independent of the table move.

@@ -84,16 +84,19 @@ data/profiling/vllm/<version>/compute/<device>/<model>/
 ├── gdn.csv                        # standard GDN table
 ├── linear_op_kernel_only.csv      # KERNEL_ONLY operator tables
 ├── attention_kernel_only.csv
-├── moe_kernel_only.csv
-└── kernel_gap.csv                 # measured gap between kernels; not trained
+└── moe_kernel_only.csv
+data/profiling/vllm/<version>/other_overhead/<device>/<model>/
+├── kernel_gap.csv
+├── kv_cache_blocks_kernel_only.csv
+├── input_preparation_kernel_only.csv
+└── sampling_kernel_only.csv
 data/profiling/vllm/<version>/cpu_overhead/<network_device>/<model>/
 ├── cpu_overheads.csv              # CPU overheads of eager steps
 └── cpu_overheads_kernel_only.csv  # CPU overheads of kernel-only steps
 ```
 
 ROCm operator tables use the `_device_event` suffix instead, for example
-`linear_op_device_event.csv`. The checked-in `data/profiling/vllm/v0.10.2/compute/h200/`
-and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/` directories follow this layout for
+`linear_op_device_event.csv`. The checked-in `data/profiling/vllm/v0.10.2/compute/h200/`, `data/profiling/vllm/v0.10.2/other_overhead/h200/`, and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/` directories follow this layout for
 `Qwen3-235B-A22B`, `Qwen3-30B-A3B-tiny`, and `llama2_7b_dense_example` (the
 dense model has no `moe*.csv`).
 

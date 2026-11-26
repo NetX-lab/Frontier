@@ -83,6 +83,7 @@ from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
 )
 from frontier.execution_time_predictor.measurement_input_paths import (
+    ENGINE_STEP_TABLE_STEMS,
     resolve_measurement_input_paths,
     resolve_training_file_paths,
     resolve_event_measurement_type,
@@ -831,7 +832,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         self._cpu_overhead_input_file_eager = paths["cpu_overhead_input_file"]
         self._cpu_overhead_input_file_kernel_only = paths["cpu_overhead_kernel_only_input_file"]
         for name in ("all_reduce", "send_recv", "pp_stage_boundary", "pp_receiver_head",
-                     "pp_producer_send_path", "pp_prefill_consumer_active", "kernel_gap"):
+                     "pp_producer_send_path", "pp_prefill_consumer_active", "kernel_gap", *ENGINE_STEP_TABLE_STEMS):
             setattr(self, f"_{name}_input_file", paths[f"{name}_input_file"])
         self._compute_input_file = self._compute_input_file_eager
         self._attention_input_file = self._attention_input_file_eager

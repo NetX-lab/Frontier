@@ -290,7 +290,7 @@ def test_real_metrics_initializer_limits_dsa_catalogs_to_dsa_models(
     store = MetricsStore(config, {ClusterType.MONOLITHIC: cluster})
     dsa_metrics = {OperationMetrics.ATTN_DSA_INDEXER, OperationMetrics.ATTN_DSA_MLA}
     from frontier.attention.families import DEEPSEEK_V4_ATTENTION_FAMILY
-    from frontier.operators.families import DEEPSEEK_V4_RUNNER_FAMILY, KV_CACHE_FAMILY
+    from frontier.operators.families import INPUT_PREPARATION_FAMILY, SAMPLING_FAMILY, KV_CACHE_FAMILY
 
     step5_metrics = {
         OperationMetrics(operator.name)
@@ -306,7 +306,7 @@ def test_real_metrics_initializer_limits_dsa_catalogs_to_dsa_models(
     }
     expected_catalog = set(OperationMetrics) - step5_metrics - {
         OperationMetrics(op.name)
-        for family in (KV_CACHE_FAMILY, DEEPSEEK_V4_RUNNER_FAMILY, DEEPSEEK_V4_ATTENTION_FAMILY)
+        for family in (KV_CACHE_FAMILY, INPUT_PREPARATION_FAMILY, SAMPLING_FAMILY, DEEPSEEK_V4_ATTENTION_FAMILY)
         for op in family.operators
     }
     from frontier.operators.sequence_parallel_moe import (

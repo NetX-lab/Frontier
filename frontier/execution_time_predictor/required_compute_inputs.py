@@ -14,7 +14,7 @@ from frontier.config import global_vars
 from frontier.config.vllm_versions import profiling_data_dir
 from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
 from frontier.execution_time_predictor.measurement_input_paths import (
-    resolve_measurement_input_paths,
+    ENGINE_STEP_TABLE_STEMS, resolve_common_input_path, resolve_measurement_input_paths,
     substitute_input_path,
 )
 from frontier.types import ClusterType, MeasurementType
@@ -38,13 +38,33 @@ class ComputeProfiler:
     op_name: str
     commands: tuple
     fixed_filename: str | None = None
+    category: str = "compute"
     output_in_parent: bool = False
 
     def output_path(self, entry, root):
         suffix = ("" if entry.measurement_type == MeasurementType.CUDA_EVENT
                   else "_" + entry.measurement_type.value.lower())
         filename = self.fixed_filename or f"{self.op_name}{suffix}.csv"
-        return root / "compute" / str(entry.replica.device) / entry.replica.model_config.get_name() / filename
+        return root / self.category / str(entry.replica.device) / entry.replica.model_config.get_name() / filename
+
+
+# Replay captures logits-processing branch 1; branch 0 comes from a recorded run.
+_REPLAY_COMMANDS = (
+    _BASE + ("frontier.profiling.attention.dsv4_attn.main", "run", "--vllm_version", "{version}") + _RAW_PLAN +
+    ("--raw_dir", "{parent}/replay_raw", "--trace_dir", "{parent}/replay_traces",
+     "--engine_policy", "graph_replay", "--engine_index", "0",
+     "--kv_cache_dtype", "{kv_dtype}",
+     "--expected_attention_backend", "<native-attention-backend>",
+     "--model_dir", "<local-model-directory>", "--seed", "<seed>",
+     "--gpu_memory_utilization", "<fraction>"),
+    _BASE + ("frontier.profiling.other_overhead.engine_step_ops.dsv4_tables", "replay",
+             "--raw_dir", "{parent}/replay_raw", "--run_tag", "<run-tag>",
+             "--needs_logits_processing", "1",
+             "--sampling_raw_dir", "<logits-processing-0-replay-raw-directory>",
+             "--sampling_run_tag", "<logits-processing-0-run-tag>",
+             "--sampling_needs_logits_processing", "0",
+             "--attention_table", "{attention}", "--output_dir", "{parent}"),
+)
 
 
 COMPUTE_PROFILERS = {
@@ -67,7 +87,7 @@ COMPUTE_PROFILERS = {
     "gdn": ComputeProfiler("gdn", ((_BASE + ("frontier.profiling.attention.gdn.main",) + _IDENTITY +
              ("--model", "{model}", "--model-path", "<local-model-directory>",
               "--output-dir", "{root}")),), fixed_filename="gdn.csv"),
-    "dsv4_block": ComputeProfiler("model_runner_block", (
+    "kv_cache_blocks_kernel_only": ComputeProfiler("kv_cache_blocks_kernel_only", (
         _BASE + ("frontier.profiling.other_overhead.engine_step_ops.dsv4_kv_cache_blocks", "--vllm_version", "{version}") +
         ("--output_dir", "{parent}/block_raw", "--grid", "<grid-json>",
          "--model_config_path", "<model-config-json>", "--plan_args", "<attention-plan-json>",
@@ -76,24 +96,10 @@ COMPUTE_PROFILERS = {
         _BASE + ("frontier.profiling.other_overhead.engine_step_ops.dsv4_tables", "block",
                  "--block_dir", "{parent}/block_raw", "--grid", "<grid-json>",
                  "--run_tag", "<run-tag>", "--output_dir", "{parent}"),
-    ), output_in_parent=True),
-    # The replay producer captures logits-processing branch 1 only; the branch-0 run is a recorded input.
-    "dsv4_replay": ComputeProfiler("model_runner_replay", (
-        _BASE + ("frontier.profiling.attention.dsv4_attn.main", "run", "--vllm_version", "{version}") + _RAW_PLAN +
-        ("--raw_dir", "{parent}/replay_raw", "--trace_dir", "{parent}/replay_traces",
-         "--engine_policy", "graph_replay", "--engine_index", "0",
-         "--kv_cache_dtype", "{kv_dtype}",
-         "--expected_attention_backend", "<native-attention-backend>",
-         "--model_dir", "<local-model-directory>", "--seed", "<seed>",
-         "--gpu_memory_utilization", "<fraction>"),
-        _BASE + ("frontier.profiling.other_overhead.engine_step_ops.dsv4_tables", "replay",
-                 "--raw_dir", "{parent}/replay_raw", "--run_tag", "<run-tag>",
-                 "--needs_logits_processing", "1",
-                 "--sampling_raw_dir", "<logits-processing-0-replay-raw-directory>",
-                 "--sampling_run_tag", "<logits-processing-0-run-tag>",
-                 "--sampling_needs_logits_processing", "0",
-                 "--attention_table", "{attention}", "--output_dir", "{parent}"),
-    ), output_in_parent=True),
+    ), fixed_filename="kv_cache_blocks_kernel_only.csv", category="other_overhead", output_in_parent=True),
+    **{stem: ComputeProfiler(stem, _REPLAY_COMMANDS, fixed_filename=f"{stem}.csv", category="other_overhead",
+                             output_in_parent=True)
+       for stem in ("input_preparation_kernel_only", "sampling_kernel_only")},
 }
 
 
@@ -103,11 +109,13 @@ class RequiredComputeInput:
     kind: str
     measurement_type: MeasurementType
     replica: object
+    attention_table: str | None = None
 
     def profiler_command(self) -> str:
         parent = Path(self.path).parent
         model_parts = Path(self.replica.model_config.get_name()).parts
-        suffix = ("compute", str(self.replica.device), *model_parts)
+        recipe = COMPUTE_PROFILERS[self.kind]
+        suffix = (recipe.category, str(self.replica.device), *model_parts)
         root = (parent.parents[len(model_parts) + 1]
                 if parent.parts[-len(suffix):] == suffix else Path(profiling_data_dir(global_vars.get_vllm_version())))
         context = {
@@ -116,12 +124,11 @@ class RequiredComputeInput:
             "root": str(root),
             "kv_dtype": str(self.replica.kv_cache_dtype),
             "tp": str(self.replica.attn_tensor_parallel_size),
-            "attention": str(parent / "attention_graph_replay_kernel_only.csv"),
+            "attention": self.attention_table,
             "method": {MeasurementType.CUDA_EVENT: "cuda_event",
                        MeasurementType.DEVICE_EVENT: "device_event",
                        MeasurementType.KERNEL_ONLY: "record_function"}[self.measurement_type],
         }
-        recipe = COMPUTE_PROFILERS[self.kind]
         commands = [shlex.join(arg.format(**context) for arg in command)
                     for command in recipe.commands]
         # Producers write canonical names. Explicit per-file inputs may have any
@@ -169,10 +176,13 @@ def required_compute_inputs(role, replica, config, compute_types, attention_type
                 from frontier.execution_time_predictor.dsv4_predictor import dsv4_input_path
                 attention_path = dsv4_input_path(attention_path)
             inputs.append(RequiredComputeInput(attention_path, attention_kind, measurement, replica))
-        if dsv4:
-            from frontier.execution_time_predictor.dsv4_runner import BLOCK_TABLE, REPLAY_TABLE
-            for kind, filename in (("dsv4_block", BLOCK_TABLE), ("dsv4_replay", REPLAY_TABLE)):
-                inputs.append(RequiredComputeInput(str(Path(paths.attention).parent / filename), kind, measurement, replica))
+            if dsv4:
+                for stem in ENGINE_STEP_TABLE_STEMS:
+                    path = resolve_common_input_path(
+                        config, stem, device=replica.device, model=model.get_name(),
+                        network_device=replica.network_device, cluster_type=role, overrides=overrides,
+                    )
+                    inputs.append(RequiredComputeInput(path, stem, measurement, replica, attention_path))
     if model.get_num_gdn_layers() > 0 and not independent:
         path = substitute_input_path(config.gdn_input_file, device=replica.device,
                                      model=model.get_name(), cluster_type=role)

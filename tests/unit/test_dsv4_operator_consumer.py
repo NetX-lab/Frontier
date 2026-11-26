@@ -37,6 +37,7 @@ from frontier.types import ClusterType, MeasurementType
 from test_dsv4_source_execution import RecordingCCBackend
 
 TABLES = Path(__file__).resolve().parents[2] / 'data/profiling/vllm/v0.28.0/compute/h200/deepseek-ai/DeepSeek-V4-Flash'
+OTHER_OVERHEAD = Path(__file__).resolve().parents[2] / 'data/profiling/vllm/v0.28.0/other_overhead/h200/deepseek-ai/DeepSeek-V4-Flash'
 HOST_FIELDS = ('schedule_time', 'sampler_e2e_time', 'prepare_inputs_e2e_time',
                'process_model_outputs_time', 'ray_comm_time')
 

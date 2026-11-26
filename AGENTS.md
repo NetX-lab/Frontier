@@ -752,8 +752,7 @@ data/profiling/vllm/<version>/
 ├── compute/<device>/<model>/
 │   ├── linear_op.csv, attention.csv, moe.csv    # CUDA_EVENT
 │   ├── linear_op_kernel_only.csv, attention_kernel_only.csv, moe_kernel_only.csv
-│   ├── gdn.csv
-│   └── kernel_gap.csv
+│   └── gdn.csv
 ├── cpu_overhead/<network_device>/<model>/
 │   ├── cpu_overheads.csv
 │   └── cpu_overheads_kernel_only.csv
@@ -761,13 +760,17 @@ data/profiling/vllm/<version>/
 │   ├── all_reduce.csv
 │   └── send_recv.csv
 └── other_overhead/<device>/<model>/
+    ├── kernel_gap.csv
+    ├── kv_cache_blocks_kernel_only.csv
+    ├── input_preparation_kernel_only.csv
+    └── sampling_kernel_only.csv
 ```
 
 - `record_function` profiling writes the `*_kernel_only.csv` tables, which price CUDA Graph decode steps and the PD-AF decode roles. ROCm profiling writes `*_device_event.csv` tables instead.
-- `frontier.profiling.other_overhead.kernel_gap.main` writes `kernel_gap.csv`, the mean device idle time between kernels. While the file exists, kernel-only steps pay it once per kernel, and PD-AF, GDN, and speculative-decoding runs stop with an error. Without the file, a cluster gives one warning when it prices its first kernel-only step, and the gap is not modeled.
+- `frontier.profiling.other_overhead.kernel_gap.main` writes `other_overhead/<device>/<model>/kernel_gap.csv`, the mean device idle time between kernels. While the file exists, kernel-only steps pay it once per kernel, and PD-AF, GDN, and speculative-decoding runs stop with an error. Without the file, a cluster gives one warning when it prices its first kernel-only step, and the gap is not modeled.
 - `frontier.profiling.cpu_overhead.vllm_cpu_probe` builds the CPU-overhead tables from the CPU-probe logs of an instrumented vLLM run. CPU-overhead tables are used when present (`skip_cpu_overhead_modeling=False`): rows are selected by model, attention TP and, when the table has a `sys_arch` column, the run's `sys_arch`. An absent file gives one warning, and a present table without rows for the run stops it.
 - The profilers take `--vllm_version` (default `v0.10.2`; the DSA, DeepSeek-V4 and Step-5 profilers require it) and write their default output under `data/profiling/vllm/<version>/`. A profiler that starts vLLM stops before it measures when the installed `vllm.__version__` is not the selected version's build.
-- Checked-in H200 tables cover `llama2_7b_dense_example`, `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B` under `data/profiling/vllm/v0.10.2/compute/h200/` and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`. `tests/comparison/e2e_gate/` compares Frontier with vLLM on these models.
+- Checked-in H200 tables cover `llama2_7b_dense_example`, `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B` under `data/profiling/vllm/v0.10.2/compute/h200/`, `data/profiling/vllm/v0.10.2/other_overhead/h200/`, and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`. `tests/comparison/e2e_gate/` compares Frontier with vLLM on these models.
 
 Lightweight profiling planning, schema, metadata, migration, and validation modules can be imported from the minimal environment. Real GPU profiling entry points require additional packages such as `torch`, and explicit `collective_sim` runs may require optional backend build dependencies.
 

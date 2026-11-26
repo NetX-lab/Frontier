@@ -23,6 +23,8 @@ from typing import Sequence
 
 import pytest
 
+from tests.unit.refactor_fidelity_fixtures import engine_step_defaults
+
 from tests.e2e.refactor_fidelity.config_schema_maps import CONFIG_SCHEMA_MAPS
 from tests.e2e.refactor_fidelity.reference_cases import (
     ReferenceCase,
@@ -297,6 +299,7 @@ def test_reference_compare_passes_command_arguments_to_default_migration(tmp_pat
                 "kv_cache_transfer_config": {"kv_connector": "none"},
             }
             if side == "merged":
+                config["cluster_config"]["execution_time_predictor_config"].update(engine_step_defaults())
                 config.update(vllm_version=COMPARE_VERSION, request_ingress_delay_ms=0.0)
                 config["kv_cache_transfer_config"]["request_handoff_delay_ms"] = 0.0
             text = json.dumps(config)

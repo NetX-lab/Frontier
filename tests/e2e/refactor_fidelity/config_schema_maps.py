@@ -231,6 +231,9 @@ class ConfigSchemaMap:
     #: inventory has to pair each old file with its new file.
     files: tuple[ValueRename, ...] = ()
 
+    # Category changes applied after the source revision's version-directory move.
+    category_moves: tuple[ValueRename, ...] = ()
+
     def source_flat_fields(self) -> set[str]:
         fixture = FLAT_FIELD_FIXTURES / self.flat_fields_fixture
         return set(fixture.read_text(encoding="utf-8").split())
@@ -275,6 +278,7 @@ class ConfigSchemaMap:
             migrated,
             {(entry.field, entry.old): entry.new for entry in (*self.templates, *self.files)},
         )
+        _rename_values(migrated, {(e.field, e.old): e.new for e in self.category_moves})
         for entry in self.retypes:
             entry.migrate(migrated)
         for entry in self.added:
@@ -355,54 +359,49 @@ CPU_OVERHEAD_DEFAULT = ChangedDefault(
 )
 
 
+ENGINE_STEP_SOURCE = "D107: configured other_overhead inputs for engine-step operators"
+ENGINE_STEP_STEMS = ("kv_cache_blocks_kernel_only", "input_preparation_kernel_only", "sampling_kernel_only")
+OVERHEAD_TEMPLATE = "./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/"
+ENGINE_STEP_KEYS = tuple(
+    AddedKey(f"/cluster_config/execution_time_predictor_config/{stem}_input_file",
+             f"random_forrest_execution_time_predictor_config_{stem}_input_file",
+             OVERHEAD_TEMPLATE + stem + ".csv", ENGINE_STEP_SOURCE)
+    for stem in ENGINE_STEP_STEMS
+)
+# Both predictor types inherit these fields; each reference serializes only one predictor.
+ENGINE_STEP_UNWRITTEN = tuple(
+    UnwrittenField(f"linear_regression_execution_time_predictor_config_{stem}_input_file", ENGINE_STEP_SOURCE)
+    for stem in ENGINE_STEP_STEMS
+)
+# D36 versioned these eight compute inputs without changing their table names.
+# D107 subsequently moves the kernel gap from that intermediate value.
+STEP2_COMPUTE_TEMPLATES = tuple(
+    _template(field + "_input_file", "./data/profiling/compute/{DEVICE}/{MODEL}/" + table,
+              "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/" + table)
+    for field, table in (
+        ("linear_op", "linear_op.csv"), ("atten", "attention.csv"), ("moe", "moe.csv"), ("gdn", "gdn.csv"),
+        ("linear_op_kernel_only", "linear_op_kernel_only.csv"), ("atten_kernel_only", "attention_kernel_only.csv"),
+        ("moe_kernel_only", "moe_kernel_only.csv"), ("kernel_gap", "kernel_gap.csv"),
+    )
+)
+KERNEL_GAP_MOVE = ValueRename(
+    "kernel_gap_input_file", next(t.new for t in STEP2_COMPUTE_TEMPLATES if t.field == "kernel_gap_input_file"),
+    OVERHEAD_TEMPLATE + "kernel_gap.csv", ENGINE_STEP_SOURCE,
+)
+
+
 MAIN_7FDAFCFB = ConfigSchemaMap(
     source_revision="7fdafcfb502742ef8a44e24a707f249afe418c2e",
     flat_fields_fixture="main_7fdafcfb.txt",
+    category_moves=(KERNEL_GAP_MOVE,),
     changed_defaults=(CPU_OVERHEAD_DEFAULT,),
     added=(
+        *ENGINE_STEP_KEYS,
         AddedKey("/vllm_version", "vllm_version", "v0.10.2", "D36: --vllm_version with default v0.10.2"),
     ),
+    unwritten=ENGINE_STEP_UNWRITTEN,
     templates=(
-        _template(
-            "linear_op_input_file",
-            "./data/profiling/compute/{DEVICE}/{MODEL}/linear_op.csv",
-            "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/linear_op.csv",
-        ),
-        _template(
-            "atten_input_file",
-            "./data/profiling/compute/{DEVICE}/{MODEL}/attention.csv",
-            "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/attention.csv",
-        ),
-        _template(
-            "moe_input_file",
-            "./data/profiling/compute/{DEVICE}/{MODEL}/moe.csv",
-            "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/moe.csv",
-        ),
-        _template(
-            "gdn_input_file",
-            "./data/profiling/compute/{DEVICE}/{MODEL}/gdn.csv",
-            "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/gdn.csv",
-        ),
-        _template(
-            "linear_op_kernel_only_input_file",
-            "./data/profiling/compute/{DEVICE}/{MODEL}/linear_op_kernel_only.csv",
-            "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/linear_op_kernel_only.csv",
-        ),
-        _template(
-            "atten_kernel_only_input_file",
-            "./data/profiling/compute/{DEVICE}/{MODEL}/attention_kernel_only.csv",
-            "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/attention_kernel_only.csv",
-        ),
-        _template(
-            "moe_kernel_only_input_file",
-            "./data/profiling/compute/{DEVICE}/{MODEL}/moe_kernel_only.csv",
-            "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/moe_kernel_only.csv",
-        ),
-        _template(
-            "kernel_gap_input_file",
-            "./data/profiling/compute/{DEVICE}/{MODEL}/kernel_gap.csv",
-            "./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/kernel_gap.csv",
-        ),
+        *STEP2_COMPUTE_TEMPLATES,
         _template(
             "all_reduce_input_file",
             "./data/profiling/network/{NETWORK_DEVICE}/all_reduce.csv",
@@ -607,8 +606,10 @@ def _measured_kv_cache_transfer_unwritten() -> tuple[UnwrittenField, ...]:
 STEP2_F7CBE66B = ConfigSchemaMap(
     source_revision="f7cbe66b9f503d4647dc81e275eaa6a588615181",
     flat_fields_fixture="step2_f7cbe66b.txt",
+    category_moves=(KERNEL_GAP_MOVE,),
     changed_defaults=(CPU_OVERHEAD_DEFAULT,),
     added=(
+        *ENGINE_STEP_KEYS,
         AddedKey("/request_ingress_delay_ms", "request_ingress_delay_ms", 0.0, GLM_MERGE),
         AddedKey(
             "/kv_cache_transfer_config/request_handoff_delay_ms",
@@ -618,6 +619,7 @@ STEP2_F7CBE66B = ConfigSchemaMap(
         ),
     ),
     unwritten=(
+        *ENGINE_STEP_UNWRITTEN,
         *(
             UnwrittenField(
                 f"measured_cc_backend_config_{name}", f"{GLM_MERGE}; type measured, selected by no reference",
@@ -656,8 +658,10 @@ STEP2_F7CBE66B = ConfigSchemaMap(
 GLM_00D7E15A = ConfigSchemaMap(
     source_revision="00d7e15a943939be49f205969a14756c93bf4f28",
     flat_fields_fixture="glm_00d7e15a.txt",
+    category_moves=(KERNEL_GAP_MOVE,),
     changed_defaults=(CPU_OVERHEAD_DEFAULT,),
     added=(
+        *ENGINE_STEP_KEYS,
         AddedKey("/vllm_version", "vllm_version", "v0.28.0", "D36: the version of the GLM reference"),
         AddedKey(
             "/cluster_config/replica_config/moe_all2all_backend",
@@ -678,6 +682,7 @@ GLM_00D7E15A = ConfigSchemaMap(
     ),
     removed=VARIANT_REMOVED_KEYS,
     unwritten=(
+        *ENGINE_STEP_UNWRITTEN,
         _omitted("cluster_config_prefill_replica_scheduler_config_max_concurrent_batches", STEP_MERGE),
         *_measured_kv_cache_transfer_unwritten(),
     ),
@@ -696,8 +701,10 @@ GLM_00D7E15A = ConfigSchemaMap(
 STEP_EFAA67F0 = ConfigSchemaMap(
     source_revision="efaa67f069fd24de82eb9247379202f643a9016c",
     flat_fields_fixture="step_efaa67f0.txt",
+    category_moves=(KERNEL_GAP_MOVE,),
     changed_defaults=(CPU_OVERHEAD_DEFAULT,),
     added=(
+        *ENGINE_STEP_KEYS,
         AddedKey("/vllm_version", "vllm_version", "step-5-preview", "D36: the version of the Step reference"),
         AddedKey("/request_ingress_delay_ms", "request_ingress_delay_ms", 0.0, GLM_MERGE),
         AddedKey(
@@ -710,6 +717,7 @@ STEP_EFAA67F0 = ConfigSchemaMap(
     removed=(*VARIANT_REMOVED_KEYS, *STEP_REMOVED_KEYS),
     retypes=(NIXL_READ_RETYPE,),
     unwritten=(
+        *ENGINE_STEP_UNWRITTEN,
         _omitted("replica_config_moe_gating_routing_runtime_path"),
         *(
             _omitted(f"{scheduler}_scheduler_config_max_forwards_in_flight")

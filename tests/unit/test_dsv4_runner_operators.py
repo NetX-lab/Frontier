@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from frontier.operators.families import KV_CACHE_FAMILY, DEEPSEEK_V4_RUNNER_FAMILY
+from frontier.operators.families import KV_CACHE_FAMILY, INPUT_PREPARATION_FAMILY, SAMPLING_FAMILY
 from frontier.profiling.attention.dsa import vllm_runner as cases
 from frontier.profiling.attention.dsv4_attn import graph_replay_runner as replay
 from frontier.profiling.attention.dsv4_attn import replay_records
@@ -215,10 +215,12 @@ def test_native_staging_counts_continuing_pairs_and_full_rows(grid, w, r):
 
 
 def test_registry_targets_leave_execution_disabled():
-    operators = (*KV_CACHE_FAMILY.operators, *DEEPSEEK_V4_RUNNER_FAMILY.operators)
+    families = (KV_CACHE_FAMILY, INPUT_PREPARATION_FAMILY, SAMPLING_FAMILY)
+    assert [family.family_id for family in families] == ["kv_cache_blocks", "input_preparation", "sampling"]
+    operators = [op for family in families for op in family.operators]
     assert {op.name for op in operators} == set(STEP_SCOPES) - {"dsv4_compute_logits"}
     assert all(op.profiling_target and not op.predictor_target and not op.e2e_trace_target for op in operators)
-    assert not KV_CACHE_FAMILY.execution_enabled and not DEEPSEEK_V4_RUNNER_FAMILY.execution_enabled
+    assert not any(family.execution_enabled for family in families)
 
 
 def test_package_check_writes_no_destination():

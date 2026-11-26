@@ -93,7 +93,7 @@ def migrate_flat_values(values, fields):
     """Apply the GLM schema map's added and removed keys to retained flat inputs."""
     from tests.e2e.refactor_fidelity.config_schema_maps import GLM_00D7E15A
 
-    schema = replace(GLM_00D7E15A, changed_defaults=(), templates=(), files=())
+    schema = replace(GLM_00D7E15A, changed_defaults=(), templates=(), files=(), category_moves=())
     reference = {"sys_arch": values["sys_arch"]}
     merged = {**values, **fields}
 
@@ -131,7 +131,7 @@ def migrate_flat_values(values, fields):
     for entry in schema.removed:
         values.pop(entry.flat_field, None)
         fields.pop(entry.flat_field, None)
-    for entry in (*GLM_00D7E15A.templates, *GLM_00D7E15A.files):
+    for entry in (*GLM_00D7E15A.templates, *GLM_00D7E15A.files, *GLM_00D7E15A.category_moves):
         for key, value in values.items():
             if (key == entry.field or key.endswith("_" + entry.field)) and value == entry.old:
                 values[key] = entry.new
@@ -185,12 +185,11 @@ def build_config(name, root, fields=None):
 
 
 def resolved_inputs(config):
-    """Use the production family resolver and V4 loaders' sibling-table owners."""
+    """Record the tables selected by the production path resolvers."""
     from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
     from frontier.execution_time_predictor.dsv4_predictor import dsv4_input_path
-    from frontier.execution_time_predictor.dsv4_runner import BLOCK_TABLE, REPLAY_TABLE
     from frontier.execution_time_predictor.measurement_input_paths import (
-        resolve_measurement_input_paths, resolve_training_file_paths,
+        ENGINE_STEP_TABLE_STEMS, resolve_measurement_input_paths, resolve_training_file_paths,
     )
 
     tables, inputs, dummy, cc_types = {}, {}, {}, {}
@@ -198,7 +197,7 @@ def resolved_inputs(config):
         replica = cluster.replica_config
         predictor = cluster.execution_time_predictor_config
         binding = dict(device=replica.device, model=replica.model_config.get_name(),
-                       network_device=replica.network_device)
+                       network_device=replica.network_device, cluster_type=role)
         paths = resolve_training_file_paths(predictor, **binding)
         # Record every configured input, including inputs whose family is inactive.
         inputs[role.name] = sorted({str(Path(path).resolve()) for path in paths.values() if path})
@@ -212,9 +211,7 @@ def resolved_inputs(config):
         # kernel_gap.csv is the one table a run may leave out.
         if Path(paths["kernel_gap_input_file"]).exists():
             consumed["kernel_gap"] = paths["kernel_gap_input_file"]
-        runner_root = Path(family.attention).parent
-        consumed.update(runner_block=str(runner_root / BLOCK_TABLE),
-                        runner_replay=str(runner_root / REPLAY_TABLE))
+        consumed.update({stem: paths[f"{stem}_input_file"] for stem in ENGINE_STEP_TABLE_STEMS})
         cc = cluster.cc_backend_config
         cc_types[role.name] = cc.get_name()
         if hasattr(cc, "summary_csv_path"):

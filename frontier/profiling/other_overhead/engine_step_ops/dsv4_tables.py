@@ -1,4 +1,4 @@
-"""Torch-free reduction of native runner scope rows into exact consumer tables.
+"""Torch-free reduction of native engine-step scope rows into exact consumer tables.
 
 The replay report of each raw record file is built first. The raw replay JSONL is
 then streamed; only step records and scope activity counters are retained. Scope
@@ -12,13 +12,16 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from frontier.execution_time_predictor.dsv4_runner import (
+from frontier.attention.dsv4_features import PHASE_DUMMY
+from frontier.profiling.other_overhead.engine_step_ops.schema import (
     ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE, PREPARATION_COLUMNS,
-    ACTIVITY_COLUMNS, NEW_ROW_ENTRIES, SAMPLING_COLUMNS, SAMPLING_BRANCH_KERNEL,
-    LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON, PHASE_DUMMY, BLOCK_TABLE, REPLAY_TABLE,
+    ACTIVITY_COLUMNS, NEW_ROW_ENTRIES, SAMPLING_COLUMNS, LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON,
+    KV_CACHE_BLOCKS_TABLE, INPUT_PREPARATION_TABLE, SAMPLING_TABLE,
 )
 from frontier.profiling.other_overhead.engine_step_ops.dsv4_kv_cache_blocks import BlockGrid
 from frontier.profiling.other_overhead.engine_step_ops.dsv4_rows import COST, write_replay_report
+
+SAMPLING_BRANCH_KERNEL = "_bias_kernel"
 
 csv.field_size_limit(10**9)
 
@@ -178,7 +181,7 @@ def main(argv=None):
     block = commands.add_parser("block", help="reduce one block-operator run into the block table")
     block.add_argument("--block_dir", type=Path, required=True)
     block.add_argument("--grid", type=Path, required=True)
-    replay = commands.add_parser("replay", help="reduce graph-replay runs into the replay table")
+    replay = commands.add_parser("replay", help="reduce graph-replay runs into the input preparation and sampling tables")
     replay.add_argument("--raw_dir", type=Path, required=True)
     replay.add_argument("--attention_table", type=Path, required=True)
     branches = (LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON)
@@ -193,7 +196,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "block":
         rows, _ = reduce_block_rows(args.block_dir, args.grid, args.run_tag)
-        write_table(args.output_dir / BLOCK_TABLE, rows)
+        write_table(args.output_dir / KV_CACHE_BLOCKS_TABLE, rows)
         return 0
     branch = getattr(args, SAMPLING_COLUMNS[0])
     rows, _, _ = reduce_replay_rows(args.raw_dir, args.attention_table, args.run_tag, branch)
@@ -206,7 +209,12 @@ def main(argv=None):
             parser.error("the replay run and the sampling run must declare different logits-processing branches")
         rows += reduce_replay_rows(args.sampling_raw_dir, args.attention_table, args.sampling_run_tag,
                                    sampling_branch, include_preparation=False)[0]
-    write_table(args.output_dir / REPLAY_TABLE, rows)
+    for scope, filename in ((INPUT_SCOPE, INPUT_PREPARATION_TABLE), (SAMPLING_SCOPE, SAMPLING_TABLE)):
+        # Raw reports have one union header for all scopes, including diagnostic scopes.
+        stage_rows = [{k: v for k, v in row.items() if not k.startswith(("time_stats.", "kernel_stats.", "memcpy_stats."))
+                       or k.split(".")[1] == scope}
+                      for row in rows if row["operator"] == scope]
+        write_table(args.output_dir / filename, stage_rows)
     return 0
 
 

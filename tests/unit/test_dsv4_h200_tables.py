@@ -18,6 +18,7 @@ FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.
 ROOT = Path(__file__).resolve().parents[2]
 PROMOTION_DIRECTORY = FIXTURE_ROOT / "h200_tables"
 TABLE_DIRECTORY = ROOT / "data/profiling/vllm/v0.28.0/compute/h200/deepseek-ai/DeepSeek-V4-Flash"
+OVERHEAD_DIRECTORY = ROOT / "data/profiling/vllm/v0.28.0/other_overhead/h200/deepseek-ai/DeepSeek-V4-Flash"
 EXPECTED_GAPS_US = {
     "cuda_graph": 0.49773414267747085,
     "cuda_graph_piecewise": 0.6249537992538311,
@@ -67,7 +68,7 @@ def test_revision_reader_does_not_import_the_job_launcher(tmp_path, promotion):
 ])
 def test_output_hashes_and_row_counts_equal_manifest(filename, count, promotion):
     manifest = json.loads((PROMOTION_DIRECTORY / "manifest.json").read_text())
-    path = TABLE_DIRECTORY / filename
+    path = (OVERHEAD_DIRECTORY if filename == "kernel_gap.csv" else TABLE_DIRECTORY) / filename
     entry, = (entry for entry in manifest["outputs"] if Path(entry["path"]).name == filename)
     assert file_sha256(path) == entry["sha256"]
     assert promotion.row_count(path) == entry["row_count"] == count
@@ -82,7 +83,7 @@ def test_only_kernel_only_compute_tables_are_promoted():
 
 
 def test_all_four_gap_values_round_trip_every_digit():
-    path = TABLE_DIRECTORY / "kernel_gap.csv"
+    path = OVERHEAD_DIRECTORY / "kernel_gap.csv"
     gaps = read_dsv4_kernel_gap_ms(str(path), 8)
     assert tuple(gaps) == DSV4_EXECUTION_MODES
     assert gaps == {mode: value * 1e-3 for mode, value in EXPECTED_GAPS_US.items()}
@@ -93,7 +94,7 @@ def test_all_four_gap_values_round_trip_every_digit():
 
 @pytest.mark.parametrize("change", ["missing", "duplicate", "negative", "fractional_tp"])
 def test_v4_gap_reader_rejects_unqualified_rows(tmp_path, change):
-    table = pd.read_csv(TABLE_DIRECTORY / "kernel_gap.csv", float_precision="round_trip")
+    table = pd.read_csv(OVERHEAD_DIRECTORY / "kernel_gap.csv", float_precision="round_trip")
     if change == "missing":
         table = table.iloc[:-1]
     elif change == "duplicate":

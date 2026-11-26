@@ -35,6 +35,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.unit.refactor_fidelity_fixtures import engine_step_defaults
+
 from frontier.config.config import SimulationConfig
 from frontier.config.flat_dataclass import create_flat_dataclass
 from tests.e2e.refactor_fidelity.branch_data_move import (
@@ -77,6 +79,9 @@ def _config(paths: str, **overrides) -> dict:
         "seed": 42,
     }
     if paths == "new":
+        from frontier.config import RandomForrestExecutionTimePredictorConfig
+        config["cluster_config"]["execution_time_predictor_config"].update(
+            engine_step_defaults(), kernel_gap_input_file=RandomForrestExecutionTimePredictorConfig().kernel_gap_input_file)
         config["vllm_version"] = "v0.10.2"
     config.update(overrides)
     return config
@@ -174,7 +179,9 @@ def test_a_reference_that_already_has_the_added_key_is_a_schema_map_finding(tmp_
 
 def test_flat_field_findings_report_extra_and_missing_fields() -> None:
     source = MAIN_7FDAFCFB.source_flat_fields()
-    dropped = sorted(source)[0]
+    source |= {f"{kind}_execution_time_predictor_config_{key}" for kind in ("random_forrest", "linear_regression")
+               for key in engine_step_defaults()}
+    dropped = sorted(MAIN_7FDAFCFB.source_flat_fields())[0]
     current = (source - {dropped}) | {"vllm_version", "unmapped_field"}
 
     assert MAIN_7FDAFCFB.flat_field_findings(current) == [
@@ -199,7 +206,7 @@ def _step2_config(**overrides) -> dict:
 
 def _merged_config(**overrides) -> dict:
     config = _step2_config(request_ingress_delay_ms=0.0, **overrides)
-    config["cluster_config"]["execution_time_predictor_config"]["skip_cpu_overhead_modeling"] = False
+    config["cluster_config"]["execution_time_predictor_config"].update(engine_step_defaults(), skip_cpu_overhead_modeling=False)
     config["kv_cache_transfer_config"].update(request_handoff_delay_ms=0.0)
     return config
 

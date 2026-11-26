@@ -127,7 +127,7 @@ builder that the missing-input message names keeps its command line in
 **Several families at one level, and producers outside their category.**
 `frontier/profiling/attention/` held the files of three producers and of the
 shared trace readers side by side,
-`gdn/` sat beside `attention/`, and `kernel_gap/` and `model_runner/` sat at
+`gdn/` sat beside `attention/`, and the kernel-gap and engine-step producers sat at
 the category level although neither names a category (questions 1, 2 and 4).
 
 | Files | Answers | Place |
@@ -138,8 +138,10 @@ the category level although neither names a category (questions 1, 2 and 4).
 | `gdn/` | `gated_delta_net` is a registered attention family, and its table is validated as an attention table (O1) | `frontier/profiling/attention/gdn/` |
 | `graph_capture.py`, `graph_replay_trace.py`, `dsa_kernel_trace.py` | trace readers that several producers and two overhead packages call (O5); the last one lost its `dsa_` prefix, because two families use it | `frontier/profiling/common/trace/` |
 | `kernel_gap/` | an input of the `other_overhead` category (O7) | `frontier/profiling/other_overhead/kernel_gap/` |
-| `model_runner/` and `attention/dsv4_step_scopes.py` | the device operators that run once per engine step outside the model forward: an `other_overhead` input, named by its content and not by the engine object it calls (O4, O7). The three files keep the `dsv4_` prefix and stay flat, because a model is not a member (O1) | `frontier/profiling/other_overhead/engine_step_ops/` |
+| the engine-step producer and `attention/dsv4_step_scopes.py` | the device operators that run once per engine step outside the model forward: an `other_overhead` input, named by its content and not by the engine object it calls (O4, O7). The three files keep the `dsv4_` prefix and stay flat, because a model is not a member (O1) | `frontier/profiling/other_overhead/engine_step_ops/` |
 | the PP stage-boundary modules at the first level of `other_overhead/` | one member among three (O2, O3) | `frontier/profiling/other_overhead/pp_stage_boundary/` |
+
+The kernel-gap and engine-step producers write their tables under `other_overhead/<device>/<model>/`. The builder and predictor share the names and columns in `other_overhead/engine_step_ops/schema.py`; the runtime owns the coordinate functions.
 
 One moved file built a path from its own location; one directory deeper,
 `parents[4]` named a directory that does not exist, and nothing failed at
@@ -178,9 +180,7 @@ the user's decision.
 
 | Rule | Exception | Reason | Removed by |
 | --- | --- | --- | --- |
-| O6 (d) | `frontier/profiling/other_overhead/engine_step_ops/dsv4_tables.py` imports table names from the runtime predictor | the table names are defined on the runtime side | the rename of the engine-step tables, which gives them a leaf schema |
 | O6 (d) | `frontier/profiling/attention/dsv4_attn/replay_records.py`, `frontier/profiling/moe/main.py`, and `frontier/profiling/moe/moe_wrapper.py` each import one function of the runtime predictor | the profiler reuses the runtime's feature code | open |
-| O7 | `kernel_gap.csv` and the engine-step tables are stored under `compute/` and belong to `other_overhead` | the files predate the category | the move of the kernel-gap and engine-step tables to their category's data directory |
 | O1 | `frontier/profiling/collectives/nixl_kv_read_benchmark.py` measures a KV-cache transfer inside the collectives package; `frontier/profiling/experimental/sglang` is divided by engine; `frontier/profiling/migrate_csv_metadata.py` sits at the top level | one file each, no member package to hold them | open |
 | O5 | `frontier/profiling/common/utils.py` holds helpers of several producers that need `torch` | not yet split by user | open |
 | all | the packages under `frontier/` other than `frontier/profiling/` have not been checked against these rules | out of the first reorganization's scope | a later reorganization with its own design |

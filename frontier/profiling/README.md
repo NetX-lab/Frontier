@@ -184,7 +184,7 @@ frontier/profiling/
 │   │   ├── schema.py                # Columns shared with the simulator's reader
 │   │   └── dsv4_replay_gaps.py      # Gap values from saved DeepSeek-V4 replay intervals
 │   ├── engine_step_ops/         # Device operators that run once per engine step outside the model forward
-│   │   ├── schema.py                # Names of the step scopes
+│   │   ├── schema.py                # Step scopes, table names and coordinate columns
 │   │   ├── dsv4_kv_cache_blocks.py  # DeepSeek-V4 KV cache block zeroing and block-table writes
 │   │   ├── dsv4_rows.py             # Step ownership census and step operator rows from replay records
 │   │   └── dsv4_tables.py           # Reduces recorded runs to the tables the simulator reads
@@ -490,7 +490,7 @@ python -m frontier.profiling.other_overhead.kernel_gap.main --device h800 --outp
 - `--num_tensor_parallel_workers` must equal the engine's `tensor_parallel_size`.
 - Other flags: `--repeats` (default `20`), `--host_ahead_ms` (default `50.0`) and
   `--vllm_prompt_tokens` (default `16`).
-- Output: `<output_dir>/compute/<device>/<model>/kernel_gap.csv` with columns `execution_mode`,
+- Output: `<output_dir>/other_overhead/<device>/<model>/kernel_gap.csv` with columns `execution_mode`,
   `num_tensor_parallel_workers` and `kernel_gap_us`, plus provenance columns. One file may hold
   rows of several TP sizes.
 
@@ -837,8 +837,7 @@ data/profiling/vllm/<version>/
 │   ├── attention_kernel_only.csv
 │   ├── moe.csv
 │   ├── moe_kernel_only.csv
-│   ├── gdn.csv                      # GDN layers (frontier.profiling.attention.gdn.main)
-│   └── kernel_gap.csv               # Device idle time per kernel (frontier.profiling.other_overhead.kernel_gap.main)
+│   └── gdn.csv                      # GDN layers (frontier.profiling.attention.gdn.main)
 ├── cpu_overhead/<network_device>/<model>/
 │   ├── cpu_overheads.csv            # Host overheads of eager steps
 │   └── cpu_overheads_kernel_only.csv # Host overheads of CUDA-graph steps
@@ -846,6 +845,10 @@ data/profiling/vllm/<version>/
 │   ├── all_reduce.csv               # Read by the vidur CC backend
 │   └── send_recv.csv
 └── other_overhead/<device>/<model>/
+    ├── kernel_gap.csv
+    ├── kv_cache_blocks_kernel_only.csv
+    ├── input_preparation_kernel_only.csv
+    ├── sampling_kernel_only.csv
     ├── pp_stage_boundary.csv
     ├── pp_receiver_head.csv
     ├── pp_producer_send_path.csv

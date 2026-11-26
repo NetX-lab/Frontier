@@ -23,7 +23,7 @@ from frontier.attention.families import (
 from frontier.attention.ops import AttentionOperatorRole
 from frontier.attention.trace_mapping import get_attention_trace_op_times
 from frontier.operators.families import (
-    DEEPSEEK_V4_RUNNER_FAMILY,
+    INPUT_PREPARATION_FAMILY, SAMPLING_FAMILY,
     FFN_FAMILY,
     KV_CACHE_FAMILY,
     MEMORY_FAMILY,
@@ -1782,7 +1782,7 @@ class MetricsStore:
             absent_structural_ops.update(("emb", "input_cast", "final_residual", "embedding_tensor_parallel_allreduce"))
         if DEEPSEEK_V4_ATTENTION_FAMILY.family_id not in family_ids:
             absent_structural_ops.update(
-                op.name for family in (KV_CACHE_FAMILY, DEEPSEEK_V4_RUNNER_FAMILY)
+                op.name for family in (KV_CACHE_FAMILY, INPUT_PREPARATION_FAMILY, SAMPLING_FAMILY)
                 for op in family.operators
             )
         from frontier.operators.sequence_parallel_moe import (

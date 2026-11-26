@@ -54,10 +54,10 @@ def test_operator_config_reuses_case_and_resolved_inputs(tools, tmp_path, case):
     assert flat.cudagraph_capture_sizes == json.loads(
         (driver.REPO / "tests/fixtures/dsv4_native_dp_sync_rows.json").read_text())["capture_sizes"]
     records, facts = driver.resolved_inputs(config)
-    assert len(records) == 7
+    assert len(records) == 8
     assert {Path(record["path"]).name for record in records} == {
         "attention_graph_replay_kernel_only.csv", "linear_op_kernel_only.csv", "moe_kernel_only.csv",
-        "model_runner_block_kernel_only.csv", "model_runner_replay_kernel_only.csv",
+        "kv_cache_blocks_kernel_only.csv", "input_preparation_kernel_only.csv", "sampling_kernel_only.csv",
         "kernel_gap.csv", "summary.csv",
     }
     assert all(record["rows"] > 0 and len(record["sha256"]) == 64 for record in records)
@@ -363,7 +363,7 @@ def test_field_variants_record_backend_and_override_diff(tools, tmp_path):
         assert changes["override_diff"][name]["h4a4"] == value
     records, facts = driver.resolved_inputs(config)
     assert facts["cc_backend_types"] == {"PREFILL": "astra_sim_analytical", "DECODE": "astra_sim_analytical"}
-    assert len(records) == 6
+    assert len(records) == 7
     assert "summary.csv" not in {Path(record["path"]).name for record in records}
     assert all(not hasattr(cluster.cc_backend_config, "summary_csv_path")
                for cluster in config.get_clusters().values())
@@ -376,7 +376,7 @@ def test_resolved_inputs_leave_out_an_absent_kernel_gap_table(tools, tmp_path):
                               f"random_forrest_execution_time_predictor_config_kernel_gap_input_file={missing}"])
     config, _ = driver.build_config("p2_32", tmp_path, args.fields)
     records, facts = driver.resolved_inputs(config)
-    assert len(records) == 6
+    assert len(records) == 7
     assert "kernel_gap.csv" not in {Path(record["path"]).name for record in records}
     assert all(str(missing) in paths for paths in facts["resolved_inputs"].values())
 

@@ -700,15 +700,15 @@ class CommunicationTime:
 
 @dataclass
 class OverheadTime:
-    """
-    Execution time for CPU scheduling and framework overhead.
-    
-    These are non-GPU computation times that contribute to end-to-end latency.
-    All times are in milliseconds.
+    """Per-step time that no operator table prices, in milliseconds.
+
+    Most terms are host time. The sampler interval includes the logits and sampling
+    kernels the host waits for; forward drain is device time after the last launch.
+    A route that prices a stage with operator tables sets its matching term to zero.
     """
     schedule_time: float = 0.0                    # Batch scheduling overhead
-    sampler_e2e_time: float = 0.0                 # Token sampling (argmax/top-k/top-p)
-    prepare_inputs_e2e_time: float = 0.0          # Input preparation (tokenization, padding)
+    sampler_e2e_time: float = 0.0                 # Host interval from the forward's end to the sampled tokens
+    prepare_inputs_e2e_time: float = 0.0          # Host interval of input preparation
     process_model_outputs_time: float = 0.0       # Output processing (detokenization)
     ray_comm_time: float = 0.0                    # Ray framework communication overhead
     pp_producer_send_path_runtime_time: float = 0.0  # Active PP producer send-path runtime overhead

@@ -62,7 +62,7 @@ def test_decode_nixl_first_step_and_c1_rules_for_short_pdd_run():
         assert batch.num_tokens == [1]
         assert batch.num_context_tokens == [6143 + step]
         from frontier.attention.dsv4_features import dsv4_request_is_decoding
-        from frontier.execution_time_predictor.dsv4_runner import preparation_coordinate
+        from frontier.execution_time_predictor.dsv4_engine_step_ops import preparation_coordinate
         assert dsv4_request_is_decoding(batch) == [step != 0]
         assert preparation_coordinate(batch)["phase"] == ("first_tail" if step == 0 else "decode")
         old, new, is_new = 6143 + step, 6144 + step, step == 0

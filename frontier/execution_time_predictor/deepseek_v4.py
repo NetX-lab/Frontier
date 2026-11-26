@@ -23,7 +23,7 @@ def timing_operator_times(execution_time, phase):
     launch schedule or a claim about auxiliary-stream overlap.
     """
     from frontier.operators.families import COMM_FAMILY
-    from frontier.execution_time_predictor.dsv4_runner import ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE
+    from frontier.profiling.other_overhead.engine_step_ops.schema import ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE
 
     names_by_phase = {
         # Work before the forward's DP rendezvous: the runner zeroes newly
@@ -385,9 +385,9 @@ def predict_structural_execution(
     workloads = dict(source["workloads"])
     base = predictor._dummy_execution_time if predictor._enable_dummy_mode else 0.0
     kernel_counts = dict(source["kernel_counts"])
-    from frontier.execution_time_predictor.dsv4_runtime import add_runner_scopes
+    from frontier.execution_time_predictor.dsv4_runtime import add_engine_step_ops
 
-    add_runner_scopes(
+    add_engine_step_ops(
         predictor, batch, layer_id, include_attention=include_attention, include_ffn=include_ffn,
         selected_logits_rows=source_context["selected_logits_rows"],
         times=times, counts=kernel_counts, workloads=workloads,
@@ -544,7 +544,7 @@ def operator_trace_metadata(op_name, op_type, context):
         }
     if op_type != "COMPUTE":
         raise ValueError(f"Unsupported V4 trace kind: {op_type}")
-    from frontier.execution_time_predictor.dsv4_runner import ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE
+    from frontier.profiling.other_overhead.engine_step_ops.schema import ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE
 
     if op_name in (ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE):
         return {

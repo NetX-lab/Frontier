@@ -32,8 +32,12 @@ for module in sys.argv[2:]:
 # Profiling helpers each predictor module may import; any module not listed
 # imports none.
 RUNTIME_IMPORTS = {
+    "dsv4_engine_step_ops.py": {"frontier.profiling.other_overhead.engine_step_ops.schema"},
+    "dsv4_operator_predictor.py": {"frontier.profiling.other_overhead.engine_step_ops.schema"},
+    "dsv4_runtime.py": {"frontier.profiling.other_overhead.engine_step_ops.schema"},
+
     # Attention composition retains the shared segment-class names for other scopes.
-    "dsv4_composition.py": {"frontier.profiling.other_overhead.kernel_gap.schema"},
+    "dsv4_composition.py": {"frontier.profiling.other_overhead.engine_step_ops.schema", "frontier.profiling.other_overhead.kernel_gap.schema"},
     # Replay admission reads the aggregate schema and balanced routing identity.
     "dsv4_predictor.py": {
         "frontier.profiling.attention.dsv4_attn.replay_rows",
@@ -41,7 +45,7 @@ RUNTIME_IMPORTS = {
         "frontier.profiling.moe.moe_profile_identity",
     },
     # V4 non-attention receipts retain only the CPU provenance format.
-    "deepseek_v4.py": {"frontier.profiling.common.runtime_identity"},
+    "deepseek_v4.py": {"frontier.profiling.other_overhead.engine_step_ops.schema", "frontier.profiling.common.runtime_identity"},
     "sklearn_execution_time_predictor.py": {
         "frontier.profiling.cpu_overhead.schema",
         "frontier.profiling.cpu_overhead.validation",

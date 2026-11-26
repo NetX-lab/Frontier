@@ -58,8 +58,7 @@ data/profiling/vllm/<version>/
 ├── compute/<device>/<model>/
 │   ├── linear_op.csv, attention.csv, moe.csv    # CUDA_EVENT
 │   ├── linear_op_kernel_only.csv, attention_kernel_only.csv, moe_kernel_only.csv
-│   ├── gdn.csv
-│   └── kernel_gap.csv
+│   └── gdn.csv
 ├── cpu_overhead/<network_device>/<model>/
 │   ├── cpu_overheads.csv
 │   └── cpu_overheads_kernel_only.csv
@@ -67,13 +66,17 @@ data/profiling/vllm/<version>/
 │   ├── all_reduce.csv
 │   └── send_recv.csv
 └── other_overhead/<device>/<model>/
+    ├── kernel_gap.csv
+    ├── kv_cache_blocks_kernel_only.csv
+    ├── input_preparation_kernel_only.csv
+    └── sampling_kernel_only.csv
 ```
 
 Keep this layout when adding new datasets. The E2E simulator and training code use these paths to locate profiling data.
 
 Checked-in H200 tables follow this layout for `llama2_7b_dense_example`,
 `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B` under
-`data/profiling/vllm/v0.10.2/compute/h200/` and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`.
+`data/profiling/vllm/v0.10.2/compute/h200/`, `data/profiling/vllm/v0.10.2/other_overhead/h200/`, and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`.
 They come from the profiling runs of the vLLM accuracy gate in
 `tests/comparison/e2e_gate/`.
 `docs/general/vllm-<version>.md` lists the measured data of each version's
@@ -148,6 +151,7 @@ tables. ROCm rejects `cuda_event`, and CUDA rejects `device_event`.
 | `moe` | `examples/profiling/profile_moe.sh` | `moe.csv` | Routed-expert gating, routing, shuffling, and grouped GEMM paths. |
 | `gdn` | `python -m frontier.profiling.attention.gdn.main` | `gdn.csv` | Standard vLLM Qwen3.5 GDN phases measured with ROCm `DEVICE_EVENT`. |
 | kernel gap | `python -m frontier.profiling.other_overhead.kernel_gap.main` | `kernel_gap.csv` | Mean device idle time between kernels, for eager launches and CUDA Graph replays. |
+| Engine-step device operators | `python -m frontier.profiling.other_overhead.engine_step_ops.dsv4_tables` | `kv_cache_blocks_kernel_only.csv`, `input_preparation_kernel_only.csv`, `sampling_kernel_only.csv` | Build from recorded block and replay runs. Pass the full `other_overhead/<device>/<model>/` directory as `--output_dir`. |
 | CPU overhead | `python -m frontier.profiling.cpu_overhead.vllm_cpu_probe` | `cpu_overheads.csv`, `cpu_overheads_kernel_only.csv` | Host-side time of each engine step, built from the CPU-probe logs of an instrumented vLLM run. |
 
 ## Dry-Run Validation

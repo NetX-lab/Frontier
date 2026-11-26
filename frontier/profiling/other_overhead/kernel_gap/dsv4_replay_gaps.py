@@ -183,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
              CHAIN_COLUMN: f"dsv4_graph_replay:{args.model}:tp{tp}", GPU_NAME_COLUMN: identity[DEVICE_NAME],
              DRIVER_VERSION: identity[DRIVER_VERSION], TORCH_VERSION_COLUMN: identity[TORCH_VERSION],
              CUDA_VERSION_COLUMN: identity[TORCH_CUDA]} for segment in DSV4_EXECUTION_MODES]
-    path = Path(build_profiling_output_path(output_root=str(args.output_dir), profiling_type="compute",
+    path = Path(build_profiling_output_path(output_root=str(args.output_dir), profiling_type="other_overhead",
                                             hardware=args.device, model_name=args.model, op_name="kernel_gap"))
     path.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(rows, columns=CSV_COLUMNS).to_csv(path, index=False)

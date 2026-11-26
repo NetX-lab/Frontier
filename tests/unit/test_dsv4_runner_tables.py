@@ -4,12 +4,12 @@ import json
 
 import pytest
 
-from frontier.execution_time_predictor.dsv4_runner import (
+from frontier.profiling.other_overhead.engine_step_ops.schema import (
     INPUT_SCOPE, SAMPLING_SCOPE, PREPARATION_COLUMNS, SAMPLING_COLUMNS,
-    SAMPLING_BRANCH_KERNEL, LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON, REPLAY_TABLE,
+    INPUT_PREPARATION_TABLE, LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON, SAMPLING_TABLE,
 )
 from frontier.profiling.other_overhead.engine_step_ops import dsv4_tables
-from frontier.profiling.other_overhead.engine_step_ops.dsv4_tables import main, read_rows, reduce_replay_rows, write_table
+from frontier.profiling.other_overhead.engine_step_ops.dsv4_tables import SAMPLING_BRANCH_KERNEL, main, read_rows, reduce_replay_rows, write_table
 
 
 @pytest.fixture(autouse=True)
@@ -109,12 +109,16 @@ def test_replay_command_joins_the_sampling_run_of_the_other_branch(tmp_path, cap
             '--sampling_raw_dir', str(off), '--sampling_run_tag', 'off', '--sampling_needs_logits_processing', '0',
             '--attention_table', str(attention), '--output_dir', str(tmp_path / 'tables')]
     assert main(argv) == 0
-    rows = read_rows(tmp_path / 'tables' / REPLAY_TABLE)
+    preparation = read_rows(tmp_path / 'tables' / INPUT_PREPARATION_TABLE)
+    sampling = read_rows(tmp_path / 'tables' / SAMPLING_TABLE)
+    assert not set(SAMPLING_COLUMNS).intersection(preparation[0])
+    assert not set(PREPARATION_COLUMNS).intersection(sampling[0])
+    rows = preparation + sampling
     assert [row['operator'] for row in rows] == [INPUT_SCOPE, SAMPLING_SCOPE, SAMPLING_SCOPE]
     assert [row[SAMPLING_COLUMNS[0]] for row in rows[1:]] == ['1', '0']
     assert [row['run_tag'] for row in rows] == ['on', 'on', 'off']
     assert [int(row['activity_count']) for row in rows] == [61, 10, 9]
-    assert sorted(path.name for path in (tmp_path / 'tables').iterdir()) == [REPLAY_TABLE]
+    assert sorted(path.name for path in (tmp_path / 'tables').iterdir()) == [INPUT_PREPARATION_TABLE, SAMPLING_TABLE]
     argv[argv.index('--sampling_needs_logits_processing') + 1] = '1'
     with pytest.raises(SystemExit):
         main(argv)

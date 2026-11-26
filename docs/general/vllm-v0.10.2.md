@@ -24,11 +24,13 @@ Compute tables, `compute/<device>/<model>/`:
 | --- | --- | --- | --- |
 | `a800` | `qwen3-a3b-30b-moe` | attention, linear op, MoE | TP 1, 2, 4, 8; EP 1, 2, 4, 8; 128 experts |
 | `a800` | `qwen3-next-80b-a3b-instruct-reduced-l2`, `-l20` | attention, linear op, MoE | TP 1, 2; EP 1; 512 experts |
-| `h200` | `Qwen3-235B-A22B` | attention, linear op, MoE, their kernel-only twins, kernel gap | attention TP 2, 8; linear op TP 1, 2, 8; MoE TP 1, 8 and EP 1, 4; 128 experts |
+| `h200` | `Qwen3-235B-A22B` | attention, linear op, MoE, their kernel-only twins | attention TP 2, 8; linear op TP 1, 2, 8; MoE TP 1, 8 and EP 1, 4; 128 experts |
 | `h200` | `Qwen3-30B-A3B-tiny` | the same set | TP 1; EP 1, 2; 16 experts |
-| `h200` | `llama2_7b_dense_example` | attention, linear op, their kernel-only twins, kernel gap | TP 1; FP16 |
+| `h200` | `llama2_7b_dense_example` | attention, linear op, their kernel-only twins | TP 1; FP16 |
 | `h800` | `Llama-3.1-405B-Instruct-FP8`, `Phi-tiny-MoE-instruct`, `Qwen3-30B-A3B-tiny`, `Step2Mini-tiny`, `llama2_7b_dense_example`, `qwen3-next-80b-a3b-instruct-reduced-l2`, `step-moe-noquant-small` | attention, combined attention, linear op, MoE for the MoE models, and their kernel-only twins | TP 1, 2, 4, 8; EP 1, 2, 4, 8 |
 | `rtx_pro_6000` | `Qwen3-30B-A3B-tiny`, `qwen2_dense_test` | attention, combined and mixed attention, linear op; MoE for `Qwen3-30B-A3B-tiny` | TP 1; a few rows each |
+
+Each of the three H200 models has a `kernel_gap.csv` under `other_overhead/h200/<model>/`.
 
 The `h800` and `rtx_pro_6000` directories also hold the profiler configurations `attention_config.yaml`, `linear_op_config.yaml` and `moe_config.yaml`.
 

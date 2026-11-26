@@ -25,6 +25,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.unit.refactor_fidelity_fixtures import engine_step_defaults
+
 from tests.e2e.refactor_fidelity.cases import build_cases
 from tests.e2e.refactor_fidelity.config_schema_maps import CONFIG_SCHEMA_MAPS, STEP2_F7CBE66B
 from tests.e2e.refactor_fidelity.measure_commit import reuse_blocked_reason
@@ -477,8 +479,8 @@ def _write_config_sides(output_root: Path, baseline_revision: str) -> None:
     for case in ALL_CASES:
         config = json.loads(MERGED_CONFIG)
         flag = "--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling"
-        config["cluster_config"]["execution_time_predictor_config"]["skip_cpu_overhead_modeling"] = (
-            flag in (*case.wrapper_args, *case.extra_args)
+        config["cluster_config"]["execution_time_predictor_config"].update(
+            engine_step_defaults(), skip_cpu_overhead_modeling=flag in (*case.wrapper_args, *case.extra_args),
         )
         candidate_configs[case.case_id] = json.dumps(config)
     _write_side(output_root, "candidate", revision=CANDIDATE_REVISION,

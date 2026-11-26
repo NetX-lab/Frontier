@@ -36,7 +36,7 @@ engine_args.json holds vllm.LLM keyword arguments other than the model, e.g.
 {"load_format": "dummy", "skip_tokenizer_init": true, "tensor_parallel_size": 8,
 "compilation_config": {"level": 0, "cudagraph_mode": "FULL_DECODE_ONLY"}, "max_num_seqs": 64}.
 
-Output: <output_dir>/compute/<device>/<model>/kernel_gap.csv, one row per execution
+Output: <output_dir>/other_overhead/<device>/<model>/kernel_gap.csv, one row per execution
 mode, each recording --num_tensor_parallel_workers, which must equal the engine's
 tensor_parallel_size. One model's table may hold the rows of several TP sizes.
 """
@@ -323,7 +323,7 @@ def main() -> None:
         "torch_version": torch.__version__,
         "cuda_version": torch.version.cuda,
     } for mode, mode_gaps in gaps.items()]
-    output_path = build_profiling_output_path(output_root=args.output_dir, profiling_type="compute",
+    output_path = build_profiling_output_path(output_root=args.output_dir, profiling_type="other_overhead",
                                               hardware=args.device, model_name=args.model, op_name="kernel_gap")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(rows).to_csv(output_path, index=False)
