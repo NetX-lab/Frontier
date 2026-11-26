@@ -18,7 +18,12 @@ from frontier.config.precision_type import PrecisionType
 from frontier.config.utils import get_all_subclasses
 from frontier.types import DeviceSKUType
 
-DEVICES = {device.get_type(): device for device in get_all_subclasses(BaseDeviceSKUConfig)}
+# Classes of the device module only: another test file may define a device subclass in the same process.
+DEVICES = {
+    device.get_type(): device
+    for device in get_all_subclasses(BaseDeviceSKUConfig)
+    if device.__module__ == BaseDeviceSKUConfig.__module__
+}
 # Devices with a vendor-published memory bandwidth and at least one dense peak rate.
 DEVICES_WITH_PUBLISHED_VALUES = {
     DeviceSKUType.A40,
