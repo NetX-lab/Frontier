@@ -51,7 +51,6 @@ import csv
 import fnmatch
 import itertools
 import json
-import math
 import platform
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -712,12 +711,12 @@ class PerUnitTimes:
     def _whole_numbers(values: np.ndarray) -> tuple[np.ndarray, int]:
         """The values times one power of two that makes each a whole number, and the exponent of that power.
 
-        Every float is a whole number of some power of two, so nothing is rounded.
+        Every float is a whole number over a power of two, so nothing is rounded.
         """
-        _, exponents = np.frexp(values[values != 0])
-        exponent = np.finfo(float).nmant + 1 - int(exponents.min())
-        whole = [int(math.ldexp(value, exponent)) for value in values.ravel().tolist()]
-        return np.array(whole, dtype=object).reshape(values.shape), exponent
+        ratios = [value.as_integer_ratio() for value in values.ravel().tolist()]
+        largest_denominator = max(denominator for _, denominator in ratios)
+        whole = [numerator * (largest_denominator // denominator) for numerator, denominator in ratios]
+        return np.array(whole, dtype=object).reshape(values.shape), largest_denominator.bit_length() - 1
 
     @staticmethod
     def _solution(equations: Sequence[Sequence[int]], constants: Sequence[int]) -> Optional[list[Fraction]]:

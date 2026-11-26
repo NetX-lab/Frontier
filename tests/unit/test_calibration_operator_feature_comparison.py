@@ -654,6 +654,17 @@ def test_a_time_per_unit_far_below_the_others_still_leaves_a_blind_row_undetermi
     assert fit.time(work) == pytest.approx(time, rel=1e-12)
 
 
+def test_measured_times_far_more_than_the_range_of_a_float_apart_are_fitted():
+    work = np.array([[0.0], [1.0]])
+    # As whole numbers of one power of two the times are 1 and 2**1200, which no float holds.
+    time = np.array([2.0**-600, 2.0**600])
+
+    fit = comparison.PerUnitTimes(work, time, {})
+
+    assert fit.fixed_time == 2.0**-600
+    assert fit.time(work).tolist() == time.tolist()
+
+
 def test_a_fit_that_gives_the_smallest_call_of_a_kind_no_time_is_undefined():
     decode_beside_prefill = np.array([[1.0, 1.0, 1.0], [1.0, 2.0, 2.0], [2.0, 3.0, 3.0], [2.0, 4.0, 5.0]])
     # A time per prefill query token, a count that a pure decode call does not have.
