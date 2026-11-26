@@ -127,7 +127,7 @@ class Step5MoEOperatorCurves:
         shape = getattr(batch, "dp_forward_shape", None)
         if shape is None or tuple(shape.num_tokens_across_dp) != tuple(s.physical_rows for s in source.source_lanes):
             raise ValueError("Step curve DP forward rows differ from the immutable source")
-        local = source.source_lanes[lane.ep_id // self._replica_config.attn_tensor_parallel_size]
+        local = lane.routing_source_lane
         if bool(shape.cuda_graph) != (local.graph_mode == "FULL"):
             raise ValueError("Step curve DP graph mode differs from the immutable source")
         family = self._measurement_family_name(self._active_measurement_type)

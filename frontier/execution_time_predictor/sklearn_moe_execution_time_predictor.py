@@ -238,7 +238,7 @@ class SklearnMoEExecutionTimePredictor(
     def _predict_step5_position_execution(self, batch, lane, *, layer_id, include_attention, include_stage_owned, pipeline_stage):
         """Price one source owner and one gathered expert cell with retained measured facts."""
         operators, communication = self._step5_curve_operator_times(batch, lane)
-        local = lane.routing_source.source_lanes[lane.ep_id//self._replica_config.attn_tensor_parallel_size]
+        local = lane.routing_source_lane
         names = ["post_attention_layernorm","step5_ffn_merge"]
         if self._model_config.supports_share_expert(): names += ["share_expert_up_proj","share_expert_act","share_expert_down_proj"]
         times = {name:self._get_prediction_for_features(name,{"num_tokens":local.physical_rows}) for name in names}

@@ -19,7 +19,8 @@ from typing import TypeAlias
 
 import numpy as np
 from frontier.moe_routing_policy import (
-    RATIO_COUNT_POLICY, WaveRoutingSource, resolve_routing_count_policy,
+    RATIO_COUNT_POLICY, SourceLaneRouting, WaveRoutingSource, resolve_routing_count_policy,
+    source_lane_index_for_ep,
 )
 
 
@@ -493,6 +494,18 @@ class EPLaneWorkload:
         """Compatibility alias for the canonical local expert width."""
 
         return self.local_expert_width
+
+    @property
+    def routing_source_lane(self) -> SourceLaneRouting:
+        """Return the request-owner source lane whose DP/TP ranks hold this EP lane."""
+
+        lanes = self.routing_source.source_lanes
+        return lanes[source_lane_index_for_ep(
+            self.ep_id,
+            attention_tp_size=self.moe_expert_parallel_size // len(lanes),
+            source_lane_count=len(lanes),
+            participant_ep_ids=range(self.moe_expert_parallel_size),
+        )]
 
     def materialize_expert_token_counts(self) -> tuple[int, ...]:
         """Return the fixed-width local token vector."""

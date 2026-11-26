@@ -149,7 +149,6 @@ class Request(BaseEntity):
         self._latest_iteration_completed_at = 0
         self._latest_iteration_scheduling_delay = 0
         self._latest_iteration_round_class: Optional[str] = None
-        self._latest_iteration_round_number: Optional[int] = None
 
         self._scheduled = False
         self._preempted = False
@@ -270,26 +269,6 @@ class Request(BaseEntity):
             if cluster_times:
                 first_times.append(cluster_times[0])
         return min(first_times) if first_times else 0
-
-    @property
-    @check_scheduled
-    def latest_stage_scheduled_at(self) -> float:
-        return self._latest_stage_scheduled_at
-
-    @property
-    @check_scheduled
-    def latest_stage_completed_at(self) -> float:
-        return self._latest_stage_completed_at
-
-    @property
-    @check_scheduled
-    def latest_iteration_scheduled_at(self) -> float:
-        return self._latest_iteration_scheduled_at
-
-    @property
-    @check_scheduled
-    def latest_iteration_completed_at(self) -> float:
-        return self._latest_iteration_completed_at
 
     @property
     @check_scheduled
@@ -1286,7 +1265,6 @@ class Request(BaseEntity):
         assert time >= 0, f"Invalid scheduling time: {time}"
         self._latest_iteration_scheduled_at = time
         self._latest_iteration_round_class = self.current_round_class
-        self._latest_iteration_round_number = self.current_thinking_round_number
         self._latest_iteration_scheduling_delay = (
             time - self._latest_iteration_completed_at
         )
@@ -1857,9 +1835,6 @@ class Request(BaseEntity):
         self._prefill_compute_target = self._num_prefill_tokens
         self._num_decode_tokens = total_tokens - self._num_prefill_tokens
 
-        self._num_processed_tokens = 0
-        self._completed_at = 0
-        self._prefill_completed_at = 0
         # Thinking Mode must preserve prior-round history when replaying a later
         # round after preemption. Round-0 restarts keep the legacy behavior.
         if not preserve_round_history:
@@ -1868,39 +1843,8 @@ class Request(BaseEntity):
             self._model_execution_time = defaultdict(list)
             self._scheduling_delay = defaultdict(list)
             self._preempted_time = defaultdict(list)
-        self._latest_stage_scheduled_at = 0
-        self._latest_stage_completed_at = 0
-        self._latest_iteration_scheduled_at = 0
-        self._latest_iteration_completed_at = 0
-        self._latest_iteration_scheduling_delay = 0
-        self._decode_ffn_enter_time = None
-        self._decode_ffn_residence_time = 0.0
-        self._af_roundtrip_inflight = False
-        self._first_decode_token_completed_at = 0.0
-        self._decode_first_token_completed_at = 0.0
+        self._reset_runtime_state()
         self._num_handoff_emitted_decode_tokens = 0
-        self._kv_cache_transfer_start_time = None
-        self._kv_cache_transfer_end_time = None
-        self._num_prefill_tokens_cached = 0
-
-        self._scheduled = False
-        self._preempted = False
-        self._completed = False
-        self._is_prefill_complete = False
-
-        # Reset decode-attn cluster ping-pong pipeline state
-        self._current_decode_token_index = 1
-        self._completed_layer_count = 0
-
-        # Reset speculative iteration state, keep static config.
-        self._spec_next_planned_draft_tokens = 0
-        self._spec_current_verify_tokens = 1
-        self._spec_last_committed_tokens = 1
-        self._spec_total_iterations = 0
-        self._spec_total_accepted_drafts = 0
-        self._spec_total_rejected_drafts = 0
-        self._spec_total_committed_tokens = 0
-        self._spec_post_first_service_delay = 0.0
 
         self._num_restarts += 1
 
@@ -1975,7 +1919,8 @@ class Request(BaseEntity):
         self._completed = False
         self._preempted = False
 
-    def _reset_runtime_state_for_next_thinking_round(self) -> None:
+    def _reset_runtime_state(self) -> None:
+        """Clear the progress, timestamps and flags of the current execution attempt."""
         self._num_processed_tokens = 0
         self._num_prefill_tokens_cached = 0
         self._completed_at = 0
@@ -1992,15 +1937,13 @@ class Request(BaseEntity):
         self._current_decode_token_index = 1
         self._completed_layer_count = 0
         self._af_roundtrip_inflight = False
-        self._kv_cache_transfer_time = 0.0
         self._kv_cache_transfer_start_time = None
         self._kv_cache_transfer_end_time = None
-        self._m2n_transfer_time_attn_to_ffn = 0.0
-        self._m2n_transfer_time_ffn_to_attn = 0.0
         self._first_decode_token_completed_at = 0.0
         self._decode_first_token_completed_at = 0.0
         self._decode_ffn_enter_time = None
         self._decode_ffn_residence_time = 0.0
+        # Speculative iteration state; the static config stays.
         self._spec_next_planned_draft_tokens = 0
         self._spec_current_verify_tokens = 1
         self._spec_last_committed_tokens = 1
@@ -2009,6 +1952,12 @@ class Request(BaseEntity):
         self._spec_total_rejected_drafts = 0
         self._spec_total_committed_tokens = 0
         self._spec_post_first_service_delay = 0.0
+
+    def _reset_runtime_state_for_next_thinking_round(self) -> None:
+        self._reset_runtime_state()
+        self._kv_cache_transfer_time = 0.0
+        self._m2n_transfer_time_attn_to_ffn = 0.0
+        self._m2n_transfer_time_ffn_to_attn = 0.0
 
     def finish_thinking_tool_wait_and_requeue(self, time: float) -> None:
         if not self._pending_thinking_requeue:
