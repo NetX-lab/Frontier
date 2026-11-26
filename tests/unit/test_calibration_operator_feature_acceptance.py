@@ -203,7 +203,7 @@ def test_a_candidate_without_a_value_is_undefined_only_with_its_own_skip_reason(
         *scored_in_both_ranges(GROUPED_GEMM, TODAY, 2.0, 9.0),
         (GROUPED_GEMM, "random_80", CANDIDATE, INSIDE, 2.0),
     ]
-    reason = "the fitted time of the trained rows follows no work count"
+    reason = "the trained rows do not determine the time of the smallest lane with local rows call"
     split = "small_to_large:num_tokens"
 
     groups, units = judged(
@@ -497,7 +497,7 @@ def test_every_limit_on_the_cases_or_splits_of_a_run_leaves_it_without_a_verdict
 def test_shared_tp_is_judged_by_its_own_results_and_skips_on_single_and_multi_model_kernels():
     shared = comparison.WORK_COUNTS_SHARED_TP
     cases = [PREFILL, PREFILL_MIXED, DECODE]
-    reason = "the fitted time of the trained rows follows no work count"
+    reason = "the trained rows do not determine the time of the smallest decode call"
     run = run_of(cases, [
         *(row for case in cases for row in scored_in_both_ranges(case, TODAY, 2, 8)),
         *scored_in_both_ranges(PREFILL, (shared, D8), 2.1, 4),

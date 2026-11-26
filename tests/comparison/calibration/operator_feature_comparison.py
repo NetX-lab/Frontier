@@ -716,10 +716,11 @@ class PerUnitTimes:
     The fit is undefined when the reciprocal of a trained row's measured time
     is not a finite float, when a time per unit of a best fit is above the
     largest float or is below the normal floats and not a float itself, when
-    the best fits as floats do not give a trained row one finite time, when the
-    fitted time of the trained rows follows no work count, when a trained row
-    has a fitted time of zero, or when the smallest call of a kind the model
-    answers has no defined time or a time of zero.
+    the best fits as floats do not give a trained row one finite time, when a
+    trained row has a fitted time of zero, or when the smallest call of a kind
+    the model answers has no defined time or a time of zero. A best fit that
+    holds every time per unit at zero is a fit: the measured time of the
+    trained rows rises with no work count, and every call gets the fixed time.
     ``calls`` gives, per kind of call, the work counts of its smallest call.
     """
 
@@ -735,8 +736,6 @@ class PerUnitTimes:
                 f"the best fits as floats do not give {int(np.isnan(fitted_time).sum())} trained rows "
                 "one finite time"
             )
-        if np.ptp(fitted_time) <= RELATIVE_TOLERANCE * fitted_time.max():
-            raise EstimatorUndefined("the fitted time of the trained rows follows no work count")
         if (fitted_time == 0).any():
             raise EstimatorUndefined(f"the fitted time of {int((fitted_time == 0).sum())} trained rows is zero")
         for kind, smallest_call in calls.items():

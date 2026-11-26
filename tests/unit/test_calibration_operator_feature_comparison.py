@@ -511,10 +511,15 @@ def test_per_unit_times_recover_a_fixed_time_and_a_time_per_unit():
     )
 
 
-def test_a_measured_time_that_follows_no_work_count_has_no_per_unit_times():
-    with pytest.raises(comparison.EstimatorUndefined, match="follows no work count"):
-        comparison.PerUnitTimes(DECODE_WORK, np.array([0.02, 0.02]), DECODE_CALLS)
-    with pytest.raises(comparison.EstimatorUndefined, match="follows no work count"):
+def test_a_measured_time_that_follows_no_work_count_is_fitted_by_the_fixed_time_alone():
+    fit = comparison.PerUnitTimes(DECODE_WORK, np.array([0.02, 0.02]), DECODE_CALLS)
+
+    assert fit.fixed_time == 0.02
+    assert fit.time(np.array([[1.0, 1.0, 0.0], [64.0, 4096.0, 0.0]])).tolist() == [0.02, 0.02]
+
+
+def test_one_trained_row_does_not_determine_the_time_of_a_smaller_call():
+    with pytest.raises(comparison.EstimatorUndefined, match="time of the smallest decode call"):
         comparison.PerUnitTimes(DECODE_WORK[:1], DECODE_TIME[:1], DECODE_CALLS)
 
 
@@ -1017,12 +1022,18 @@ def test_shared_random_fit_uses_no_blind_time_even_from_a_case_without_a_scored_
     cases = [prefill_at_tp(tp, [0, 0, 0], [0.1, 0.2, 0.9], [time, time, 2 * time])
              for tp, time in [(4, 12), (8, 9)]]
     # Every row is the smallest call of its setting. Neither scored case defines a
-    # per-unit time alone; the two ranks together determine both trained times and
-    # the time of the smallest call at TP2, whose rank does twice the work of a rank at TP4.
-    for case in cases:
-        with pytest.raises(comparison.EstimatorUndefined, match="follows no work count"):
-            comparison.PerUnitTimes(comparison.rank_work_counts(case)[:2], case.measured[:2],
-                                    case.calls_of(comparison.WORK_COUNTS))
+    # per-unit time alone: the rows of TP4 leave the time of a rank's smallest call open,
+    # and the rows of TP8 give a time to that one call only. The two ranks together determine
+    # both trained times and the time of the smallest call at TP2, whose rank does twice the
+    # work of a rank at TP4.
+    at_tp4, at_tp8 = cases
+    with pytest.raises(comparison.EstimatorUndefined, match="time of the smallest prefill call"):
+        comparison.PerUnitTimes(comparison.rank_work_counts(at_tp4)[:2], at_tp4.measured[:2],
+                                at_tp4.calls_of(comparison.WORK_COUNTS))
+    work_at_tp8 = comparison.rank_work_counts(at_tp8)[:2]
+    alone_at_tp8 = comparison.PerUnitTimes(work_at_tp8, at_tp8.measured[:2], at_tp8.calls_of(comparison.WORK_COUNTS))
+    assert alone_at_tp8.time(work_at_tp8[:1]).tolist() == [9.0]
+    assert np.isnan(alone_at_tp8.time(2 * work_at_tp8[:1])).all()
     no_train = prefill_at_tp(2, [0], [0.95], [10000])
     results, skipped = comparison.compare_shared_tp([*cases, no_train], small_forest(), ["random_80"])
     assert skipped == []
@@ -1109,15 +1120,14 @@ def test_a_shared_fit_far_below_one_settings_times_skips_that_settings_ratio_est
     }
 
 
-def test_a_constant_shared_fit_records_its_reason_for_each_scored_setting_and_estimator():
+def test_a_constant_shared_fit_gives_every_scored_setting_the_fixed_time():
     cases = [prefill_at_tp(tp, [1, 2, 3], [0.1, 0.2, 0.9], [1, 1, 1]) for tp in [1, 4]]
     results, skipped = comparison.compare_shared_tp(cases, small_forest(), ["random_80"])
-    assert not results
-    assert {(s["setting"], s["reason"]) for s in skipped} == {
-        (setting, f"{comparison.WORK_COUNTS_SHARED_TP} {estimator}: "
-                  "the fitted time of the trained rows follows no work count")
-        for setting in ["TP1", "TP4"] for estimator in comparison.PER_UNIT_TIME_ESTIMATORS
-    }
+    assert skipped == []
+    assert {(row["setting"], row["estimator"]) for row in results} == set(
+        itertools.product(["TP1", "TP4"], comparison.PER_UNIT_TIME_ESTIMATORS)
+    )
+    assert {row["median_ape_percent"] for row in results} == {0.0}
 
 
 def test_a_blind_row_without_a_time_leaves_only_its_own_groups_without_an_error():
