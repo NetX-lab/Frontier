@@ -455,6 +455,25 @@ def test_a_comparison_run_is_judged_from_its_files(tmp_path):
     ]
 
 
+def test_a_run_is_read_with_the_errors_its_results_file_holds(tmp_path):
+    # One unit in the last place apart, as written by round 10 of the full comparison for one group.
+    errors = [1.649113939367412, 1.6491139393674121]
+    run = run_of(
+        [GROUPED_GEMM],
+        [(GROUPED_GEMM, "random_80", TODAY, OUTSIDE, errors[0]), (GROUPED_GEMM, "random_80", CANDIDATE, OUTSIDE, errors[1])],
+    )
+    arguments = {**comparison.WHOLE_TABLE_ARGUMENTS, "fixed_forest": [TREES, 8, 2], "forest_threads": 1}
+    (tmp_path / "run.json").write_text(json.dumps({"tables": [MOE_TABLE], "arguments": arguments}))
+    run.cases.to_csv(tmp_path / "cases.csv", index=False)
+    run.results.assign(query_path=comparison.EXACT_THEN_FIT).to_csv(tmp_path / "results.csv", index=False)
+    run.skipped.to_csv(tmp_path / "skipped.csv", index=False)
+
+    read = acceptance.load_run(tmp_path)
+
+    assert read.results.median_ape_percent.tolist() == errors
+    assert read.results.median_absolute_error_us.tolist() == errors
+
+
 def test_a_run_limited_to_one_setting_of_a_table_is_not_judged(tmp_path):
     # The table has the settings TP1 EP1 and TP1 EP2: the unit could pass on the one that is kept.
     compare_moe_table(tmp_path / "run", "--settings", "TP1 EP1", "--splits", "random_80")

@@ -140,7 +140,8 @@ def load_run(run_dir: Path) -> ComparisonRun:
     }
     if limits:
         raise ValueError(f"the run compared a part of its tables, limited by {limits}; a verdict covers whole tables")
-    results = pd.read_csv(run_dir / "results.csv")
+    # The default reader of pandas gives some numbers the float beside the one the file holds.
+    results = pd.read_csv(run_dir / "results.csv", float_precision="round_trip")
     forest = comparison.ForestSetting.of_arguments(
         manifest["arguments"]["fixed_forest"], manifest["arguments"]["forest_threads"]
     )
