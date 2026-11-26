@@ -11,7 +11,7 @@ logger = init_logger(__name__)
 
 @dataclass
 class BaseDeviceSKUConfig(BaseFixedConfig):
-    fp16_tflops: int
+    fp16_tflops: float
     total_memory_gb: int
     gpu_platform: str = "cuda"
     #: vLLM's default_max_graph_size: the largest CUDA graph capture size vLLM
@@ -146,7 +146,7 @@ class H800DeviceSKUConfig(BaseDeviceSKUConfig):
 
 @dataclass
 class H200DeviceSKUConfig(BaseDeviceSKUConfig):
-    fp16_tflops: int = 1979
+    fp16_tflops: float = 989.5
     total_memory_gb: int = 141
     # NVIDIA H200 datasheet, H200 SXM column. Its Tensor Core rows are marked
     # "with sparsity" and print the H100 SXM figures (1,979 and 3,958), which

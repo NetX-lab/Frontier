@@ -127,8 +127,12 @@ def test_mi355x_rates_are_the_brochure_columns_without_sparsity():
     assert device.memory_bandwidth() == 8e12
 
 
-def test_peak_rates_stay_out_of_the_config_artifact_and_leave_the_mfu_rate_unchanged():
+def test_peak_rates_stay_out_of_the_config_artifact():
     for device in DEVICES.values():
         assert [field.name for field in fields(device)] == ["fp16_tflops", "total_memory_gb", "gpu_platform"]
-    assert H200DeviceSKUConfig().fp16_tflops == 1979
-    assert H100DeviceSKUConfig().fp16_tflops == 1000
+
+
+def test_h200_mfu_rate_is_its_dense_fp16_rate():
+    device = H200DeviceSKUConfig()
+
+    assert device.fp16_tflops == device.peak_arithmetic_tflops[PrecisionType.FP16] == 989.5
