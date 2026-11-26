@@ -611,6 +611,24 @@ def test_terms_that_differ_on_one_trained_row_are_independent():
     assert fit.time(np.array([[1.0, 1.0, 100.0, 100.0]])) == pytest.approx([0.0102011], rel=1e-6)
 
 
+def test_a_term_the_solver_leaves_a_rounding_error_below_zero_is_zero(monkeypatch):
+    solve = comparison.lsq_linear
+
+    def with_the_fixed_time_below_zero(*arguments, **settings):
+        fit = solve(*arguments, **settings)
+        # As a step toward zero leaves a term that is not the first to arrive there.
+        fit.x[0] = -np.finfo(float).eps / 16
+        return fit
+
+    monkeypatch.setattr(comparison, "lsq_linear", with_the_fixed_time_below_zero)
+    size = np.arange(1.0, 9.0)
+
+    fit = comparison.PerUnitTimes(size[:, None], TIME_PER_TOKEN * size, ONE_COUNT_CALLS)
+
+    assert fit.fixed_time == 0
+    assert fit.time(np.array([[100.0]])) == pytest.approx([100 * TIME_PER_TOKEN])
+
+
 def test_a_fit_that_gives_the_smallest_call_of_a_kind_no_time_is_undefined():
     decode_beside_prefill = np.array([[1.0, 1.0, 1.0], [1.0, 2.0, 2.0], [2.0, 3.0, 3.0], [2.0, 4.0, 5.0]])
     # 0.01 ms per prefill query token, a count that a pure decode call does not have.

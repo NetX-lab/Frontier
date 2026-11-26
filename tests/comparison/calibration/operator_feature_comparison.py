@@ -700,10 +700,14 @@ class PerUnitTimes:
         fit = lsq_linear(relative, np.ones(len(measured_time)), bounds=(0, np.inf), method="bvls")
         if not fit.success:
             raise RuntimeError(f"the per-unit-time fit did not finish: {fit.message}")
-        trained_time = relative @ fit.x * measured_time
+        # The solver moves its terms toward zero in rounded steps and sets only
+        # the first to arrive at exactly zero: another can end a rounding error
+        # below it.
+        solver_fit = np.maximum(fit.x, 0)
+        trained_time = relative @ solver_fit * measured_time
         if np.ptp(trained_time) <= RELATIVE_TOLERANCE * trained_time.max():
             raise EstimatorUndefined("the fitted time of the trained rows follows no work count")
-        best_fits = self._with_independent_terms(columns, column_scale, fit.x)
+        best_fits = self._with_independent_terms(columns, column_scale, solver_fit)
         for best_fit in best_fits:
             # A least-squares fit knows its terms to about its conditioning times
             # machine rounding of the largest term.
@@ -776,7 +780,8 @@ class PerUnitTimes:
         from it by a mixture of the dependencies between the terms. Of those fits,
         the ones sought have as many terms at zero as there are dependencies, terms
         that no dependency could bring back above zero together, and no term below
-        zero. Worked out in fractions, in the units of the solver's fit.
+        zero. Worked out in fractions, in the units of the solver's fit, which has
+        no term below zero itself, so there is at least one.
         """
         dependencies = [
             [Fraction(scale) * weight for scale, weight in zip(column_scale.tolist(), dependency)]
