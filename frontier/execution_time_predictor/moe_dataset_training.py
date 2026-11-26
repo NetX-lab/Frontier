@@ -34,6 +34,7 @@ from frontier.moe_load_imbalance import (
 )
 from frontier.moe_routing_policy import resolve_routing_count_policy
 from frontier.moe_routing_runtime import filter_moe_gating_routing_topk_rows, moe_permutation_is_fused
+from frontier.operator_work.grouped_gemm import BLOCK_SIZE_M_COLUMN, NUM_TOKENS_POST_PADDED_COLUMN
 from frontier.operators.families import MOE_FAMILY, get_family_profiling_names
 from frontier.operators.typed_contracts import (
     TYPED_OPERATOR_CONTRACTS_COLUMN,
@@ -45,8 +46,6 @@ from typing import Any, Dict, List, Optional
 
 logger = init_logger(__name__)
 
-NUM_TOKENS_POST_PADDED_COLUMN = "time_stats.moe_grouped_gemm.num_tokens_post_padded"
-BLOCK_SIZE_M_COLUMN = "time_stats.moe_grouped_gemm.block_size_m"
 BLOCK_SIZE_M_RANGES_COLUMN = "time_stats.moe_grouped_gemm.block_size_m_ranges"
 
 

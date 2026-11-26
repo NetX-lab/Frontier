@@ -10,7 +10,6 @@ import pandas as pd
 import pytest
 
 import frontier.operator_work
-from frontier.execution_time_predictor import moe_dataset_training
 from frontier.moe_ep_workload import (
     EPLaneWorkload,
     materialize_balanced_ep_workload,
@@ -108,11 +107,6 @@ def test_every_profiling_row_has_routed_rows(table):
     single_lane = rows.expert_parallel_size == 1
     assert (rows.local_routed_rows[single_lane] == rows.domain_routed_rows[single_lane]).all()
     assert (rows.local_routed_rows <= rows.domain_routed_rows).all()
-
-
-def test_profiler_column_names_match_the_trained_predictor():
-    assert grouped_gemm.NUM_TOKENS_POST_PADDED_COLUMN == moe_dataset_training.NUM_TOKENS_POST_PADDED_COLUMN
-    assert grouped_gemm.BLOCK_SIZE_M_COLUMN == moe_dataset_training.BLOCK_SIZE_M_COLUMN
 
 
 @pytest.mark.parametrize("table", TABLES_WITH_PADDED_COUNT)
