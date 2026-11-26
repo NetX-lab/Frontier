@@ -34,6 +34,12 @@ from frontier.execution_time_predictor.moe_dataset_training import (
     block_size_m_ranges,
     select_moe_operator_features,
 )
+from frontier.execution_time_predictor.per_unit_times import (
+    EstimatorUndefined,
+    PerUnitTimeRegressor,
+    SmallestCalls,
+    work_counts_of_calls,
+)
 from frontier.execution_time_predictor.prediction_model_identity import (
     _add_layer_contract_to_training_context,
     _build_exact_feature_lookup,
@@ -78,6 +84,82 @@ from typing import Any, Dict, List, Optional, Tuple
 
 
 logger = init_logger(__name__)
+
+
+def operator_training_rows(
+    model_name: str, df: pd.DataFrame, feature_cols: List[str], target_col: str,
+    smallest_calls: Optional[SmallestCalls],
+) -> pd.DataFrame:
+    """The rows a model is trained on: those without a missing feature or measured time.
+
+    A per-unit fit keeps a row without a measured time: it refuses to train on one instead of leaving it out.
+    """
+    required_cols = feature_cols + ([target_col] if smallest_calls is None else [])
+    nan_row_mask = df[required_cols].isna().any(axis=1)
+    nan_row_count = int(nan_row_mask.sum())
+    if nan_row_count > 0:
+        logger.warning(
+            "Dropping %d/%d rows with NaN feature/target values before training %s "
+            "(target=%s).",
+            nan_row_count,
+            len(df),
+            model_name,
+            target_col,
+        )
+        df = df.loc[~nan_row_mask].copy()
+    if len(df) == 0:
+        raise ValueError(
+            f"Training data for model {model_name} is empty after dropping NaN rows "
+            f"(target={target_col})."
+        )
+    return df
+
+
+def fit_operator_model(
+    model_name: str, features: pd.DataFrame, target: pd.Series, model_hash: str,
+    estimator_and_params: Tuple[BaseEstimator, Dict[str, Any]], get_scorer,
+    k_fold_cv_splits: int, num_training_job_threads: int,
+    *, smallest_calls: Optional[SmallestCalls] = None, input_file: Optional[str] = None,
+) -> BaseEstimator:
+    """Fit the predictor type's regressor to an operator's measured time.
+
+    With ``smallest_calls`` the features are work counts and the model is a
+    ``PerUnitTimeRegressor``: the regressor is fitted to the ratio of the
+    measured time to the time the per-unit times give, and a table the
+    per-unit times are undefined on stops the training.
+    """
+    estimator, grid_search_params = estimator_and_params
+
+    def fit_regressor(rows, values):
+        if len(rows) == 1:
+            # Cross-validation needs two rows, and every grid candidate fitted on one row predicts that row's value.
+            fitted = estimator.fit(rows, values)
+            logger.info(f"✓ Trained model {model_name} on its single row")
+            return fitted
+        grid_search = GridSearchCV(
+            estimator=estimator, param_grid=grid_search_params, scoring=get_scorer(),
+            cv=min(k_fold_cv_splits, len(rows)), n_jobs=num_training_job_threads,
+        )
+        grid_search.fit(rows, values)
+        logger.info(f"✓ Trained model {model_name} with MAPE {-grid_search.score(rows, values)}%")
+        return grid_search.best_estimator_
+
+    if smallest_calls is None:
+        model = fit_regressor(features, target)
+    else:
+        measured_time = target.to_numpy(dtype=float)
+        calls = work_counts_of_calls(smallest_calls, features.columns)
+        try:
+            model = PerUnitTimeRegressor.from_work_counts(features, measured_time, calls, fit_regressor, model_name)
+        except EstimatorUndefined as undefined:
+            raise EstimatorUndefined(f"{model_name} ({input_file}): {undefined}") from undefined
+        model.per_unit_times.log_best_fits(model_name, features, measured_time, features.columns)
+    # Persist feature metadata for runtime on-demand prediction (e.g., moe_grouped_gemm load imbalance mode).
+    model._frontier_feature_names = list(features.columns)
+    model._frontier_target_col = target.name
+    # Tie the trained estimator to its cache hash so prediction caches can include model identity.
+    model._frontier_model_hash = model_hash
+    return model
 
 
 class PredictionFamilyTrainers(KernelCountTraining):
@@ -1655,6 +1737,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
         persist_exact_lookup: bool = True,
         layer_contract: Optional[ResolvedLayerContract] = None,
         count_kernels: bool = True,
+        smallest_calls: Optional[SmallestCalls] = None,
     ) -> BaseEstimator:
         """Train a single model and register it under the active measurement family.
 
@@ -1692,7 +1775,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
                 persist_exact_lookup=persist_exact_lookup,
                 layer_contract=layer_contract,
             )
-            model, profiling_precision = fit(model_name, frame, feature_cols, target_col)
+            model, profiling_precision = fit(model_name, frame, feature_cols, target_col, smallest_calls=smallest_calls)
             self._store_model_precision(
                 model_name, profiling_precision, model, **_layer_contract_kwargs(layer_contract),
             )
@@ -1735,6 +1818,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
         training_context: Optional[Dict[str, Any]],
         persist_exact_lookup: bool,
         layer_contract: Optional[ResolvedLayerContract],
+        smallest_calls: Optional[SmallestCalls] = None,
     ) -> Tuple[BaseEstimator, str]:
         """Load or fit one model; return it with its profiling precision."""
         if len(df) == 0:
@@ -1757,25 +1841,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
 
             raise Exception(f"Training data for model {model_name} is empty.{context_info}")
 
-        required_cols = feature_cols + [target_col]
-        nan_row_mask = df[required_cols].isna().any(axis=1)
-        nan_row_count = int(nan_row_mask.sum())
-        if nan_row_count > 0:
-            logger.warning(
-                "Dropping %d/%d rows with NaN feature/target values before training %s "
-                "(target=%s).",
-                nan_row_count,
-                len(df),
-                model_name,
-                target_col,
-            )
-            df = df.loc[~nan_row_mask].copy()
-        if len(df) == 0:
-            raise ValueError(
-                f"Training data for model {model_name} is empty after dropping NaN rows "
-                f"(target={target_col})."
-            )
-
+        df = operator_training_rows(model_name, df, feature_cols, target_col, smallest_calls)
         profiling_precision = self._get_profiling_precision_from_df(df)
         measurement_type = self._validate_active_measurement_type(df)
         measured_scope = training_context and (
@@ -1797,10 +1863,10 @@ class PredictionFamilyTrainers(KernelCountTraining):
             profiling_precision,
             measurement_type,
         )
-        model_hash = self._get_model_hash(
-            *hash_args,
-            **_layer_contract_kwargs(layer_contract),
-        )
+        hash_kwargs = _layer_contract_kwargs(layer_contract)
+        if smallest_calls is not None:
+            hash_kwargs["per_unit_time_fit"] = (feature_cols, target_col, smallest_calls)
+        model_hash = self._get_model_hash(*hash_args, **hash_kwargs)
         cached_model = self._load_model_from_cache(model_name, model_hash)
         if cached_model is not None:
             if training_context and "measurement_identity" in training_context:
@@ -1894,7 +1960,6 @@ class PredictionFamilyTrainers(KernelCountTraining):
         # initialization to generate missing cache files.
         # ============================================================
 
-        estimator, grid_search_params = self._create_estimator_and_params(execution_time_predictor_config)
         fit_frame = df
         if curve_count_fit:
             from frontier.execution_time_predictor.moe_operator_curves import moe_curve_active_rows
@@ -1903,27 +1968,12 @@ class PredictionFamilyTrainers(KernelCountTraining):
                 fit_frame = active
         X, y = fit_frame[feature_cols], fit_frame[target_col]
 
-        if len(fit_frame) == 1:
-            # Cross-validation needs two rows, and every grid candidate fitted
-            # on one row predicts that row's value.
-            best_estimator = estimator.fit(X, y)
-            logger.info(f"✓ Trained model {model_name} on its single row")
-        else:
-            grid_search = GridSearchCV(
-                estimator=estimator,
-                param_grid=grid_search_params,
-                scoring=self._get_scorer(),
-                cv=min(execution_time_predictor_config.k_fold_cv_splits, len(fit_frame)),
-                n_jobs=execution_time_predictor_config.num_training_job_threads,
-            )
-            grid_search.fit(X, y)
-            logger.info(f"✓ Trained model {model_name} with MAPE {-grid_search.score(X, y)}%")
-            best_estimator = grid_search.best_estimator_
-        # Persist feature metadata for runtime on-demand prediction (e.g., moe_grouped_gemm load imbalance mode).
-        setattr(best_estimator, "_frontier_feature_names", list(feature_cols))
-        setattr(best_estimator, "_frontier_target_col", target_col)
-        # Tie the trained estimator to its cache hash so prediction caches can include model identity.
-        setattr(best_estimator, "_frontier_model_hash", model_hash)
+        best_estimator = fit_operator_model(
+            model_name, X, y, model_hash, self._create_estimator_and_params(execution_time_predictor_config),
+            self._get_scorer, execution_time_predictor_config.k_fold_cv_splits,
+            execution_time_predictor_config.num_training_job_threads,
+            smallest_calls=smallest_calls, input_file=(training_context or {}).get("input_file"),
+        )
         if layer_contract is not None:
             self._model_contract_identity(best_estimator, layer_contract)
 

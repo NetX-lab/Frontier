@@ -76,7 +76,9 @@ from frontier.execution_time_predictor.moe_dataset_training import (
     block_size_m_ranges,
     select_moe_operator_features,
 )
-from frontier.execution_time_predictor.per_unit_times import EstimatorUndefined, PerUnitTimes, midpoint
+from frontier.execution_time_predictor.per_unit_times import (
+    EstimatorUndefined, PerUnitTimeRegressor, PerUnitTimes, midpoint, work_counts_of_calls,
+)
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
     _build_exact_feature_lookup,
@@ -360,10 +362,7 @@ class OperatorCase:
 
     def calls_of(self, feature_set: str) -> dict[str, np.ndarray]:
         """Per kind of call, the columns of a feature set on the smallest call of that kind."""
-        return {
-            kind: np.array([smallest_call.get(column, 0.0) for column in self.feature_sets[feature_set]])
-            for kind, smallest_call in self.calls.items()
-        }
+        return work_counts_of_calls(self.calls, self.feature_sets[feature_set])
 
 
 class AttentionTrainingRows:
@@ -668,23 +667,6 @@ def median(values: np.ndarray) -> float:
     return float(midpoint(values[lower], values[upper]))
 
 
-def ratio_forest(
-    forest: ForestSetting, features: np.ndarray, measured_time: np.ndarray, fitted_time: np.ndarray
-) -> RandomForestRegressor:
-    """A forest trained on the ratio of the measured to the fitted time of the trained rows.
-
-    There is none when the ratio of a trained row is above the largest float.
-    """
-    with np.errstate(over="ignore"):
-        ratio = measured_time / fitted_time
-    if np.isinf(ratio).any():
-        raise EstimatorUndefined(
-            f"the ratio of the measured to the fitted time of {int(np.isinf(ratio).sum())} trained rows "
-            "is above the largest float"
-        )
-    return forest.fit(features, ratio)
-
-
 def blind_predictions(
     estimator: str,
     train_features: np.ndarray,
@@ -696,12 +678,11 @@ def blind_predictions(
     """Fitted time of the blind rows, NaN where the estimator determines none, and its fixed time if it has one."""
     if estimator == FOREST:
         return forest.fit(train_features, train_target).predict(blind_features), None
-    per_unit_times = PerUnitTimes(train_features, train_target, calls)
-    blind_time = per_unit_times.time(blind_features)
     if estimator == PER_UNIT_TIMES_WITH_FOREST_RATIO:
-        ratio = ratio_forest(forest, train_features, train_target, per_unit_times.time(train_features))
-        blind_time = blind_time * ratio.predict(blind_features)
-    return blind_time, per_unit_times.fixed_time
+        model = PerUnitTimeRegressor.from_work_counts(train_features, train_target, calls, forest.fit, estimator)
+        return model.predict(blind_features, allow_undetermined=True), model.per_unit_times.fixed_time
+    per_unit_times = PerUnitTimes(train_features, train_target, calls)
+    return per_unit_times.time(blind_features), per_unit_times.fixed_time
 
 
 def exact_measured_time(
@@ -957,7 +938,9 @@ def compare_shared_tp(
                 setting_features = np.concatenate([work[member][trained[member]] for member in members])
                 setting_measured = np.concatenate([cases[member].measured[trained[member]] for member in members])
                 try:
-                    ratio = ratio_forest(forest, setting_features, setting_measured, fit.time(setting_features))
+                    ratio = PerUnitTimeRegressor.from_per_unit_times(
+                        fit, setting_features, setting_measured, forest.fit, case.model,
+                    )
                 except EstimatorUndefined as undefined:
                     ratio = undefined
                 trained_of_setting[case.setting] = (setting_features, setting_measured, ratio)
@@ -970,7 +953,9 @@ def compare_shared_tp(
                           case.setting, case.model, name)
                 )
             else:
-                fitted_by_estimator[PER_UNIT_TIMES_WITH_FOREST_RATIO] = time * ratio.predict(blind_features)
+                fitted_by_estimator[PER_UNIT_TIMES_WITH_FOREST_RATIO] = ratio.predict(
+                    blind_features, allow_undetermined=True
+                )
             for estimator, fitted in fitted_by_estimator.items():
                 results += _results(case, name, WORK_COUNTS_SHARED_TP, features.shape[1], estimator, forest,
                                     len(measured), blind, fitted, exact, fit.fixed_time)

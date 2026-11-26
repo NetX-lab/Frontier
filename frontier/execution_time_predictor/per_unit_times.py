@@ -5,12 +5,28 @@ from __future__ import annotations
 import itertools
 import sys
 from fractions import Fraction
-from typing import Mapping, Optional, Sequence
+from typing import Callable, Mapping, Optional, Sequence
 
 import numpy as np
+from sklearn.base import BaseEstimator
+
+from frontier.logger import init_logger
+
+logger = init_logger(__name__)
 
 # Relative size below which a difference between floats counts as none.
 RELATIVE_TOLERANCE = float(np.sqrt(np.finfo(float).eps))
+
+# Per kind of call a model answers, the work counts of its smallest call by name.
+SmallestCalls = Mapping[str, Mapping[str, float]]
+
+
+def work_counts_of_calls(smallest_calls: SmallestCalls, columns: Sequence[str]) -> dict[str, np.ndarray]:
+    """Each smallest call as a row of the work-count columns; a count it does not name is zero."""
+    return {
+        kind: np.array([call.get(column, 0.0) for column in columns], dtype=float)
+        for kind, call in smallest_calls.items()
+    }
 
 
 def midpoint(lowest: np.ndarray, highest: np.ndarray) -> np.ndarray:
@@ -199,3 +215,87 @@ class PerUnitTimes:
                 & ~(columns[:, self._never_trained] > 0).any(axis=1)
             )
         return np.where(determined, mean, np.nan)
+
+    def log_best_fits(
+        self, model_name: str, work_counts: np.ndarray, measured_time: np.ndarray, names: Sequence[str]
+    ) -> None:
+        """Log the fixed time, the per-unit times and the conditioning of each best fit on its trained rows.
+
+        The conditioning is that of the terms above zero as the fit weighs them:
+        each in units of its largest trained value, times the reciprocal of the
+        measured time. A count no trained row has above zero has no per-unit time.
+        """
+        columns = self._columns(np.asarray(work_counts, dtype=float))
+        for best_fit in self._best_fits:
+            above_zero = columns[:, best_fit > 0]
+            weighted = above_zero / above_zero.max(axis=0) / measured_time[:, None]
+            per_unit_times = {
+                name: None if never_trained else float(per_unit)
+                for name, per_unit, never_trained in zip(names, best_fit[1:], self._never_trained[1:])
+            }
+            logger.info(
+                "%s: fixed_time=%s per_unit_times=%s conditioning=%s",
+                model_name, best_fit[0], per_unit_times, np.linalg.cond(weighted),
+            )
+
+
+class PredictionUndefined(ValueError):
+    """The best fits do not give the queried work counts one finite time."""
+
+
+class PerUnitTimeRegressor(BaseEstimator):
+    """The time the per-unit times give a call, times a regressor's ratio of the measured to that time.
+
+    ``fit_ratio`` trains the regressor: it takes the work counts and the ratio
+    of the trained rows and returns a fitted regressor of the same columns.
+    """
+
+    def __init__(self, per_unit_times: PerUnitTimes, ratio: BaseEstimator, model_name: str):
+        self.per_unit_times = per_unit_times
+        self.ratio = ratio
+        self.model_name = model_name
+
+    @property
+    def n_features_in_(self) -> int:
+        return self.ratio.n_features_in_
+
+    @classmethod
+    def from_work_counts(
+        cls, work_counts, measured_time, calls: Mapping[str, np.ndarray], fit_ratio: Callable, model_name: str
+    ) -> PerUnitTimeRegressor:
+        """Fit the per-unit times on the trained rows, then the ratio on the same rows."""
+        measured_time = np.asarray(measured_time, dtype=float)
+        refused = ~np.isfinite(measured_time) | (measured_time <= 0)
+        if refused.any():
+            raise EstimatorUndefined(
+                f"the measured time of {int(refused.sum())} trained rows is not finite and above zero"
+            )
+        per_unit_times = PerUnitTimes(np.asarray(work_counts, dtype=float), measured_time, calls)
+        return cls.from_per_unit_times(per_unit_times, work_counts, measured_time, fit_ratio, model_name)
+
+    @classmethod
+    def from_per_unit_times(
+        cls, per_unit_times: PerUnitTimes, work_counts, measured_time: np.ndarray, fit_ratio: Callable,
+        model_name: str,
+    ) -> PerUnitTimeRegressor:
+        """Fit the ratio of these rows to the time a fit of per-unit times gives them."""
+        # The regressor is sensitive to the last bits of its target, so the fitted time is always ``time``.
+        with np.errstate(over="ignore"):
+            ratio = measured_time / per_unit_times.time(np.asarray(work_counts, dtype=float))
+        if np.isinf(ratio).any():
+            raise EstimatorUndefined(
+                f"the ratio of the measured to the fitted time of {int(np.isinf(ratio).sum())} trained rows "
+                "is above the largest float"
+            )
+        return cls(per_unit_times, fit_ratio(work_counts, ratio), model_name)
+
+    def predict(self, work_counts, *, allow_undetermined: bool = False) -> np.ndarray:
+        """The time of each row.
+
+        A row whose time the per-unit times do not determine stops the
+        prediction; with ``allow_undetermined`` its time is NaN instead.
+        """
+        times = self.per_unit_times.time(np.asarray(work_counts, dtype=float))
+        if not allow_undetermined and np.isnan(times).any():
+            raise PredictionUndefined(f"{self.model_name}: the trained rows do not determine the time of the query")
+        return times * self.ratio.predict(work_counts)

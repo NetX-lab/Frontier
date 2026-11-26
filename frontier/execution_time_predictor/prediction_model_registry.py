@@ -22,6 +22,7 @@ from frontier.execution_time_predictor.prediction_model_identity import (
     _resolve_profile_typed_family_for_query,
     _serialize_selected_layer_cache_identity,
 )
+from frontier.execution_time_predictor.per_unit_times import SmallestCalls, work_counts_of_calls
 from frontier.logger import init_logger
 from frontier.model_architectures import LayerKind, ResolvedLayerContract
 from frontier.moe_gating_runtime import get_moe_gating_base_model_name
@@ -39,7 +40,8 @@ logger = init_logger(__name__)
 class PredictionModelRegistry:
     """Trained-model identity, in-memory registry and persistent cache."""
 
-    def _get_hash_relevant_config(self, config) -> Dict[str, Any]:
+    @staticmethod
+    def _get_hash_relevant_config(config) -> Dict[str, Any]:
         """
         Extract only the configuration parameters that affect model performance.
 
@@ -109,14 +111,17 @@ class PredictionModelRegistry:
 
         return hash_relevant_params
 
+    @classmethod
     def _get_model_hash(
-        self,
+        cls,
         model_name: str,
         df: pd.DataFrame,
         execution_time_predictor_config,
         profiling_precision: str,
         measurement_type: MeasurementType,
         layer_contract: Optional[ResolvedLayerContract] = None,
+        *,
+        per_unit_time_fit: Optional[Tuple[List[str], str, SmallestCalls]] = None,
     ) -> str:
         """
         Calculate hash for model caching based on configuration and data.
@@ -130,7 +135,7 @@ class PredictionModelRegistry:
         will invalidate the cache.
         """
         # Extract only hash-relevant parameters
-        hash_relevant_config = self._get_hash_relevant_config(execution_time_predictor_config)
+        hash_relevant_config = cls._get_hash_relevant_config(execution_time_predictor_config)
         config_str = str(sorted(hash_relevant_config.items()))  # Sort for deterministic ordering
 
         # Calculate DataFrame hash
@@ -147,7 +152,17 @@ class PredictionModelRegistry:
             f"{config_str}_{model_name}_{df_hash_str}_{profiling_precision}_"
             f"{measurement_type.value}{contract_component}"
         )
-        hash_value = hashlib.md5(combined_str.encode("utf-8")).hexdigest()[0:8]
+        if per_unit_time_fit is not None:
+            feature_cols, target_col, smallest_calls = per_unit_time_fit
+            calls = work_counts_of_calls(smallest_calls, feature_cols)
+            # The ratio target depends on bits below the precision of DataFrame.to_json().
+            rows = df[[*feature_cols, target_col]].to_numpy(dtype="<f8").tobytes()
+            combined_str += json.dumps(["per_unit_times_with_ratio", feature_cols, target_col,
+                                        {kind: counts.tolist() for kind, counts in calls.items()},
+                                        hashlib.md5(rows).hexdigest()], sort_keys=True)
+        digest = hashlib.md5(combined_str.encode("utf-8")).hexdigest()
+        # The full digest puts the new form outside the namespace of all legacy eight-digit keys.
+        hash_value = digest if per_unit_time_fit is not None else digest[:8]
 
         # Debug output for hash calculation
         if model_name == "attn_pre_proj":
