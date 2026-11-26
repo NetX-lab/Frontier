@@ -99,7 +99,7 @@ def test_splits_do_not_read_the_measured_time():
 
 
 @pytest.mark.parametrize("time", [0.0, -1.0, np.inf], ids=["zero", "below_zero", "infinite"])
-def test_a_case_with_a_measured_time_that_is_not_finite_and_above_zero_is_refused(time):
+def test_a_measured_time_that_is_not_finite_and_above_zero_is_refused(time):
     case = linear_time_case("attn_prefill", [100, 200, 300, 400, 500, 600])
     rows = case.rows.copy()
     rows.loc[[1, 7], TARGET] = time
@@ -108,7 +108,24 @@ def test_a_case_with_a_measured_time_that_is_not_finite_and_above_zero_is_refuse
         ValueError,
         match="synthetic TP1 attn_prefill: 2 rows have a measured time that is not finite and above zero",
     ):
-        replace(case, rows=rows)
+        replace(case, rows=rows).check_measured_times()
+
+
+def test_a_table_comparison_refuses_measured_times_of_the_selected_cases_only(tmp_path):
+    table = pd.read_csv(COMPUTE_ROOT / MOE_TABLE)
+    table.loc[table["expert_parallel_size"].eq(2).idxmax(), GROUPED_GEMM_TIME] = 0.0
+    (tmp_path / MOE_TABLE).parent.mkdir(parents=True)
+    table.to_csv(tmp_path / MOE_TABLE, index=False)
+
+    def compared(compute_root, setting):
+        return comparison.compare_table(
+            compute_root, MOE_TABLE, small_forest(), settings=[setting], models=[],
+            split_patterns=["random_80"], max_case_rows=None,
+        )
+
+    assert compared(tmp_path, "TP1 EP1") == compared(COMPUTE_ROOT, "TP1 EP1")
+    with pytest.raises(ValueError, match="TP1 EP2 moe_grouped_gemm: 1 rows have a measured time"):
+        compared(tmp_path, "TP1 EP2")
 
 
 def test_a_row_without_a_measured_time_is_used_by_no_feature_set():
@@ -691,6 +708,17 @@ def test_measured_times_far_more_than_the_range_of_a_float_apart_are_fitted():
     assert fit.time(work).tolist() == time.tolist()
 
 
+def test_the_time_of_a_row_is_the_midpoint_of_its_best_fits_below_the_normal_floats():
+    smallest, normal = 2.0**-1074, 2.0**-1022
+    # Two proportional counts: a best fit gives either of them the time per unit, the smallest float.
+    work = np.array([[2.0**52, 2.0**52], [2.0**53, 2.0**53]])
+
+    fit = comparison.PerUnitTimes(work, np.array([normal, 2 * normal]), {})
+
+    # The best fits give normal + smallest and normal + 5 * smallest; half of either is rounded.
+    assert fit.time(np.array([[2.0**52 + 1, 2.0**52 + 5]])).tolist() == [normal + 3 * smallest]
+
+
 def test_measured_times_near_the_largest_float_are_fitted():
     work = np.array([[0.0], [1.0]])
     # Twice the larger time is above the largest float.
@@ -866,9 +894,8 @@ def test_rank_attention_counts_shard_query_heads_and_replicate_kv_heads():
         case = prefill_at_tp(tp, [2], [0.1], [0.5])
         assert comparison.rank_work_counts(case).tolist() == [prefill]
         counts = comparison.DECODE_KERNEL_WORK
-        decode_time = "time_stats.attn_decode.median"
-        mixed = replace(case, target=decode_time,
-                        rows=case.rows.rename(columns={TARGET: decode_time}).assign(**dict(zip(counts, [2, 10, 1]))),
+        mixed = replace(case, target="time_stats.attn_decode.median",
+                        rows=case.rows.assign(**dict(zip(counts, [2, 10, 1]))),
                         feature_sets={comparison.WORK_COUNTS: counts})
         assert comparison.rank_work_counts(mixed).tolist() == [decode]
 
@@ -880,7 +907,7 @@ def test_rank_gemm_counts_use_domain_elements_and_the_lanes_own_padded_products(
         # Eight routed rows (four tokens). The sum reads eight hidden vectors
         # and writes four; the activation reads two local widths and writes one.
         rows = pd.DataFrame([{domain: 8, local: local_rows, "hidden_dim": 8, "expert_hidden_dim": 4,
-                              "router_topk": 2, "use_gated": True, TENSOR_PARALLEL: tp, GROUPED_GEMM_TIME: 0.5}])
+                              "router_topk": 2, "use_gated": True, TENSOR_PARALLEL: tp}])
         gemm = replace(case, setting=f"TP{tp} EP{ep}", target=GROUPED_GEMM_TIME,
                        rows=rows, feature_sets={comparison.WORK_COUNTS: comparison.GROUPED_GEMM_WORK})
         assert comparison.rank_work_counts(gemm).tolist() == [expected]
@@ -892,7 +919,7 @@ def test_rank_gemm_counts_are_whole_elements_where_a_routed_row_has_a_fraction_o
     # 3 * 4 + 8 + 8 / 3 elements with the activation, 68 per token.
     tokens = np.arange(1, 4097)
     rows = pd.DataFrame({domain: 3 * tokens, local: 3 * tokens, "hidden_dim": 8, "expert_hidden_dim": 4,
-                         "router_topk": 3, "use_gated": True, TENSOR_PARALLEL: 1, GROUPED_GEMM_TIME: 0.5})
+                         "router_topk": 3, "use_gated": True, TENSOR_PARALLEL: 1})
     gemm = replace(prefill_at_tp(1, [1], [0.1], [0.5]), setting="TP1 EP1",
                    target=GROUPED_GEMM_TIME, rows=rows,
                    feature_sets={comparison.WORK_COUNTS: comparison.GROUPED_GEMM_WORK})

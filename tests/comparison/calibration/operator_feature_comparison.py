@@ -315,9 +315,9 @@ class OperatorCase:
     answers to the work counts of the smallest call of that kind.
     Cases with the same table, setting and target time the same kernel. The
     rows carry the random-split draw of the table row they were measured in.
-    A row without a measured time is used by no feature set. Any other
-    measured time is finite and above zero: no relative error is defined on
-    another one.
+    A row without a measured time is used by no feature set. A case is
+    compared only when every other measured time is finite and above zero: no
+    relative error is defined on another one.
     """
 
     table: str
@@ -329,7 +329,7 @@ class OperatorCase:
     size_columns: tuple[str, ...]
     calls: Mapping[str, Mapping[str, float]]
 
-    def __post_init__(self):
+    def check_measured_times(self) -> None:
         measured = self.measured
         refused = (measured <= 0) | np.isinf(measured)
         if refused.any():
@@ -821,8 +821,10 @@ class PerUnitTimes:
         with np.errstate(over="ignore", invalid="ignore"):
             times = columns @ self._best_fits.T
             lowest, highest = times.min(axis=1), times.max(axis=1)
-            # Halved before they are added: the sum of two times can be above the largest float.
-            mean = np.where(lowest == highest, lowest, lowest / 2 + highest / 2)
+            # Halved before they are added only where their sum is above the largest float: half of a time
+            # below the normal floats is rounded.
+            total = lowest + highest
+            mean = np.where(np.isfinite(total), total / 2, lowest / 2 + highest / 2)
             determined = (
                 np.isfinite(highest)
                 & (highest - lowest <= RELATIVE_TOLERANCE * mean)
@@ -1156,6 +1158,8 @@ def compare_table(
         and (not models or case.model in models)
         and (max_case_rows is None or len(case.rows) <= max_case_rows)
     ]
+    for case in selected:
+        case.check_measured_times()
     results = []
     for key in dict.fromkeys((case.setting, case.target) for case in selected):
         kernel_cases = [case for case in selected if (case.setting, case.target) == key]
