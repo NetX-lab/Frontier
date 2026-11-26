@@ -65,7 +65,7 @@ def _predictor(manager, replica, role, collective):
     predictor._active_measurement_type = MeasurementType.CUDA_EVENT
     predictor._predictions, predictor._step5_ffn_costs = {}, {}
     predictor._moe_ep_size = replica.moe_expert_parallel_size
-    predictor._step5_layer_metadata = step5_layer_metadata(predictor, 3)
+    predictor._step5_measured_layer_metadata = step5_layer_metadata(predictor, 3)
     predictor._cc_backend = SimpleNamespace(collective_profile_bytes=collective.read_bytes)
     return predictor
 

@@ -299,7 +299,7 @@ class MoeOperatorTimes:
                 "expert_parallel_alltoall_combine": 0.0,
             }
         shape = getattr(batch, "dp_forward_shape", None)
-        metadata = self._step5_layer_metadata
+        metadata = self._step5_measured_layer_metadata
         if shape is None or metadata is None:
             raise ValueError(
                 "moe_all2all_backend='allgather_reducescatter' prices Step5 EP lanes "
@@ -534,7 +534,7 @@ class MoeOperatorTimes:
                 "explicit workload is supplied"
             )
 
-        if getattr(self, "_step5_layer_metadata", None) is not None:
+        if getattr(self, "_step5_measured_layer_metadata", None) is not None:
             model, _ = self._step5_ffn_model("moe_grouped_gemm")
             if step5_grouped_gemm_includes_shuffling(
                 PredictionModelRegistry._measurement_identity(model)

@@ -76,7 +76,7 @@ def _pricer(layer_id, attn_dp=2):
         _replica_config=SimpleNamespace(moe_all2all_backend="allgather_reducescatter", attn_dp=attn_dp,
                                         attn_tensor_parallel_size=8, num_pipeline_stages=1,
                                         moe_expert_parallel_size=16, router_topk=8),
-        _step5_layer_metadata=describe_step5_layer(
+        _step5_measured_layer_metadata=describe_step5_layer(
             model, layer_id, attention_tp_size=8, moe_tp_size=1, expert_parallel_size=16),
     )
     pricer._predict_dp_dispatch_combine_times = (

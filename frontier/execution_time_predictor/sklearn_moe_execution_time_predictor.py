@@ -98,21 +98,21 @@ class SklearnMoEExecutionTimePredictor(
 
     @contextmanager
     def _step5_measured_layer(self, layer_id):
-        previous = getattr(self, "_step5_layer_metadata", None)
+        previous = getattr(self, "_step5_measured_layer_metadata", None)
         previous_costs = getattr(self, "_step5_ffn_costs", None)
         metadata = None
         if not self._enable_dummy_mode and bind_layer_attention(self._model_config, layer_id).family_id == STEP5_ATTENTION_FAMILY.family_id:
             metadata = step5_layer_metadata(self, layer_id)
-        self._step5_layer_metadata = metadata
+        self._step5_measured_layer_metadata = metadata
         self._step5_ffn_costs = {}
         try:
             yield metadata
         finally:
-            self._step5_layer_metadata = previous
+            self._step5_measured_layer_metadata = previous
             self._step5_ffn_costs = previous_costs
 
     def _step5_ffn_model(self, model_name, *, context=None, native_binding=None):
-        metadata = self._step5_layer_metadata
+        metadata = self._step5_measured_layer_metadata
         if metadata is None:
             raise ValueError("Step measured FFN coverage requires an explicit physical layer context")
         from frontier.moe_gating_runtime import get_moe_gating_base_model_name
@@ -131,7 +131,7 @@ class SklearnMoEExecutionTimePredictor(
     def _predict_step5_ffn_operator(self, model_name, features, *, context=None,
             native_binding=None, gathered_width=None, ordered_counts=None, all_dummy=None):
         model, precision = self._step5_ffn_model(model_name, context=context, native_binding=native_binding)
-        metadata = self._step5_layer_metadata
+        metadata = self._step5_measured_layer_metadata
         from frontier.moe_gating_runtime import get_moe_gating_base_model_name
         base_name = get_moe_gating_base_model_name(model_name)
         names = tuple(model._frontier_feature_names)
@@ -226,12 +226,12 @@ class SklearnMoEExecutionTimePredictor(
         return value
 
     def _get_prediction_for_features(self, model_name, features, *, feature_names=None):
-        if getattr(self, "_step5_layer_metadata", None) is not None and model_name in _STEP5_FFN_OPERATORS:
+        if getattr(self, "_step5_measured_layer_metadata", None) is not None and model_name in _STEP5_FFN_OPERATORS:
             return self._predict_step5_ffn_operator(model_name, features)
         return super()._get_prediction_for_features(model_name, features, feature_names=feature_names)
 
     def _get_on_demand_prediction(self, model_name, features):
-        if getattr(self, "_step5_layer_metadata", None) is not None and model_name in _STEP5_FFN_OPERATORS:
+        if getattr(self, "_step5_measured_layer_metadata", None) is not None and model_name in _STEP5_FFN_OPERATORS:
             return self._predict_step5_ffn_operator(model_name, features)
         return super()._get_on_demand_prediction(model_name, features)
 
@@ -923,7 +923,7 @@ class SklearnMoEExecutionTimePredictor(
             moe_shuffling_time = 0.0
             moe_grouped_gemm_time = 0.0
             if (self._model_config.supports_share_expert()
-                    and self._step5_layer_metadata is None):
+                    and self._step5_measured_layer_metadata is None):
                 # Step2Mini/Step3 dense layers are the shared-expert FFN.  Map
                 # those profiled operations into the dense MLP component
                 # fields so the layer remains a FULL_STAGE_WORLD operation and
@@ -1052,7 +1052,7 @@ class SklearnMoEExecutionTimePredictor(
                 share_expert_down_proj_time=share_expert_down_proj_time,
                 include_share_expert=self._model_config.supports_share_expert(),
             )
-            if self._step5_layer_metadata is not None:
+            if self._step5_measured_layer_metadata is not None:
                 merge = self._get_prediction_for_features("step5_ffn_merge", {
                     "num_tokens": batch.get_effective_total_tokens_rounded(self._cluster_type),
                 })

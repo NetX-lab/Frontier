@@ -112,7 +112,7 @@ def test_v4_spec_resolves_native_curve(h200, name, implementation, curve):
     assert measured_collective_time(operator, ctx, h200, size, cuda_graph=False) == h200._curves[key].predict_us(size) / 1000
 
 
-def test_glm_specs_keep_group_coordinator_default():
+def test_sequence_parallel_and_expert_parallel_specs_keep_group_coordinator_default():
     for name in ("sp_moe_attention_reduce_scatter", "sp_moe_layer_input_allgather",
                  "sp_moe_final_allgather", "embedding_allreduce", "logits_allgather",
                  "expert_parallel_alltoall_dispatch", "expert_parallel_alltoall_combine"):

@@ -54,7 +54,7 @@ def test_step_selected_model_uses_real_precision_registry_not_generic_prediction
     predictor = object.__new__(_ConcreteMoEPredictor)
     predictor._model_manager, predictor._active_measurement_type = manager, MeasurementType.CUDA_EVENT
     predictor._predictions = {"moe_grouped_gemm": pytest.fail}
-    predictor._step5_layer_metadata = SimpleNamespace(attention_spec=SimpleNamespace(global_layer_id=3))
+    predictor._step5_measured_layer_metadata = SimpleNamespace(attention_spec=SimpleNamespace(global_layer_id=3))
     monkeypatch.setattr(runtime, "step5_operator_binding", lambda *a, context, **k: (context["precision"], identity))
     for precision in fitted:
         assert predictor._step5_ffn_model("moe_grouped_gemm", context={"precision": precision}) == (fitted[precision], precision)

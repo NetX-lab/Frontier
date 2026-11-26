@@ -131,7 +131,7 @@ class Step5MoEOperatorCurves:
         if bool(shape.cuda_graph) != (local.graph_mode == "FULL"):
             raise ValueError("Step curve DP graph mode differs from the immutable source")
         family = self._measurement_family_name(self._active_measurement_type)
-        group = self._step5_routed_layer_group(self._step5_layer_metadata.attention_spec.global_layer_id)
+        group = self._step5_routed_layer_group(self._step5_measured_layer_metadata.attention_spec.global_layer_id)
         selected = [(model, binding) for model, binding in self._step5_native_expert_models(family, group)
             if binding["selected_native_metadata"]["gathered_physical_rows"] == source.gathered_physical_rows]
         if len(selected) != 1:

@@ -603,9 +603,9 @@ class MetricsStore:
         """Share source-bound layer geometry between stage and EP wave traces."""
         from frontier.attention.step5 import describe_step5_layer
 
-        metadata_by_context = getattr(self, "_step5_layer_metadata", None)
+        metadata_by_context = getattr(self, "_step5_metadata_by_replica_config", None)
         if metadata_by_context is None:
-            metadata_by_context = self._step5_layer_metadata = {}
+            metadata_by_context = self._step5_metadata_by_replica_config = {}
         model_config = replica_config.model_config
         context_key = (
             id(model_config), replica_config.attn_tensor_parallel_size,

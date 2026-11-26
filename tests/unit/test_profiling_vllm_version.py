@@ -257,6 +257,7 @@ def test_raw_attention_version_check_precedes_native_import(monkeypatch, module)
 
 
 def test_attention_wrapper_direct_output_defaults(monkeypatch, tmp_path):
+    pytest.importorskip("torch")
     from frontier.profiling.attention.standalone import attention_wrapper
     captured = []
     def mkdir(path, **kwargs):

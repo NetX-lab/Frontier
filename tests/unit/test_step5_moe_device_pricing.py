@@ -206,7 +206,7 @@ def test_actual_predictor_validates_declared_source_target_and_rejects_old_idle_
     from tests.unit.test_moe_grouped_gemm_padded_features import _ConcreteMoEPredictor
     predictor = object.__new__(_ConcreteMoEPredictor)
     predictor._cluster_type, predictor._active_measurement_type = ClusterType.PREFILL, MeasurementType.CUDA_EVENT
-    predictor._step5_layer_metadata = SimpleNamespace(attention_spec=SimpleNamespace(global_layer_id=3))
+    predictor._step5_measured_layer_metadata = SimpleNamespace(attention_spec=SimpleNamespace(global_layer_id=3))
     predictor._predictions, predictor._step5_ffn_costs = {}, {}
     native = dict(model_architecture_profile="step5", routing_runtime_path="position_cyclic",
                   quant_dtype=None, defer_input_quant=False)

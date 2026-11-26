@@ -115,12 +115,12 @@ def test_nested_layers_restore_active_metadata_and_costs_after_failure(fitted):
                 assert inner is not outer
                 assert predictor._step5_ffn_costs == {}
                 predictor._predict_step5_ffn_operator("share_expert_up_proj", {"num_tokens": 64})
-        assert predictor._step5_layer_metadata is outer
+        assert predictor._step5_measured_layer_metadata is outer
         assert predictor._step5_ffn_costs is outer_costs
         with predictor._step5_measured_layer(3) as same:
             assert same is outer and predictor._step5_ffn_costs == {}
         assert predictor._step5_ffn_costs is outer_costs
-    assert predictor._step5_layer_metadata is None and predictor._step5_ffn_costs is None
+    assert predictor._step5_measured_layer_metadata is None and predictor._step5_ffn_costs is None
 
 
 def test_predictor_instances_bind_layers_independently(fitted):

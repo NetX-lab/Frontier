@@ -659,7 +659,7 @@ class MoeRoutingWorkload(Step5MoEOperatorCurves):
             from frontier.moe_load_imbalance import moe_operator_curve_features
             moe_grouped_gemm_schema(model._frontier_feature_names, native_context=native_context)
             contract = self._model_config.get_model_architecture_profile().resolve_layer_contract(
-                self._model_config, layer_id=self._step5_layer_metadata.attention_spec.global_layer_id,
+                self._model_config, layer_id=self._step5_measured_layer_metadata.attention_spec.global_layer_id,
                 operator_name="moe_grouped_gemm", moe_tp_size=self._moe_tp_size,
                 expert_parallel_size=self._moe_ep_size)
             return moe_operator_curve_features(physical_rows=lane_workload.routing_source.gathered_physical_rows,

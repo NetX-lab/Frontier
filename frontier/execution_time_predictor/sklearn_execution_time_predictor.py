@@ -7542,21 +7542,11 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
     def _predict_step5_dummy_attention_time(self, batch: Batch, layer_id: int) -> AttentionTime:
         """Price exclusive source scopes with controlled durations, never native timings."""
-        from frontier.attention.step5 import describe_step5_layer
         from frontier.entities.batch import DummyForwardBatch
         from frontier.entities.time_components import AttentionOperatorTimes
+        from frontier.execution_time_predictor.step5_cost import step5_layer_metadata
 
-        metadata_by_layer = getattr(self, "_step5_layer_metadata", None)
-        if metadata_by_layer is None:
-            metadata_by_layer = self._step5_layer_metadata = {}
-        if layer_id not in metadata_by_layer:
-            metadata_by_layer[layer_id] = describe_step5_layer(
-                self._model_config, layer_id,
-                attention_tp_size=self._replica_config.attn_tensor_parallel_size,
-                moe_tp_size=self._replica_config.moe_tensor_parallel_size,
-                expert_parallel_size=self._replica_config.moe_expert_parallel_size,
-            )
-        metadata = metadata_by_layer[layer_id]
+        metadata = step5_layer_metadata(self, layer_id)
         if isinstance(batch, DummyForwardBatch):
             active_scopes = tuple(name for name, _ in metadata.request_free_attention_scopes())
         else:
