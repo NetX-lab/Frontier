@@ -75,12 +75,9 @@ def load_kernel_gap_ms(
     if config.enable_dummy_mode:
         return None
     from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
-    from frontier.execution_time_predictor.dsv4_step_cost_input import load_step_cost_table
     from frontier.attention.deepseek_v4 import DeepSeekV4CoverageError
 
     if dsv4_measurement_type(replica_config.model_config) is not None:
-        if load_step_cost_table(config, replica_config) is not None:
-            return None
         if not os.path.exists(kernel_gap_input_file):
             raise DeepSeekV4CoverageError(f"V4 requires kernel_gap.csv: {kernel_gap_input_file}")
         return read_dsv4_kernel_gap_ms(kernel_gap_input_file, replica_config.attn_tensor_parallel_size)

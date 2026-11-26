@@ -193,7 +193,6 @@ def test_a1_every_layer_and_endpoints_through_stage_and_ep_lanes(trained, mode):
             include_attention=False, include_ffn=True, **serving_context(p, b, layer_id),
         ))
     ffn = p._assemble_stage(lane_layers, first_layer_id=0)
-    assert p._dsv4_step_costs is None
     assert len(attention.layer_execution_times) == len(ffn.layer_execution_times) == 43
     assert all(getattr(stage, field) == 0 for stage in (attention, ffn) for field in HOST_FIELDS)
     names = set().union(*(layer.op_times for stage in (attention, ffn) for layer in stage.layer_execution_times))

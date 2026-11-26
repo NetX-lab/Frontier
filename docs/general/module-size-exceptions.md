@@ -236,28 +236,17 @@ CPU-only row schema, composite scope plan and identity format. It still forbids
 profiling runners and native main modules. This avoids a second runtime copy of
 the producer's scope ownership or fingerprint algorithm.
 
-## V4 diagnostic step-cost dispatch, 2026-10-25
+## V4 PD stage routing to the MoE predictor, 2026-10-25
 
-The diagnostic V4 step-cost table (`dsv4_step_cost.json`, read by
-`execution_time_predictor/dsv4_step_cost_input.py`) touches two modules above
-the limit:
+`sklearn_disaggregation_execution_time_predictor.py` grows from 3,050 to
+3,060 lines. Its `predict_stage_execution_time` sends V4 `PREFILL` and
+unified `DECODE` stages to the MoE parent, which owns the V4 layer path. The
+disaggregated layer path has no V4 branch and would otherwise price V4
+through GLM-shaped sequence-parallel operators.
 
-- `sklearn_disaggregation_execution_time_predictor.py` grows from 3,050 to
-  3,060 lines. Its `predict_stage_execution_time` sends V4 `PREFILL` and
-  unified `DECODE` stages to the MoE parent, which owns the V4 layer path. The
-  disaggregated layer path has no V4 branch and would otherwise price V4
-  through GLM-shaped sequence-parallel operators.
-- `sklearn_execution_time_predictor.py` grows from 8,661 to 8,666 lines. Its
-  model loading and profiling-metadata registration are skipped for a replica
-  that the table prices, because no per-operator profiling CSV exists for it.
-
-Cleanup inspection found no redundant code at either boundary. The table
-lookup, its checks and the per-layer split live in the new reader and in
-`execution_time_predictor/deepseek_v4.py`; neither large module gains
-prediction state. The exception covers only this routing check and these two
-gates. The planned splits above are unchanged. Acceptance requires the V4 unit
-tests, the PDD step-cost probe, and unchanged GLM, co-location, PDD and PD-AF
-results.
+Cleanup inspection found no redundant code at this boundary, and the module
+gains no prediction state. The exception covers only this routing check. The
+planned splits above are unchanged.
 
 ## V4 trained operator and runner dispatch, 2026-10-29
 
@@ -474,3 +463,11 @@ The source lane of an EP lane is picked in one place,
 batch builder, the expert-parallel result and the two predictor call sites read
 that property. No module split is performed; the planned splits above are
 unchanged.
+
+## Removal of the measured V4 step table (ticket 10, 2026-11-26)
+
+| Module | Before (`5d58bf08`) | After | Change |
+| --- | ---: | ---: | --- |
+| `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 8,625 | 8,620 | Model loading and profiling-metadata registration no longer test for a measured V4 step table. |
+
+The edit removes a branch in its existing owner. The planned module splits above are unchanged.

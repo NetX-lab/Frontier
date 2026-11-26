@@ -5,11 +5,10 @@ import csv
 from itertools import islice
 from pathlib import Path
 
-from a10_common import load_module, sha256
+from a10_common import sha256
+from a10_gate import TRACE
 
-SCRIPT_ROOT = Path(__file__).resolve().parents[1]
-h4a4 = load_module("h4a4_gate", SCRIPT_ROOT / "h4a_p0_diagnostic/h4a4_gate.py")
-DEFAULT_SOURCE = h4a4.TRACE / "trace.csv"
+DEFAULT_SOURCE = TRACE / "trace.csv"
 REQUEST_COUNT = 16
 SHORT_DECODE_TOKENS = "8"
 

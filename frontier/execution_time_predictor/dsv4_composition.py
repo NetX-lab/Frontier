@@ -190,8 +190,8 @@ def compose_attention_phase(
 def serial_attention_phase(scopes: Iterable[tuple[str, float]]) -> AttentionSchedule:
     """Place the scopes back to back on one stream, without gaps.
 
-    This is the schedule of the predictors that carry no stream program
-    inputs: dummy mode and the diagnostic step-cost table.
+    This is the schedule of a layer that carries no stream program inputs:
+    a dummy-mode layer, and a trained layer priced without its attention.
     """
     weight_ms = dict(scopes)
     return _schedule([_run(MAIN, weight_ms)], weight_ms)

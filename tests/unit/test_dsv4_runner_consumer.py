@@ -189,7 +189,7 @@ def test_runtime_limitations_describe_operator_path():
     limitations = replica().model_config.get_model_architecture_profile().runtime_limitations
     text = ' '.join(limitations)
     assert 'trained operator execution' in text and 'PREFILL' in text and 'unified DECODE' in text
-    assert 'diagnostic' in text and 'min_tokens=max_tokens' in text
+    assert 'min_tokens=max_tokens' in text
     assert 'logits processing on' in text and 'logits processing off' in text
     assert 'vLLM 0.28 PD proxy without min_tokens' in text
     assert 'other sampling parameters are unmeasured' in text

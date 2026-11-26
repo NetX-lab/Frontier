@@ -274,13 +274,7 @@ class SklearnMoEExecutionTimePredictor(
     def _predict_dsv4_structural_execution(
         self, batch: Batch, layer_id: int, tp_rank: int, **source_context,
     ) -> ExecutionTime:
-        """Price one V4 layer from the measured step table or explicit synthetic timing."""
-        if self._dsv4_step_costs is not None:
-            from frontier.execution_time_predictor.deepseek_v4 import predict_step_cost_execution
-
-            return predict_step_cost_execution(
-                self, batch, layer_id, tp_rank, **source_context,
-            )
+        """Price one V4 layer from dummy timing or trained operator costs."""
         from frontier.execution_time_predictor.deepseek_v4 import predict_structural_execution
 
         return predict_structural_execution(

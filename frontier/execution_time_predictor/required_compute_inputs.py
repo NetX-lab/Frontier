@@ -13,7 +13,6 @@ from frontier.attention.model_binding import resolve_runtime_attention_family
 from frontier.config import global_vars
 from frontier.config.vllm_versions import profiling_data_dir
 from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
-from frontier.execution_time_predictor.dsv4_step_cost_input import load_step_cost_table
 from frontier.execution_time_predictor.measurement_input_paths import (
     resolve_measurement_input_paths,
     substitute_input_path,
@@ -141,7 +140,7 @@ def required_compute_inputs(role, replica, config, compute_types, attention_type
                             independent=False):
     """Enumerate only tables the active trainer families consume."""
     model = replica.model_config
-    if config.enable_dummy_mode or load_step_cost_table(config, replica) is not None:
+    if config.enable_dummy_mode:
         return []
     family = resolve_runtime_attention_family(model)
     dsv4 = dsv4_measurement_type(model) is not None
@@ -204,7 +203,7 @@ def validate_manager_compute_inputs(manager):
     inputs = []
     for role, cluster in manager._cluster_configs.items():
         config, replica = cluster.execution_time_predictor_config, cluster.replica_config
-        if config.enable_dummy_mode or load_step_cost_table(config, replica) is not None:
+        if config.enable_dummy_mode:
             continue
         compute, attention = manager.get_training_measurement_types_for_cluster(role, replica)
         inputs += required_compute_inputs(role, replica, config, compute, attention)

@@ -92,7 +92,6 @@ def _wave(model_name, backend, lane_tokens, *, topology=None):
     predictor._model_config = BaseModelConfig.create_from_name(model_name)
     predictor._replica_config = replica
     predictor._cluster_type = ClusterType.PREFILL
-    predictor._dsv4_step_costs = None
     batches = {
         d: Batch(0, [Request(0.0, tokens, 0)], [tokens], is_moe=True)
         for d, tokens in enumerate(lane_tokens)
