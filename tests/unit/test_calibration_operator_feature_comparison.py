@@ -693,14 +693,36 @@ def test_a_time_per_unit_above_the_largest_float_leaves_the_fit_undefined():
         comparison.PerUnitTimes(work, np.array([1.0, 2.0**1023]), {})
 
 
-def test_a_fitted_time_of_a_trained_row_above_the_largest_float_leaves_the_fit_undefined():
-    work = np.array([[0.0], [1.0], [2.0]])
-    largest = 1.9 * 2.0**1023
-    # The first row holds the fixed time low; the line through the other two is above the last one.
-    time = np.array([largest / 8, largest, largest])
+NEAR_THE_LARGEST_FLOAT = 1.9 * 2.0**1023
 
-    with pytest.raises(comparison.EstimatorUndefined, match="fitted time of 1 trained rows is above the largest float"):
-        comparison.PerUnitTimes(work, time, {})
+
+@pytest.mark.parametrize(
+    "work, time, trained_rows",
+    [
+        # The first row holds the fixed time low; the line through the other two is above the last one.
+        pytest.param(
+            [[0.0], [1.0], [2.0]],
+            [NEAR_THE_LARGEST_FLOAT / 8, NEAR_THE_LARGEST_FLOAT, NEAR_THE_LARGEST_FLOAT],
+            1,
+            id="a_fitted_time_above_the_largest_float",
+        ),
+        # A best fit gives either count the time per unit; that of the first, 2**-1100, is zero as a float.
+        pytest.param(
+            [[2.0**1000, 1.0], [2.0**1001, 2.0]],
+            [2.0**-100, 2.0**-99],
+            2,
+            id="a_time_per_unit_below_the_smallest_float",
+        ),
+    ],
+)
+def test_best_fits_that_as_floats_give_a_trained_row_no_single_finite_time_leave_the_fit_undefined(
+    work, time, trained_rows
+):
+    with pytest.raises(
+        comparison.EstimatorUndefined,
+        match=f"best fits as floats do not give {trained_rows} trained rows one finite time",
+    ):
+        comparison.PerUnitTimes(np.array(work), np.array(time), {})
 
 
 @pytest.mark.parametrize(

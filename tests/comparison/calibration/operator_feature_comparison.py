@@ -684,12 +684,12 @@ class PerUnitTimes:
     trained rows determine the terms.
 
     The fit is undefined when the reciprocal of a trained row's measured time
-    is not a finite float, when a time per unit of a best fit or the fitted
-    time of a trained row is above the largest float, when the fitted time of
-    the trained rows follows no work count, when a trained row has a fitted
-    time of zero, or when the smallest call of a kind the model answers has no
-    defined time or a time of zero. ``calls`` gives, per kind of call, the work
-    counts of its smallest call.
+    is not a finite float, when a time per unit of a best fit is above the
+    largest float, when the best fits as floats do not give a trained row one
+    finite time, when the fitted time of the trained rows follows no work
+    count, when a trained row has a fitted time of zero, or when the smallest
+    call of a kind the model answers has no defined time or a time of zero.
+    ``calls`` gives, per kind of call, the work counts of its smallest call.
     """
 
     def __init__(self, work_counts: np.ndarray, measured_time: np.ndarray, calls: Mapping[str, np.ndarray]):
@@ -697,10 +697,12 @@ class PerUnitTimes:
         self._never_trained = ~columns.any(axis=0)
         self._best_fits = self._with_independent_terms(columns, measured_time)
         fitted_time = self.time(work_counts)
-        # Every best fit gives a trained row the same time, so only a time above the largest float is undefined.
+        # The best fits give a trained row the same time. As floats they give it another one where a time per
+        # unit is below the smallest float, and none where the time is above the largest.
         if np.isnan(fitted_time).any():
             raise EstimatorUndefined(
-                f"the fitted time of {int(np.isnan(fitted_time).sum())} trained rows is above the largest float"
+                f"the best fits as floats do not give {int(np.isnan(fitted_time).sum())} trained rows "
+                "one finite time"
             )
         if np.ptp(fitted_time) <= RELATIVE_TOLERANCE * fitted_time.max():
             raise EstimatorUndefined("the fitted time of the trained rows follows no work count")
