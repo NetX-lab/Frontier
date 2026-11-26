@@ -23,7 +23,6 @@ from typing import Mapping, Sequence
 import pandas as pd
 
 from frontier.moe_ep_workload import EPLaneWorkload, materialize_balanced_rank_classes
-from frontier.moe_load_imbalance import num_tokens_post_padded
 from frontier.moe_routing_policy import WorkloadDistributionType
 
 # Counters the MoE profiler records from the kernel call.
@@ -42,6 +41,25 @@ class GroupedGEMMLaneWork:
 
 
 GROUPED_GEMM_LANE_WORK_COUNTS = tuple(field.name for field in fields(GroupedGEMMLaneWork))
+GROUPED_GEMM_WORK_FEATURES = ("domain_routed_rows", "local_padded_rows")
+
+
+def grouped_gemm_smallest_calls(
+    router_topk: int, expert_parallel_size: int, block_size_m: int,
+) -> dict[str, dict[str, int]]:
+    """Work of a one-token call: its top-k rows each go to a different expert."""
+    if expert_parallel_size == 1:
+        local_work = GroupedGEMMLaneWork(router_topk, router_topk * block_size_m, router_topk)
+        return {"lane with local rows": asdict(local_work)}
+    return {
+        "lane with local rows": asdict(GroupedGEMMLaneWork(router_topk, block_size_m, 1)),
+        "lane without local rows": {"domain_routed_rows": router_topk},
+    }
+
+
+def num_tokens_post_padded(expert_token_counts: Sequence[int], block_size_m: int) -> int:
+    """Routed tokens after padding each expert's tokens to a multiple of BLOCK_SIZE_M."""
+    return sum(-(-int(count) // block_size_m) * block_size_m for count in expert_token_counts)
 
 
 @dataclass(frozen=True)

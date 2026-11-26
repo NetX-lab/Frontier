@@ -31,7 +31,7 @@ from frontier.attention.string_coercion import coerce_truthy_int
 from frontier.config import global_vars
 from frontier.execution_time_predictor.kernel_gap import KernelCountTraining
 from frontier.execution_time_predictor.moe_dataset_training import (
-    block_size_m_ranges,
+    train_moe_operator,
     select_moe_operator_features,
 )
 from frontier.execution_time_predictor.per_unit_times import (
@@ -496,19 +496,11 @@ class PredictionFamilyTrainers(KernelCountTraining):
                         training_context=op_training_context,
                     )
                     train_kwargs.update(_layer_contract_kwargs(op_layer_contract))
-                    models[model_name] = self._train_single_model(
-                        **train_kwargs,
-                    )
-                    if model_name == "moe_grouped_gemm" and permutation_fused:
-                        models[model_name]._frontier_moe_permutation_fused = True
-                    from frontier.moe_load_imbalance import moe_grouped_gemm_schema
-                    schema = moe_grouped_gemm_schema(op_feature_cols,
+                    models[model_name] = train_moe_operator(
+                        self._train_single_model, **train_kwargs, permutation_fused=permutation_fused,
                         native_context=operator_facts[model_name]["native_context"]
-                        if position and not operator_facts[model_name]["spec"].ep_agnostic else None)
-                    if schema is not None and schema.uses_block_size_m_ranges:
-                        models[model_name]._frontier_block_size_m_ranges = block_size_m_ranges(
-                            op_moe_df
-                        )
+                        if position and not operator_facts[model_name]["spec"].ep_agnostic else None,
+                    )
                     trained_model_signatures.add(model_signature)
                     logger.info(f"Trained {model_name} for {cluster_type} with features: {op_feature_cols}")
 

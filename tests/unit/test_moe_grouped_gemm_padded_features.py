@@ -28,7 +28,10 @@ from frontier.moe_load_imbalance import (
     MOE_GROUPED_GEMM_PADDED_FEATURES,
     MOE_LOAD_IMBALANCE_FEATURES,
     block_size_m_for_tokens,
-    num_tokens_post_padded,
+    moe_grouped_gemm_schema,
+)
+from frontier.operator_work.grouped_gemm import (
+    GROUPED_GEMM_WORK_FEATURES, LOCAL_PADDED_ROWS_COLUMN, grouped_gemm_smallest_calls, num_tokens_post_padded,
 )
 from frontier.types import ClusterType, MeasurementType
 
@@ -69,10 +72,13 @@ def _load_columns() -> dict[str, list[float]]:
 _ROW_RANGES = [json.dumps([[1, 8, 16]])] * 2 + [json.dumps([[1, 12, 16], [13, 16, 64]])]
 
 
-def test_padded_table_trains_grouped_gemm_on_routed_and_padded_tokens() -> None:
+def test_known_local_padding_trains_grouped_gemm_on_domain_and_lane_work() -> None:
     op_df = _moe_rows(
-        **_load_columns(),
         **{
+            **_load_columns(),
+            "expert_parallel_size": [1] * 3, "router_topk": [2] * 3,
+            "total_routed_tokens": [16, 16, 32], "num_experts_per_device": [32] * 3,
+            "expert_utilization": [0.5, 17 / 32, 0.25],
             NUM_TOKENS_POST_PADDED_COLUMN: [256, 272, 512],
             BLOCK_SIZE_M_COLUMN: [16, 16, 64],
             BLOCK_SIZE_M_RANGES_COLUMN: _ROW_RANGES,
@@ -81,12 +87,35 @@ def test_padded_table_trains_grouped_gemm_on_routed_and_padded_tokens() -> None:
 
     training_df, features = select_moe_operator_features("moe_grouped_gemm", op_df)
 
+    assert features == list(GROUPED_GEMM_WORK_FEATURES)
+    assert training_df[features].values.tolist() == [[16, 256], [16, 272], [32, 512]]
+    schema = moe_grouped_gemm_schema(features)
+    assert schema.uses_block_size_m_ranges and schema.per_unit_time_fit
+    mixed = op_df.assign(expert_parallel_size=2, load_distribution="uniform",
+                         **{LOCAL_PADDED_ROWS_COLUMN: [128, None, 256]})
+    known = mixed.fillna({LOCAL_PADDED_ROWS_COLUMN: 144})
+    selected, names = select_moe_operator_features("moe_grouped_gemm", known)
+    assert names == list(GROUPED_GEMM_WORK_FEATURES)
+    assert selected[names].values.tolist() == [[16, 128], [16, 144], [32, 256]]
+    legacy, features = select_moe_operator_features("moe_grouped_gemm", mixed)
     assert features == list(MOE_GROUPED_GEMM_PADDED_FEATURES)
-    assert training_df["num_tokens_post_padded"].tolist() == [256, 272, 512]
+    assert legacy["num_tokens_post_padded"].tolist() == [256, 272, 512]
+    schema = moe_grouped_gemm_schema(features)
+    assert schema.uses_block_size_m_ranges and not schema.per_unit_time_fit
     assert block_size_m_ranges(training_df) == ((1, 12, 16), (13, 16, 64))
     shuffling_df, shuffling_features = select_moe_operator_features("moe_shuffling", op_df)
     assert shuffling_df is op_df
     assert shuffling_features == list(MOE_LOAD_IMBALANCE_FEATURES)
+
+
+def test_smallest_calls_route_one_token():
+    assert grouped_gemm_smallest_calls(2, 1, 4) == {
+        "lane with local rows": dict(domain_routed_rows=2, local_padded_rows=8, active_local_experts=2),
+    }
+    assert grouped_gemm_smallest_calls(2, 4, 4) == {
+        "lane with local rows": dict(domain_routed_rows=2, local_padded_rows=4, active_local_experts=1),
+        "lane without local rows": dict(domain_routed_rows=2),
+    }
 
 
 def test_tables_without_the_padded_column_keep_the_previous_features() -> None:
@@ -141,14 +170,14 @@ class _ConcreteMoEPredictor(SklearnMoEExecutionTimePredictor):
 
 
 class _RecordingPaddedModel:
-    def __init__(self, block_size_m_ranges: tuple[tuple[int, int, int], ...]) -> None:
+    def __init__(self, block_size_m_ranges: tuple[tuple[int, int, int], ...], features) -> None:
         self.n_features_in_ = 2
-        self._frontier_feature_names = list(MOE_GROUPED_GEMM_PADDED_FEATURES)
+        self._frontier_feature_names = list(features)
         self._frontier_block_size_m_ranges = block_size_m_ranges
         self.seen: list[list[float]] = []
 
     def predict(self, features: Any) -> list[float]:
-        assert tuple(features.columns) == MOE_GROUPED_GEMM_PADDED_FEATURES
+        assert list(features.columns) == self._frontier_feature_names
         self.seen.append(features.iloc[0].tolist())
         return [0.5]
 
@@ -156,18 +185,19 @@ class _RecordingPaddedModel:
 def _padded_predictor(
     exact_lookup: dict[tuple[float, ...], float],
     block_size_m_ranges: tuple[tuple[int, int, int], ...] = ((1, 8, 16), (9, 16, 64)),
+    features=GROUPED_GEMM_WORK_FEATURES,
 ) -> tuple[_ConcreteMoEPredictor, _RecordingPaddedModel]:
     predictor = _ConcreteMoEPredictor.__new__(_ConcreteMoEPredictor)
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._active_measurement_type = MeasurementType.KERNEL_ONLY
     predictor._runtime_cache = defaultdict(lambda: defaultdict(dict))
     predictor._supports_operation = lambda _operation: True
-    model = _RecordingPaddedModel(block_size_m_ranges)
+    model = _RecordingPaddedModel(block_size_m_ranges, features)
     predictor._predictions = {
         "moe_grouped_gemm": {
             "_on_demand_prediction": True,
             "_model": model,
-            "_feature_names": list(MOE_GROUPED_GEMM_PADDED_FEATURES),
+            "_feature_names": list(features),
             "_exact_lookup": exact_lookup,
         }
     }
@@ -223,8 +253,17 @@ def test_runtime_padded_features_hit_the_profiled_row_exactly() -> None:
     assert model.seen == []
 
 
+def test_work_query_matches_the_previous_ep1_counts_and_refuses_unknown_block_size():
+    lane = _lane((17, 3, 0, 0))
+    for features in (GROUPED_GEMM_WORK_FEATURES, MOE_GROUPED_GEMM_PADDED_FEATURES):
+        predictor, _ = _padded_predictor({}, features=features)
+        assert predictor._build_grouped_gemm_features(lane, batch=_batch(10)) == dict(zip(features, (20, 128)))
+        with pytest.raises(ValueError, match="above the largest profiled MoE row"):
+            predictor._get_grouped_gemm_time(lane, batch=_batch(17))
+
+
 def test_each_ep_rank_pads_every_expert_of_the_domain() -> None:
-    predictor, model = _padded_predictor({})
+    predictor, model = _padded_predictor({}, features=MOE_GROUPED_GEMM_PADDED_FEATURES)
     lanes = split_global_expert_tokens_into_lanes(
         {0: 17, 1: 3, 2: 5, 3: 0},
         total_expert_num=4,
@@ -237,6 +276,18 @@ def test_each_ep_rank_pads_every_expert_of_the_domain() -> None:
         assert predictor._get_grouped_gemm_time(lane, batch=_batch(10)) == 0.5
 
     assert model.seen == [[20.0, 192.0], [5.0, 192.0]]
+
+
+def test_work_query_counts_the_domain_on_a_lane_without_local_rows():
+    _, empty = split_global_expert_tokens_into_lanes(
+        {0: 8, 1: 8, 2: 0, 3: 0}, total_expert_num=4, moe_expert_parallel_size=2, router_topk=2,
+    )
+    predictor, model = _padded_predictor({})
+    assert predictor._get_grouped_gemm_time(empty, batch=_batch(8)) == 0.5
+    assert model.seen == [[16., 0.]]
+    legacy, model = _padded_predictor({}, features=MOE_GROUPED_GEMM_PADDED_FEATURES)
+    assert legacy._get_grouped_gemm_time(empty, batch=_batch(8)) == 0.
+    assert model.seen == []
 
 
 def _position_source_rows(model, *, quant_dtype="float8_e4m3fn", context="standalone_legacy"):

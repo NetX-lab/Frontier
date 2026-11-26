@@ -37,6 +37,20 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple
 logger = init_logger(__name__)
 
 
+def _estimator_config(config):
+    params = {}
+    if hasattr(config, 'num_estimators'):  # Random Forest
+        params['num_estimators'] = config.num_estimators
+        params['max_depth'] = config.max_depth
+        params['min_samples_split'] = config.min_samples_split
+    elif hasattr(config, 'polynomial_degree'):  # Linear Regression
+        params['polynomial_degree'] = config.polynomial_degree
+        params['polynomial_include_bias'] = config.polynomial_include_bias
+        params['polynomial_interaction_only'] = config.polynomial_interaction_only
+        params['fit_intercept'] = config.fit_intercept
+    return params
+
+
 class PredictionModelRegistry:
     """Trained-model identity, in-memory registry and persistent cache."""
 
@@ -98,17 +112,7 @@ class PredictionModelRegistry:
             'nccl_cpu_skew_overhead_per_device_ms': config.nccl_cpu_skew_overhead_per_device_ms,
         }
 
-        # Category 4: ML Hyperparameters (type-specific)
-        if hasattr(config, 'num_estimators'):  # Random Forest
-            hash_relevant_params['num_estimators'] = config.num_estimators
-            hash_relevant_params['max_depth'] = config.max_depth
-            hash_relevant_params['min_samples_split'] = config.min_samples_split
-        elif hasattr(config, 'polynomial_degree'):  # Linear Regression
-            hash_relevant_params['polynomial_degree'] = config.polynomial_degree
-            hash_relevant_params['polynomial_include_bias'] = config.polynomial_include_bias
-            hash_relevant_params['polynomial_interaction_only'] = config.polynomial_interaction_only
-            hash_relevant_params['fit_intercept'] = config.fit_intercept
-
+        hash_relevant_params.update(_estimator_config(config))
         return hash_relevant_params
 
     @classmethod
@@ -134,6 +138,18 @@ class PredictionModelRegistry:
         This ensures that only changes to parameters that affect model performance
         will invalidate the cache.
         """
+        if per_unit_time_fit is not None:
+            feature_cols, target_col, smallest_calls = per_unit_time_fit
+            calls = work_counts_of_calls(smallest_calls, feature_cols)
+            # Keep row order and every target bit; auxiliary columns and the frame index do not train the fit.
+            rows = df[[*feature_cols, target_col]].to_numpy(dtype="<f8").tobytes()
+            identity = ["per_unit_times_with_ratio", model_name, _estimator_config(execution_time_predictor_config),
+                        execution_time_predictor_config.k_fold_cv_splits, profiling_precision, measurement_type.value,
+                        _serialize_selected_layer_cache_identity(layer_contract), feature_cols, target_col,
+                        {kind: counts.tolist() for kind, counts in calls.items()}, hashlib.md5(rows).hexdigest()]
+            # Legacy keys have eight digits; the two forms cannot read each other's pickles.
+            return hashlib.md5(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+
         # Extract only hash-relevant parameters
         hash_relevant_config = cls._get_hash_relevant_config(execution_time_predictor_config)
         config_str = str(sorted(hash_relevant_config.items()))  # Sort for deterministic ordering
@@ -152,17 +168,7 @@ class PredictionModelRegistry:
             f"{config_str}_{model_name}_{df_hash_str}_{profiling_precision}_"
             f"{measurement_type.value}{contract_component}"
         )
-        if per_unit_time_fit is not None:
-            feature_cols, target_col, smallest_calls = per_unit_time_fit
-            calls = work_counts_of_calls(smallest_calls, feature_cols)
-            # The ratio target depends on bits below the precision of DataFrame.to_json().
-            rows = df[[*feature_cols, target_col]].to_numpy(dtype="<f8").tobytes()
-            combined_str += json.dumps(["per_unit_times_with_ratio", feature_cols, target_col,
-                                        {kind: counts.tolist() for kind, counts in calls.items()},
-                                        hashlib.md5(rows).hexdigest()], sort_keys=True)
-        digest = hashlib.md5(combined_str.encode("utf-8")).hexdigest()
-        # The full digest puts the new form outside the namespace of all legacy eight-digit keys.
-        hash_value = digest if per_unit_time_fit is not None else digest[:8]
+        hash_value = hashlib.md5(combined_str.encode("utf-8")).hexdigest()[:8]
 
         # Debug output for hash calculation
         if model_name == "attn_pre_proj":
@@ -174,7 +180,8 @@ class PredictionModelRegistry:
 
         return hash_value
 
-    def _get_profiling_precision_from_df(self, df: pd.DataFrame) -> str:
+    @staticmethod
+    def _get_profiling_precision_from_df(df: pd.DataFrame) -> str:
         """Extract profiling precision from DataFrame.
 
         FAIL-FAST: Raises ValueError if profiling_precision column is missing or invalid.

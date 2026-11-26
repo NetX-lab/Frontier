@@ -21,16 +21,15 @@ from frontier.moe_ep_workload import (
     resolve_routing_details,
 )
 from frontier.moe_load_imbalance import (
-    MOE_GROUPED_GEMM_PADDED_FEATURES,
     MOE_LOAD_IMBALANCE_FEATURES,
     MoELoadImbalanceInput,
     block_size_m_for_tokens,
     moe_grouped_gemm_schema,
-    num_tokens_post_padded,
 )
 from frontier.moe_routing_runtime import resolve_moe_gating_routing_runtime_path
 from frontier.moe_routing_policy import WaveRoutingSource, resolve_routing_count_policy
 from frontier.execution_time_predictor.step5_moe_curves import Step5MoEOperatorCurves
+from frontier.operator_work.grouped_gemm import grouped_gemm_lane_work_of_ep_lane, num_tokens_post_padded
 from frontier.types import ClusterType
 from typing import Dict, List, Mapping, Optional
 
@@ -645,12 +644,8 @@ class MoeRoutingWorkload(Step5MoEOperatorCurves):
     ) -> Dict[str, float]:
         """Features of the on-demand grouped-GEMM model for one EP lane.
 
-        A model trained on a table with moe_align_block_size's padded count
-        (decision T33-C2-F) takes the lane's routed token count and the padded
-        count. Each rank pads every expert of the EP domain (decision T43-PAD)
-        with the BLOCK_SIZE_M that vLLM's kernel config selects at the step's
-        pre-routing token count, from the ranges the profiler recorded. Other
-        models take the load-imbalance features.
+        Both padded schemas use vLLM's BLOCK_SIZE_M at the step's pre-routing token count.
+        The work-count fit pads the local experts; the legacy forest pads the whole domain.
         """
         if lane_workload.routing_source is not None:
             if native_context is None:
@@ -673,6 +668,9 @@ class MoeRoutingWorkload(Step5MoEOperatorCurves):
             model_info["_model"]._frontier_block_size_m_ranges,
             self._get_moe_pre_routing_token_count(batch),
         )
+        if schema.per_unit_time_fit:
+            work = grouped_gemm_lane_work_of_ep_lane(lane_workload, block_size_m)
+            return {name: getattr(work, name) for name in schema.features}
         return {
             "total_routed_tokens": lane_workload.routed_token_count,
             "num_tokens_post_padded": num_tokens_post_padded(

@@ -78,6 +78,8 @@ from frontier.execution_time_predictor.base_execution_time_predictor import (
 )
 from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
 from frontier.execution_time_predictor.dsv4_training import train_dsv4_for_predictor, dsv4_predictions
+from frontier.execution_time_predictor.prediction_family_trainers import fit_operator_model, operator_training_rows
+from frontier.execution_time_predictor.per_unit_times import SmallestCalls
 from frontier.execution_time_predictor.required_compute_inputs import validate_predictor_compute_inputs
 from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
@@ -3140,30 +3142,20 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         feature_cols: List[str],
         target_col: str,
         persist_exact_lookup: bool = True,
+        *, smallest_calls: Optional[SmallestCalls] = None, layer_contract=None, input_file: Optional[str] = None,
     ) -> BaseEstimator:
         if len(df) == 0:
             raise Exception(f"Training data for model {model_name} is empty")
 
-        required_cols = feature_cols + [target_col]
-        nan_row_mask = df[required_cols].isna().any(axis=1)
-        nan_row_count = int(nan_row_mask.sum())
-        if nan_row_count > 0:
-            logger.warning(
-                "Dropping %d/%d rows with NaN feature/target values before training %s "
-                "(target=%s).",
-                nan_row_count,
-                len(df),
-                model_name,
-                target_col,
+        df = operator_training_rows(model_name, df, feature_cols, target_col, smallest_calls)
+        registry = ExecutionTimePredictionModelManager
+        if smallest_calls is None:
+            model_hash = self._get_model_hash(model_name, df)
+        else:
+            model_hash = registry._get_model_hash(
+                model_name, df, self._config, registry._get_profiling_precision_from_df(df),
+                self._active_measurement_type, layer_contract, per_unit_time_fit=(feature_cols, target_col, smallest_calls),
             )
-            df = df.loc[~nan_row_mask].copy()
-        if len(df) == 0:
-            raise ValueError(
-                f"Training data for model {model_name} is empty after dropping NaN rows "
-                f"(target={target_col})."
-            )
-
-        model_hash = self._get_model_hash(model_name, df)
 
         cached_model = self._load_model_from_cache(model_name, model_hash)
         if cached_model:
@@ -3180,29 +3172,35 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 cached_model, model_name, df, feature_cols, target_col, self._train_model
             )
 
-        model = self._get_estimator()
         X, y = df[feature_cols], df[target_col]
-        if len(df) == 1:
-            best_estimator = model.fit(X, y)
-            logger.info("Model %s trained on its single row", model_name)
+        if smallest_calls is not None:
+            best_estimator = fit_operator_model(
+                model_name, X, y, model_hash, registry._create_estimator_and_params(self._config), registry._get_scorer,
+                self._config.k_fold_cv_splits, self._config.num_training_job_threads,
+                smallest_calls=smallest_calls, input_file=input_file,
+            )
+            registry._model_contract_identity(best_estimator, layer_contract)
         else:
-            cv = 2 if len(df) < self._config.k_fold_cv_splits else self._config.k_fold_cv_splits
-            grid_search = GridSearchCV(
-                estimator=model, param_grid=self._get_grid_search_params(),
-                scoring=self._get_scorer(), cv=cv,
-                n_jobs=self._config.num_training_job_threads,
-            )
-            # Fit all measured rows: predictions stay in the same domain.
-            grid_search.fit(X, y)
-            score = grid_search.score(X, y)
-            logger.info(
-                f"Trained model {model_name} and found best parameters: {grid_search.best_params_} "
-                f"with mean absolute percentage error (MEAP) {-score}%"
-            )
-            best_estimator = grid_search.best_estimator_
-        # Attach model identity so prediction cache can stay in sync with the actual estimator.
-        setattr(best_estimator, "_frontier_model_hash", model_hash)
-        setattr(best_estimator, "_frontier_feature_names", list(feature_cols))
+            model = self._get_estimator()
+            if len(df) == 1:
+                best_estimator = model.fit(X, y)
+                logger.info("Model %s trained on its single row", model_name)
+            else:
+                cv = 2 if len(df) < self._config.k_fold_cv_splits else self._config.k_fold_cv_splits
+                grid_search = GridSearchCV(
+                    estimator=model, param_grid=self._get_grid_search_params(),
+                    scoring=self._get_scorer(), cv=cv,
+                    n_jobs=self._config.num_training_job_threads,
+                )
+                grid_search.fit(X, y)
+                score = grid_search.score(X, y)
+                logger.info(
+                    f"Trained model {model_name} and found best parameters: {grid_search.best_params_} "
+                    f"with mean absolute percentage error (MEAP) {-score}%"
+                )
+                best_estimator = grid_search.best_estimator_
+            setattr(best_estimator, "_frontier_model_hash", model_hash)
+            setattr(best_estimator, "_frontier_feature_names", list(feature_cols))
 
         if persist_exact_lookup:
             setattr(
@@ -3214,12 +3212,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         self._store_model_in_cache(model_name, model_hash, best_estimator)
 
         self._store_training_prediction_data(
-            model_name=model_name,
-            model_hash=model_hash,
-            df=df,
-            feature_cols=feature_cols,
-            target_col=target_col,
-            model=best_estimator,
+            model_name=model_name, model_hash=model_hash, df=df, feature_cols=feature_cols,
+            target_col=target_col, model=best_estimator,
         )
         return self._paired_with_kernel_count_model(
             best_estimator, model_name, df, feature_cols, target_col, self._train_model

@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-27 | Documented grouped GEMM training on lane work counts and cache reuse across standalone and simulator training. |
 | 2026-11-14 | Documented the startup check that lists the missing compute tables of the selected vLLM version. |
 | 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
 | 2026-10-14 | Documented the full input layout (kernel-only, kernel-gap and CPU-overhead tables), the E2E-only inputs, the GDN manifest requirement, and replaced the broken `mlp` alias with `linear_op`. |
@@ -135,10 +136,9 @@ cache/
 
 You can override this with `--output_dir`. E2E simulation reads and writes predictor cache files through `metrics_config.cache_dir`, which also defaults to `cache`.
 
-### Inputs read only by E2E simulation
+### Inputs selected by E2E simulation
 
-The standalone CLI has no subcommand for the following inputs. The E2E
-predictor reads them from the `--random_forrest_execution_time_predictor_config_*_input_file`
+The E2E predictor reads these inputs from the `--random_forrest_execution_time_predictor_config_*_input_file`
 paths, whose defaults follow the layout above: `{DEVICE}` is
 `--replica_config_device`, `{NETWORK_DEVICE}` is
 `--replica_config_network_device`, and `{MODEL}` is the model name.
@@ -146,7 +146,10 @@ paths, whose defaults follow the layout above: `{DEVICE}` is
 - **Kernel-only tables.** E2E trains the `KERNEL_ONLY` family when it prices
   steps from kernels alone: CUDA Graph decode (`--decode_cuda_graph_mode`
   other than `none`, or `--use_cuda_graph` for the PD-AF decode roles) and
-  two-stream eager steps.
+  two-stream eager steps. To pretrain the grouped GEMM for this family, pass
+  `moe_kernel_only.csv` to `frontier.training moe` with `--measurement_type KERNEL_ONLY`.
+  When E2E uses kernel gaps, it pairs that time model with a kernel-count
+  model on the same features.
 - **CPU-overhead tables.** `skip_cpu_overhead_modeling` defaults to `False`, so
   CPU-overhead models train from present tables using the model, attention TP,
   and `sys_arch` selection described in `docs/profiling/README.md`. An absent file warns; a present
@@ -244,6 +247,18 @@ The MoE trainer covers routed-expert gating, shuffling, and grouped GEMM. Its
 `--expert_parallel_size` selects routed expert placement. Shared-expert linear
 work remains in `linear_op.csv` and uses its profile-owned TP semantics
 independently of routed EP.
+
+For `moe_grouped_gemm`, standalone and simulator training use all routes of
+one TP/EP slice. If it records the padded counter and every row has a known
+local padded count, both fit a fixed time plus a time per `domain_routed_rows`
+and per `local_padded_rows`. The configured regressor learns the ratio of
+measured time to that fit. With the same slice and fit settings, standalone,
+co-location and disaggregated training share one cache file. At runtime an
+exact work-count match returns the mean measured time for that pair; other
+queries use the fit. An undetermined time is an error. If some local counts
+are unknown, all routes use the legacy routed/padded forest. Without the
+counter the features remain the full load-imbalance set, or `num_tokens` for
+a table without that set. Legacy cache keys remain specific to the training entry.
 
 Keep `--routing_runtime_path` and `--gating_runtime_context` aligned with the
 CSV metadata. A missing match stops training with an error. When

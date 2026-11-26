@@ -14,6 +14,7 @@ from frontier.execution_time_predictor.step5 import step5_grouped_gemm_includes_
 from frontier.logger import init_logger
 from frontier.model_architectures import MoEDispatch
 from frontier.moe_ep_workload import EPLaneWorkload, resolve_ep_lane_workload
+from frontier.moe_load_imbalance import moe_grouped_gemm_schema
 from frontier.moe_gating_runtime import (
     DEFAULT_MOE_GATING_RUNTIME_CONTEXT,
     PREFILL_HOT_MOE_GATING_RUNTIME_CONTEXT,
@@ -728,7 +729,9 @@ class MoeOperatorTimes:
                 )
 
             if lane_workload.routed_token_count == 0:
-                return 0.0
+                schema = moe_grouped_gemm_schema(prediction_cache["_feature_names"])
+                if not (schema and schema.per_unit_time_fit and any(lane_workload.global_token_counts)):
+                    return 0.0
 
             features = self._build_grouped_gemm_features(lane_workload, batch=batch)
             return self._get_on_demand_prediction("moe_grouped_gemm", features)

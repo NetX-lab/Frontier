@@ -8,6 +8,8 @@ from typing import List, Optional, Sequence
 
 import numpy as np
 
+from frontier.operator_work.grouped_gemm import GROUPED_GEMM_WORK_FEATURES
+
 MOE_SOURCE_LOCAL_FEATURES = {
     "moe_gating_linear": ("num_tokens",),
     "moe_gating_routing_topk": ("num_tokens", "live_routing_token_count"),
@@ -62,9 +64,11 @@ class MoEGroupedGEMMSchema:
     features: tuple[str, ...]
     experts_class: str | None
     uses_block_size_m_ranges: bool
+    per_unit_time_fit: bool = False
 
 
 _GROUPED_GEMM_SCHEMAS = {schema.features: schema for schema in (
+    MoEGroupedGEMMSchema(GROUPED_GEMM_WORK_FEATURES, None, True, per_unit_time_fit=True),
     MoEGroupedGEMMSchema(MOE_GROUPED_GEMM_PADDED_FEATURES, None, True),
 )}
 
@@ -104,11 +108,6 @@ def moe_physical_row_receipts(frame):
         "moe_ep_rank", "moe_frame_scope", "num_tokens", "total_routed_tokens") if name in frame]
     rows = frame[columns].drop_duplicates().astype(object)
     return tuple(rows.where(rows.notna(), None).to_dict("records"))
-
-
-def num_tokens_post_padded(expert_token_counts: Sequence[int], block_size_m: int) -> int:
-    """Routed tokens after padding each expert's tokens to a multiple of BLOCK_SIZE_M."""
-    return sum(-(-int(count) // block_size_m) * block_size_m for count in expert_token_counts)
 
 
 def block_size_m_for_tokens(block_size_m_ranges: Sequence[tuple[int, int, int]], num_tokens: int) -> int:

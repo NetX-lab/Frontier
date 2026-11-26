@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-27 | Described when measured padding identifies the lane work of every grouped GEMM in a training slice. |
 | 2026-11-14 | Documented the profilers' `--vllm_version`, their default output directories and the `VLLM_VERSION` wrapper override, and linked the version coverage pages. |
 | 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
 | 2026-10-14 | Documented the measurement methods and their output files, the kernel-gap and CPU-overhead producers, the full input taxonomy, and the checked-in H200 tables. |
@@ -358,12 +359,15 @@ three kernel-config columns:
   `[first_num_tokens, last_num_tokens, block_size_m]` ranges of the same lookup
   from 1 token to the row's `num_tokens`.
 
-When the padded count is present, the grouped-GEMM model trains on the routed
-and padded token counts. At runtime the simulator pads each expert with the
-BLOCK_SIZE_M that the ranges give at the step's token count, because vLLM's
-default threshold and its tuned-config keys can change the block between two
-profiled rows. Training rejects a padded table without the ranges column;
-re-profile it.
+When every row of the training slice has a known local padded count, the
+simulator fits grouped GEMM time to the domain's routed rows (`num_tokens ×
+router_topk`) and the lane's padded rows. At EP1 the recorded domain padding
+is also the lane padding. At EP>1 a balanced route can supply the lane count
+exactly; a uniform route needs a recorded local count. If any row lacks that
+count, the entire slice keeps the forest on local routed rows and domain
+padded rows. Both schemas require the recorded ranges to select BLOCK_SIZE_M
+between measured sizes, and refuse queries above the largest profiled token count.
+Tables without the padded counter retain their load-imbalance or token-only features.
 
 ### Standard GDN on ROCm
 

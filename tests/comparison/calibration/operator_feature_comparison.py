@@ -74,6 +74,7 @@ from frontier.execution_time_predictor.attention_dataset_contract import (
 )
 from frontier.execution_time_predictor.moe_dataset_training import (
     block_size_m_ranges,
+    recorded_grouped_gemm_padding,
     select_moe_operator_features,
 )
 from frontier.execution_time_predictor.per_unit_times import (
@@ -83,10 +84,10 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
     _build_exact_feature_lookup,
 )
-from frontier.moe_load_imbalance import MOE_LOAD_IMBALANCE_FEATURES, block_size_m_for_tokens
+from frontier.moe_load_imbalance import MOE_GROUPED_GEMM_PADDED_FEATURES, MOE_LOAD_IMBALANCE_FEATURES, block_size_m_for_tokens
 from frontier.operator_work.attention import attention_work_of_profiling_rows
 from frontier.operator_work.grouped_gemm import (
-    NUM_TOKENS_POST_PADDED_COLUMN,
+    GROUPED_GEMM_WORK_FEATURES, NUM_TOKENS_POST_PADDED_COLUMN, grouped_gemm_smallest_calls,
     grouped_gemm_lane_work_of_profiling_rows,
     local_padded_rows_known,
 )
@@ -100,7 +101,7 @@ PREFILL_KERNEL_WORK = tuple(
 DECODE_KERNEL_WORK = tuple(
     WORK + count for count in ("decode_requests", "decode_context_tokens", "query_tokens")
 )
-GROUPED_GEMM_WORK = (WORK + "domain_routed_rows", WORK + "local_padded_rows")
+GROUPED_GEMM_WORK = tuple(WORK + name for name in GROUPED_GEMM_WORK_FEATURES)
 # The query-key pairs of the prefill requests, split by the kind of key token.
 QUERY_CACHED_PAIRS = WORK + "query_cached_pairs"
 QUERY_NEW_PAIRS = WORK + "query_new_pairs"
@@ -490,8 +491,9 @@ def grouped_gemm_cases(table_path: Path, table_name: str) -> tuple[list[Operator
     table = table.assign(**{RANDOM_SPLIT_DRAW: random_split_draws(table)})
     cases = []
     for key, group in table.groupby([*MOE_MODEL_SHAPE, TENSOR_PARALLEL, EXPERT_PARALLEL]):
-        rows, current_features = select_moe_operator_features(model, group)
-        feature_sets = {CURRENT: tuple(current_features)}
+        # CURRENT is the two-feature forest against which the work counts were judged.
+        rows = group.assign(num_tokens_post_padded=recorded_grouped_gemm_padding(group))
+        feature_sets = {CURRENT: MOE_GROUPED_GEMM_PADDED_FEATURES}
         _, features_without_padded_count = select_moe_operator_features(
             model, rows.drop(columns=[NUM_TOKENS_POST_PADDED_COLUMN])
         )
@@ -500,27 +502,8 @@ def grouped_gemm_cases(table_path: Path, table_name: str) -> tuple[list[Operator
         work = grouped_gemm_lane_work_of_profiling_rows(rows[local_padded_rows_known(rows)])
         feature_sets[WORK_COUNTS] = GROUPED_GEMM_WORK
         feature_sets[WORK_COUNTS_WITH_ACTIVE_EXPERTS] = (*GROUPED_GEMM_WORK, ACTIVE_LOCAL_EXPERTS)
-        # The smallest call routes one token, each of its rows to another expert.
-        routed_rows = float(key[MOE_MODEL_SHAPE.index("router_topk")])
-        block_rows = float(block_size_m_for_tokens(block_size_m_ranges(group), 1))
-        domain_routed_rows, local_padded_rows = GROUPED_GEMM_WORK
-        if key[-1] == 1:
-            calls = {
-                "lane with local rows": {
-                    domain_routed_rows: routed_rows,
-                    local_padded_rows: routed_rows * block_rows,
-                    ACTIVE_LOCAL_EXPERTS: routed_rows,
-                }
-            }
-        else:
-            # Under expert parallelism a lane runs the grouped GEMM over the routed rows of
-            # its domain even when none of them is routed to its own experts.
-            calls = {
-                "lane with local rows": {
-                    domain_routed_rows: routed_rows, local_padded_rows: block_rows, ACTIVE_LOCAL_EXPERTS: 1.0,
-                },
-                "lane without local rows": {domain_routed_rows: routed_rows},
-            }
+        calls = grouped_gemm_smallest_calls(int(key[MOE_MODEL_SHAPE.index("router_topk")]), int(key[-1]),
+                                            block_size_m_for_tokens(block_size_m_ranges(group), 1))
         cases.append(
             OperatorCase(
                 table=table_name,
@@ -530,7 +513,7 @@ def grouped_gemm_cases(table_path: Path, table_name: str) -> tuple[list[Operator
                 target=f"time_stats.{model}.median",
                 feature_sets=feature_sets,
                 size_columns=GROUPED_GEMM_SIZES,
-                calls=calls,
+                calls={kind: {WORK + name: float(count) for name, count in call.items()} for kind, call in calls.items()},
             )
         )
     return cases, []
