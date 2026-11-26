@@ -141,27 +141,25 @@ def test_typed_metadata_retains_external_profile_validation():
         )
 
 
-@pytest.mark.parametrize("capacity", [None, 2])
-def test_queue_capacity_round_trips_without_changing_legacy_serialization(
-    capacity, monkeypatch
-):
+@pytest.mark.parametrize("flag,expected", [
+    (None, False),
+    ("--vllm_v1_scheduler_config_async_scheduling", True),
+    ("--no-vllm_v1_scheduler_config_async_scheduling", False),
+])
+def test_async_scheduling_round_trips_through_the_cli(flag, expected, monkeypatch):
     flat = create_flat_dataclass(SimulationConfig)
     argv = ["frontier.main", "--replica_scheduler_config_type", "vllm_v1"]
-    if capacity is not None:
-        argv.extend(["--vllm_v1_scheduler_config_max_concurrent_batches", str(capacity)])
+    if flag is not None:
+        argv.append(flag)
     monkeypatch.setattr(sys, "argv", argv)
     simulation = flat.create_from_cli_args().reconstruct_original_dataclass()
     config = simulation.cluster_config.replica_scheduler_config
-    assert config.max_concurrent_batches == capacity
+    assert config.async_scheduling is expected
     assert deepcopy(config) == config
-    serialized = dataclass_to_dict(config)
-    if capacity is None:
-        assert "max_concurrent_batches" not in serialized
-    else:
-        assert serialized["max_concurrent_batches"] == 2
+    assert dataclass_to_dict(config)["async_scheduling"] is expected
 
 
-@pytest.mark.parametrize("capacity", [0, 1, 3, -1, True, 2.0, "2"])
-def test_queue_capacity_rejects_unsupported_values(capacity):
-    with pytest.raises(ValueError, match="max_concurrent_batches must be None or 2"):
-        VllmV1SchedulerConfig(max_concurrent_batches=capacity)
+@pytest.mark.parametrize("value", [None, 0, 1, 2, "true"])
+def test_async_scheduling_rejects_non_boolean_values(value):
+    with pytest.raises(ValueError, match="async_scheduling must be a boolean"):
+        VllmV1SchedulerConfig(async_scheduling=value)

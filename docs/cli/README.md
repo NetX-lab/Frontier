@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-26 | Documented the DP dummy-forward timeline, `async_scheduling`, `moe_skip_padding`, and the collective scaling factors with their default per simulated vLLM version. |
 | 2026-11-25 | Corrected the P/D role and topology requirements for `vllm_load_balancing`. |
 | 2026-11-14 | Documented `--vllm_version` and the `full_and_piecewise` decode CUDA Graph default of `v0.28.0` and `step-5-preview`. |
 | 2026-11-13 | Documented the KV cache transfer types, including the measured NIXL READ table. |
@@ -61,6 +62,20 @@ make -j"$(nproc)"
 ```
 
 Use `--cc_backend_config_type analytical` to match the release examples. Use `--cc_backend_config_type astra_sim_analytical` when you intentionally want the ASTRA-Sim-inspired lightweight topology model.
+
+A backend can multiply the predicted time of one kind of collective by a scaling factor. The factor represents rare long stalls and queue waits that the backend's price omits. A factor is keyed by `<role>_<domain>_<operation>`:
+
+- `role` is the cluster role: `monolithic`, `prefill`, `decode`, `decode_attn`, or `decode_ffn`.
+- `domain` is the communication domain: `tp` covers `TP`, `ATTN_TP`, and `MOE_TP`; `dp` covers `DP` and `ATTN_DP`; `ep` covers `EP` and `MOE_EP`; `pp` and `cp` cover `PP` and `CP`.
+- `operation` is `allreduce`, `allgather`, `reduce_scatter`, `all_to_all`, `send_recv`, or `broadcast`.
+
+The default table belongs to the simulated vLLM version. `step-5-preview` declares one factor, `decode_dp_allgather` = `1.05`: the vLLM attention-DP MoE dispatch in the unified PDD `DECODE` role, where measured Step decode traces at attention DP 2 and 4 show such waits. `v0.10.2` and `v0.28.0` declare no factor. Every collective without a declared key keeps its price. Set the table with a JSON object on the selected backend's flag; the table you pass replaces the default of every role, so under `step-5-preview` include `decode_dp_allgather` if you still want it:
+
+```bash
+--measured_cc_backend_config_collective_scaling_factors '{"decode_dp_allgather": 1.2, "decode_dp_reduce_scatter": 1.1}'
+```
+
+The attention-DP MoE combine is `<role>_dp_reduce_scatter`. Passing `'{}'` reproduces the unscaled backend prices under every version. KV cache transfers and PD-AF M2N transfers use their own transfer models and are not scaled.
 
 ## Profiling producers and runtime boundaries
 
@@ -295,6 +310,23 @@ PD-AF uses `--cluster_config_prefill_*`, `--cluster_config_decode_attn_*`,
 | `--replica_config_total_expert_num` | Total expert count for MoE models. |
 | `--replica_config_router_topk` | Number of routed experts per token. |
 | `--replica_config_moe_routing_distribution_type` | MoE expert-load distribution: `balanced`, `random`, `skewed`, or `zipf`. |
+| `--replica_config_moe_skip_padding` | Engine-version input, default off. Ratio routing assigns experts only to request-owned rows, excluding CUDA Graph/DP padding and all rows of request-free forwards. Inherited by every role, like `moe_all2all_backend`. |
+
+`moe_skip_padding` mirrors the Step image's `VLLM_MOE_SKIP_PADDING` (default
+true there); upstream vLLM 0.11.0 has no such variable. Set it only when the
+modeled engine masks padding. Physical rows still determine dispatch/combine
+payloads. `position_cyclic` already masks from its source and is unchanged.
+With the input on, a globally empty routed layer reads an exact measured
+`moe_grouped_gemm` zero-assignment duration and kernel count at the gathered
+row count and selected expert/precision/native-class/measurement identity.
+Ratio-policy zero-load rows are excluded from the regression and load-feature exact lookup.
+Missing empty-launch coverage stops the run; there is no zero or extrapolated
+fallback. An empty rank in a nonempty layer retains its existing price.
+Dummy execution-time mode and DeepSeek V4 do not support this input. The Step
+P/D workload runner accepts `--moe-skip-padding` for both roles; omitting it
+preserves its recorded default command. CUDA_EVENT tables lacking kernel counts
+can retain measured counts from their paired KERNEL_ONLY zero-launch rows in
+`moe_empty_launch_kernel_count`; event duration remains event-timed.
 
 One Replica models one complete serving pod. `attn_dp` sets how many
 independent request owners (vLLM DP engines) the pod has; each request belongs
@@ -333,7 +365,20 @@ shared-expert local work and routed intra-expert work use the role-local
 | `--cudagraph_capture_sizes 8 16 32 64` | Set the global CUDA Graph capture sizes used by PD-AF examples. Without it, co-location and PDD decode graphs use the sizes that the selected `--vllm_version` builds from the scheduler limits. |
 | `--vllm_v1_scheduler_config_enable_chunked_prefill` | Enable Chunked Prefill on the `vllm_v1` scheduler. |
 | `--vllm_v1_scheduler_config_enable_prefix_caching` | Enable Prefix Caching on supported scheduler paths. |
+| `--vllm_v1_scheduler_config_async_scheduling` | Model vLLM's async scheduling: the engine's batch queue holds one batch more than the pipeline stages, and a unified `DECODE` engine schedules a request again while its step is in flight. Off by default (one batch per pipeline stage); vLLM enables it unless an incompatible option disables it. Supported at PP1 only, where vLLM's V1 and V2 model runners both use a queue of two: `PREFILL` (FCFS, chunked prefill off, no prefix caching), unified `DECODE` (FCFS), and ordinary-cache `MONOLITHIC` with `attn_dp=1` and no prefix caching; none with speculative decoding or GDN. Other paths stop with a configuration error. `--cluster_config_prefill_replica_scheduler_config_async_scheduling` and `--cluster_config_decode_replica_scheduler_config_async_scheduling` override one role. |
 | `--speculative_decoding_config_enabled` | Enable Speculative Decoding / MTP modeling. |
+
+A MoE model with `attn_dp > 1` on the `vllm_v1` scheduler runs vLLM's DP dummy
+forwards in the `co-location`, `PREFILL` and unified `DECODE` roles: while a DP
+wave runs, a lane with nothing to schedule issues a forward without requests,
+so the expert collectives of the other lanes find a partner. Each lane keeps a
+host timeline separate from its device queue. When every lane issues a dummy
+forward with an empty batch queue for the same step, no lane has an unfinished
+request, and the lanes agree on the FULL CUDA graph mode, the hosts continue at
+the latest issue time and the dummy forwards queue on the device; a request
+that arrives later waits behind them. Any other dummy forward holds its host
+until it ends on the device. The host cost of a dummy step is zero in this
+release.
 
 ### Workload generation
 

@@ -509,11 +509,10 @@ class ClusterConfig(ClusterRoleConfigBuilder, ClusterTopologySummary):
         },
     )
 
-    prefill_replica_scheduler_config_max_concurrent_batches: Optional[int] = field(
+    prefill_replica_scheduler_config_async_scheduling: Optional[bool] = field(
         default=None,
         metadata={
-            "help": "EngineCore queue capacity for the PREFILL cluster's vllm_v1 scheduler. "
-            "Explicit 2 models vLLM's async scheduling batch queue; "
+            "help": "Async scheduling for the PREFILL cluster's vllm_v1 scheduler. "
             "None keeps the base replica scheduler value.",
             "mode_dependency": "pd-disaggregation",
             "omit_if_none": True,
@@ -563,11 +562,10 @@ class ClusterConfig(ClusterRoleConfigBuilder, ClusterTopologySummary):
             "mode_dependency": "pd-disaggregation",
         },
     )
-    decode_replica_scheduler_config_max_concurrent_batches: Optional[int] = field(
+    decode_replica_scheduler_config_async_scheduling: Optional[bool] = field(
         default=None,
         metadata={
-            "help": "EngineCore queue capacity for the decode cluster's vllm_v1 scheduler. "
-            "Explicit 2 models vLLM's async scheduling with output placeholders; "
+            "help": "Async scheduling for the DECODE cluster's vllm_v1 scheduler. "
             "None keeps the base replica scheduler value.",
             "mode_dependency": "pd-disaggregation",
             "omit_if_none": True,

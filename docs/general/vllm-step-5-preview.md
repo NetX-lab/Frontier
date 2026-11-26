@@ -8,7 +8,13 @@
 
 The fork follows the v0.28.0 line. It shares the DP placement, the NIXL read completion and every setting with [`v0.28.0`](vllm-v0.28.0.md), including the `full_and_piecewise` graph-mode default and the explicit `--decode_cuda_graph_mode none` that speculative decoding needs.
 
-Only the capture sizes differ. Without a given `--cudagraph_capture_sizes` list, the sizes are the v0.28.0 sizes plus the widths of uniform decode batches. With speculative tokens, these widths are the request-count grid times the decode query length `1 + spec tokens`, up to `min(max_num_seqs * (1 + spec tokens) * 2, 512)`. Without speculative tokens, the added width is `max_num_seqs` when it is at most 512. Widths above `max_num_batched_tokens` are dropped. A given list is treated as under v0.28.0.
+Three things differ: the capture sizes, the DP finish check and one collective scaling factor.
+
+Without a given `--cudagraph_capture_sizes` list, the sizes are the v0.28.0 sizes plus the widths of uniform decode batches. With speculative tokens, these widths are the request-count grid times the decode query length `1 + spec tokens`, up to `min(max_num_seqs * (1 + spec tokens) * 2, 512)`. Without speculative tokens, the added width is `max_num_seqs` when it is at most 512. Widths above `max_num_batched_tokens` are dropped. A given list is treated as under v0.28.0.
+
+The engines of a DP group wait for the finish check after the first step of a wave and after every 16th step. `v0.28.0` checks after every 32nd step only.
+
+The all-gather of the decode role's attention-DP MoE dispatch costs 1.05 times its predicted time (`decode_dp_allgather`), for rare long stalls and queue waits. `v0.28.0` declares no factor. A given `collective_scaling_factors` table replaces this default, and `{}` turns it off ([CLI guide](../cli/README.md)).
 
 ## Measured data in the repository
 
@@ -81,8 +87,8 @@ Every case uses dummy timing. The cases check structure and lifecycle against th
 - There are no compute tables. A run outside dummy timing mode needs Step operator tables that the user profiles; startup lists each missing table with the command that produces it. The measured whole-step tables of the native runs do not price steps ([ADR 0002](../adr/0002-operator-costs-not-measured-step-tables.md)).
 - There are no CPU-overhead tables, so host time is not modeled.
 - The host time of the KV block reset is not modeled on this tree. It stays on `feat/step5-preview`, where it is about 10% of TPOT and 4% to 5% of TTFT. Without it, the Step branch's h200_32 TPOT was 13.9% below the native run.
-- At DP 4, a native engine without work queues dummy steps ahead of the GPU, and a new prefill waits behind them for about 180 ms on average. Frontier finishes each dummy step before the engine's next pass, so a prefill never waits behind them. On the Step branch the remaining TTFT error at h200_64 was -8.0% for the mean and -14.2% for p95.
+- At DP 4, a native engine without work queues dummy steps ahead of the GPU, and a new prefill waits behind them for about 180 ms on average. Frontier queues the dummy forwards on the device only for a step in which every lane issues one with an empty batch queue and the lanes agree on the FULL graph mode; any other dummy forward holds its host until it ends on the device. The host cost of a dummy step is zero.
 - The NIXL table covers H200 with TP 8 and DP 2 or DP 4 only. Another setup or prompt length stops the run with the covered entries listed.
 - The collective summaries cover DP2, DP4 and TP8. A group size without rows, or a payload outside a curve's measured byte range, stops the run with `MeasuredCCOutOfRangeError`; there is no extrapolation.
 - Dynamic speculative decoding tiers are out of scope for the capture sizes.
-- As under `v0.28.0`, the number of batches in flight is the replica scheduler input `max_concurrent_batches`. The two Step workload cases give both roles two batches.
+- As under `v0.28.0`, the number of batches in flight follows the replica scheduler input `async_scheduling`, which is off by default. The two Step workload cases turn it on for both roles.

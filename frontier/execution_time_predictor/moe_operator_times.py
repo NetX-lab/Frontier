@@ -413,7 +413,7 @@ class MoeOperatorTimes:
                 getattr(self, "_predictions", {}).get("moe_grouped_gemm"),
             )
         )
-        if load_aware:
+        if load_aware or getattr(getattr(self, "_replica_config", None), "moe_skip_padding", False):
             cluster_type = getattr(self, "_cluster_type", None)
             if not isinstance(cluster_type, ClusterType):
                 raise ValueError(
@@ -714,6 +714,12 @@ class MoeOperatorTimes:
             if isinstance(num_tokens_or_allocation, EPLaneWorkload)
             else None
         )
+        if lane_workload is not None and lane_workload.routed_token_count == 0:
+            if (getattr(getattr(self, "_replica_config", None), "moe_skip_padding", False)
+                    and not any(lane_workload.global_token_counts)):
+                from frontier.execution_time_predictor.moe_empty_launch import empty_grouped_gemm_time
+                return empty_grouped_gemm_time(self, lane_workload, batch)
+            return 0.0
 
         # Check if this model uses on-demand prediction (trained with load imbalance features)
         if isinstance(prediction_cache, dict) and prediction_cache.get(
@@ -727,16 +733,11 @@ class MoeOperatorTimes:
                     "requires an EPLaneWorkload descriptor"
                 )
 
-            if lane_workload.routed_token_count == 0:
-                return 0.0
-
             features = self._build_grouped_gemm_features(lane_workload, batch=batch)
             return self._get_on_demand_prediction("moe_grouped_gemm", features)
 
         # Standard cache lookup mode (trained with num_tokens only)
         if lane_workload is not None:
-            if lane_workload.routed_token_count == 0:
-                return 0.0
             source_num_tokens = self._get_moe_pre_routing_token_count(batch)
             raw_time = self._get_prediction_for_features(
                 "moe_grouped_gemm",

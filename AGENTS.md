@@ -24,6 +24,7 @@
 | 2026-11-14 | Linked the coverage pages of the three simulated vLLM versions, and recorded the profilers' `--vllm_version` and the startup check for missing compute tables. |
 | 2026-11-25 | Added the rule that key modules are organized and corrected by the `frontier-calibration` skill, and pointed the split of a large module at its placement rules. |
 | 2026-11-25 | Corrected the vLLM DP placement scope for P/D roles and Step NIXL endpoints. |
+| 2026-11-26 | Described the host and device timeline of a DP lane that runs dummy forwards, and the collective scaling factors keyed by role, domain and operation, whose default table belongs to the simulated vLLM version. |
 
 - Current public branch supports `co-location`, sequential PDD / `pd-disaggregation`, and sequential PD-AF / `pd-af-disaggregation`.
 - The public co-location, PDD, and PD-AF examples explicitly select `--cc_backend_config_type analytical` for one-click smoke runs using the built-in analytical model.
@@ -533,6 +534,7 @@ Practical implications:
 - `--vllm_version` selects the simulated vLLM version: `v0.10.2` (default), `v0.28.0` or `step-5-preview`. Default profiling inputs are read from `data/profiling/vllm/<version>/`, and `docs/general/vllm-<version>.md` describes each version.
 - Defaults exist for many fields, but some options may be required depending on which config objects are instantiated.
 - Backend-specific CC subconfigs use backend-prefixed flat flags such as `--analytical_cc_backend_config_*`, `--collective_sim_cc_backend_config_*`, and `--astra_sim_analytical_cc_backend_config_*`.
+- Every CC backend multiplies a predicted collective time by the factor declared under its `<role>_<domain>_<operation>` key in `collective_scaling_factors`, for rare long stalls and queue waits that measurements show. The default table belongs to the simulated vLLM version: `step-5-preview` declares `decode_dp_allgather` = `1.05`, and `v0.10.2` and `v0.28.0` declare no factor. Undeclared collectives keep their price. A table passed with `--<backend>_cc_backend_config_collective_scaling_factors '<json>'` replaces the default (see `docs/cli/README.md`).
 - PDD cluster-specific parser fields such as `--cluster_config_prefill_*` and `--cluster_config_decode_*` are release-supported for `pd-disaggregation`.
 - PD-AF parser fields such as `--cluster_config_decode_attn_*`, `--cluster_config_decode_ffn_*`, and M2N transfer fields are release-supported for `pd-af-disaggregation`.
 - KV-cache transfer parser fields such as `--kv_cache_transfer_config_type` and `--analytical_kv_cache_transfer_config_*` are release-supported for the public PDD path.
@@ -595,6 +597,15 @@ not as a request to create one simulator scheduler per physical rank.
   contract. Utilization meters use `attn_dp` local scopes for DP-lane roles,
   `moe_expert_parallel_size` local scopes for `DECODE_FFN` EP lanes, and
   full-stage meters for `replica_local_id=None` events.
+- A vLLM V1 lane of a MoE model with `attn_dp > 1` in the co-location, PDD
+  `PREFILL` or unified PDD `DECODE` role runs vLLM's DP dummy forwards while
+  its DP wave runs. Each lane keeps a host timeline separate from its device
+  queue. Only a step in which every lane issues a dummy forward with an empty
+  batch queue, no lane has an unfinished request, and the agreed CUDA graph
+  mode is FULL releases the hosts: they continue at the latest issue time while
+  the dummy forwards queue on the device. Any other dummy forward holds its
+  host until it ends on the device. The host cost of a dummy step is zero until
+  a measured price exists.
 - When validating or repairing a mapping, first identify the vLLM request
   owner, then the Frontier lane, then the collective participant cardinality.
   A validator-only relaxation is incomplete when scheduler ownership or

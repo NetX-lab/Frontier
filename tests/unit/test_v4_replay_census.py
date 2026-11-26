@@ -117,8 +117,10 @@ def test_collective_brackets_exact_unequal_and_shares():
 
 def test_observer_restores_hooks_and_preserves_failure(tmp_path):
     from frontier.cc_backend.backends.measured_cc_backend import MeasuredCCBackend, MeasuredCCOutOfRangeError, _Curve
+    from frontier.cc_backend.cc_backend_config import MeasuredCCBackendConfig
     backend = object.__new__(MeasuredCCBackend)
     backend._cluster_type = ClusterType.PREFILL
+    backend._config = MeasuredCCBackendConfig()
     key = ("allreduce", None, 8, None)
     backend._curves = {key: _Curve((16, 64), (2., 8.), ())}
     predict = MeasuredCCBackend.predict_operator_collective

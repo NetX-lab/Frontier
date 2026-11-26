@@ -24,7 +24,12 @@ Compare two captures of the same side and version without config migration:
 This writes ``comparison_same_side_<baseline>_vs_<candidate>.json`` beside the
 branch-versus-merged report, ``comparison_<version>.json``, so each pair of
 labels keeps its own report.  Configs compare strictly after
-path substitution. For the I-01 transition only, pass ``--apply-i01`` to
+path substitution.  When the config schema changed between the two captures,
+pass ``--migrate-config``: the baseline ``config.json`` is migrated through
+the config schema map of the baseline revision, and a case whose command the
+schema change rewrote is joined through the definition change that map
+declares.  A baseline revision without a map fails the comparison.
+For the I-01 transition only, pass ``--apply-i01`` to
 compare-same-side: it updates the two precision artifacts of the Step baseline
 in memory. Leave it off when both captures already use checkpoint precision.
 
@@ -228,6 +233,7 @@ def _compare_cases(
     *,
     side_names: tuple[str, str],
     schema_map: ConfigSchemaMap | None = None,
+    baseline_side: str = "branch",
     apply_i01: bool = False,
 ) -> dict:
     """Join both captures against this checkout's case table and compare evidence."""
@@ -249,13 +255,17 @@ def _compare_cases(
 
         # The two sides are joined by case id, so the id has to have meant the
         # same case definition on both of them, and the one the fixture holds
-        # now.  Otherwise the comparison reports on two different runs.
+        # now.  Otherwise the comparison reports on two different runs.  A
+        # schema map names the baseline definitions its schema change rewrote.
         digests = {
             baseline_name: baseline_record.get("case_digest"),
             candidate_name: candidate_record.get("case_digest"),
             "fixture": cases[case_id].definition_digest() if case_id in cases else None,
         }
-        if len(set(digests.values())) != 1:
+        baseline_digest = digests[baseline_name]
+        if schema_map is not None:
+            baseline_digest = schema_map.current_case_digest(case_id, baseline_digest)
+        if len({baseline_digest, digests[candidate_name], digests["fixture"]}) != 1:
             definition_mismatches.append({"case_id": case_id, **digests})
             continue
 
@@ -290,7 +300,9 @@ def _compare_cases(
             candidate_subs,
             config_schema_map=schema_map,
             apply_step5_precision=apply_i01 and cases[case_id].vllm_version == "step-5-preview",
-            command_args=(*baseline_record.get("args", ()), *baseline_record.get("branch_args", ())),
+            command_args=(
+                *baseline_record.get("args", ()), *baseline_record.get(f"{baseline_side}_args", ()),
+            ),
         )
         if differences:
             mismatched.append({
@@ -360,6 +372,21 @@ def _comparison_failed(report: dict) -> bool:
     ))
 
 
+def _schema_map_of(revision: str, side_findings: list[str]) -> tuple[ConfigSchemaMap | None, list[str]]:
+    """Return the config schema map of a revision with its flat-field findings."""
+
+    schema_map = CONFIG_SCHEMA_MAPS.get(revision)
+    if schema_map is None:
+        side_findings.append(
+            f"no config schema map for the revision {revision}, so its config.json cannot be "
+            "migrated into the current schema"
+        )
+        return None, []
+    return schema_map, schema_map.flat_field_findings(
+        field.name for field in fields(create_flat_dataclass(SimulationConfig))
+    )
+
+
 def compare_labels(args: argparse.Namespace) -> int:
     output_root = Path(args.output_root).resolve()
     branch_manifest, branch_results = load_side(output_root, args.branch_label)
@@ -392,20 +419,7 @@ def compare_labels(args: argparse.Namespace) -> int:
         return _report_side_findings(side_findings)
 
     cases = {case.case_id: case for case in build_cases(version)}
-    schema_map = CONFIG_SCHEMA_MAPS.get(branch_manifest["git_head"])
-    if schema_map is None:
-        side_findings.append(
-            f"no config schema map for the branch revision "
-            f"{branch_manifest['git_head']}, so its config.json cannot be "
-            "migrated into the current schema"
-        )
-    schema_map_findings = (
-        schema_map.flat_field_findings(
-            field.name for field in fields(create_flat_dataclass(SimulationConfig))
-        )
-        if schema_map is not None
-        else []
-    )
+    schema_map, schema_map_findings = _schema_map_of(branch_manifest["git_head"], side_findings)
 
     case_report = _compare_cases(
         cases, branch_results, merged_results, branch_root, merged_root,
@@ -453,7 +467,7 @@ def compare_labels(args: argparse.Namespace) -> int:
 
 
 def compare_same_side_labels(args: argparse.Namespace) -> int:
-    """Compare two captures without applying a branch config schema migration."""
+    """Compare two captures of one side, strictly unless a config migration is requested."""
 
     output_root = Path(args.output_root).resolve()
     baseline_manifest, baseline_results = load_side(output_root, args.baseline_label)
@@ -475,6 +489,9 @@ def compare_same_side_labels(args: argparse.Namespace) -> int:
             f"the two labels describe different versions: {version!r} and "
             f"{candidate_manifest['vllm_version']!r}"
         )
+    schema_map, schema_map_findings = (
+        _schema_map_of(baseline_manifest["git_head"], side_findings) if args.migrate_config else (None, [])
+    )
 
     report = {
         "comparison_mode": "same-side",
@@ -488,8 +505,8 @@ def compare_same_side_labels(args: argparse.Namespace) -> int:
             key: candidate_manifest.get(key)
             for key in ("repo_root", "git_head", "side", "vllm_version")
         }},
-        "config_schema_map": None,
-        "schema_map_findings": [],
+        "config_schema_map": schema_map.source_revision if schema_map is not None else None,
+        "schema_map_findings": schema_map_findings,
         "side_findings": side_findings,
         **_compare_cases(
             {case.case_id: case for case in build_cases(version)},
@@ -497,7 +514,8 @@ def compare_same_side_labels(args: argparse.Namespace) -> int:
             output_root / args.baseline_label, output_root / args.candidate_label,
             substitutions_for(Path(baseline_manifest["repo_root"]), output_root, args.baseline_label),
             substitutions_for(Path(candidate_manifest["repo_root"]), output_root, args.candidate_label),
-            side_names=("baseline", "candidate"), apply_i01=args.apply_i01,
+            side_names=("baseline", "candidate"), schema_map=schema_map,
+            baseline_side=baseline_manifest.get("side"), apply_i01=args.apply_i01,
         ),
         "provenance_findings": (
             side_provenance_findings(args.baseline_label, baseline_results)
@@ -513,6 +531,10 @@ def compare_same_side_labels(args: argparse.Namespace) -> int:
     for name in ("baseline", "candidate"):
         run = report[name]
         print(f"{name} {run['label']} @ {run['git_head'][:12]} ({run['side']})")
+    if schema_map is not None:
+        print(f"config schema map of {schema_map.source_revision[:12]}: {len(schema_map_findings)} findings")
+        for finding in schema_map_findings:
+            print(f"  SCHEMA MAP {finding}")
     _print_case_comparison(report, ("baseline", "candidate"))
     print(f"\nreport: {report_path}")
     return 1 if _comparison_failed(report) else 0
@@ -567,6 +589,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     same_side_parser.add_argument("--output-root", required=True)
     same_side_parser.add_argument("--baseline-label", required=True)
     same_side_parser.add_argument("--candidate-label", required=True)
+    same_side_parser.add_argument("--migrate-config", action="store_true",
+                                  help="migrate the baseline through the config schema map of its revision")
     same_side_parser.add_argument("--apply-i01", action="store_true",
                                   help="require the I-01 checkpoint precision change in Step fixtures")
     same_side_parser.set_defaults(func=compare_same_side_labels)

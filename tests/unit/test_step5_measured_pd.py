@@ -122,6 +122,7 @@ def _pd_cluster(role, transfer_predictor, *, max_tokens=8192, attn_dp=4):
             num_blocks=0, num_blocks_mode="memory_planner", block_size=16,
             max_model_len=8192, max_tokens_in_batch=max_tokens, batch_size_cap=1,
             enable_chunked_prefill=False, watermark_blocks_fraction=0,
+            # Step-5's native DP engines check finish consensus at wave step 1 and every 16 steps.
         ),
     )
     cluster = Cluster(config, MetricsConfig(write_metrics=False), generator)

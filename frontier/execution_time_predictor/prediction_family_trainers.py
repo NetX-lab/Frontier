@@ -181,6 +181,8 @@ class PredictionFamilyTrainers(KernelCountTraining):
                 getattr(replica_config, "moe_routing_distribution_type", "balanced"),
                 selected_path,
             )
+        if is_moe_model and getattr(replica_config, "moe_skip_padding", False):
+            ffn_signature += "_moe_skip_padding"
         if operator_facts:
             ffn_signature += str(cluster_type)
             ffn_signature += json.dumps({name: dict(native_context=dict(facts["native_context"]),
@@ -202,6 +204,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
             'model_arch': model_arch,
             'model_architecture_profile': architecture_profile_id,
             'use_qk_norm': bool(getattr(model_config, 'use_qk_norm', False)),
+            'moe_skip_padding': getattr(replica_config, 'moe_skip_padding', False),
         }
         if architecture_profile_id == "step5":
             training_context["step5_generic_compute"] = model_config
@@ -1737,6 +1740,12 @@ class PredictionFamilyTrainers(KernelCountTraining):
         layer_contract: Optional[ResolvedLayerContract],
     ) -> Tuple[BaseEstimator, str]:
         """Load or fit one model; return it with its profiling precision."""
+        empty_launch_table = None
+        if (training_context and training_context.get("moe_skip_padding")
+                and model_name in ("moe_grouped_gemm", "moe_grouped_gemm_kernel_count")
+                and not training_context.get("operator_facts")):
+            from frontier.execution_time_predictor.moe_empty_launch import split_empty_launch_rows
+            df, empty_launch_table = split_empty_launch_rows(df)
         if len(df) == 0:
             # 提供详细的错误信息，以便调试
             context_info = ""
@@ -1790,6 +1799,8 @@ class PredictionFamilyTrainers(KernelCountTraining):
             if curve_count_fit:
                 hash_parts.append({"fit_rows": "active_launches"})
             hash_name = json.dumps(hash_parts, sort_keys=True)
+        if empty_launch_table is not None:
+            hash_name = json.dumps([hash_name, "moe_skip_padding", empty_launch_table.cache_identity()])
         hash_args = (
             hash_name,
             df,
@@ -1803,6 +1814,8 @@ class PredictionFamilyTrainers(KernelCountTraining):
         )
         cached_model = self._load_model_from_cache(model_name, model_hash)
         if cached_model is not None:
+            if empty_launch_table is not None:
+                cached_model._frontier_moe_empty_launch_table = empty_launch_table
             if training_context and "measurement_identity" in training_context:
                 self._validate_cached_measurement_identity(
                     model_name=model_name, model=cached_model,
@@ -1924,6 +1937,8 @@ class PredictionFamilyTrainers(KernelCountTraining):
         setattr(best_estimator, "_frontier_target_col", target_col)
         # Tie the trained estimator to its cache hash so prediction caches can include model identity.
         setattr(best_estimator, "_frontier_model_hash", model_hash)
+        if empty_launch_table is not None:
+            best_estimator._frontier_moe_empty_launch_table = empty_launch_table
         if layer_contract is not None:
             self._model_contract_identity(best_estimator, layer_contract)
 

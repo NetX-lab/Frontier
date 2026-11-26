@@ -81,7 +81,7 @@ def _decode_lane(
         batch_size_cap=4,
         max_tokens_in_batch=256,
         enable_chunked_prefill=True,
-        max_concurrent_batches=2,
+        async_scheduling=True,
     )
     scheduler_fields.update(config_fields)
     return scheduler_class(
@@ -95,7 +95,7 @@ def _decode_lane(
     )
 
 
-def _v4_dp_lanes(monkeypatch, *, max_concurrent_batches=2):
+def _v4_dp_lanes(monkeypatch, *, async_scheduling=True):
     """Two attention-DP lanes of a DSV4 NIXL DECODE Replica with grouped KV allocation."""
     monkeypatch.setattr(global_vars, "KV_CONNECTOR", "nixl")
     replica_config = ReplicaConfig(
@@ -117,7 +117,7 @@ def _v4_dp_lanes(monkeypatch, *, max_concurrent_batches=2):
         cluster.lanes.append(VLLMv1EngineReplicaScheduler(
             replica_config=replica_config,
             replica_scheduler_config=VllmV1SchedulerConfig(
-                max_concurrent_batches=max_concurrent_batches,
+                async_scheduling=async_scheduling,
                 num_blocks=200,
                 num_blocks_mode="explicit",
                 block_size=256,
@@ -136,8 +136,10 @@ def _v4_dp_lanes(monkeypatch, *, max_concurrent_batches=2):
     return cluster.lanes
 
 
-def _step5_dp_lanes(monkeypatch, *, max_concurrent_batches=2):
+def _step5_dp_lanes(monkeypatch, *, async_scheduling=True):
     """Two attention-DP lanes of a Step-5 NIXL DECODE Replica with grouped KV allocation."""
+    # The version gives the DP finish check at wave step 1 and every 16 steps.
+    monkeypatch.setattr(global_vars, "VLLM_VERSION", "step-5-preview")
     monkeypatch.setattr(global_vars, "KV_CONNECTOR", "nixl")
     replica_config = ReplicaConfig(
         model_name="stepfun-ai/Step-5-Preview",
@@ -157,7 +159,7 @@ def _step5_dp_lanes(monkeypatch, *, max_concurrent_batches=2):
         cluster.lanes.append(VLLMv1EngineReplicaScheduler(
             replica_config=replica_config,
             replica_scheduler_config=VllmV1SchedulerConfig(
-                max_concurrent_batches=max_concurrent_batches,
+                async_scheduling=async_scheduling,
                 num_blocks=0,
                 num_blocks_mode="memory_planner",
                 enable_runtime_non_kv_cache_overhead_profiling=False,
@@ -218,24 +220,24 @@ def test_decode_role_override_reaches_only_the_decode_scheduler():
         replica_scheduler_config=VllmV1SchedulerConfig(),
         prefill_cluster_num_replicas=1,
         decode_cluster_num_replicas=1,
-        decode_replica_scheduler_config_max_concurrent_batches=2,
+        decode_replica_scheduler_config_async_scheduling=True,
     )
     roles = cluster.get_cluster_configs_for_disaggregation()
 
     decode = resolve_replica_scheduler_config(roles[ClusterType.DECODE], ClusterType.DECODE)
     prefill = resolve_replica_scheduler_config(roles[ClusterType.PREFILL], ClusterType.PREFILL)
 
-    assert decode.max_concurrent_batches == 2
-    assert prefill.max_concurrent_batches is None
+    assert decode.async_scheduling is True
+    assert prefill.async_scheduling is False
 
 
-def test_only_an_explicit_decode_capacity_uses_output_placeholders():
+def test_only_async_decode_scheduling_uses_output_placeholders():
     assert _decode_lane()._uses_output_placeholders
-    assert not _decode_lane(max_concurrent_batches=None)._uses_output_placeholders
+    assert not _decode_lane(async_scheduling=False)._uses_output_placeholders
     assert not _decode_lane(
-        cluster_type=ClusterType.PREFILL, max_concurrent_batches=None
+        cluster_type=ClusterType.PREFILL, async_scheduling=False
     )._uses_output_placeholders
-    with pytest.raises(NotImplementedError, match="Explicit PREFILL queue capacity requires"):
+    with pytest.raises(NotImplementedError, match="Async scheduling on PREFILL requires"):
         _decode_lane(cluster_type=ClusterType.PREFILL)
 
 
@@ -252,10 +254,10 @@ def test_only_an_explicit_decode_capacity_uses_output_placeholders():
     ),
     (SJ2QFastServeLiteReplicaScheduler, Sj2qFastserveLiteSchedulerConfig, {}, {}),
 ])
-def test_explicit_decode_capacity_rejects_unsupported_scopes(
+def test_async_decode_scheduling_rejects_unsupported_scopes(
     scheduler_class, config_class, replica_fields, config_fields
 ):
-    with pytest.raises(NotImplementedError, match="Explicit DECODE queue capacity requires"):
+    with pytest.raises(NotImplementedError, match="Async scheduling on DECODE requires"):
         _decode_lane(
             scheduler_class, config_class, replica_fields=replica_fields, **config_fields
         )
@@ -357,14 +359,14 @@ def test_grouped_admission_bounds_the_tokens_of_both_in_flight_batches(monkeypat
     # bound the window groups' blocks.
     request = _prefilled(1500, 3)
     blocks = {}
-    for capacity in (None, 2):
-        lane, _ = _step5_dp_lanes(monkeypatch, max_concurrent_batches=capacity)
-        blocks[capacity] = lane._get_grouped_admission_blocks(request)
+    for async_scheduling in (False, True):
+        lane, _ = _step5_dp_lanes(monkeypatch, async_scheduling=async_scheduling)
+        blocks[async_scheduling] = lane._get_grouped_admission_blocks(request)
         expected = lane._kv_cache_manager.get_num_admission_blocks(
-            1502, max_model_len=2048, max_in_flight_tokens=(capacity or 1) * 192
+            1502, max_model_len=2048, max_in_flight_tokens=(2 if async_scheduling else 1) * 192
         )
-        assert blocks[capacity] == expected
-    assert blocks[2] > blocks[None]
+        assert blocks[async_scheduling] == expected
+    assert blocks[True] > blocks[False]
 
 
 def test_deepseek_v4_dp_lane_with_grouped_allocation_runs_two_steps_of_one_request(monkeypatch):
@@ -398,11 +400,11 @@ def test_deepseek_v4_dp_lane_with_grouped_allocation_runs_two_steps_of_one_reque
 def test_deepseek_v4_grouped_admission_bounds_the_tokens_of_both_in_flight_batches(monkeypatch):
     request = _prefilled(100, 3)
     blocks = {}
-    for capacity in (None, 2):
-        lane, _ = _v4_dp_lanes(monkeypatch, max_concurrent_batches=capacity)
-        blocks[capacity] = lane._get_grouped_admission_blocks(request)
+    for async_scheduling in (False, True):
+        lane, _ = _v4_dp_lanes(monkeypatch, async_scheduling=async_scheduling)
+        blocks[async_scheduling] = lane._get_grouped_admission_blocks(request)
         expected = lane._kv_cache_manager.get_num_admission_blocks(
-            102, max_model_len=256, max_in_flight_tokens=(capacity or 1) * 64
+            102, max_model_len=256, max_in_flight_tokens=(2 if async_scheduling else 1) * 64
         )
-        assert blocks[capacity] == expected
-    assert blocks[2] > blocks[None]
+        assert blocks[async_scheduling] == expected
+    assert blocks[True] > blocks[False]

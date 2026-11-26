@@ -15,8 +15,10 @@ ordered measurements, and the remaining held-out rows are reported by
 non-DP curves pool graph with eager rows. DP-group gathers and scatters are
 priced from each rank's row count, per row layout and graph mode, because the
 measured FP8 and BF16 dispatch layouts and graph replays differ at equal
-bytes; unequal rows run grouped NCCL kernels (AllGatherV, per-root Reduce)
-keyed by `_unequal_rows_bytes`.
+bytes. Equal rows run one native kernel; unequal rows run one rooted kernel per
+rank in a group (AllGatherV, per-root Reduce), whose measured time does not
+follow the payload bytes alone. Unequal curves are therefore kept per row
+family, and `_unequal_rows_bytes` only orders the points inside one family.
 """
 
 import csv
@@ -41,7 +43,7 @@ from frontier.types import CCBackendType, ClusterType
 
 logger = init_logger(__name__)
 # (op, group, group_size, cuda_graph) for non-DP curves; DP curves append
-# (row_bytes, cuda_graph, unequal_rows) to (op, group, group_size) instead.
+# (row_bytes, cuda_graph, unequal_rows, row_family) to (op, group, group_size) instead.
 CurveKey = Tuple[Any, ...]
 
 # Only all-reduce prediction receives the caller's CUDA-graph mode; the other
@@ -126,11 +128,24 @@ class MeasuredCCOutOfRangeError(ValueError):
         )
 
 
-def _unequal_rows_bytes(op: str, rows: Tuple[int, ...], row_bytes: int) -> int:
-    """Bytes that set the time of a grouped DP kernel over unequal rows.
+def _row_family(rows: Tuple[int, ...]) -> Tuple[int, Tuple[int, ...]]:
+    """The ranks holding the most rows, and the sorted rows of the other ranks.
 
-    AllGatherV moves every rank's rows to every rank. Per-root Reduce is bound
-    by the busiest link, which carries all rows except the smallest rank's.
+    One rooted kernel runs per rank, so the measured time depends on how the
+    rows are spread over the ranks, not only on their total. Shapes of one
+    family differ only in the largest row count, and the family is order-free:
+    the same multiset of rows is priced the same whichever rank holds which.
+    """
+    most = max(rows)
+    return sum(count == most for count in rows), tuple(sorted(c for c in rows if c != most))
+
+
+def _unequal_rows_bytes(op: str, rows: Tuple[int, ...], row_bytes: int) -> int:
+    """Bytes that order the measured points inside one unequal row family.
+
+    AllGatherV moves every rank's rows to every rank. Per-root Reduce leaves
+    out the smallest rank's rows, which its own root reduces in place. Across
+    families these bytes do not predict the time; the family keys the curve.
     """
     if op == "all_gatherv":
         return sum(rows) * row_bytes
@@ -249,7 +264,7 @@ class MeasuredCCBackend(BaseCCBackend):
             unequal = min(tokens) != max(tokens)
             if key[1] == "dp":
                 row_bytes = self._dp_row_bytes(row, key, tokens, size, line)
-                key = (*key, row_bytes, cuda_graph, unequal)
+                key = (*key, row_bytes, cuda_graph, unequal, _row_family(tokens))
                 if unequal:
                     size = _unequal_rows_bytes(key[0], tokens, row_bytes)
                 dp_samples[key][size].append(time_us)
@@ -369,6 +384,19 @@ class MeasuredCCBackend(BaseCCBackend):
         self, alias, implementation, data_size_bytes, num_devices, comm_domain,
         sp_rows=None, cuda_graph=None,
     ):
+        """Price one communication operator, scaled by its role, domain and operation."""
+        return self._scaled(
+            "all_to_all" if alias == "alltoall" else alias, comm_domain,
+            self._predict_operator_collective(
+                alias, implementation, data_size_bytes, num_devices, comm_domain,
+                sp_rows, cuda_graph,
+            ),
+        )
+
+    def _predict_operator_collective(
+        self, alias, implementation, data_size_bytes, num_devices, comm_domain,
+        sp_rows=None, cuda_graph=None,
+    ):
         """Resolve implementation and price uniform or exact ordered SP work."""
         key = self._curve_key(alias, implementation, num_devices, comm_domain, cuda_graph)
         if self.uses_exact_sp_rows(key, sp_rows):
@@ -384,7 +412,7 @@ class MeasuredCCBackend(BaseCCBackend):
         return curve.predict_us(data_size_bytes) / 1000.0
 
     def _predict(self, operation, data_size_bytes, num_devices, comm_domain, cuda_graph=None):
-        return self.predict_operator_collective(
+        return self._predict_operator_collective(
             operation, CollectiveImplementation.GROUP_COORDINATOR_DIM0,
             data_size_bytes, num_devices, comm_domain, cuda_graph=cuda_graph,
         )
@@ -400,11 +428,13 @@ class MeasuredCCBackend(BaseCCBackend):
             )
         return time_us / 1000.0
 
-    def predict_dp_rows(self, operation, rows, row_bytes, cuda_graph, comm_domain):
+    def _predict_dp_rows(self, operation, rows, row_bytes, cuda_graph, comm_domain):
         """Price a DP-group gather or scatter from each rank's row count.
 
         Equal rows use the largest rank's input bytes: its own rows for a
-        gather, every rank's rows for a scatter.
+        gather, every rank's rows for a scatter. Unequal rows are priced only
+        from their own measured row family; an unmeasured spread of rows over
+        the ranks raises instead of borrowing another family's curve.
         """
         rows = tuple(rows)
         measured = _COLLECTIVE_CURVES.get(
@@ -416,27 +446,27 @@ class MeasuredCCBackend(BaseCCBackend):
             size = _unequal_rows_bytes(measured[0], rows, row_bytes)
         else:
             size = (rows[0] if measured[0] == "all_gatherv" else sum(rows)) * row_bytes
-        key = (*measured, len(rows), row_bytes, cuda_graph, unequal)
+        key = (*measured, len(rows), row_bytes, cuda_graph, unequal, _row_family(rows))
         return self._lookup(self._dp_curves, key, size)
 
-    def predict_allreduce(
+    def _predict_allreduce(
         self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None, *, cuda_graph,
     ):
         return self._predict("allreduce", data_size_bytes, num_devices, comm_domain, cuda_graph)
 
-    def predict_allgather(self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None):
+    def _predict_allgather(self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None):
         return self._predict("allgather", data_size_bytes, num_devices, comm_domain)
 
-    def predict_reduce_scatter(self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None):
+    def _predict_reduce_scatter(self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None):
         return self._predict("reduce_scatter", data_size_bytes, num_devices, comm_domain)
 
-    def predict_all_to_all(self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None):
+    def _predict_all_to_all(self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None):
         return self._predict("all_to_all", data_size_bytes, num_devices, comm_domain)
 
-    def predict_broadcast(self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None):
+    def _predict_broadcast(self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None):
         return self._predict("broadcast", data_size_bytes, num_devices, comm_domain)
 
-    def predict_send_recv(self, data_size_bytes, cluster_type=None, comm_domain=None):
+    def _predict_send_recv(self, data_size_bytes, cluster_type=None, comm_domain=None):
         return self._predict("send_recv", data_size_bytes, 2, comm_domain)
 
 

@@ -18,10 +18,13 @@ class ForwardStartDescriptor:
     max_query_len: int | None
 
 
-def bind_forward_start(batches, *, group_id, request_capacity, capture_sizes):
-    """Apply native min-mode/local-eager-or-shared-capture semantics to a group."""
+def _query_lens(batch):
+    return (1,) if isinstance(batch, DummyForwardBatch) else tuple(batch.num_tokens)
+
+
+def local_forward_mode(batch, *, request_capacity, capture_sizes):
+    """Graph mode one lane's forward resolves on its own, before the DP agreement."""
     policy_name = global_vars.get_decode_cuda_graph_mode()
-    policy = graph_policy(policy_name)
     sizes = capture_sizes
     if policy_name != "none" and not sizes:
         raise ValueError(
@@ -29,21 +32,33 @@ def bind_forward_start(batches, *, group_id, request_capacity, capture_sizes):
             f"{global_vars.get_vllm_version()} builds none for this engine; set "
             "cudagraph_capture_sizes with at least one size within max_tokens_in_batch"
         )
+    queries = _query_lens(batch)
+    uniform = isinstance(batch, DummyForwardBatch) or all(
+        query == 1 and (decoding or context > 0)
+        for query, decoding, context in zip(
+            queries, batch.request_is_decoding, batch.num_context_tokens,
+        )
+    )
+    mode, _ = graph_policy(policy_name).resolve_capture(
+        sum(queries), sizes, uniform_decode=uniform, request_capacity=request_capacity,
+    )
+    return mode
+
+
+def bind_forward_start(batches, *, group_id, request_capacity, capture_sizes):
+    """Apply native min-mode/local-eager-or-shared-capture semantics to a group."""
     local = []
     for batch in batches:
-        dummy = isinstance(batch, DummyForwardBatch)
-        queries = (1,) if dummy else tuple(batch.num_tokens)
-        uniform = 1 if dummy or all(
-            query == 1 and (decoding or context > 0)
-            for query, decoding, context in zip(
-                queries, batch.request_is_decoding, batch.num_context_tokens,
-            )
-        ) else None
-        tokens = sum(queries)
-        mode, _ = policy.resolve_capture(
-            tokens, sizes, uniform_decode=uniform == 1, request_capacity=request_capacity,
-        )
-        local.append((batch, tokens, len(queries), mode))
+        queries = _query_lens(batch)
+        local.append((
+            batch, sum(queries), len(queries),
+            local_forward_mode(
+                batch, request_capacity=request_capacity, capture_sizes=capture_sizes,
+            ),
+        ))
+    policy_name = global_vars.get_decode_cuda_graph_mode()
+    policy = graph_policy(policy_name)
+    sizes = capture_sizes
     mode = min((row[-1] for row in local), key=GRAPH_MODE_ORDER.__getitem__)
     width = max(row[1] for row in local)
     if mode != "NONE":

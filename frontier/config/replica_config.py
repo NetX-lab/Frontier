@@ -138,6 +138,12 @@ class ReplicaConfig:
             "omit_if_none": True,
         },
     )
+    moe_skip_padding: bool = field(
+        default=False,
+        metadata={"omit_if_false": True,
+                  "help": "Engine masks all non-request MoE rows, including graph/DP padding. "
+                  "Requires exact measured zero-assignment grouped GEMM launch coverage."},
+    )
     network_device: str = field(
         default="a100_pairwise_nvlink",
         metadata={"help": "Network device."},
@@ -153,6 +159,8 @@ class ReplicaConfig:
     model_name: str = "meta-llama/Llama-2-7b-hf"
 
     def __post_init__(self):
+        if type(self.moe_skip_padding) is not bool:
+            raise ValueError("moe_skip_padding must be a bool")
         if type(self.attn_dp) is not int or self.attn_dp <= 0:
             raise ValueError(
                 "attn_dp must be a positive integer, "

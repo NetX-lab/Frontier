@@ -12,9 +12,12 @@ map check compares that list plus the added, removed and unwritten fields with
 the current schema before any case is compared.  Entries come from the design
 tables, never from the differences of a merged output.
 
-A map of a branch head also declares the keys the new schema removes, the
-polymorphic configs whose type it changes, and the artifact columns and record
-keys the new schema adds.
+A map of a branch head also declares the keys the new schema removes or
+replaces by another key, the polymorphic configs whose type it changes, and
+the artifact columns and record keys the new schema adds.
+
+A map also declares the reference cases whose command the schema change
+rewrote, so a comparison still joins the two captures of such a case.
 """
 
 from __future__ import annotations
@@ -38,15 +41,15 @@ class SchemaMapMismatch(Exception):
 class AddedKey:
     """A key that the new schema adds, with its exact expected value.
 
-    ``sys_arch`` names the architecture whose configs write the key, and is
-    None for a key every config writes.
+    ``condition`` holds the path and value pairs that select the configs
+    writing the key, and is empty for a key every config writes.
     """
 
     path: str
     flat_field: str
     value: Any
     source: str
-    sys_arch: str | None = None
+    condition: tuple[tuple[str, Any], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -94,6 +97,7 @@ class RemovedKey:
     writes only where it applies.  ``inactive_value`` is the value the
     reference carries where the key does not take effect. A removed input
     with no version variant must equal ``inactive_value`` everywhere.
+    ``condition`` selects the configs that write the key, as for ``AddedKey``.
 
     ``variant_by_reference_value`` maps each value the removed field could
     hold to the variant name it stood for.  It is None where the field held
@@ -106,7 +110,8 @@ class RemovedKey:
     active_when: tuple[str, str] | None
     inactive_value: Any
     source: str
-    variant_by_reference_value: Mapping[str, str] | None = None
+    variant_by_reference_value: Mapping[Any, str] | None = None
+    condition: tuple[tuple[str, Any], ...] = ()
 
     def reference_values(self, variant_name: str) -> tuple:
         """Return the reference values that stand for one variant name."""
@@ -115,6 +120,44 @@ class RemovedKey:
         return tuple(
             value for value, name in self.variant_by_reference_value.items()
             if name == variant_name
+        )
+
+
+@dataclass(frozen=True)
+class ReplacedKey:
+    """A key the new schema replaces by a key that states the same setting in another form.
+
+    ``values`` pairs each permitted reference value with the value the new key
+    takes.  None on the reference side stands for a key the reference does not
+    write, and None on the new side writes no key.  A reference value outside
+    ``values`` is a different scenario, not a schema difference.  ``condition``
+    selects the configs that write the pair, as for ``AddedKey``.
+    """
+
+    path: str
+    new_path: str
+    values: tuple[tuple[Any, Any], ...]
+    flat_field: str
+    new_flat_field: str
+    source: str
+    condition: tuple[tuple[str, Any], ...] = ()
+
+    def migrate(self, config: dict) -> None:
+        if not condition_holds(config, self.condition):
+            return
+        parent, key = _parent_of(config, self.path)
+        new_parent, new_key = _parent_of(config, self.new_path)
+        if new_key in new_parent:
+            raise SchemaMapMismatch(f"{self.new_path}: the replacing key is already in the reference")
+        reference_value = parent.pop(key, None)
+        for permitted, new_value in self.values:
+            if reference_value == permitted:
+                if new_value is not None:
+                    new_parent[new_key] = new_value
+                return
+        raise SchemaMapMismatch(
+            f"{self.path}: the reference holds {reference_value!r}, and the merged schema "
+            f"replaces only {', '.join(repr(permitted) for permitted, _ in self.values)}"
         )
 
 
@@ -211,11 +254,28 @@ class Retype:
 
 
 @dataclass(frozen=True)
+class CaseDefinitionChange:
+    """A reference case whose command the schema change rewrote.
+
+    A comparison joins two captures by case id only when both ran one case
+    definition.  An entry states that the definition with ``source_digest`` at
+    the source revision and the one with ``digest`` in the current fixture are
+    the same case under the entries of its map.
+    """
+
+    case_id: str
+    source_digest: str
+    digest: str
+    source: str
+
+
+@dataclass(frozen=True)
 class ConfigSchemaMap:
     source_revision: str
     flat_fields_fixture: str
     added: tuple[AddedKey, ...] = ()
     removed: tuple[RemovedKey, ...] = ()
+    replaced: tuple[ReplacedKey, ...] = ()
     changed_defaults: tuple[ChangedDefault, ...] = ()
     unwritten: tuple[UnwrittenField, ...] = ()
     retypes: tuple[Retype, ...] = ()
@@ -233,6 +293,15 @@ class ConfigSchemaMap:
 
     # Category changes applied after the source revision's version-directory move.
     category_moves: tuple[ValueRename, ...] = ()
+    case_definition_changes: tuple[CaseDefinitionChange, ...] = ()
+
+    def current_case_digest(self, case_id: str, source_digest: str | None) -> str | None:
+        """Return the definition digest that a case of the source revision has in the current fixture."""
+
+        for entry in self.case_definition_changes:
+            if (entry.case_id, entry.source_digest) == (case_id, source_digest):
+                return entry.digest
+        return source_digest
 
     def source_flat_fields(self) -> set[str]:
         fixture = FLAT_FIELD_FIXTURES / self.flat_fields_fixture
@@ -241,10 +310,10 @@ class ConfigSchemaMap:
     def flat_field_findings(self, current_fields: Iterable[str]) -> list[str]:
         current = set(current_fields)
         expected = (
-            self.source_flat_fields() - {entry.flat_field for entry in self.removed}
+            self.source_flat_fields() - {entry.flat_field for entry in (*self.removed, *self.replaced)}
         ) | {entry.flat_field for entry in (*self.added, *self.unwritten)} | {
             name for entry in self.retypes for name in entry.flat_fields
-        }
+        } | {entry.new_flat_field for entry in self.replaced}
         return [
             *(f"{name}: flat field without a map entry" for name in sorted(current - expected)),
             *(f"{name}: mapped flat field is not in the current schema" for name in sorted(expected - current)),
@@ -282,13 +351,17 @@ class ConfigSchemaMap:
         for entry in self.retypes:
             entry.migrate(migrated)
         for entry in self.added:
-            if entry.sys_arch is not None and migrated.get("sys_arch") != entry.sys_arch:
+            if not condition_holds(migrated, entry.condition):
                 continue
             parent, key = _parent_of(migrated, entry.path)
             if key in parent:
                 raise SchemaMapMismatch(f"{entry.path}: the added key is already in the reference")
             parent[key] = entry.value
+        for entry in self.replaced:
+            entry.migrate(migrated)
         for entry in self.removed:
+            if not condition_holds(migrated, entry.condition):
+                continue
             parent, key = _parent_of(migrated, entry.path)
             if key not in parent:
                 # The config writes the key only where its component runs.
@@ -322,6 +395,10 @@ def _parent_of(config: dict, path: str) -> tuple[dict, str]:
 def _value_at(config: dict, path: str) -> Any:
     parent, key = _parent_of(config, path)
     return parent.get(key)
+
+
+def condition_holds(config: dict, condition: tuple[tuple[str, Any], ...]) -> bool:
+    return all(_value_at(config, path) == value for path, value in condition)
 
 
 def _rename_values(value: Any, renames: dict[tuple[str, str], str]) -> None:
@@ -390,6 +467,98 @@ KERNEL_GAP_MOVE = ValueRename(
 )
 
 
+STEP_PORT = "ticket 18: port of feat/step5-preview up to 148f771b"
+ASYNC_SCHEDULING = f"{STEP_PORT}; async_scheduling replaces max_concurrent_batches (Step commit 1b313b53)"
+#: The scheduler types that share the vLLM V1 scheduler config.  A config
+#: serializes one of them under ``/cluster_config/replica_scheduler_config``.
+VLLM_V1_SCHEDULER_TYPES = (
+    "sglang", "sj2q_bounded_carryover", "sj2q_fastserve_lite", "sj2q_penalty_only", "vllm_v1",
+)
+SCHEDULER_CONFIG = "/cluster_config/replica_scheduler_config"
+ROLES_WITH_SCHEDULER_OVERRIDES = ("prefill", "decode")
+
+
+def _scheduler_type(name: str) -> tuple[tuple[str, Any], ...]:
+    return ((f"{SCHEDULER_CONFIG}/name", name),)
+
+
+#: A source schema without the batch-queue capacity: the port adds the
+#: setting with its default.
+ASYNC_SCHEDULING_ADDED = tuple(
+    AddedKey(
+        f"{SCHEDULER_CONFIG}/async_scheduling", f"{name}_scheduler_config_async_scheduling",
+        False, ASYNC_SCHEDULING, condition=_scheduler_type(name),
+    )
+    for name in VLLM_V1_SCHEDULER_TYPES
+)
+#: A source schema with the batch-queue capacity, which held None or 2: the
+#: capacity of 2 is what async scheduling gives a single-stage pipeline.
+ASYNC_SCHEDULING_REPLACED = tuple(
+    ReplacedKey(
+        path=f"{SCHEDULER_CONFIG}/max_concurrent_batches",
+        new_path=f"{SCHEDULER_CONFIG}/async_scheduling",
+        values=((None, False), (2, True)),
+        flat_field=f"{name}_scheduler_config_max_concurrent_batches",
+        new_flat_field=f"{name}_scheduler_config_async_scheduling",
+        source=ASYNC_SCHEDULING,
+        condition=_scheduler_type(name),
+    )
+    for name in VLLM_V1_SCHEDULER_TYPES
+)
+
+
+def _role_async_scheduling_replaced(role: str) -> ReplacedKey:
+    return ReplacedKey(
+        path=f"/cluster_config/{role}_replica_scheduler_config_max_concurrent_batches",
+        new_path=f"/cluster_config/{role}_replica_scheduler_config_async_scheduling",
+        values=((None, None), (2, True)),
+        flat_field=f"cluster_config_{role}_replica_scheduler_config_max_concurrent_batches",
+        new_flat_field=f"cluster_config_{role}_replica_scheduler_config_async_scheduling",
+        source=ASYNC_SCHEDULING,
+    )
+
+
+def _role_async_scheduling_unwritten(role: str) -> UnwrittenField:
+    return UnwrittenField(
+        f"cluster_config_{role}_replica_scheduler_config_async_scheduling",
+        f"{ASYNC_SCHEDULING}; default None with omit_if_none",
+    )
+
+
+#: D58 removes GLM's limit of forwards in flight.  A reference that set it
+#: ran another DP lane model, so only the unset value is permitted.
+FORWARDS_IN_FLIGHT_REMOVED = tuple(
+    RemovedKey(
+        path=f"{SCHEDULER_CONFIG}/max_forwards_in_flight",
+        flat_field=f"{name}_scheduler_config_max_forwards_in_flight",
+        variant=None,
+        active_when=None,
+        inactive_value=None,
+        source="D58: the Step DP lane model serves every version; max_forwards_in_flight is removed",
+        condition=_scheduler_type(name),
+    )
+    for name in VLLM_V1_SCHEDULER_TYPES
+)
+CC_BACKEND_TYPES = ("analytical", "astra_sim_analytical", "collective_sim", "measured", "vidur")
+COLLECTIVE_SCALING = (
+    f"{STEP_PORT}; D69 question 7: the version table holds the default collective scaling factors"
+)
+#: The fields the port adds that write no key at their defaults.
+STEP_PORT_UNWRITTEN = (
+    *(
+        UnwrittenField(
+            f"{name}_cc_backend_config_collective_scaling_factors",
+            f"{COLLECTIVE_SCALING}; default None with omit_if_none",
+        )
+        for name in CC_BACKEND_TYPES
+    ),
+    UnwrittenField(
+        "replica_config_moe_skip_padding",
+        f"{STEP_PORT}; Step commit 874882e1; default False with omit_if_false",
+    ),
+)
+
+
 MAIN_7FDAFCFB = ConfigSchemaMap(
     source_revision="7fdafcfb502742ef8a44e24a707f249afe418c2e",
     flat_fields_fixture="main_7fdafcfb.txt",
@@ -398,8 +567,13 @@ MAIN_7FDAFCFB = ConfigSchemaMap(
     added=(
         *ENGINE_STEP_KEYS,
         AddedKey("/vllm_version", "vllm_version", "v0.10.2", "D36: --vllm_version with default v0.10.2"),
+        *ASYNC_SCHEDULING_ADDED,
     ),
-    unwritten=ENGINE_STEP_UNWRITTEN,
+    unwritten=(
+        *ENGINE_STEP_UNWRITTEN,
+        *(_role_async_scheduling_unwritten(role) for role in ROLES_WITH_SCHEDULER_OVERRIDES),
+        *STEP_PORT_UNWRITTEN,
+    ),
     templates=(
         *STEP2_COMPUTE_TEMPLATES,
         _template(
@@ -617,6 +791,7 @@ STEP2_F7CBE66B = ConfigSchemaMap(
             0.0,
             GLM_MERGE,
         ),
+        *ASYNC_SCHEDULING_ADDED,
     ),
     unwritten=(
         *ENGINE_STEP_UNWRITTEN,
@@ -635,21 +810,10 @@ STEP2_F7CBE66B = ConfigSchemaMap(
                 "moe_gating_routing_runtime_path",
             )
         ),
-        _omitted("cluster_config_decode_replica_scheduler_config_max_concurrent_batches"),
-        *(
-            _omitted(f"{scheduler}_scheduler_config_{name}")
-            for scheduler in (
-                "sglang",
-                "sj2q_bounded_carryover",
-                "sj2q_fastserve_lite",
-                "sj2q_penalty_only",
-                "vllm_v1",
-            )
-            for name in ("max_concurrent_batches", "max_forwards_in_flight")
-        ),
-        _omitted("cluster_config_prefill_replica_scheduler_config_max_concurrent_batches", STEP_MERGE),
+        *(_role_async_scheduling_unwritten(role) for role in ROLES_WITH_SCHEDULER_OVERRIDES),
         _omitted("replica_config_moe_all2all_backend", STEP_MERGE),
         *_measured_kv_cache_transfer_unwritten(),
+        *STEP_PORT_UNWRITTEN,
     ),
     added_columns=CLIENT_TTFT_COLUMNS,
 )
@@ -675,16 +839,18 @@ GLM_00D7E15A = ConfigSchemaMap(
                 "replica_config_moe_all2all_backend",
                 "allgather_reducescatter",
                 GLM_SEQUENCE_PARALLEL_BACKEND,
-                sys_arch="pd-disaggregation",
+                condition=(("/sys_arch", "pd-disaggregation"),),
             )
             for role in ("prefill_replica_config", "decode_replica_config")
         ),
     ),
-    removed=VARIANT_REMOVED_KEYS,
+    removed=(*VARIANT_REMOVED_KEYS, *FORWARDS_IN_FLIGHT_REMOVED),
+    replaced=(*ASYNC_SCHEDULING_REPLACED, _role_async_scheduling_replaced("decode")),
     unwritten=(
         *ENGINE_STEP_UNWRITTEN,
-        _omitted("cluster_config_prefill_replica_scheduler_config_max_concurrent_batches", STEP_MERGE),
+        _role_async_scheduling_unwritten("prefill"),
         *_measured_kv_cache_transfer_unwritten(),
+        *STEP_PORT_UNWRITTEN,
     ),
     templates=BRANCH_DATA_MOVE_TEMPLATES,
     added_columns=CLIENT_TTFT_COLUMNS,
@@ -715,20 +881,124 @@ STEP_EFAA67F0 = ConfigSchemaMap(
         ),
     ),
     removed=(*VARIANT_REMOVED_KEYS, *STEP_REMOVED_KEYS),
+    replaced=(
+        *ASYNC_SCHEDULING_REPLACED,
+        *(_role_async_scheduling_replaced(role) for role in ROLES_WITH_SCHEDULER_OVERRIDES),
+    ),
     retypes=(NIXL_READ_RETYPE,),
     unwritten=(
         *ENGINE_STEP_UNWRITTEN,
         _omitted("replica_config_moe_gating_routing_runtime_path"),
-        *(
-            _omitted(f"{scheduler}_scheduler_config_max_forwards_in_flight")
-            for scheduler in (
-                "sglang",
-                "sj2q_bounded_carryover",
-                "sj2q_fastserve_lite",
-                "sj2q_penalty_only",
-                "vllm_v1",
-            )
+        *STEP_PORT_UNWRITTEN,
+    ),
+    templates=BRANCH_DATA_MOVE_TEMPLATES,
+)
+
+
+STEP_WORKLOAD_COMMANDS = (
+    f"{ASYNC_SCHEDULING}; the two Step workload cases state both roles' batch queue of two as "
+    "async_scheduling and take the decode graph mode from the version table"
+)
+#: The head that ticket 18 starts from.  It holds the merged schema, so the
+#: port's own schema changes are its whole map.
+START_F0AEDACB = ConfigSchemaMap(
+    source_revision="f0aedacb5c1380c90ad85505ad54f683b8bfa0f2",
+    flat_fields_fixture="start_f0aedacb.txt",
+    removed=FORWARDS_IN_FLIGHT_REMOVED,
+    replaced=(
+        *ASYNC_SCHEDULING_REPLACED,
+        *(_role_async_scheduling_replaced(role) for role in ROLES_WITH_SCHEDULER_OVERRIDES),
+    ),
+    unwritten=STEP_PORT_UNWRITTEN,
+    case_definition_changes=(
+        CaseDefinitionChange(
+            "step5_workload_h200_32", "d37caa93c882fd94", "f5276516bc71617d", STEP_WORKLOAD_COMMANDS,
         ),
+        CaseDefinitionChange(
+            "step5_workload_h200_32_measured_collectives", "dda1d98d4cf6a499", "be3340b6b88026a4",
+            STEP_WORKLOAD_COMMANDS,
+        ),
+    ),
+)
+
+
+DP_FINISH_CHECK = "D60: the version table names the DP finish check; the two config fields are not taken"
+#: The anchor's finish-check fields and the variant each value stood for.
+DP_FINISH_CHECK_FIELDS = (
+    ("dp_sync_interval", {16: "first_step_then_every_16_steps", 32: "every_32_steps"}),
+    ("dp_sync_on_first_step", {True: "first_step_then_every_16_steps", False: "every_32_steps"}),
+)
+
+
+def _dp_finish_check_removed(path: str, flat_field: str, values: Mapping[Any, str]) -> RemovedKey:
+    return RemovedKey(
+        path=path,
+        flat_field=flat_field,
+        variant="dp_finish_check",
+        active_when=None,
+        inactive_value=None,
+        source=DP_FINISH_CHECK,
+        variant_by_reference_value=values,
+    )
+
+
+#: The Step head that ticket 18 ports.  Its schema is the schema of
+#: ``efaa67f0`` after the Step commits of the port, so async scheduling, the
+#: skip-padding switch and the collective factor fields are on both sides.
+#: The anchor wrote the resolved factor table into every config; the port
+#: writes the field only when a command sets it and reads the default from
+#: the version table.
+STEP_148F771B = ConfigSchemaMap(
+    source_revision="148f771b6a5c0d0cd77a8482cb64ff7b93b77060",
+    flat_fields_fixture="step_148f771b.txt",
+    category_moves=(KERNEL_GAP_MOVE,),
+    changed_defaults=(CPU_OVERHEAD_DEFAULT,),
+    added=STEP_EFAA67F0.added,
+    removed=(
+        *VARIANT_REMOVED_KEYS,
+        *(entry for entry in STEP_REMOVED_KEYS if not entry.path.endswith("/dp_dummy_step_host_profile")),
+        *(
+            RemovedKey(
+                path="/cluster_config/execution_time_predictor_config/kv_block_zeroing_host_time_model",
+                flat_field=f"{predictor}_execution_time_predictor_config_kv_block_zeroing_host_time_model",
+                variant=None,
+                active_when=None,
+                inactive_value="measured",
+                source="D47: the KV reset host time stays only on the Step branch; its model selector held the default",
+            )
+            for predictor in ("random_forrest", "linear_regression")
+        ),
+        *(
+            _dp_finish_check_removed(f"{SCHEDULER_CONFIG}/{name}", f"{scheduler}_scheduler_config_{name}", values)
+            for name, values in DP_FINISH_CHECK_FIELDS
+            for scheduler in VLLM_V1_SCHEDULER_TYPES
+        ),
+        *(
+            _dp_finish_check_removed(
+                f"/cluster_config/{role}_replica_scheduler_config_{name}",
+                f"cluster_config_{role}_replica_scheduler_config_{name}",
+                values,
+            )
+            for name, values in DP_FINISH_CHECK_FIELDS
+            for role in ROLES_WITH_SCHEDULER_OVERRIDES
+        ),
+        *(
+            RemovedKey(
+                path="/cluster_config/cc_backend_config/collective_scaling_factors",
+                flat_field=f"{name}_cc_backend_config_collective_scaling_factors",
+                variant=None,
+                active_when=None,
+                inactive_value={"decode_dp_allgather": 1.05},
+                source=f"{COLLECTIVE_SCALING}; the anchor wrote the step-5-preview default",
+            )
+            for name in CC_BACKEND_TYPES
+        ),
+    ),
+    retypes=(NIXL_READ_RETYPE,),
+    unwritten=(
+        *ENGINE_STEP_UNWRITTEN,
+        _omitted("replica_config_moe_gating_routing_runtime_path"),
+        *(entry for entry in STEP_PORT_UNWRITTEN if entry.flat_field.endswith("_collective_scaling_factors")),
     ),
     templates=BRANCH_DATA_MOVE_TEMPLATES,
 )
@@ -736,5 +1006,7 @@ STEP_EFAA67F0 = ConfigSchemaMap(
 
 CONFIG_SCHEMA_MAPS = {
     schema_map.source_revision: schema_map
-    for schema_map in (MAIN_7FDAFCFB, STEP2_F7CBE66B, GLM_00D7E15A, STEP_EFAA67F0)
+    for schema_map in (
+        MAIN_7FDAFCFB, STEP2_F7CBE66B, GLM_00D7E15A, STEP_EFAA67F0, START_F0AEDACB, STEP_148F771B,
+    )
 }

@@ -11,6 +11,8 @@ import pytest
 
 from frontier.entities import DummyForwardBatch, Request
 from frontier.config import BaseModelConfig, ReplicaConfig
+from frontier.config.vllm_versions import VLLM_VERSIONS
+from frontier.scheduler.replica_scheduler.vllm_dp_busy_loop import DP_FINISH_CHECKS
 from frontier.types import ClusterType
 from tests.integration.test_vllm_dp_placement_runtime import _model
 from tests.unit.test_step5_pd_placement import _scheduler
@@ -20,8 +22,8 @@ from tests.integration.step5_pd import r2_verdict
 from tests.unit.test_step5_native_pd_r2_verdict import observations, write_stage
 
 
-def _step_lanes(role):
-    cluster = _scheduler(role)
+def _step_lanes(role, vllm_version="step-5-preview"):
+    cluster = _scheduler(role, vllm_version=vllm_version)
     lanes = [cluster.get_replica_scheduler(cluster._serving_replica_id, lane)
              for lane in range(cluster._replica_dp_size)]
     for lane in lanes:
@@ -89,7 +91,7 @@ def test_step_does_not_stop_between_native_finish_boundaries(step):
         assert lane._dp_wave_steps == step and lane._dp_wave_running
 
 
-def test_unaffected_moe_family_still_syncs_only_after_32_iterations(monkeypatch):
+def _moe_lanes(monkeypatch, vllm_version):
     model = _model(is_moe=True, num_layers=4)
     original = BaseModelConfig.create_from_name
     monkeypatch.setattr(BaseModelConfig, 'create_from_name', classmethod(
@@ -100,16 +102,54 @@ def test_unaffected_moe_family_still_syncs_only_after_32_iterations(monkeypatch)
         moe_tensor_parallel_size=1, moe_expert_parallel_size=2,
         total_expert_num=8, router_topk=2,
     )
-    cluster = _scheduler(ClusterType.MONOLITHIC, replica=replica)
+    cluster = _scheduler(ClusterType.MONOLITHIC, replica=replica, vllm_version=vllm_version)
     lanes = [cluster.get_replica_scheduler(cluster._serving_replica_id, lane) for lane in range(2)]
     for lane in lanes:
         lane._dp_wave_running = True
-    for step in range(1, 32):
+    return lanes
+
+
+def test_every_vllm_version_declares_a_registered_finish_check():
+    assert {entry.variants["dp_finish_check"] for entry in VLLM_VERSIONS.values()} <= DP_FINISH_CHECKS.keys()
+    assert {label: DP_FINISH_CHECKS[entry.variants["dp_finish_check"]]
+            for label, entry in VLLM_VERSIONS.items()} == {
+        "v0.10.2": (32, False), "v0.28.0": (32, False), "step-5-preview": (16, True)}
+
+
+@pytest.mark.parametrize(('model', 'vllm_version', 'first_check'), [
+    ('step5', 'v0.28.0', 32), ('step5', 'step-5-preview', 1),
+    ('other_moe', 'v0.10.2', 32), ('other_moe', 'v0.28.0', 32), ('other_moe', 'step-5-preview', 1),
+])
+def test_finish_check_step_comes_from_the_simulated_vllm_version(monkeypatch, model, vllm_version, first_check):
+    lanes = (_step_lanes(ClusterType.PREFILL, vllm_version) if model == 'step5'
+             else _moe_lanes(monkeypatch, vllm_version))
+    for step in range(1, first_check):
         for lane in lanes:
             assert not lane._end_iteration() and lane._dp_wave_steps == step
-    assert lanes[0]._end_iteration()
-    assert not lanes[1]._end_iteration()
+    for lane in lanes[:-1]:
+        assert lane._end_iteration()
+    assert not lanes[-1]._end_iteration()
     assert all(not lane._dp_wave_running and lane._dp_wave_steps == 0 for lane in lanes)
+
+
+@pytest.mark.parametrize(('vllm_version', 'checks'), [
+    ('v0.28.0', [32, 64]), ('step-5-preview', [1, 16, 32, 48, 64]),
+])
+def test_active_wave_checks_finish_at_the_steps_of_the_vllm_version(vllm_version, checks):
+    lanes = _step_lanes(ClusterType.PREFILL, vllm_version)
+    lanes[-1]._running_requests.append(Request(0, 16, 2))
+    observed = []
+    for step in range(1, 65):
+        waits = [lane._end_iteration() for lane in lanes[:-1]]
+        assert not lanes[-1]._end_iteration()
+        released = lanes[-1].consume_dp_sync_release()
+        if any(waits):
+            assert all(waits) and released == [0, 1, 2]
+            observed.append(step)
+        else:
+            assert released == []
+    assert observed == checks
+    assert all(lane._dp_wave_running and lane._dp_wave_steps == 64 for lane in lanes)
 
 
 @pytest.mark.parametrize('role', [ClusterType.MONOLITHIC, ClusterType.PREFILL, ClusterType.DECODE])

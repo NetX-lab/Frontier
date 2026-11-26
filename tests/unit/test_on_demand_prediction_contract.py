@@ -217,6 +217,22 @@ def test_declared_feature_bound_is_rejected_before_prediction() -> None:
     assert model.calls == 0
 
 
+def test_declared_feature_bound_accepts_rounding_of_the_same_value() -> None:
+    # The profiler stored this one-hot CV of 11 experts; the runtime computes
+    # the same sqrt(10) one ulp higher from another count vector.
+    predictor, model = _build_predictor(
+        feature_names=("load_imbalance_cv",),
+        _feature_bounds={"load_imbalance_cv": (0.0, 3.162277660168378)},
+    )
+
+    assert predictor._get_on_demand_prediction(
+        "test_operator", {"load_imbalance_cv": 3.1622776601683786}
+    ) == pytest.approx(1.5)
+    with pytest.raises(ValueError, match="above declared maximum"):
+        predictor._get_on_demand_prediction("test_operator", {"load_imbalance_cv": 3.1622776601684})
+    assert model.calls == 1
+
+
 def test_declared_relational_constraint_is_rejected_before_prediction() -> None:
     predictor, model = _build_predictor(
         feature_names=("batch_size", "total_tokens"),

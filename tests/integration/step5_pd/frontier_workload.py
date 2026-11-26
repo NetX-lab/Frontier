@@ -55,7 +55,8 @@ def kv_transfer_args(nixl_read_profile: Path | None) -> list[str]:
 
 
 def command(case: str, engine: dict, trace: Path, output_dir: Path, predictor_options: dict,
-            measured_collectives: bool = False, nixl_read_profile: Path | None = None) -> list[str]:
+            measured_collectives: bool = False, nixl_read_profile: Path | None = None,
+            moe_skip_padding: bool = False) -> list[str]:
     from frontier.config import ReplicaConfig
 
     topology = CASES[case]
@@ -100,10 +101,9 @@ def command(case: str, engine: dict, trace: Path, output_dir: Path, predictor_op
         "--vllm_v1_scheduler_config_num_blocks_mode", "memory_planner",
         "--no-vllm_v1_scheduler_config_enable_runtime_non_kv_cache_overhead_profiling",
         *kv_transfer_args(nixl_read_profile),
-        # Native PREFILL and DECODE engines keep two batches in flight with
-        # vLLM's async scheduling.
-        "--cluster_config_prefill_replica_scheduler_config_max_concurrent_batches", "2",
-        "--cluster_config_decode_replica_scheduler_config_max_concurrent_batches", "2",
+        # Native PREFILL and DECODE engines run vLLM's async scheduling, which keeps
+        # two batches in flight at PP1.
+        "--vllm_v1_scheduler_config_async_scheduling",
         "--request_generator_config_type", "trace_replay",
         "--trace_request_generator_config_trace_file", str(trace),
         "--trace_request_generator_config_max_tokens", str(engine["max_num_batched_tokens"]),
@@ -124,6 +124,8 @@ def command(case: str, engine: dict, trace: Path, output_dir: Path, predictor_op
                                total_expert_num=model.num_experts, router_topk=model.num_experts_per_tok,
                                device=device).items():
             args.extend((prefix + key, str(value)))
+    if moe_skip_padding:
+        args.append("--replica_config_moe_skip_padding")
     prefix = "random_forrest_execution_time_predictor_config_"
     for key, value in predictor_options.items():
         if isinstance(value, bool):
@@ -199,6 +201,8 @@ def main() -> int:
                           "data/profiling/vllm/step-5-preview/network/<network_device>/summary.csv")
     run.add_argument("--nixl-read-profile", type=Path,
                      help="Measured NIXL READ table (schema nixl_read_cost.v2); omit for the analytical NIXL link")
+    run.add_argument("--moe-skip-padding", action="store_true",
+                     help="Enable native-image MoE padding masking for both P/D roles; requires measured empty-launch rows")
     check = commands.add_parser("compare")
     check.add_argument("--frontier", type=Path, required=True, help="frontier_summary.json from `run`")
     check.add_argument("--native", type=Path, required=True, help="workload_metrics.py output")
@@ -222,7 +226,7 @@ def main() -> int:
     options = ({"enable_dummy_mode": True} if args.predictor_options is None
                else json.loads(args.predictor_options.read_text()))
     argv = command(args.case, engine, args.trace.resolve(), output_dir, options, args.measured_collectives,
-                   args.nixl_read_profile and args.nixl_read_profile.resolve())
+                   args.nixl_read_profile and args.nixl_read_profile.resolve(), args.moe_skip_padding)
     (output_dir / "command.json").write_text(json.dumps(argv, indent=1) + "\n")
     env = {**os.environ, "PYTHONPATH": str(REPO), "PYTHONDONTWRITEBYTECODE": "1", "OMP_NUM_THREADS": "1",
            "WANDB_DISABLED": "true", "VIDUR_DISABLE_WANDB": "1"}

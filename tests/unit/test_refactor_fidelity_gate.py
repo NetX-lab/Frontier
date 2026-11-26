@@ -462,11 +462,13 @@ def test_a_retained_record_outside_the_case_table_is_stale(tmp_path: Path) -> No
 # --- D41: a baseline written in an older config schema ----------------------
 
 STEP2_CONFIG = (
-    '{"cluster_config": {"execution_time_predictor_config": {"name": "random_forrest", "skip_cpu_overhead_modeling": true}}, '
+    '{"cluster_config": {"execution_time_predictor_config": {"name": "random_forrest", "skip_cpu_overhead_modeling": true}, '
+    '"replica_scheduler_config": {"name": "vllm_v1"}}, '
     '"kv_cache_transfer_config": {"name": "analytical"}, "vllm_version": "v0.10.2"}'
 )
 MERGED_CONFIG = (
-    '{"cluster_config": {"execution_time_predictor_config": {"name": "random_forrest", "skip_cpu_overhead_modeling": false}}, '
+    '{"cluster_config": {"execution_time_predictor_config": {"name": "random_forrest", "skip_cpu_overhead_modeling": false}, '
+    '"replica_scheduler_config": {"name": "vllm_v1", "async_scheduling": false}}, '
     '"kv_cache_transfer_config": {"name": "analytical", '
     '"request_handoff_delay_ms": 0.0}, "request_ingress_delay_ms": 0.0, "vllm_version": "v0.10.2"}'
 )

@@ -29,7 +29,16 @@ def _write_temp_v028_fixture(
     case_ids: tuple[str, ...],
     transform=None,
 ) -> Path:
-    source = json.loads((FIXTURE_ROOT / "v0.28.0" / FIXTURE_NAME).read_text(encoding="utf-8"))
+    return _write_temp_fixture(tmp_path, "v0.28.0", case_ids, transform)
+
+
+def _write_temp_fixture(
+    tmp_path: Path,
+    version: str,
+    case_ids: tuple[str, ...],
+    transform=None,
+) -> Path:
+    source = json.loads((FIXTURE_ROOT / version / FIXTURE_NAME).read_text(encoding="utf-8"))
     selected = []
     for entry in source["cases"]:
         if entry["case_id"] in case_ids:
@@ -38,7 +47,7 @@ def _write_temp_v028_fixture(
                 transform(copied)
             selected.append(copied)
             if copied["inputs"]:
-                src_dir = FIXTURE_ROOT / "v0.28.0" / "inputs" / entry["case_id"]
+                src_dir = FIXTURE_ROOT / version / "inputs" / entry["case_id"]
                 dst_dir = tmp_path / "inputs" / copied["case_id"]
                 dst_dir.mkdir(parents=True, exist_ok=True)
                 for name in copied["inputs"]:
@@ -269,3 +278,61 @@ def test_failure_class2_flag_equal_to_resolved_value(
     ]
     with pytest.raises(FlagTableValidationError, match="equal to its resolved value"):
         validate_flag_tables(report.cases, bad_rows, report.dropped_rows)
+
+
+STEP_WORKLOAD_CASES = ("step5_workload_h200_32", "step5_workload_h200_32_measured_collectives")
+
+
+def test_step_workload_commands_drop_the_flags_the_merged_side_states_otherwise() -> None:
+    report = generate_flag_tables(version="step-5-preview", case_filter="step5_workload")
+    dropped = {
+        (row.case_id, row.branch_flag): (row.branch_value, row.variant_component, row.resolved_value)
+        for row in report.dropped_rows
+    }
+
+    assert len(dropped) == 5 * len(STEP_WORKLOAD_CASES)
+    for case_id in STEP_WORKLOAD_CASES:
+        assert dropped[(case_id, "--decode_cuda_graph_mode")] == (
+            "full_and_piecewise", "decode_cuda_graph_mode", "full_and_piecewise",
+        )
+        for role in ("prefill", "decode"):
+            assert dropped[
+                (case_id, f"--cluster_config_{role}_replica_scheduler_config_max_concurrent_batches")
+            ] == ("2", f"cluster_config_{role}_replica_scheduler_config_async_scheduling", True)
+    merged_flags = {row.flag for row in report.merged_rows}
+    assert "--decode_cuda_graph_mode" not in merged_flags
+    assert "--cluster_config_decode_replica_scheduler_config_async_scheduling" in merged_flags
+
+
+@pytest.mark.parametrize("flag, value", [
+    ("--cluster_config_decode_replica_scheduler_config_max_concurrent_batches", "3"),
+    ("--decode_cuda_graph_mode", "none"),
+])
+def test_failure_dropped_flag_that_does_not_stand_for_the_merged_value(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], flag: str, value: str,
+) -> None:
+    def set_branch_value(entry: dict) -> None:
+        entry["branch_args"][entry["branch_args"].index(flag) + 1] = value
+
+    fixture_path = _write_temp_fixture(
+        tmp_path, "step-5-preview", STEP_WORKLOAD_CASES[:1], transform=set_branch_value,
+    )
+    rc = main(["--fixture", str(fixture_path)])
+    captured = capsys.readouterr()
+    assert rc == 1
+    assert f"branch_args flag {flag!r} with value {value!r} does not stand for the merged value" in captured.err
+
+
+def test_failure_replaced_flag_without_its_replacing_merged_flag(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    def drop_merged_flag(entry: dict) -> None:
+        entry["merged_args"].remove("--cluster_config_decode_replica_scheduler_config_async_scheduling")
+
+    fixture_path = _write_temp_fixture(
+        tmp_path, "step-5-preview", STEP_WORKLOAD_CASES[:1], transform=drop_merged_flag,
+    )
+    rc = main(["--fixture", str(fixture_path)])
+    captured = capsys.readouterr()
+    assert rc == 1
+    assert "does not stand for the merged value None" in captured.err

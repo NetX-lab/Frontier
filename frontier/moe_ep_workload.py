@@ -857,6 +857,8 @@ def materialize_layer_ep_workload(
     expert_to_ep: ExpertOwnership,
     policy_id: str | None = None,
     routing_source: WaveRoutingSource | None = None,
+    moe_skip_padding: bool = False,
+    live_routing_token_count: int | None = None,
 ) -> LayerEPWorkload:
     """Materialize one exact aggregate workload for a Replica-local EP wave."""
 
@@ -893,6 +895,12 @@ def materialize_layer_ep_workload(
     ):
         raise ValueError("routing policy requires an explicitly matching source")
     live_rows = routing_source.live_rows if policy.requires_source else routing_token_count
+    count_inputs = {}
+    if moe_skip_padding and not policy.requires_source:
+        live_rows = _require_int(live_routing_token_count, "live_routing_token_count", minimum=0)
+        if live_rows > routing_token_count:
+            raise ValueError("live_routing_token_count exceeds physical rows")
+        count_inputs["live_routing_token_count"] = live_rows
     total_routed_assignments = live_rows * router_topk
     global_per_expert_tokens = policy.count_experts(
         routing_ratios=routing_ratios,
@@ -900,6 +908,7 @@ def materialize_layer_ep_workload(
         routing_token_count=routing_token_count,
         router_topk=router_topk,
         total_expert_num=total_expert_num,
+        **count_inputs,
     )
 
     per_ep_per_expert_tokens: dict[int, dict[int, int]] = {

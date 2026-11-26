@@ -151,7 +151,7 @@ def prepare_moe_wave_from_inputs(
     )
     participant_ep_ids = tuple(layer_workload.participant_ep_ids)
     source_counts = {}
-    if layer_workload.routing_source is not None:
+    if layer_workload.routing_source is not None or layer_workload.padding_row_count:
         source_counts = {"live_routing_token_count": layer_workload.live_routing_token_count}
     conservation_logger(
         cluster_type=cluster_type,

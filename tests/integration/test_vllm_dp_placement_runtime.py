@@ -766,7 +766,6 @@ def run_case(
         VllmLoadBalancingClusterScheduler,
     )
     from frontier.scheduler.replica_scheduler.vllm_v1_engine_replica_scheduler import (  # noqa: E501
-        VLLM_DP_SYNC_INTERVAL,
         VLLMv1EngineReplicaScheduler,
     )
     from frontier.scheduler.replica_stage_scheduler.replica_stage_schduler import (
@@ -926,7 +925,7 @@ def run_case(
         waits = original_end_iteration(self)
         # The sync released its lanes when this lane, the last to join, does
         # not wait. A wave the sync ended restarts its count at zero.
-        if not waits and self._dp_wave_steps % VLLM_DP_SYNC_INTERVAL == 0:
+        if not waits and self._dp_wave_steps % self._dp_sync_interval == 0:
             dp_sync_releases.append(
                 {
                     "time": schedule_time[0],
@@ -1255,14 +1254,14 @@ DISCRIMINATING_TRACE = """arrived_at,num_prefill_tokens,num_decode_tokens
 """
 
 # Issue W9-04. Four MoE lanes; requests 0 and 1 start lanes 0 and 1 two
-# milliseconds apart, and request 2 arrives while lane 0 already waits in the
-# first MoE room of that forward and lane 1 has not reached it yet. With the
-# fixture's 1 ms dummy operator costs, host preparation moves lane 0's room
-# entry to 9 ms and lane 1's to 11 ms; the 10 ms arrival falls between them.
+# milliseconds apart. Lane 0 reaches the first MoE room of that forward at
+# 9 ms, after its host preparation, and wakes lanes 2 and 3 into it with
+# dummy forwards that last until the forward ends at 65 ms. Request 2 arrives
+# at 20 ms, inside lane 2's dummy forward.
 LATE_JOIN_TRACE = """arrived_at,num_prefill_tokens,num_decode_tokens
 0.0,8,2
 0.002,24,2
-0.010,48,2
+0.020,48,2
 """
 
 # Short prompts arriving half a millisecond apart, so a lane often schedules

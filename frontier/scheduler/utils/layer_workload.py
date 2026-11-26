@@ -57,6 +57,11 @@ def materialize_layer_workload(
     policy_id = getattr(replica_config, "moe_routing_distribution_type", "balanced")
     policy = resolve_routing_count_policy(policy_id)
     routing_source = None
+    skip_padding = getattr(replica_config, "moe_skip_padding", False)
+    live_rows = None
+    if skip_padding and not policy.requires_source:
+        sources = (batch,) if source_batches is None else source_batches.values()
+        live_rows = sum(source.request_owned_token_count for source in sources)
     if policy.requires_source:
         validate_position_routing_geometry(replica_config, scheduler._cluster_type)
         if source_batches is None:
@@ -80,4 +85,6 @@ def materialize_layer_workload(
         expert_to_ep=build_contiguous_expert_ownership(total_expert_num, moe_ep_size),
         policy_id=policy_id,
         routing_source=routing_source,
+        moe_skip_padding=skip_padding,
+        live_routing_token_count=live_rows,
     )

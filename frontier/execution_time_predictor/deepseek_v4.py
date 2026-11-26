@@ -355,7 +355,7 @@ def predict_structural_execution(
     from frontier.moe_ep_workload import EPLaneWorkload
 
     if source_context["skip_padding"] is not False:
-        raise NotImplementedError("V4 structural routing requires an explicit unmasked scenario")
+        raise NotImplementedError("DeepSeek V4 structural execution does not support moe_skip_padding=True")
     if include_ffn and not isinstance(lane_workload, EPLaneWorkload):
         raise TypeError("V4 structural execution requires an EPLaneWorkload")
     replica = predictor._replica_config
@@ -579,7 +579,7 @@ def serving_context(predictor, batch, layer_id):
         prefix_caching=False, decode_context_parallel_size=1,
         prefill_context_parallel_size=1, enable_expert_parallel=True,
         moe_backend="auto", all2all_backend="allgather_reducescatter",
-        skip_padding=False, input_padding_mask=None,
+        skip_padding=getattr(predictor._replica_config, "moe_skip_padding", False), input_padding_mask=None,
         # Ordinary runner _prepare_inputs selects the last scheduled row of
         # each request, including partial prefill (gpu_model_runner.py:2304).
         selected_logits_rows=(len(batch.requests)

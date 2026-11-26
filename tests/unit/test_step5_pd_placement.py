@@ -35,15 +35,18 @@ from tests.unit.test_stage_execution_time import _execution_kwargs
 class _StageCosts:
     """Fixed CPU layer timings for event lifecycle tests, not calibration inputs."""
 
+    # Price of each priced operator of a layer, in ms.
+    operator_time_ms = 1.0
+
     def __init__(self, replica, replica_ids):
         self._replica_config = replica
         self._model_config = replica.model_config
-        self._num_layers_per_pipeline_stage = self._model_config.num_layers
+        self._num_layers_per_pipeline_stage = self._model_config.num_layers // replica.num_pipeline_stages
         # Dummy-mode default of the real predictor; Step agreement tests set it True.
         self.requires_forward_start_agreement = False
         routing = {expert: 1 / replica.total_expert_num for expert in range(replica.total_expert_num)}
-        self._prefill_routing_details = self._decode_routing_details = {
-            replica_id: {layer: routing for layer in range(self._num_layers_per_pipeline_stage)}
+        self._prefill_routing_details = self._decode_routing_details = self._monolithic_routing_details = {
+            replica_id: {layer: routing for layer in range(self._model_config.num_layers)}
             for replica_id in replica_ids}
         self._stages = {}
 
@@ -57,16 +60,17 @@ class _StageCosts:
             values = {name: 0.0 if type(value) in (int, float) else value
                       for name, value in _execution_kwargs().items()}
             moe = include_ffn and self._model_config.is_moe_layer(layer_id)
+            price = self.operator_time_ms
             attention = bind_layer_attention(self._model_config, layer_id)
             values.update(num_layers_per_pipeline_stage=1, is_moe=moe, global_layer_id=layer_id,
                           attention_family_id=attention.family_id,
                           attention_variant_id=attention.variant_id,
-                          attention_layer_pre_proj_execution_time=float(include_attention),
-                          mlp_layer_up_proj_execution_time=float(include_ffn and not moe),
-                          moe_grouped_gemm_time=float(moe),
+                          attention_layer_pre_proj_execution_time=price * include_attention,
+                          mlp_layer_up_proj_execution_time=price * (include_ffn and not moe),
+                          moe_grouped_gemm_time=price * moe,
                           communication_operator_times=CommunicationOperatorTimes({
-                              'expert_parallel_alltoall_dispatch': 1.0,
-                              'expert_parallel_alltoall_combine': 1.0}) if moe else None)
+                              'expert_parallel_alltoall_dispatch': price,
+                              'expert_parallel_alltoall_combine': price}) if moe else None)
             self._stages[key] = StageExecutionTime.from_execution_time(
                 ExecutionTime(**values), num_layers=num_layers, first_layer_id=layer_id)
         return self._stages[key]
@@ -141,6 +145,7 @@ def _scheduler(role=ClusterType.DECODE, **changes):
     config = ClusterConfig(
         cluster_type=role, replica_config=replica,
         num_replicas=changes.pop("num_replicas", 1),
+        **changes.pop("role_fields", {}),
         cluster_scheduler_config=VllmLoadBalancingClusterSchedulerConfig(),
         replica_scheduler_config=VllmV1SchedulerConfig(
             num_blocks=0, num_blocks_mode="memory_planner", block_size=16,

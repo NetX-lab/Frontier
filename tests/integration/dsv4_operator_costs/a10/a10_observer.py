@@ -297,7 +297,7 @@ class ForwardObserver:
         install(BaseClusterScheduler, "_get_shared_ep_phase_times_ms", phases_wrapper, static=True)
         install(BatchStageEndEvent, "__init__", init_wrapper)
         install(BatchStageEndEvent, "handle_event", end_wrapper)
-        install(MeasuredCCBackend, "predict_operator_collective", collective_wrapper)
+        install(MeasuredCCBackend, "_predict_operator_collective", collective_wrapper)
         return self
 
     def __exit__(self, *exc):

@@ -54,6 +54,7 @@ SOURCE_FILES = (
     "frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py",
     "frontier/scheduler/replica_scheduler/vllm_v1_engine_replica_scheduler.py",
     "frontier/scheduler/replica_scheduler/vllm_dp_busy_loop.py",
+    "frontier/scheduler/replica_scheduler/vllm_v1_dp_dispatch.py",
     "frontier/scheduler/replica_scheduler/vllm_v1_kv_allocation.py",
     "frontier/scheduler/utils/ep_wave.py", "frontier/scheduler/utils/expert_parallel.py",
     "frontier/scheduler/utils/layer_workload.py",

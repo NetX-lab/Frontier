@@ -110,13 +110,15 @@ def test_non_grouped_forward_and_free_create_no_table_state(monkeypatch):
     config = ReplicaConfig(model_name='meta-llama/Llama-2-7b-hf', device='h200', network_device='h200_dgx')
     requests = SyntheticRequestGeneratorConfig()
     replica = Replica(config, requests, ClusterType.MONOLITHIC)
+    cluster = _ClusterScheduler(replica.id)
     lane = VLLMv1EngineReplicaScheduler(
         replica_config=config,
         replica_scheduler_config=VllmV1SchedulerConfig(
             num_blocks=100, num_blocks_mode='explicit', max_tokens_in_batch=8,
             long_prefill_token_threshold=8, enable_chunked_prefill=True, batch_size_cap=8),
         request_generator_config=requests, replica=replica, predictor=object(),
-        cluster_scheduler=_ClusterScheduler(replica.id), cluster_type=ClusterType.MONOLITHIC)
+        cluster_scheduler=cluster, cluster_type=ClusterType.MONOLITHIC)
+    cluster.lanes.append(lane)
     assert not hasattr(lane, '_group_block_table_lengths')
     request = Request(0, 8, 1)
     lane.add_request(request)

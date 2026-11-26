@@ -498,6 +498,9 @@ class BaseReplicaScheduler(ABC):
         # layer-sync and stage-completion events. ``None`` remains the explicit
         # full-stage identity for single-lane paths.
         batch._stage_owner_replica_local_id = self._replica_local_id
+        # The lane's issue ordinal of this forward. Unlike the cohort ids
+        # below, nothing rewrites it.
+        batch.forward_index = lane_batch_counter
         # ``global_id`` remains lane-scoped for queue ordering and ownership.
         # The forward cohort is the cross-DP identity used only at the shared
         # attention/EP synchronization boundary.

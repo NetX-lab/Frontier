@@ -5,6 +5,7 @@ on, at its tensor- and expert-parallel sizes and its routing runtime.  The
 trainer then fits one model per MoE operator from the admitted rows.
 """
 
+import hashlib
 import json
 from dataclasses import replace
 import numpy as np
@@ -241,6 +242,28 @@ def _validate_moe_columns(moe_df: pd.DataFrame) -> None:
 
 class MoeDatasetTraining:
     """MoE profiling dataset admission and per-operator training."""
+
+    def _train_model(self, model_name, df, feature_cols, target_col, persist_exact_lookup=True):
+        if (model_name != "moe_grouped_gemm"
+                or not getattr(getattr(self, "_replica_config", None), "moe_skip_padding", False)):
+            return super()._train_model(model_name, df, feature_cols, target_col, persist_exact_lookup)
+        from frontier.execution_time_predictor.moe_empty_launch import split_empty_launch_rows
+        loaded, table = split_empty_launch_rows(df)
+        self._moe_empty_training_table = table
+        try:
+            model = super()._train_model(model_name, loaded, feature_cols, target_col, persist_exact_lookup)
+        finally:
+            self._moe_empty_training_table = None
+        model._frontier_moe_empty_launch_table = table
+        self._store_model_in_cache(model_name, model._frontier_model_hash, model)
+        return model
+
+    def _get_model_hash(self, model_name, df=None):
+        model_hash = super()._get_model_hash(model_name, df)
+        table = getattr(self, "_moe_empty_training_table", None)
+        if table is not None and model_name in ("moe_grouped_gemm", "moe_grouped_gemm_kernel_count"):
+            model_hash = hashlib.md5(f"{model_hash}_moe_skip_padding_{table.cache_identity()}".encode()).hexdigest()[:8]
+        return model_hash
 
     def _validate_moe_dataset_contract(
         self,

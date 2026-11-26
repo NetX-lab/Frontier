@@ -10,6 +10,8 @@
 | --- | --- |
 | DP placement of `VllmLoadBalancingClusterScheduler` | Picks the lane with the lowest `4 * waiting + running` in the frontend's delayed load snapshot. A tie goes to the lowest lane index. Each placed request adds 1 to that lane's waiting count until the next snapshot replaces the estimate. |
 | CUDA Graph capture sizes | A given `--cudagraph_capture_sizes` list is used as given. Without one, each batch uses 1, 2, 4 and the multiples of 8 up to the larger of the running-request cap and the batch's token count. |
+| DP finish check | A MoE replica with attention DP above 1 runs its DP engines in waves. After every 32nd step of a wave, the engines wait in an all-reduce over the DP group, which ends the wave once no engine has unfinished requests. |
+| Collective scaling factors | None declared: every collective keeps its predicted time unless `collective_scaling_factors` is given ([CLI guide](../cli/README.md)). |
 | `--decode_cuda_graph_mode` | Default `none`. Allowed: `none`, `full_decode_only`, `piecewise`. |
 | `kv_connector` | Default `none`. Allowed: `none`, `p2p_nccl`. NIXL is not available. |
 | `--replica_config_moe_all2all_backend` | Only the unset value. MoE dispatch is the EP all-to-all. |

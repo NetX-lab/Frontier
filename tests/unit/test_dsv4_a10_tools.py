@@ -10,6 +10,8 @@ from types import SimpleNamespace
 import pytest
 
 from frontier.config import global_vars
+from frontier.scheduler.utils.replica_config import resolve_replica_scheduler_config
+from tests.e2e.refactor_fidelity.config_schema_maps import SchemaMapMismatch
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
 FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
@@ -45,12 +47,13 @@ def test_operator_config_reuses_case_and_resolved_inputs(tools, tmp_path, case):
     assert flat.decode_cuda_graph_mode == "full_and_piecewise"
     assert flat.replica_config_network_device == "h200_dgx"
     assert flat.vllm_version == "v0.28.0"
-    assert flat.cluster_config_decode_replica_scheduler_config_max_concurrent_batches == 2
-    assert flat.vllm_v1_scheduler_config_max_forwards_in_flight == 19
-    assert {role.name: cluster.replica_scheduler_config.max_forwards_in_flight
-            for role, cluster in config.get_clusters().items()} == {"PREFILL": 19, "DECODE": 19}
-    assert changes["added_fields"]["vllm_v1_scheduler_config_max_forwards_in_flight"] is None
-    assert changes["override_diff"]["vllm_v1_scheduler_config_max_forwards_in_flight"]["h4a4"] == 19
+    assert flat.vllm_v1_scheduler_config_async_scheduling is False
+    assert {role.name: resolve_replica_scheduler_config(cluster, role).async_scheduling
+            for role, cluster in config.get_clusters().items()} == {"PREFILL": False, "DECODE": True}
+    assert changes["override_diff"]["cluster_config_decode_replica_scheduler_config_async_scheduling"] == {
+        "input": None, "h4a4": True}
+    assert "vllm_v1_scheduler_config_async_scheduling" not in changes["override_diff"]
+    assert not [name for name in vars(flat) if "max_concurrent_batches" in name or "max_forwards_in_flight" in name]
     assert flat.cudagraph_capture_sizes == json.loads(
         (driver.REPO / "tests/fixtures/dsv4_native_dp_sync_rows.json").read_text())["capture_sizes"]
     records, facts = driver.resolved_inputs(config)
@@ -343,7 +346,6 @@ def test_serving_delay_options_and_receipt_diff(tools, tmp_path, case, without_i
 @pytest.mark.parametrize("options", [
     ["--field", "seed=1", "--field", "seed=2"],
     ["--trace", "/tmp/a.csv", "--field", "trace_request_generator_config_trace_file=b.csv"],
-    ["--without-run-ahead", "--field", "vllm_v1_scheduler_config_max_forwards_in_flight=1"],
     ["--without-ingress", "--field", "request_ingress_delay_ms=1"],
     ["--without-ingress", "--field", "analytical_kv_cache_transfer_config_request_handoff_delay_ms=1"],
 ])
@@ -352,6 +354,29 @@ def test_field_duplicates_and_option_conflicts_fail(tools, tmp_path, capsys, opt
         tools.driver.parse_args(["p2_32", str(tmp_path), *options])
     assert error.value.code == 2
     assert "given twice or also set through another option" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("field, value", [
+    ("vllm_v1_scheduler_config_max_forwards_in_flight", 19),
+    ("vllm_v1_scheduler_config_max_concurrent_batches", 3),
+    ("cluster_config_decode_replica_scheduler_config_max_concurrent_batches", 3),
+])
+def test_a_setting_outside_the_declared_migration_fails(tools, tmp_path, field, value):
+    with pytest.raises(SchemaMapMismatch, match=field.rsplit("_config_", 1)[-1]):
+        tools.driver.build_config("p2_64", tmp_path, {field: value})
+
+
+def test_a_role_without_a_declared_migration_rejects_the_replaced_field(tools, tmp_path):
+    field = "cluster_config_prefill_replica_scheduler_config_max_concurrent_batches"
+    with pytest.raises(SystemExit, match=field):
+        tools.driver.build_config("p2_64", tmp_path, {field: 2})
+
+
+def test_a_base_capacity_of_two_becomes_async_scheduling_on_the_override_side(tools, tmp_path):
+    config, changes = tools.driver.build_config(
+        "p2_64", tmp_path, {"vllm_v1_scheduler_config_max_concurrent_batches": 2})
+    assert config.__flat_config__.vllm_v1_scheduler_config_async_scheduling is True
+    assert changes["override_diff"]["vllm_v1_scheduler_config_async_scheduling"] == {"input": False, "h4a4": True}
 
 
 def test_field_variants_record_backend_and_override_diff(tools, tmp_path):

@@ -29,6 +29,7 @@ from frontier.config.vllm_versions import (
     registered_variant,
     setting_values,
 )
+from frontier.scheduler.replica_scheduler.vllm_dp_busy_loop import DP_FINISH_CHECKS
 from frontier.scheduler.utils.vllm_dp_load_balancer import PLACEMENT_RULES, VllmDPLoadBalancer
 
 DENSE_MODEL = "llama2_7b_dense_example"
@@ -88,8 +89,12 @@ def test_version_table_declares_one_shape_for_every_version():
     # components that select their behavior by version today.
     assert {
         component for version in VLLM_VERSIONS.values() for component in version.variants
-    } == {"cudagraph_capture_sizes", "dp_placement", "nixl_read_completion"}
-    registries = {"cudagraph_capture_sizes": CAPTURE_SIZE_RULES, "dp_placement": PLACEMENT_RULES}
+    } == {"cudagraph_capture_sizes", "dp_finish_check", "dp_placement", "nixl_read_completion"}
+    registries = {
+        "cudagraph_capture_sizes": CAPTURE_SIZE_RULES,
+        "dp_finish_check": DP_FINISH_CHECKS,
+        "dp_placement": PLACEMENT_RULES,
+    }
     for component, registry in registries.items():
         # A variant is named after its behavior, never after a version.
         assert not set(registry) & set(VLLM_VERSIONS)

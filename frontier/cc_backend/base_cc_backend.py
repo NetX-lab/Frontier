@@ -8,6 +8,7 @@ from abc import ABC, abstractmethod
 import math
 from typing import Optional, TYPE_CHECKING
 
+from frontier.cc_backend.cc_backend_config import COLLECTIVE_OPERATIONS
 from frontier.config import global_vars
 from frontier.logger import init_logger
 from frontier.types import ClusterType
@@ -23,7 +24,11 @@ class BaseCCBackend(ABC):
     Abstract base class for collective communication backends.
 
     All communication prediction backends must inherit from this class
-    and implement the abstract methods for each collective operation.
+    and implement the abstract ``_predict_*`` method of each collective
+    operation. The public ``predict_*`` methods multiply that time by the
+    factor declared for this backend's cluster role, the call's communication
+    domain and the operation, so every caller sees one scaled time per
+    collective.
 
     Attributes:
         _config: Backend configuration
@@ -34,16 +39,7 @@ class BaseCCBackend(ABC):
     """
 
     # Supported collective operations for dispatch
-    SUPPORTED_OPERATIONS = frozenset(
-        [
-            "allreduce",
-            "allgather",
-            "broadcast",
-            "send_recv",
-            "reduce_scatter",
-            "all_to_all",
-        ]
-    )
+    SUPPORTED_OPERATIONS = frozenset(COLLECTIVE_OPERATIONS)
 
     def __init__(
         self,
@@ -125,8 +121,16 @@ class BaseCCBackend(ABC):
             NETWORK_DEVICE=self._network_device,
         )
 
+    def _scaled(self, operation: str, comm_domain: Optional[str], time_ms: float) -> float:
+        return time_ms * self._config.collective_scaling_factor(
+            self._cluster_type, comm_domain, operation)
+
     def predict_dp_rows(self, operation, rows, row_bytes, cuda_graph, comm_domain):
         """Price a DP-group gather or scatter from each rank's row count."""
+        return self._scaled(operation, comm_domain, self._predict_dp_rows(
+            operation, rows, row_bytes, cuda_graph, comm_domain))
+
+    def _predict_dp_rows(self, operation, rows, row_bytes, cuda_graph, comm_domain):
         raise NotImplementedError(
             f"{type(self).__name__} does not support per-rank DP row pricing"
         )
@@ -154,7 +158,8 @@ class BaseCCBackend(ABC):
             accounts for any precision or quantization adjustments.
 
         Returns:
-            Predicted execution time in milliseconds
+            Predicted execution time in milliseconds, scaled by the
+            factor declared for this role, domain and operation
 
         Raises:
             NotImplementedError: If operation is not supported
@@ -209,8 +214,42 @@ class BaseCCBackend(ABC):
                 f"num_devices must be >= 1 for {operation}, got {num_devices}"
             )
 
-    @abstractmethod
     def predict_allreduce(
+        self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None, *, cuda_graph,
+    ) -> float:
+        return self._scaled("allreduce", comm_domain, self._predict_allreduce(
+            data_size_bytes, num_devices, cluster_type, comm_domain, cuda_graph=cuda_graph))
+
+    def predict_allgather(
+        self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None,
+    ) -> float:
+        return self._scaled("allgather", comm_domain, self._predict_allgather(
+            data_size_bytes, num_devices, cluster_type, comm_domain))
+
+    def predict_broadcast(
+        self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None,
+    ) -> float:
+        return self._scaled("broadcast", comm_domain, self._predict_broadcast(
+            data_size_bytes, num_devices, cluster_type, comm_domain))
+
+    def predict_send_recv(self, data_size_bytes, cluster_type=None, comm_domain=None) -> float:
+        return self._scaled("send_recv", comm_domain, self._predict_send_recv(
+            data_size_bytes, cluster_type, comm_domain))
+
+    def predict_reduce_scatter(
+        self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None,
+    ) -> float:
+        return self._scaled("reduce_scatter", comm_domain, self._predict_reduce_scatter(
+            data_size_bytes, num_devices, cluster_type, comm_domain))
+
+    def predict_all_to_all(
+        self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None,
+    ) -> float:
+        return self._scaled("all_to_all", comm_domain, self._predict_all_to_all(
+            data_size_bytes, num_devices, cluster_type, comm_domain))
+
+    @abstractmethod
+    def _predict_allreduce(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -242,7 +281,7 @@ class BaseCCBackend(ABC):
         pass
 
     @abstractmethod
-    def predict_allgather(
+    def _predict_allgather(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -269,7 +308,7 @@ class BaseCCBackend(ABC):
         pass
 
     @abstractmethod
-    def predict_broadcast(
+    def _predict_broadcast(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -295,7 +334,7 @@ class BaseCCBackend(ABC):
         pass
 
     @abstractmethod
-    def predict_send_recv(
+    def _predict_send_recv(
         self,
         data_size_bytes: int,
         cluster_type: Optional[ClusterType] = None,
@@ -319,7 +358,7 @@ class BaseCCBackend(ABC):
         pass
 
     @abstractmethod
-    def predict_reduce_scatter(
+    def _predict_reduce_scatter(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -346,7 +385,7 @@ class BaseCCBackend(ABC):
         pass
 
     @abstractmethod
-    def predict_all_to_all(
+    def _predict_all_to_all(
         self,
         data_size_bytes: int,
         num_devices: int,
