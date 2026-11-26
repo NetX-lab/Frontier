@@ -704,12 +704,11 @@ async def read_completion_stream(response, *, cancel_after_first_content: bool =
 async def replay(rows: list[dict], port: int, vocab_size: int, origin_lead_s: float,
                  profile_windows: list[dict] = (), *,
                  vllm_version: str = "0.10.2", records: list[dict] | None = None,
-                 checkpoint=None, completion_url: str | None = None,
-                 profile_url: str | None = None) -> tuple[dict, list[dict]]:
+                 checkpoint=None, completion_url: str | None = None) -> tuple[dict, list[dict]]:
     """Post every row at its arrival offset; for each profile window, also open and
     close the server's torch profiler at its ``start_s`` and ``stop_s`` offsets of the
-    same clock. A window's optional ``request`` is the ``/start_profile`` JSON body;
-    ``profile_url`` (default: the replay server) names the server to profile. A failed
+    same clock. A window's optional ``request`` is the ``/start_profile`` JSON body, and its
+    optional ``url`` (default: the replay server) names the server it profiles. A failed
     profiler call is recorded in its mark and never stops the replay.
     An optional prompt_id repeats identical token IDs under distinct request IDs.
 
@@ -879,7 +878,7 @@ async def replay(rows: list[dict], port: int, vocab_size: int, origin_lead_s: fl
             records.append(record)
 
         profile_marks = [{} for _ in profile_windows]
-        server = profile_url or f"http://127.0.0.1:{port}"
+        server = f"http://127.0.0.1:{port}"
 
         async def profile(window: dict, marks: dict) -> None:
             for endpoint, at, body in (("start_profile", window["start_s"], window.get("request")),
@@ -887,7 +886,7 @@ async def replay(rows: list[dict], port: int, vocab_size: int, origin_lead_s: fl
                 await asyncio.sleep(max(0.0, origin + at - time.monotonic()))
                 mark = marks[endpoint] = {"requested_monotonic": time.monotonic()}
                 try:
-                    async with session.post(f"{server}/{endpoint}", json=body) as response:
+                    async with session.post(f"{window.get('url', server)}/{endpoint}", json=body) as response:
                         response.raise_for_status()
                 except Exception as error:  # A profiler failure never stops the replay.
                     mark["error"] = f"{type(error).__name__}: {error}"

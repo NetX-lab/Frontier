@@ -1,6 +1,7 @@
 """Execute the reviewed worker with CPU-only process and platform stand-ins."""
 
 import contextlib
+import gzip
 import hashlib
 import importlib.util
 import json
@@ -14,18 +15,16 @@ import threading
 import time
 import types
 from unittest.mock import patch
-# Imported for its side effect: the worker imports urllib.request lazily, so
-# without this the submodule can enter sys.modules during the first test and the
-# patch.dict("sys.modules") restore then drops it while urllib keeps the stale
-# submodule attribute that patch("urllib.request.urlopen") resolves through.
-import urllib.request
+# Loaded before any test patches sys.modules, so restoring sys.modules never drops it and
+# the next test's urlopen patch reaches the module the worker imports.
+import urllib.request  # noqa: F401
 
 import pytest
 
 from tests.comparison.calibration import native_pd_worker
 
 
-def exercise(worker, temporary, case, overrides=None, *, startup_timeout_s=10, child_code=None,
+def exercise(worker, temporary, case, overrides=None, *, lifecycles=None, startup_timeout_s=10, child_code=None,
              engine=None, lifecycle=None, installed_version=None):
     directory = Path(tempfile.mkdtemp(prefix=case + "_", dir=temporary))
     root = directory / "output"
@@ -36,21 +35,23 @@ def exercise(worker, temporary, case, overrides=None, *, startup_timeout_s=10, c
     (model / "config.json").write_text("{}")
     own_host = "host1" if case in ("canonical_clean_natural_headless_exit",
         "canonical_clean_active_headless_exit", "canonical_clean_headless_native_error") else "host0"
-    for index in range(4):
-        if f"host{index}" == own_host:
-            continue
-        node = root / "nodes" / f"host{index}"
-        node.mkdir(parents=True)
-        (node / "ready.json").write_text(json.dumps({
-            "host": f"host{index}", "ip": f"10.0.0.{index + 1}"}))
-        # host3 stays undrained for the drain-quorum cases, which drain it on a
-        # schedule, and for the heartbeat cases, which judge it by staleness.
-        if not (index == 3 and (case.startswith("peer_heartbeat")
-                                or (lifecycle and lifecycle.get("peer_drained_at", 0) != 0))):
-            (node / "drained.json").write_text("{}")
-    (root / "nodes/host2/server_ready.json").write_text("{}")
-    if case.startswith("peer_heartbeat"):
-        (root / "nodes/host3/heartbeat.json").write_text('{"count": 1}')
+    roots = [root] if lifecycles is None else [root / "lifecycles" / item["name"] for item in lifecycles]
+    for lifecycle_root in roots:
+        for index in range(4):
+            if f"host{index}" == own_host:
+                continue
+            node = lifecycle_root / "nodes" / f"host{index}"
+            node.mkdir(parents=True)
+            (node / "ready.json").write_text(json.dumps({
+                "host": f"host{index}", "ip": f"10.0.0.{index + 1}"}))
+            # host3 stays undrained for the drain-quorum cases, which drain it on a
+            # schedule, and for the heartbeat cases, which judge it by staleness.
+            if not (index == 3 and (case.startswith("peer_heartbeat")
+                                    or (lifecycle and lifecycle.get("peer_drained_at", 0) != 0))):
+                (node / "drained.json").write_text("{}")
+        (lifecycle_root / "nodes/host2/server_ready.json").write_text("{}")
+        if case.startswith("peer_heartbeat"):
+            (lifecycle_root / "nodes/host3/heartbeat.json").write_text('{"count": 1}')
     health_polls = 0
     events = []
     replay_commands = []
@@ -145,7 +146,15 @@ def exercise(worker, temporary, case, overrides=None, *, startup_timeout_s=10, c
                 assert child.returncode == 0, stderr
                 child_imports.append(json.loads(stdout))
         events.append(kind + "_launch")
-        return server if kind == "server" else replay
+        if kind == "server":
+            assert kwargs["start_new_session"]
+            server.returncode = None
+            return server
+        return replay
+
+    def end_process_group(group, timeout_s):
+        events.append(f"server_group_{group}_ended")
+        return {"killed": False, "remaining": []}
 
     def stop_server(process, timeout):
         events.append(process.kind + "_stop_called")
@@ -173,7 +182,11 @@ def exercise(worker, temporary, case, overrides=None, *, startup_timeout_s=10, c
     pd.instance_devices = lambda inherited, *, engine, role: {role: "0,1,2,3,4,5,6,7"}
     pd.instance_env = lambda *args, **kwargs: ({}, {})
     pd.kv_transfer_config = lambda *args: {}
+    from tests.comparison.dp_placement_pp import vllm_replay
     native = types.ModuleType("vllm_replay")
+    native.NATIVE_WORKER_EXTENSIONS = vllm_replay.NATIVE_WORKER_EXTENSIONS
+    native.adapter_record = vllm_replay.adapter_record
+    native.runtime_version = vllm_replay.runtime_version
     native.server_command = lambda *args: ["fake-native-server"]
     native.stop_server = stop_server
     config = {
@@ -243,10 +256,12 @@ def exercise(worker, temporary, case, overrides=None, *, startup_timeout_s=10, c
     if overrides is not None:
         config = {key: value for key, value in (config | overrides(directory)).items()
                   if value is not None}
+    if lifecycles is not None:
+        config |= {"lifecycles": lifecycles, "evidence_dir": str(directory / "evidence")}
     original_relative = Path.is_relative_to
 
     def is_relative_to(path, other):
-        if path == root and other == "/mnt/codesign-exp/ycfeng":
+        if other == "/mnt/codesign-exp/ycfeng" and original_relative(path, root):
             return True
         return original_relative(path, other)
 
@@ -265,7 +280,7 @@ def exercise(worker, temporary, case, overrides=None, *, startup_timeout_s=10, c
         return Health()
 
     class Health:
-        status = 200
+        status = 503 if case == "startup_timeout" else 200
 
         def __enter__(self):
             events.append("native_health_200")
@@ -281,7 +296,7 @@ def exercise(worker, temporary, case, overrides=None, *, startup_timeout_s=10, c
             os.environ['NCCL_IB_HCA'] = 'platform-value'
         stack.enter_context(patch("sys.path", list(__import__("sys").path)))
         from frontier.config.vllm_versions import VLLM_VERSIONS
-        expected_version = VLLM_VERSIONS[worker.adapter_record(
+        expected_version = VLLM_VERSIONS[native.adapter_record(
             config["engine"].get("vllm_version", "0.10.2"))["version_label"]].installed_version
         stand_in = types.ModuleType("vllm")
         stand_in.__version__ = expected_version if installed_version is None else installed_version
@@ -296,6 +311,7 @@ def exercise(worker, temporary, case, overrides=None, *, startup_timeout_s=10, c
         stack.enter_context(patch.object(worker.subprocess, "Popen", side_effect=popen))
         stack.enter_context(patch.object(worker.subprocess, "check_output", return_value="fake H800"))
         stack.enter_context(patch.object(worker.importlib.metadata, "version", return_value="stub"))
+        stack.enter_context(patch.object(worker, "end_process_group", side_effect=end_process_group))
         stack.enter_context(patch("urllib.request.urlopen", side_effect=urlopen))
         if case == "canonical_clean_standard_layout" or case.startswith('canonical_clean_serving'):
             stack.enter_context(patch.object(worker, "stage_run_manifest",
@@ -312,6 +328,9 @@ def exercise(worker, temporary, case, overrides=None, *, startup_timeout_s=10, c
         started = time.monotonic()
         code = worker.run(config)
         elapsed = time.monotonic() - started
+    if lifecycles is not None:
+        return {"worker_returncode": code, "events": events, "server_environments": server_environments,
+                "replay_commands": replay_commands, "directory": directory}
     result = json.loads((root / "nodes" / own_host / "result.json").read_text())
     return {
         "case": case, "worker_returncode": code, "events": events, "elapsed_s": elapsed,
@@ -614,3 +633,68 @@ def test_version_mismatch_stops_before_any_native_server_launch(tmp_path):
     assert result["server_environments"] == []
     expected = VLLM_VERSIONS["v0.10.2"].installed_version
     assert all(value in result["exception"] for value in ("v0.10.2", expected, "wrong-installed-runtime"))
+
+
+def test_only_the_probing_lifecycle_instruments_its_servers(tmp_path):
+    inherited = {"STEP5_HOST_STEP_PROBE": json.dumps({"role": "decode", "output_dir": "/stale"}),
+                 "PYTHONPATH": "/stale/host_probe_bootstrap", "HOME": "/root"}
+    env, changed = native_pd_worker.host_probe_environment({}, "prefill", tmp_path, tmp_path / "stage", inherited)
+    assert env == {"PYTHONPATH": "/stale/host_probe_bootstrap", "HOME": "/root"} and changed == {}
+    env, changed = native_pd_worker.host_probe_environment(
+        {"host_step_probe": True}, "prefill", tmp_path, tmp_path / "stage", inherited)
+    assert json.loads(env["STEP5_HOST_STEP_PROBE"]) == {"role": "prefill", "output_dir": str(tmp_path / "host_probe")}
+    assert env["PYTHONPATH"] == f"{tmp_path / 'stage/host_probe_bootstrap'}:/stale/host_probe_bootstrap"
+    assert changed == {key: env[key] for key in ("STEP5_HOST_STEP_PROBE", "PYTHONPATH")}
+
+
+def test_lifecycles_restart_servers_with_their_own_settings_markers_and_traces(tmp_path):
+    lifecycles = [{"name": "clean1", "settings": {}}, {"name": "probe", "settings": {"host_step_probe": True}},
+                  {"name": "clean2", "settings": {}}]
+
+    def probe_records(directory):
+        records = directory / "scratch/host_probe"
+        records.mkdir()
+        (records / "worker.jsonl").write_text('{"kind":"step"}\n')
+        return {}
+
+    result = exercise(native_pd_worker, tmp_path, "control", probe_records, lifecycles=lifecycles)
+    assert result["worker_returncode"] == 0
+    assert result["events"].count("server_launch") == 3
+    assert result["events"].count("server_group_101_ended") == 3
+    assert ["STEP5_HOST_STEP_PROBE" in env for env in result["server_environments"]] == [False, True, False]
+    directory = result["directory"]
+    for item in lifecycles:
+        root = directory / "output/lifecycles" / item["name"]
+        assert json.loads((root / "replay_finished.json").read_text()) == {"returncode": 0}
+        assert (root / "nodes/host0/native_stopped.json").is_file()
+        evidence = directory / "evidence/lifecycles" / item["name"] / "nodes/host0"
+        assert (evidence / "result.json").is_file()
+        for node in (root / "nodes/host0", evidence):
+            archive = node / "host_probe/worker.jsonl.gz"
+            assert archive.exists() == (item["name"] == "probe")
+            if archive.exists():
+                with gzip.open(archive, "rt") as source:
+                    assert source.read() == '{"kind":"step"}\n'
+    traces = [command[command.index("--trace-dir") + 1] for command in result["replay_commands"]]
+    assert traces == [str(directory / "trace" / item["name"]) for item in lifecycles]
+    assert not (directory / "output/nodes").exists()
+
+
+def test_a_failed_lifecycle_stops_the_run_before_the_next_lifecycle(tmp_path):
+    lifecycles = [{"name": "clean1", "settings": {}}, {"name": "probe", "settings": {}}]
+    result = exercise(native_pd_worker, tmp_path, "native_shutdown_error", lifecycles=lifecycles)
+    assert result["worker_returncode"] == 1
+    assert result["events"].count("server_launch") == 1
+    assert not (result["directory"] / "output/lifecycles/probe/nodes/host0").exists()
+
+
+def test_lifecycle_runs_keep_a_single_run_at_its_own_paths():
+    config = {"output_dir": "/cloud/run", "evidence_dir": "/stage/evidence"}
+    assert native_pd_worker.lifecycle_runs(config) == [(None, config, "trace")]
+    with pytest.raises(ValueError, match="probing lifecycle settings"):
+        native_pd_worker.lifecycle_runs(config | {"host_step_probe": True})
+    listed = config | {"lifecycles": [{"name": "probe", "settings": {"role_profiler_config": {}}}]}
+    [(name, settings, trace)] = native_pd_worker.lifecycle_runs(listed)
+    assert (name, trace) == ("probe", "trace/probe")
+    assert settings == listed | {"role_profiler_config": {}, "output_dir": "/cloud/run/lifecycles/probe",
+                                 "evidence_dir": "/stage/evidence/lifecycles/probe"}

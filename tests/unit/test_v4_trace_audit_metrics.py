@@ -13,9 +13,10 @@ REPO = Path(__file__).resolve().parents[2]
 AUDITOR = Path('/data/ycfeng/tmp/glm53_dsv4/W128-PROFILE02-DATA/audit.py')
 STAGE = Path('/data/ycfeng/tmp/glm53_dsv4/p0_audit_cpu_20261024/stage_audit.py')
 GC_ROOT = Path('/data/ycfeng/tmp/glm53_dsv4/p0_gc_observation_20261024')
+FROZEN_REPO = Path('/data/ycfeng/Frontier/.worktrees/glm53-dsv4-vllm028')
 PINS = {
     AUDITOR: '7ed0ea45a61d5150e2f45bbc1cdf245f2331e40a351c235228b209b064ede0c8',
-    REPO / 'tests/comparison/calibration/forward_device_timeline.py': 'fe4c3f82500df79ce097ce762808bcaf2b78040e41cbab942ccc746a723b3a52',
+    FROZEN_REPO / 'tests/comparison/calibration/forward_device_timeline.py': 'fe4c3f82500df79ce097ce762808bcaf2b78040e41cbab942ccc746a723b3a52',
     STAGE: 'f7f1253ce9ebae5dcb3b60e2aeb97d7f17f58f34a7d68af56611918f809b9fe4',
     GC_ROOT / 'observe_gc.py': '3ae64dce5e1498418c3489d48bb74393f08c4dbbcb95231bab4e11a414a5a83c',
     GC_ROOT / 'load_without_gc.py': '6b91e25fc592d4f1340ef22e6d6e73c4dd8ed6e7ce6239f7a113d946a74edd02',

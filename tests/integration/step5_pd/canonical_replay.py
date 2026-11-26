@@ -11,6 +11,12 @@ native warm-up compiles only one region count, so the first mixed step at each n
 length compiles a variant on the critical path (about 0.4 s, stalling every request of the
 engine). The sweep makes each DP engine compile every variant the formal phases reach, so the
 repetitions measure steady-state serving.
+
+A plan with ``dummy_wave`` (the probe lifecycle of a ``dummy_forward`` run) replays two
+dummy-wave phases after the repetitions: single short requests far enough apart that each
+one starts and ends its own DP wave on both roles, so the lanes without the request run
+dummy forwards. The second phase opens the ``dummy_wave_profile_windows``, one per role.
+A plan with ``formal_repeats`` false replays one warm-up and no formal phase before them.
 """
 
 from __future__ import annotations
@@ -95,6 +101,15 @@ def length_sweep_coverage(records: list[dict]) -> dict:
     return {"last_long_token_monotonic": last_token, "last_short_dispatch_monotonic": dispatches[-1],
             "max_short_dispatch_gap_s": max(later - earlier for earlier, later in zip(dispatches, dispatches[1:])),
             "coverage_verified": dispatches[-1] >= last_token}
+
+
+def dummy_wave_rows(wave: dict, phase: str) -> list[dict]:
+    """One request every ``interval_s``, the first ``lead_s`` after the phase origin."""
+    return [{"request_id": f"{phase}-{index:02d}", "segment": phase, "role": "diagnostic", "repeat": 0,
+             "arrived_at": wave["lead_s"] + index * wave["interval_s"],
+             "num_prefill_tokens": wave["prompt_tokens"], "num_decode_tokens": wave["output_tokens"],
+             "stream": True, "return_token_ids": True}
+            for index in range(wave["requests"])]
 
 
 def validate_record(record: dict) -> list[str]:
@@ -301,8 +316,7 @@ async def replay_repetitions(workload, port, vocab_size, origin_lead_s, urls, se
 
         try:
             clock, _ = await replay(rows, port, vocab_size, origin_lead_s, windows, vllm_version="step5",
-                                    records=phase_records,
-                                    checkpoint=lambda: persist_phase(), profile_url=urls["decode"])
+                                    records=phase_records, checkpoint=lambda: persist_phase())
         finally:
             persist_phase()
             persist()
@@ -331,7 +345,12 @@ async def replay_repetitions(workload, port, vocab_size, origin_lead_s, urls, se
     # These are expected completions of this newly started run, not observed gauges.
     completed = {role: 0 for role in ROLES}
     qualification = settings["kind"] == "qualification"
-    repeats = [1] if qualification else manifest["repetitions"]["repeat_indices"]
+    if qualification:
+        repeats, phases = [1], (("warmup", warmup), ("concurrent", formal[:settings["concurrent_requests"]]))
+    elif settings.get("formal_repeats", True):
+        repeats, phases = manifest["repetitions"]["repeat_indices"], (("warmup", warmup), ("formal", formal))
+    else:
+        repeats, phases = [1], (("warmup", warmup),)
     if "length_sweep" in settings:
         # A soft gate: the sweep only prepares the engines, and its verdict never touches the
         # client workload verdict. Later boundaries count completions from the observed ones.
@@ -350,15 +369,13 @@ async def replay_repetitions(workload, port, vocab_size, origin_lead_s, urls, se
         current = {"repeat": repeat, "phases": {},
                    "client_workload_verified": idle.get("diagnostic_only", False) or idle["verified"]}
         result["repetitions"].append(current)
-        phases = (("warmup", warmup), ("concurrent", formal[:settings["concurrent_requests"]])) if qualification else (
-            ("warmup", warmup), ("formal", formal))
         for phase, templates in phases:
             rows = phase_rows(manifest, templates, repeat, phase)
             if qualification:
                 rows = [row | {"request_id": "qualification-" + row["request_id"], "role": "diagnostic",
                                **({"arrived_at": 0.0} if phase == "concurrent" else {})} for row in rows]
             # Diagnostic device-timeline runs profile the decode servers during the first formal phase.
-            windows = (settings.get("decode_profile_windows", [])
+            windows = ([window | {"url": urls["decode"]} for window in settings.get("decode_profile_windows", [])]
                        if phase == "formal" and repeat == repeats[0] else [])
             current["phases"][phase], phase_records, errors = await run_phase(rows, windows)
             current["client_workload_verified"] &= not errors and len(phase_records) == len(rows)
@@ -386,6 +403,20 @@ async def replay_repetitions(workload, port, vocab_size, origin_lead_s, urls, se
                         current["client_workload_verified"] &= work["passed"]
             except Exception as error:
                 result["observation_errors"].append(f"transfer: {type(error).__name__}: {error}")
+            persist()
+    if "dummy_wave" in settings:
+        # Diagnostic phases after the repetitions; their verdicts never touch the repetitions'.
+        result["dummy_waves"] = {}
+        for phase, windows in (("dummy_wave", []), ("dummy_wave_profiled", [
+                window | {"url": urls[window["role"]]} for window in settings["dummy_wave_profile_windows"]])):
+            rows = dummy_wave_rows(settings["dummy_wave"], phase)
+            summary, wave_records, errors = await run_phase(rows, windows)
+            if completed is not None:
+                completed = {role: count + phase_completions(summary) for role, count in completed.items()}
+            idle = await boundary(f"after_{phase}", completed)
+            result["dummy_waves"][phase] = summary | {
+                "validation_errors": errors,
+                "client_verified": not errors and len(wave_records) == len(rows) and idle["verified"]}
             persist()
     result["client_workload_verified"] = (all(row["client_workload_verified"] for row in result["repetitions"])
                                             and not result["observation_errors"])

@@ -360,6 +360,59 @@ def test_all_repetitions_use_existing_client_and_real_http_token_deltas(tmp_path
     assert max(checkpoint_counts) == expected_count + swept
 
 
+WAVE = {"requests": 12, "interval_s": 10, "lead_s": 3, "prompt_tokens": 64, "output_tokens": 2}
+
+
+@pytest.mark.parametrize("fault", [None, "wave_failure"])
+def test_dummy_waves_follow_a_warmup_only_repeat_and_profile_each_role_at_its_server(monkeypatch, fault):
+    workload = cr.canonical_workload(WORKLOAD)
+    urls = {"prefill": "http://prefill", "decode": "http://decode"}
+    windows = [{"role": role, "start_s": 0, "stop_s": 118, "request": {"profile_prefix": role}} for role in cr.ROLES]
+    calls, expected_completions = [], []
+
+    async def replay(rows, port, vocab_size, origin_lead_s, profile_windows, *, vllm_version, records, checkpoint):
+        calls.append((rows, profile_windows))
+        for row in rows:
+            failed = fault == "wave_failure" and row["request_id"] == "dummy_wave_profiled-05"
+            records.append(row | {
+                "http_status": 500 if failed else 200, "stream_completed": True, "finish_reason": "length",
+                "usage": {"prompt_tokens": row["num_prefill_tokens"], "completion_tokens": row["num_decode_tokens"]},
+                "accepted_prompt_token_count": row["num_prefill_tokens"], "accepted_prompt_sha256": "same",
+                "prompt_sha256": "same", "generated_token_count": row["num_decode_tokens"],
+                "dispatch_monotonic": 1.0, "first_token_monotonic": 2.0, "last_token_monotonic": 3.0,
+                "response_monotonic": 4.0})
+        return {"origin_monotonic": 0.0}, records
+
+    async def observe_idle(urls, dp_size, timeout_s, poll_s, completed_after=None, *, diagnostic_only=False):
+        if not diagnostic_only:
+            expected_completions.append(completed_after)
+        return {"verified": not diagnostic_only, "observations": []}
+
+    monkeypatch.setattr(cr, "replay", replay)
+    monkeypatch.setattr(cr, "observe_idle", observe_idle)
+    settings = {"dp_size": 2, "kind": "dummy_forward", "idle_timeout_s": 1, "idle_poll_s": 1,
+                "formal_repeats": False, "dummy_wave": WAVE, "dummy_wave_profile_windows": windows}
+    result, records = asyncio.run(cr.replay_repetitions(workload, 0, 128896, 0, urls, settings, 16))
+    assert [(rows[0]["segment"], len(rows)) for rows, _ in calls] == [
+        ("warmup", 16), ("dummy_wave", 12), ("dummy_wave_profiled", 12)]
+    assert calls[1][1] == [] and calls[2][1] == [window | {"url": urls[window["role"]]} for window in windows]
+    waves = [row for rows, _ in calls[1:] for row in rows]
+    assert len({row["request_id"] for row in waves}) == 24
+    assert [row["arrived_at"] for row in calls[1][0]] == [3 + 10 * index for index in range(12)]
+    assert all((row["num_prefill_tokens"], row["num_decode_tokens"], row["role"]) == (64, 2, "diagnostic")
+               for row in waves)
+    assert [list(repeat["phases"]) for repeat in result["repetitions"]] == [["warmup"]]
+    assert result["repeat_metric_means"] is None
+    assert [boundary["boundary"] for boundary in result["idle_boundaries"]] == [
+        "after_repeat01_warmup", "after_dummy_wave", "after_dummy_wave_profiled"]
+    profiled_completions = 40 - (fault is not None)
+    assert expected_completions == [{role: count for role in cr.ROLES} for count in (16, 28, profiled_completions)]
+    assert result["dummy_waves"]["dummy_wave"]["client_verified"]
+    assert result["dummy_waves"]["dummy_wave_profiled"]["client_verified"] is (fault is None)
+    # A dummy-wave verdict never touches the verdict of the repetitions.
+    assert result["client_workload_verified"] and len(records) == 40
+
+
 def test_actual_qualification02_startup_snapshot_is_diagnostic_but_warmed_idle_is_strict():
     evidence = json.loads((REPO / "tests/fixtures/step5_pd/startup_metrics_qualification02.json").read_text())
     snapshots = evidence["boundaries"]

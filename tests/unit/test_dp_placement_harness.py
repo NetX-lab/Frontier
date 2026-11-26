@@ -333,8 +333,9 @@ def test_replay_profiles_the_named_server_and_survives_a_profiler_failure():
                 {"request_id": "request-7", "segment": "formal", "role": "formal",
                  "arrived_at": 0.0, "num_prefill_tokens": 3, "num_decode_tokens": 1},
             ], server.port, 1024, 0.0,
-                [{"start_s": 0.0, "stop_s": 0.05, "request": {"profile_prefix": "load", "max_iterations": 3}}],
-                vllm_version="0.28.0", profile_url=f"http://127.0.0.1:{profiler.port}")
+                [{"start_s": 0.0, "stop_s": 0.05, "request": {"profile_prefix": "load", "max_iterations": 3},
+                  "url": f"http://127.0.0.1:{profiler.port}"}],
+                vllm_version="0.28.0")
 
     clock, records = asyncio.run(exercise())
     assert records[0]["http_status"] == 200
@@ -375,6 +376,7 @@ def test_main_posts_and_retains_every_planned_request_over_http(tmp_path, monkey
     from aiohttp import web
     from aiohttp.test_utils import TestServer
 
+    matching_vllm(monkeypatch, vllm_replay.adapter_record(version)["version_label"])
     engine = native_engine() | {"vllm_version": version, "model_name": "cpu-entry-fixture"}
     argv, output = native_replay_inputs(tmp_path, engine)
     if version == "0.10.2":

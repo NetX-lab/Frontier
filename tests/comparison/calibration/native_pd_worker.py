@@ -7,16 +7,34 @@ pd_replay arguments, and `evidence_dir` names a task-local directory that receiv
 each node's small records and the replay outputs after the run. `role_profiler_config` maps a
 role to the vLLM `--profiler-config` of its servers; each node copies its worker-local
 `torch_profiler_dir` into `torch_trace/` of its node record after its server stops.
+The lifecycle setting `host_step_probe` enables the diagnostic host-step probe in the role
+servers; each node gzips the probe's per-process step records into `host_probe/` of its
+node record after its server stops.
+
+`diagnostics` (absent for runs without diagnostics) holds the passive monitor settings that
+the stage builder copies from the run definition; see `native_pd_diagnostics.KEYS`. The
+monitor writes to `diagnostics/<lifecycle>/nodes/<host>/` under the NFS stage, with a
+bounded server log tail, heartbeat, failure record and per-process stack dumps.
+The complete server stdout spool is worker-local; an independent reader copies
+it to the existing cloud `server.log`.
+
+`lifecycles` (absent for a single-lifecycle run) lists server lifecycles that run in order
+in one job; see `lifecycle_runs`. Each server runs in its own process group, and a lifecycle
+ends only when every process of that group has exited, so the probe files are complete and
+the next lifecycle's servers find the device memory free.
 """
 
 import argparse
+import contextlib
 from datetime import datetime, timezone
+import gzip
 import hashlib
 import importlib.metadata
 import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -24,9 +42,6 @@ import tempfile
 import threading
 import time
 import traceback
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'dp_placement_pp'))
-from vllm_replay import NATIVE_WORKER_EXTENSIONS, adapter_record, runtime_version
 
 
 def validate_promotion_receipt(config):
@@ -240,20 +255,104 @@ def pd_state_environment(config, role, scratch, stage, inherited):
     return inherited | changed, changed
 
 
+def host_probe_environment(config, role, scratch, stage, inherited):
+    """Activate the diagnostic host-step probe only in role servers, never replay clients.
+
+    The probe variable is owned here: an inherited value never reaches a server, so only a
+    lifecycle that enables `host_step_probe` is instrumented.
+    """
+    env = {key: value for key, value in inherited.items() if key != 'STEP5_HOST_STEP_PROBE'}
+    if not config.get('host_step_probe'):
+        return env, {}
+    changed = {
+        'STEP5_HOST_STEP_PROBE': json.dumps({'role': role, 'output_dir': str(scratch / 'host_probe')},
+                                            sort_keys=True),
+        'PYTHONPATH': os.pathsep.join([str(stage / 'host_probe_bootstrap'),
+                                      env.get('PYTHONPATH', '')]).rstrip(os.pathsep)}
+    return env | changed, changed
+
+
+def lifecycle_runs(config):
+    """Name, configuration and stage-relative trace directory of each server lifecycle.
+
+    A run without `lifecycles` is one unnamed lifecycle that writes to the run's output and
+    evidence directories and replays `trace/`. A listed lifecycle `{name, settings}` adds
+    its `settings` to the run configuration, writes to `lifecycles/<name>/` of the output and
+    evidence directories and replays `trace/<name>/`.
+    """
+    if 'host_step_probe' in config:
+        raise ValueError('Enable the host-step probe in the probing lifecycle settings')
+    lifecycles = config.get('lifecycles')
+    if lifecycles is None:
+        return [(None, config, 'trace')]
+    return [(lifecycle['name'], config | lifecycle['settings'] | {
+        'output_dir': str(Path(config['output_dir']) / 'lifecycles' / lifecycle['name']),
+        'evidence_dir': str(Path(config['evidence_dir']) / 'lifecycles' / lifecycle['name'])},
+        f"trace/{lifecycle['name']}") for lifecycle in lifecycles]
+
+
+def group_members(group):
+    """Live processes of a process group; a zombie holds no device memory."""
+    members = []
+    for stat in Path('/proc').glob('[0-9]*/stat'):
+        try:
+            state, _, member_group = stat.read_text().rsplit(')', 1)[1].split()[:3]
+        except OSError:
+            continue
+        if int(member_group) == group and state != 'Z':
+            members.append(int(stat.parent.name))
+    return members
+
+
+def end_process_group(group, timeout_s):
+    """Wait for every process the server started, then kill the ones that remain."""
+    for kill in (False, True):
+        if kill:
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(group, signal.SIGKILL)
+        deadline = time.monotonic() + timeout_s
+        while (members := group_members(group)) and time.monotonic() < deadline:
+            time.sleep(1)
+        if not members:
+            return {'killed': kill, 'remaining': []}
+    return {'killed': True, 'remaining': members}
+
+
 def run(config):
+    """Run each server lifecycle in order; stop at the first one that fails."""
+    for _, settings, trace in lifecycle_runs(config):
+        exit_code = run_lifecycle(settings, Path(config['script']).parent / trace)
+        if exit_code:
+            return exit_code
+    return 0
+
+
+def run_lifecycle(config, trace):
     stage = Path(config['script']).parent
     sys.path[:0] = [str(stage), str(Path(config['harness_dir']))]
     from probe_nixl_read import SYSFS_INFINIBAND, gid_table, roce_v2_ipv4_ports
     from probe_runtime_inventory import primary_ipv4, read_text, sha256, weight_candidates, write_json
     from pd_replay import instance_devices, instance_env, kv_transfer_config
-    from vllm_replay import server_command, stop_server
+    from vllm_replay import NATIVE_WORKER_EXTENSIONS, adapter_record, runtime_version, server_command, stop_server
+
+    host = socket.gethostname()
+    observation = None
+    if 'diagnostics' in config:
+        if __package__:
+            from . import native_pd_diagnostics as diagnostics
+        else:
+            import native_pd_diagnostics as diagnostics
+        observation = diagnostics.start(config, stage, host)
+
+    def observe(**values):
+        if observation is not None:
+            observation.update(**values)
 
     root = Path(config['output_dir'])
     if not root.resolve().is_relative_to('/mnt/codesign-exp/ycfeng'):
         raise ValueError('P/D output must remain inside the personal cloud root')
     mode = config.get('mode', 'light')
     observers = config.get('serve_observers')
-    host = socket.gethostname()
     node = root / 'nodes' / host
     node.mkdir(parents=True, exist_ok=False)
     with (node / 'worker.log').open('w', buffering=1) as log:
@@ -269,6 +368,7 @@ def run(config):
 
     def record(name):
         result['stage'] = name
+        observe(stage=name)
         try:
             write_json(node / 'result.json', result)
         except Exception:
@@ -315,22 +415,28 @@ def run(config):
 
     def await_condition(condition, timeout, *, native_required=False):
         deadline = time.monotonic() + timeout
-        while True:
-            failed = list(root.glob('nodes/*/failed.json'))
-            if failed:
-                raise RuntimeError(f'Native P/D peer failed: {failed}')
-            stale = stale_peers()
-            if stale:
-                raise RuntimeError(f"Native P/D peer heartbeat unchanged for more than "
-                                   f"{config['peer_heartbeat_timeout_s']} s: {stale}")
-            if native_required and server.poll() is not None:
-                result['native_exit_before_requested_stop'] = server.returncode
-                raise RuntimeError(f'Native server exited early: {server.returncode}')
-            if condition():
-                return
-            if time.monotonic() >= deadline:
-                raise TimeoutError('Native P/D rendezvous or workload deadline exceeded')
-            time.sleep(1)
+        observe(deadline_s=deadline)
+        try:
+            while True:
+                failed = list(root.glob('nodes/*/failed.json'))
+                if failed:
+                    raise RuntimeError(f'Native P/D peer failed: {failed}')
+                stale = stale_peers()
+                if stale:
+                    raise RuntimeError(f"Native P/D peer heartbeat unchanged for more than "
+                                       f"{config['peer_heartbeat_timeout_s']} s: {stale}")
+                if native_required and server.poll() is not None:
+                    observe(trigger='early_exit')
+                    result['native_exit_before_requested_stop'] = server.returncode
+                    raise RuntimeError(f'Native server exited early: {server.returncode}')
+                if condition():
+                    return
+                if time.monotonic() >= deadline:
+                    observe(trigger='deadline')
+                    raise TimeoutError('Native P/D rendezvous or workload deadline exceeded')
+                time.sleep(1)
+        finally:
+            observe(deadline_s=None)
 
     try:
         scratch = Path(tempfile.mkdtemp(prefix='native_pd_'))
@@ -367,6 +473,7 @@ def run(config):
                 result['observation_errors'].append(traceback.format_exc())
                 print('NATIVE_PD_OBSERVATION_ERROR', result['observation_errors'][-1], flush=True)
         role = plan['role']
+        observe(role=role, lane=plan['lane'])
         rdma = {device.name: {port.name: dict(state=read_text(port / 'state'),
                  link_layer=read_text(port / 'link_layer'), gids=gid_table(port))
                  for port in (device / 'ports').glob('*')}
@@ -419,13 +526,23 @@ def run(config):
                 print('NATIVE_PD_OBSERVATION_ERROR', result['observation_errors'][-1], flush=True)
         env, state_env = pd_state_environment(config, role, scratch, stage, env)
         changed.update(state_env)
+        env, probe_env = host_probe_environment(config, role, scratch, stage, env)
+        changed.update(probe_env)
+        if observation is None:
+            env.pop('STEP5_NATIVE_PD_DIAGNOSTICS', None)
+        else:
+            env, diagnostics_env = diagnostics.environment(config, stage, observation.local, env)
+            changed.update(diagnostics_env)
         port = config['http_ports'][role]
         command = server_command(plan['engine'], model, port) + [
             '--kv-transfer-config', json.dumps(kv_transfer_config(plan['engine'], role, port))]
         result.update(server_command=command, server_env_set=changed)
         record('native_start')
-        with (node / 'server.log').open('w') as log:
-            server = subprocess.Popen(command, env=env, stdout=log, stderr=subprocess.STDOUT)
+        server_log = (node / 'server.log').open('w') if observation is None else observation.server_log
+        with server_log as log:
+            server = subprocess.Popen(command, env=env, stdout=log, stderr=subprocess.STDOUT,
+                                      start_new_session=True)
+        observe(group=server.pid, headless=bool(plan['lane']), server_launch_s=time.monotonic(), startup_ready=False)
         if 'case_dir' in config and mode == 'clean':
             try:
                 manifest_path = (Path(config['case_dir']) / 'runs' / 'groundtruth_clean' /
@@ -448,6 +565,7 @@ def run(config):
                     return False
 
             await_condition(healthy, config['startup_timeout_s'], native_required=True)
+            observe(startup_ready=True)
             ready = dict(role=role, url=plan['urls'][role])
             if 'server_pid' in result:
                 ready.update({key: result[key] for key in ('server_pid', 'server_started_at_utc',
@@ -460,7 +578,7 @@ def run(config):
                             config['startup_timeout_s'], native_required=True)
             replay_script = config.get('replay_script', str(Path(config['harness_dir']) / 'pd_replay.py'))
             replay_command = [sys.executable, replay_script,
-                '--engine-config', str(stage / 'engine.json'), '--trace-dir', str(stage / 'trace'),
+                '--engine-config', str(stage / 'engine.json'), '--trace-dir', str(trace),
                 '--output-dir', str(root / ('run' if 'case_dir' in config else 'replay')),
                 '--mode', mode, '--model-dir', str(model),
                 '--prefill-url', plan['urls']['prefill'], '--decode-url', plan['urls']['decode'],
@@ -498,15 +616,27 @@ def run(config):
     except BaseException:
         exit_code = 1
         result['exception'] = traceback.format_exc()
-        write_json(node / 'failed.json', dict(host=host, error=result['exception']))
+        failure = dict(host=host, error=result['exception'])
+        if observation is not None:
+            observation.failure(failure)
+        write_json(node / 'failed.json', failure)
         print(result['exception'], flush=True)
     finally:
         # This node has drained or failed, so its peers no longer check its heartbeat.
         stop_heartbeat.set()
         if heartbeat.is_alive():
             heartbeat.join()
+        observe(stopping=True, deadline_s=None)
+
+        def stop_observed(process):
+            observe(deadline_s=time.monotonic() + config['stop_timeout_s'])
+            try:
+                return stop_server(process, config['stop_timeout_s'])
+            finally:
+                observe(deadline_s=None)
+
         if replay is not None and replay.poll() is None:
-            result['replay_stop'] = stop_server(replay, config['stop_timeout_s'])
+            result['replay_stop'] = stop_observed(replay)
         if server is not None:
             result['shutdown_order'] = dict(drained_before_stop=(node / 'drained.json').is_file(),
                 all_nodes_drained_before_head_stop=sorted(p.parent.name for p in drain_paths if p.is_file())
@@ -516,6 +646,7 @@ def run(config):
                 head_stopped = root / 'nodes' / plan['heads'][plan['role']]['host'] / 'native_stopped.json'
                 timings['head_marker_wait'] = dict(start_monotonic=time.monotonic())
                 deadline = timings['head_marker_wait']['start_monotonic'] + config['peer_wait_seconds']
+                observe(deadline_s=deadline)
                 while not head_stopped.exists() and time.monotonic() < deadline:
                     if server.poll() not in (None, 0):
                         break
@@ -527,10 +658,15 @@ def run(config):
             result['shutdown_order']['native_returned_before_requested_stop'] = server.poll() is not None
             timings['native_stop'] = dict(start_monotonic=time.monotonic())
             try:
-                result['server_stop'] = stop_server(server, config['stop_timeout_s'])
+                result['server_stop'] = stop_observed(server)
             finally:
                 timings['native_stop']['end_monotonic'] = time.monotonic()
-            if result['server_stop']['returncode'] != 0:
+            observe(deadline_s=time.monotonic() + config['stop_timeout_s'])
+            result['server_group_exit'] = end_process_group(server.pid, config['stop_timeout_s'])
+            if result['server_group_exit']['remaining']:
+                observe(trigger='deadline')
+            observe(deadline_s=None)
+            if result['server_stop']['returncode'] != 0 or result['server_group_exit']['remaining']:
                 exit_code = 1
             write_json(node / 'native_stopped.json',
                        result['server_stop'] | {'shutdown_order': result['shutdown_order']})
@@ -564,8 +700,22 @@ def run(config):
             error = traceback.format_exc()
             result['observation_errors'].append(error)
             print('PD_STATE_OBSERVATION_ERROR', error, flush=True)
+        try:
+            if config.get('host_step_probe') and (scratch / 'host_probe').is_dir():
+                (node / 'host_probe').mkdir(exist_ok=True)
+                for path in sorted((scratch / 'host_probe').glob('*.jsonl')):
+                    with path.open('rb') as source, gzip.open(
+                            node / 'host_probe' / (path.name + '.gz'), 'wb') as target:
+                        shutil.copyfileobj(source, target)
+        except Exception:
+            error = traceback.format_exc()
+            result['observation_errors'].append(error)
+            print('HOST_STEP_PROBE_ERROR', error, flush=True)
         result['workload_returncode'] = exit_code
         record('finished')
+        if observation is not None:
+            # Complete the cloud server log copy before the node record goes to evidence.
+            observation.finish(exit_code)
         if 'evidence_dir' in config:
             try:
                 evidence = Path(config['evidence_dir'])
