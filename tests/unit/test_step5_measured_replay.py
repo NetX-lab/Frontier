@@ -123,7 +123,7 @@ def test_real_fit_bundle_load_lookup_and_physical_cost_replay(tmp_path, graph, q
     assert len(list(Path(manager._cache_dir).glob("*.pkl"))) == 2
 
 
-def test_missing_native_shape_or_gap_never_gets_a_fixture_default(tmp_path):
+def test_missing_native_shape_never_gets_a_fixture_default(tmp_path):
     model = BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview")
     path = _write(tmp_path, [_row(model)])
     models = _train(_manager(tmp_path / "cache"), model, path)
@@ -137,9 +137,25 @@ def test_missing_native_shape_or_gap_never_gets_a_fixture_default(tmp_path):
         predict_step5_attention_time(predictor, _batch(query=32), 0)
     with pytest.raises(ValueError, match="no measured layer with the same attention block"):
         predict_step5_attention_time(predictor, _batch(), 3)
+
+
+def test_kernel_only_attention_without_the_gap_table_keeps_its_time_and_warns_once(
+    tmp_path, absent_kernel_gap_warnings,
+):
+    model = BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview")
+    source = [_row(model, layer, context=8176) for layer in (0, 3)]
+    models = _train(_manager(tmp_path / "cache"), model, _write(tmp_path, source))
+    predictor = _predictor(model, models, MeasurementType.KERNEL_ONLY)
     predictor._kernel_gap_ms = None
-    with pytest.raises(ValueError, match="kernel_gap.csv coverage"):
-        predict_step5_attention_time(predictor, _batch(), 0)
+    predictor._kernel_gap_input_file = "kernel_gap.csv"
+    predictor._enable_dummy_mode = False
+    predictor._replica_config.speculative_decoding_config = SimpleNamespace(enabled=False)
+    for row in source:
+        attention = predict_step5_attention_time(predictor, _batch(context=8176), row["global_layer_id"])
+        assert attention.total_time() == pytest.approx(row["time_stats"]["step5_layer_e2e"]["median"])
+        assert attention.kernel_count == FIXTURE_ROOT_KERNEL_COUNT
+        assert not attention.operator_costs["step5_layer_e2e"].includes_kernel_gap
+    assert len(absent_kernel_gap_warnings()) == 1
 
 
 def test_unmeasured_layers_and_shapes_are_priced_within_the_measured_category(tmp_path):

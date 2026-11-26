@@ -1,6 +1,8 @@
 """Normal shared-manager attention fitting with explicit modality ownership."""
 
 import json
+import os
+from pathlib import Path
 from types import SimpleNamespace
 
 import pandas as pd
@@ -9,6 +11,8 @@ import pytest
 from frontier.config import global_vars
 from frontier.config.config import RandomForrestExecutionTimePredictorConfig
 from frontier.config.model_config import BaseModelConfig
+from frontier.execution_time_predictor.cache_io import dataset_fingerprint
+from frontier.execution_time_predictor.measurement_input_paths import resolve_training_file_paths
 from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
 from frontier.execution_time_predictor.step5_cost import step5_measurements_for_role
 from frontier.execution_time_predictor.prediction_model_identity import (
@@ -101,14 +105,8 @@ def test_normal_manager_fits_both_required_p_attention_families(tmp_path, monkey
         for name in ("step5_layer_e2e", "step5_layer_e2e_kernel_count")}
 
 
-@pytest.mark.parametrize("mode,kernel_compute", [
-    ("full_decode_only", True), ("piecewise", True), ("full_and_piecewise", True),
-    ("none", False),
-])
-def test_normal_manager_fits_and_binds_complete_cpu_fixture_bundle(
-    tmp_path, monkeypatch, mode, kernel_compute,
-):
-    """No category fitting/publication spies: native qualification is not asserted."""
+def _complete_prefill_cluster(tmp_path, monkeypatch, mode, kernel_compute=True):
+    """A PREFILL cluster over complete CPU fixture tables, its replica, and two of its files."""
     import test_step5_measured_ffn as ffn_fixture
     from frontier.types import CCBackendType
 
@@ -171,6 +169,18 @@ def test_normal_manager_fits_and_binds_complete_cpu_fixture_bundle(
                               execution_time_predictor_config=config, cc_backend_config=backend)
     monkeypatch.setattr(global_vars, "SYS_ARCH", "pd-disaggregation")
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", mode)
+    return cluster, replica, kernel_moe, gap
+
+
+@pytest.mark.parametrize("mode,kernel_compute", [
+    ("full_decode_only", True), ("piecewise", True), ("full_and_piecewise", True),
+    ("none", False),
+])
+def test_normal_manager_fits_and_binds_complete_cpu_fixture_bundle(
+    tmp_path, monkeypatch, mode, kernel_compute,
+):
+    """No category fitting/publication spies: native qualification is not asserted."""
+    cluster, replica, kernel_moe, gap = _complete_prefill_cluster(tmp_path, monkeypatch, mode, kernel_compute)
     manager = ExecutionTimePredictionModelManager(
         {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / "cache")),
     )
@@ -210,6 +220,55 @@ def test_normal_manager_fits_and_binds_complete_cpu_fixture_bundle(
         manager.load_model_bundle(receipt["path"], receipt["identity"])
     with pytest.raises(ValueError, match="input binding checksum mismatch"):
         manager.get_models_for_cluster(ClusterType.PREFILL)
+
+
+def test_default_path_template_and_explicit_path_bind_the_same_gap_file(tmp_path, monkeypatch):
+    cluster, replica, _, gap = _complete_prefill_cluster(tmp_path, monkeypatch, "full_and_piecewise")
+    config = cluster.execution_time_predictor_config
+    template = RandomForrestExecutionTimePredictorConfig().kernel_gap_input_file
+    assert template.startswith("./") and "{MODEL}" in template
+    # The template is relative to the working directory: the scratch directory is the profiling root.
+    monkeypatch.chdir(tmp_path)
+    config.kernel_gap_input_file = template
+    resolved = Path(resolve_training_file_paths(
+        config, device=replica.device, model=replica.model_config.get_name(),
+        network_device=replica.network_device, cluster_type=ClusterType.PREFILL,
+    )["kernel_gap_input_file"])
+    assert not resolved.is_absolute() and "{" not in str(resolved)
+    resolved.parent.mkdir(parents=True)
+    resolved.write_bytes(gap.read_bytes())
+    expected = {"kernel_gap_input_file": {
+        "path": os.path.abspath(resolved), "sha256": dataset_fingerprint(resolved),
+    }}
+    assert expected["kernel_gap_input_file"]["path"] != str(gap)
+
+    for label, value in (("template", template), ("explicit", os.path.abspath(resolved))):
+        config.kernel_gap_input_file = value
+        manager = ExecutionTimePredictionModelManager(
+            {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / f"cache_{label}")),
+        )
+        assert manager._kernel_gap_ms == pytest.approx({"eager": .001, "cuda_graph": .002})
+        receipts = manager._step5_model_bundles[ClusterType.PREFILL]
+        assert set(receipts) == {"eager", "kernel_only"}
+        for receipt in receipts.values():
+            assert receipt["identity"]["input_bindings"] == expected
+            assert manager.load_model_bundle(receipt["path"], receipt["identity"])
+
+
+def test_bundle_without_the_gap_file_binds_no_input(tmp_path, monkeypatch):
+    cluster, _, _, gap = _complete_prefill_cluster(tmp_path, monkeypatch, "full_and_piecewise")
+    cluster.execution_time_predictor_config.kernel_gap_input_file = str(tmp_path / "absent_kernel_gap.csv")
+    manager = ExecutionTimePredictionModelManager(
+        {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / "cache")),
+    )
+    assert manager._kernel_gap_ms is None
+    receipts = manager._step5_model_bundles[ClusterType.PREFILL]
+    assert set(receipts) == {"eager", "kernel_only"}
+    for receipt in receipts.values():
+        assert "input_bindings" not in receipt["identity"]
+        assert manager.load_model_bundle(receipt["path"], receipt["identity"])
+    views = manager.get_models_for_cluster(ClusterType.PREFILL)
+    assert {"step5_layer_e2e", "step5_layer_e2e_kernel_count", "mlp_up_proj"} <= set(views["kernel_only"])
 
 
 def _assert_prefill_kernel_queries(manager, replica, kernel_moe):

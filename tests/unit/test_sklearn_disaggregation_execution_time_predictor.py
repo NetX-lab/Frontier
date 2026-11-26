@@ -24,7 +24,7 @@ from frontier.model_architectures import ModelArchitectureProfile
 from frontier.moe_ep_workload import EPLaneWorkload
 from frontier.operators.families import get_comm_operator
 from frontier.operators.spec import CommPayloadContext
-from frontier.types import ActivationType, ClusterType, NormType
+from frontier.types import ActivationType, ClusterType, MeasurementType, NormType
 
 
 class _DummyDisaggregationPredictor(SklearnDisaggregationExecutionTimePredictor):
@@ -75,6 +75,7 @@ class _LayerDisaggregationPredictor(_DummyDisaggregationPredictor):
             VllmV1SchedulerConfig(),
             MetricsConfig(),
         )
+        self._active_measurement_type = MeasurementType.CUDA_EVENT
         self._two_stream_eager_pricing = False
 
 

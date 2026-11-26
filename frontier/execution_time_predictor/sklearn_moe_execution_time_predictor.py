@@ -176,11 +176,8 @@ class SklearnMoEExecutionTimePredictor(
                 raise ValueError("Step physical duration/count targets differ from the selected scope")
         if count_model is not None and model._frontier_measurement_identity != count_model._frontier_measurement_identity:
             raise ValueError("Step duration and kernel-count measurement identities differ")
-        if self._active_measurement_type is MeasurementType.KERNEL_ONLY:
-            if self._kernel_gap_ms is None:
-                raise ValueError("Step GPU-active FFN requires measured kernel_gap.csv coverage")
-            if count_model is None:
-                raise ValueError(f"Step {model_name} requires actual per-operator kernel-count coverage")
+        if self._active_measurement_type is MeasurementType.KERNEL_ONLY and count_model is None:
+            raise ValueError(f"Step {model_name} requires actual per-operator kernel-count coverage")
         prediction_features = features
         if native_binding is not None and spec.ep_agnostic:
             prediction_features = {name: features[name] for name in names}

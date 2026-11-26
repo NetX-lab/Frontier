@@ -142,8 +142,8 @@ class ExecutionTimePredictionModelManager(
                 "device": replica.device, "role": str(role), "topology": topology,
                 "graph_policy": {"decode_mode": str(global_vars.get_decode_cuda_graph_mode()).lower()},
             }
-            path = cluster.execution_time_predictor_config.kernel_gap_input_file
-            if path:
+            path = self.get_training_file_paths(role)["kernel_gap_input_file"]
+            if os.path.exists(path):
                 identity["input_bindings"] = {"kernel_gap_input_file": {
                     "path": os.path.abspath(path), "sha256": dataset_fingerprint(path),
                 }}

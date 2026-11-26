@@ -369,6 +369,18 @@ def test_field_variants_record_backend_and_override_diff(tools, tmp_path):
                for cluster in config.get_clusters().values())
 
 
+def test_resolved_inputs_leave_out_an_absent_kernel_gap_table(tools, tmp_path):
+    driver = tools.driver
+    missing = tmp_path / "kernel_gap.csv"
+    args = driver.parse_args(["p2_32", str(tmp_path), "--field",
+                              f"random_forrest_execution_time_predictor_config_kernel_gap_input_file={missing}"])
+    config, _ = driver.build_config("p2_32", tmp_path, args.fields)
+    records, facts = driver.resolved_inputs(config)
+    assert len(records) == 6
+    assert "kernel_gap.csv" not in {Path(record["path"]).name for record in records}
+    assert all(str(missing) in paths for paths in facts["resolved_inputs"].values())
+
+
 def test_observer_records_graph_key_from_real_measured_backend(tools, tmp_path):
     import a10_observer
     from frontier.cc_backend import MeasuredCCBackend, MeasuredCCBackendConfig

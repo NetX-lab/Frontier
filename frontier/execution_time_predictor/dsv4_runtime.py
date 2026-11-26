@@ -29,6 +29,8 @@ def operator_segment_class(mode, name):
 
 
 def _operator_gaps(predictor, layer, mode):
+    if predictor._kernel_gap_ms is None:
+        return {name: 0.0 for name in layer.op_times if name not in layer._dsv4_scope_gap_ms}
     communication = {op.name: op for op in COMM_FAMILY.operators}
     gaps = {}
     for name, cost in layer.op_times.items():

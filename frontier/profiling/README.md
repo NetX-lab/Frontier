@@ -498,7 +498,8 @@ The simulator reads the rows whose `num_tensor_parallel_workers` equals the repl
 size and needs exactly one `eager` and one `cuda_graph` row there
 (`frontier/execution_time_predictor/kernel_gap.py`). It ignores the file in dummy mode. When the
 file exists, a PD-AF run, a model with GDN layers, or a run with speculative decoding fails with
-an error; remove the file to run those cases without the kernel gap.
+an error; remove the file to run those cases without the kernel gap. Without the file, a cluster
+gives one warning when it prices its first kernel-only step, and the gap is not modeled.
 
 ## PP Receiver-Head Overhead Materialization
 

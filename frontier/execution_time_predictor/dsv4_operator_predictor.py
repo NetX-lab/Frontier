@@ -300,7 +300,8 @@ def train_dsv4_runner_models(block, replay, model_config, train):
 @dataclass(frozen=True)
 class OperatorPrediction:
     time_ms: float
-    kernel_count: float
+    # None without kernel_gap.csv: kernel-count models are trained only beside it.
+    kernel_count: float | None
 
 
 class DeepSeekV4OperatorPredictor:
@@ -311,7 +312,9 @@ class DeepSeekV4OperatorPredictor:
         model = self._models.get(key)
         if model is None or coordinates not in model._frontier_exact_lookup:
             _reject(name, f"missing measured coordinate {coordinates}, model {key}")
-        count = model._frontier_kernel_count_model
+        count = getattr(model, "_frontier_kernel_count_model", None)
+        if count is None:
+            return OperatorPrediction(model._frontier_exact_lookup[coordinates], None)
         if coordinates not in count._frontier_exact_lookup:
             _reject(name, f"missing measured kernel count at {coordinates}")
         return OperatorPrediction(model._frontier_exact_lookup[coordinates], count._frontier_exact_lookup[coordinates])

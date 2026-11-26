@@ -322,8 +322,8 @@ def predict_step5_attention_time(predictor, batch, layer_id):
     """
     features, workload = step5_batch_features(predictor, batch, layer_id)
     measurement = step5_measurement_type(workload.graph_mode)
-    if measurement is MeasurementType.KERNEL_ONLY and predictor._kernel_gap_ms is None:
-        raise ValueError("Step GPU-active attention needs measured kernel_gap.csv coverage")
+    if measurement is MeasurementType.KERNEL_ONLY:
+        predictor._warn_once_without_kernel_gap()
     root = STEP5_OPERATOR_NAMES[0]
     with predictor._temporary_measurement_type(measurement):
         names = (root, f"{root}_kernel_count")

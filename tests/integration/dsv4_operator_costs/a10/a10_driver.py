@@ -209,7 +209,9 @@ def resolved_inputs(config):
         consumed = {key: value for key, value in asdict(family).items()
                     if key in ("compute", "attention", "moe")}
         consumed["attention"] = dsv4_input_path(consumed["attention"])
-        consumed["kernel_gap"] = paths["kernel_gap_input_file"]
+        # kernel_gap.csv is the one table a run may leave out.
+        if Path(paths["kernel_gap_input_file"]).exists():
+            consumed["kernel_gap"] = paths["kernel_gap_input_file"]
         runner_root = Path(family.attention).parent
         consumed.update(runner_block=str(runner_root / BLOCK_TABLE),
                         runner_replay=str(runner_root / REPLAY_TABLE))

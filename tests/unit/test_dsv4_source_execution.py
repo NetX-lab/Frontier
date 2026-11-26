@@ -14,7 +14,7 @@ from frontier.operators.families import DEEPSEEK_V4_MHC_FAMILY
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import (
     SklearnMoEExecutionTimePredictor,
 )
-from frontier.types import ClusterType
+from frontier.types import ClusterType, MeasurementType
 
 
 class ComponentPredictor(SklearnMoEExecutionTimePredictor):
@@ -37,6 +37,7 @@ def predictor():
     )
     result._cluster_type = ClusterType.MONOLITHIC
     result._enable_dummy_mode = True
+    result._active_measurement_type = MeasurementType.CUDA_EVENT
     result._dummy_execution_time = 2.0
     result._cc_backend = RecordingCCBackend()
     return result

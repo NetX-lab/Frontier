@@ -161,7 +161,8 @@ paths, whose defaults follow the layout above: `{DEVICE}` is
   The row is selected by `execution_mode` and by `num_tensor_parallel_workers`
   equal to the replica's attention TP size. PD-AF, models with GDN layers, and
   speculative decoding stop with an error while the file exists; remove it for
-  those runs.
+  those runs. Without the file, a cluster gives one warning when it prices its
+  first kernel-only step, and the gap is not modeled.
 
 ## Standalone Training Commands
 

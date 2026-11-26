@@ -19,6 +19,8 @@ from typing import Any, Callable, Iterator, Sequence
 
 import pandas as pd
 
+from frontier.config import global_vars
+from frontier.logger import init_logger
 from frontier.profiling.other_overhead.kernel_gap.schema import (
     DSV4_EXECUTION_MODES,
     EXECUTION_MODE_COLUMN,
@@ -27,6 +29,8 @@ from frontier.profiling.other_overhead.kernel_gap.schema import (
     TENSOR_PARALLEL_COLUMN,
 )
 from frontier.types import MeasurementType
+
+logger = init_logger(__name__)
 
 KERNEL_COUNT_STAT = "kernel_count"
 
@@ -68,29 +72,29 @@ def _read_gap_rows_ms(
     return gaps_ms
 
 
+def _priced_outside_kernel_counting(replica_config: Any, sys_arch: str) -> str | None:
+    """What makes a route price layers outside the per-layer kernel counting, or None."""
+    if sys_arch == "pd-af-disaggregation":
+        return "PD-AF"
+    if replica_config.model_config.get_num_gdn_layers() > 0:
+        return "GDN layers"
+    if replica_config.speculative_decoding_config.enabled:
+        return "speculative decoding"
+    return None
+
+
 def load_kernel_gap_ms(
     config: Any, kernel_gap_input_file: str, replica_config: Any, *, sys_arch: str,
 ) -> dict[str, float] | None:
     """The kernel gap that prices kernel-only steps, or None when kernel_gap.csv is absent."""
-    if config.enable_dummy_mode:
+    if config.enable_dummy_mode or not os.path.exists(kernel_gap_input_file):
         return None
     from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
-    from frontier.attention.deepseek_v4 import DeepSeekV4CoverageError
 
     if dsv4_measurement_type(replica_config.model_config) is not None:
-        if not os.path.exists(kernel_gap_input_file):
-            raise DeepSeekV4CoverageError(f"V4 requires kernel_gap.csv: {kernel_gap_input_file}")
         return read_dsv4_kernel_gap_ms(kernel_gap_input_file, replica_config.attn_tensor_parallel_size)
-    if not os.path.exists(kernel_gap_input_file):
-        return None
-    # These paths price layers outside the per-layer kernel counting.
-    if sys_arch == "pd-af-disaggregation":
-        unsupported = "PD-AF"
-    elif replica_config.model_config.get_num_gdn_layers() > 0:
-        unsupported = "GDN layers"
-    elif replica_config.speculative_decoding_config.enabled:
-        unsupported = "speculative decoding"
-    else:
+    unsupported = _priced_outside_kernel_counting(replica_config, sys_arch)
+    if unsupported is None:
         return read_kernel_gap_ms(kernel_gap_input_file, replica_config.attn_tensor_parallel_size)
     raise ValueError(
         f"{kernel_gap_input_file} prices the gap before every kernel of a kernel-only step, "
@@ -151,6 +155,22 @@ class KernelGapPricing:
     """Adds the device gap before each kernel to the layers of kernel-only steps."""
 
     _kernel_count_scopes: tuple[LayerKernelCounts, ...] = ()
+    _absent_kernel_gap_checked = False
+
+    def _warn_once_without_kernel_gap(self) -> None:
+        """Called where a kernel-only step is priced: warn once when kernel_gap.csv is absent.
+
+        A route that cannot use the file gives no warning.
+        """
+        if self._kernel_gap_ms is not None or self._absent_kernel_gap_checked or self._enable_dummy_mode:
+            return
+        self._absent_kernel_gap_checked = True
+        if _priced_outside_kernel_counting(self._replica_config, global_vars.get_sys_arch()) is None:
+            logger.warning(
+                "Kernel-gap input file does not exist: %s. Cluster %s prices its kernel-only steps "
+                "without the device idle time that this file holds.",
+                self._kernel_gap_input_file, self._cluster_type,
+            )
 
     @contextmanager
     def _counting_kernels(self) -> Iterator[LayerKernelCounts]:
@@ -210,7 +230,10 @@ class KernelGapPricing:
     def _predict_layer_with_kernel_gap(self, predict_layer: Callable[..., Any], *args, **kwargs) -> Any:
         """Predict one layer; on a kernel-only step, add the gap before each of its kernels."""
         if self._kernel_gap_ms is None:
-            return predict_layer(*args, **kwargs)
+            layer = predict_layer(*args, **kwargs)
+            if self._active_measurement_type is MeasurementType.KERNEL_ONLY:
+                self._warn_once_without_kernel_gap()
+            return layer
         with self._counting_kernels() as counts:
             layer = predict_layer(*args, **kwargs)
         if layer.attention_family_id == "deepseek_v4_attention":

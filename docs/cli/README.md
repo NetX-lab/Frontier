@@ -389,7 +389,8 @@ Rules that decide which tables a non-dummy run reads:
 - `kernel_gap.csv` needs one `eager` and one `cuda_graph` row whose
   `num_tensor_parallel_workers` equals the attention TP size. While the file
   exists, runs with PD-AF, GDN layers, or speculative decoding stop with an
-  error.
+  error. Without the file, a cluster gives one warning when it prices its
+  first kernel-only step, and the gap is not modeled.
 - On a ROCm device such as `mi355x`, the predictor reads the
   `<op>_device_event.csv` tables instead.
 
