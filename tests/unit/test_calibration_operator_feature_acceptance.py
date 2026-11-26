@@ -112,6 +112,13 @@ def test_todays_grouped_gemm_model_is_the_forest_on_the_features_frontier_trains
         (comparison.REPEATED_SHAPE, 2.0, 2.31, acceptance.MISS_IN_RANGE),
         (OUTSIDE, 2.0, 1.99, acceptance.PASS),
         (OUTSIDE, 2.0, 2.0, acceptance.MISS_OUTSIDE_RANGE),
+        # Round 8 against round 7, h200 Qwen3-235B-A22B attention.csv, TP8 prefill, forest on work counts:
+        # the two forests give the same times, and a second run moved one median in its last digits.
+        (OUTSIDE, 4.53939804658303636, 4.53939804658301593, acceptance.MISS_OUTSIDE_RANGE),
+        (OUTSIDE, 4.53939804658301593, 4.53939804658303636, acceptance.MISS_OUTSIDE_RANGE),
+        (OUTSIDE, 2.0, 2.0 - 1e-5, acceptance.PASS),
+        (INSIDE, 2.0, 2.3 + 1e-13, acceptance.PASS),
+        (INSIDE, 2.0, 2.3 + 1e-5, acceptance.MISS_IN_RANGE),
     ],
 )
 def test_a_group_passes_within_the_allowance_inside_the_range_and_only_when_lower_outside(

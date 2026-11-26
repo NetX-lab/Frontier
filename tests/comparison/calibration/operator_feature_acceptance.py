@@ -9,6 +9,11 @@ answers a query:
   at most 0.3 percentage points above that of today's model;
 - on blind rows outside the trained range, it must be lower.
 
+Two median errors whose fitted times are the same to within the comparison's
+tolerance are the same error: a forest adds up its trees in the order their
+threads finish, so a second run of the same comparison moves a fitted time in
+its last digits.
+
 Today's model is the forest on the ``current`` feature set, the columns
 Frontier's own training code selects for the table. The candidate is the given
 work-count set and estimator, fitted as one model per kernel; where a kernel
@@ -60,6 +65,7 @@ KERNELS_OF_FAMILY = {
 }
 FAMILY_OF_KERNEL = {kernel: family for family, kernels in KERNELS_OF_FAMILY.items() for kernel in kernels}
 
+PERCENT = 100
 # Decision D18: the percentage points a candidate may be worse than today's
 # model on blind rows inside the trained range.
 IN_RANGE_ALLOWANCE_POINTS = 0.3
@@ -170,10 +176,17 @@ def judged_groups(run: ComparisonRun, feature_set: str, estimator: str) -> pd.Da
             f"the first: {unexplained.iloc[0][[*CASE, 'split', 'candidate_feature_set']].to_dict()}"
         )
     difference = judged.median_ape_percent_candidate - judged.median_ape_percent
+    # A fitted time that moves by the comparison's tolerance moves its percentage error by at most this.
+    points_of_the_same_time = comparison.RELATIVE_TOLERANCE * (PERCENT + judged.median_ape_percent)
     in_range = judged.blind_group.isin(IN_RANGE_GROUPS)
     judged["difference_points"] = difference
     judged["status"] = np.select(
-        [without_value, in_range & (difference <= IN_RANGE_ALLOWANCE_POINTS), in_range, difference < 0],
+        [
+            without_value,
+            in_range & (difference <= IN_RANGE_ALLOWANCE_POINTS + points_of_the_same_time),
+            in_range,
+            difference < -points_of_the_same_time,
+        ],
         [UNDEFINED, PASS, MISS_IN_RANGE, PASS],
         default=MISS_OUTSIDE_RANGE,
     )
