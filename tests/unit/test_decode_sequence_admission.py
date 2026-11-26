@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from frontier.cc_backend import MeasuredCCBackend, MeasuredCCBackendConfig
-from frontier.profiling.collectives import decode_sequence as sequence
+from frontier.profiling.collectives import step5_decode_sequence as sequence
 from frontier.profiling.collectives.vllm_collective_benchmark import write_csv
 from frontier.profiling.collectives.vllm_forward_collectives import call_bytes, step5_dispatch_row
 from frontier.types import ClusterType

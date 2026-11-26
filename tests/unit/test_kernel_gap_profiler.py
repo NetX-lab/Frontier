@@ -1,4 +1,4 @@
-"""Trace parsing of the kernel-gap profiler (frontier/profiling/kernel_gap)."""
+"""Trace parsing of the kernel-gap profiler (frontier/profiling/other_overhead/kernel_gap)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from frontier.profiling.kernel_gap.main import (chain_gaps_us, chain_kernels, graph_launch_chains, main,
+from frontier.profiling.other_overhead.kernel_gap.main import (chain_gaps_us, chain_kernels, graph_launch_chains, main,
                                                 require_host_ahead, split_chains)
 
 ADD_KERNEL = "vectorized_elementwise_kernel<add>"

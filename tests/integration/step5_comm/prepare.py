@@ -9,7 +9,7 @@ from pathlib import Path
 import shlex
 import subprocess
 
-from frontier.profiling.collectives.decode_sequence import (
+from frontier.profiling.collectives.step5_decode_sequence import (
     EXPORTED_CALLS, MEASURED_REPLAYS, PASSES, PROFILE_REPLAYS, sequence_cases,
 )
 from frontier.profiling.collectives.vllm_forward_collectives import (
@@ -119,7 +119,8 @@ def prepare(definition: dict, stage: Path, run_id: str, *, repository: Path = RE
     # source snapshot or a copy of the image's vLLM package.
     source_paths = [
         "frontier/profiling", "frontier/config", "frontier/logger.py",
-        "frontier/model_architectures.py", MODEL_CONFIG, "tests/integration/step5_comm"]
+        "frontier/model_architectures.py", MODEL_CONFIG, "tests/integration/step5_comm",
+        "tests/comparison/calibration/step5_dispatch_probe.py"]
     if "canonical_workload" in definition:
         source_paths.append(definition["canonical_workload"])
     names = subprocess.check_output([

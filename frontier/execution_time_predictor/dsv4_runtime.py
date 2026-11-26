@@ -6,12 +6,12 @@ from frontier.attention.families import DEEPSEEK_V4_ATTENTION_FAMILY
 from frontier.execution_time_predictor.dsv4_composition import compose_attention_phase, segment_class
 from frontier.operators.deepseek_v4_axes import DEEPSEEK_V4_OPERATOR_AXES
 from frontier.operators.families import COMM_FAMILY
-from frontier.profiling.kernel_gap.schema import EAGER_PREPARATION
-from frontier.execution_time_predictor.dsv4_runner import ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE
+from frontier.profiling.other_overhead.kernel_gap.schema import EAGER_PREPARATION
+from frontier.profiling.other_overhead.engine_step_ops.schema import ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE
 
 # All attention scopes use segment_class (including PIECEWISE eager breaks).
 # The remaining standalone, routed and collective scopes run inside the forward,
-# except its selected logits endpoints and runner activities.
+# except its selected logits endpoints and engine-step activities.
 V4_SEGMENT_OWNERS = MappingProxyType({
     **{name: "forward" for name in DEEPSEEK_V4_OPERATOR_AXES},
     **{op.name: "forward" for op in DEEPSEEK_V4_ATTENTION_FAMILY.operators},
@@ -29,6 +29,8 @@ def operator_segment_class(mode, name):
 
 
 def _operator_gaps(predictor, layer, mode):
+    if predictor._kernel_gap_ms is None:
+        return {name: 0.0 for name in layer.op_times if name not in layer._dsv4_scope_gap_ms}
     communication = {op.name: op for op in COMM_FAMILY.operators}
     gaps = {}
     for name, cost in layer.op_times.items():
@@ -58,11 +60,11 @@ def add_dsv4_operator_gaps(predictor, layer, batch):
     )
 
 
-def add_runner_scopes(predictor, batch, layer_id, *, include_attention, include_ffn,
+def add_engine_step_ops(predictor, batch, layer_id, *, include_attention, include_ffn,
                       selected_logits_rows, times, counts, workloads):
-    """Price each runner invocation at its owning boundary, without host time."""
+    """Price each engine-step operator at its owning boundary, without host time."""
     from frontier.entities.batch import DummyForwardBatch
-    from frontier.execution_time_predictor.dsv4_runner import preparation_coordinate, sampling_coordinate
+    from frontier.execution_time_predictor.dsv4_engine_step_ops import preparation_coordinate, sampling_coordinate
 
     dummy = isinstance(batch, DummyForwardBatch)
 
@@ -70,7 +72,7 @@ def add_runner_scopes(predictor, batch, layer_id, *, include_attention, include_
         if predictor._enable_dummy_mode:
             times[name] = predictor._dummy_execution_time
         else:
-            result = prediction or predictor._predictions["dsv4_operators"].runner(name, coordinate)
+            result = prediction or predictor._predictions["dsv4_operators"].engine_step(name, coordinate)
             times[name], counts[name] = result.time_ms, result.kernel_count
         workloads[name] = coordinate
 

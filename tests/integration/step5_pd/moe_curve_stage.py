@@ -13,11 +13,13 @@ import subprocess
 import sys
 
 from frontier.profiling.common.model_config import ModelConfig
-from frontier.profiling.common.step5_job import describe_job, stage_package
 from frontier.profiling.moe.inputs import read_routing_profile_inputs
 from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
-from frontier.profiling.step5.job import REPO_ROOT, WORKLOAD, describe_p0_profiles
 from tests.integration.step5_pd.build_stage import committed_source
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "comparison/step5_profiling"))
+from source_package import describe_job, stage_package  # noqa: E402
+from stage_profile_package import REPO_ROOT, WORKLOAD, describe_p0_profiles  # noqa: E402
 
 
 PROFILE_METHODS = ("cuda_event", "record_function")
@@ -80,14 +82,14 @@ def build_stage(args):
             commands.append(command)
     worker = full["worker_command"].splitlines()
     worker = worker[:next(index for index, line in enumerate(worker)
-        if line.startswith("bash tests/integration/step5_profiling/run_on_worker.sh "))]
+        if line.startswith("bash tests/comparison/step5_profiling/run_on_worker.sh "))]
     worker.append("python3 -B -c 'import pandas, dateutil, pytz, tzdata, yaml, tqdm, six; "
         "from frontier.execution_time_predictor.step5_cost import step5_native_expert_features; "
         "from frontier.execution_time_predictor.moe_dataset_training import position_moe_operator_facts; "
         "print(\"OFFLINE_DEPENDENCIES_READY\", pandas.__version__)'")
     for command in commands:
         log = Path(full["cloud_output"]) / f"{command['split']}_{command['method']}_worker.log"
-        worker.append(shlex.join(["bash", "tests/integration/step5_profiling/run_on_worker.sh",
+        worker.append(shlex.join(["bash", "tests/comparison/step5_profiling/run_on_worker.sh",
             *command["arguments"]]) + " 2>&1 | tee " + shlex.quote(str(log)))
     resources = describe_job(stage, args.run_id, worker_command="\n".join(worker), gpus=1,
         gpu_tag=plan["gpu_tag"], charged_group=plan["charged_group"], preemptible=plan["preemptible"],
@@ -149,7 +151,7 @@ def verify_stage(args):
     commands = manifest["producer_commands"]
     actual = [shlex.split(line.split(" 2>&1 | tee ", 1)[0])[2:]
         for line in manifest["worker_command"].splitlines()
-        if line.startswith("bash tests/integration/step5_profiling/run_on_worker.sh ")]
+        if line.startswith("bash tests/comparison/step5_profiling/run_on_worker.sh ")]
     expected = {(split, method) for split in ("train", "heldout") for method in manifest["methods"]}
     if (actual != [command["arguments"] for command in commands]
             or any(command["family"] != "moe" for command in commands)
@@ -203,7 +205,7 @@ def main():
     build.add_argument("--train-inputs", type=Path, required=True)
     build.add_argument("--heldout-inputs", type=Path, required=True)
     build.add_argument("--methods", nargs="+", choices=PROFILE_METHODS, required=True)
-    build.add_argument("--profile-plan", type=Path, default=REPO_ROOT / "frontier/profiling/step5/h200_profile_plan.json")
+    build.add_argument("--profile-plan", type=Path, default=REPO_ROOT / "tests/comparison/step5_profiling/h200_profile_plan.json")
     build.add_argument("--dependency-site", type=Path, required=True)
     build.add_argument("--run-id", required=True)
     build.add_argument("--output-dir", type=Path, required=True)

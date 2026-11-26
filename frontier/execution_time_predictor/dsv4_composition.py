@@ -17,8 +17,8 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Collection, Iterable, Mapping
 
-from frontier.profiling.kernel_gap.schema import CUDA_GRAPH, CUDA_GRAPH_PIECEWISE, EAGER
-from frontier.execution_time_predictor.dsv4_runner import INPUT_SCOPE
+from frontier.profiling.other_overhead.kernel_gap.schema import CUDA_GRAPH, CUDA_GRAPH_PIECEWISE, EAGER
+from frontier.profiling.other_overhead.engine_step_ops.schema import INPUT_SCOPE
 
 MAIN, AUX0, AUX1, AUX2 = "main", "aux0", "aux1", "aux2"
 STREAMS = (MAIN, AUX0, AUX1, AUX2)
@@ -190,8 +190,8 @@ def compose_attention_phase(
 def serial_attention_phase(scopes: Iterable[tuple[str, float]]) -> AttentionSchedule:
     """Place the scopes back to back on one stream, without gaps.
 
-    This is the schedule of the predictors that carry no stream program
-    inputs: dummy mode and the diagnostic step-cost table.
+    This is the schedule of a layer that carries no stream program inputs:
+    a dummy-mode layer, and a trained layer priced without its attention.
     """
     weight_ms = dict(scopes)
     return _schedule([_run(MAIN, weight_ms)], weight_ms)

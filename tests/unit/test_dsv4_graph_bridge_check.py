@@ -11,9 +11,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from frontier.profiling.attention.graph_capture import CaptureRecord, GraphCapture, NodeClone, ScopeEntry
-from frontier.profiling.attention.dsv4_graph_replay_runner import CUDAGRAPH_DISPATCH_KEY, LAYER_SCOPE
-from frontier.profiling.attention.graph_replay_trace import hold_annotation_name
+from frontier.profiling.common.trace.graph_capture import CaptureRecord, GraphCapture, NodeClone, ScopeEntry
+from frontier.profiling.attention.dsv4_attn.graph_replay_runner import CUDAGRAPH_DISPATCH_KEY, LAYER_SCOPE
+from frontier.profiling.common.trace.graph_replay_trace import hold_annotation_name
 from test_graph_replay_trace import _activity, _annotation, _launch, _node, _scope, _step
 
 _SCRIPT = Path(__file__).resolve().parents[1] / 'comparison/calibration/dsv4_graph_bridge_check.py'

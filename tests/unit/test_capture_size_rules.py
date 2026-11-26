@@ -18,9 +18,10 @@ from frontier.config.graph_policy import CAPTURE_SIZE_RULES, engine_capture_size
 from frontier.config.replica_config import ReplicaConfig
 from frontier.config.replica_scheduler_config import VllmV1SchedulerConfig
 from frontier.config.utils import dataclass_to_dict
+from frontier.config.vllm_versions import variant
 from tests.e2e.refactor_fidelity.compare import _json_leaf_differences
 
-GLM_FIXTURE = Path(__file__).resolve().parents[1] / "fixtures/dsv4_native_dp_sync_rows.json"
+DSV4_NATIVE_ROWS = Path(__file__).resolve().parents[1] / "fixtures/dsv4_native_dp_sync_rows.json"
 
 
 @dataclass
@@ -42,7 +43,7 @@ def reset_simulation_globals():
 
 def _sizes(version, explicit=None, *, max_num_seqs, max_num_batched_tokens=8192,
            num_speculative_tokens=0, default_max_graph_size=512):
-    return CAPTURE_SIZE_RULES[version](
+    return CAPTURE_SIZE_RULES[variant(version, "cudagraph_capture_sizes")](
         explicit,
         max_num_seqs=max_num_seqs,
         max_num_batched_tokens=max_num_batched_tokens,
@@ -60,13 +61,13 @@ def _engine(device_config, *, batch_size_cap, max_tokens_in_batch=8192):
     )
 
 
-def test_glm_engine_builds_the_35_native_sizes():
+def test_v028_engine_builds_the_35_native_capture_sizes():
     global_vars.set_vllm_version("v0.28.0")
     replica, scheduler = _engine(H200DeviceSKUConfig(), batch_size_cap=128)
 
     sizes = engine_capture_sizes(replica, scheduler, 0)
 
-    assert sizes == json.loads(GLM_FIXTURE.read_text())["capture_sizes"]
+    assert sizes == json.loads(DSV4_NATIVE_ROWS.read_text())["capture_sizes"]
     assert len(sizes) == 35
 
 

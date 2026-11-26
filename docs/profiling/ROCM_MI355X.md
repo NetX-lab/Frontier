@@ -99,7 +99,7 @@ For standard GDN phases, use the dedicated vLLM producer:
 
 ```bash
 torchrun --standalone --nproc-per-node=8 \
-  -m frontier.profiling.gdn.main \
+  -m frontier.profiling.attention.gdn.main \
   --model Qwen3.8-2.4T-A95B-Quark-MXFP4 \
   --model-path /path/to/local/checkpoint \
   --device mi355x \
@@ -113,7 +113,7 @@ TP8 requires eight visible compatible devices and one process per rank; the
 one visible device, use a separate output root:
 
 ```bash
-python -m frontier.profiling.gdn.main \
+python -m frontier.profiling.attention.gdn.main \
   --model Qwen3.8-2.4T-A95B-Quark-MXFP4 \
   --model-path /path/to/local/checkpoint \
   --device mi355x \

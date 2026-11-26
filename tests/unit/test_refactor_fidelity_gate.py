@@ -25,6 +25,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.unit.refactor_fidelity_fixtures import engine_step_defaults
+
 from tests.e2e.refactor_fidelity.cases import build_cases
 from tests.e2e.refactor_fidelity.config_schema_maps import CONFIG_SCHEMA_MAPS, STEP2_F7CBE66B
 from tests.e2e.refactor_fidelity.measure_commit import reuse_blocked_reason
@@ -477,8 +479,8 @@ def _write_config_sides(output_root: Path, baseline_revision: str) -> None:
     for case in ALL_CASES:
         config = json.loads(MERGED_CONFIG)
         flag = "--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling"
-        config["cluster_config"]["execution_time_predictor_config"]["skip_cpu_overhead_modeling"] = (
-            flag in (*case.wrapper_args, *case.extra_args)
+        config["cluster_config"]["execution_time_predictor_config"].update(
+            engine_step_defaults(), skip_cpu_overhead_modeling=flag in (*case.wrapper_args, *case.extra_args),
         )
         candidate_configs[case.case_id] = json.dumps(config)
     _write_side(output_root, "candidate", revision=CANDIDATE_REVISION,
@@ -596,3 +598,17 @@ def test_old_matrix_manifests_use_the_declared_wrapper_flags(tmp_path):
     exit_code, report = _compare(tmp_path)
     assert exit_code == 0
     assert report["mismatched_cases"] == []
+
+
+def test_matrix_comparison_rejects_step_precision_change(tmp_path: Path) -> None:
+    case_id = ALL_CASES[0].case_id
+    for label, revision, precision in (("baseline", BASELINE_REVISION, "FP8"),
+                                       ("candidate", CANDIDATE_REVISION, "BF16")):
+        _write_side(tmp_path, label, revision=revision, artifact_name="op_precision_metadata.csv",
+                    content_overrides={case_id: f"operation,precision\nattn_pre_proj,{precision}\n"})
+    rc, report = _compare(tmp_path)
+    assert rc == 1
+    assert report["mismatched_cases"] == [{"case_id": case_id, "differences": [{
+        "artifact": "op_precision_metadata.csv", "kind": "content",
+        "detail": "row 1 [precision]: 'FP8' != 'BF16'",
+    }]}]

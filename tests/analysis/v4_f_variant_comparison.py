@@ -68,7 +68,6 @@ def verify_reading(variant, case, run, output, baseline):
     base_compute = {Path(t["path"]).name: t["sha256"] for t in base_receipt["profiling_tables"] if "/compute/" in t["path"]}
     require(compute == base_compute and len(compute) == 6, f"{variant}/{case}: compute inputs")
     require(not any(receipt["a1"]["enable_dummy_mode"].values()), f"{variant}/{case}: dummy enabled")
-    require(not any(receipt["a1"]["step_cost_table_bound_by_predictor"].values()), f"{variant}/{case}: step table bound")
     require(receipt["a11"]["stale_stage_end_events"] == 0, f"{variant}/{case}: stale events")
     metrics = []
     groups = {"pooled": reading["metrics"], **{k: v["metrics"] for k, v in reading["repetitions"].items()}}

@@ -25,6 +25,8 @@ separately after the lifecycle boundary is stable. Neither split is required for
 this approved correction; it would expand unrelated regression scope. The parent
 owns independent review and the unchanged strict 77-case fidelity gate before
 integration acceptance. This exception authorizes no further Request growth.
+Ticket 12 (2026-11-25) brings the module to 1,998 lines; see the last section
+of this record.
 
 D5 T1 (2026-10-20) extends the existing request metric exporter in
 `frontier/metrics/metrics_store.py` with PD-only `client_ttft`. The CSV is in
@@ -234,28 +236,17 @@ CPU-only row schema, composite scope plan and identity format. It still forbids
 profiling runners and native main modules. This avoids a second runtime copy of
 the producer's scope ownership or fingerprint algorithm.
 
-## V4 diagnostic step-cost dispatch, 2026-10-25
+## V4 PD stage routing to the MoE predictor, 2026-10-25
 
-The diagnostic V4 step-cost table (`dsv4_step_cost.json`, read by
-`execution_time_predictor/dsv4_step_cost_input.py`) touches two modules above
-the limit:
+`sklearn_disaggregation_execution_time_predictor.py` grows from 3,050 to
+3,060 lines. Its `predict_stage_execution_time` sends V4 `PREFILL` and
+unified `DECODE` stages to the MoE parent, which owns the V4 layer path. The
+disaggregated layer path has no V4 branch and would otherwise price V4
+through GLM-shaped sequence-parallel operators.
 
-- `sklearn_disaggregation_execution_time_predictor.py` grows from 3,050 to
-  3,060 lines. Its `predict_stage_execution_time` sends V4 `PREFILL` and
-  unified `DECODE` stages to the MoE parent, which owns the V4 layer path. The
-  disaggregated layer path has no V4 branch and would otherwise price V4
-  through GLM-shaped sequence-parallel operators.
-- `sklearn_execution_time_predictor.py` grows from 8,661 to 8,666 lines. Its
-  model loading and profiling-metadata registration are skipped for a replica
-  that the table prices, because no per-operator profiling CSV exists for it.
-
-Cleanup inspection found no redundant code at either boundary. The table
-lookup, its checks and the per-layer split live in the new reader and in
-`execution_time_predictor/deepseek_v4.py`; neither large module gains
-prediction state. The exception covers only this routing check and these two
-gates. The planned splits above are unchanged. Acceptance requires the V4 unit
-tests, the PDD step-cost probe, and unchanged GLM, co-location, PDD and PD-AF
-results.
+Cleanup inspection found no redundant code at this boundary, and the module
+gains no prediction state. The exception covers only this routing check. The
+planned splits above are unchanged.
 
 ## V4 trained operator and runner dispatch, 2026-10-29
 
@@ -363,13 +354,13 @@ and are not prerequisites for this bounded correction.
 
 ## D29 position routing and fixed collective plan, 2026-10-23
 
-Inventory is restricted to `scope.json` and its effective scope overlays: 98 changed superproject Python paths, five changed collective-sim Python paths and four changed native-image Python paths. Superproject counts compare `1aee0af` with frozen `1be91bad` in `/data/ycfeng/Frontier/.worktrees/verify-step5-d29-integrated-04`; collective-sim compares baseline gitlink `d28fe917` with the pinned separate checkout `3dac53c`. The two additional catalogue test paths change the inventory count, not the five module sizes below. Native counts compare the locked image export with the four-file `native_source/` candidate, verified against `image_publication/derivation_manifest.json` in the D29 task records. Only the following five touched modules exceed 2,000 physical lines. These remain exceptions, not size compliance; this note performs no production cleanup or split and establishes no runtime qualification. Possible movement boundaries below are separate future work, not additions to D29 scope.
+Inventory is restricted to `scope.json` and its effective scope overlays: 98 changed superproject Python paths, five changed collective-sim Python paths and four changed native-image Python paths. Superproject counts compare `1aee0af` with frozen `1be91bad`; collective-sim compares baseline gitlink `d28fe917` with the pinned separate checkout `3dac53c`. The two additional catalogue test paths change the inventory count, not the five module sizes below. Native counts compare the locked image export with the four-file `native_source/` candidate, verified against `image_publication/derivation_manifest.json` in the D29 task records. Only the following five touched modules exceed 2,000 physical lines. These remain exceptions, not size compliance; this note performs no production cleanup or split and establishes no runtime qualification. Possible movement boundaries below are separate future work, not additions to D29 scope.
 
 | Module | Baseline | Frozen source | Actual D29 hunks and boundary rationale | Possible later split and sequence |
 | --- | ---: | ---: | --- | --- |
 | `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 8,680 | 8,686 (+6/-0) | Lines 6280–6285 dispatch a registered `plan_builder`, require a matching `CollectivePlan` phase and return the existing backend's plan duration. Tensor/group construction stays in the registered builder; there is no copied scalar-payload model or cleanup deletion here. This branch belongs to the existing communication-context dispatch used by the base and disaggregation predictors; moving it alone would create a second dispatcher. | After the CPU-overhead/measurement-state movements above, communication pricing can move together with its backend context and existing subclass-facing delegates into `execution_time_predictor/`; retain one registry-dispatched path for scalar collectives and plans. |
 | `frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py` | 3,019 | 3,015 (+14/-18) | The import at line 2 replaces the baseline enum at 59–67; baseline resolver 83–90 becomes 74–75, removing its local valid-values/error branch in favor of the count registry. New lines 90–94 bind and validate the actual role config before parent setup; 352–354 and 456–458 retain replica-keyed empty maps for source-required routing instead of fabricating dummy/ordinary ratios. Role availability, initialization and legacy allocation remain one predictor-owned boundary. | After shared predictor initialization/state boundaries are stable, move role routing-map construction and expert-allocation methods together under `execution_time_predictor/`, passing role configs/replica IDs explicitly and retaining the existing method delegates. The enum/resolver consolidation is the inspected reduction, not a completed broad cleanup. |
-| `frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py` | 1,993 | 2,002 (+10/-1) | Lines 906 and 916 thread actual source batches to the existing layer-workload builder; line 929 and 937–943 retain the built EP batch and apply its validated DP/TP source-local physical width. Workload math stays in `layer_workload.py`/the count policy. The width assignment still repeats `scheduler/utils/batch_builders.py:73–76`; the scheduler additionally validates source/EP association, so this redundancy has not been removed. Keeping source binding beside lane construction preserves request ownership without a new scheduler or request mutation. | A separately approved movement would first consolidate source association/width assignment in the existing `scheduler/utils/batch_builders.py`, then move related EP batch/workload construction delegates together, preserving batch/global IDs, graph widths and scheduler-owned state. D29 does not perform that cleanup. |
+| `frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py` | 1,993 | 2,002 (+10/-1) | Lines 906 and 916 thread actual source batches to the existing layer-workload builder; line 929 and 937–943 retain the built EP batch and apply its validated DP/TP source-local physical width. Workload math stays in `layer_workload.py`/the count policy. Ticket 12 (2026-11-25) removed the scheduler's second width assignment and its source/EP association call: `build_ep_lane_batch` in `scheduler/utils/batch_builders.py` sets the width from `EPLaneWorkload.routing_source_lane`, which checks the association through `source_lane_index_for_ep`. The module is at 1,994 lines. Keeping source binding beside lane construction preserves request ownership without a new scheduler or request mutation. | Source association and width assignment are consolidated in `scheduler/utils/batch_builders.py` since ticket 12. A separately approved movement would move related EP batch/workload construction delegates together, preserving batch/global IDs, graph widths and scheduler-owned state. D29 does not perform that cleanup. |
 | `frontier/cc_backend/backends/collective-sim/htsim_runner.py` | 2,722 | 2,772 (+52/-2) | Line 45 carries the plan; 533–571 lower ordered tensor/root stages with exact element-channel stripes; 618–625 route admitted TP8/DP2 plans through the existing layout/groups, `FlowDef`/`TriggerDef` and TM writer. Lines 1496, 2125, 2432 and 2492 connect spec/CLI admission. All eight DP groups share one matrix, preserving group-local barrier release; scalar payload lowering cannot represent these physical sizes/stages. No duplicated runner/writer is added and no broad cleanup is performed. | First move shared flow/trigger records and TM serialization into the submodule's `collective_sim_core/`, then move collective lowering together, including legacy kinds and the plan; retain CLI/process/metrics orchestration in the runner. Preserve exact bytes, trigger IDs/start/done relations and the combined eight-group matrix before moving callers. |
 | `native-image/vllm/models/step5/nvidia/model.py` | 2,469 | 2,478 (+10/-1) | Lines 35–39 import the four-file patch's forward-context setter; 2414–2418 bind the actual `positions` tensor around the existing `Step5ForCausalLM.forward` model call only for `position_cyclic`. The setter restores the prior field in `finally` without replacing the native context; router mathematics/masking stay in the router module. No model graph, weight path or per-layer position construction is copied or cleaned up. The outer forward is the single lifetime boundary covering every reached MoE layer. | In a separately approved native movement, first extract fused QKV/indexer projections with their shard loaders, then attention implementations with their geometry helpers under the Step NVIDIA package. Preserve registered `Step5ForCausalLM`, parameter/prefix identities and outer routing-context binding; this source-pinned image change is not part of D29's size note. |
 
@@ -436,3 +427,55 @@ remove code.
 
 The removed profile fields leave no branch behind. The planned split above is
 unchanged and is not performed here.
+
+
+## Merge of `profiling/utils` into `profiling/common` on `integrate/vllm-versions` (2026-11-25)
+
+Against `381605ef`, one module above the limit changes.
+
+| Module | Before | After | Change |
+| --- | ---: | ---: | --- |
+| `frontier/profiling/attention/main.py` | 2,168 | 2,172 (+12/-8) | The imports name the modules that now define the names: one import block of `frontier.profiling.utils` becomes three blocks, and the backend selection is imported from `backends/factory.py`. |
+
+Only import statements change. The planned split above is unchanged and is not
+performed here.
+
+## Retirement of collective plans and point pricing (ticket 16, 2026-11-25)
+
+| Module | Before (`099ef805`) | After | Change |
+| --- | ---: | ---: | --- |
+| `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 8,641 | 8,635 | Removes the collective-plan dispatch from scalar communication pricing. |
+| `frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py` | 3,072 | 3,068 | Both source-routing initializers call the existing geometry check without selecting coverage. |
+
+These edits remove branches in their existing owners. The planned module splits above are unchanged.
+
+## Routing-source lane pick and request reset (ticket 12, 2026-11-25)
+
+Two modules that had grown past the limit are back below it.
+
+| Module | Before | After | Cleanup |
+| --- | ---: | ---: | --- |
+| `frontier/entities/request.py` | 2,049 | 1,998 | Four `latest_*` timestamp properties and the field `_latest_iteration_round_number` had no reader and are removed. The restart path and the next-thinking-round path share one `_reset_runtime_state()` instead of two copies of the same assignments. |
+| `frontier/scheduler/cluster_scheduler/base_cluster_scheduler.py` | 2,001 | 1,994 | The EP lane batch is returned as built. The repeated source-lane width assignment is removed; `build_ep_lane_batch` already sets it. |
+
+The source lane of an EP lane is picked in one place,
+`EPLaneWorkload.routing_source_lane`, through `source_lane_index_for_ep`. The
+batch builder, the expert-parallel result and the two predictor call sites read
+that property. No module split is performed; the planned splits above are
+unchanged.
+
+## Removal of the measured V4 step table (ticket 10, 2026-11-26)
+
+| Module | Before (`5d58bf08`) | After | Change |
+| --- | ---: | ---: | --- |
+| `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 8,625 | 8,620 | Model loading and profiling-metadata registration no longer test for a measured V4 step table. |
+
+The edit removes a branch in its existing owner. The planned module splits above are unchanged.
+
+## Engine-step table paths (D107, 2026-11-26)
+
+The main sklearn predictor goes from 8,620 to 8,621 lines: its existing path
+loop also binds the three configured engine-step inputs. The metrics store
+stays at 5,893 lines; its trace filter reads the same four operators from three
+families. Neither module owns new parsing or pricing logic. The splits above
+remain independent of the table move.

@@ -54,18 +54,15 @@ def test_operator_config_reuses_case_and_resolved_inputs(tools, tmp_path, case):
     assert flat.cudagraph_capture_sizes == json.loads(
         (driver.REPO / "tests/fixtures/dsv4_native_dp_sync_rows.json").read_text())["capture_sizes"]
     records, facts = driver.resolved_inputs(config)
-    assert len(records) == 7
+    assert len(records) == 8
     assert {Path(record["path"]).name for record in records} == {
         "attention_graph_replay_kernel_only.csv", "linear_op_kernel_only.csv", "moe_kernel_only.csv",
-        "model_runner_block_kernel_only.csv", "model_runner_replay_kernel_only.csv",
+        "kv_cache_blocks_kernel_only.csv", "input_preparation_kernel_only.csv", "sampling_kernel_only.csv",
         "kernel_gap.csv", "summary.csv",
     }
     assert all(record["rows"] > 0 and len(record["sha256"]) == 64 for record in records)
     assert all(len(record["consumers"]) == 2 for record in records)
     assert facts["enable_dummy_mode"] == {"PREFILL": False, "DECODE": False}
-    assert facts["no_step_cost_file_beside_inputs"]
-    assert facts["step_cost_files_beside_inputs"] == []
-    assert driver.h4a4.ATTENTION_FIELD not in changes["override_diff"]
     assert changes["override_diff"]["metrics_config_run_id"]["h4a4"] == f"a10_{case}_operator_path"
 
 
@@ -74,7 +71,7 @@ def test_native_layout_restores_recorded_times_and_admits_client_metrics(tools, 
     from tests.comparison.calibration.client_metrics import native_client_rows
     from tests.comparison.calibration.pd_replay import canonical_workload
 
-    gate = tools.gate.h4a4
+    gate = tools.gate
     inputs = tmp_path / "checkout"
     shutil.copytree(gate.H200_INPUTS, inputs)
     files = [path for path in sorted(inputs.rglob("*")) if path.is_file()]
@@ -100,7 +97,7 @@ def test_native_layout_restores_recorded_times_and_admits_client_metrics(tools, 
 @pytest.mark.parametrize("fault", ["digest", "mtime", "r4"])
 def test_native_layout_rejects_pinned_input_faults(tools, tmp_path, fault):
     inputs = tmp_path / "inputs"
-    shutil.copytree(tools.gate.h4a4.H200_INPUTS, inputs)
+    shutil.copytree(tools.gate.H200_INPUTS, inputs)
     case = dict(tools.gate.CASES["p2_32"], inputs=inputs)
     if fault == "digest":
         path = inputs / "p2_32r/run/client_requests.jsonl"
@@ -119,14 +116,14 @@ def test_native_layout_rejects_pinned_input_faults(tools, tmp_path, fault):
         pattern = "is not the pinned R4 PASS result"
 
     with pytest.raises(SystemExit, match=pattern):
-        tools.gate.h4a4.native_layout("p2_32", case, tmp_path / "out")
+        tools.gate.native_layout("p2_32", case, tmp_path / "out")
 
 
 def test_native_layout_preserves_reader_written_after_rejection(tools, tmp_path):
     from tests.comparison.calibration.client_metrics import native_client_rows
     from tests.comparison.calibration.pd_replay import canonical_workload
 
-    gate = tools.gate.h4a4
+    gate = tools.gate
     run, _ = gate.native_layout("p2_32", gate.CASES["p2_32"], tmp_path / "out")
     manifest = run / "run_manifest.json"
     artifact = run / "run" / "client_requests.jsonl"
@@ -138,19 +135,25 @@ def test_native_layout_preserves_reader_written_after_rejection(tools, tmp_path)
         )
 
 
-def test_a10_matrix_changes_only_label_and_routing(tools, tmp_path):
+def test_a10_matrix_holds_one_client_cell(tools, tmp_path):
     gate = tools.gate
     receipt = tmp_path / "native_receipt.json"
     receipt.write_text("{}")
     case = gate.CASES["p2_32"]
-    cell_id = "same-cell"
-    before = json.loads(gate.h4a4.matrix(case, cell_id, tmp_path, receipt).read_text())
-    after = json.loads(gate.matrix(case, cell_id, tmp_path, receipt).read_text())
-    before["cells"][0]["label"] = "A10 operator-path client reading"
-    before["cases"][case["case_id"]]["routing"] = {
-        "status": "MATCH", "reason": gate.ROUTING_REASON,
+    matrix = json.loads(gate.matrix(case, "same-cell", tmp_path, receipt).read_text())
+    assert matrix == {
+        "cases": {case["case_id"]: {
+            "architecture": "pd-disaggregation",
+            "routing": {"status": "MATCH", "reason": gate.ROUTING_REASON},
+        }},
+        "cells": [{
+            "cell_id": "same-cell", "case_id": case["case_id"], "status": "claimed", "gate": "client",
+            "label": "A10 operator-path client reading",
+            "trace": {"request_ids": gate.record(gate.TRACE / "request_ids.json"),
+                      "workload": gate.record(gate.TRACE / "manifest.json")},
+            "run_check": gate.record(receipt),
+        }],
     }
-    assert before == after
     assert "R0" in gate.ROUTING_REASON and "A13 (b)" in gate.ROUTING_REASON
 
 
@@ -173,7 +176,7 @@ def test_gate_uses_existing_normalize_and_gate_cli(tools, monkeypatch, tmp_path,
         if "gate" in command:
             Path(command[command.index("--output") + 1]).write_text(json.dumps(four_metrics()))
 
-    monkeypatch.setattr(gate.h4a4, "native_layout", native_layout)
+    monkeypatch.setattr(gate, "native_layout", native_layout)
     monkeypatch.setattr(gate.subprocess, "run", run)
     gate.main("p2_32", tmp_path / "frontier", tmp_path / "reading")
     assert [command[2] for command, _ in calls] == ["normalize", "gate"]
@@ -254,7 +257,6 @@ def test_a9_requires_finished_runs(tools, tmp_path):
 def test_driver_writes_receipts_at_each_phase(tools, monkeypatch, tmp_path, run_error, observe):
     import frontier.simulator
     import a10_observer
-    from frontier.types import ClusterType
 
     driver = tools.driver
     root = tmp_path / "run"
@@ -273,7 +275,6 @@ def test_driver_writes_receipts_at_each_phase(tools, monkeypatch, tmp_path, run_
     class Simulator:
         def __init__(self, config):
             phases.append(json.loads((root / "receipt.json").read_text())["status"])
-            self._predictors = {ClusterType.DECODE: SimpleNamespace(_dsv4_step_costs=None)}
 
         def run(self):
             phases.append(json.loads((root / "receipt.json").read_text())["status"])
@@ -296,10 +297,10 @@ def test_driver_writes_receipts_at_each_phase(tools, monkeypatch, tmp_path, run_
     monkeypatch.setattr(a10_observer, "ForwardObserver", Observer)
     monkeypatch.setattr(driver, "build_config", build)
     monkeypatch.setattr(driver, "resolved_inputs", lambda config: ([], {
-        "enable_dummy_mode": {"DECODE": False}, "no_step_cost_file_beside_inputs": True,
+        "enable_dummy_mode": {"DECODE": False},
     }))
     monkeypatch.setattr(driver, "git_output", lambda *args: "fake-head" if args[0] == "rev-parse" else "")
-    monkeypatch.setattr(driver.h4a4, "kv_admission", lambda *args: {"status": "MATCH"})
+    monkeypatch.setattr(driver, "kv_admission", lambda *args: {"status": "MATCH"})
     monkeypatch.setattr(frontier.simulator, "Simulator", Simulator)
     if run_error:
         with pytest.raises(RuntimeError, match="missing native coordinate"):
@@ -310,7 +311,6 @@ def test_driver_writes_receipts_at_each_phase(tools, monkeypatch, tmp_path, run_
     assert phases == ["STARTED", "INITIALIZED"]
     assert receipt["status"] == ("FAILED" if run_error else "FINISHED")
     assert receipt["label"] == "A10"
-    assert receipt["a1"]["step_cost_table_bound_by_predictor"] == {"DECODE": False}
     assert receipt["init_wall_s"] >= 0 and receipt["run_wall_s"] >= 0
     assert receipt["cache_files"] == []
     assert receipt["observer_enabled"] is observe
@@ -363,10 +363,22 @@ def test_field_variants_record_backend_and_override_diff(tools, tmp_path):
         assert changes["override_diff"][name]["h4a4"] == value
     records, facts = driver.resolved_inputs(config)
     assert facts["cc_backend_types"] == {"PREFILL": "astra_sim_analytical", "DECODE": "astra_sim_analytical"}
-    assert len(records) == 6
+    assert len(records) == 7
     assert "summary.csv" not in {Path(record["path"]).name for record in records}
     assert all(not hasattr(cluster.cc_backend_config, "summary_csv_path")
                for cluster in config.get_clusters().values())
+
+
+def test_resolved_inputs_leave_out_an_absent_kernel_gap_table(tools, tmp_path):
+    driver = tools.driver
+    missing = tmp_path / "kernel_gap.csv"
+    args = driver.parse_args(["p2_32", str(tmp_path), "--field",
+                              f"random_forrest_execution_time_predictor_config_kernel_gap_input_file={missing}"])
+    config, _ = driver.build_config("p2_32", tmp_path, args.fields)
+    records, facts = driver.resolved_inputs(config)
+    assert len(records) == 7
+    assert "kernel_gap.csv" not in {Path(record["path"]).name for record in records}
+    assert all(str(missing) in paths for paths in facts["resolved_inputs"].values())
 
 
 def test_observer_records_graph_key_from_real_measured_backend(tools, tmp_path):
@@ -438,19 +450,17 @@ def test_short_trace_writer_keeps_first_16_rows_and_arrivals(tools, tmp_path):
 
 def test_field_override_is_written_in_receipt(tools, monkeypatch, tmp_path):
     import frontier.simulator
-    from frontier.types import ClusterType
 
     class Simulator:
         def __init__(self, config):
-            self._predictors = {role: SimpleNamespace(_dsv4_step_costs=None)
-                                for role in (ClusterType.PREFILL, ClusterType.DECODE)}
+            pass
 
         def run(self):
             pass
 
     driver = tools.driver
     monkeypatch.setattr(frontier.simulator, "Simulator", Simulator)
-    monkeypatch.setattr(driver.h4a4, "kv_admission", lambda *args: {})
+    monkeypatch.setattr(driver, "kv_admission", lambda *args: {})
     args = driver.parse_args(["p2_32", str(tmp_path), "--field", "seed=7",
                               "--field", "cc_backend_config_type=astra_sim_analytical"])
     driver.main("p2_32", tmp_path, observe=False, fields=args.fields)

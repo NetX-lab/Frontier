@@ -138,7 +138,7 @@ def test_model_names_with_owner_keep_version_output_root(tmp_path):
 @pytest.mark.parametrize("family,extra_kinds", [
     ("dense_attention", set()), ("dsa_attention", {"dsa_attention"}),
     ("step5_attention", {"step5_attention"}),
-    ("deepseek_v4_attention", {"dsv4_attention", "dsv4_block", "dsv4_replay", "moe"}),
+    ("deepseek_v4_attention", {"dsv4_attention", "kv_cache_blocks_kernel_only", "input_preparation_kernel_only", "sampling_kernel_only", "moe"}),
 ])
 def test_all_attention_family_inputs_and_commands(tmp_path, monkeypatch, family, extra_kinds):
     from frontier.execution_time_predictor import required_compute_inputs as admission
@@ -151,17 +151,43 @@ def test_all_attention_family_inputs_and_commands(tmp_path, monkeypatch, family,
     kinds = {entry.kind for entry in entries}
     assert "compute" in kinds
     assert extra_kinds <= kinds
-    assert len(entries) == (5 if family == "deepseek_v4_attention" else 3)
+    assert len(entries) == (6 if family == "deepseek_v4_attention" else 3)
     if family == "deepseek_v4_attention":
         attention = next(entry for entry in entries if entry.kind == "dsv4_attention")
         assert Path(attention.path).name == "attention_graph_replay_kernel_only.csv"
         assert "cp " not in attention.profiler_command()
+        custom_attention = tmp_path / "forward" / "attention_graph_replay_kernel_only.csv"
+        overrides = {"attention_kernel_only_input_file": str(custom_attention)}
+        for stem in ("kv_cache_blocks_kernel_only", "input_preparation_kernel_only", "sampling_kernel_only"):
+            overrides[f"{stem}_input_file"] = str(tmp_path / "{CLUSTER_TYPE}" / stem / "custom.csv")
+        custom = required_compute_inputs(ClusterType.MONOLITHIC, item.replica_config,
+            item.execution_time_predictor_config, (measurement,), (measurement,), overrides=overrides)
+        for entry in custom:
+            if f"{entry.kind}_input_file" in overrides:
+                assert Path(entry.path) == tmp_path / str(ClusterType.MONOLITHIC) / entry.kind / "custom.csv"
+                command = entry.profiler_command()
+                assert command.endswith(f" {entry.path}")
+                if entry.kind != "kv_cache_blocks_kernel_only":
+                    assert f"--attention_table {custom_attention}" in command
+        for entry in entries:
+            if entry.kind not in extra_kinds - {"moe", "dsv4_attention"}:
+                continue
+            assert Path(entry.path).name == f"{entry.kind}.csv"
+            assert "other_overhead" in Path(entry.path).parts
+            with pytest.raises(FileNotFoundError) as missing:
+                admission.validate_required_compute_inputs([entry])
+            command = entry.profiler_command()
+            subcommand = "block" if entry.kind == "kv_cache_blocks_kernel_only" else "replay"
+            assert f"engine_step_ops.dsv4_tables {subcommand}" in command
+            if subcommand == "replay":
+                assert f"--attention_table {attention.path}" in command
+            assert entry.path in str(missing.value) and command in str(missing.value)
     for entry in entries:
         command = entry.profiler_command()
         assert "--vllm_version v0.10.2" in command
-        if entry.kind not in ("dsv4_block", "dsv4_replay"):
+        if entry.kind not in ("kv_cache_blocks_kernel_only", "input_preparation_kernel_only", "sampling_kernel_only"):
             assert "--device h200" in command
-        assert "test-model" in command or entry.kind == "dsv4_block"
+        assert "test-model" in command or entry.kind == "kv_cache_blocks_kernel_only"
     if family == "step5_attention":
         attention = next(entry for entry in entries if entry.kind == family)
         assert "step5_attention_kernel_only.csv" in attention.profiler_command()
@@ -177,7 +203,7 @@ def test_gdn_file_is_checked_before_artifact_loading(tmp_path, monkeypatch):
     assert {entry.kind for entry in entries} == {"compute", "attention", "gdn"}
     gdn = entries[-1]
     assert gdn.path == str(tmp_path / "gdn-custom.csv")
-    assert "frontier.profiling.gdn.main" in gdn.profiler_command()
+    assert "frontier.profiling.attention.gdn.main" in gdn.profiler_command()
     assert "gdn.csv" in gdn.profiler_command() and "cp " in gdn.profiler_command()
 
 
@@ -361,12 +387,11 @@ def test_recorded_compute_profiler_commands_parse(tmp_path, monkeypatch, kind, c
     import argparse
     import importlib
     import sys
-    from importlib.util import module_from_spec, spec_from_file_location
     context = {"version": "v0.28.0", "device": "h200", "model": "qwen2_dense_test",
                "root": str(tmp_path), "parent": str(tmp_path / "compute/h200/qwen2_dense_test"),
                "method": "record_function", "tp": "1", "kv_dtype": "fp8", "attention": str(tmp_path / "attention.csv")}
     placeholders = {"<block-size>": "16", "<max-context>": "512", "<max-seqs>": "8", "<max-kv-tokens>": "1024",
-                    "<chunk-budget>": "64", "<max-model-len>": "512", "<seed>": "0", "<fraction>": "0.8", "<0-or-1>": "0"}
+                    "<chunk-budget>": "64", "<max-model-len>": "512", "<seed>": "0", "<fraction>": "0.8"}
     command = [arg.format(**context) for arg in COMPUTE_PROFILERS[kind].commands[command_index]]
     command = [placeholders.get(arg, str(tmp_path / arg[1:-1]) if arg.startswith("<") else arg) for arg in command]
     original = argparse.ArgumentParser.parse_args
@@ -377,15 +402,9 @@ def test_recorded_compute_profiler_commands_parse(tmp_path, monkeypatch, kind, c
         captured.append(original(parser, args, namespace))
         raise Parsed()
     monkeypatch.setattr(argparse.ArgumentParser, "parse_args", stop_after_parse)
-    if command[1] == "-m":
-        entry = importlib.import_module(command[2])
-        argv = command[3:]
-    else:
-        spec = spec_from_file_location("recorded_profiler_command", Path(__file__).resolve().parents[2] / command[1])
-        entry = module_from_spec(spec)
-        spec.loader.exec_module(entry)
-        argv = command[2:]
-    monkeypatch.setattr(sys, "argv", [command[0], *argv])
+    assert command[:2] == ["python", "-m"] and command[2].startswith("frontier.")
+    entry = importlib.import_module(command[2])
+    monkeypatch.setattr(sys, "argv", [command[0], *command[3:]])
     with pytest.raises(Parsed):
         entry.main()
     assert len(captured) == 1
@@ -411,7 +430,7 @@ def test_dsv4_manager_and_admission_consume_only_kernel_tables(tmp_path, monkeyp
     monkeypatch.setattr(admission, "validate_required_compute_inputs", lambda entries: captured.extend(entries))
     admission.validate_manager_compute_inputs(manager)
     assert {entry.measurement_type for entry in captured} == {MeasurementType.KERNEL_ONLY}
-    assert {entry.kind for entry in captured} == {"compute", "moe", "dsv4_attention", "dsv4_block", "dsv4_replay"}
+    assert {entry.kind for entry in captured} == {"compute", "moe", "dsv4_attention", "kv_cache_blocks_kernel_only", "input_preparation_kernel_only", "sampling_kernel_only"}
 
 
 def test_admission_only_calls_manager_training_family_interface():

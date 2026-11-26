@@ -8,11 +8,11 @@ import statistics
 import pytest
 
 from frontier.execution_time_predictor.dsv4_composition import compose_attention_phase
-from frontier.profiling.attention import dsv4_attention_main as main
-from frontier.profiling.attention.dsa_rows import KERNEL_ONLY
-from frontier.profiling.attention.dsv4_attention_plan import metadata_key
-from frontier.profiling.attention.dsv4_replay_rows import build_dsv4_replay_rows
-from frontier.profiling.kernel_gap import dsv4_replay_gaps as gaps
+from frontier.profiling.attention.dsv4_attn import main
+from frontier.profiling.attention.dsa.rows import KERNEL_ONLY
+from frontier.profiling.attention.dsv4_attn.plan import metadata_key
+from frontier.profiling.attention.dsv4_attn.replay_records import ReplayRecords
+from frontier.profiling.attention.dsv4_attn.replay_rows import build_dsv4_replay_rows
 from test_dsv4_attention_profiling import PLAN_ARGS, _engine_record, _metadata
 from test_dsv4_graph_bridge_check import bridge
 from test_dsv4_replay_gaps import OUT, Q, interval
@@ -76,7 +76,7 @@ def saved_records(plan, specs=None, *, engine_index=0, source="synthetic.jsonl")
                                   case_id=step["case_id"], step_index=i, global_layer_id=layer.global_layer_id,
                                   scope=scope, time_ms=sum(durations) * scale * 1e-3,
                                   kernel_count=len(durations)))
-    return gaps.ReplayRecords(source, engine, tuple(steps), tuple(calls), tuple(intervals))
+    return ReplayRecords(source, engine, tuple(steps), tuple(calls), tuple(intervals))
 
 
 def _uncompressed(rows):

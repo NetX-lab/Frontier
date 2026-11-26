@@ -25,6 +25,17 @@ VLLM_VERSION = "v0.28.0"
 FIXTURE_ROOT = REPO_ROOT / "tests/fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
 
 
+def phase_program(phase):
+    """Return the one program key a phase names and its value.
+
+    `benchmark_module` is a Frontier producer, started with `-m`. `benchmark_script` is the
+    path of a tool under `tests/`, started by that path: `tests` has no `__init__.py`, so an
+    image that installs its own `tests` package shadows it for `-m`.
+    """
+    key, = (key for key in ("benchmark_module", "benchmark_script") if key in phase)
+    return key, phase[key]
+
+
 def load_k5(config):
     path = Path(config["workspace"]) / config["k5_node_entry"]
     spec = importlib.util.spec_from_file_location("b30b_k5_node", path)
@@ -38,13 +49,15 @@ def phase_command(config, phase, peers, node_rank, phase_path):
     count = len(peers) if distributed else 1
     rank = node_rank if distributed else 0
     master = peers[0] if distributed else peers[node_rank]
-    version_args = (["--vllm_version", VLLM_VERSION] if phase["benchmark_module"] in (
+    key, program = phase_program(phase)
+    target = ["-m", program] if key == "benchmark_module" else [str(Path(config["workspace"]) / program)]
+    version_args = (["--vllm_version", VLLM_VERSION] if program in (
         "frontier.profiling.collectives.vllm_collective_benchmark",
-        "frontier.profiling.collectives.ep_kv_read_overlap_benchmark") else [])
+        "tests/comparison/calibration/ep_kv_read_overlap_benchmark.py") else [])
     return [sys.executable, "-m", "torch.distributed.run", "--nnodes", str(count),
             "--nproc-per-node", str(len(phase["gpu_indices"][node_rank])),
             "--node-rank", str(rank), "--master-addr", master["ip"],
-            "--master-port", str(master["port"]), "-m", phase["benchmark_module"],
+            "--master-port", str(master["port"]), *target,
             *version_args, "--config", str(phase_path)]
 
 
@@ -108,7 +121,8 @@ def run_phases(config, output, node, peers, node_rank, helpers,
                 if not devices:
                     raise RuntimeError("No ACTIVE RoCE v2 IPv4 port for UCX")
                 env["UCX_NET_DEVICES"] = ",".join(devices)
-            leaf = {**phase["config"], "benchmark_module": phase["benchmark_module"]}
+            key, program = phase_program(phase)
+            leaf = {**phase["config"], key: program}
             suffix = f"/node{node_rank}" if phase.get("independent_nodes") else ""
             leaf["output_dir"] = str(output / phase["name"]) + suffix
             path = node / f"{phase['name']}_config.json"

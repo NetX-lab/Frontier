@@ -12,7 +12,7 @@ import pytest
 from frontier.attention.dsv4_features import build_dsv4_features
 from frontier.config.model_config import BaseModelConfig
 from frontier.execution_time_predictor.dsv4_predictor import load_dsv4_attention_dataframe
-from frontier.profiling.attention.v4_attention_windows import (
+from tests.analysis.v4_attention_windows import (
     C1, assign_windows, max_writes, repeat_windows, required_windows, serving_classes,
 )
 from frontier.types import MeasurementType

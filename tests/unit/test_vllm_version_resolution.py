@@ -19,14 +19,17 @@ from frontier.config.config import (
     SpeculativeDecodingConfig,
     VllmV1SchedulerConfig,
 )
+from frontier.config.graph_policy import CAPTURE_SIZE_RULES
 from frontier.config.kv_cache_transfer_config import AnalyticalKVCacheTransferConfig
 from frontier.config.utils import dataclass_to_dict
 from frontier.config.vllm_versions import (
     DEFAULT_VLLM_VERSION,
     VLLM_VERSIONS,
     profiling_data_dir,
+    registered_variant,
     setting_values,
 )
+from frontier.scheduler.utils.vllm_dp_load_balancer import PLACEMENT_RULES, VllmDPLoadBalancer
 
 DENSE_MODEL = "llama2_7b_dense_example"
 MOE_MODEL = "Qwen3-30B-A3B-tiny"
@@ -86,6 +89,12 @@ def test_version_table_declares_one_shape_for_every_version():
     assert {
         component for version in VLLM_VERSIONS.values() for component in version.variants
     } == {"cudagraph_capture_sizes", "dp_placement", "nixl_read_completion"}
+    registries = {"cudagraph_capture_sizes": CAPTURE_SIZE_RULES, "dp_placement": PLACEMENT_RULES}
+    for component, registry in registries.items():
+        # A variant is named after its behavior, never after a version.
+        assert not set(registry) & set(VLLM_VERSIONS)
+        for version in VLLM_VERSIONS.values():
+            assert version.variants[component] in registry
     assert setting_values("decode_cuda_graph_mode") == (
         "none",
         "full_decode_only",
@@ -293,3 +302,15 @@ def test_cli_and_direct_construction_resolve_the_same_config(tmp_path, monkeypat
     # The two runs keep their own metrics directory and run identity.
     from_cli_dict["metrics_config"] = direct_dict["metrics_config"]
     assert from_cli_dict == direct_dict
+
+
+def test_an_unknown_variant_name_stops_with_the_allowed_names():
+    with pytest.raises(ValueError, match=re.escape(
+        "Unknown dp_placement variant 'v0.28.0'; allowed: weighted_waiting, inflight_floor."
+    )):
+        VllmDPLoadBalancer(2, placement_variant="v0.28.0")
+    with pytest.raises(ValueError, match=re.escape(
+        "Unknown cudagraph_capture_sizes variant 'v0.10.2'; allowed: explicit_only, "
+        "token_grid, token_grid_and_decode_widths."
+    )):
+        registered_variant("cudagraph_capture_sizes", "v0.10.2", CAPTURE_SIZE_RULES)

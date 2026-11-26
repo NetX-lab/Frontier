@@ -7,11 +7,11 @@ from pathlib import Path
 import pytest
 
 from frontier.attention.families import LATENT_MLA_ATTENTION_FAMILY
-from frontier.profiling.attention.attention_input import AttentionInput
-from frontier.profiling.attention.backends.flashinfer_attention_wrapper import (
+from frontier.profiling.attention.standalone.attention_input import AttentionInput
+from frontier.profiling.attention.standalone.backends.flashinfer_attention_wrapper import (
     FlashinferAttentionWrapper,
 )
-from frontier.profiling.attention.attention_wrapper import AttentionWrapper
+from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
 from frontier.attention.ops import (
     AttentionFamilySpec,
     AttentionMemoryLayout,
@@ -21,8 +21,8 @@ from frontier.attention.ops import (
 )
 
 from frontier.operators.spec import ResourceClass
-from frontier.profiling.attention.mixed_attention_input import MixedAttentionInput
-from frontier.profiling.attention.true_mixed_batch_input import TrueMixedBatchInput
+from frontier.profiling.attention.standalone.mixed_attention_input import MixedAttentionInput
+from frontier.profiling.attention.standalone.true_mixed_batch_input import TrueMixedBatchInput
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.common.parallel_config import ParallelConfig
 from frontier.types import ActivationType, NormType
@@ -31,7 +31,7 @@ from frontier.types import ActivationType, NormType
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 FLASHINFER_WRAPPER_PATH = (
     PROJECT_ROOT
-    / "frontier/profiling/attention/backends/flashinfer_attention_wrapper.py"
+    / "frontier/profiling/attention/standalone/backends/flashinfer_attention_wrapper.py"
 )
 
 
@@ -108,7 +108,7 @@ def _construct_attention_wrapper(
     fake_backend: _FakeBackendWrapper | None = None,
     profile_method: str = "cuda_event",
 ):
-    import frontier.profiling.attention.attention_wrapper as attention_wrapper_module
+    import frontier.profiling.attention.standalone.attention_wrapper as attention_wrapper_module
 
     fake_backend = fake_backend or _FakeBackendWrapper(
         supported_family_ids={"dense_attention", "latent_mla_attention"}
@@ -158,7 +158,7 @@ def test_attention_wrapper_rejects_mla_for_current_real_backends(
     attention_backend: str,
     tmp_path: Path,
 ) -> None:
-    import frontier.profiling.attention.attention_wrapper as attention_wrapper_module
+    import frontier.profiling.attention.standalone.attention_wrapper as attention_wrapper_module
 
     monkeypatch.setattr(
         attention_wrapper_module,
@@ -218,7 +218,7 @@ def test_attention_wrapper_uses_mla_qk_dim_for_query_and_latent_kv_cache(
         captured_randn_shapes.append(shape)
         return {"shape": shape}
 
-    monkeypatch.setattr("frontier.profiling.attention.attention_wrapper.torch.randn", fake_randn)
+    monkeypatch.setattr("frontier.profiling.attention.standalone.attention_wrapper.torch.randn", fake_randn)
 
     seq_metadata_list, query, key, value, kv_cache = wrapper._get_input_tensors(
         AttentionInput(
@@ -263,7 +263,7 @@ def test_attention_wrapper_preserves_dense_qkv_shapes(
         captured_randn_shapes.append(shape)
         return {"shape": shape}
 
-    monkeypatch.setattr("frontier.profiling.attention.attention_wrapper.torch.randn", fake_randn)
+    monkeypatch.setattr("frontier.profiling.attention.standalone.attention_wrapper.torch.randn", fake_randn)
 
     _seq_metadata_list, query, key, value, _kv_cache = wrapper._get_input_tensors(
         AttentionInput(
@@ -297,7 +297,7 @@ def test_attention_wrapper_rejects_incomplete_mla_shape_config(
 def test_attention_wrapper_dense_profiling_controls_follow_family_roles(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import frontier.profiling.attention.attention_wrapper as module
+    import frontier.profiling.attention.standalone.attention_wrapper as module
 
     wrapper, fake_backend = _construct_attention_wrapper(
         monkeypatch,
@@ -368,7 +368,7 @@ def test_attention_wrapper_uses_mla_shapes_for_mixed_batches(
         captured_randn_shapes.append(shape)
         return {"shape": shape}
 
-    monkeypatch.setattr("frontier.profiling.attention.attention_wrapper.torch.randn", fake_randn)
+    monkeypatch.setattr("frontier.profiling.attention.standalone.attention_wrapper.torch.randn", fake_randn)
 
     seq_metadata_list, query, key, value, _kv_cache = wrapper._get_mixed_input_tensors(
         MixedAttentionInput(seq_lens=[8, 16, 24], kv_cache_size=32)
@@ -395,7 +395,7 @@ def test_attention_wrapper_uses_mla_shapes_for_true_mixed_batches(
         captured_randn_shapes.append(shape)
         return {"shape": shape}
 
-    monkeypatch.setattr("frontier.profiling.attention.attention_wrapper.torch.randn", fake_randn)
+    monkeypatch.setattr("frontier.profiling.attention.standalone.attention_wrapper.torch.randn", fake_randn)
 
     seq_metadata_list, query, key, value, _kv_cache = wrapper._get_true_mixed_input_tensors(
         TrueMixedBatchInput(
@@ -417,7 +417,7 @@ def test_attention_wrapper_uses_mla_shapes_for_true_mixed_batches(
 
 
 def test_flashinfer_wrapper_rejects_mla_during_init(monkeypatch: pytest.MonkeyPatch) -> None:
-    import frontier.profiling.attention.backends.flashinfer_attention_wrapper as module
+    import frontier.profiling.attention.standalone.backends.flashinfer_attention_wrapper as module
 
     monkeypatch.setattr(module, "HAS_FLASHINFER", True)
     monkeypatch.setattr(module, "HAS_VLLM", True)
@@ -467,7 +467,7 @@ def test_attention_wrapper_gives_each_sequence_its_own_blocks(
     wrapper, _fake_backend = _construct_attention_wrapper(
         monkeypatch, model_config=_dense_model_config(), max_num_blocks=8
     )
-    monkeypatch.setattr("frontier.profiling.attention.attention_wrapper.torch.randn", _fake_randn)
+    monkeypatch.setattr("frontier.profiling.attention.standalone.attention_wrapper.torch.randn", _fake_randn)
 
     # Block size 64: a 101-token decode sequence takes two blocks.
     decode_metadata, *_ = wrapper._get_input_tensors(AttentionInput(0, 100, 3, False))
@@ -500,7 +500,7 @@ def test_attention_wrapper_rejects_block_tables_beyond_the_cache(
     wrapper, _fake_backend = _construct_attention_wrapper(
         monkeypatch, model_config=_dense_model_config(), max_num_blocks=8
     )
-    monkeypatch.setattr("frontier.profiling.attention.attention_wrapper.torch.randn", _fake_randn)
+    monkeypatch.setattr("frontier.profiling.attention.standalone.attention_wrapper.torch.randn", _fake_randn)
 
     with pytest.raises(ValueError, match="num_blocks=10 max_num_blocks=8"):
         wrapper._get_input_tensors(AttentionInput(0, 100, 5, False))
@@ -509,7 +509,7 @@ def test_attention_wrapper_rejects_block_tables_beyond_the_cache(
 def test_kernel_only_profile_flushes_l2_between_warmup_and_traced_call(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import frontier.profiling.attention.attention_wrapper as module
+    import frontier.profiling.attention.standalone.attention_wrapper as module
 
     events: list[str] = []
     flush_buffer_sizes: list[int] = []

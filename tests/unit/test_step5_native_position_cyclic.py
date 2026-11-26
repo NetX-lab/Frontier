@@ -274,7 +274,8 @@ def test_t2_entrypoint_supplies_and_observes_final_engine_limits(tmp_path, monke
     def current(config):
         assert config.final
         yield
-    from frontier.profiling.collectives import step5_dispatch_probe as probe
+    from tests.comparison.calibration import step5_dispatch_probe as probe
+    monkeypatch.setattr(t2, 'dispatch_probe', lambda: probe)
     monkeypatch.setitem(sys.modules, 'vllm.config', NS(set_current_vllm_config=current))
     monkeypatch.setitem(sys.modules, 'vllm.engine.arg_utils', NS(EngineArgs=EngineArgs))
     monkeypatch.setitem(sys.modules, 'vllm.models.step5.nvidia.model', NS(Step5ForCausalLM=object))

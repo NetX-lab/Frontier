@@ -15,7 +15,7 @@ on the CPU first. Profile on the case's device generation, TP size, dtype, and
 measurement family, using the implementation and backend the reference engine
 executes; a different fused kernel needs its own supported profiling path.
 Label analytical rows instead of borrowing a neighboring
-shape. Include `python -m frontier.profiling.kernel_gap.main` for graph-replayed
+shape. Include `python -m frontier.profiling.other_overhead.kernel_gap.main` for graph-replayed
 steps and the collective or KV benchmarks when the plan needs fits.
 
 Run the plan with `tests/comparison/calibration/run_profiling_plan.py` on a GPU

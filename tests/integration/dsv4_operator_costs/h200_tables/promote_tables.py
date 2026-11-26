@@ -10,10 +10,10 @@ import shutil
 from pathlib import Path
 
 from frontier.config.vllm_versions import profiling_data_dir
-from frontier.profiling.attention.v4_attention_windows import assign_windows, repeat_windows
-from frontier.profiling.attention.dsv4_attention_main import main as aggregate_attention
+from frontier.profiling.attention.dsv4_attn.main import main as aggregate_attention
 from frontier.profiling.common.runtime_identity import file_sha256
-from frontier.profiling.kernel_gap.dsv4_replay_gaps import main as aggregate_gaps
+from frontier.profiling.other_overhead.kernel_gap.dsv4_replay_gaps import main as aggregate_gaps
+from tests.analysis.v4_attention_windows import assign_windows, repeat_windows
 
 VLLM_VERSION = "v0.28.0"
 
@@ -156,6 +156,11 @@ def promote_tables(*, scratch_dir: Path, raw_dir: Path = RAW_DIRECTORY,
         target = table_dir / path.name
         shutil.copyfile(path, target)
         outputs.append(target)
+    gap = Path("other_overhead/h200") / MODEL_NAME / "kernel_gap.csv"
+    target = output_root / Path(profiling_data_dir(VLLM_VERSION)).relative_to("data/profiling") / gap
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(generated_root / gap, target)
+    outputs.append(target)
     linear_inputs = [GPU_INPUT_ROOT / "g2h_01/download" / directory / RAW_MODEL_DIRECTORY /
                      "linear_op_kernel_only.csv" for directory in (
                          "G2H_OPERATORS_RECORD_FUNCTION", "G2H_SHARED_EXPERT_EP16_RECORD_FUNCTION")]

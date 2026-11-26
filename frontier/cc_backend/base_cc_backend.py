@@ -125,20 +125,6 @@ class BaseCCBackend(ABC):
             NETWORK_DEVICE=self._network_device,
         )
 
-    def bind_collective_profile_inputs(self, inputs):
-        """Bind the run's collective input before this backend is used."""
-        raise NotImplementedError(f"{type(self).__name__} does not support collective profiling inputs")
-
-    def collective_profile_bytes(self):
-        """Return this backend's immutable collective profiling input."""
-        raise NotImplementedError(f"{type(self).__name__} does not support collective profiling inputs")
-
-    def predict_collective_plan(self, plan):
-        """Price a lossless joint plan or reject this backend's capability."""
-        raise NotImplementedError(
-            f"{type(self).__name__} does not support collective plans"
-        )
-
     def predict_dp_rows(self, operation, rows, row_bytes, cuda_graph, comm_domain):
         """Price a DP-group gather or scatter from each rank's row count."""
         raise NotImplementedError(

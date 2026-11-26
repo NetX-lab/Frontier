@@ -29,15 +29,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from frontier.profiling.attention import dsv4_attention_main
-from frontier.profiling.attention.dsa_plan import PHASE_DECODE, PHASE_DUMMY, PHASE_FIRST_TAIL, PHASE_PREFILL
-from frontier.profiling.attention.dsv4_attention_plan import resolve_dsv4_layers
-from frontier.profiling.common.model_config import ModelConfig
-from frontier.profiling.kernel_gap.dsv4_replay_gaps import (
-    ACTIVITY, CASE_ID, CG_MODE, ENGINE_CAPTURE, ENGINE_INDEX, ENGINE_MODE,
-    GLOBAL_LAYER_ID, KERNEL, NAME, NUM_TOKENS, STEP_INDEX, CUDAGRAPH_DISPATCH_KEY,
-    ReplayRecords, read_replay_records,
+from frontier.profiling.attention.dsv4_attn import main as dsv4_attention_main
+from frontier.profiling.attention.dsa.plan import PHASE_DECODE, PHASE_DUMMY, PHASE_FIRST_TAIL, PHASE_PREFILL
+from frontier.profiling.attention.dsa.vllm_runner import (
+    ACTIVITY, CASE_ID, ENGINE_INDEX, GLOBAL_LAYER_ID, NAME, STEP_INDEX,
 )
+from frontier.profiling.attention.dsv4_attn.graph_replay_runner import CUDAGRAPH_DISPATCH_KEY
+from frontier.profiling.attention.dsv4_attn.plan import resolve_dsv4_layers
+from frontier.profiling.attention.dsv4_attn.replay_records import (
+    CG_MODE, ENGINE_CAPTURE, ENGINE_MODE, KERNEL, NUM_TOKENS, ReplayRecords, read_replay_records,
+)
+from frontier.profiling.common.model_config import ModelConfig
 from dsv4_composition_check import planner_roles
 from dsv4_graph_bridge_check import BridgeConfig, graph_mode_flags, load_config
 from v4_runtime_census import dispatch_kernel_multisets, lane_traces

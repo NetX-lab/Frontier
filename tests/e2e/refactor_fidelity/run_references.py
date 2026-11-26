@@ -24,8 +24,9 @@ Compare two captures of the same side and version without config migration:
 This writes ``comparison_same_side_<baseline>_vs_<candidate>.json`` beside the
 branch-versus-merged report, ``comparison_<version>.json``, so each pair of
 labels keeps its own report.  Configs compare strictly after
-path substitution; all other artifact rules, including volatile record fields,
-are shared by both modes.
+path substitution. For the I-01 transition only, pass ``--apply-i01`` to
+compare-same-side: it updates the two precision artifacts of the Step baseline
+in memory. Leave it off when both captures already use checkpoint precision.
 
 The driver and the fixtures always come from the checkout it is invoked in,
 while ``--repo-root`` selects the simulator under test, so both sides run one
@@ -227,6 +228,7 @@ def _compare_cases(
     *,
     side_names: tuple[str, str],
     schema_map: ConfigSchemaMap | None = None,
+    apply_i01: bool = False,
 ) -> dict:
     """Join both captures against this checkout's case table and compare evidence."""
 
@@ -287,6 +289,7 @@ def _compare_cases(
             baseline_subs,
             candidate_subs,
             config_schema_map=schema_map,
+            apply_step5_precision=apply_i01 and cases[case_id].vllm_version == "step-5-preview",
             command_args=(*baseline_record.get("args", ()), *baseline_record.get("branch_args", ())),
         )
         if differences:
@@ -475,6 +478,7 @@ def compare_same_side_labels(args: argparse.Namespace) -> int:
 
     report = {
         "comparison_mode": "same-side",
+        "apply_i01": args.apply_i01,
         "vllm_version": version,
         "baseline": {"label": args.baseline_label, **{
             key: baseline_manifest.get(key)
@@ -493,7 +497,7 @@ def compare_same_side_labels(args: argparse.Namespace) -> int:
             output_root / args.baseline_label, output_root / args.candidate_label,
             substitutions_for(Path(baseline_manifest["repo_root"]), output_root, args.baseline_label),
             substitutions_for(Path(candidate_manifest["repo_root"]), output_root, args.candidate_label),
-            side_names=("baseline", "candidate"),
+            side_names=("baseline", "candidate"), apply_i01=args.apply_i01,
         ),
         "provenance_findings": (
             side_provenance_findings(args.baseline_label, baseline_results)
@@ -563,6 +567,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     same_side_parser.add_argument("--output-root", required=True)
     same_side_parser.add_argument("--baseline-label", required=True)
     same_side_parser.add_argument("--candidate-label", required=True)
+    same_side_parser.add_argument("--apply-i01", action="store_true",
+                                  help="require the I-01 checkpoint precision change in Step fixtures")
     same_side_parser.set_defaults(func=compare_same_side_labels)
 
     list_parser = subparsers.add_parser("list", help="print the reference case table")

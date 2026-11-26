@@ -8,7 +8,7 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-from frontier.profiling.collectives.cuda_launch_depth import blocking_depth
+from tests.comparison.calibration.cuda_launch_depth import blocking_depth
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[1]
 REPO_ROOT = SCRIPT_ROOT.parents[2]

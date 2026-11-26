@@ -415,7 +415,7 @@ def build_fp8_linear_method_kernels(
     )
 
     ensure_vllm_single_rank_parallel_state()
-    from frontier.profiling.linear_op.fp8_quantization import (
+    from frontier.profiling.common.fp8_quantization import (
         checkpoint_hf_config, resolve_checkpoint_quantization,
     )
 

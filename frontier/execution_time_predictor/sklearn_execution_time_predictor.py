@@ -83,6 +83,7 @@ from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
 )
 from frontier.execution_time_predictor.measurement_input_paths import (
+    ENGINE_STEP_TABLE_STEMS,
     resolve_measurement_input_paths,
     resolve_training_file_paths,
     resolve_event_measurement_type,
@@ -138,7 +139,7 @@ from frontier.profiling.cpu_overhead.validation import (
     cpu_overhead_feature_columns,
     cpu_overhead_model_names,
 )
-from frontier.profiling.other_overhead.validation import (
+from frontier.profiling.other_overhead.pp_stage_boundary.validation import (
     validate_pp_producer_send_path_dataframe,
     validate_pp_receiver_head_dataframe,
     validate_pp_stage_boundary_dataframe,
@@ -616,7 +617,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             )
         self._active_measurement_type = self._get_default_measurement_type_for_cluster()
 
-        if not self._enable_dummy_mode and self._dsv4_step_costs is None:
+        if not self._enable_dummy_mode:
             if model_manager is not None:
                 logger.info(
                     f"Using shared execution time prediction models from ExecutionTimePredictionModelManager for cluster {cluster_type}"
@@ -663,17 +664,12 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             self._predictions_kernel_only = self._predict_from_models_for_family(
                 MeasurementType.KERNEL_ONLY, self._models_kernel_only
             )
-        elif self._dsv4_step_costs is not None:
-            logger.info(
-                "Cluster %s prices V4 steps from %s; skipped ML model training",
-                cluster_type, self._dsv4_step_costs.path,
-            )
         else:
             logger.info(
                 "Skipped ML model training and prediction cache generation in dummy mode"
             )
 
-        if not self._enable_dummy_mode and self._dsv4_step_costs is None and model_manager is not None:
+        if not self._enable_dummy_mode and model_manager is not None:
             self._register_profiling_metadata_from_files()
 
         from collections import defaultdict
@@ -836,7 +832,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         self._cpu_overhead_input_file_eager = paths["cpu_overhead_input_file"]
         self._cpu_overhead_input_file_kernel_only = paths["cpu_overhead_kernel_only_input_file"]
         for name in ("all_reduce", "send_recv", "pp_stage_boundary", "pp_receiver_head",
-                     "pp_producer_send_path", "pp_prefill_consumer_active", "kernel_gap"):
+                     "pp_producer_send_path", "pp_prefill_consumer_active", "kernel_gap", *ENGINE_STEP_TABLE_STEMS):
             setattr(self, f"_{name}_input_file", paths[f"{name}_input_file"])
         self._compute_input_file = self._compute_input_file_eager
         self._attention_input_file = self._attention_input_file_eager
@@ -6230,12 +6226,6 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
     ) -> float:
         """Predict one communication operator using the supplied runtime context."""
 
-        if operator.plan_builder is not None:
-            from frontier.cc_backend.collective_plan import CollectivePlan
-            plan=operator.plan_builder(ctx)
-            if not isinstance(plan,CollectivePlan) or operator.name != "step5_moe_"+plan.phase:
-                raise ValueError("Selected communication requires its complete matching physical plan")
-            return self._cc_backend.predict_collective_plan(plan).duration_ms
         data_size_bytes = operator.build_payload_bytes(ctx)
         if (
             data_size_bytes == 0
@@ -7548,21 +7538,11 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
     def _predict_step5_dummy_attention_time(self, batch: Batch, layer_id: int) -> AttentionTime:
         """Price exclusive source scopes with controlled durations, never native timings."""
-        from frontier.attention.step5 import describe_step5_layer
         from frontier.entities.batch import DummyForwardBatch
         from frontier.entities.time_components import AttentionOperatorTimes
+        from frontier.execution_time_predictor.step5_cost import step5_layer_metadata
 
-        metadata_by_layer = getattr(self, "_step5_layer_metadata", None)
-        if metadata_by_layer is None:
-            metadata_by_layer = self._step5_layer_metadata = {}
-        if layer_id not in metadata_by_layer:
-            metadata_by_layer[layer_id] = describe_step5_layer(
-                self._model_config, layer_id,
-                attention_tp_size=self._replica_config.attn_tensor_parallel_size,
-                moe_tp_size=self._replica_config.moe_tensor_parallel_size,
-                expert_parallel_size=self._replica_config.moe_expert_parallel_size,
-            )
-        metadata = metadata_by_layer[layer_id]
+        metadata = step5_layer_metadata(self, layer_id)
         if isinstance(batch, DummyForwardBatch):
             active_scopes = tuple(name for name, _ in metadata.request_free_attention_scopes())
         else:

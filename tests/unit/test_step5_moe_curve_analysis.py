@@ -216,7 +216,7 @@ def _idle_source_rows(curve_rows):
     from tests.unit.test_step5_moe_curves_runtime import _observations
     from frontier.execution_time_predictor.moe_dataset_training import position_moe_operator_facts
     from frontier.profiling.moe.inputs import MoERoutingProfileInput, MoESourceFrame
-    replica, _, templates, _ = curve_rows
+    replica, templates, _ = curve_rows
     frame = _observations(templates, replica)
     frame = frame.loc[frame.moe_frame_scope.eq("source_local")].copy()
     frame["measurement_type"] = MeasurementType.CUDA_EVENT.value
@@ -311,7 +311,7 @@ def test_shared_fit_excludes_rejected_rows_and_heldout_values(curve_rows, tmp_pa
     from tests.unit.test_step5_measured_ffn import _config
     from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
     from frontier.types import ClusterType, MeasurementType
-    replica, _, rows, _ = curve_rows
+    replica, rows, _ = curve_rows
     rows = rows.loc[rows.gathered_physical_rows.eq(rows.gathered_physical_rows.min())].copy()
     rows["measurement_type"] = method.value
     for column in [c for c in rows if c.startswith("time_stats.") and c.endswith(".median")]:

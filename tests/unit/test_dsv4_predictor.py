@@ -17,10 +17,11 @@ from frontier.execution_time_predictor.dsv4_predictor import (
     dsv4_input_path, load_dsv4_attention_dataframe, train_dsv4_attention_models,
     dsv4_model_key, dsv4_model_name,
 )
-from frontier.profiling.attention import dsv4_attention_main as main
-from frontier.profiling.attention.dsv4_attention_rows import BALANCED_ROUTING_SHA256, routing_columns
-from frontier.profiling.attention.dsv4_replay_rows import build_dsv4_replay_rows
+from frontier.profiling.attention.dsv4_attn import main
+from frontier.profiling.attention.dsv4_attn.rows import routing_columns
+from frontier.profiling.attention.dsv4_attn.replay_rows import build_dsv4_replay_rows
 from frontier.profiling.common.runtime_identity import canonical_json
+from frontier.profiling.moe.moe_profile_identity import BALANCED_ROUTING_SHA256
 from frontier.types import MeasurementType
 from test_dsa_predictor import _fit
 from test_dsv4_attention_profiling import PLAN_ARGS

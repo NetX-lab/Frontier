@@ -8,7 +8,7 @@ import sys
 import pytest
 
 from frontier.profiling.common.model_config import ModelConfig
-from frontier.profiling.linear_op.fp8_quantization import (
+from frontier.profiling.common.fp8_quantization import (
     checkpoint_hf_config, resolve_checkpoint_quantization,
 )
 

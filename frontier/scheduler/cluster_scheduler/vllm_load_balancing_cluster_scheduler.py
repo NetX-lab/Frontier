@@ -78,7 +78,7 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
         if (
             global_vars.SYS_ARCH != "pd-disaggregation"
             or self._available_clusters != {ClusterType.PREFILL, ClusterType.DECODE}
-            or global_vars.get_vllm_variant("dp_placement") != "v0.28.0"
+            or global_vars.get_vllm_variant("dp_placement") != "inflight_floor"
             or replica.moe_tensor_parallel_size != 1
             or replica.moe_expert_parallel_size != replica.attn_tensor_parallel_size * replica.attn_dp
             or self._kv_cache_transfer_predictor is None
@@ -86,11 +86,8 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
         ):
             raise ValueError(
                 "vllm_load_balancing PD requires paired Step PREFILL/DECODE endpoints, "
-                "v0.28.0, PP1, MoE TP1/EP=attention TP*DP and NIXL"
+                "inflight_floor DP placement, PP1, MoE TP1/EP=attention TP*DP and NIXL"
             )
-
-    def abandon_kv_transfer_target_selection(self, request: Request) -> None:
-        self._load_balancer.finish_requests([request.id])
 
     def schedule_at(self, time: float) -> List[Tuple[int, int, Request]]:
         """Route every queued request at this simulation time.

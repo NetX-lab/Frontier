@@ -10,14 +10,16 @@ from types import SimpleNamespace
 
 import pytest
 
-from frontier.operators.families import KV_CACHE_FAMILY, DEEPSEEK_V4_RUNNER_FAMILY
-from frontier.profiling.attention import dsa_vllm_runner as cases
-from frontier.profiling.attention import dsv4_graph_replay_runner as replay
-from frontier.profiling.attention.dsv4_step_scopes import STEP_LAYER_ID, STEP_SCOPES, is_step_scope
-from frontier.profiling.attention.graph_capture import GraphCaptureRecorder
-from frontier.profiling.kernel_gap import dsv4_replay_gaps as gaps
-from frontier.profiling.model_runner import dsv4_block_operators as direct
-from frontier.profiling.model_runner import dsv4_runner_rows as rows
+from frontier.operators.families import KV_CACHE_FAMILY, INPUT_PREPARATION_FAMILY, SAMPLING_FAMILY
+from frontier.profiling.attention.dsa import vllm_runner as cases
+from frontier.profiling.attention.dsv4_attn import graph_replay_runner as replay
+from frontier.profiling.attention.dsv4_attn import replay_records
+from frontier.profiling.other_overhead.engine_step_ops.schema import STEP_LAYER_ID, STEP_SCOPES, is_step_scope
+from frontier.profiling.common.trace.graph_capture import GraphCaptureRecorder
+from frontier.profiling.common.trace.graph_replay_trace import MODEL_FORWARD_PREFIX, forward_correlations
+from frontier.profiling.other_overhead.kernel_gap import dsv4_replay_gaps as gaps
+from frontier.profiling.other_overhead.engine_step_ops import dsv4_kv_cache_blocks as direct
+from frontier.profiling.other_overhead.engine_step_ops import dsv4_rows as rows
 from test_dsv4_replay_gaps import interval, records
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
@@ -147,7 +149,7 @@ def test_step_intervals_keep_unowned_gap_classes_and_values(mode):
     extra = dict(kind="call", engine_index=0, case_id="case", step_index=0, global_layer_id=-1,
                  scope="dsv4_input_preparation", time_ms=.002, kernel_count=2)
     candidate = replace(source, intervals=tuple(changed), calls=(*source.calls, extra))
-    before, after = gaps.activity_gaps([source]), gaps.activity_gaps([candidate])
+    before, after = replay_records.activity_gaps([source]), replay_records.activity_gaps([candidate])
     assert [(x.segment, x.dependency_end_us, x.gap_us, x.attention_owned) for x in before] == [
         (x.segment, x.dependency_end_us, x.gap_us, x.attention_owned) for x in after]
     assert gaps.reduce_dsv4_gaps([source]).diagnostics == gaps.reduce_dsv4_gaps([candidate]).diagnostics
@@ -213,10 +215,12 @@ def test_native_staging_counts_continuing_pairs_and_full_rows(grid, w, r):
 
 
 def test_registry_targets_leave_execution_disabled():
-    operators = (*KV_CACHE_FAMILY.operators, *DEEPSEEK_V4_RUNNER_FAMILY.operators)
+    families = (KV_CACHE_FAMILY, INPUT_PREPARATION_FAMILY, SAMPLING_FAMILY)
+    assert [family.family_id for family in families] == ["kv_cache_blocks", "input_preparation", "sampling"]
+    operators = [op for family in families for op in family.operators]
     assert {op.name for op in operators} == set(STEP_SCOPES) - {"dsv4_compute_logits"}
     assert all(op.profiling_target and not op.predictor_target and not op.e2e_trace_target for op in operators)
-    assert not KV_CACHE_FAMILY.execution_enabled and not DEEPSEEK_V4_RUNNER_FAMILY.execution_enabled
+    assert not any(family.execution_enabled for family in families)
 
 
 def test_package_check_writes_no_destination():
@@ -262,13 +266,13 @@ def test_failing_logits_restores_ownership(fake_runner):
 
 
 def test_forward_membership_uses_correlations_not_names():
-    events = [dict(cat="user_annotation", name=rows.MODEL_FORWARD_PREFIX+"0", ts=10, dur=20, pid=1, tid=1),
+    events = [dict(cat="user_annotation", name=MODEL_FORWARD_PREFIX+"0", ts=10, dur=20, pid=1, tid=1),
               dict(cat="cuda_runtime", name="same kernel", ts=12, pid=1, tid=1, args={"correlation":11}),
               dict(cat="cuda_runtime", name="same kernel", ts=32, pid=1, tid=1, args={"correlation":12}),
               dict(cat="cuda_driver", ts=12, pid=1, tid=2, args={"correlation":13}),
               dict(cat="cuda_runtime", ts=12, pid=1, tid=1, args={})]
-    assert rows.forward_correlations(events) == {11}
-    assert rows.forward_correlations(events[1:]) is None
+    assert forward_correlations(events) == {11}
+    assert forward_correlations(events[1:]) is None
 
 
 @pytest.mark.parametrize("field,value", [("segment_count",30), ("chunks_per_page",9),
@@ -299,8 +303,8 @@ def test_replay_report_keeps_step_rows_separate_from_attention(tmp_path):
 
 @pytest.mark.parametrize("label", ["v0.10.2", "v0.28.0"])
 def test_block_operator_main_forwards_selected_version_to_attention_plan(monkeypatch, tmp_path, grid, label):
-    from frontier.profiling.attention import dsv4_attention_main as attention
-    from frontier.profiling.attention import dsv4_attention_runner as builder
+    from frontier.profiling.attention.dsv4_attn import main as attention
+    from frontier.profiling.attention.dsv4_attn import runner as builder
     spec = json.loads((PACKAGE / "package_plan.json").read_text())
     plan_args = tmp_path / "plan_args.json"
     plan_args.write_text(json.dumps([
@@ -330,7 +334,7 @@ def test_block_operator_main_forwards_selected_version_to_attention_plan(monkeyp
 
 
 def test_engine_builder_forwards_expert_override_without_other_changes(monkeypatch, grid):
-    from frontier.profiling.attention import dsv4_attention_runner as builder
+    from frontier.profiling.attention.dsv4_attn import runner as builder
     spec = json.loads((PACKAGE / "package_plan.json").read_text())
     args = [*spec["plan_args"], "--pilot_cases", str(PACKAGE / spec["pilot_cases"]),
             "--engine_policy", "graph_replay", "--cudagraph_mode", spec["runs"][0]["mode"],
@@ -350,9 +354,9 @@ def test_engine_builder_forwards_expert_override_without_other_changes(monkeypat
 
 
 def test_signed_step_owner_survives_the_actual_trace_reader():
-    from frontier.profiling.attention.dsa_kernel_trace import ScopeKey
-    from frontier.profiling.attention.graph_capture import CaptureRecord
-    from frontier.profiling.attention.graph_replay_trace import attribute_replay_trace
+    from frontier.profiling.common.trace.kernel_trace import ScopeKey
+    from frontier.profiling.common.trace.graph_capture import CaptureRecord
+    from frontier.profiling.common.trace.graph_replay_trace import attribute_replay_trace
     from test_graph_replay_trace import _step, _scope, _launch, _activity
     events = [_step(duration=50), _scope((-1, "dsv4_input_preparation"), 1, 10),
               _launch(1, 2, graph=False), _launch(2, 3, graph=False),
@@ -367,9 +371,9 @@ def test_signed_step_owner_survives_the_actual_trace_reader():
 
 
 def test_trace_reader_gives_nested_logits_kernels_to_the_logits_scope():
-    from frontier.profiling.attention.dsa_kernel_trace import ScopeKey
-    from frontier.profiling.attention.graph_capture import CaptureRecord
-    from frontier.profiling.attention.graph_replay_trace import attribute_replay_trace
+    from frontier.profiling.common.trace.kernel_trace import ScopeKey
+    from frontier.profiling.common.trace.graph_capture import CaptureRecord
+    from frontier.profiling.common.trace.graph_replay_trace import attribute_replay_trace
     from test_graph_replay_trace import _step, _scope, _launch, _activity
     sampling, logits = (-1, "dsv4_sampling"), (-1, "dsv4_compute_logits")
     events = [_step(duration=100), _scope(sampling, 1, 30), _scope(logits, 5, 10),

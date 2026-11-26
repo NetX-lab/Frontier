@@ -8,10 +8,11 @@ import json
 import re
 from pathlib import Path
 
-from frontier.profiling.collectives.cuda_launch_depth import probe_cases
 from frontier.profiling.collectives.nixl_kv_read_benchmark import KVRegionLayout, read_cases
 from frontier.profiling.collectives.vllm_collective_benchmark import plan_from_config
 from frontier.profiling.collectives.vllm_forward_collectives import ServingParallelism, call_bytes, group_members
+from tests.comparison.calibration.cuda_launch_depth import probe_cases
+from tests.integration.dsv4_operator_costs.b30b.phase_runner import phase_program
 from tests.integration.dsv4_operator_costs.recorded_paths import resolve_recorded_path
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[1]
@@ -21,7 +22,7 @@ ROOT = FIXTURE_ROOT / "b30b"
 REPO = REPO_ROOT
 COLLECTIVE = "frontier.profiling.collectives.vllm_collective_benchmark"
 NIXL = "frontier.profiling.collectives.nixl_kv_read_benchmark"
-DEPTH = "frontier.profiling.collectives.cuda_launch_depth"
+DEPTH = "tests/comparison/calibration/cuda_launch_depth.py"
 DEFAULT_G5H = [Path(f"/data/ycfeng/tmp/glm53_dsv4/h200/{run}/download/summary.csv")
                for run in ("g5h16_02", "g5h32_01")]
 DEFAULT_K5 = Path("/data/ycfeng/tmp/glm53_dsv4/w5_comm_k5/nixl_summary.csv")
@@ -49,7 +50,7 @@ def establish_layout(config, repo=REPO):
         signatures.append((regions, stride))
     if not signatures or len(set(signatures)) != 1:
         raise ValueError("Native layout is missing or disagrees between nodes")
-    phase = next(p for p in config["phases"] if p["benchmark_module"] == NIXL)
+    phase = next(p for p in config["phases"] if phase_program(p)[1] == NIXL)
     layout = KVRegionLayout.from_config(phase["config"]["kv_cache"])
     if (layout.num_regions, layout.block_bytes) != signatures[0]:
         raise ValueError("Planned KV regions differ from native layout")
@@ -62,8 +63,8 @@ def establish_layout(config, repo=REPO):
 
 def phase_cases(phase):
     config = phase["config"]
-    module = phase["benchmark_module"]
-    if module == COLLECTIVE:
+    _, program = phase_program(phase)
+    if program == COLLECTIVE:
         parallel = ServingParallelism.from_engine(config["engine"])
         plan = plan_from_config(json.loads(resolve_recorded_path(config["model_config"], fixtures=FIXTURE_ROOT).read_text()), parallel, config["grid"],
                                 allow_link_probe_parallelism=config.get("allow_link_probe_parallelism", False))
@@ -73,16 +74,16 @@ def phase_cases(phase):
                      max_input_bytes=max(call_bytes(c, parallel, r)[0] for r in range(parallel.world_size)),
                      calls_per_forward=c.calls_per_forward)
                 for s, c in plan]
-    if module == NIXL:
+    if program == NIXL:
         layout = KVRegionLayout.from_config(config["kv_cache"])
         return [dict(case=c.name, prompt_tokens=c.prompt_tokens,
                      blocks_per_request=c.blocks_per_request, active_pairs=c.active_pairs,
                      requests_in_flight=c.requests_in_flight,
                      bytes_per_reader=c.blocks_per_request * c.requests_in_flight * layout.block_bytes)
                 for c in read_cases(config["grid"], layout, config["tensor_parallel_size"])]
-    if module == DEPTH:
+    if program == DEPTH:
         return probe_cases(config)
-    raise ValueError(f"Unknown benchmark {module}")
+    raise ValueError(f"Unknown benchmark {program}")
 
 
 def read_timings(paths):
@@ -102,15 +103,15 @@ def collective_us(case, rows):
 
 def estimate_phase(phase, cases, g5h, k5, estimates):
     config = phase["config"]
-    module = phase["benchmark_module"]
-    if module == COLLECTIVE:
+    _, program = phase_program(phase)
+    if program == COLLECTIVE:
         # One launch-inclusive repeat plus one queued repeat; the latter sleeps
         # for 2x the launch repeat. Native kernel evidence adds one untimed call.
         multiplier = config["passes"] * (config["warmup_calls"] + 4 * config["repeats"]) * config["calls_per_repeat"] + 1
         service = sum(collective_us(c, g5h) for c in cases) * multiplier / 1e6
         overhead = len(cases) * config["passes"] * estimates["collective_case_overhead_seconds"]
         arithmetic = f"sum(envelope_us) * {multiplier}/1e6 + {len(cases)}*{config['passes']}*{estimates['collective_case_overhead_seconds']} + process startup"
-    elif module == NIXL:
+    elif program == NIXL:
         per_byte = max(float(r["complete_median_us"]) / int(r["bytes_per_reader"]) for r in k5)
         service = sum(c["bytes_per_reader"] * per_byte for c in cases) * config["passes"] * (config["warmup"] + config["repeats"]) / 1e6
         overhead = len(cases) * config["passes"] * estimates["nixl_case_overhead_seconds"]
@@ -133,7 +134,7 @@ def dry_run(config, g5h, k5, repo=REPO):
         raise ValueError("B30b requires H200 / step_main")
     if config["runtime_check_gate"] != "soft":
         raise ValueError("B30b runtime hash checks must preserve completed measurements")
-    if any(p["benchmark_module"] == NIXL for p in config["phases"]):
+    if any(phase_program(p)[1] == NIXL for p in config["phases"]):
         establish_layout(config, repo)
     phases = []
     for phase in config["phases"]:

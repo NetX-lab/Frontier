@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from frontier.config import global_vars
+from frontier.config.vllm_versions import registered_variant
 
 
 @dataclass(frozen=True)
@@ -55,8 +56,8 @@ def _token_grid(ceiling):
     )
 
 
-def _v0_10_2_capture_sizes(explicit, **_engine):
-    """vLLM v0.10.2 keeps an explicit list as given.
+def _explicit_only_capture_sizes(explicit, **_engine):
+    """Keep an explicit list as given and build no list without one (vLLM v0.10.2).
 
     Without one the scheduler derives the sizes for each batch from its
     running-request cap, so there is no list to build here.
@@ -64,7 +65,7 @@ def _v0_10_2_capture_sizes(explicit, **_engine):
     return None if explicit is None else list(explicit)
 
 
-def _v0_28_0_capture_sizes(
+def _token_grid_capture_sizes(
     explicit, *, max_num_seqs, max_num_batched_tokens, num_speculative_tokens,
     default_max_graph_size,
 ):
@@ -90,19 +91,19 @@ def _v0_28_0_capture_sizes(
     return sorted(set(sizes))
 
 
-def _step_5_preview_capture_sizes(
+def _token_grid_and_decode_widths_capture_sizes(
     explicit, *, max_num_seqs, max_num_batched_tokens, num_speculative_tokens,
     default_max_graph_size,
 ):
     """VllmConfig._set_cudagraph_sizes of the Step-5 preview image.
 
-    The v0.28.0 sizes plus the widths of uniform decode batches: the request
+    The token-grid sizes plus the widths of uniform decode batches: the request
     grid scaled by the decode query length, or max_num_seqs itself without
     speculative tokens, within the ceiling before the token budget clamps it.
     Dynamic speculative decoding tiers are out of scope: Frontier has no field
     for them, so the single tier is the image's default.
     """
-    sizes = _v0_28_0_capture_sizes(
+    sizes = _token_grid_capture_sizes(
         explicit, max_num_seqs=max_num_seqs,
         max_num_batched_tokens=max_num_batched_tokens,
         num_speculative_tokens=num_speculative_tokens,
@@ -126,11 +127,11 @@ def _step_5_preview_capture_sizes(
     )
 
 
-#: Capture-size rule of each ``cudagraph_capture_sizes`` version variant.
+#: Capture-size rule of each ``cudagraph_capture_sizes`` variant.
 CAPTURE_SIZE_RULES = {
-    "v0.10.2": _v0_10_2_capture_sizes,
-    "v0.28.0": _v0_28_0_capture_sizes,
-    "step-5-preview": _step_5_preview_capture_sizes,
+    "explicit_only": _explicit_only_capture_sizes,
+    "token_grid": _token_grid_capture_sizes,
+    "token_grid_and_decode_widths": _token_grid_and_decode_widths_capture_sizes,
 }
 
 
@@ -138,9 +139,13 @@ def engine_capture_sizes(replica_config, scheduler_config, num_speculative_token
     """Return the capture sizes the simulated vLLM version builds for one engine.
 
     vLLM builds them once at engine start from the engine's scheduler limits.
-    None means vLLM v0.10.2 without an explicit list.
+    None means the ``explicit_only`` rule without an explicit list.
     """
-    rule = CAPTURE_SIZE_RULES[global_vars.get_vllm_variant("cudagraph_capture_sizes")]
+    rule = registered_variant(
+        "cudagraph_capture_sizes",
+        global_vars.get_vllm_variant("cudagraph_capture_sizes"),
+        CAPTURE_SIZE_RULES,
+    )
     return rule(
         global_vars.get_cudagraph_capture_sizes(),
         max_num_seqs=scheduler_config.batch_size_cap,

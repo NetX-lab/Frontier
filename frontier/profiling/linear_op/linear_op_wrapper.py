@@ -21,12 +21,9 @@ from frontier.profiling.common.utils import (
 from frontier.profiling.common.timer_stats_store import TimerStatsStore
 from frontier.profiling.linear_op.linear_op_impl import GPTModel
 from frontier.profiling.linear_op.profiling_plan import _share_expert_profiling_names
-from frontier.profiling.utils import (
-    ProfileMethod,
-    build_profile_position_indices,
-    normalize_profile_method,
-)
-from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
+from frontier.profiling.common.profile_method import ProfileMethod, normalize_profile_method
+from frontier.profiling.common.token_grids import build_profile_position_indices
+from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
 
 WARMUP_STEPS = 3
 ACTIVE_STEPS = 20

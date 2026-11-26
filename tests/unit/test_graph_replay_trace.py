@@ -7,15 +7,15 @@ from dataclasses import replace
 
 import pytest
 
-from frontier.profiling.attention.dsa_kernel_trace import ScopeKernelTime, ScopeKey, annotation_name
-from frontier.profiling.attention.graph_capture import (
+from frontier.profiling.common.trace.kernel_trace import ScopeKernelTime, ScopeKey, annotation_name
+from frontier.profiling.common.trace.graph_capture import (
     CaptureRecord,
     GraphCapture,
     GraphNode,
     NodeClone,
     ScopeEntry,
 )
-from frontier.profiling.attention.graph_replay_trace import (
+from frontier.profiling.common.trace.graph_replay_trace import (
     attribute_replay_trace,
     parse_step_annotation,
     step_annotation_name,
@@ -383,7 +383,7 @@ def test_eager_non_kernel_attribution_does_not_change_kernel_metrics(full, categ
 
 
 def test_hold_is_an_unowned_dependency_with_shape_and_no_scope_cost():
-    from frontier.profiling.attention.graph_replay_trace import HOLD_ACTIVITY,hold_annotation_name
+    from frontier.profiling.common.trace.graph_replay_trace import HOLD_ACTIVITY,hold_annotation_name
     events=[_step(),_scope(LAYER,1,30),_annotation(hold_annotation_name(0),2,8),
             _launch(1,3,graph=False),_activity(0,'sleep',50,40),
             _scope(INNER,20,10),_launch(2,22,graph=False),_activity(0,'attention',91,5,correlation=2)]
@@ -400,7 +400,7 @@ def test_hold_is_an_unowned_dependency_with_shape_and_no_scope_cost():
 
 @pytest.mark.parametrize('count',[0,2])
 def test_hold_requires_exactly_one_kernel_launch(count):
-    from frontier.profiling.attention.graph_replay_trace import hold_annotation_name
+    from frontier.profiling.common.trace.graph_replay_trace import hold_annotation_name
     events=[_step(),_annotation(hold_annotation_name(0),2,8)]
     for index in range(count):events.extend([_launch(index+1,3+index,graph=False),_activity(0,'sleep',50+index*20,10,correlation=index+1)])
     with pytest.raises(ValueError,match='exactly one kernel'):
@@ -409,7 +409,7 @@ def test_hold_requires_exactly_one_kernel_launch(count):
 
 @pytest.mark.parametrize('index,start,duration',[(1,2,8),(0,-1,8),(0,399,8)])
 def test_hold_must_be_inside_the_same_step(index,start,duration):
-    from frontier.profiling.attention.graph_replay_trace import hold_annotation_name
+    from frontier.profiling.common.trace.graph_replay_trace import hold_annotation_name
     with pytest.raises(ValueError,match='inside its step range'):
         attribute_replay_trace([_step(),_annotation(hold_annotation_name(index),start,duration)],CaptureRecord(),())
 
@@ -417,7 +417,7 @@ def test_hold_must_be_inside_the_same_step(index,start,duration):
 @pytest.mark.parametrize('field',['grid','block'])
 @pytest.mark.parametrize('hold',[False,True])
 def test_eager_and_hold_kernels_require_launch_dimensions(field,hold):
-    from frontier.profiling.attention.graph_replay_trace import hold_annotation_name
+    from frontier.profiling.common.trace.graph_replay_trace import hold_annotation_name
     activity=_activity(0,'kernel',50,10)
     activity['args'].pop(field)
     events=[_step(),_launch(1,3,graph=False),activity]

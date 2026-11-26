@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 from statistics import median
 
-from frontier.profiling.attention.v4_attention_windows import AttentionWindow, repeat_windows
+from tests.analysis.v4_attention_windows import AttentionWindow, repeat_windows
 
 
 def window_from_json(row):

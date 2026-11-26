@@ -58,8 +58,7 @@ data/profiling/vllm/<version>/
 ├── compute/<device>/<model>/
 │   ├── linear_op.csv, attention.csv, moe.csv    # CUDA_EVENT
 │   ├── linear_op_kernel_only.csv, attention_kernel_only.csv, moe_kernel_only.csv
-│   ├── gdn.csv
-│   └── kernel_gap.csv
+│   └── gdn.csv
 ├── cpu_overhead/<network_device>/<model>/
 │   ├── cpu_overheads.csv
 │   └── cpu_overheads_kernel_only.csv
@@ -67,28 +66,33 @@ data/profiling/vllm/<version>/
 │   ├── all_reduce.csv
 │   └── send_recv.csv
 └── other_overhead/<device>/<model>/
+    ├── kernel_gap.csv
+    ├── kv_cache_blocks_kernel_only.csv
+    ├── input_preparation_kernel_only.csv
+    └── sampling_kernel_only.csv
 ```
 
 Keep this layout when adding new datasets. The E2E simulator and training code use these paths to locate profiling data.
 
 Checked-in H200 tables follow this layout for `llama2_7b_dense_example`,
 `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B` under
-`data/profiling/vllm/v0.10.2/compute/h200/` and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`.
+`data/profiling/vllm/v0.10.2/compute/h200/`, `data/profiling/vllm/v0.10.2/other_overhead/h200/`, and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`.
 They come from the profiling runs of the vLLM accuracy gate in
 `tests/comparison/e2e_gate/`.
 `docs/general/vllm-<version>.md` lists the measured data of each version's
 directory.
 
-The compute producers (`linear_op`, `attention`, `moe`, `gdn` and `kernel_gap`)
-take `--vllm_version` (default `v0.10.2`) and write under
-`data/profiling/vllm/<version>/` unless an output root is given
-(`--output_dir`, `--output-dir` for `gdn`, `--output-root` for the wrappers).
+The compute producers (`linear_op`, `attention` with `attention.gdn`, and `moe`)
+and the kernel-gap producer `other_overhead.kernel_gap` take `--vllm_version`
+(default `v0.10.2`) and write under `data/profiling/vllm/<version>/` unless an
+output root is given (`--output_dir`, `--output-dir` for `attention.gdn`,
+`--output-root` for the wrappers).
 Every profiler that starts vLLM takes the same flag and stops before it
 measures when the installed `vllm.__version__` is not the build that the
 selected version names. The DSA, DeepSeek-V4 and Step-5 profilers
-(`attention.dsa_main`, `attention.dsa_full_dummy`,
-`attention.dsv4_attention_main`, `model_runner.dsv4_block_operators`,
-`step5.main` and `collectives.step5_dispatch_probe`) measure code of one
+(`attention.dsa.main`, `attention.dsa.full_dummy`,
+`attention.dsv4_attn.main`, `other_overhead.engine_step_ops.dsv4_kv_cache_blocks`
+and `attention.step5_attn.main`) measure code of one
 runtime only. They have no default: without `--vllm_version` they stop at
 argument parsing and list the valid labels.
 
@@ -145,8 +149,9 @@ tables. ROCm rejects `cuda_event`, and CUDA rejects `device_event`.
 | `linear_op` | `examples/profiling/profile_linear_op.sh` | `linear_op.csv` | Attention projections, dense/shared FFN linear work, LayerNorm, residual add, and replicated ops. |
 | `attention` | `examples/profiling/profile_attention_chunked_prefill.sh` | `attention.csv` | Attention prefill/decode timing. The public recipe profiles prefill with Chunked Prefill settings. |
 | `moe` | `examples/profiling/profile_moe.sh` | `moe.csv` | Routed-expert gating, routing, shuffling, and grouped GEMM paths. |
-| `gdn` | `python -m frontier.profiling.gdn.main` | `gdn.csv` | Standard vLLM Qwen3.5 GDN phases measured with ROCm `DEVICE_EVENT`. |
-| kernel gap | `python -m frontier.profiling.kernel_gap.main` | `kernel_gap.csv` | Mean device idle time between kernels, for eager launches and CUDA Graph replays. |
+| `gdn` | `python -m frontier.profiling.attention.gdn.main` | `gdn.csv` | Standard vLLM Qwen3.5 GDN phases measured with ROCm `DEVICE_EVENT`. |
+| kernel gap | `python -m frontier.profiling.other_overhead.kernel_gap.main` | `kernel_gap.csv` | Mean device idle time between kernels, for eager launches and CUDA Graph replays. |
+| Engine-step device operators | `python -m frontier.profiling.other_overhead.engine_step_ops.dsv4_tables` | `kv_cache_blocks_kernel_only.csv`, `input_preparation_kernel_only.csv`, `sampling_kernel_only.csv` | Build from recorded block and replay runs. Pass the full `other_overhead/<device>/<model>/` directory as `--output_dir`. |
 | CPU overhead | `python -m frontier.profiling.cpu_overhead.vllm_cpu_probe` | `cpu_overheads.csv`, `cpu_overheads_kernel_only.csv` | Host-side time of each engine step, built from the CPU-probe logs of an instrumented vLLM run. |
 
 ## Dry-Run Validation
@@ -369,7 +374,7 @@ valid row for another measurement family.
 
 ```bash
 torchrun --standalone --nproc-per-node=8 \
-  -m frontier.profiling.gdn.main \
+  -m frontier.profiling.attention.gdn.main \
   --model Qwen3.8-2.4T-A95B-Quark-MXFP4 \
   --model-path /path/to/local/checkpoint \
   --device mi355x \
@@ -424,7 +429,7 @@ between them. `kernel_gap.csv` adds that idle time: one row per execution mode
 (`eager` and `cuda_graph`), each holding the mean gap before a kernel.
 
 ```bash
-python -m frontier.profiling.kernel_gap.main \
+python -m frontier.profiling.other_overhead.kernel_gap.main \
   --device h800 \
   --model Qwen3-235B-A22B \
   --num_tensor_parallel_workers 8 \

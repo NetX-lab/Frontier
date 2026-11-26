@@ -23,7 +23,6 @@ from frontier.moe_ep_workload import (
 from frontier.moe_load_imbalance import (
     MOE_GROUPED_GEMM_PADDED_FEATURES,
     MOE_LOAD_IMBALANCE_FEATURES,
-    moe_source_local_features,
     MoELoadImbalanceInput,
     block_size_m_for_tokens,
     moe_grouped_gemm_schema,
@@ -32,8 +31,7 @@ from frontier.moe_load_imbalance import (
 from frontier.moe_routing_runtime import resolve_moe_gating_routing_runtime_path
 from frontier.moe_routing_policy import WaveRoutingSource, resolve_routing_count_policy
 from frontier.execution_time_predictor.step5_moe_curves import Step5MoEOperatorCurves
-from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_role_bound
-from frontier.types import ClusterType, MeasurementType
+from frontier.types import ClusterType
 from typing import Dict, List, Mapping, Optional
 
 
@@ -135,134 +133,6 @@ class MoeRoutingWorkload(Step5MoEOperatorCurves):
             groups = resolve_routed_layer_groups(self._model_config)
             self._step5_routed_layer_groups = groups
         return next(group for group in groups if layer_id in group.layer_ids)
-
-    def _step5_model_points(self, model):
-        """Index post-training rows; serving replaces tuples/estimators, not row dicts."""
-        from frontier.profiling.moe.inputs import MoESourceFrame
-        from frontier.moe_load_imbalance import moe_prediction_coverage
-        from frontier.execution_time_predictor.prediction_model_registry import PredictionModelRegistry
-        binding = PredictionModelRegistry._native_measurement_binding(
-            PredictionModelRegistry._measurement_identity(model))
-        if moe_prediction_coverage(binding["selected_native_metadata"].get("moe_prediction_coverage")).uses_count_domain:
-            raise ValueError("operator_curves rows cannot provide exact physical-point coverage")
-        rows, identity = model._frontier_moe_physical_rows, model._frontier_measurement_identity
-        retained = getattr(self, "_step5_physical_points", {})
-        previous = retained.get(model)
-        if previous is not None and previous[0] is rows and previous[1] == identity:
-            return previous[2]
-        points, frames = {}, {}
-        for row in rows:
-            text = row["routing_input"]
-            if text not in frames:
-                frames[text] = tuple(MoESourceFrame(**frame) for frame in json.loads(text)["source_frames"])
-            key = (row["moe_ep_rank"], row["total_routed_tokens"], frames[text])
-            points.setdefault(key, {})[row["native_context"]] = None
-        retained[model] = (rows, identity, points)
-        self._step5_physical_points = retained
-        return points
-
-    def _step5_collective_points(self):
-        """Prepare structural receipts from this run's fixed collective input."""
-        from frontier.profiling.common.runtime_identity import canonical_json
-        retained = getattr(self, "_step5_collective_receipts", None)
-        if retained is None:
-            artifact, shapes = json.loads(self._cc_backend.collective_profile_bytes().decode("utf-8")), {}
-            for key in artifact["counts"]:
-                value = json.loads(key)
-                shape = (value["phase"], tuple(value["sizes"]), value["graph_mode"], canonical_json(value["tensors"]))
-                shapes.setdefault(shape, []).append((key, value))
-            retained = (artifact, shapes, {}, {})
-        else:
-            retained = (*retained[:2], retained[2].copy(), retained[3].copy())
-        return retained
-
-    def _step5_plan_candidates(self, retained, phase, sizes, mode, tensors, context):
-        from frontier.profiling.common.runtime_identity import canonical_json
-        artifact, shapes, domains, plans = retained
-        shape = (phase, sizes, mode, canonical_json(tensors))
-        shared = canonical_json(context["native_facts"]["shared"])
-        domain = (shape, shared)
-        if domain not in domains:
-            points = {}
-            for key, value in shapes.get(shape, ()):
-                measured = artifact["counts"][key]["context"]
-                if measured["shared"] != context["native_facts"]["shared"] or not measured.get("execution_policy"):
-                    continue
-                buffer = json.loads(value["buffer_json"])
-                points.setdefault(canonical_json(buffer.get("compute_context")), []).append((key, value, buffer))
-            domains[domain] = points
-        return artifact, plans, domains[domain].get(canonical_json(context), ())
-
-    def _step5_position_queries(self, lane):
-        """Recover actual point facts and complete measured plans, never numerical defaults."""
-        from frontier.profiling.moe.inputs import MoESourceFrame
-        from frontier.cc_backend.collective_plan import CollectivePlan, CollectiveTensor
-        source = lane.routing_source
-        group = self._step5_routed_layer_group(self._step5_layer_metadata.attention_spec.global_layer_id)
-        family = self._measurement_family_name(self._active_measurement_type)
-        models = self._model_manager._models_view_for_family(family, self._cluster_type,
-            model_name="moe_grouped_gemm")
-        frames = tuple(MoESourceFrame(s.lane_id,tuple(i.length for i in s.intervals),
-            tuple(i.start for i in s.intervals),s.physical_rows,s.gating_runtime_context) for s in source.source_lanes)
-        contexts = {}
-        for model in models.values():
-            if getattr(model, "_frontier_cache_model_name", None) != "moe_grouped_gemm":
-                continue
-            measured = self._model_manager._measurement_identity(model)
-            binding = self._model_manager._native_measurement_binding(measured)
-            from frontier.moe_load_imbalance import moe_prediction_coverage
-            selected = binding["selected_native_metadata"]
-            coverage = moe_prediction_coverage(selected.get("moe_prediction_coverage"))
-            if (coverage.uses_count_domain or step5_moe_role_bound(binding["native_context"], coverage.name,
-                    MeasurementType.from_string(measured["measurement_type"]))
-                    and selected["prediction_cluster_type"] != str(self._cluster_type)):
-                continue
-            if selected["moe_layer_ids"] == group.row_metadata()["moe_layer_ids"]:
-                contexts.update(self._step5_model_points(model).get((lane.ep_id, lane.routed_token_count, frames), {}))
-        if len(contexts) != 1: raise ValueError("Position expert query lacks a unique actual source/native point receipt")
-        context = json.loads(next(iter(contexts)))
-        features = self._build_grouped_gemm_features(lane,native_context=context)
-        local = source.source_lanes[lane.ep_id//self._replica_config.attn_tensor_parallel_size]
-        from frontier.operators.families import get_moe_profiling_operators
-        queries = {op.name:moe_source_local_features(op.name,
-                       physical_rows=local.physical_rows, live_rows=local.live_rows)
-                    if op.ep_agnostic else features for op in get_moe_profiling_operators(context)}
-        for op in get_moe_profiling_operators(context):
-            if op.ep_agnostic:
-                queries[op.name]["live_routing_token_count"] = local.live_rows
-        retained = self._step5_collective_points()
-        plans = {}
-        phases = {"step5_moe_dispatch":"dispatch","step5_moe_combine":"combine",
-            "moe_tensor_parallel_allreduce":"routed_tp"}
-        if self._model_config.supports_share_expert(): phases["share_expert_tensor_parallel_allreduce"] = "shared_tp"
-        mode = "full" if local.graph_mode == "FULL" else "none"
-        for name,phase in phases.items():
-            matches = {}
-            tensors = context["collective_tensors"]["dispatch" if phase == "dispatch" else "output"]
-            artifact, prepared, candidates = self._step5_plan_candidates(retained,phase,
-                tuple(s.physical_rows for s in source.source_lanes),mode,tensors,context)
-            for key,value,buffer in candidates:
-                receipt = artifact["counts"][key]
-                if (value["phase"] != phase or tuple(value["sizes"]) != tuple(s.physical_rows for s in source.source_lanes)
-                        or value["graph_mode"] != mode or value["tensors"] != tensors): continue
-                measured = receipt["context"]
-                if measured["shared"] != context["native_facts"]["shared"] or not measured.get("execution_policy"): continue
-                from frontier.profiling.common.runtime_identity import canonical_json
-                if canonical_json(buffer.get("compute_context")) != canonical_json(context): continue
-                if receipt["buffer_receipt"] != buffer: raise ValueError("Measured collective buffer/count key mismatch")
-                if key not in prepared:
-                    plan = CollectivePlan(phase,tuple(value["sizes"]),tuple(CollectiveTensor(**t) for t in tensors),
-                        tuple(tuple(g) for g in value["groups"]),mode,value["context_json"],value["buffer_json"])
-                    decoded, rebuilt = json.loads(plan.context_json), plan.cache_key()
-                    if decoded != measured or rebuilt != key: raise ValueError("Measured collective context/count key mismatch")
-                    prepared[key] = (plan, decoded, rebuilt)
-                plan, decoded, rebuilt = prepared[key]
-                if decoded != measured or rebuilt != key: raise ValueError("Measured collective context/count key mismatch")
-                matches[key] = plan
-            if len(matches) != 1: raise ValueError("Position collective lacks unique measured policy/layout/buffer coverage")
-            plans[name] = next(iter(matches.values()))
-        self._step5_collective_receipts = retained
-        return context,queries,plans
 
     def _emit_routing_details_snapshot(
         self,
@@ -785,30 +655,16 @@ class MoeRoutingWorkload(Step5MoEOperatorCurves):
         if lane_workload.routing_source is not None:
             if native_context is None:
                 raise ValueError("Position expert features require the actual selected native context")
-            from frontier.execution_time_predictor.step5_cost import step5_native_expert_features
             model, _ = self._step5_ffn_model("moe_grouped_gemm", context=native_context, native_binding=native_binding)
-            from frontier.moe_load_imbalance import moe_prediction_coverage, moe_operator_curve_features
-            from frontier.execution_time_predictor.prediction_model_registry import PredictionModelRegistry
-            selected = PredictionModelRegistry._measurement_identity(model)["selected_native_metadata"]
-            if isinstance(selected, str):
-                selected = json.loads(selected)
-            coverage = moe_prediction_coverage(selected.get("moe_prediction_coverage"))
-            schema = moe_grouped_gemm_schema(model._frontier_feature_names, native_context=native_context,
-                prediction_coverage=coverage.name)
-            if coverage.uses_count_domain:
-                contract = self._model_config.get_model_architecture_profile().resolve_layer_contract(
-                    self._model_config, layer_id=self._step5_layer_metadata.attention_spec.global_layer_id,
-                    operator_name="moe_grouped_gemm", moe_tp_size=self._moe_tp_size,
-                    expert_parallel_size=self._moe_ep_size)
-                return moe_operator_curve_features(physical_rows=lane_workload.routing_source.gathered_physical_rows,
-                    expert_token_counts=lane_workload.local_token_counts, hidden_dim=self._model_config.embedding_dim,
-                    expert_hidden_dim=contract.effective_ffn_width, router_topk=self._router_topk)
-            features = step5_native_expert_features(native_context,
-                physical_rows=lane_workload.routing_source.gathered_physical_rows,
-                live_assignments=lane_workload.routed_token_count)
-            if tuple(features) != schema.features:
-                raise ValueError("Native expert features differ from the selected per-layer model schema")
-            return features
+            from frontier.moe_load_imbalance import moe_operator_curve_features
+            moe_grouped_gemm_schema(model._frontier_feature_names, native_context=native_context)
+            contract = self._model_config.get_model_architecture_profile().resolve_layer_contract(
+                self._model_config, layer_id=self._step5_measured_layer_metadata.attention_spec.global_layer_id,
+                operator_name="moe_grouped_gemm", moe_tp_size=self._moe_tp_size,
+                expert_parallel_size=self._moe_ep_size)
+            return moe_operator_curve_features(physical_rows=lane_workload.routing_source.gathered_physical_rows,
+                expert_token_counts=lane_workload.local_token_counts, hidden_dim=self._model_config.embedding_dim,
+                expert_hidden_dim=contract.effective_ffn_width, router_topk=self._router_topk)
         model_info = self._predictions["moe_grouped_gemm"]
         schema = moe_grouped_gemm_schema(model_info["_feature_names"])
         if schema is None:

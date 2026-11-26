@@ -1,5 +1,5 @@
 from typing import Any, Dict, List, Optional, Union, TYPE_CHECKING
-from frontier.moe_routing_policy import WorkloadDistributionType, resolve_routing_count_policy, validate_position_routing_scope
+from frontier.moe_routing_policy import WorkloadDistributionType, resolve_routing_count_policy, validate_position_routing_geometry
 from dataclasses import dataclass, field
 from frontier.logger import init_logger
 from frontier.attention.families import STEP5_ATTENTION_FAMILY
@@ -351,9 +351,7 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
                 replica_ids = list(range(num_replicas))
 
             if resolve_routing_count_policy(self._workload_distribution_type.value).requires_source:
-                validate_position_routing_scope(cluster_replica_config, cluster_type,
-                    prediction_coverage=next(iter(self._step5_moe_coverages.values())).name
-                    if getattr(self, "_step5_moe_coverages", None) else None)
+                validate_position_routing_geometry(cluster_replica_config, cluster_type)
                 return {replica_id: {} for replica_id in replica_ids}
             num_layers = cluster_replica_config.model_config.num_layers
             total_expert_num = max(1, cluster_replica_config.total_expert_num)
@@ -457,9 +455,7 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
             actual_replica_ids = list(range(num_replicas))
 
         if resolve_routing_count_policy(self._workload_distribution_type.value).requires_source:
-            validate_position_routing_scope(cluster_replica_config, cluster_type,
-                    prediction_coverage=next(iter(self._step5_moe_coverages.values())).name
-                    if getattr(self, "_step5_moe_coverages", None) else None)
+            validate_position_routing_geometry(cluster_replica_config, cluster_type)
             return {replica_id: {} for replica_id in actual_replica_ids}
         for replica_id in actual_replica_ids:
             routing_details[replica_id] = {}

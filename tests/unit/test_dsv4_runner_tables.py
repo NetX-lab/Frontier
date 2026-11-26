@@ -1,18 +1,23 @@
 """Torch-free reducer rejects ambiguous joins and inconsistent per-call work."""
 
 import json
-from pathlib import Path
 
 import pytest
 
-from frontier.execution_time_predictor.dsv4_runner import (
+from frontier.profiling.other_overhead.engine_step_ops.schema import (
     INPUT_SCOPE, SAMPLING_SCOPE, PREPARATION_COLUMNS, SAMPLING_COLUMNS,
-    SAMPLING_BRANCH_KERNEL, LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON,
+    INPUT_PREPARATION_TABLE, LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON, SAMPLING_TABLE,
 )
-from frontier.profiling.model_runner.dsv4_runner_tables import descriptor_index, reduce_replay_rows, write_table
+from frontier.profiling.other_overhead.engine_step_ops import dsv4_tables
+from frontier.profiling.other_overhead.engine_step_ops.dsv4_tables import SAMPLING_BRANCH_KERNEL, main, read_rows, reduce_replay_rows, write_table
 
-SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
-FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
+
+@pytest.fixture(autouse=True)
+def built_reports(monkeypatch):
+    """The fixture writes the report rows by hand, so the reducer must not rebuild them."""
+    built = []
+    monkeypatch.setattr(dsv4_tables, "write_replay_report", built.append)
+    return built
 
 
 def fixture(tmp_path, *, bad_count=False, bad_sampling=False, missing=False, ambiguous=False,
@@ -59,6 +64,11 @@ def test_replay_cost_rows_join_and_activity_counts(tmp_path):
     assert len(comparisons) == 2 and all(row['write_activity'] == 0 for row in comparisons)
 
 
+def test_reducer_builds_the_replay_report_of_each_raw_file(tmp_path, built_reports):
+    reduce_replay_rows(tmp_path, fixture(tmp_path), 'fixture', LOGITS_PROCESSING_OFF)
+    assert built_reports == [tmp_path / 'dsv4_raw_e0.jsonl']
+
+
 @pytest.mark.parametrize('option,match', [('bad_count', 'activity count varies.*case|activity count varies.*preparation'),
                                           ('bad_sampling', 'Sampling b disagrees'),
                                           ('missing', 'no attention descriptor'),
@@ -89,33 +99,30 @@ def test_every_real_step_must_match_declared_branch(tmp_path, option, match):
         reduce_replay_rows(tmp_path, attention, 'fixture', LOGITS_PROCESSING_ON)
 
 
-def test_two_source_promotion_and_manifest(tmp_path):
-    import importlib.util
-    from frontier.execution_time_predictor.dsv4_runner import REPLAY_TABLE
-    path = SCRIPT_ROOT / "h200_tables/promote_runner_tables.py"
-    spec = importlib.util.spec_from_file_location('promote_runner_tables', path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+def test_replay_command_joins_the_sampling_run_of_the_other_branch(tmp_path, capsys):
     on, off = tmp_path / 'on', tmp_path / 'off'
     on.mkdir()
     off.mkdir()
     attention = fixture(on, branch=LOGITS_PROCESSING_ON)
     fixture(off, branch=LOGITS_PROCESSING_OFF)
-    args = dict(output_dir=tmp_path / 'tables', manifest_path=tmp_path / 'manifest.json',
-                replay_raw_dir=on, replay_run_tag='on', replay_logits_processing=LOGITS_PROCESSING_ON,
-                sampling_raw_dir=off, sampling_run_tag='off', sampling_logits_processing=LOGITS_PROCESSING_OFF,
-                attention_table=attention)
-    manifest = module.promote_runner_tables(**args)
-    rows = module.read_rows(tmp_path / 'tables' / REPLAY_TABLE)
+    argv = ['replay', '--raw_dir', str(on), '--run_tag', 'on', '--needs_logits_processing', '1',
+            '--sampling_raw_dir', str(off), '--sampling_run_tag', 'off', '--sampling_needs_logits_processing', '0',
+            '--attention_table', str(attention), '--output_dir', str(tmp_path / 'tables')]
+    assert main(argv) == 0
+    preparation = read_rows(tmp_path / 'tables' / INPUT_PREPARATION_TABLE)
+    sampling = read_rows(tmp_path / 'tables' / SAMPLING_TABLE)
+    assert not set(SAMPLING_COLUMNS).intersection(preparation[0])
+    assert not set(PREPARATION_COLUMNS).intersection(sampling[0])
+    rows = preparation + sampling
     assert [row['operator'] for row in rows] == [INPUT_SCOPE, SAMPLING_SCOPE, SAMPLING_SCOPE]
     assert [row[SAMPLING_COLUMNS[0]] for row in rows[1:]] == ['1', '0']
     assert [row['run_tag'] for row in rows] == ['on', 'on', 'off']
     assert [int(row['activity_count']) for row in rows] == [61, 10, 9]
-    assert manifest['source_run_tags'] == {'block': None, 'replay': 'on', 'sampling': 'off'}
-    assert [run['row_counts'] for run in manifest['replay_runs']] == [
-        {INPUT_SCOPE: 1, SAMPLING_SCOPE: 1}, {SAMPLING_SCOPE: 1}]
-    assert all(item['sha256'] and item['row_count'] for run in manifest['replay_runs'] for item in run['inputs'])
-    assert module.promote_runner_tables(**args) == manifest
-    args['sampling_logits_processing'] = LOGITS_PROCESSING_ON
-    with pytest.raises(ValueError, match='must declare different'):
-        module.promote_runner_tables(**args)
+    assert sorted(path.name for path in (tmp_path / 'tables').iterdir()) == [INPUT_PREPARATION_TABLE, SAMPLING_TABLE]
+    argv[argv.index('--sampling_needs_logits_processing') + 1] = '1'
+    with pytest.raises(SystemExit):
+        main(argv)
+    assert 'must declare different' in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        main(argv[:argv.index('--sampling_run_tag')] + argv[argv.index('--attention_table'):])
+    assert 'a sampling run needs' in capsys.readouterr().err

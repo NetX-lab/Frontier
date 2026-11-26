@@ -62,7 +62,7 @@ def measure(task, output, native, construct, case, *, warmups, repeats, tensor_c
     from vllm.model_executor.model_loader.dummy_loader import DummyModelLoader
     from vllm.model_executor.model_loader.reload.layerwise import record_metadata_for_reloading
     from vllm.model_executor.model_loader.utils import process_weights_after_loading
-    from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
+    from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
     from vllm.models.step5.nvidia.model import Step5DecoderLayer
     from vllm.distributed.parallel_state import get_world_group, get_tp_group, get_dp_group, get_pp_group, get_ep_group
     groups = dict(world=get_world_group(), tp=get_tp_group(), dp=get_dp_group(), pp=get_pp_group(), ep=get_ep_group())

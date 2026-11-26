@@ -10,7 +10,6 @@ from frontier.config import ReplicaConfig, global_vars
 from frontier.execution_time_predictor.moe_dataset_training import (
     MoeDatasetTraining, position_moe_operator_facts, select_moe_operator_features,
 )
-from frontier.moe_load_imbalance import moe_operator_curve_features
 from frontier.moe_routing_runtime import filter_moe_operator_rows
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.moe.inputs import (
@@ -30,7 +29,7 @@ def _input(dp, declaration=None):
         for lane in range(dp)), 8 * dp, declaration)
 
 
-@pytest.mark.parametrize("declaration", [None, "physical_point", "operator_curves"])
+@pytest.mark.parametrize("declaration", [None, "operator_curves"])
 def test_input_cell_and_file_round_trip_preserve_declared_or_absent_coverage(tmp_path, declaration):
     source = _input(2, declaration)
     cell = MoERoutingProfileCell(source, "dp_gathered", 0, 1)
@@ -43,9 +42,9 @@ def test_input_cell_and_file_round_trip_preserve_declared_or_absent_coverage(tmp
     assert read_routing_profile_inputs(path) == (source,)
 
 
-@pytest.mark.parametrize("declaration", ["exact_vector", "", True, {}])
+@pytest.mark.parametrize("declaration", ["physical_point", "exact_vector", "", True, {}])
 def test_unknown_coverage_fails_before_production(declaration):
-    with pytest.raises(ValueError, match="Unknown moe_prediction_coverage"):
+    with pytest.raises(ValueError, match="operator_curves"):
         _input(2, declaration)
 
 
@@ -98,30 +97,12 @@ def curve_rows(tmp_path, monkeypatch):
     (tmp_path / "tables").mkdir()
     paths, _ = fixture.position_compute_tables(tmp_path / "tables", replica.model_config,
         device="h800", measurement=MeasurementType.KERNEL_ONLY)
-    legacy = pd.read_csv(paths[1])
-    rows = legacy.copy()
-    rows["moe_prediction_coverage"] = "operator_curves"
-    for index, row in rows.iterrows():
-        source = json.loads(row.routing_input)
-        source["moe_prediction_coverage"] = "operator_curves"
-        rows.loc[index, "routing_input"] = json.dumps(source)
-        rows.loc[index, "gathered_physical_rows"] = source["gathered_physical_rows"]
-        if row.moe_frame_scope == "dp_gathered":
-            for name, value in moe_operator_curve_features(physical_rows=int(row.num_tokens),
-                    expert_token_counts=json.loads(row.expert_token_counts), hidden_dim=int(row.hidden_dim),
-                    expert_hidden_dim=int(row.expert_hidden_dim), router_topk=int(row.router_topk)).items():
-                rows.loc[index, name] = value
-    rows.to_csv(paths[1], index=False)
-    return replica, legacy, rows, paths
+    return replica, pd.read_csv(paths[1]), paths
 
 
-def test_facts_partition_both_scopes_by_width_and_preserve_legacy_identity(curve_rows):
-    replica, legacy, rows, _ = curve_rows
-    old = position_moe_operator_facts(legacy, replica)
-    assert all(set(fact["row_metadata"]) == {"moe_layer_ids", "native_binding"}
-               for group in old for fact in group.values())
+def test_facts_partition_both_scopes_by_width(curve_rows):
+    replica, rows, _ = curve_rows
     partitions = position_moe_operator_facts(rows, replica)
-    assert len(partitions) > len(old)
     found = set()
     for group in partitions:
         width = group["moe_grouped_gemm"]["row_metadata"]["gathered_physical_rows"]
@@ -136,9 +117,31 @@ def test_facts_partition_both_scopes_by_width_and_preserve_legacy_identity(curve
     assert found == set(rows.gathered_physical_rows)
 
 
+@pytest.mark.parametrize("declaration", [None, "physical_point"])
+def test_position_training_rejects_missing_or_retired_declaration(curve_rows, declaration):
+    replica, rows, paths = curve_rows
+    if declaration is None:
+        rows = rows.drop(columns="moe_prediction_coverage")
+    else:
+        rows["moe_prediction_coverage"] = declaration
+    def declared(raw):
+        source = json.loads(raw)
+        if declaration is None:
+            source.pop("moe_prediction_coverage")
+        else:
+            source["moe_prediction_coverage"] = declaration
+        return json.dumps(source)
+    rows["routing_input"] = rows.routing_input.map(declared)
+    rows.to_csv(paths[1], index=False)
+    manager = _manager(paths[1].parent / "cache")
+    with pytest.raises(ValueError, match="operator_curves"):
+        manager._train_ffn_models_for_cluster(ClusterType.DECODE, replica, _config(),
+            str(paths[0]), str(paths[1]), True, set())
+
+
 @pytest.mark.parametrize("damage", ["partial", "unknown", "source", "width"])
 def test_invalid_declaration_cannot_hide_in_unselected_rows(curve_rows, damage):
-    replica, _, rows, _ = curve_rows
+    replica, rows, _ = curve_rows
     broken = rows.copy()
     index = broken.index[-1]
     if damage == "partial":
@@ -156,7 +159,7 @@ def test_invalid_declaration_cannot_hide_in_unselected_rows(curve_rows, damage):
 
 
 def test_curve_features_must_come_from_actual_counts_and_native_receipt(curve_rows):
-    replica, _, rows, _ = curve_rows
+    replica, rows, _ = curve_rows
     facts = position_moe_operator_facts(rows, replica)[0]["moe_grouped_gemm"]
     selected = filter_moe_operator_rows(rows, operator_facts=facts,
         requested_runtime_path="position_cyclic", source_name="cpu_fixture")
@@ -168,7 +171,7 @@ def test_curve_features_must_come_from_actual_counts_and_native_receipt(curve_ro
 
 
 def test_shared_registration_keeps_complete_distinct_width_identities(curve_rows, tmp_path):
-    replica, _, rows, paths = curve_rows
+    replica, rows, paths = curve_rows
     facts = position_moe_operator_facts(rows, replica)
     selected = [f for f in facts if f["moe_grouped_gemm"]["row_metadata"]["moe_layer_ids"] == "3-87"][:2]
     assert len(selected) == 2
@@ -193,14 +196,11 @@ def test_shared_registration_keeps_complete_distinct_width_identities(curve_rows
     for name, precision, binding, model in retained:
         assert manager._get_family_model("kernel_only", name, precision_key=precision,
             requested_identity=model._frontier_layer_cache_identity, native_binding=binding) is model
-    from frontier.execution_time_predictor.moe_routing_workload import MoeRoutingWorkload
-    with pytest.raises(ValueError, match="cannot provide exact physical-point coverage"):
-        MoeRoutingWorkload._step5_model_points(SimpleNamespace(_model_manager=manager), retained[-1][-1])
 
 
 @pytest.mark.parametrize("kind", ["independent", "standalone"])
 def test_new_curves_reject_unsupported_training_lifecycle_before_fit(curve_rows, kind):
-    _, _, _, paths = curve_rows
+    _, _, paths = curve_rows
     if kind == "independent":
         trainer = SimpleNamespace(_moe_input_file=str(paths[1]))
         call = lambda: MoeDatasetTraining._train_moe_models(trainer)

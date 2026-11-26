@@ -37,6 +37,7 @@ from frontier.types import ClusterType, MeasurementType
 from test_dsv4_source_execution import RecordingCCBackend
 
 TABLES = Path(__file__).resolve().parents[2] / 'data/profiling/vllm/v0.28.0/compute/h200/deepseek-ai/DeepSeek-V4-Flash'
+OTHER_OVERHEAD = Path(__file__).resolve().parents[2] / 'data/profiling/vllm/v0.28.0/other_overhead/h200/deepseek-ai/DeepSeek-V4-Flash'
 HOST_FIELDS = ('schedule_time', 'sampler_e2e_time', 'prepare_inputs_e2e_time',
                'process_model_outputs_time', 'ray_comm_time')
 
@@ -193,7 +194,6 @@ def test_a1_every_layer_and_endpoints_through_stage_and_ep_lanes(trained, mode):
             include_attention=False, include_ffn=True, **serving_context(p, b, layer_id),
         ))
     ffn = p._assemble_stage(lane_layers, first_layer_id=0)
-    assert p._dsv4_step_costs is None
     assert len(attention.layer_execution_times) == len(ffn.layer_execution_times) == 43
     assert all(getattr(stage, field) == 0 for stage in (attention, ffn) for field in HOST_FIELDS)
     names = set().union(*(layer.op_times for stage in (attention, ffn) for layer in stage.layer_execution_times))
@@ -241,7 +241,7 @@ def test_sentinel_composition_and_every_operator_segment_gap(mode, rows):
     assert layer._dsv4_operator_gap_ms['dsv4_logits_gather'] == comm['dsv4_logits_gather'] * .04
 
 
-def test_host_and_missing_gap_errors(trained, tmp_path):
+def test_host_time_errors(trained, tmp_path):
     p, _ = trained
     from frontier.execution_time_predictor.dsv4_measurement import validate_dsv4_host_time
 
@@ -256,8 +256,40 @@ def test_host_and_missing_gap_errors(trained, tmp_path):
         assert str(table) in str(error.value)
         validate_dsv4_host_time(replace(present, skip_cpu_overhead_modeling=True), p._replica_config)
         validate_dsv4_host_time(replace(present, enable_dummy_mode=True), p._replica_config)
-    with pytest.raises(DeepSeekV4CoverageError, match='kernel_gap.csv'):
-        load_kernel_gap_ms(config(), str(tmp_path / 'missing.csv'), p._replica_config, sys_arch='co-location')
+
+
+def _stage_layers(p, mode):
+    b = batch(mode)
+    attention = p.predict_stage_execution_time(b, 0, ClusterType.MONOLITHIC, num_layers=43, include_ffn=False)
+    widths = source_sp_token_widths(p, {0: b, 1: b})
+    work = materialize_balanced_ep_workload(routing_token_count=widths.gathered_tokens,
+                                           router_topk=6, total_expert_num=256, moe_expert_parallel_size=16)
+    ffn = [p._predict_layer_with_kernel_gap(
+        p._predict_dsv4_structural_execution, b, layer_id, 0,
+        lane_workload=work.lane(0), sp_token_widths=widths,
+        include_attention=False, include_ffn=True, **serving_context(p, b, layer_id),
+    ) for layer_id in range(43)]
+    return [*attention.layer_execution_times, *ffn]
+
+
+def test_stages_without_the_gap_table_keep_measured_times_and_warn_once(
+    trained, tmp_path, absent_kernel_gap_warnings,
+):
+    p, _ = trained
+    missing = str(tmp_path / 'missing.csv')
+    assert load_kernel_gap_ms(config(), missing, p._replica_config, sys_arch='co-location') is None
+    bare = construct(tmp_path, predictor_config=replace(config(), kernel_gap_input_file=missing))
+    assert bare._kernel_gap_ms is None and p._kernel_gap_ms is not None
+    assert bare._models.keys() == p._models.keys()
+    assert not any(hasattr(model, '_frontier_kernel_count_model') for model in bare._models.values())
+    for mode in ('FULL', 'NONE'):
+        for with_gap, without in zip(_stage_layers(p, mode), _stage_layers(bare, mode), strict=True):
+            assert without.op_times == with_gap.op_times
+            assert without._dsv4_scope_gap_ms == with_gap._dsv4_scope_gap_ms
+            assert not hasattr(without, '_dsv4_operator_gap_ms')
+            assert hasattr(with_gap, '_dsv4_operator_gap_ms')
+            assert not without.has_kernel_gap
+    assert len(absent_kernel_gap_warnings()) == 1
 
 
 def test_runner_zeroing_is_typed_coverage(trained):

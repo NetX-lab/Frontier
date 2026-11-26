@@ -10,11 +10,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from frontier.profiling.collectives.cuda_launch_depth import blocking_depth, probe_cases
 from frontier.profiling.collectives.nixl_kv_read_benchmark import KVRegionLayout, read_cases
 from frontier.profiling.collectives.rank_placement import select_physical_devices, select_visible_devices
 from frontier.profiling.collectives.vllm_collective_benchmark import plan_from_config
 from frontier.profiling.collectives.vllm_forward_collectives import ServingParallelism
+from tests.comparison.calibration.cuda_launch_depth import blocking_depth, probe_cases
 from tests.integration.dsv4_operator_costs.recorded_paths import resolve_recorded_path
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
@@ -126,6 +126,10 @@ def test_phase_torchrun_rank_placement():
         assert command[command.index('--node-rank') + 1] == str(node)
         assert command[command.index('--master-addr') + 1] == peers[0]['ip']
     assert LINKS['phases'][2]['gpu_indices'] == [[7], [0]]
+    assert command[-6:-3] == ['-m', 'frontier.profiling.collectives.vllm_collective_benchmark', '--vllm_version']
+    script = runner.phase_command(DEPTH, DEPTH['phases'][0], peers[:1], 0, Path('/leaf'))
+    assert script[-3:] == [DEPTH['workspace'] + '/tests/comparison/calibration/cuda_launch_depth.py', '--config', '/leaf']
+    assert '-m' not in script[script.index('torch.distributed.run') + 1:]
 
 
 def test_phase_failure_continues_and_independent_node_survives(tmp_path, monkeypatch):

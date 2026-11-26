@@ -550,7 +550,7 @@ def test_mla_validator_rejects_sidecar_non_finite_numeric_values(
 def test_mla_validator_accepts_row_aware_sparse_sidecar_for_h800_mixed_rows(
     tmp_path: Path,
 ) -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
         build_mla_profile_groundtruth_comparison,
     )

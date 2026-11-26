@@ -30,7 +30,9 @@ Compute tables, `compute/<device>/<org>/<model>/`:
 
 | Device | Model | Tables | Coverage |
 | --- | --- | --- | --- |
-| `h200` | `deepseek-ai/DeepSeek-V4-Flash` | kernel-only tables: graph-replay attention, linear op, MoE, model-runner block operations and model-runner replay operations; kernel gap | attention TP 8 under `FULL_AND_PIECEWISE` with sparse MLA and fp8 KV, in decode, prefill, dummy and first-tail phases; linear op TP 1, 8, eager; MoE TP 1, EP 16, 32, eager; 256 experts |
+| `h200` | `deepseek-ai/DeepSeek-V4-Flash` | kernel-only tables: graph-replay attention, linear op and MoE | attention TP 8 under `FULL_AND_PIECEWISE` with sparse MLA and fp8 KV, in decode, prefill, dummy and first-tail phases; linear op TP 1, 8, eager; MoE TP 1, EP 16, 32, eager; 256 experts |
+
+`other_overhead/h200/deepseek-ai/DeepSeek-V4-Flash/` holds `kernel_gap.csv` and three device operator tables: `kv_cache_blocks_kernel_only.csv`, `input_preparation_kernel_only.csv`, and `sampling_kernel_only.csv`. A measured DeepSeek-V4 run requires all three operator tables at startup.
 
 Collective tables, `network/<network_device>/`, read by `--cc_backend_config_type measured` ([Measured collective communication](measured-communication.md)):
 
@@ -57,7 +59,7 @@ Every case uses dummy timing. The cases check structure and lifecycle against th
 
 ## Limits
 
-- There are no CPU-overhead tables, so host time is not modeled. A run warns once about each absent table.
+- There are no CPU-overhead tables. DeepSeek-V4 prices host time as zero and does not read them, so their absence gives no warning. A CPU-overhead table that is present stops a measured DeepSeek-V4 run unless `--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling` is passed.
 - There is no measured NIXL table, so `--kv_cache_transfer_config_type measured` stops at the first transfer under this version. Use the analytical transfer with `kv_connector nixl` and explicit values. The two DeepSeek-V4 PDD reference cases pass 126.2 Gbps and 0.0647 ms, as [Measured collective communication](measured-communication.md) describes.
 - In `h200_dgx/summary.csv` the eager TP all-reduce is measured at 8,192 B and 50,331,648 B only. The measured backend interpolates on the log-log line between the two points, which prices the sizes between them high. In DeepSeek-V4 this all-reduce runs once per step, and the excess stays below 0.3% of an eager step. The graph rows of that file cover seven sizes, and the H800 eager curve has twelve.
 - A group size without rows, or a payload outside a curve's measured byte range, stops a measured-collective run with `MeasuredCCOutOfRangeError`; there is no extrapolation.

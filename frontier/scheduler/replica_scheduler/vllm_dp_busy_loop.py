@@ -367,15 +367,14 @@ class VllmDPBusyLoop:
     def next_pass_start(self, time: float) -> float:
         """Start of the engine's next pass after its dummy forward ended at `time`.
 
-        An execution path may price an idle forward at zero
-        (`predict_step_cost_execution`), so a group whose forwards are all
-        dummy forwards spins at no simulated cost, and such a dummy forward
-        ends when it starts. While no engine of the group then has a request
-        to schedule and some wait for posted NIXL READs, no pass changes
-        anything until the earliest READ's wire ends; the pass that starts
-        then finds it (`get_finished`), as the next step of an idle engine
-        does. An engine that receives work earlier wakes the others through
-        its forward's first room.
+        A group whose forwards are all dummy forwards priced at zero spins at
+        no simulated cost, and such a dummy forward ends when it starts.
+        While no engine of the group then has a request to schedule and some
+        wait for posted NIXL READs, no pass changes anything until the
+        earliest READ's wire ends; the pass that starts then finds it
+        (`get_finished`), as the next step of an idle engine does. An engine
+        that receives work earlier wakes the others through its forward's
+        first room.
         """
         if self._dummy_pass_start is None or time > self._dummy_pass_start:
             return time

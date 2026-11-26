@@ -148,7 +148,7 @@ class DeepseekV4OperatorWrapper:
     def __init__(self, model_config, num_tensor_parallel_workers, profile_method,
                  rank, output_dir, profiling_plan):
         from frontier.profiling.common.timer_stats_store import TimerStatsStore
-        from frontier.profiling.utils import normalize_profile_method
+        from frontier.profiling.common.profile_method import normalize_profile_method
 
         self.model_config = model_config
         self.num_tensor_parallel_workers = num_tensor_parallel_workers
@@ -163,12 +163,12 @@ class DeepseekV4OperatorWrapper:
         import torch
         from frontier.profiling.common.cuda_timer import CudaTimer
         from frontier.profiling.common.vllm_compat import vllm_config_context
-        from frontier.profiling.linear_op.fp8_quantization import checkpoint_hf_config
+        from frontier.profiling.common.fp8_quantization import checkpoint_hf_config
         from frontier.profiling.linear_op.linear_op_wrapper import (
             ACTIVE_STEPS, WARMUP_STEPS, LinearOpWrapper,
         )
-        from frontier.profiling.utils import ProfileMethod
-        from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
+        from frontier.profiling.common.profile_method import ProfileMethod
+        from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
 
         stats = {}
         contracts = row_contracts(

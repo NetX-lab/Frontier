@@ -24,6 +24,29 @@ for helpers in (TESTS / "analysis", TESTS / "comparison/calibration"):
 
 
 @pytest.fixture
+def absent_kernel_gap_warnings(caplog):
+    """A callable that returns the absent-kernel_gap.csv warnings logged so far.
+
+    The ``frontier`` logger does not propagate to the root logger, so the
+    capture handler joins it for the test.
+    """
+
+    import logging
+
+    frontier_logger = logging.getLogger("frontier")
+    frontier_logger.addHandler(caplog.handler)
+    try:
+        with caplog.at_level(logging.WARNING, logger="frontier"):
+            yield lambda: [
+                record.getMessage() for record in caplog.records
+                if record.levelno == logging.WARNING
+                and "Kernel-gap input file does not exist" in record.getMessage()
+            ]
+    finally:
+        frontier_logger.removeHandler(caplog.handler)
+
+
+@pytest.fixture
 def cpu_vllm_platform(monkeypatch):
     """Resolve vLLM's platform to CPU so vLLM configs build on a host without GPUs.
 

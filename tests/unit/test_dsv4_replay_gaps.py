@@ -8,8 +8,9 @@ import pandas as pd
 import pytest
 
 from frontier.execution_time_predictor.kernel_gap import read_dsv4_kernel_gap_ms, read_kernel_gap_ms
-from frontier.profiling.kernel_gap import dsv4_replay_gaps as replay
-from frontier.profiling.kernel_gap.schema import DSV4_EXECUTION_MODES
+from frontier.profiling.attention.dsv4_attn import replay_records
+from frontier.profiling.other_overhead.kernel_gap import dsv4_replay_gaps as replay
+from frontier.profiling.other_overhead.kernel_gap.schema import DSV4_EXECUTION_MODES
 
 Q = "dsv4_q_projection"
 SPARSE = "dsv4_sparse_attention"
@@ -42,7 +43,7 @@ def records(mode, intervals, *, variant="uncompressed", call_costs=None, source=
                    "time_ms": (call_costs or {}).get(scope, sum(row["end_us"] - row["start_us"] for row in intervals if row["scope"] == scope and row["activity"] == "kernel") * 1e-3),
                    "kernel_count": sum(row["scope"] == scope and row["activity"] == "kernel" for row in intervals)}
                   for scope in sorted(scopes))
-    return replay.ReplayRecords(source or mode, engine, (step,), calls, tuple(intervals))
+    return replay_records.ReplayRecords(source or mode, engine, (step,), calls, tuple(intervals))
 
 
 def complete_records():
@@ -86,7 +87,7 @@ def test_signed_pdl_graph_gap_host_wait_split_and_r1_root():
     saved = records("FULL", [interval(0, 2),
         interval(4, 10, scope=Q, launch="graph", capture_kind="graph", launch_end=1),
         interval(8, 13, scope=OUT, launch="graph", capture_kind="graph", gap=-2, launch_end=11)])
-    samples = replay.activity_gaps([saved])
+    samples = replay_records.activity_gaps([saved])
     root, pdl = samples[1:]
     assert (root.dependency_end_us, root.gap_us, root.root) == (2, 2, True)
     assert (pdl.dependency_end_us, pdl.gap_us, pdl.host_wait_us, pdl.device_gap_us) == (10, -2, 0, -2)
@@ -99,7 +100,7 @@ def test_signed_pdl_graph_gap_host_wait_split_and_r1_root():
 @pytest.mark.parametrize("launch_end,host_wait,device_gap", [(1, 0, 3), (3, 1, 2), (20, 3, 0)])
 def test_host_wait_is_clamped_to_positive_gap(launch_end, host_wait, device_gap):
     saved = records("NONE", [interval(0, 2), interval(5, 8, scope=Q, launch_end=launch_end)])
-    sample = replay.activity_gaps([saved])[1]
+    sample = replay_records.activity_gaps([saved])[1]
     assert sample.gap_us == 3
     assert sample.host_wait_us == host_wait and sample.device_gap_us == device_gap
     summary = replay.reduce_dsv4_gaps([saved]).diagnostics["classes"]["eager"]
@@ -112,7 +113,7 @@ def test_graph_root_r1_uses_all_streams_copies_and_strict_start_ties():
         interval(3, 9, activity="memset", stream=11),
         interval(10, 12, scope=Q, launch="graph", capture_kind="graph"),
         interval(10, 99, scope=OUT, launch="graph", capture_kind="graph")])
-    roots = [gap for gap in replay.activity_gaps([saved]) if gap.root]
+    roots = [gap for gap in replay_records.activity_gaps([saved]) if gap.root]
     assert [gap.dependency_end_us for gap in roots] == [9, 9]
 
 
@@ -122,7 +123,7 @@ def test_eager_scope_predecessor_joins_other_stream_and_layer_entry():
     saved = records("NONE", [interval(0, 7, stream=30),
         interval(10, 12, scope=norm), interval(13, 16, scope=Q),
         interval(14, 25, scope=compressor, stream=21), interval(26, 29, scope=SPARSE)], variant="hca")
-    gaps = {gap.interval["scope"]: gap for gap in replay.activity_gaps([saved]) if gap.attention_owned}
+    gaps = {gap.interval["scope"]: gap for gap in replay_records.activity_gaps([saved]) if gap.attention_owned}
     assert gaps[norm].dependency_end_us == 7  # Entry comes from another stream.
     assert gaps[compressor].dependency_end_us == 12  # Fork from the main stream norm.
     assert gaps[SPARSE].dependency_end_us == 25  # Join beats the previous main-stream end (16).
@@ -132,7 +133,7 @@ def test_same_stream_topk_scores_nesting_follows_physical_order_without_scope_cy
     topk, scores = "dsv4_index_topk", "dsv4_index_scores"
     saved = records("NONE", [interval(0, 1), interval(2, 3, scope=Q),
         interval(4, 5, scope=topk), interval(6, 7, scope=scores), interval(8, 9, scope=topk)], variant="csa")
-    gaps = replay.activity_gaps([saved])
+    gaps = replay_records.activity_gaps([saved])
     assert [gap.dependency_end_us for gap in gaps] == [None, 1, 3, 5, 7]
 
 
@@ -143,7 +144,7 @@ def test_piecewise_eager_break_follows_whole_preceding_graph_replay():
         interval(2, 4, scope=Q, launch="graph", capture_kind="breakable_segment"),
         interval(3, 9, scope=store, stream=368, launch="graph", capture_kind="breakable_segment", gap=1),
         interval(10, 11, scope=topk), interval(12, 13, scope=scores), interval(14, 15, scope=topk)], variant="csa")
-    gaps = replay.activity_gaps([saved])
+    gaps = replay_records.activity_gaps([saved])
     # The topk scope encloses scores; its first kernel waits for the replay node on stream 368.
     assert [gap.dependency_end_us for gap in gaps[3:]] == [9, 11, 13]
 
@@ -152,7 +153,7 @@ def test_piecewise_eager_break_before_every_graph_activity_is_rejected():
     saved = records("PIECEWISE", [interval(0, 1, scope=SPARSE),
         interval(2, 4, scope=OUT, launch="graph", capture_kind="breakable_segment")])
     with pytest.raises(ValueError, match="attention-owned eager activity precedes every graph activity"):
-        replay.activity_gaps([saved])
+        replay_records.activity_gaps([saved])
 
 
 def test_none_unowned_r1_is_diagnostic_only_and_owned_copy_cost_reported():
@@ -170,7 +171,7 @@ def test_eager_preparation_before_and_after_graph_prices_all_activities():
     saved = records("FULL", [interval(0, 1), interval(2, 3, activity="memcpy"),
         interval(4, 5, scope=Q, launch="graph", capture_kind="graph"),
         interval(6, 7, activity="memset"), interval(8, 9)])
-    samples = [gap for gap in replay.activity_gaps([saved]) if gap.segment == "eager_preparation"]
+    samples = [gap for gap in replay_records.activity_gaps([saved]) if gap.segment == "eager_preparation"]
     assert [gap.gap_us for gap in samples] == [None, 1, 1, 1]
     assert replay.reduce_dsv4_gaps([saved]).values_us["eager_preparation"] == 1
 
@@ -186,7 +187,7 @@ def test_eager_preparation_before_and_after_graph_prices_all_activities():
 ])
 def test_dispatch_capture_and_outside_activity_invariants(mode, intervals, error):
     with pytest.raises(ValueError, match=f"case case, step 0, activity .*{error}"):
-        replay.activity_gaps([records(mode, intervals)])
+        replay_records.activity_gaps([records(mode, intervals)])
 
 
 @pytest.mark.parametrize("field,value", [("device_name", "different"), ("driver_version", "different"),
@@ -280,7 +281,7 @@ def test_graph_copies_are_dependency_ends_without_class_samples():
         interval(2, 3, scope=Q, launch="graph", capture_kind="graph"),
         interval(4, 8, activity="memcpy", launch="graph", capture_kind="graph"),
         interval(9, 11, scope=OUT, launch="graph", capture_kind="graph", gap=1)])
-    samples = replay.activity_gaps([saved])
+    samples = replay_records.activity_gaps([saved])
     assert samples[2].segment is None and samples[2].dependency_end_us is None
     assert samples[3].dependency_end_us == 8
     assert replay.reduce_dsv4_gaps([saved]).diagnostics["classes"]["cuda_graph"]["sample_count"] == 2
@@ -298,7 +299,7 @@ def test_unowned_eager_activity_during_last_graph_interval_is_rejected():
     saved = records("FULL", [interval(0, 1),
         interval(2, 10, scope=Q, launch="graph", capture_kind="graph"), interval(5, 6)])
     with pytest.raises(ValueError, match="unowned eager activity"):
-        replay.activity_gaps([saved])
+        replay_records.activity_gaps([saved])
 
 
 def test_container_owned_copy_remains_dependency_only_without_a_scope_position():
@@ -318,7 +319,7 @@ def _held(saved):
 def test_hold_supplies_r1_stream_and_layer_entry_without_gap_sample(mode,launch,capture_kind):
     saved=_held(records(mode,[interval(10,100,activity='hold',stream=99),
         interval(101,105,scope=Q,launch=launch,capture_kind=capture_kind,stream=7,launch_end=50)]))
-    hold,kernel=replay.activity_gaps([saved])
+    hold,kernel=replay_records.activity_gaps([saved])
     assert hold.segment is None and hold.exclusion_reason=='hold_dependency'
     assert kernel.dependency_end_us==100 and kernel.gap_us==1 and kernel.host_ahead
     diagnostics=replay.reduce_dsv4_gaps([saved]).diagnostics
@@ -330,7 +331,7 @@ def test_hold_overlap_exclusion_slack_and_post_hold_launch_counts():
     saved=_held(records('NONE',[interval(10,100,activity='hold'),interval(20,25,activity='memcpy'),
         interval(101,105,scope=Q,launch_end=150),interval(110,114,scope=OUT,launch_end=50),
         interval(120,125,activity='memcpy',launch_end=130)]))
-    samples=replay.activity_gaps([saved])
+    samples=replay_records.activity_gaps([saved])
     overlap=next(sample for sample in samples if sample.interval['start_us']==20)
     assert overlap.exclusion_reason=='overlaps_hold' and not overlap.host_ahead
     diagnostic=replay.reduce_dsv4_gaps([saved]).diagnostics['hold_by_step_mode_and_case']['NONE']['case']
@@ -343,7 +344,7 @@ def test_step_hold_count_invariant(configured,count):
     saved=records('NONE',[interval(i*10,i*10+5,activity='hold') for i in range(count)]+[interval(50,60,scope=Q)])
     if configured:saved=_held(saved)
     with pytest.raises(ValueError,match=f'requires {configured} hold intervals'):
-        replay.activity_gaps([saved])
+        replay_records.activity_gaps([saved])
 
 
 @pytest.mark.parametrize('field',['step_hold_us','hold_cycles_per_us'])
@@ -363,7 +364,7 @@ def test_hold_overlap_exclusion_precedes_eager_position_checks(owned):
     rows.append(overlapping)
     saved = records("PIECEWISE", rows)
     saved = replace(saved, engine=dict(saved.engine, step_hold_us=20.0, hold_cycles_per_us=1.0))
-    samples = replay.activity_gaps([saved])
+    samples = replay_records.activity_gaps([saved])
     sample = next(sample for sample in samples if sample.interval is overlapping)
     assert sample.exclusion_reason == "overlaps_hold"
     assert not sample.host_ahead
@@ -374,30 +375,30 @@ def test_shared_layer_timing_sums_signed_kernel_gaps_and_window():
     saved = records("FULL", [interval(0, 2),
         interval(4, 10, scope=Q, launch="graph", capture_kind="graph"),
         interval(8, 13, scope=OUT, launch="graph", capture_kind="graph", gap=-2)])
-    owned = [sample for sample in replay.activity_gaps([saved]) if sample.attention_owned]
-    timing = replay.layer_call_timing(owned)
+    owned = [sample for sample in replay_records.activity_gaps([saved]) if sample.attention_owned]
+    timing = replay_records.layer_call_timing(owned)
     assert timing.exclusion_reason is None
     assert timing.window_ms == pytest.approx(0.011)
     assert timing.scope_gaps_ms == {Q: 0.002, OUT: -0.002}
-    assert replay.attention_gaps_by_layer(owned) == {("FULL", "case", 0, 0): owned}
+    assert replay_records.attention_gaps_by_layer(owned) == {("FULL", "case", 0, 0): owned}
 
 
-@pytest.mark.parametrize("reason", [replay.NO_OWNED_KERNEL, replay.NO_DEPENDENCY,
-                                  replay.HOST_BOUND, replay.NON_POSITIVE_TARGET])
+@pytest.mark.parametrize("reason", [replay_records.NO_OWNED_KERNEL, replay_records.NO_DEPENDENCY,
+                                  replay_records.HOST_BOUND, replay_records.NON_POSITIVE_TARGET])
 def test_shared_layer_timing_preserves_exclusion_order_including_owned_non_kernels(reason):
     saved = complete_records()[0]
-    owned = [sample for sample in replay.activity_gaps([saved]) if sample.attention_owned]
+    owned = [sample for sample in replay_records.activity_gaps([saved]) if sample.attention_owned]
     missing = replace(owned[0], dependency_end_us=None, host_wait_us=1.0)
     host_bound = replace(owned[0], host_wait_us=1.0)
     copy = replace(missing, interval=dict(missing.interval, activity="memcpy"))
-    if reason == replay.NO_OWNED_KERNEL:
+    if reason == replay_records.NO_OWNED_KERNEL:
         owned = [copy]
-    elif reason == replay.NO_DEPENDENCY:
+    elif reason == replay_records.NO_DEPENDENCY:
         owned = [host_bound, copy, *owned[1:]]
-    elif reason == replay.HOST_BOUND:
+    elif reason == replay_records.HOST_BOUND:
         owned = [replace(copy, dependency_end_us=0.0), *owned]
     else:
         owned = [replace(owned[0], gap_us=-100.0), *owned[1:]]
-    timing = replay.layer_call_timing(owned)
+    timing = replay_records.layer_call_timing(owned)
     assert timing.exclusion_reason == reason
     assert timing.window_ms is None and timing.scope_gaps_ms == {}

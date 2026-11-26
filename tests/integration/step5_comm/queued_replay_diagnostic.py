@@ -97,16 +97,13 @@ def enter_observer(runner, factory, errors, label):
 def runtime_receipt(runner, config):
     errors = []
     runtime = advisory(errors, "runtime", runner.communicators)
-    native_facts = None
     if "native_environment" in config:
         def verify():
             import os
-            from frontier.profiling.common.runtime_identity import collect_native_facts
             if any(os.environ.get(k) != v for k, v in config["native_environment"].items()):
                 raise ValueError("Actual collector environment differs from prepared input")
-            return collect_native_facts()
-        native_facts = advisory(errors, "native_identity", verify)
-    return dict(runtime=runtime, native_facts=native_facts, errors=errors)
+        advisory(errors, "native_environment", verify)
+    return dict(runtime=runtime, errors=errors)
 
 
 def raw_events(profile, torch, scopes, errors):

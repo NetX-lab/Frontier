@@ -36,7 +36,7 @@ from test_metrics_stage_execution_time import _TraceStore
 from test_step5_measured_training import _row, _write
 from test_step5_mrv2_inputs import producer_row
 from frontier.attention.step5_inputs import MRv2DummyDescriptor
-from frontier.profiling.step5.inputs import Step5ProfileInput
+from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput
 from frontier.scheduler.utils.forward_start_agreement import bind_forward_start
 
 
@@ -133,7 +133,7 @@ def _public_predictor(tmp_path, monkeypatch, *, role=ClusterType.PREFILL,
         cc_backend_config=CollectiveSimCCBackendConfig(), cluster_type=role,
     )
     manager = ExecutionTimePredictionModelManager({role: cluster}, metrics)
-    assert set(manager._step5_model_bundles[role]) == {"eager", "kernel_only"}
+    assert set(manager._step5_kernel_gap_file_sha256) == {role}
 
     predictor = RandomForrestExecutionTimePredictor(
         predictor_config=config, replica_config=replica,

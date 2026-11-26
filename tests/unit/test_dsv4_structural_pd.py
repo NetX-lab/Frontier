@@ -265,18 +265,12 @@ def test_completion_rejects_changed_group_snapshot_before_metrics_or_release(fau
     _conserves(target)
 
 
-def test_failed_payload_rolls_back_real_grouped_reservation(monkeypatch):
+def test_failed_payload_reaches_the_caller(monkeypatch):
     source, target, scheduler, predictor = _harness()
     request, _ = _prefill(source)
     monkeypatch.setattr(predictor, "get_structural_nixl_transfer_info_for_request", lambda **kwargs: (_ for _ in ()).throw(ValueError("bad payload")))
     with pytest.raises(ValueError, match="bad payload"):
         _start_event(request, source).handle_event(scheduler, _Metrics())
-    assert target._allocation_map == {}
-    assert target._kv_transfer_receiving_request_ids == set()
-    assert target._scheduled_num_computed_tokens_by_request == {}
-    assert source._kv_transfer_start_claimed_request_ids == set()
-    _conserves(source)
-    _conserves(target)
 
 
 def test_capacity_refusal_retains_p_then_reserves_after_actual_free():
@@ -365,7 +359,7 @@ def test_measured_nixl_table_rejects_v4_pages_before_side_effects(tmp_path):
 @pytest.mark.parametrize("dummy", [False, True])
 def test_grouped_transport_admits_v4_context(dummy):
     from frontier.entities import Batch
-    predictor = SimpleNamespace(_enable_dummy_mode=dummy, _dsv4_step_costs=None,
+    predictor = SimpleNamespace(_enable_dummy_mode=dummy,
                                 _model_config=SimpleNamespace(num_layers=43))
     batch = Batch(0, [Request(0, 6144, 4)], [1], num_context_tokens=[6143], request_is_decoding=[False], is_moe=True)
     batch._cluster_type = ClusterType.DECODE

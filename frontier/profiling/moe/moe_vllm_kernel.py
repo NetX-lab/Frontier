@@ -38,7 +38,7 @@ from frontier.profiling.moe.mxfp4_marlin_experts import (
     get_mxfp4_marlin_routed_experts,
 )
 from frontier.profiling.moe.routed_layer_groups import SILU_ACTIVATION
-from frontier.profiling.utils import (
+from frontier.profiling.common.profile_method import (
     normalize_profile_method,
     validate_profile_method_platform,
 )
@@ -716,7 +716,7 @@ def _collect_record_function_stats(
             "output_dir is required for record_function profiling of fused MoE grouped GEMM."
         )
 
-    from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
+    from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
 
     evict_l2 = l2_cache_eviction()
     tracer = RecordFunctionTracer(output_dir)

@@ -39,25 +39,12 @@ MOE_LOAD_IMBALANCE_FEATURES = (
     "load_gini_coefficient",
 )
 
-@dataclass(frozen=True)
-class MoEPredictionCoverage:
-    name: str
-    expert_features: tuple[str, ...] | None
-    uses_count_domain: bool
+MOE_OPERATOR_CURVE_FEATURES = ("num_tokens", *MOE_LOAD_IMBALANCE_FEATURES)
 
 
-MOE_PREDICTION_COVERAGES = {coverage.name: coverage for coverage in (
-    MoEPredictionCoverage("physical_point", None, False),
-    MoEPredictionCoverage("operator_curves", ("num_tokens", *MOE_LOAD_IMBALANCE_FEATURES), True),
-)}
-
-
-def moe_prediction_coverage(declaration=None):
-    """Interpret absent legacy declarations without adding them to identities."""
-    name = "physical_point" if declaration is None else declaration
-    if not isinstance(name, str) or name not in MOE_PREDICTION_COVERAGES:
-        raise ValueError(f"Unknown moe_prediction_coverage: {declaration!r}")
-    return MOE_PREDICTION_COVERAGES[name]
+def require_operator_curves(declaration):
+    if not isinstance(declaration, str) or declaration != "operator_curves":
+        raise ValueError(f"Source MoE measurements require operator_curves coverage, got {declaration!r}")
 
 
 # Features of the grouped-GEMM model when the MoE table records
@@ -82,32 +69,24 @@ _GROUPED_GEMM_SCHEMAS = {schema.features: schema for schema in (
 )}
 
 
-def moe_grouped_gemm_schema(features, *, native_context=None, prediction_coverage=None):
+def moe_grouped_gemm_schema(features, *, native_context=None):
     """Recognize exact ordered schemas; native physical facts never use legacy ranges."""
     schema = _GROUPED_GEMM_SCHEMAS.get(tuple(features))
     if native_context is not None:
         from frontier.execution_time_predictor.step5_cost import STEP5_NATIVE_EXPERT_SCHEMAS
-        schemas = {names: MoEGroupedGEMMSchema(names, experts, False)
-                   for experts, names in STEP5_NATIVE_EXPERT_SCHEMAS.items()}
-        coverage = moe_prediction_coverage(prediction_coverage)
-        if coverage.uses_count_domain:
-            schema = (MoEGroupedGEMMSchema(tuple(features), native_context["experts_class"], False)
-                      if tuple(features) == coverage.expert_features
-                      and native_context["experts_class"] in STEP5_NATIVE_EXPERT_SCHEMAS else None)
-        else:
-            schema = schemas.get(tuple(features))
-    if native_context is not None and (schema is None or schema.experts_class is None
-            or schema.experts_class != native_context["experts_class"]
-            or native_context["physical_scope"] != "native_experts_inclusive"):
-        raise ValueError("MoE feature schema conflicts with the actual selected native expert")
+        if (tuple(features) != MOE_OPERATOR_CURVE_FEATURES
+                or native_context["experts_class"] not in STEP5_NATIVE_EXPERT_SCHEMAS
+                or native_context["physical_scope"] != "native_experts_inclusive"):
+            raise ValueError("MoE feature schema conflicts with the actual selected native expert")
+        schema = MoEGroupedGEMMSchema(tuple(features), native_context["experts_class"], False)
     return schema
 
 
 def moe_native_binding_context(context):
     """Keep selector/source identity in models; per-point layouts stay in coverage rows."""
-    binding = {name: value for name, value in context.items() if name not in {
-        "activation_layout", "scale_layout", "source_activation_layout", "source_scale_layout",
-        "native_padding", "workspace_shapes", "native_facts", "collective_tensors"}}
+    binding = {key: context[key] for key in ("model_architecture_profile", "routing_runtime_path",
+        "experts_class", "backend", "physical_scope", "quant_dtype", "defer_input_quant", "tensor_layouts")
+        if key in context}
     layouts = {}
     for name in ("activation_layout", "scale_layout", "source_activation_layout", "source_scale_layout"):
         if name in context:

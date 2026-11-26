@@ -6,11 +6,23 @@ and masks; this script never submits jobs. CPU/static checks are not T2 executio
 """
 import argparse
 from contextlib import ExitStack
+from functools import cache
 import hashlib
+import importlib.util
 import inspect
 import json
 import os
 from pathlib import Path
+
+
+@cache
+def dispatch_probe():
+    """Load the native dispatch probe by its path: an image may install its own `tests` package."""
+    path = Path(__file__).resolve().parents[2]/'comparison/calibration/step5_dispatch_probe.py'
+    spec = importlib.util.spec_from_file_location('step5_dispatch_probe', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def origins(installed):
@@ -182,8 +194,9 @@ def native_modules(args, config, plan, cases, device):
     from vllm.distributed import parallel_state as ps
     from vllm.forward_context import set_forward_context, set_routing_positions
     from vllm.utils.deep_gemm import is_deep_gemm_e8m0_used
-    from frontier.profiling.collectives.step5_dispatch_probe import (
-        DispatchObserver, load_native_layer, native_backend, diagnostic_scope)
+    probe = dispatch_probe()
+    DispatchObserver, load_native_layer, native_backend, diagnostic_scope = (
+        probe.DispatchObserver, probe.load_native_layer, probe.native_backend, probe.diagnostic_scope)
     results = []
     dp = config.parallel_config.data_parallel_rank
     for selected in plan['cases']:
@@ -255,8 +268,9 @@ def main():
     assert all(type(value) is int and value > 0 for value in limits.values())
     args.tokens_per_dp_rank = tuple(len(row['positions']) for row in supplied['modules'][0]['dp'])
     args.routing_input_file = None  # Controlled T2 cases are not bound profiling inputs.
-    from frontier.profiling.collectives.step5_dispatch_probe import (
-        create_native_config, probe_plan, validate_launcher, diagnostic_scope)
+    probe = dispatch_probe()
+    create_native_config, probe_plan, validate_launcher, diagnostic_scope = (
+        probe.create_native_config, probe.probe_plan, probe.validate_launcher, probe.diagnostic_scope)
     import torch
     from vllm.config import set_current_vllm_config
     from vllm.engine.arg_utils import EngineArgs

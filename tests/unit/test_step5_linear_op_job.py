@@ -11,7 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from frontier.profiling.linear_op import step5_job as job
+SCRIPTS = Path(__file__).resolve().parents[1] / "comparison/step5_profiling"
+sys.path.insert(0, str(SCRIPTS))
+import stage_linear_op_profile as job  # noqa: E402
 
 
 def rewrite_csv(path, edit):
@@ -133,8 +135,10 @@ def test_shared_package_hashes_sources_dependencies_and_both_submit_scripts(tmp_
         "frontier/probe.py": "# Source fixture\n",
         "frontier/__pycache__/probe.pyc": "ignored cache",
         "data/config/models/config.json": "{}\n",
-        "tests/integration/step5_profiling/submit_profiling_job.py": "# Submit fixture\n",
-        "tests/integration/step5_profiling/run_on_worker.sh": "# Worker fixture\n",
+        "tests/comparison/step5_profiling/submit_profiling_job.py": "# Submit fixture\n",
+        "tests/comparison/step5_profiling/run_on_worker.sh": "# Worker fixture\n",
+        "tests/comparison/step5_profiling/stage_linear_op_profile.py": "# Stage fixture\n",
+        "tests/comparison/step5_profiling/source_package.py": "# Package fixture\n",
     }
     for name, content in payload.items():
         path = root / name
@@ -149,8 +153,9 @@ def test_shared_package_hashes_sources_dependencies_and_both_submit_scripts(tmp_
     assert not Path(manifest["credential_env"]).exists()
     assert {"submit.sh", "submit_with_env.sh", "frontier/probe.py",
             "offline_site/offline_dependency.py",
-            "tests/integration/step5_profiling/submit_profiling_job.py",
-            "tests/integration/step5_profiling/run_on_worker.sh"} <= manifest["sha256"].keys()
+            "tests/comparison/step5_profiling/submit_profiling_job.py", "tests/comparison/step5_profiling/run_on_worker.sh",
+            "tests/comparison/step5_profiling/stage_linear_op_profile.py",
+            "tests/comparison/step5_profiling/source_package.py"} <= manifest["sha256"].keys()
     assert not any("__pycache__" in name or name.endswith(".pyc") for name in manifest["sha256"])
     assert json.loads((stage / "manifest.json").read_text()) == json.loads(json.dumps(manifest))
     assert set(manifest["sha256"]) == {
@@ -181,7 +186,7 @@ def test_worker_propagates_native_failure_but_not_reporting_failure(
     worker = manifest["worker_command"].replace(
         f"export TMPDIR=/data/ycfeng/tmp/step5_linear_worker/{job.RUN_ID}",
         f"export TMPDIR={shlex.quote(str(tmp_path / 'worker_tmp'))}")
-    scripts = tmp_path / "tests/integration/step5_profiling"
+    scripts = tmp_path / "tests/comparison/step5_profiling"
     scripts.mkdir(parents=True)
     (scripts / "run_on_worker.sh").write_text(
         'echo "NATIVE $*" >> "$CALLS"\n'
@@ -195,7 +200,7 @@ def test_worker_propagates_native_failure_but_not_reporting_failure(
     binaries.mkdir()
     for name, content in {
         "python3": '#!/bin/bash\necho "PYTHON $*" >> "$CALLS"\n'
-                   'if [ -n "$FAILURE" ] && [ "${3-}" = "$FAILURE" ]; then exit 17; fi\nexit 0\n',
+                   'if [ -n "$FAILURE" ] && [ "${2-}" = "$FAILURE" ]; then exit 17; fi\nexit 0\n',
         "nvidia-smi": "#!/bin/bash\nexit 0\n",
     }.items():
         path = binaries / name
@@ -272,11 +277,11 @@ def stdlib_only(name, *args, **kwargs):
         raise AssertionError('Unexpected runtime dependency: ' + name)
     return original(name, *args, **kwargs)
 builtins.__import__ = stdlib_only
-from frontier.profiling.linear_op.step5_job import summarize_profiles
+from stage_linear_op_profile import summarize_profiles
 assert summarize_profiles(sys.argv[1])['complete']
 """
     subprocess.run([sys.executable, "-B", "-c", script, str(csv_output)], check=True,
-                   cwd=job.REPO_ROOT, env={**os.environ, "PYTHONPATH": str(job.REPO_ROOT)})
+                   cwd=job.REPO_ROOT, env={**os.environ, "PYTHONPATH": f"{SCRIPTS}{os.pathsep}{job.REPO_ROOT}"})
 
 
 def test_missing_csv_is_reported_without_raising(tmp_path):

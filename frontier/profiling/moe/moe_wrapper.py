@@ -51,8 +51,8 @@ from frontier.profiling.moe.routed_layer_groups import (
     SILU_ACTIVATION,
     RoutedLayerGroup,
 )
-from frontier.profiling.utils import ProfileMethod, normalize_profile_method
-from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
+from frontier.profiling.common.profile_method import ProfileMethod, normalize_profile_method
+from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
 from frontier.moe_gating_runtime import (
     DEFAULT_MOE_GATING_RUNTIME_CONTEXT,
     PREFILL_HOT_MOE_GATING_RUNTIME_CONTEXT,
@@ -401,7 +401,7 @@ class MoEWrapper:
             if original_method is ProfileMethod.RECORD_FUNCTION:
                 durations = counts
             else:
-                from frontier.profiling.step5.device_activity import parse_device_activity
+                from frontier.profiling.common.trace.device_activity import parse_device_activity
                 annotations = {name: f"vidur_{name}" for name in operator_names}
                 activity = parse_device_activity(tracer.trace_path, annotations.values(), "moe_iteration/")
                 if activity["skipped_uncorrelated_activity_count"]:
@@ -1055,6 +1055,8 @@ class MoEWrapper:
         from frontier.profiling.moe.fp8_block_experts import get_native_routed_experts
         from frontier.operators.families import get_moe_profiling_operators
         cell = routing_profile_cell(cell)
+        from frontier.moe_load_imbalance import require_operator_curves
+        require_operator_curves(cell.routing_input.moe_prediction_coverage)
         frames = cell.routing_input.source_frames
         ep_rank = 0 if cell.ep_id is None else cell.ep_id
         experts = get_native_routed_experts(quantization_mode=self.quantization_mode,
@@ -1120,11 +1122,10 @@ class MoEWrapper:
             physical, live = cell.routing_input.gathered_physical_rows, sum(frame.live_rows for frame in frames)
             counts = self._compute_local_expert_token_counts(gathered_ids, ep_rank)
             features = step5_native_expert_features(context, physical_rows=physical, live_assignments=sum(counts))
-            from frontier.moe_load_imbalance import moe_prediction_coverage, moe_operator_curve_features
-            if moe_prediction_coverage(cell.routing_input.moe_prediction_coverage).uses_count_domain:
-                features.update(moe_operator_curve_features(physical_rows=physical,
-                    expert_token_counts=counts, hidden_dim=self.hidden_dim,
-                    expert_hidden_dim=self.expert_hidden_dim, router_topk=self.router_topk))
+            from frontier.moe_load_imbalance import moe_operator_curve_features
+            features.update(moe_operator_curve_features(physical_rows=physical,
+                expert_token_counts=counts, hidden_dim=self.hidden_dim,
+                expert_hidden_dim=self.expert_hidden_dim, router_topk=self.router_topk))
             features["expert_token_counts"] = json.dumps(counts)
         self._cell_device_activity_receipt = None
         stats = self._profile_cell_callable(run, [spec.profiling_name() for spec in operators], prime=prime)
@@ -1135,19 +1136,15 @@ class MoEWrapper:
             moe_source_lane_id=selected, moe_ep_rank=cell.ep_id, moe_frame_scope=cell.moe_frame_scope,
             live_routing_token_count=live, masked_routing_token_count=physical-live,
             gating_runtime_context=frames[selected].gating_runtime_context,
-            native_context=canonical_json(context), native_facts=canonical_json(context["native_facts"]),
+            native_context=canonical_json(context),
             native_binding=canonical_json(moe_native_binding_context(context)),
             moe_quantization_mode=self.quantization_mode, moe_gating_linear_backend=self.gating.linear_backend,
             routing_input=canonical_json(cell.to_json()["routing_input"]))
         if self._cell_device_activity_receipt is not None:
             row["device_activity_receipt"] = canonical_json({**self._cell_device_activity_receipt,
                                                            "cell": cell.to_json()})
-        if cell.routing_input.moe_prediction_coverage is not None:
-            from frontier.moe_load_imbalance import moe_prediction_coverage
-            coverage = moe_prediction_coverage(cell.routing_input.moe_prediction_coverage)
-            row["moe_prediction_coverage"] = coverage.name
-            if coverage.uses_count_domain:
-                row["gathered_physical_rows"] = cell.routing_input.gathered_physical_rows
+        row["moe_prediction_coverage"] = cell.routing_input.moe_prediction_coverage
+        row["gathered_physical_rows"] = cell.routing_input.gathered_physical_rows
         return row
 
     @torch.inference_mode()

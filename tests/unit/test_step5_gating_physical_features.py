@@ -33,10 +33,8 @@ def _train(manager, frame, facts):
     )
 
 
-@pytest.mark.parametrize("coverage", [None, "operator_curves"])
-def test_only_physical_gate_adds_feature_identity_and_conflicts_fail(curve_rows, coverage):
-    replica, legacy, curves, _ = curve_rows
-    frame = legacy if coverage is None else curves
+def test_only_physical_gate_adds_feature_identity_and_conflicts_fail(curve_rows):
+    replica, frame, _ = curve_rows
     for group in position_moe_operator_facts(frame, replica):
         for facts in group.values():
             if not facts["spec"].ep_agnostic:
@@ -77,7 +75,7 @@ def test_only_physical_gate_adds_feature_identity_and_conflicts_fail(curve_rows,
 
 @pytest.mark.parametrize("method", [MeasurementType.KERNEL_ONLY, MeasurementType.CUDA_EVENT])
 def test_shared_manager_cold_warm_gate_hashes_and_unchanged_source_models(curve_rows, tmp_path, monkeypatch, method):
-    replica, _, templates, _ = curve_rows
+    replica, templates, _ = curve_rows
     frame = _observations(templates, replica)
     frame["measurement_type"] = method.value
     before = frame.copy(deep=True)
@@ -144,7 +142,7 @@ def test_shared_manager_cold_warm_gate_hashes_and_unchanged_source_models(curve_
 
 
 def test_collapsed_physical_gate_still_rejects_conflicting_kernel_counts(curve_rows, tmp_path, monkeypatch):
-    replica, _, templates, _ = curve_rows
+    replica, templates, _ = curve_rows
     frame = _observations(templates, replica)
     facts = position_moe_operator_facts(frame, replica)[0]["moe_gating_linear"]
     selected = filter_moe_operator_rows(frame, operator_facts=facts,

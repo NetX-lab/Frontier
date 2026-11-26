@@ -141,7 +141,7 @@ def collect(task):
             require(all(digest(Path(t["path"])) == t["sha256"] for t in receipt["profiling_tables"]), "Table bytes changed")
             require(receipt["trace"] == base["trace"] and digest(Path(base["trace"]["path"])) == base["trace"]["sha256"] and digest(Path(receipt["input"])) == receipt["input_sha256"] == base["input_sha256"], "Workload changed")
             require(read(Path(receipt["metrics_dir"]) / "config.json") == expected_config, "Non-attention configuration changed")
-            require(not any(receipt["a1"]["enable_dummy_mode"].values()) and not any(receipt["a1"]["step_cost_table_bound_by_predictor"].values()) and receipt["a11"]["stale_stage_end_events"] == 0, "Invalid replay path")
+            require(not any(receipt["a1"]["enable_dummy_mode"].values()) and receipt["a11"]["stale_stage_end_events"] == 0, "Invalid replay path")
             require({p.name: digest(p) for p in (output / "rows/vllm").glob("*.csv")} == references, "Native CSV bytes changed")
             with (output / "rows/frontier/a10.csv").open() as stream:
                 request_rows = list(csv.DictReader(stream))

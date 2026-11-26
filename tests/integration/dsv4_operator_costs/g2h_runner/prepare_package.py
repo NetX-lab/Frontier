@@ -33,7 +33,7 @@ JOB_FIELDS = (
 
 def job_definitions(spec, package):
     """Use the same job commands for CPU validation and package generation."""
-    from frontier.profiling.attention.dsv4_graph_replay_runner import V2_MODEL_RUNNER_ENV
+    from frontier.profiling.attention.dsv4_attn.graph_replay_runner import V2_MODEL_RUNNER_ENV
     jobs = []
     for entry in spec["jobs"]:
         bootstrap = ["{python}", "-I", str(package / BOOTSTRAP), "--config", str(package / entry["config"])]
@@ -69,8 +69,8 @@ def load_builder():
 
 
 def check_plan(spec):
-    from frontier.profiling.attention.dsv4_attention_main import build_parser, build_plan
-    from frontier.profiling.model_runner.dsv4_block_operators import load_grid, direct_engine_plan
+    from frontier.profiling.attention.dsv4_attn.main import build_parser, build_plan
+    from frontier.profiling.other_overhead.engine_step_ops.dsv4_kv_cache_blocks import load_grid, direct_engine_plan
     g1h = json.loads((HERE.parent / "g1h/package_plan.json").read_text())
     for key in ("runs", "plan_args", "cudagraph_capture_sizes", "image", "cuda_compat_path", "cloud_mount"):
         if spec[key] != g1h[key]:
@@ -112,8 +112,8 @@ for name in sys.argv[1:]:
  else: importlib.import_module(name)
 print('worker import probe PASS')
 '''
-    modules = ["frontier.profiling.attention.dsv4_attention_main", "frontier.profiling.attention.dsv4_graph_replay_runner",
-               "frontier.profiling.model_runner.dsv4_block_operators", "frontier.profiling.model_runner.dsv4_runner_rows",
+    modules = ["frontier.profiling.attention.dsv4_attn.main", "frontier.profiling.attention.dsv4_attn.graph_replay_runner",
+               "frontier.profiling.other_overhead.engine_step_ops.dsv4_kv_cache_blocks", "frontier.profiling.other_overhead.engine_step_ops.dsv4_rows",
                str(SCRIPT_ROOT / "g2h_runner/profile_dsv4_block_operators.py"),
                str(ROOT / "tests/comparison/calibration/profile_dsv4_prefill.py"),
                str(ROOT / "tests/comparison/calibration/dsv4_graph_bridge_check.py")]

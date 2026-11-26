@@ -12,7 +12,6 @@ import ast
 import copy
 import functools
 import hashlib
-import importlib.util
 import inspect
 import json
 import re
@@ -57,8 +56,8 @@ UNIT_COLUMNS = (
 )
 REQUEST_COLUMNS = UNIT_COLUMNS[-3:]
 REPO = Path(__file__).resolve().parents[2]
-TASK = REPO / "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800"
-DRIVER = TASK / "h4a_p0_diagnostic/h4a4_driver.py"
+DRIVER = REPO / "tests/integration/dsv4_operator_costs/a10/a10_driver.py"
+sys.path.insert(0, str(DRIVER.parent))  # the driver imports its sibling modules by name
 P2_CASE = "p2_32"
 
 
@@ -330,20 +329,18 @@ def source_reference(function):
 
 
 def build_p2_config(scratch):
-    spec = importlib.util.spec_from_file_location("b19_h4a4", DRIVER)
-    driver = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(driver)
-    case = {**driver.CASES[P2_CASE], "overrides": {}}
-    case.pop("table")
+    import a10_driver as driver
+
+    case = driver.CASES[P2_CASE]
     fields = dict(
         vllm_version="v0.28.0",
         decode_cuda_graph_mode="full_and_piecewise", replica_config_network_device="h200_dgx",
         cluster_config_decode_replica_scheduler_config_max_concurrent_batches=2,
         cudagraph_capture_sizes=json.loads((REPO / "tests/fixtures/dsv4_native_dp_sync_rows.json").read_text())["capture_sizes"],
     )
-    config, _ = driver.build_config(P2_CASE, case, scratch / "config", fields)
+    config, _ = driver.build_retained_input_config(P2_CASE, case, scratch / "config", fields)
     return config, dict(case=P2_CASE, input_path=str(case["input"]), input_sha256=case["input_sha256"],
-                        driver_path=str(DRIVER.relative_to(REPO)), diagnostic_table_override_removed=True,
+                        driver_path=str(DRIVER.relative_to(REPO)),
                         operator_path_fields=fields)
 
 
@@ -415,8 +412,8 @@ def family_classification(collective_path, backend):
              sources=[source_reference(DeepSeekV4OperatorPredictor.gate),
                       source_reference(DeepSeekV4OperatorPredictor.grouped_gemm)],
              admission_source=source_reference(DeepSeekV4OperatorPredictor._exact)),
-        dict(family="runner preparation, sampling and block rows", prediction="exact_only_or_legal_zero",
-             sources=[source_reference(DeepSeekV4OperatorPredictor.runner),
+        dict(family="engine-step input preparation, sampling and KV cache block operations", prediction="exact_only_or_legal_zero",
+             sources=[source_reference(DeepSeekV4OperatorPredictor.engine_step),
                       source_reference(DeepSeekV4OperatorPredictor.block_table_writes)]),
         dict(family="attention signed scope gaps", prediction="same_admission_and_estimator_as_attention",
              heldout="included in this result; absolute microseconds, not gated"),

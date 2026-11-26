@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from frontier.profiling.step5 import timing
-from frontier.profiling.step5.timing import ReplayTimings, collect_replay_timings
+from frontier.profiling.attention.step5_attn import timing
+from frontier.profiling.attention.step5_attn.timing import ReplayTimings, collect_replay_timings
 
 
 class FakeCudaClock:

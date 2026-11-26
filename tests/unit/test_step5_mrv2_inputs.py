@@ -8,13 +8,13 @@ from frontier.attention.step5 import describe_step5_layer
 from frontier.config.model_config import BaseModelConfig
 from frontier.execution_time_predictor.step5 import STEP5_FEATURE_COLUMNS, step5_row_features
 from frontier.execution_time_predictor.step5_cost import predict_step5_attention_time
-from frontier.profiling.step5.inputs import MRv2DummyDescriptor, Step5ProfileInput
-from frontier.profiling.step5.rows import build_row
+from frontier.profiling.attention.step5_attn.inputs import MRv2DummyDescriptor, Step5ProfileInput
+from frontier.profiling.attention.step5_attn.rows import build_row
 from frontier.types import MeasurementType
 from test_step5_measured_training import (
     STEP5_OPERATOR_NAMES, STEP5_SCOPE_NAMES, _manager, _train, _write,
 )
-from test_step5_measured_replay import _batch, _bundle_identity, _predictor
+from test_step5_measured_replay import _batch, _predictor
 
 
 def producer_row(model, cell, *, duration, count):
@@ -75,10 +75,7 @@ def test_actual_mrv2_producer_mixed_fit_cache_and_exact_count(
         assert warm[name]._frontier_model_hash == models[name]._frontier_model_hash
         assert warm[name]._frontier_exact_lookup == models[name]._frontier_exact_lookup
 
-    identity = _bundle_identity(model, warm)
-    bundle = manager.publish_model_bundle(identity, warm)
-    loaded = manager.load_model_bundle(bundle["path"], identity)
-    predictor = _predictor(model, loaded, method)
+    predictor = _predictor(model, warm, method)
     for row, cell in zip(rows, (request, dummy)):
         # Exercise the existing cost path with truthful producer features. Native
         # scheduler binding is deliberately outside this CPU consumer regression.

@@ -11,8 +11,8 @@ from types import ModuleType, SimpleNamespace as NS
 import numpy as np
 import pytest
 
-from frontier.profiling.attention import dsa_full_dummy as full
-from frontier.profiling.attention.dsa_plan import INDEXER_SCOPE, MLA_SCOPE
+from frontier.profiling.attention.dsa import full_dummy as full
+from frontier.profiling.attention.dsa.plan import INDEXER_SCOPE, MLA_SCOPE
 from tests.unit.structural_pd_harness import (
     DSA_FIXTURE_NAME,
     DSA_FIXTURE_PATH,

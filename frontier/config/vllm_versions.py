@@ -20,10 +20,12 @@ registry.
 """
 
 from dataclasses import dataclass
-from typing import Mapping, Optional, Tuple
+from typing import Mapping, Optional, Tuple, TypeVar
 
 
 PROFILING_DATA_ROOT = "data/profiling/vllm"
+
+Implementation = TypeVar("Implementation")
 
 
 @dataclass(frozen=True)
@@ -71,7 +73,10 @@ VLLM_VERSIONS = {
         VllmVersion(
             label="v0.10.2",
             installed_version="0.10.2",
-            variants={"dp_placement": "v0.10.2", "cudagraph_capture_sizes": "v0.10.2"},
+            variants={
+                "dp_placement": "weighted_waiting",
+                "cudagraph_capture_sizes": "explicit_only",
+            },
             settings={
                 "decode_cuda_graph_mode": VersionSetting(
                     default="none", allowed=("none", "full_decode_only", "piecewise"),
@@ -84,9 +89,9 @@ VLLM_VERSIONS = {
             label="v0.28.0",
             installed_version="0.28.0",
             variants={
-                "dp_placement": "v0.28.0",
+                "dp_placement": "inflight_floor",
                 "nixl_read_completion": "engine_step",
-                "cudagraph_capture_sizes": "v0.28.0",
+                "cudagraph_capture_sizes": "token_grid",
             },
             settings=_V0_28_0_SETTINGS,
         ),
@@ -94,9 +99,9 @@ VLLM_VERSIONS = {
             label="step-5-preview",
             installed_version="0.1.dev22912+g8224bb82f",
             variants={
-                "dp_placement": "v0.28.0",
+                "dp_placement": "inflight_floor",
                 "nixl_read_completion": "engine_step",
-                "cudagraph_capture_sizes": "step-5-preview",
+                "cudagraph_capture_sizes": "token_grid_and_decode_widths",
             },
             settings=_V0_28_0_SETTINGS,
         ),
@@ -120,6 +125,17 @@ def variant(label: str, component: str) -> str:
             f"{', '.join(sorted(variants))}."
         )
     return variants[component]
+
+
+def registered_variant(
+    component: str, name: str, registry: Mapping[str, Implementation],
+) -> Implementation:
+    """Return the implementation a component's registry holds for one variant name."""
+    if name not in registry:
+        raise ValueError(
+            f"Unknown {component} variant {name!r}; allowed: {', '.join(registry)}."
+        )
+    return registry[name]
 
 
 def setting_default(label: str, name: str) -> Optional[str]:

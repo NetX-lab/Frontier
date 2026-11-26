@@ -7,10 +7,8 @@ from frontier.config.graph_policy import graph_policy
 from frontier.entities.time_components import CommunicationOperatorTimes, MoEOperatorTimes
 from frontier.execution_time_predictor.prediction_model_registry import PredictionModelRegistry
 from frontier.execution_time_predictor.step5_cost import step5_layer_metadata, step5_operator_binding
-from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_role_bound
 from frontier.moe_gating_runtime import get_moe_gating_prediction_model_name
-from frontier.moe_load_imbalance import moe_prediction_coverage, moe_source_local_features
-from frontier.moe_routing_policy import validate_position_routing_scope
+from frontier.moe_load_imbalance import require_operator_curves, moe_source_local_features
 from frontier.operators.families import get_comm_operator, get_moe_profiling_operators
 from frontier.profiling.collectives.vllm_forward_collectives import DTYPE_BYTES, step5_dispatch_row
 from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
@@ -18,7 +16,7 @@ from frontier.types import CCBackendType, MeasurementType
 
 
 class Step5MoEOperatorCurves:
-    """Bind each role after shared training; retain legacy exact-point ownership."""
+    """Bind measured source and expert curves for each role after shared training."""
 
     def _step5_native_expert_models(self, family, group):
         metadata = step5_layer_metadata(self, group.layer_ids[0])
@@ -32,47 +30,32 @@ class Step5MoEOperatorCurves:
             if binding is None:
                 continue
             facts = binding["selected_native_metadata"]
-            coverage = moe_prediction_coverage(facts.get("moe_prediction_coverage"))
+            require_operator_curves(facts.get("moe_prediction_coverage"))
             if (facts["moe_layer_ids"] != group.row_metadata()["moe_layer_ids"]
                     or model._frontier_layer_cache_identity != identity
                     or measured["operator_precision"] != precision.name
-                    or step5_moe_role_bound(binding["native_context"], coverage.name,
-                        MeasurementType.from_string(measured["measurement_type"]))
-                    and facts["prediction_cluster_type"] != str(self._cluster_type)):
+                    or facts["prediction_cluster_type"] != str(self._cluster_type)):
                 continue
-            selected.append((model, binding, coverage))
+            selected.append((model, binding))
         return selected
 
     def _initialize_step5_moe_coverage(self):
         if self._enable_dummy_mode or self._model_manager is None:
-            validate_position_routing_scope(self._replica_config, self._cluster_type)
-            if self._model_manager is not None and self._cc_backend is not None:
-                self._cc_backend.bind_collective_profile_inputs(self._model_manager.collective_profile_inputs)
+            if self._replica_config.attn_dp != 2:
+                raise ValueError("Step source routing at DP4 requires measured operator_curves")
             return
-        self._step5_moe_coverages = {}
         groups = resolve_routed_layer_groups(self._model_config)
         for method in (self._event_measurement_type_for_replica(), MeasurementType.KERNEL_ONLY):
             if not self._should_enable_compute_measurement_family(method):
                 continue
             family = self._measurement_family_name(method)
-            contracts = set()
             for group in groups:
                 candidates = self._step5_native_expert_models(family, group)
                 if not candidates:
-                    raise ValueError(f"Step {self._cluster_type}/{family}/{group.layer_range} lacks MoE coverage")
-                for model, binding, coverage in candidates:
-                    contracts.add(coverage.name)
-                    if coverage.uses_count_domain:
-                        self._validate_step5_curve_dispatch(model, binding)
-                        self._validate_step5_curve_source_models(family, group, binding)
-            if len(contracts) != 1:
-                raise ValueError("Step role/family mixes incompatible MoE prediction coverage")
-            coverage = moe_prediction_coverage(contracts.pop())
-            validate_position_routing_scope(self._replica_config, self._cluster_type,
-                prediction_coverage=coverage.name)
-            self._step5_moe_coverages[family] = coverage
-        if any(not coverage.uses_count_domain for coverage in self._step5_moe_coverages.values()):
-            self._cc_backend.bind_collective_profile_inputs(self._model_manager.collective_profile_inputs)
+                    raise ValueError(f"Step {self._cluster_type}/{family}/{group.layer_range} lacks operator_curves")
+                for model, binding in candidates:
+                    self._validate_step5_curve_dispatch(model, binding)
+                    self._validate_step5_curve_source_models(family, group, binding)
 
     def _validate_step5_curve_source_models(self, family, group, binding):
         """A gathered binding must own every applicable source operator as well."""
@@ -144,14 +127,13 @@ class Step5MoEOperatorCurves:
         shape = getattr(batch, "dp_forward_shape", None)
         if shape is None or tuple(shape.num_tokens_across_dp) != tuple(s.physical_rows for s in source.source_lanes):
             raise ValueError("Step curve DP forward rows differ from the immutable source")
-        local = source.source_lanes[lane.ep_id // self._replica_config.attn_tensor_parallel_size]
+        local = lane.routing_source_lane
         if bool(shape.cuda_graph) != (local.graph_mode == "FULL"):
             raise ValueError("Step curve DP graph mode differs from the immutable source")
         family = self._measurement_family_name(self._active_measurement_type)
-        group = self._step5_routed_layer_group(self._step5_layer_metadata.attention_spec.global_layer_id)
-        selected = [(model, binding) for model, binding, coverage in self._step5_native_expert_models(family, group)
-            if coverage.uses_count_domain
-            and binding["selected_native_metadata"]["gathered_physical_rows"] == source.gathered_physical_rows]
+        group = self._step5_routed_layer_group(self._step5_measured_layer_metadata.attention_spec.global_layer_id)
+        selected = [(model, binding) for model, binding in self._step5_native_expert_models(family, group)
+            if binding["selected_native_metadata"]["gathered_physical_rows"] == source.gathered_physical_rows]
         if len(selected) != 1:
             raise ValueError("Step expert curve requires one unique measured native binding at this width")
         model, binding = selected[0]

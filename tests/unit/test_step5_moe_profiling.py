@@ -504,8 +504,8 @@ def test_real_device_timer_annotations_parser_replay_and_event_preservation(tmp_
     from frontier.profiling.common.device_timer import DeviceTimer
     from frontier.profiling.common.timer_stats_store import TimerStatsStore
     from frontier.profiling.moe.moe_wrapper import MoEWrapper, ACTIVE_STEPS, WARMUP_STEPS
-    from frontier.profiling.utils import ProfileMethod
-    from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
+    from frontier.profiling.common.profile_method import ProfileMethod
+    from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
     store = TimerStatsStore.get_existing() or TimerStatsStore("cuda_event")
     previous_method = store.profile_method
     previous_disabled = store.disabled
@@ -599,17 +599,14 @@ def test_actual_source_context_is_explicit_and_does_not_mutate_wrapper_context()
 
 
 @pytest.mark.parametrize("coverage", [None, "operator_curves"])
-def test_position_row_publishes_the_installed_version_with_coverage_diagnostics(staged_vllm_package, monkeypatch, coverage):
+def test_position_row_requires_and_preserves_the_declared_curve_coverage(staged_vllm_package, monkeypatch, coverage):
     torch = pytest.importorskip("torch")
     from types import SimpleNamespace
     import csv, io
-    monkeypatch.setattr(sys.modules["vllm"],"__version__","0.0.0-cpu-fixture",raising=False)
     from frontier.profiling.moe import moe_wrapper, fp8_block_experts
     from frontier.profiling.moe.inputs import MoESourceFrame, MoERoutingProfileInput, MoERoutingProfileCell
-    from frontier.profiling.common.runtime_identity import collect_native_facts
-    facts = collect_native_facts()
     context = dict(model_architecture_profile="step5",routing_runtime_path="position_cyclic",quant_dtype=None,
-                   defer_input_quant=False,native_facts=facts)
+                   defer_input_quant=False)
     experts = SimpleNamespace(prepare_source=lambda x:(x,None),
         prepared_context=lambda *args,**kwargs:dict(context))
     monkeypatch.setattr(fp8_block_experts,"get_native_routed_experts",lambda **kwargs:experts)
@@ -626,19 +623,19 @@ def test_position_row_publishes_the_installed_version_with_coverage_diagnostics(
     wrapper._build_profile_result=lambda stats,**kwargs:dict(time_stats=stats)
     cell=MoERoutingProfileCell(MoERoutingProfileInput("point",(MoESourceFrame(0,(16,),(6128,),16,"standalone_legacy"),
         MoESourceFrame(1,(),(),1,"standalone_legacy")),17,coverage),"source_local",1)
+    if coverage is None:
+        with pytest.raises(ValueError, match="operator_curves"):
+            wrapper._profile_position_cell(cell)
+        return
     first=wrapper._profile_position_cell(cell)
-    assert ("moe_prediction_coverage" in first) == (coverage is not None)
-    if coverage is not None:
-        assert first["moe_prediction_coverage"] == coverage
-        assert first["gathered_physical_rows"] == 17
-        assert first["num_tokens"] == 1
-        assert json.loads(first["routing_input"])["moe_prediction_coverage"] == coverage
+    assert first["moe_prediction_coverage"] == coverage
+    assert first["gathered_physical_rows"] == 17 and first["num_tokens"] == 1
+    assert json.loads(first["routing_input"])["moe_prediction_coverage"] == coverage
     second=wrapper._profile_position_cell(cell)
     assert first["native_context"]==second["native_context"]
-    assert json.loads(first["native_facts"]) == {"shared":{"vllm":"0.0.0-cpu-fixture"}}
     stream=io.StringIO();writer=csv.DictWriter(stream,fieldnames=second);writer.writeheader();writer.writerow(second)
     restored=next(csv.DictReader(io.StringIO(stream.getvalue())))
-    assert restored["native_context"]==second["native_context"] and restored["native_facts"]==second["native_facts"]
+    assert restored["native_context"]==second["native_context"]
 
 
 def test_masked_expert_sentinel_is_filtered_before_local_map_and_bincount():

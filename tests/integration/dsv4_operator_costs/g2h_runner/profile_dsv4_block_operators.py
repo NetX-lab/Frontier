@@ -16,8 +16,8 @@ def main():
     args = parser.parse_args()
     config = json.loads(Path(args.config).read_text())
     sys.path[:0] = [config["source_snapshot"], config["worker_wheel_site"]]
-    from frontier.profiling.attention import dsv4_attention_main
-    from frontier.profiling.model_runner.dsv4_block_operators import main as direct
+    from frontier.profiling.attention.dsv4_attn import main as dsv4_attention_main
+    from frontier.profiling.other_overhead.engine_step_ops.dsv4_kv_cache_blocks import main as direct
     original = dsv4_attention_main.main
     dsv4_attention_main.main = direct
     try:

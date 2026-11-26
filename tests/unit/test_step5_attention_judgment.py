@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "integration/step5_profiling/judge_attention_smoke.py"
+SCRIPT = Path(__file__).resolve().parents[1] / "comparison/step5_profiling/judge_attention_smoke.py"
 SPEC = importlib.util.spec_from_file_location("judge_attention_smoke", SCRIPT)
 judgment = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(judgment)

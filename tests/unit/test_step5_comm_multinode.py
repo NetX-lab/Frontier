@@ -154,7 +154,7 @@ def test_sibling_nodes_finish_both_phases_before_single_writer_results(tmp_path,
 
     def process(command):
         rank = int(next((part.split("=", 1)[1] for part in command if part.startswith("--node-rank=")), "0"))
-        phase = "native_probe" if "frontier.profiling.collectives.step5_dispatch_probe" in command else "collective"
+        phase = "native_probe" if worker.DISPATCH_PROBE in command else "collective"
         if phase == "native_probe":
             assert all((coordination / f"node_{peer}_collective_exit.json").is_file() for peer in range(nodes))
             if rank == 0:

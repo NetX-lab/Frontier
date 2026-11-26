@@ -188,7 +188,7 @@ def test_public_stage_replays_typed_cache_costs_without_attention_or_cpu_costs(f
     assert layer.get_single_layer_post_attention_time() == pytest.approx(expected + .063)
 
 
-def test_measured_ffn_refuses_outside_token_bounds_and_missing_gap(fitted):
+def test_measured_ffn_refuses_outside_token_bounds(fitted):
     model, manager = fitted
     predictor = _predictor(model, manager)
     with pytest.raises(ValueError, match="above declared maximum"):
@@ -196,12 +196,27 @@ def test_measured_ffn_refuses_outside_token_bounds_and_missing_gap(fitted):
             _batch(model, 64, routed=False), 0, include_moe=False,
             include_attention=False, layer_id=0, include_stage_owned=False,
         )
-    predictor._kernel_gap_ms = None
-    with pytest.raises(ValueError, match="kernel_gap.csv coverage"):
-        predictor._get_execution_time_internal(
-            _batch(model, routed=False), 0, include_moe=False,
-            include_attention=False, layer_id=0, include_stage_owned=False,
-        )
+
+
+def test_measured_ffn_without_the_gap_table_keeps_measured_times_and_warns_once(
+    fitted, absent_kernel_gap_warnings,
+):
+    model, manager = fitted
+    priced, bare = _predictor(model, manager), _predictor(model, manager)
+    bare._kernel_gap_ms = None
+    bare._kernel_gap_input_file = "kernel_gap.csv"
+    bare._replica_config.speculative_decoding_config = SimpleNamespace(enabled=False)
+    batch = _batch(model, routed=False)
+    layer = dict(include_moe=False, include_attention=False, layer_id=0, include_stage_owned=False)
+    with_gap = priced._predict_layer_with_kernel_gap(priced._get_execution_time_internal, batch, 0, **layer)
+    for _ in range(2):
+        result = bare._predict_layer_with_kernel_gap(bare._get_execution_time_internal, batch, 0, **layer)
+        assert result._step5_ffn_operator_costs == with_gap._step5_ffn_operator_costs
+        assert not result.has_kernel_gap
+        assert result.moe_or_mlp_time_component.total_time() == pytest.approx(.16 * 4)
+        assert result.get_single_layer_post_attention_time() == pytest.approx(.16 * 4)
+    assert with_gap.kernel_gap_time == pytest.approx(.001 * 7 * 4)
+    assert len(absent_kernel_gap_warnings()) == 1
 
 
 def test_gpu_active_runtime_rejects_a_missing_count_model(fitted, monkeypatch):

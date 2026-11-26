@@ -11,10 +11,11 @@ from frontier.entities.time_components import MoETime
 from frontier.attention.families import DEEPSEEK_V4_ATTENTION_FAMILY
 from frontier.attention.deepseek_v4 import DeepSeekV4CoverageError
 from frontier.operators.families import DEEPSEEK_V4_MHC_FAMILY
+from frontier.execution_time_predictor.deepseek_v4 import predict_source_execution
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import (
     SklearnMoEExecutionTimePredictor,
 )
-from frontier.types import ClusterType
+from frontier.types import ClusterType, MeasurementType
 
 
 class ComponentPredictor(SklearnMoEExecutionTimePredictor):
@@ -37,7 +38,7 @@ def predictor():
     )
     result._cluster_type = ClusterType.MONOLITHIC
     result._enable_dummy_mode = True
-    result._dsv4_step_costs = None
+    result._active_measurement_type = MeasurementType.CUDA_EVENT
     result._dummy_execution_time = 2.0
     result._cc_backend = RecordingCCBackend()
     return result
@@ -63,9 +64,7 @@ def component(predictor, batch, layer=0, rank=0, **overrides):
         skip_padding=True, input_padding_mask=None, selected_logits_rows=None,
     )
     context.update(overrides)
-    return predictor._predict_dsv4_dummy_source_execution(
-        batch, layer, rank, **context,
-    )
+    return predict_source_execution(predictor, batch, layer, rank, **context)
 
 
 def test_source_rank_distinguishes_physical_valid_and_unknown_routing(predictor):

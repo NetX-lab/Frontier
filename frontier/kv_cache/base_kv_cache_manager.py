@@ -376,27 +376,23 @@ class KVCacheManager:
         if total > self.block_pool.get_num_free_blocks():
             return None
         allocation = self.block_pool.get_new_blocks(total)
-        try:
-            tables = {key: list(value) for key, value in self._group_tables.get(request.id, {}).items()}
-            assigned = []
-            offset = 0
-            for group_id, skipped, count in plan:
-                blocks = allocation.blocks[offset:offset + count]
-                tables.setdefault(group_id, []).extend([None] * skipped + list(blocks))
-                assigned.append((group_id, tuple(block.block_id for block in blocks)))
-                offset += count
-            result = KVCacheAllocationResult(
-                reused_blocks=(), new_blocks=allocation.blocks,
-                evicted_bindings=allocation.evicted_bindings, new_bindings=(),
-                group_new_block_ids=tuple(assigned),
-                zero_required_block_ids=(
-                    tuple(block.block_id for block in allocation.blocks)
-                    if self.cache_capacity.zero_new_blocks else ()
-                ),
-            )
-        except Exception:
-            self.block_pool.free_blocks(reversed(allocation.blocks))
-            raise
+        tables = {key: list(value) for key, value in self._group_tables.get(request.id, {}).items()}
+        assigned = []
+        offset = 0
+        for group_id, skipped, count in plan:
+            blocks = allocation.blocks[offset:offset + count]
+            tables.setdefault(group_id, []).extend([None] * skipped + list(blocks))
+            assigned.append((group_id, tuple(block.block_id for block in blocks)))
+            offset += count
+        result = KVCacheAllocationResult(
+            reused_blocks=(), new_blocks=allocation.blocks,
+            evicted_bindings=allocation.evicted_bindings, new_bindings=(),
+            group_new_block_ids=tuple(assigned),
+            zero_required_block_ids=(
+                tuple(block.block_id for block in allocation.blocks)
+                if self.cache_capacity.zero_new_blocks else ()
+            ),
+        )
         self._group_tables[request.id] = tables
         return result
 

@@ -26,8 +26,8 @@ from frontier.execution_time_predictor.step5 import (
     step5_measurement_type,
     step5_row_features,
 )
-from frontier.profiling.step5.inputs import Step5ProfileInput
-from frontier.profiling.step5.rows import build_row, rows_to_dataframe
+from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput
+from frontier.profiling.attention.step5_attn.rows import build_row, rows_to_dataframe
 from frontier.types import ClusterType, MeasurementType
 
 
@@ -107,6 +107,7 @@ def _manager(cache, measurement=MeasurementType.KERNEL_ONLY):
     manager._cache_dir = str(cache)
     manager._all_dummy_mode = False
     manager._kernel_gap_ms = None
+    manager._step5_kernel_gap_file_sha256 = {}
     for family in ("eager", "device_event", "kernel_only"):
         for prefix in ("_trained_models_", "_models_by_precision_", "_model_profiling_precision_"):
             setattr(manager, f"{prefix}{family}", {})

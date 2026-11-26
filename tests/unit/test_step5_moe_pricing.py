@@ -1,11 +1,8 @@
 """Selected Step physical contracts; CPU fixtures do not qualify GPU prices."""
-import json
-from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
-from frontier.cc_backend.collective_plan import CollectivePlan, CollectiveTensor, CollectivePlanCost
 from frontier.config.model_config import BaseModelConfig
 from frontier.config.precision_type import PrecisionType
 from frontier.execution_time_predictor.step5_cost import step5_operator_binding
@@ -48,58 +45,6 @@ def test_legacy_and_deferred_prepare_target_selection():
         {**context("float8_e4m3fn"), "defer_input_quant": True})]
     with pytest.raises(ValueError, match="quant_dtype"):
         get_moe_profiling_operators(context("int8"))
-
-
-def plan(sizes=(16, 1), phase="dispatch"):
-    return CollectivePlan(phase, sizes, (CollectiveTensor("activation", "bfloat16", 2, 4096, 4096),),
-        tuple((t, 8 + t) for t in range(8)), "none", json.dumps(context()), '{"supplied_output": true}')
-
-
-def test_lossless_plan_order_identity_and_count_separation():
-    p = plan()
-    key = p.cache_key()
-    assert key == json.dumps(p.to_dict(), sort_keys=True, separators=(",", ":"))
-    assert p.cache_key() is key
-    public = p.to_dict()
-    public["context"]["quant_dtype"] = "mutated"
-    assert p.to_dict()["context"]["quant_dtype"] is None
-    for raw in (b'{"fixture":true}', bytearray(b'{"fixture":true}')):
-        invalid = replace(p, buffer_json=raw)
-        for _ in range(2):
-            with pytest.raises(TypeError, match="not JSON serializable"):
-                invalid.cache_key()
-    assert p.stages == (("Broadcast", 0, 0), ("Broadcast", 0, 1))
-    assert p.endpoint_bytes(8) == (8192, 17 * 8192)
-    assert p.cache_key() != plan((1, 16)).cache_key()
-    assert plan((1, 1)).stages == (("AllGather", 0, None),)
-    with pytest.raises(ValueError, match="rank order"):
-        replace(p, groups=((0, 8),))
-    with pytest.raises(ValueError, match="uniform"):
-        replace(p, graph_mode="full")
-    cost = CollectivePlanCost(6., 1., (2.,) * 16, 3., (7,) * 16,
-        json.dumps(dict(evidence_kind="cpu_fixture",kernel_counts=[7]*16,
-                        per_rank_events=[["cpu_fixture"]]*16,source_receipt="cpu_fixture")),
-        p.cache_key(), "cpu_fixture")
-    assert cost.kernel_counts[0] == 7 and len(p.stages) == 2
-    with pytest.raises(ValueError, match="composition"):
-        replace(cost, duration_ms=5.)
-
-
-def test_workload_and_result_freeze_caller_owned_sequences():
-    sizes=[16,1];tensors=list(plan().tensors);groups=[list(g) for g in plan().groups]
-    p=replace(plan(),sizes=sizes,tensors=tensors,groups=tuple(tuple(g) for g in groups))
-    key,stages,endpoints=p.cache_key(),p.stages,p.endpoint_bytes(8)
-    local=[2.]*16;counts=[7]*16
-    cost=CollectivePlanCost(6.,1.,local,3.,counts,json.dumps(dict(kernel_counts=counts,
-        per_rank_events=[["cpu_fixture"]]*16,source_receipt="cpu_fixture",evidence_kind="cpu_fixture")),key,"cpu_fixture")
-    sizes[0]=8192;tensors.clear();local[0]=9.;counts[0]=99
-    assert p.cache_key() == key and p.stages == stages and p.endpoint_bytes(8) == endpoints
-    assert p.sizes == (16,1) and len(p.tensors) == 1
-    assert cost.local_rank_ms == (2.,)*16 and cost.kernel_counts == (7,)*16
-    nested=[list(g) for g in plan().groups]
-    p=replace(plan(),groups=nested)
-    nested[0][0]=15;nested.clear()
-    assert p.groups == plan().groups and cost.duration_ms == 1.+max(cost.local_rank_ms)+3.
 
 
 def test_native_inclusive_scope_calls_real_source_methods_with_prepare_excluded():
@@ -223,83 +168,3 @@ def test_native_inclusive_scope_calls_real_source_methods_with_prepare_excluded(
     context_scope=native.prepared_context(activation,scales,source_tensors=(activation[:16],scales[:16]))
     assert context_scope["activation_layout"]["shape"][0] == 17
     assert context_scope["source_activation_layout"]["shape"][0] == 16
-    from frontier.profiling.common.runtime_identity import collect_native_facts
-    assert native.prepared_context(activation,scales)["native_facts"] == collect_native_facts()
-
-
-@pytest.mark.parametrize("ep_id",[0,8,15])
-@pytest.mark.parametrize("quant,defect",[(q,d) for q in (None,"float8_e4m3fn") for d in (
-    None,"context","missing_context","activation","scales","topk","output","local_layout","gathered_layout",
-    "scale_dtype","corrupt_topk_receipt","corrupt_output_receipt") if q is not None or d not in ("scales","scale_dtype")])
-def test_h04_calls_all_physical_scopes_including_empty_lanes(ep_id,quant,defect):
-    from tests.unit.test_moe_position_routing import source,materialize
-    from frontier.execution_time_predictor.moe_operator_times import MoeOperatorTimes
-    lane=materialize(source()).lane(ep_id);ctx=context(quant)
-    class Predictor(MoeOperatorTimes):
-        _replica_config=SimpleNamespace(attn_tensor_parallel_size=8)
-        _model_config=SimpleNamespace(supports_share_expert=lambda:True)
-        _step5_ffn_costs={}
-        def _predict_step5_ffn_operator(self,name,features,*,context):
-            self._step5_ffn_costs[name]=dict(kernel_count=3,exact_lookup=True,evidence_kind="cpu_fixture")
-            return 1.
-    predictor=Predictor()
-    predictor._step5_ffn_costs={}
-    def price(p):
-        return CollectivePlanCost(3.,1.,(1.,)*16,1.,(2,)*16,json.dumps(dict(kernel_counts=[2]*16,
-            per_rank_events=[["cpu_fixture"]]*16,source_receipt="cpu_fixture",evidence_kind="cpu_fixture")),p.cache_key(),"cpu_fixture")
-    priced=[]
-    predictor._cc_backend=SimpleNamespace(predict_collective_plan=lambda p:priced.append(p) or price(p))
-    ni=lane.routing_source.source_lanes[ep_id//8].physical_rows
-    features={op.name:dict(num_tokens=17 if op.name == "moe_grouped_gemm" else ni,
-        total_routed_tokens=lane.routed_token_count) for op in get_moe_profiling_operators(ctx)}
-    def layout(rows,columns,dtype,size): return dict(shape=[rows,columns],stride=[columns,1],dtype=dtype,element_size=size)
-    ctx.update(activation_layout=layout(17,4096,"float8_e4m3fn",1),scale_layout=layout(17,32,"float32",4),
-        source_activation_layout=layout(ni,4096,"float8_e4m3fn",1),source_scale_layout=layout(ni,32,"float32",4),
-        native_facts=dict(shared="cpu_fixture"))
-    dispatch=tuple(CollectiveTensor(n,d,s,c,c) for n,d,s,c in (("activation","float8_e4m3fn",1,4096),
-        ("weights","float32",4,8),("ids","int32",4,8),("scales","float32",4,32)))
-    if quant is None:
-        ctx.update(activation_layout=layout(17,4096,"bfloat16",2),source_activation_layout=layout(ni,4096,"bfloat16",2),
-            scale_layout=None,source_scale_layout=None)
-        dispatch=(replace(dispatch[0],dtype="bfloat16",element_size=2),*dispatch[1:3])
-    output=(CollectiveTensor("output","bfloat16",2,4096,4096),)
-    ctx["collective_tensors"]=dict(dispatch=[vars(t) for t in dispatch],output=[vars(t) for t in output])
-    predictor._replica_config.router_topk=8
-    plans={"step5_moe_dispatch":replace(plan(),tensors=dispatch),"step5_moe_combine":replace(plan(phase="combine"),tensors=output)}
-    plans.update({name:replace(plan(),tensors=output,phase=phase,groups=(tuple(range(8)),tuple(range(8,16)))) for name,phase in (
-        ("moe_tensor_parallel_allreduce","routed_tp"),("share_expert_tensor_parallel_allreduce","shared_tp"))})
-    plans={n:replace(p,context_json=json.dumps(dict(shared="cpu_fixture",
-        execution_policy={"0":dict(branches=["cpu_fixture"])})),buffer_json=json.dumps(dict(supplied_output=True,compute_context=ctx))) for n,p in plans.items()}
-    if defect in ("local_layout","gathered_layout","scale_dtype","corrupt_topk_receipt","corrupt_output_receipt"):
-        if defect in ("local_layout","gathered_layout"): ctx["source_activation_layout" if defect == "local_layout" else "activation_layout"]["stride"]=[1,17]
-        elif defect == "scale_dtype": ctx["scale_layout"]["dtype"]="bfloat16"
-        else:
-            name="step5_moe_dispatch" if defect == "corrupt_topk_receipt" else "step5_moe_combine"
-            p=plans[name];tensors=list(p.tensors);j=1 if defect == "corrupt_topk_receipt" else 0
-            tensors[j]=replace(tensors[j],columns=16,row_stride=16);plans[name]=replace(p,tensors=tensors)
-            ctx["collective_tensors"]["dispatch" if j == 1 else "output"]=[vars(t) for t in tensors]
-        plans={n:replace(p,buffer_json=json.dumps(dict(supplied_output=True,compute_context=ctx))) for n,p in plans.items()}
-        with pytest.raises(ValueError,match="layout"):
-            predictor._predict_step5_position_operator_times(lane,context=ctx,operator_features=features,collective_plans=plans)
-        assert not priced and not predictor._step5_ffn_costs
-        return
-    if defect:
-        p=plans["step5_moe_dispatch" if defect != "output" else "step5_moe_combine"]
-        envelope=json.loads(p.buffer_json)
-        if defect == "context": envelope["compute_context"]["quant_dtype"]="float8_e4m3fn" if quant is None else None
-        elif defect == "missing_context": envelope.pop("compute_context")
-        else:
-            j={"activation":0,"topk":1,"scales":3,"output":0}[defect]
-            tensors=list(p.tensors);tensors[j]=replace(tensors[j],columns=16,row_stride=16)
-            p=replace(p,tensors=tensors)
-        plans["step5_moe_dispatch" if defect != "output" else "step5_moe_combine"]=replace(p,buffer_json=json.dumps(envelope))
-        with pytest.raises(ValueError,match="compute|layout"):
-            predictor._predict_step5_position_operator_times(lane,context=ctx,operator_features=features,collective_plans=plans)
-        assert not priced and not predictor._step5_ffn_costs
-        return
-    times,comm=predictor._predict_step5_position_operator_times(lane,context=ctx,operator_features=features,collective_plans=plans)
-    assert set(times.op_times) == set(features) and "moe_shuffling" not in times.op_times
-    assert len(times.physical_frame["operator_costs"]) == len(features) and len(comm.costs) == 4
-    predictor._predict_step5_ffn_operator=lambda *a,**kw:0.
-    with pytest.raises(ValueError,match="positive exact"):
-        predictor._predict_step5_position_operator_times(lane,context=ctx,operator_features=features,collective_plans=plans)

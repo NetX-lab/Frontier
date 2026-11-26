@@ -263,7 +263,7 @@ def _position_source_rows(model, *, quant_dtype="float8_e4m3fn", context="standa
             facts[name] = dict(spec=spec, binding=bind_operator_query(spec.name), layer_contract=contract,
                 model_name=name, native_context=native, frame_scope="source_local", gating_runtime_context=context,
                 precision=PrecisionType.FP32 if spec.precision_name() == "moe_gating" else PrecisionType.FP8,
-                feature_columns=("num_tokens", "live_routing_token_count"), row_metadata={"moe_layer_ids": "3-87"})
+                feature_columns=("num_tokens", "live_routing_token_count"), row_metadata=dict(moe_layer_ids="3-87", gathered_physical_rows=16, moe_prediction_coverage="operator_curves"))
     rows = []
     for live in (0, 4):
         batch = Batch(0, [Request(0, 6144, 1024)], [live], is_moe=True, num_context_tokens=[6128]) if live else DummyForwardBatch(0, 0, 0)
@@ -278,9 +278,9 @@ def _position_source_rows(model, *, quant_dtype="float8_e4m3fn", context="standa
         frame = MoESourceFrame(0, tuple(i.length for i in lane.intervals), tuple(i.start for i in lane.intervals), lane.physical_rows, context)
         assert materialize(source).live_routing_token_count == live
         routing = MoERoutingProfileInput("live" if live else "empty",
-            (frame, MoESourceFrame(1, (), (), source.source_lanes[1].physical_rows, context)), source.gathered_physical_rows)
+            (frame, MoESourceFrame(1, (), (), source.source_lanes[1].physical_rows, context)), source.gathered_physical_rows, "operator_curves")
         cell = MoERoutingProfileCell(routing, "source_local", 0)
-        row = dict(num_tokens=frame.physical_rows, live_routing_token_count=frame.live_rows,
+        row = dict(moe_prediction_coverage="operator_curves", gathered_physical_rows=16, num_tokens=frame.physical_rows, live_routing_token_count=frame.live_rows,
             masked_routing_token_count=frame.physical_rows-frame.live_rows, moe_input_id=routing.moe_input_id,
             moe_source_lane_id=cell.source_lane_id, moe_ep_rank=cell.ep_id,
             routing_input=json.dumps(cell.to_json()["routing_input"]),
@@ -379,30 +379,8 @@ def test_selected_sources_reach_real_preflights_loader_and_both_trainers_before_
     rebound_facts = {name: {**item, "native_context": {**item["native_context"], "backend": "cpu_fixture_other"}} for name, item in facts.items()}
     rebound = manager._train_ffn_models_for_cluster(ClusterType.MONOLITHIC, replica, _config(), str(linear), str(moe), True, set(), operator_facts=rebound_facts)
     assert rebound["moe_gating_linear"]._frontier_model_hash != models["moe_gating_linear"]._frontier_model_hash
-    independent = object.__new__(_ConcreteMoEPredictor)
-    independent._model_config, independent._replica_config = model, replica
-    independent._moe_input_file = str(moe)
-    independent._active_measurement_type = MeasurementType.CUDA_EVENT
-    independent._cluster_type = ClusterType.MONOLITHIC
-    for method in ("_get_moe_op_tp_key", "_is_moe_op_ep_agnostic"):
-        monkeypatch.setattr(independent, method, forbidden)
-    from frontier.config.precision_type import PrecisionType
-    from frontier.execution_time_predictor.sklearn_execution_time_predictor import ProfilingMetadata
-    monkeypatch.setattr(independent, "_get_profiling_metadata", lambda *args: ProfilingMetadata(
-        profiling_precision=PrecisionType.BF16, model_arch="generic", model_architecture_profile="step5",
-        quant_signature=model.get_quant_signature(), measurement_type=MeasurementType.CUDA_EVENT))
-    monkeypatch.setattr(independent, "_validate_active_measurement_type", lambda *args: None)
-    monkeypatch.setattr(independent, "_register_profiling_metadata_for_ops", lambda *args: None)
-    monkeypatch.setattr(independent, "_store_model_in_cache", lambda *args: None)
-    calls = []
-    def fit(name, frame, columns, target):
-        from frontier.execution_time_predictor.prediction_model_identity import _build_exact_feature_lookup
-        calls.append((name, tuple(columns), frame["profiling_precision"].unique().tolist()))
-        return SimpleNamespace(_frontier_model_hash=name, _frontier_exact_lookup=_build_exact_feature_lookup(frame, columns, target))
-    monkeypatch.setattr(independent, "_train_model", fit)
-    MoeDatasetTraining._train_moe_models(independent, operator_facts=facts)
-    assert ("moe_input_quantize", ("num_tokens", "live_routing_token_count"), ["FP8"]) in calls
-    assert ("moe_input_quantize_kernel_count", ("num_tokens", "live_routing_token_count"), ["FP8"]) in calls
+    with pytest.raises(ValueError, match="shared ExecutionTimePredictionModelManager"):
+        MoeDatasetTraining._train_moe_models(SimpleNamespace(_moe_input_file=str(moe)))
     hot, hot_facts = _position_source_rows(model, context="prefill_hot")
     _, bound = step5_operator_training_rows("moe_gating_linear__prefill_hot", hot,
         dict(operator_facts=hot_facts["moe_gating_linear__prefill_hot"], input_file=str(moe),
@@ -427,39 +405,6 @@ def test_selected_source_filter_rejects_unmeasured_or_wrong_physical_rows(damage
     with pytest.raises(ValueError):
         filter_moe_operator_rows(rows, operator_facts=facts["moe_gating_linear"],
             requested_runtime_path="position_cyclic", source_name="explicit_cpu_source_fixture")
-
-
-def test_independent_selected_actual_fit_cache_binds_native_context(tmp_path, monkeypatch):
-    from frontier.config.model_config import BaseModelConfig
-    from frontier.types import ClusterType
-    from sklearn.ensemble import RandomForestRegressor
-    model = BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview")
-    rows, facts = _position_source_rows(model)
-    rows["model_arch"] = model.model_arch
-    path = tmp_path / "moe.csv"
-    rows.to_csv(path, index=False)
-    predictor = object.__new__(_ConcreteMoEPredictor)
-    predictor._model_config, predictor._moe_input_file = model, str(path)
-    predictor._replica_config = SimpleNamespace(model_config=model, moe_tensor_parallel_size=1, moe_expert_parallel_size=16)
-    predictor._active_measurement_type = MeasurementType.CUDA_EVENT
-    predictor._cluster_type = ClusterType.MONOLITHIC
-    predictor._config = SimpleNamespace(no_cache=False, k_fold_cv_splits=2, num_training_job_threads=1)
-    predictor._cache_dir, predictor._kernel_gap_ms = str(tmp_path), None
-    monkeypatch.setattr(predictor, "to_dict", lambda: {})
-    monkeypatch.setattr(predictor, "_get_estimator", lambda: RandomForestRegressor(n_estimators=2, random_state=0))
-    monkeypatch.setattr(predictor, "_get_grid_search_params", lambda: {})
-    first = predictor._train_moe_models(operator_facts=facts)
-    monkeypatch.setattr(predictor, "_get_estimator", lambda: pytest.fail("expected actual cache hit"))
-    cached = predictor._train_moe_models(operator_facts=facts)
-    for name in facts:
-        assert cached[name]._frontier_model_hash == first[name]._frontier_model_hash
-        assert cached[name]._frontier_kernel_count_model._frontier_exact_lookup[(8., 0.)] == 3.
-    first_hash = first["moe_gating_linear"]._frontier_model_hash
-    for item in facts.values():
-        item["native_context"] = {**item["native_context"], "backend": "cpu_fixture_changed_binding"}
-    monkeypatch.setattr(predictor, "_get_estimator", lambda: RandomForestRegressor(n_estimators=2, random_state=0))
-    rebound = predictor._train_moe_models(operator_facts=facts)
-    assert rebound["moe_gating_linear"]._frontier_model_hash != first_hash
 
 
 def test_selected_output_inventory_uses_declared_cells_without_structural_zero_fill():

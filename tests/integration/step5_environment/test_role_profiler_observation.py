@@ -731,7 +731,7 @@ def correlation_case(pid=7):
 
 
 def test_correlation_reuses_existing_chain_producer_and_keeps_physical_limits(monkeypatch):
-    import frontier.profiling.kernel_gap.main as existing
+    import frontier.profiling.other_overhead.kernel_gap.main as existing
     native_events, records = correlation_case()
     original, calls = existing.graph_launch_chains, []
 

@@ -4,6 +4,8 @@ import hashlib
 import math
 import json
 import threading
+from copy import copy
+from dataclasses import replace
 from pathlib import Path
 from typing import Dict, Optional, Set, Any, List
 
@@ -210,14 +212,35 @@ class QuantizationManager:
                 "Op-level quantization config disabled; awaiting model config setup"
             )
 
+    def _step5_model_for_precision(self, model_config: BaseModelConfig) -> BaseModelConfig:
+        from frontier.attention.step5 import describe_step5_layer
+
+        # The selector belongs to the manager's identity, not the checkpoint
+        # signature used to match measured tables and export the run config.
+        model = copy(model_config)
+        operations = {
+            projection.operator_name
+            for layer_id in range(model.num_layers)
+            for projection in describe_step5_layer(
+                model, layer_id, attention_tp_size=1, moe_tp_size=1, expert_parallel_size=1,
+            ).projections
+            if projection.weight_precision is PrecisionType.FP8
+            and projection.operator_name in self.MODEL_CONFIG_QUANT_OPS
+        }
+        model.quantization_config = replace(
+            model.quantization_config, quantized_operations=sorted(operations),
+        )
+        return model
+
     def configure_from_model_config(self, model_config: BaseModelConfig) -> None:
         if model_config is None:
             raise ValueError("Model config is required for quantization setup.")
         with self._lock:
             get_profile = getattr(model_config, "get_model_architecture_profile", None)
-            is_deepseek_v4 = bool(
-                get_profile is not None and get_profile().profile_id == "deepseek_v4"
-            )
+            profile_id = get_profile().profile_id if get_profile is not None else None
+            if profile_id == "step5" and model_config.quantization_config is not None:
+                model_config = self._step5_model_for_precision(model_config)
+            is_deepseek_v4 = profile_id == "deepseek_v4"
             if is_deepseek_v4:
                 self._validate_deepseek_v4_precision(model_config)
                 self._validate_deepseek_v4_dimensions(model_config)

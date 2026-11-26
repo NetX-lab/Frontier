@@ -405,8 +405,10 @@ class LayerContractResolution:
                 filter_moe_operator_rows(df, operator_facts=facts,
                     requested_runtime_path=facts["native_context"]["routing_runtime_path"], source_name=file_path)
             return
+        from frontier.moe_routing_runtime import validate_moe_prediction_coverage_rows
+        validate_moe_prediction_coverage_rows(df)
         if resolve_routing_count_policy(getattr(replica_config, "moe_routing_distribution_type", "balanced")).requires_source:
-            raise ValueError("Position MoE preflight requires selected operator_facts before legacy helpers")
+            raise ValueError("Position MoE preflight requires selected operator_curves before legacy helpers")
         required_columns = [
             "num_experts",
             "router_topk",

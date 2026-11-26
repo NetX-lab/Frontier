@@ -57,7 +57,7 @@ def build_dsa_features(
     query_lengths: Sequence[int], context_lengths: Sequence[int], index_topk: int,
     *, decode_query_limit: int = DSA_DECODE_QUERY_LIMIT,
 ) -> DSABatchFeatures:
-    """Use cached context plus scheduled queries, exactly as dsa_rows does.
+    """Use cached context plus scheduled queries, exactly as the DSA profiling rows do.
 
     Causal work sums the visible keys of every query, clipping each query's
     selected keys separately rather than clipping a sequence's final length.

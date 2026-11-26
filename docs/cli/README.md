@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-25 | Corrected the P/D role and topology requirements for `vllm_load_balancing`. |
 | 2026-11-14 | Documented `--vllm_version` and the `full_and_piecewise` decode CUDA Graph default of `v0.28.0` and `step-5-preview`. |
 | 2026-11-13 | Documented the KV cache transfer types, including the measured NIXL READ table. |
 | 2026-10-31 | Documented measured serving path ingress and handoff delays. |
@@ -78,8 +79,7 @@ data/profiling/vllm/<version>/
 │   ├── gdn.csv
 │   ├── linear_op_kernel_only.csv   # kernel-only (record_function) tables
 │   ├── attention_kernel_only.csv
-│   ├── moe_kernel_only.csv
-│   └── kernel_gap.csv              # mean device gap between kernels
+│   └── moe_kernel_only.csv
 ├── cpu_overhead/<network_device>/<model>/
 │   ├── cpu_overheads.csv
 │   └── cpu_overheads_kernel_only.csv
@@ -87,10 +87,14 @@ data/profiling/vllm/<version>/
 │   ├── all_reduce.csv
 │   └── send_recv.csv
 └── other_overhead/<device>/<model>/
+    ├── kernel_gap.csv
+    ├── kv_cache_blocks_kernel_only.csv
+    ├── input_preparation_kernel_only.csv
+    └── sampling_kernel_only.csv
 ```
 
-The checked-in H200 tables under `data/profiling/vllm/v0.10.2/compute/h200/` and
-`data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/` follow this layout for
+The checked-in H200 tables under `data/profiling/vllm/v0.10.2/compute/h200/`, `data/profiling/vllm/v0.10.2/other_overhead/h200/`,
+and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/` follow this layout for
 `llama2_7b_dense_example`, `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B`.
 
 CPU-overhead tables are used when present (`skip_cpu_overhead_modeling=False`).
@@ -105,7 +109,7 @@ Qwen3.5 GDN model, invoke the dedicated producer with `device_event`:
 
 ```bash
 torchrun --standalone --nproc-per-node=8 \
-  -m frontier.profiling.gdn.main \
+  -m frontier.profiling.attention.gdn.main \
   --model Qwen3.8-2.4T-A95B-Quark-MXFP4 \
   --model-path /path/to/local/checkpoint \
   --device mi355x \
@@ -300,8 +304,15 @@ collective, which spans the TP x DP ranks of the pod. Limits:
 
 - Dense models require `attn_dp=1` in the PDD `PREFILL` and `DECODE` roles.
 - The PD-AF `DECODE_ATTN` role always requires `attn_dp=1`.
-- `vllm_load_balancing` supports one `co-location` replica with the `vllm_v1`
-  replica scheduler, and either a MoE model or `attn_dp=1`.
+- `vllm_load_balancing` models one frontend and requires `vllm_v1` and exactly
+  one replica in the selected cluster. Co-location accepts any otherwise valid pipeline depth;
+  `PREFILL` and unified `DECODE` require PP1. In each case, multiple attention-DP
+  lanes require a MoE model; a dense model must use `attn_dp=1`.
+- When every layer of a P/D replica uses `step5_attention`, placement also
+  requires `pd-disaggregation` with exactly the `PREFILL` and `DECODE` roles,
+  the `inflight_floor` DP placement rule, MoE TP1, MoE EP equal to attention TP × DP,
+  and a KV transfer predictor with `kv_connector=nixl`. See the
+  [Step placement and handoff](../general/vllm-step-5-preview.md#pd-placement-and-handoff).
 
 For Step3 co-location, `PREFILL`, and unified `DECODE`, shared-expert linear
 work uses `attn_tensor_parallel_size`; routed-expert compute uses
@@ -358,7 +369,7 @@ Use trace replay when you need shared-prefix or known-arrival behavior.
 | `--random_forrest_execution_time_predictor_config_atten_input_file` | Path to `attention.csv`. |
 | `--random_forrest_execution_time_predictor_config_moe_input_file` | Path to `moe.csv`. Required for MoE non-dummy runs. |
 | `--random_forrest_execution_time_predictor_config_{linear_op,atten,moe}_kernel_only_input_file` | Paths to the kernel-only tables (`*_kernel_only.csv`). |
-| `--random_forrest_execution_time_predictor_config_kernel_gap_input_file` | Path to `kernel_gap.csv`. When the file exists, kernel-only steps pay the measured gap once per launched kernel. |
+| `--random_forrest_execution_time_predictor_config_kernel_gap_input_file` | Path to `other_overhead/<device>/<model>/kernel_gap.csv`. When the file exists, kernel-only steps pay the measured gap once per launched kernel. |
 | `--random_forrest_execution_time_predictor_config_cpu_overhead_input_file` | Path to `cpu_overheads.csv`. |
 | `--random_forrest_execution_time_predictor_config_cpu_overhead_kernel_only_input_file` | Path to `cpu_overheads_kernel_only.csv`. |
 | `--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling` | Skip CPU-overhead modeling. Default: off (`False`); measured tables are used when present. An absent file warns, and a present table without rows for the run stops. |
@@ -378,10 +389,12 @@ Rules that decide which tables a non-dummy run reads:
   streams: the device stream from the kernel-only tables, and the host stream
   from the `forward_launch` and `forward_drain` columns. This needs `pipeline_stage_id` rows for every pipeline stage and is rejected
   under PD-AF.
+- Measured DeepSeek-V4 requires the three device tables under `other_overhead/<device>/<model>/`. Override each independently using its table stem plus `_input_file` on the selected execution-time predictor.
 - `kernel_gap.csv` needs one `eager` and one `cuda_graph` row whose
   `num_tensor_parallel_workers` equals the attention TP size. While the file
   exists, runs with PD-AF, GDN layers, or speculative decoding stop with an
-  error.
+  error. Without the file, a cluster gives one warning when it prices its
+  first kernel-only step, and the gap is not modeled.
 - On a ROCm device such as `mi355x`, the predictor reads the
   `<op>_device_event.csv` tables instead.
 

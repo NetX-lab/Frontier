@@ -217,8 +217,6 @@ class CommunicationOperatorTimes:
     """Single-layer timings keyed by physical communication operator name."""
 
     op_times: Mapping[str, float] = field(default_factory=dict)
-    plans: Mapping[str, object] = field(default_factory=dict)
-    costs: Mapping[str, object] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         allowed_op_names = _communication_operator_execution_time_attrs()
@@ -239,12 +237,6 @@ class CommunicationOperatorTimes:
                 )
             normalized_op_times[normalized_op_name] = normalized_time_ms
         self.op_times = normalized_op_times
-        if set(self.plans) != set(self.costs) or not set(self.plans) <= self.op_times.keys():
-            raise ValueError("Collective plans require paired costs and included operator timings")
-        for name,plan in self.plans.items():
-            cost=self.costs[name]
-            if cost.plan_key != plan.cache_key() or cost.duration_ms != self.op_times[name]:
-                raise ValueError("Collective plan/cost differs from the included physical operator")
 
     def get_required_time(self, op_name: str) -> float:
         try:
@@ -391,7 +383,6 @@ class MoEOperatorTimes:
     """Single-layer timings keyed by physical MoE operator name."""
 
     op_times: Mapping[str, float] = field(default_factory=dict)
-    physical_frame: Mapping[str, object] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         allowed_op_names = _moe_operator_execution_time_attrs()
@@ -709,15 +700,15 @@ class CommunicationTime:
 
 @dataclass
 class OverheadTime:
-    """
-    Execution time for CPU scheduling and framework overhead.
-    
-    These are non-GPU computation times that contribute to end-to-end latency.
-    All times are in milliseconds.
+    """Per-step time that no operator table prices, in milliseconds.
+
+    Most terms are host time. The sampler interval includes the logits and sampling
+    kernels the host waits for; forward drain is device time after the last launch.
+    A route that prices a stage with operator tables sets its matching term to zero.
     """
     schedule_time: float = 0.0                    # Batch scheduling overhead
-    sampler_e2e_time: float = 0.0                 # Token sampling (argmax/top-k/top-p)
-    prepare_inputs_e2e_time: float = 0.0          # Input preparation (tokenization, padding)
+    sampler_e2e_time: float = 0.0                 # Host interval from the forward's end to the sampled tokens
+    prepare_inputs_e2e_time: float = 0.0          # Host interval of input preparation
     process_model_outputs_time: float = 0.0       # Output processing (detokenization)
     ray_comm_time: float = 0.0                    # Ray framework communication overhead
     pp_producer_send_path_runtime_time: float = 0.0  # Active PP producer send-path runtime overhead

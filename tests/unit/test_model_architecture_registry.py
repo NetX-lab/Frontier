@@ -580,7 +580,7 @@ def test_raw_model_profile_resolution_callsites_are_allowlisted() -> None:
             "helper",
         ): 1,
         (
-            "frontier/profiling/utils/confirmation.py",
+            "frontier/profiling/common/confirmation.py",
             "build_linear_op_config_sections",
             "helper",
         ): 1,
@@ -1442,7 +1442,7 @@ def test_phase2_predictor_consumers_do_not_use_step2_step3_identity_wrappers() -
     consumer_paths = (
         *sorted((repo_root / "frontier/execution_time_predictor").glob("*.py")),
         repo_root / "frontier/utils/param_counter.py",
-        repo_root / "frontier/profiling/utils/confirmation.py",
+        repo_root / "frontier/profiling/common/confirmation.py",
     )
     forbidden_snippets = (
         "is_step2_mini()",

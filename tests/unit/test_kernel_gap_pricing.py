@@ -10,6 +10,7 @@ import pandas as pd
 import pytest
 
 import frontier.config  # noqa: F401  (imports the operator registry in dependency order)
+from frontier.config import global_vars
 from frontier.attention.families import get_attention_family
 from frontier.entities import StageExecutionTime
 from frontier.entities.time_components import AttentionTime
@@ -113,9 +114,13 @@ class _Pricing(KernelCountTraining, KernelGapPricing):
     _measurement_family_name = staticmethod(SklearnExecutionTimePredictor._measurement_family_name)
     _is_event_measurement_type = staticmethod(SklearnExecutionTimePredictor._is_event_measurement_type)
 
-    def __init__(self, gap_ms=GAP_MS, active=MeasurementType.KERNEL_ONLY, step=MeasurementType.CUDA_EVENT):
+    def __init__(self, gap_ms=GAP_MS, active=MeasurementType.KERNEL_ONLY, step=MeasurementType.CUDA_EVENT,
+                 replica=None, dummy_mode=False):
         self._kernel_gap_ms = gap_ms
         self._kernel_gap_input_file = "kernel_gap.csv"
+        self._replica_config = replica or _replica()
+        self._cluster_type = ClusterType.MONOLITHIC
+        self._enable_dummy_mode = dummy_mode
         self._active_measurement_type = active
         self._step_measurement_type = step
         self._runtime_cache = defaultdict(lambda: defaultdict(dict))
@@ -265,6 +270,42 @@ def test_layers_without_a_kernel_only_gap_keep_their_time(pricing):
 
     assert not layer.has_kernel_gap
     assert layer.model_time_ms == before
+
+
+def test_first_kernel_only_layer_without_the_table_warns_once(absent_kernel_gap_warnings):
+    pricing = _LayerPricing(gap_ms=None)
+
+    for _ in range(3):
+        layer = _layer(7, op_times={"attn_prefill": 2.0, "mlp_up_proj": 3.0})
+        before = layer.model_time_ms
+        pricing._predict_layer_with_kernel_gap(pricing.predict_layer, layer)
+        assert not layer.has_kernel_gap
+        assert layer.model_time_ms == before
+
+    (message,) = absent_kernel_gap_warnings()
+    assert "kernel_gap.csv" in message and str(ClusterType.MONOLITHIC) in message
+
+
+@pytest.mark.parametrize("sys_arch,pricing", [
+    ("co-location", dict(gap_ms=GAP_MS)),
+    ("co-location", dict(active=MeasurementType.CUDA_EVENT)),
+    ("co-location", dict(dummy_mode=True)),
+    # Routes that stop when the table is present: they cannot use it.
+    ("pd-af-disaggregation", {}),
+    ("co-location", dict(replica=_replica(gdn_layers=2))),
+    ("pd-disaggregation", dict(replica=_replica(spec_decode=True))),
+], ids=["table_present", "event_typed_step", "dummy_mode", "pd_af", "gdn_layers", "speculative_decoding"])
+def test_no_absent_table_warning_where_the_table_would_not_price_the_step(
+    monkeypatch, absent_kernel_gap_warnings, sys_arch, pricing,
+):
+    monkeypatch.setattr(global_vars, "SYS_ARCH", sys_arch)
+    pricing = _LayerPricing(**{"gap_ms": None, **pricing})
+
+    pricing._predict_layer_with_kernel_gap(
+        pricing.predict_layer, _layer(7, op_times={"attn_prefill": 2.0, "mlp_up_proj": 3.0}),
+    )
+
+    assert absent_kernel_gap_warnings() == []
 
 
 def test_dense_layer_gap_counts_each_priced_tensor_parallel_allreduce():

@@ -99,13 +99,12 @@ class QuantizationConfig:
             if not self.is_checkpoint_fp8_serialized:
                 raise ValueError(
                     "Block-wise FP8 quantization (weight_block_size is set) requires "
-                    "is_checkpoint_fp8_serialized=True. This is a stepfun-vllm constraint."
+                    "is_checkpoint_fp8_serialized=True."
                 )
             if self.activation_scheme != "dynamic":
                 raise ValueError(
                     "Block-wise FP8 quantization (weight_block_size is set) requires "
-                    f"activation_scheme='dynamic', got '{self.activation_scheme}'. "
-                    "This is a stepfun-vllm constraint."
+                    f"activation_scheme='dynamic', got '{self.activation_scheme}'."
                 )
 
     def get_quant_signature(self) -> str:

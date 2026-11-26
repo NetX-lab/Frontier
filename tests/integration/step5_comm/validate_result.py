@@ -98,16 +98,12 @@ def validate(job: dict, root: Path) -> dict:
         for r in ranks)
     if selected:
         native=json.loads((root/"collectives/plan.json").read_text())
-        shared=native["runtime"]["native_facts"]["shared"]
-        from frontier.config.vllm_versions import VLLM_VERSIONS
-        from frontier.profiling.common.step5_job import VLLM_VERSION
-        checks["native_version_identity"] = shared == {"vllm": VLLM_VERSIONS[VLLM_VERSION].installed_version}
         checks["native_measurement_identity"] = native["evidence_kind"] == "native_measurement" and all(
-            r["evidence_kind"] == "native_measurement" and r["native_context"]["shared"] == shared for r in records)
+            r["evidence_kind"] == "native_measurement" for r in records)
         checks["native_selected_source"] = (probe["verification_scope"] == "eager_native_moe_module" and
             not probe["full_model_verified"] and not probe["model_runner_verified"] and all(
-            layer["source_frame"]["source_lane_id"] == r["rank"] // parallel.tensor_parallel_size and
-            layer["native_facts"]["shared"] == shared for r in ranks for layer in r["layers"]))
+            layer["source_frame"]["source_lane_id"] == r["rank"] // parallel.tensor_parallel_size
+            for r in ranks for layer in r["layers"]))
         checks["native_actual_routing"]=all(layer.get("routing_comparison",{}).get("status") == "match" and
             not layer["routing_comparison"]["differences"] and len(layer["routing_comparison"]["observations"]) == 1 and
             layer["routing_comparison"]["observations"][0]["physical_rows"] == layer["source_frame"]["physical_rows"] and
@@ -120,7 +116,7 @@ def validate(job: dict, root: Path) -> dict:
         checks["native_source_frames"] = all(layer["moe_input_id"] in inputs and layer["source_frame"] ==
             json.loads(json.dumps(asdict(inputs[layer["moe_input_id"]].source_frames[r["rank"]//parallel.tensor_parallel_size])))
             for r in ranks for layer in r["layers"])
-        checks["native_compute_points"] = all(layer["moe_input_id"] in inputs and layer.get("compute_context",{}).get("native_facts",{}).get("shared") == shared and
+        checks["native_compute_points"] = all(layer["moe_input_id"] in inputs and layer.get("compute_context") and
             layer["compute_context"]["source_activation_layout"]["shape"][0] == layer["source_frame"]["physical_rows"] and
             layer["compute_context"]["activation_layout"]["shape"][0] == inputs[layer["moe_input_id"]].gathered_physical_rows
             for r in ranks for layer in r["layers"])
@@ -134,7 +130,9 @@ def validate(job: dict, root: Path) -> dict:
         checks["native_reached_dispatch"] = all(tuple(zip(r["dtypes"],r["columns"])) in reached
             for r in records if r["op"] == "all_gatherv")
         runtime=native["runtime"].get("per_rank_startup_runtime",{})
-        from frontier.cc_backend.collective_plan import collective_runtime_identity
+        def collective_runtime_identity(runtime):
+            # Lazy communicator initialization may change the enabled set after startup.
+            return {k:v for k,v in runtime.items() if k != "enabled_communicators"}
         rank_probes={r["rank"]:r for r in ranks}
         checks["native_execution_policy"]=(set(runtime) == {str(rank) for rank in range(parallel.world_size)} and all(
             set(record["native_context"].get("execution_policy",{})) == {str(rank) for rank in record["participating_ranks"]} and

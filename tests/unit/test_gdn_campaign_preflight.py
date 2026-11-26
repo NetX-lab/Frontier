@@ -9,10 +9,10 @@ import pytest
 
 from tests.unit.vllm_version_fixtures import matching_vllm
 from frontier.profiling.common.model_config import ModelConfig
-from frontier.profiling.gdn import main as campaign
-from frontier.profiling.gdn import vllm_wrapper
-from frontier.profiling.gdn.inputs import GDNProfileInput
-from frontier.profiling.utils import build_profiling_output_path
+from frontier.profiling.attention.gdn import main as campaign
+from frontier.profiling.attention.gdn import vllm_wrapper
+from frontier.profiling.attention.gdn.inputs import GDNProfileInput
+from frontier.profiling.common.output_paths import build_profiling_output_path
 
 
 MODEL_NAME = "Qwen3.8-2.4T-A95B-Quark-MXFP4"

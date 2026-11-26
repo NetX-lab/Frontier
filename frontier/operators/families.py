@@ -14,6 +14,7 @@ from frontier.operators.spec import (
     CollectiveImplementation,
     CommOperatorSpec,
     CommPayloadContext,
+    DPDispatchCombineOperatorSpec,
     OperatorFamilySpec,
     OperatorPhase,
     OperatorRole,
@@ -687,11 +688,11 @@ COMM_FAMILY = OperatorFamilySpec(
     supported_variants=("collective",),
     resource_class=ResourceClass.COMM,
     operators=(
-        *(CommOperatorSpec(name="step5_moe_"+phase,role=OperatorRole.COMMUNICATION,
-            phases=_ALL_PHASES,trace_kind=TraceKind.COMM,resource_class=ResourceClass.COMM,
-            execution_time_attr="step5_moe_"+phase+"_time",
-            comm_group="attn_dp",comm_domain="ATTN_DP",plan_builder=lambda ctx:ctx.collective_plan)
-          for phase in ("dispatch","combine")),
+        *(DPDispatchCombineOperatorSpec(
+            name=f"step5_moe_{phase}", role=OperatorRole.COMMUNICATION,
+            phases=_ALL_PHASES, trace_kind=TraceKind.COMM, resource_class=ResourceClass.COMM,
+            execution_time_attr=f"step5_moe_{phase}_time",
+        ) for phase in ("dispatch", "combine")),
         CommOperatorSpec(
             name="attn_tensor_parallel_allreduce",
             role=OperatorRole.COMMUNICATION,
@@ -945,12 +946,12 @@ COMM_FAMILY = OperatorFamilySpec(
 
 
 KV_CACHE_FAMILY = OperatorFamilySpec(
-    family_id="kv_cache",
-    display_name="KV Cache Initialization",
-    supported_variants=("block_zero",),
+    family_id="kv_cache_blocks",
+    display_name="KV Cache Block Operations",
+    supported_variants=("block_zero", "block_table_write"),
     resource_class=ResourceClass.MEMORY,
     execution_enabled=False,
-    disabled_reason="KV runner work is priced by the V4 operator path only",
+    disabled_reason="KV block work is priced by the V4 operator path only",
     operators=(
         OperatorSpec(
             name="kv_cache_block_zero",
@@ -973,18 +974,22 @@ KV_CACHE_FAMILY = OperatorFamilySpec(
 )
 
 
-DEEPSEEK_V4_RUNNER_FAMILY = OperatorFamilySpec(
-    family_id="deepseek_v4_runner", display_name="DeepSeek V4 Runner",
-    supported_variants=("input_preparation", "sampling"),
-    resource_class=ResourceClass.COMP, execution_enabled=False,
-    disabled_reason="Runner work requires the V4 measured coordinate consumer",
-    operators=tuple(OperatorSpec(
-        name=name, role=OperatorRole.INDEXING, phases=_ALL_PHASES,
-        trace_kind=TraceKind.COMPUTE, predictor_target=False,
-        profiling_target=True, e2e_trace_target=False,
-        resource_class=ResourceClass.COMP, tp_mode=TensorParallelMode.REPLICATED,
-    ) for name in ("dsv4_input_preparation", "dsv4_sampling")),
-)
+def _engine_step_family(stage, display_name):
+    return OperatorFamilySpec(
+        family_id=stage, display_name=display_name, supported_variants=(stage,),
+        resource_class=ResourceClass.COMP, execution_enabled=False,
+        disabled_reason="Engine-step work requires the V4 measured coordinate consumer",
+        operators=(OperatorSpec(
+            name=f"dsv4_{stage}", role=OperatorRole.INDEXING, phases=_ALL_PHASES,
+            trace_kind=TraceKind.COMPUTE, predictor_target=False,
+            profiling_target=True, e2e_trace_target=False,
+            resource_class=ResourceClass.COMP, tp_mode=TensorParallelMode.REPLICATED,
+        ),),
+    )
+
+
+INPUT_PREPARATION_FAMILY = _engine_step_family("input_preparation", "Input Preparation")
+SAMPLING_FAMILY = _engine_step_family("sampling", "Sampling")
 
 
 KV_TRANSFER_FAMILY = OperatorFamilySpec(
@@ -1015,11 +1020,9 @@ KV_TRANSFER_FAMILY = OperatorFamilySpec(
 )
 
 
-def get_comm_operator(op_name: str) -> CommOperatorSpec:
+def get_comm_operator(op_name: str) -> CommOperatorSpec | DPDispatchCombineOperatorSpec:
     for operator in COMM_FAMILY.operators:
         if operator.name == op_name:
-            if not isinstance(operator, CommOperatorSpec):
-                raise TypeError(f"COMM operator {op_name} is not a CommOperatorSpec")
             return operator
     raise ValueError(f"Unsupported COMM op: {op_name}")
 
@@ -1039,7 +1042,8 @@ for _family in (
     STEP5_FFN_FAMILY,
     COMM_FAMILY,
     KV_CACHE_FAMILY,
-    DEEPSEEK_V4_RUNNER_FAMILY,
+    INPUT_PREPARATION_FAMILY,
+    SAMPLING_FAMILY,
     KV_TRANSFER_FAMILY,
 ):
     OPERATOR_REGISTRY.register(_family)

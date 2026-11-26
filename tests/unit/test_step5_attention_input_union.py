@@ -323,7 +323,7 @@ def test_same_manager_revalidates_changed_validation_context(declared, tmp_path,
         _fit(manager, configs, ClusterType.PREFILL, set())
 
 
-@pytest.mark.parametrize("failure", [None, "training", "publication"])
+@pytest.mark.parametrize("failure", [None, "training", "measurement_check"])
 def test_real_manager_initialization_releases_validated_frames(declared, tmp_path, monkeypatch, failure):
     # This isolates attention fitting/lifetime; generic compute tables are outside its subject.
     monkeypatch.setattr(
@@ -345,13 +345,13 @@ def test_real_manager_initialization_releases_validated_frames(declared, tmp_pat
             raise ValueError("training failed")
         return models
 
-    def publication(self):
+    def measurement_check(self):
         assert self._step5_attention_inputs
-        if failure == "publication":
-            raise ValueError("publication failed")
+        if failure == "measurement_check":
+            raise ValueError("measurement_check failed")
 
     monkeypatch.setattr(cls, "_train_all_required_models", training)
-    monkeypatch.setattr(cls, "_publish_step5_model_bundles", publication)
+    monkeypatch.setattr(cls, "_check_step5_measurements", measurement_check)
     if failure:
         with pytest.raises(ValueError, match=f"{failure} failed"):
             manager.__init__(configs, MetricsConfig(cache_dir=str(tmp_path / "cache")))
@@ -363,7 +363,7 @@ def test_real_manager_initialization_releases_validated_frames(declared, tmp_pat
 
 
 def test_union_merges_only_observed_kinds_from_separate_role_sources(declared, tmp_path, monkeypatch):
-    from frontier.profiling.step5.inputs import MRv2DummyDescriptor, Step5ProfileInput
+    from frontier.profiling.attention.step5_attn.inputs import MRv2DummyDescriptor, Step5ProfileInput
     from test_step5_mrv2_inputs import producer_row
 
     configs, rows = declared
@@ -443,7 +443,7 @@ def test_union_keeps_decode_eager_coverage_and_excludes_ffn_only_roles(
     decode.execution_time_predictor_config.atten_input_file = str(event_path)
     from test_step5_mrv2_inputs import producer_row
     from frontier.attention.step5_inputs import MRv2DummyDescriptor
-    from frontier.profiling.step5.inputs import Step5ProfileInput
+    from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput
 
     prefill_event_rows = [producer_row(decode.replica_config.model_config,
         Step5ProfileInput.from_mrv2_dummy(layer,

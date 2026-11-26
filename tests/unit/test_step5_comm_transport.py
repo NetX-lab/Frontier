@@ -229,20 +229,19 @@ def test_local_proxy_evidence_requires_every_rank_and_repeat(tmp_path,monkeypatc
     assert report["status"] == ("PASS" if defect is None else "UNVERIFIED")
 
 
-@pytest.mark.parametrize("defect",[None,"source","version","count","duplicate_probe","extra_probe",
+@pytest.mark.parametrize("defect",[None,"source","count","duplicate_probe","extra_probe",
                                   "op","group","cuda_graph","replay","runtime_policy","branch","missing_policy",
                                    "lazy_fallback","stale_fallback","buffers","frozen_environment",
                                     "missing_routing","wrong_routing","routing_totals","missing_compute","stale_compute"])
-def test_native_selected_evidence_keeps_version_identity_and_exact_probe_keys(tmp_path,monkeypatch,defect):
+def test_native_selected_evidence_keeps_runtime_policy_and_exact_probe_keys(tmp_path,monkeypatch,defect):
     from dataclasses import asdict
     from frontier.config.vllm_versions import VLLM_VERSIONS
-    from frontier.profiling.common.step5_job import VLLM_VERSION
+    VLLM_VERSION=load("worker").VLLM_VERSION
     from frontier.profiling.moe.inputs import MoESourceFrame,MoERoutingProfileInput
     lazy=defect in ("lazy_fallback","stale_fallback")
     job,records=fixture_result(tmp_path,monkeypatch,"s2",[
         "shared_expert_down_proj_all_reduce" if lazy else "moe_combine_reduce_scatterv"])
     installed=VLLM_VERSIONS[VLLM_VERSION].installed_version
-    shared={"vllm":installed}
     job.update(native_environment={"VLLM_MOE_SKIP_PADDING":"1"})
     inp=MoERoutingProfileInput("tail16",(MoESourceFrame(0,(16,),(6128,),16,"standalone_legacy"),
         MoESourceFrame(1,(),(),1,"standalone_legacy")),17)
@@ -258,19 +257,18 @@ def test_native_selected_evidence_keeps_version_identity_and_exact_probe_keys(tm
         policy=lazy_fallback_policy(monkeypatch,runtime)
         startup["enabled_communicators"]=deepcopy(policy["runtime"]["enabled_communicators"])
         startup["enabled_communicators"]["tp"]["fi_ar_comm"]=True
-    for r in records: r.update(evidence_kind="native_measurement",native_context=dict(shared=shared,
+    for r in records: r.update(evidence_kind="native_measurement",native_context=dict(
         execution_policy={str(rank):deepcopy(policy) for rank in r["participating_ranks"]}))
     if defect == "runtime_policy": records[0]["native_context"]["execution_policy"]["0"]["runtime"]["pynccl_versions"]["dp"]=22800
     if defect == "buffers": records[0]["native_context"]["execution_policy"]["0"]["buffers"]["supplied_output"]=False
     if defect == "frozen_environment": records[0]["native_context"]["execution_policy"]["0"]["runtime"]["vllm_environment"]["VLLM_USE_NCCL_SYMM_MEM"]["value"]=True
     if defect == "branch": records[0]["native_context"]["execution_policy"]["0"]["branches"]=["_reduce_scatter_symm_mem"]
     if defect == "missing_policy": records[0]["native_context"].pop("execution_policy")
-    if defect == "version": records[0]["native_context"]["shared"]={"vllm":"0.1.dev0+gother"}
     if defect in ("op","group","cuda_graph"):
         records[0][defect]={"op":"reduce_scatterv","group":"tp","cuda_graph":not records[0]["cuda_graph"]}[defect]
     (tmp_path/"collectives/measurements.jsonl").write_text("".join(json.dumps(r)+"\n" for r in records))
     (tmp_path/"collectives/plan.json").write_text(json.dumps(dict(evidence_kind="native_measurement",
-        runtime=dict(native_facts=dict(shared=shared),per_rank_startup_runtime={str(rank):startup for rank in range(16)}))))
+        runtime=dict(per_rank_startup_runtime={str(rank):startup for rank in range(16)}))))
     kernel_path=tmp_path/"collectives/kernels.jsonl"
     kernels=[json.loads(line) for line in kernel_path.read_text().splitlines()]
     for k in kernels: k.update(profiled_calls=5,per_rank_kernel_counts=[2]*16,per_rank_events=[["cpu_fixture"]*10 for _ in range(16)])
@@ -283,13 +281,12 @@ def test_native_selected_evidence_keeps_version_identity_and_exact_probe_keys(tm
     for r in probe["ranks"]:
         for layer in r["layers"]:
             layer.update(moe_input_id="tail16",source_frame=asdict(inp.source_frames[r["rank"]//8]),
-                compute_context=dict(native_facts=dict(shared=shared),source_activation_layout=dict(shape=[inp.source_frames[r["rank"]//8].physical_rows,4096]),
+                compute_context=dict(source_activation_layout=dict(shape=[inp.source_frames[r["rank"]//8].physical_rows,4096]),
                     activation_layout=dict(shape=[17,4096])),
                 routing_comparison=dict(status="match",differences=[],observations=[dict(
                     physical_rows=inp.source_frames[r["rank"]//8].physical_rows,
                     live_rows=sum(inp.source_frames[r["rank"]//8].query_lens),
                     live_assignments=sum(inp.source_frames[r["rank"]//8].query_lens)*8)]),
-                native_facts=dict(shared=shared),
                 collectives=[dict(completed=True,op="all_reduce" if lazy else "reduce_scatterv_into_output",
                     group_ranks=r["group_ranks"]["tp" if lazy else "dp"],
                     execution_policy=deepcopy(policy),inputs=[dict(dtype="bfloat16",shape=[17,4096])])])
@@ -312,7 +309,7 @@ def test_native_selected_evidence_keeps_version_identity_and_exact_probe_keys(tm
 def lazy_fallback_policy(monkeypatch,runtime):
     """Execute published workspace failure and successful native PyNccl fallback."""
     import ast,types
-    from frontier.profiling.collectives.step5_dispatch_probe import DispatchObserver
+    from tests.comparison.calibration.step5_dispatch_probe import DispatchObserver
     source=Path("/data/ycfeng/tmp/d29_published_sources01/source/vllm/distributed/device_communicators")
     if not source.exists(): pytest.skip("Published native sources unavailable")
     tensor=SimpleNamespace(shape=(16,4096),dtype="bfloat16",nbytes=131072,is_cuda=True,device="cpu",

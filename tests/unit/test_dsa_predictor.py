@@ -556,7 +556,7 @@ def test_full_dummy_rejects_unqualified_or_incomplete_input(full_dummy_case, fau
 
 
 def test_existing_full_dummy_producer_plan_stays_unqualified(full_dummy_case):
-    from frontier.profiling.attention.dsa_full_dummy import main
+    from frontier.profiling.attention.dsa.full_dummy import main
     from tests.unit.test_dsa_full_dummy_profiling import PLAN_ARGS
 
     case = full_dummy_case

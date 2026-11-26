@@ -6,7 +6,7 @@ import json
 from copy import copy
 import numpy as np
 
-from frontier.moe_load_imbalance import moe_operator_curve_features, moe_prediction_coverage
+from frontier.moe_load_imbalance import moe_operator_curve_features
 
 
 class MoECountDomain:
@@ -178,8 +178,6 @@ class MoEOperatorCurveSupport:
 
 def attach_moe_curve_support(model, count_model, frame, facts):
     """Bind both estimators to the same admitted observations and count domain."""
-    if not moe_prediction_coverage(facts["row_metadata"].get("moe_prediction_coverage")).uses_count_domain:
-        return
     validate_moe_curve_counts(frame, facts)
     model._frontier_moe_curve_support = MoEOperatorCurveSupport(model, frame, facts)
     count_model._frontier_moe_curve_support = model._frontier_moe_curve_support

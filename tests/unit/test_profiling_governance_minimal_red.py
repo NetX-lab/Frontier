@@ -653,7 +653,7 @@ def test_linear_wrapper_result_omits_unmeasured_typed_operator_contracts() -> No
 def test_replicated_split_partitions_typed_operator_contracts() -> None:
     """Each split row carries metadata only for operators it times."""
 
-    from frontier.profiling.utils.replicated_ops import split_replicated_result
+    from frontier.profiling.linear_op.replicated_ops import split_replicated_result
 
     result = {
         "num_tokens": 2,

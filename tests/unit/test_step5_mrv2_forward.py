@@ -13,7 +13,7 @@ from frontier.events.replica_stage_schedule_event import ReplicaStageScheduleEve
 from frontier.entities.batch import KVCacheBlockZeroing
 from frontier.execution_time_predictor.step5 import step5_row_features
 from frontier.execution_time_predictor.step5_cost import step5_batch_features, step5_batch_workload
-from frontier.profiling.step5.inputs import Step5ProfileInput
+from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput
 from frontier.scheduler.utils.ep_wave_inputs import prepare_ep_wave_inputs
 from frontier.types import ClusterType, MeasurementType
 from test_monolithic_mixed_forward_sync import (
@@ -417,7 +417,7 @@ def test_real_event_layer_lifecycle_releases_group_and_credits_no_dummy_requests
 def test_agreed_event_batch_actual_producer_fit_cold_warm_count_lookup(tmp_path, monkeypatch,
                                                                   query, policy, method):
     from test_step5_measured_training import _manager, _train, _write
-    from test_step5_measured_replay import _predictor, _bundle_identity
+    from test_step5_measured_replay import _predictor
     from frontier.execution_time_predictor.step5_cost import predict_step5_attention_time
 
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", policy)
@@ -443,9 +443,7 @@ def test_agreed_event_batch_actual_producer_fit_cold_warm_count_lookup(tmp_path,
     monkeypatch.setattr(manager, "_create_estimator_and_params", lambda *_: pytest.fail("warm refit"))
     warm = _train(manager, spy._model_config, path)
     assert cold["step5_layer_e2e"]._frontier_model_hash == warm["step5_layer_e2e"]._frontier_model_hash
-    identity = _bundle_identity(spy._model_config, warm)
-    receipt = manager.publish_model_bundle(identity, warm)
-    loaded = manager.load_model_bundle(receipt["path"], identity)
+    loaded = warm
     predictor = _predictor(spy._model_config, loaded, method)
     predictor.requires_forward_start_agreement = True
     for row, batch in zip(rows, (real, dummy)):

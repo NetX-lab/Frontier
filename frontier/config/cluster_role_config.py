@@ -465,9 +465,7 @@ class ClusterRoleConfigBuilder:
                 k_fold_cv_splits=base_config.k_fold_cv_splits,
                 num_training_job_threads=base_config.num_training_job_threads,
             )
-        else:
-            # Create default Vidur config
-            return VidurCCBackendConfig()
+        return VidurCCBackendConfig(**self._shared_cc_backend_fields(base_config))
 
     def _create_collective_sim_cc_backend_config(
         self, cluster_prefix: str
@@ -485,7 +483,9 @@ class ClusterRoleConfigBuilder:
 
         base_config = self.cc_backend_config
         if not isinstance(base_config, CollectiveSimCCBackendConfig):
-            base_config = CollectiveSimCCBackendConfig()
+            base_config = CollectiveSimCCBackendConfig(
+                **self._shared_cc_backend_fields(base_config)
+            )
 
         get_value = self._cc_backend_value_reader(
             cluster_prefix, base_config, CollectiveSimCCBackendConfig

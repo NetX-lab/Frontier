@@ -42,10 +42,10 @@ def main():
     if module.__file__ != str(strategy):
         raise ValueError("Loaded balanced routing origin mismatch")
     module.register_balanced_topk()
-    from frontier.profiling.attention import dsv4_attention_runner
+    from frontier.profiling.attention.dsv4_attn import runner as dsv4_attention_runner
 
     dsv4_attention_runner.routing_config = config
-    from frontier.profiling.attention.dsv4_attention_main import main as profile
+    from frontier.profiling.attention.dsv4_attn.main import main as profile
 
     profile(["--vllm_version", VLLM_VERSION, *config["profile_args"]])
 

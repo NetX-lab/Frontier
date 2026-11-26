@@ -276,14 +276,6 @@ class KvBlockAllocation:
         self._sync_prefix_cache_allocation_state(request)
         return self._kv_cache_manager.get_group_block_ids(request.id)
 
-    def abandon_kv_transfer_start_claim(self, request: Request) -> None:
-        """Release a start claim when target reservation setup fails."""
-        if request.id not in self._kv_transfer_start_claimed_request_ids:
-            raise RuntimeError(
-                f"Request {request.id} has no NIXL transfer start claim"
-            )
-        self._kv_transfer_start_claimed_request_ids.remove(request.id)
-
     def validate_kv_transfer_target_scope(
         self, request: Request, *, num_computed_tokens: Optional[int] = None,
     ) -> None:
@@ -413,16 +405,6 @@ class KvBlockAllocation:
         if request.id not in self._kv_transfer_ready_request_ids:
             raise RuntimeError(f"Request {request.id} is not D-ready")
         self._kv_transfer_ready_request_ids.remove(request.id)
-
-    def abort_kv_transfer_target_reservation(self, request: Request) -> None:
-        """Roll back a reservation if structural payload construction fails."""
-        if request.id not in self._kv_transfer_receiving_request_ids:
-            raise RuntimeError(
-                f"Request {request.id} has no receiving reservation to abort"
-            )
-        self._kv_transfer_receiving_request_ids.remove(request.id)
-        del self._scheduled_num_computed_tokens_by_request[request.id]
-        self._free_request_resources_by_id(request.id)
 
     def _find_request_by_id(self, request_id: int) -> Optional[Request]:
         request_groups = [

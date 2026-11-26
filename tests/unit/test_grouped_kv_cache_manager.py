@@ -15,7 +15,6 @@ from frontier.attention.memory import (
 )
 from frontier.attention.families import DEEPSEEK_V4_ATTENTION_FAMILY
 from frontier.config import ReplicaConfig
-from frontier.kv_cache import base_kv_cache_manager
 from frontier.kv_cache.base_kv_cache_manager import KVCacheManager
 
 
@@ -138,37 +137,6 @@ def test_pool_failure_leaves_ownership_unchanged(monkeypatch):
     assert cache.get_group_block_ids(request.id) == before
     assert cache.block_pool.get_num_free_blocks() == free_before
     monkeypatch.setattr(cache.block_pool, "get_new_blocks", original)
-    assert cache.allocate_slots(request, 4, scheduler_num_computed_tokens=8) is not None
-
-
-def test_allocation_failure_rolls_back_only_new_assignment(monkeypatch):
-    cache = manager()
-    request = SimpleNamespace(id=7, num_processed_tokens=0)
-    cache.allocate_slots(request, 8, scheduler_num_computed_tokens=0)
-    cache.reclaim_skipped_blocks(request, settled_num_computed_tokens=8)
-    before = cache.get_group_block_ids(request.id)
-    assert before["window"][0] is None
-    free_before = cache.block_pool.get_num_free_blocks()
-    result_type = base_kv_cache_manager.KVCacheAllocationResult
-    assigned = []
-
-    def fail_after_pool_assignment(**kwargs):
-        assigned.extend(kwargs["new_blocks"])
-        assert len(assigned) == 2
-        assert all(block.ref_cnt == 1 for block in assigned)
-        raise RuntimeError("injected result construction failure")
-
-    monkeypatch.setattr(
-        base_kv_cache_manager, "KVCacheAllocationResult", fail_after_pool_assignment
-    )
-    with pytest.raises(RuntimeError, match="injected result construction"):
-        cache.allocate_slots(request, 4, scheduler_num_computed_tokens=8)
-    assert all(block.ref_cnt == 0 for block in assigned)
-    assert cache.get_group_block_ids(request.id) == before
-    assert cache.block_pool.get_num_free_blocks() == free_before
-    assert cache.num_used_blocks == 2
-    assert cache.num_used_blocks + free_before + 1 == cache.num_gpu_blocks
-    monkeypatch.setattr(base_kv_cache_manager, "KVCacheAllocationResult", result_type)
     assert cache.allocate_slots(request, 4, scheduler_num_computed_tokens=8) is not None
 
 

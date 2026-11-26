@@ -28,7 +28,7 @@ from frontier.profiling.collectives.collectives_input import (
     precision_to_dtype as _precision_to_dtype,
 )
 from frontier.profiling.common.accelerator import get_available_gpu_ids
-from frontier.profiling.utils import get_collectives_inputs
+from frontier.profiling.collectives.collectives_input import get_collectives_inputs
 
 logger = init_logger(__name__)
 

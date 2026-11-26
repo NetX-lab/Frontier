@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 
 from frontier.profiling.common.model_config import ModelConfig
-from frontier.profiling.gdn.inputs import GDNProfileInput
-from frontier.profiling.gdn.vllm_wrapper import VllmQwen35GDNWrapper
+from frontier.profiling.attention.gdn.inputs import GDNProfileInput
+from frontier.profiling.attention.gdn.vllm_wrapper import VllmQwen35GDNWrapper
 
 
 @pytest.fixture(scope="module")

@@ -20,7 +20,7 @@ from frontier.entities.stage_execution_time import StageExecutionTime
 from frontier.entities.time_components import AttentionOperatorTimes
 from frontier.metrics.constants import OperationMetrics as MetricsOperationMetrics
 from frontier.metrics.metrics_store import MetricsStore
-from frontier.profiling.common.constants import (
+from frontier.profiling.attention.standalone.operation_metrics import (
     OperationMetrics as ProfilingOperationMetrics,
 )
 from frontier.types import ClusterType

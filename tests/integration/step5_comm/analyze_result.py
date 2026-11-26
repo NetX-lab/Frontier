@@ -6,6 +6,7 @@ import argparse
 import csv
 import gzip
 import hashlib
+import importlib.util
 import json
 import math
 import platform
@@ -16,13 +17,18 @@ from datetime import date
 from pathlib import Path
 
 from frontier.logger import set_log_level
-from frontier.profiling.collectives.step5_dispatch_probe import (
-    compare_dispatch, compare_placement, expected_topology,
-)
 from frontier.profiling.collectives.vllm_forward_collectives import (
     DTYPE_BYTES, ModelShape, ServingParallelism, call_bytes, forward_collectives,
     group_members, scenarios_from_grid,
 )
+
+# Loaded by its path: a worker image may install its own `tests` package, which shadows a `tests.` import.
+_spec = importlib.util.spec_from_file_location(
+    "step5_dispatch_probe", Path(__file__).resolve().parents[2] / "comparison/calibration/step5_dispatch_probe.py")
+dispatch_probe = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(dispatch_probe)
+compare_dispatch, compare_placement, expected_topology = (
+    dispatch_probe.compare_dispatch, dispatch_probe.compare_placement, dispatch_probe.expected_topology)
 
 
 def iter_jsonl(path: Path):

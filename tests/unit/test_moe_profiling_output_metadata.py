@@ -117,18 +117,14 @@ def test_linear_identity_attachment_keeps_measured_rows_and_rejects_a_conflictin
     frame = pd.DataFrame([{"num_tokens": 1}, {"num_tokens": 2}])
     output = _attach_runtime_identity(frame, args, "stepfun-ai/Step-5-Preview", config)
     assert output["runtime_fingerprint"].nunique() == 1
-    # The linear producer measures replicated and TP work, not position-routed MoE.
-    assert "native_facts" not in output
     conflicting = pd.DataFrame([{"num_tokens": 1, "device_name": "OTHER_CPU_FIXTURE"}])
     with pytest.raises(ValueError, match="device_name"):
         _attach_runtime_identity(conflicting, args, "stepfun-ai/Step-5-Preview", config)
 
 
 @pytest.mark.parametrize("routing_runtime_path", ["position_cyclic", "balanced_topk"])
-def test_moe_identity_attachment_publishes_the_installed_version_of_position_rows(monkeypatch, routing_runtime_path):
+def test_moe_identity_attachment_uses_the_runtime_versions_for_both_paths(monkeypatch, routing_runtime_path):
     from frontier.profiling.common import runtime_identity
-    from tests.unit.vllm_version_fixtures import matching_vllm
-    installed = matching_vllm(monkeypatch).__version__
     monkeypatch.setattr(runtime_identity, "collect_device_identity", lambda: ("CPU_FIXTURE_ONLY", "sm00"))
     monkeypatch.setattr(runtime_identity, "collect_runtime_versions", lambda: {"vllm": "CPU_FIXTURE_ONLY"})
     args = SimpleNamespace(source_revision="source", model_config_revision="local-config",
@@ -136,13 +132,7 @@ def test_moe_identity_attachment_publishes_the_installed_version_of_position_row
     frame = pd.DataFrame([{"num_tokens": 1}, {"num_tokens": 2}])
     output = moe_main._attach_runtime_identity(frame, args, "stepfun-ai/Step-5-Preview", "CPU_FIXTURE_ONLY")
     assert output["runtime_fingerprint"].nunique() == 1
-    if routing_runtime_path != "position_cyclic":
-        assert "native_facts" not in output
-        return
-    assert [json.loads(value) for value in output["native_facts"]] == [{"shared": {"vllm": installed}}] * 2
-    stale = pd.DataFrame([{"native_facts": json.dumps({"shared": {"vllm": "0.0.0-other-image"}})}])
-    with pytest.raises(ValueError, match="native_facts"):
-        moe_main._attach_runtime_identity(stale, args, "stepfun-ai/Step-5-Preview", "CPU_FIXTURE_ONLY")
+    assert all(json.loads(value) == {"vllm": "CPU_FIXTURE_ONLY"} for value in output.runtime_versions)
 
 
 def test_explicit_source_input_parser_preserves_one_cell_protocol_and_rejects_missing_geometry(tmp_path):
@@ -209,5 +199,5 @@ def test_automatic_position_training_requires_supplied_source_before_estimators(
         predictor._moe_routing_distribution_type, predictor._active_measurement_type = "position_cyclic", MeasurementType.CUDA_EVENT
         monkeypatch.setattr(predictor, "_get_profiling_metadata", forbidden)
         call = predictor._train_moe_models
-    with pytest.raises((ValueError, KeyError), match="routing_input|source_frames"):
+    with pytest.raises((ValueError, KeyError), match="routing input|operator_curves"):
         call()

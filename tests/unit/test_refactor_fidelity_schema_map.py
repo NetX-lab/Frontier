@@ -35,6 +35,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.unit.refactor_fidelity_fixtures import engine_step_defaults
+
 from frontier.config.config import SimulationConfig
 from frontier.config.flat_dataclass import create_flat_dataclass
 from tests.e2e.refactor_fidelity.branch_data_move import (
@@ -77,6 +79,9 @@ def _config(paths: str, **overrides) -> dict:
         "seed": 42,
     }
     if paths == "new":
+        from frontier.config import RandomForrestExecutionTimePredictorConfig
+        config["cluster_config"]["execution_time_predictor_config"].update(
+            engine_step_defaults(), kernel_gap_input_file=RandomForrestExecutionTimePredictorConfig().kernel_gap_input_file)
         config["vllm_version"] = "v0.10.2"
     config.update(overrides)
     return config
@@ -174,7 +179,9 @@ def test_a_reference_that_already_has_the_added_key_is_a_schema_map_finding(tmp_
 
 def test_flat_field_findings_report_extra_and_missing_fields() -> None:
     source = MAIN_7FDAFCFB.source_flat_fields()
-    dropped = sorted(source)[0]
+    source |= {f"{kind}_execution_time_predictor_config_{key}" for kind in ("random_forrest", "linear_regression")
+               for key in engine_step_defaults()}
+    dropped = sorted(MAIN_7FDAFCFB.source_flat_fields())[0]
     current = (source - {dropped}) | {"vllm_version", "unmapped_field"}
 
     assert MAIN_7FDAFCFB.flat_field_findings(current) == [
@@ -199,7 +206,7 @@ def _step2_config(**overrides) -> dict:
 
 def _merged_config(**overrides) -> dict:
     config = _step2_config(request_ingress_delay_ms=0.0, **overrides)
-    config["cluster_config"]["execution_time_predictor_config"]["skip_cpu_overhead_modeling"] = False
+    config["cluster_config"]["execution_time_predictor_config"].update(engine_step_defaults(), skip_cpu_overhead_modeling=False)
     config["kv_cache_transfer_config"].update(request_handoff_delay_ms=0.0)
     return config
 
@@ -314,6 +321,35 @@ def test_a_variant_replaced_key_with_another_value_is_a_schema_map_finding(tmp_p
     assert [difference["kind"] for difference in differences] == ["schema_map"]
     assert "'transfer_end'" in differences[0]["detail"]
     assert "'engine_step'" in differences[0]["detail"]
+
+
+def _placement_label_differences(tmp_path: Path, reference_value: str) -> list[dict]:
+    baseline = _branch_head_config()
+    baseline["cluster_config"]["cluster_scheduler_config"]["policy_version"] = reference_value
+    return _compare(tmp_path, baseline, _glm_merged_config(), GLM_00D7E15A)
+
+
+def test_a_legacy_placement_label_of_another_behavior_is_a_schema_map_finding(tmp_path: Path) -> None:
+    differences = _placement_label_differences(tmp_path, "v0.10.2")
+
+    assert [difference["kind"] for difference in differences] == ["schema_map"]
+    assert "holds 'v0.10.2'" in differences[0]["detail"]
+    assert "permits only 'v0.28.0'" in differences[0]["detail"]
+
+
+def test_a_placement_value_that_is_no_legacy_label_is_a_schema_map_finding(tmp_path: Path) -> None:
+    differences = _placement_label_differences(tmp_path, "inflight_floor")
+
+    assert [difference["kind"] for difference in differences] == ["schema_map"]
+    assert "holds 'inflight_floor'" in differences[0]["detail"]
+    assert "permits only 'v0.28.0'" in differences[0]["detail"]
+
+
+def test_each_legacy_placement_label_stands_for_one_behavior() -> None:
+    entry, = (entry for entry in GLM_00D7E15A.removed if entry.variant == "dp_placement")
+
+    assert entry.reference_values("weighted_waiting") == ("v0.10.2",)
+    assert entry.reference_values("inflight_floor") == ("v0.28.0",)
 
 
 def test_a_glm_replica_config_without_the_backend_is_a_difference(tmp_path: Path) -> None:

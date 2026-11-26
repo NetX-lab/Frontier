@@ -20,10 +20,8 @@ from frontier.execution_time_predictor.measurement_input_paths import (
 from frontier.execution_time_predictor.kernel_gap import load_kernel_gap_ms
 from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
 from frontier.execution_time_predictor.dsv4_training import train_dsv4_for_manager
-from frontier.execution_time_predictor.dsv4_step_cost_input import load_step_cost_table
 from frontier.execution_time_predictor.cache_io import dataset_fingerprint
 from frontier.logger import init_logger
-from frontier.cc_backend.collective_profile import CollectiveProfileInputs
 
 
 from frontier.execution_time_predictor.layer_contract_resolution import (
@@ -69,8 +67,8 @@ class ExecutionTimePredictionModelManager(
         os.makedirs(self._cache_dir, exist_ok=True)
         self._attention_tp_warning_cache: Set[str] = set()
         self._gdn_predictors: Dict[ClusterType, Any] = {}
-        self._step5_model_bundles: Dict[ClusterType, Dict[str, Any]] = {}
-        self._collective_profile_inputs = CollectiveProfileInputs()
+        # Step role -> (absolute path, SHA-256) of the kernel-gap file its models were trained with.
+        self._step5_kernel_gap_file_sha256: Dict[ClusterType, Tuple[str, str]] = {}
 
         # Check if all clusters are in dummy mode
         self._all_dummy_mode = self._check_all_dummy_mode()
@@ -119,57 +117,31 @@ class ExecutionTimePredictionModelManager(
             self._model_profiling_precision = {}
             try:
                 self._trained_models = self._train_all_required_models()
-                self._publish_step5_model_bundles()
+                self._check_step5_measurements()
             finally:
                 # Validated Step frames are initialization-only, including failed initialization.
                 self.__dict__.pop("_step5_attention_inputs", None)
 
             logger.info(f"ExecutionTimePredictionModelManager initialized with capabilities: {self._required_capabilities}")
 
-    @property
-    def collective_profile_inputs(self):
-        return self._collective_profile_inputs
-
-    def _publish_step5_model_bundles(self) -> None:
-        """Bind the models used by each Step role to their existing cache artifacts."""
+    def _check_step5_measurements(self) -> None:
+        """Record each Step role's kernel-gap file checksum and require one evidence kind per measurement family."""
         for role, cluster in self._cluster_configs.items():
             replica = cluster.replica_config
             if resolve_runtime_attention_family(replica.model_config).family_id != STEP5_ATTENTION_FAMILY.family_id:
                 continue
-            topology = {
-                "attention_tp": replica.attn_tensor_parallel_size,
-                    "attention_dp": replica.attn_dp,
-                "moe_tp": replica.moe_tensor_parallel_size,
-                "moe_ep": replica.moe_expert_parallel_size,
-                "pipeline_parallel": replica.num_pipeline_stages,
-            }
-            identity = {
-                "model_name": replica.model_name,
-                "model_architecture_profile": replica.model_config.get_model_architecture_profile().profile_id,
-                "device": replica.device, "role": str(role), "topology": topology,
-                "graph_policy": {"decode_mode": str(global_vars.get_decode_cuda_graph_mode()).lower()},
-            }
-            path = cluster.execution_time_predictor_config.kernel_gap_input_file
-            if path:
-                identity["input_bindings"] = {"kernel_gap_input_file": {
-                    "path": os.path.abspath(path), "sha256": dataset_fingerprint(path),
-                }}
+            path = self.get_training_file_paths(role)["kernel_gap_input_file"]
+            if os.path.exists(path):
+                path = os.path.abspath(path)
+                self._step5_kernel_gap_file_sha256[role] = (path, dataset_fingerprint(path))
             for method in self._get_measurement_types_for_cluster(role, replica):
                 family = self._measurement_family_name(method)
-                models = self._models_view_for_family(family, role)
                 kinds = {
                     json.loads(model._frontier_measurement_identity)["evidence_kind"]
-                    for model in models.values()
+                    for model in self._models_view_for_family(family, role).values()
                 }
                 if len(kinds) != 1:
                     raise ValueError(f"Step {role}/{family} mixes evidence kinds: {sorted(kinds)}")
-                declared = {
-                    **identity, "evidence_kind": kinds.pop(),
-                    "coverage": {"requested_global_layer_ids": list(range(replica.model_config.num_layers)),
-                                 "measurement_type": method.value},
-                }
-                receipt = self.publish_registered_model_bundle(declared, family, role)
-                self._step5_model_bundles.setdefault(role, {})[family] = receipt
 
     def _check_all_dummy_mode(self) -> bool:
         """Check if all clusters are configured for dummy mode."""
@@ -480,9 +452,6 @@ class ExecutionTimePredictionModelManager(
             is_moe_model = model_config.is_moe
 
             logger.info(f"\n--- Processing Cluster: {cluster_type} ---")
-            if load_step_cost_table(execution_time_predictor_config, replica_config) is not None:
-                logger.info("Cluster %s prices V4 steps from its step-cost table; no models to train", cluster_type)
-                continue
             logger.info(f"Device: {replica_config.device}")
             logger.info(f"Model: {replica_config.model_name}")
             logger.info(f"Attention TP Size: {replica_config.attn_tensor_parallel_size}")
@@ -711,8 +680,10 @@ class ExecutionTimePredictionModelManager(
         if self._all_dummy_mode:
             return {"eager": {}, "kernel_only": {}}
 
-        for receipt in getattr(self, "_step5_model_bundles", {}).get(cluster_type, {}).values():
-            self._validate_bundle_input_bindings(receipt["identity"])
+        if cluster_type in self._step5_kernel_gap_file_sha256:
+            path, sha256 = self._step5_kernel_gap_file_sha256[cluster_type]
+            if dataset_fingerprint(path) != sha256:
+                raise ValueError(f"Step {cluster_type} kernel-gap file changed after its models were trained: {path}")
         replica_config = self._cluster_configs[cluster_type].replica_config
         measurement_types = self._get_measurement_types_for_cluster(cluster_type, replica_config)
         models = {}

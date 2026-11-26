@@ -1,6 +1,8 @@
 """Normal shared-manager attention fitting with explicit modality ownership."""
 
 import json
+import os
+from pathlib import Path
 from types import SimpleNamespace
 
 import pandas as pd
@@ -9,6 +11,8 @@ import pytest
 from frontier.config import global_vars
 from frontier.config.config import RandomForrestExecutionTimePredictorConfig
 from frontier.config.model_config import BaseModelConfig
+from frontier.execution_time_predictor.cache_io import dataset_fingerprint
+from frontier.execution_time_predictor.measurement_input_paths import resolve_training_file_paths
 from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
 from frontier.execution_time_predictor.step5_cost import step5_measurements_for_role
 from frontier.execution_time_predictor.prediction_model_identity import (
@@ -18,7 +22,7 @@ from frontier.types import ClusterType, MeasurementType
 from test_step5_measured_training import _manager, _replica, _row, _scheduler, _write
 from test_step5_mrv2_inputs import producer_row
 from frontier.attention.step5_inputs import MRv2DummyDescriptor
-from frontier.profiling.step5.inputs import Step5ProfileInput
+from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput
 
 
 @pytest.mark.parametrize("mode", ["none", "full_decode_only", "piecewise", "full_and_piecewise"])
@@ -89,8 +93,6 @@ def test_normal_manager_fits_both_required_p_attention_families(tmp_path, monkey
         monkeypatch.setattr(ExecutionTimePredictionModelManager, name, generic)
     monkeypatch.setattr(ExecutionTimePredictionModelManager, "_should_train_communication_models",
                         lambda *_: False)
-    # Empty generic category spies above are not a complete role bundle.
-    monkeypatch.setattr(ExecutionTimePredictionModelManager, "_publish_step5_model_bundles", lambda *_: None)
     manager = ExecutionTimePredictionModelManager({ClusterType.PREFILL: cluster}, metrics)
     assert calls == [MeasurementType.CUDA_EVENT] * 4 + [MeasurementType.KERNEL_ONLY] * 4
     models = manager.get_models_for_cluster(ClusterType.PREFILL)
@@ -101,14 +103,8 @@ def test_normal_manager_fits_both_required_p_attention_families(tmp_path, monkey
         for name in ("step5_layer_e2e", "step5_layer_e2e_kernel_count")}
 
 
-@pytest.mark.parametrize("mode,kernel_compute", [
-    ("full_decode_only", True), ("piecewise", True), ("full_and_piecewise", True),
-    ("none", False),
-])
-def test_normal_manager_fits_and_binds_complete_cpu_fixture_bundle(
-    tmp_path, monkeypatch, mode, kernel_compute,
-):
-    """No category fitting/publication spies: native qualification is not asserted."""
+def _complete_prefill_cluster(tmp_path, monkeypatch, mode, kernel_compute=True):
+    """A PREFILL cluster over complete CPU fixture tables, its replica, and two of its files."""
     import test_step5_measured_ffn as ffn_fixture
     from frontier.types import CCBackendType
 
@@ -171,6 +167,18 @@ def test_normal_manager_fits_and_binds_complete_cpu_fixture_bundle(
                               execution_time_predictor_config=config, cc_backend_config=backend)
     monkeypatch.setattr(global_vars, "SYS_ARCH", "pd-disaggregation")
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", mode)
+    return cluster, replica, kernel_moe, gap
+
+
+@pytest.mark.parametrize("mode,kernel_compute", [
+    ("full_decode_only", True), ("piecewise", True), ("full_and_piecewise", True),
+    ("none", False),
+])
+def test_normal_manager_fits_complete_cpu_fixture_and_records_the_gap_file(
+    tmp_path, monkeypatch, mode, kernel_compute,
+):
+    """No category fitting spies: native qualification is not asserted."""
+    cluster, replica, kernel_moe, gap = _complete_prefill_cluster(tmp_path, monkeypatch, mode, kernel_compute)
     manager = ExecutionTimePredictionModelManager(
         {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / "cache")),
     )
@@ -187,29 +195,85 @@ def test_normal_manager_fits_and_binds_complete_cpu_fixture_bundle(
     else:
         assert generic_ops.isdisjoint(views["kernel_only"])
         assert views["eager"]["input_layernorm"]._frontier_exact_lookup[(16.,)] == pytest.approx(1.6)
-    receipts = manager._step5_model_bundles[ClusterType.PREFILL]
-    assert set(receipts) == {"eager", "kernel_only"}
-    for receipt in receipts.values():
-        # The NIXL READ table belongs to the KV cache transfer, not to the compute bundles.
-        assert set(receipt["identity"]["input_bindings"]) == {"kernel_gap_input_file"}
-        loaded = manager.load_model_bundle(receipt["path"], receipt["identity"])
-        assert loaded
-    event_precisions = {
-        registration.get("precision")
-        for registration in receipts["eager"]["identity"]["registrations"].values()
+    assert manager._step5_kernel_gap_file_sha256 == {
+        ClusterType.PREFILL: (os.path.abspath(gap), dataset_fingerprint(gap)),
     }
-    assert event_precisions >= {"BF16", "FP8", "FP32"}
-    kernel_precisions = {
-        registration.get("precision")
-        for registration in receipts["kernel_only"]["identity"]["registrations"].values()
-    }
-    assert kernel_precisions == ({"BF16", "FP8", "FP32"} if kernel_compute else {"BF16"})
+
+    def precisions(family):
+        return {
+            str(precision).upper()
+            for registry in (manager._legacy_precision_registry(family),
+                             manager._contract_precision_registry(family))
+            for precision, models in registry.items() if models
+        }
+
+    assert precisions("eager") >= {"BF16", "FP8", "FP32"}
+    assert precisions("kernel_only") == ({"BF16", "FP8", "FP32"} if kernel_compute else {"BF16"})
     pd.DataFrame({"execution_mode": ["eager", "cuda_graph"], "num_tensor_parallel_workers": [8, 8],
                   "kernel_gap_us": [1., 3.]}).to_csv(gap, index=False)
-    with pytest.raises(ValueError, match="input binding checksum mismatch"):
-        manager.load_model_bundle(receipt["path"], receipt["identity"])
-    with pytest.raises(ValueError, match="input binding checksum mismatch"):
+    with pytest.raises(ValueError, match="kernel-gap file changed after its models were trained"):
         manager.get_models_for_cluster(ClusterType.PREFILL)
+
+
+def test_two_evidence_kinds_in_one_role_and_family_stop_the_manager(tmp_path, monkeypatch):
+    cluster, _, _, _ = _complete_prefill_cluster(tmp_path, monkeypatch, "full_and_piecewise")
+    train = ExecutionTimePredictionModelManager._train_all_required_models
+
+    def train_then_relabel_one_model(self):
+        trained = train(self)
+        model = next(iter(self._models_view_for_family("kernel_only", ClusterType.PREFILL).values()))
+        identity = json.loads(model._frontier_measurement_identity)
+        assert identity["evidence_kind"] == "cpu_fixture"
+        identity["evidence_kind"] = "native_measurement"
+        model._frontier_measurement_identity = json.dumps(identity)
+        return trained
+
+    monkeypatch.setattr(ExecutionTimePredictionModelManager, "_train_all_required_models",
+                        train_then_relabel_one_model)
+    with pytest.raises(ValueError, match=r"kernel_only mixes evidence kinds: \['cpu_fixture', 'native_measurement'\]"):
+        ExecutionTimePredictionModelManager(
+            {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / "cache")),
+        )
+
+
+def test_default_path_template_and_explicit_path_bind_the_same_gap_file(tmp_path, monkeypatch):
+    cluster, replica, _, gap = _complete_prefill_cluster(tmp_path, monkeypatch, "full_and_piecewise")
+    config = cluster.execution_time_predictor_config
+    template = RandomForrestExecutionTimePredictorConfig().kernel_gap_input_file
+    assert template.startswith("./") and "{MODEL}" in template
+    # The template is relative to the working directory: the scratch directory is the profiling root.
+    monkeypatch.chdir(tmp_path)
+    config.kernel_gap_input_file = template
+    resolved = Path(resolve_training_file_paths(
+        config, device=replica.device, model=replica.model_config.get_name(),
+        network_device=replica.network_device, cluster_type=ClusterType.PREFILL,
+    )["kernel_gap_input_file"])
+    assert not resolved.is_absolute() and "{" not in str(resolved)
+    resolved.parent.mkdir(parents=True)
+    resolved.write_bytes(gap.read_bytes())
+    expected = (os.path.abspath(resolved), dataset_fingerprint(resolved))
+    assert expected[0] != str(gap)
+
+    for label, value in (("template", template), ("explicit", os.path.abspath(resolved))):
+        config.kernel_gap_input_file = value
+        manager = ExecutionTimePredictionModelManager(
+            {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / f"cache_{label}")),
+        )
+        assert manager._kernel_gap_ms == pytest.approx({"eager": .001, "cuda_graph": .002})
+        assert manager._step5_kernel_gap_file_sha256 == {ClusterType.PREFILL: expected}
+        assert manager.get_models_for_cluster(ClusterType.PREFILL)["eager"]
+
+
+def test_a_role_without_the_gap_file_records_no_checksum(tmp_path, monkeypatch):
+    cluster, _, _, gap = _complete_prefill_cluster(tmp_path, monkeypatch, "full_and_piecewise")
+    cluster.execution_time_predictor_config.kernel_gap_input_file = str(tmp_path / "absent_kernel_gap.csv")
+    manager = ExecutionTimePredictionModelManager(
+        {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / "cache")),
+    )
+    assert manager._kernel_gap_ms is None
+    assert manager._step5_kernel_gap_file_sha256 == {}
+    views = manager.get_models_for_cluster(ClusterType.PREFILL)
+    assert {"step5_layer_e2e", "step5_layer_e2e_kernel_count", "mlp_up_proj"} <= set(views["kernel_only"])
 
 
 def _assert_prefill_kernel_queries(manager, replica, kernel_moe):
@@ -263,7 +327,7 @@ def test_synthetic_prefill_does_not_fit_captured_compute(tmp_path, monkeypatch):
         MeasurementType.CUDA_EVENT,
     ]
     assert manager._trained_models == {}
-    assert manager._step5_model_bundles == {}
+    assert manager._step5_kernel_gap_file_sha256 == {}
 
 
 def test_pd_af_prefill_compute_declaration_keeps_event_precedence(tmp_path, monkeypatch):

@@ -113,7 +113,7 @@ fi
 
 OUTPUT_CSV="$("$PYTHON_BIN" -c '
 import sys
-from frontier.profiling.utils import build_profile_method_output_path
+from frontier.profiling.common.output_paths import build_profile_method_output_path
 print(build_profile_method_output_path(
     output_root=sys.argv[1], profiling_type="compute", hardware=sys.argv[2],
     model_name=sys.argv[3], op_name=sys.argv[4], profile_method=sys.argv[5],

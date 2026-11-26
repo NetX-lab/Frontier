@@ -22,6 +22,8 @@
 | 2026-11-07 | Moved the profiling data under `data/profiling/vllm/<version>/` and added `--vllm_version`, which selects that directory. |
 | 2026-11-14 | Recorded that CPU-overhead tables are used when present and are read by model, attention TP and `sys_arch`. |
 | 2026-11-14 | Linked the coverage pages of the three simulated vLLM versions, and recorded the profilers' `--vllm_version` and the startup check for missing compute tables. |
+| 2026-11-25 | Added the rule that key modules are organized and corrected by the `frontier-calibration` skill, and pointed the split of a large module at its placement rules. |
+| 2026-11-25 | Corrected the vLLM DP placement scope for P/D roles and Step NIXL endpoints. |
 
 - Current public branch supports `co-location`, sequential PDD / `pd-disaggregation`, and sequential PD-AF / `pd-af-disaggregation`.
 - The public co-location, PDD, and PD-AF examples explicitly select `--cc_backend_config_type analytical` for one-click smoke runs using the built-in analytical model.
@@ -638,7 +640,7 @@ The scheduling logic is split across four distinct layers to mirror real-world s
       - `RandomClusterScheduler`: Random replica assignment; inside each replica, requests rotate over attention-DP lanes across scheduling calls.
       - `StickyRoundRobinClusterScheduler`: Round-robin over targets, pinned per session so a session's later requests return to the same target.
       - `StickyLORClusterScheduler`: Least Outstanding Requests with the same per-session pinning.
-      - `VllmLoadBalancingClusterScheduler`: Models vLLM V1's internal DP selection, choosing the lane with the lowest `waiting * 4 + running` score from a load snapshot the frontend observes with a delay. Opt-in and deliberately narrow: one `co-location` replica, the `vllm_v1` replica scheduler, and either a MoE model or `attn_dp=1`, at any pipeline depth. As in vLLM, a lane publishes its load when it admits a batch while its pipeline still has room, and otherwise with its next completion, the stale drop of one of its batches, or the release of finished requests in an iteration that schedules nothing. The constructor rejects everything else. No placement or timing equivalence with a real vLLM deployment is claimed.
+      - `VllmLoadBalancingClusterScheduler`: Models one frontend choosing a lane from delayed load reports with the selected version's DP placement rule (`weighted_waiting`, which scores `waiting * 4 + running`, under `v0.10.2`). It requires `vllm_v1` and exactly one replica per cluster: co-location (`MONOLITHIC`) at any otherwise valid pipeline depth, or `PREFILL` or unified `DECODE` at PP1. In every role, a dense model requires `attn_dp=1`; MoE may use multiple lanes. For a P/D role whose layers all use `step5_attention`, the architecture must be `pd-disaggregation` with exactly the `PREFILL` and `DECODE` roles, the `inflight_floor` DP placement rule, MoE TP1 and EP equal to attention TP × DP, and a KV transfer predictor configured with the `nixl` connector. As in vLLM, a lane publishes its load when it admits a batch while its pipeline still has room, and otherwise with its next completion, the stale drop of one of its batches, or the release of finished requests in an iteration that schedules nothing. No placement or timing equivalence with a real vLLM deployment is claimed.
 
 3.  **Replica Scheduler** (`ReplicaSchedulerRegistry`):
     - **Role**: Operates at the level of a single `Replica` (GPU node/instance).
@@ -750,8 +752,7 @@ data/profiling/vllm/<version>/
 ├── compute/<device>/<model>/
 │   ├── linear_op.csv, attention.csv, moe.csv    # CUDA_EVENT
 │   ├── linear_op_kernel_only.csv, attention_kernel_only.csv, moe_kernel_only.csv
-│   ├── gdn.csv
-│   └── kernel_gap.csv
+│   └── gdn.csv
 ├── cpu_overhead/<network_device>/<model>/
 │   ├── cpu_overheads.csv
 │   └── cpu_overheads_kernel_only.csv
@@ -759,13 +760,17 @@ data/profiling/vllm/<version>/
 │   ├── all_reduce.csv
 │   └── send_recv.csv
 └── other_overhead/<device>/<model>/
+    ├── kernel_gap.csv
+    ├── kv_cache_blocks_kernel_only.csv
+    ├── input_preparation_kernel_only.csv
+    └── sampling_kernel_only.csv
 ```
 
 - `record_function` profiling writes the `*_kernel_only.csv` tables, which price CUDA Graph decode steps and the PD-AF decode roles. ROCm profiling writes `*_device_event.csv` tables instead.
-- `frontier.profiling.kernel_gap.main` writes `kernel_gap.csv`, the mean device idle time between kernels. While the file exists, kernel-only steps pay it once per kernel, and PD-AF, GDN, and speculative-decoding runs stop with an error.
+- `frontier.profiling.other_overhead.kernel_gap.main` writes `other_overhead/<device>/<model>/kernel_gap.csv`, the mean device idle time between kernels. While the file exists, kernel-only steps pay it once per kernel, and PD-AF, GDN, and speculative-decoding runs stop with an error. Without the file, a cluster gives one warning when it prices its first kernel-only step, and the gap is not modeled.
 - `frontier.profiling.cpu_overhead.vllm_cpu_probe` builds the CPU-overhead tables from the CPU-probe logs of an instrumented vLLM run. CPU-overhead tables are used when present (`skip_cpu_overhead_modeling=False`): rows are selected by model, attention TP and, when the table has a `sys_arch` column, the run's `sys_arch`. An absent file gives one warning, and a present table without rows for the run stops it.
 - The profilers take `--vllm_version` (default `v0.10.2`; the DSA, DeepSeek-V4 and Step-5 profilers require it) and write their default output under `data/profiling/vllm/<version>/`. A profiler that starts vLLM stops before it measures when the installed `vllm.__version__` is not the selected version's build.
-- Checked-in H200 tables cover `llama2_7b_dense_example`, `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B` under `data/profiling/vllm/v0.10.2/compute/h200/` and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`. `tests/comparison/e2e_gate/` compares Frontier with vLLM on these models.
+- Checked-in H200 tables cover `llama2_7b_dense_example`, `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B` under `data/profiling/vllm/v0.10.2/compute/h200/`, `data/profiling/vllm/v0.10.2/other_overhead/h200/`, and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`. `tests/comparison/e2e_gate/` compares Frontier with vLLM on these models.
 
 Lightweight profiling planning, schema, metadata, migration, and validation modules can be imported from the minimal environment. Real GPU profiling entry points require additional packages such as `torch`, and explicit `collective_sim` runs may require optional backend build dependencies.
 
@@ -792,8 +797,9 @@ Practical implication: Frontier intentionally uses a split interface (`param_mem
 - Apply this gate to every critical module under `frontier/`, including scripts that coordinate scheduling, simulation, prediction, transfer, or metrics behavior.
 - When a critical module exceeds 2,000 lines, first inspect the codebase and remove redundant, low-value, dead, or overly defensive code and functions.
 - When the module still exceeds 2,000 lines after that cleanup, document the concrete technical reason, affected behavior, and why the current boundary preserves correctness.
-- For any remaining module above 2,000 lines, perform a design analysis for a functional split into child modules under the appropriate package or `utils/`, then record the proposed boundaries and sequencing before implementation.
+- For any remaining module above 2,000 lines, perform a design analysis for a functional split into child modules under the appropriate package, placed by `skills/frontier-calibration/references/module-organization.md`, then record the proposed boundaries and sequencing before implementation.
 - `docs/general/module-size-exceptions.md` records the cleanup, boundary reasons, and planned splits for the modules above 2,000 lines that the calibration changes touch.
+- Organize and correct key modules under `frontier/` by the `frontier-calibration` skill: `skills/frontier-calibration/references/module-organization.md` for where a module goes, `skills/frontier-calibration/references/contract.md` for the category of a measured input, and `skills/frontier-calibration/references/repair-approval.md` for the approval a change needs.
 - Use solid, plain names that describe the component's ML-system responsibility directly.
 - Prefer established component terms such as `scheduler`, `replica`, `stage`, `expert_parallel`, `transfer`, `attention`, `diagnostics`, and `planner`.
 - Keep module and function names consistent with neighboring code and avoid obscure domain labels or names that imply a broader contract than the implementation provides.

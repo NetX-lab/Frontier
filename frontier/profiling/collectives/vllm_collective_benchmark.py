@@ -933,7 +933,7 @@ def main() -> None:
     sequences = []
     if "decode_sequence" in config:
         # Decode sequences replay Step5 forwards, which ModelShape describes.
-        from frontier.profiling.collectives.decode_sequence import sequence_cases
+        from frontier.profiling.collectives.step5_decode_sequence import sequence_cases
         sequences = sequence_cases(config, ModelShape.from_hf_config(model_config), parallel,
                                    list(dict.fromkeys(scenario for scenario, _ in plan)), args.config)
     sequence_inputs = {}
@@ -966,10 +966,6 @@ def main() -> None:
     runner = CollectiveRunner(parallel, settings, engine=config["engine"],
                                dp_rail_isolation=args.dp_rail_isolation,
                                native_mode=native_mode)
-    native_facts = None
-    if native_mode:
-        from frontier.profiling.common.runtime_identity import collect_native_facts
-        native_facts = collect_native_facts()
     output = Path(config["output_dir"])
     actual_runtime = None
     if native_mode:
@@ -981,16 +977,15 @@ def main() -> None:
         output.mkdir(parents=True, exist_ok=True)
         if actual_runtime is None: runtime=runner.communicators()
         if actual_runtime is not None: runtime["per_rank_startup_runtime"]={str(r):p for r,p in enumerate(actual_runtime)}
-        if native_facts is not None: runtime["native_facts"]=native_facts
         (output / "plan.json").write_text(json.dumps(
             {"config": config, "cases": len(plan), "runtime": runtime,
-              **({"evidence_kind":"native_measurement"} if native_facts is not None else {}),
+              **({"evidence_kind":"native_measurement"} if native_mode else {}),
               **({"decode_sequence_inputs": sequence_inputs} if sequences else {})},
             indent=2))
         log = (output / "measurements.jsonl").open("a")
     sequence_runner = None
     if sequences:
-        from frontier.profiling.collectives.decode_sequence_runner import SequenceRunner
+        from frontier.profiling.collectives.step5_decode_sequence_runner import SequenceRunner
         sequence_runner = SequenceRunner(runner, sequences, output)
         sequence_runner.preflight()
     records = []
@@ -1000,8 +995,8 @@ def main() -> None:
             if record is None:
                 continue
             record = {"pass": pass_index, **record}
-            if native_facts is not None:
-                record.update(evidence_kind="native_measurement",native_context=dict(shared=native_facts["shared"],
+            if native_mode:
+                record.update(evidence_kind="native_measurement",native_context=dict(
                     engine=config["engine"],native_environment=config["native_environment"],
                     execution_policy=record.pop("execution_policy",{})),
                     buffer_receipt=record.get("buffer_receipt",dict(scope="native_group_owned_prepared_buffers")))

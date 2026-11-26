@@ -1,4 +1,4 @@
-"""Actual shared fit/cache/bundle/cost replay on explicitly unadmitted CPU rows."""
+"""Actual shared fit/cache/cost replay on explicitly unadmitted CPU rows."""
 
 from collections import defaultdict
 import json
@@ -56,24 +56,11 @@ def _batch(query=16, context=4104, graph="none"):
     )
 
 
-def _bundle_identity(model, models):
-    identity = json.loads(models["step5_layer_e2e"]._frontier_measurement_identity)
-    identity.update(
-        model_name=model.get_name(), role="monolithic",
-        topology={"tp": 8, "dp": 1, "ep": 1, "pp": 1},
-        graph_policy="declared_cpu_fixture", coverage={
-            "operators": sorted(models),
-            "feature_keys": [list(key) for key in sorted(models["step5_layer_e2e"]._frontier_step5_coverage)],
-        },
-    )
-    return identity
-
-
 @pytest.mark.parametrize("graph,query,phase,method", [
     ("none", 16, "prefill", MeasurementType.KERNEL_ONLY),
     ("full", 1, "decode", MeasurementType.CUDA_EVENT),
 ])
-def test_real_fit_bundle_load_lookup_and_physical_cost_replay(tmp_path, graph, query, phase, method):
+def test_real_fit_cache_load_lookup_and_physical_cost_replay(tmp_path, monkeypatch, graph, query, phase, method):
     model = BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview")
     # These source-supported live lengths allocate the same 512-column physical
     # table as the configured serving capacity; DSA decode history stays aligned.
@@ -83,10 +70,10 @@ def test_real_fit_bundle_load_lookup_and_physical_cost_replay(tmp_path, graph, q
     path = _write(tmp_path, source, method)
     manager = _manager(tmp_path / "cache", method)
     models = _train(manager, model, path)
-    identity = _bundle_identity(model, models)
-    bundle = manager.publish_model_bundle(identity, models)
-    assert identity["evidence_kind"] == "cpu_fixture" and "native_admission" not in bundle
-    loaded = manager.load_model_bundle(bundle["path"], identity)
+    assert json.loads(models["step5_layer_e2e"]._frontier_measurement_identity)["evidence_kind"] == "cpu_fixture"
+    manager = _manager(tmp_path / "cache", method)
+    monkeypatch.setattr(manager, "_create_estimator_and_params", lambda *_: pytest.fail("warm refit"))
+    loaded = _train(manager, model, path)
     predictor = _predictor(model, loaded, method)
     batch = _batch(query=query, context=context, graph=graph)
 
@@ -123,7 +110,7 @@ def test_real_fit_bundle_load_lookup_and_physical_cost_replay(tmp_path, graph, q
     assert len(list(Path(manager._cache_dir).glob("*.pkl"))) == 2
 
 
-def test_missing_native_shape_or_gap_never_gets_a_fixture_default(tmp_path):
+def test_missing_native_shape_never_gets_a_fixture_default(tmp_path):
     model = BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview")
     path = _write(tmp_path, [_row(model)])
     models = _train(_manager(tmp_path / "cache"), model, path)
@@ -137,9 +124,25 @@ def test_missing_native_shape_or_gap_never_gets_a_fixture_default(tmp_path):
         predict_step5_attention_time(predictor, _batch(query=32), 0)
     with pytest.raises(ValueError, match="no measured layer with the same attention block"):
         predict_step5_attention_time(predictor, _batch(), 3)
+
+
+def test_kernel_only_attention_without_the_gap_table_keeps_its_time_and_warns_once(
+    tmp_path, absent_kernel_gap_warnings,
+):
+    model = BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview")
+    source = [_row(model, layer, context=8176) for layer in (0, 3)]
+    models = _train(_manager(tmp_path / "cache"), model, _write(tmp_path, source))
+    predictor = _predictor(model, models, MeasurementType.KERNEL_ONLY)
     predictor._kernel_gap_ms = None
-    with pytest.raises(ValueError, match="kernel_gap.csv coverage"):
-        predict_step5_attention_time(predictor, _batch(), 0)
+    predictor._kernel_gap_input_file = "kernel_gap.csv"
+    predictor._enable_dummy_mode = False
+    predictor._replica_config.speculative_decoding_config = SimpleNamespace(enabled=False)
+    for row in source:
+        attention = predict_step5_attention_time(predictor, _batch(context=8176), row["global_layer_id"])
+        assert attention.total_time() == pytest.approx(row["time_stats"]["step5_layer_e2e"]["median"])
+        assert attention.kernel_count == FIXTURE_ROOT_KERNEL_COUNT
+        assert not attention.operator_costs["step5_layer_e2e"].includes_kernel_gap
+    assert len(absent_kernel_gap_warnings()) == 1
 
 
 def test_unmeasured_layers_and_shapes_are_priced_within_the_measured_category(tmp_path):

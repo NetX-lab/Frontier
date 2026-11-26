@@ -69,14 +69,14 @@ from frontier.profiling.common.accelerator import (
     set_process_visible_device,
 )
 from frontier.profiling.common.runtime_identity import step5_measurement_columns
-from frontier.profiling.utils import (
+from frontier.profiling.common.output_paths import build_profile_method_output_path
+from frontier.profiling.common.profile_method import (
     EXPORTABLE_PROFILE_METHOD_CHOICES,
-    build_profile_method_output_path,
-    get_num_tokens_to_profile,
     normalize_profile_method,
     profile_method_to_measurement_type,
     require_profiling_dependencies,
 )
+from frontier.profiling.common.token_grids import get_num_tokens_to_profile
 from frontier.profiling.moe.moe_input import resolve_moe_expert_parallel_sizes
 from frontier.profiling.moe.moe_profile_identity import balanced_routing_columns
 from frontier.profiling.moe.moe_rank_plan import (
@@ -663,7 +663,7 @@ def _build_moe_confirmation_sections(
     num_tokens_count: int,
     use_vllm_kernel: bool,
 ):
-    from frontier.profiling.utils.confirmation import build_moe_config_sections
+    from frontier.profiling.common.confirmation import build_moe_config_sections
 
     first_model = args.models[0]
     first_model_config = model_configs[first_model]
@@ -1180,7 +1180,6 @@ def _attach_runtime_identity(
 ) -> pd.DataFrame:
     from frontier.profiling.common.runtime_identity import (
         attach_identity_columns,
-        collect_native_facts,
         measure_runtime_identity,
     )
 
@@ -1192,7 +1191,6 @@ def _attach_runtime_identity(
         quant_signature=quant_signature,
         parallel_groups={"engine_tensor_parallel": 1},
         graph_mode="eager",
-        native_facts=(collect_native_facts() if args.routing_runtime_path == "position_cyclic" else None),
     )
     return pd.DataFrame(attach_identity_columns(df.to_dict("records"), identity))
 
@@ -1279,7 +1277,7 @@ def main():
             yaml.dump(config_payload, config_file)
 
         # Interactive confirmation before profiling
-        from frontier.profiling.utils.confirmation import (
+        from frontier.profiling.common.confirmation import (
             confirm_profiling_execution,
         )
 

@@ -310,7 +310,7 @@ def test_nesting_uses_separate_parser_prefix_and_keyword_calls(profile, monkeypa
     assert all(row['token_phase'] == 'prefill' and row['has_prefill'] is True for row in rows)
     assert all(row['request_phase'] == 'formal' and row['repeat'] == 1 for row in rows)
     assert [len(parents) for name, parents in p.entered] == [0, 1, 2, 3, 4]
-    from frontier.profiling.attention.dsa_kernel_trace import parse_annotation_name
+    from frontier.profiling.common.trace.kernel_trace import parse_annotation_name
     assert all(parse_annotation_name(row['annotation']) is None for row in rows)
     assert rows[-1]['layer'] == 3
 

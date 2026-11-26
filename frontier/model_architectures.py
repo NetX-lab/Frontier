@@ -765,7 +765,7 @@ class ModelArchitectureProfile:
             experimental=True,
             runtime_limitations=(
                 "trained operator execution supports MONOLITHIC, PREFILL and unified DECODE "
-                "on measured H200 coordinates; dsv4_step_cost.json is diagnostic only",
+                "on measured H200 coordinates",
                 "PD-AF, prefix caching, speculative decoding / MTP and CPU-overhead modeling are unsupported",
                 "sampling measures MONOLITHIC and unified DECODE requests with min_tokens=max_tokens "
                 "(logits processing on) and PREFILL requests from the vLLM 0.28 PD proxy without min_tokens "

@@ -14,8 +14,8 @@ from frontier.execution_time_predictor.moe_dataset_training import position_moe_
 from frontier.execution_time_predictor.step5 import step5_operator_training_rows
 from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_duration_statistic
 from frontier.operators.families import get_moe_profiling_operators
-from frontier.profiling.step5.device_activity import parse_device_activity
-from frontier.profiling.utils import ProfileMethod
+from frontier.profiling.common.trace.device_activity import parse_device_activity
+from frontier.profiling.common.profile_method import ProfileMethod
 from frontier.scheduler.utils.expert_parallel import EPWavePhaseTimes, calculate_ep_wave_timing
 from frontier.types import ClusterType, MeasurementType
 from tests.unit.test_moe_prediction_coverage import curve_rows
@@ -143,7 +143,7 @@ def test_pricing_rule_is_source_role_family_and_live_specific(role, method, sour
 
 
 def priced_observations(curve_rows):
-    replica, _, templates, _ = curve_rows
+    replica, templates, _ = curve_rows
     frame = _observations(templates, replica)
     frame["measurement_type"] = MeasurementType.CUDA_EVENT.value
     for name in ("moe_gating_linear", "moe_gating_routing_topk", "moe_input_quantize"):
@@ -200,42 +200,13 @@ def test_mixed_active_idle_targets_exact_keys_and_cold_warm_cache_contract(curve
     pd.testing.assert_frame_equal(frame, before)
 
 
-def test_independent_trainer_uses_same_source_target_and_declared_features(curve_rows, tmp_path, monkeypatch):
-    from sklearn.ensemble import RandomForestRegressor
-    from tests.unit.test_moe_grouped_gemm_padded_features import _ConcreteMoEPredictor, _position_source_rows
-    replica = curve_rows[0]
-    frame, facts = _position_source_rows(replica.model_config)
-    for name in facts:
-        frame[f"time_stats.{facts[name]['spec'].profiling_name()}.device_activity_median"] = .007
-    frame["model_arch"] = replica.model_config.model_arch
-    path = tmp_path / "moe.csv"
-    frame.to_csv(path, index=False)
-    predictor = object.__new__(_ConcreteMoEPredictor)
-    predictor._model_config, predictor._replica_config = replica.model_config, replica
-    predictor._moe_input_file, predictor._cache_dir = str(path), str(tmp_path)
-    predictor._cluster_type, predictor._active_measurement_type = ClusterType.PREFILL, MeasurementType.CUDA_EVENT
-    predictor._config = SimpleNamespace(no_cache=False, k_fold_cv_splits=2, num_training_job_threads=1)
-    predictor._kernel_gap_ms = None
-    monkeypatch.setattr(predictor, "to_dict", lambda: {})
-    monkeypatch.setattr(predictor, "_get_estimator", lambda: RandomForestRegressor(n_estimators=2, random_state=0))
-    monkeypatch.setattr(predictor, "_get_grid_search_params", lambda: {})
-    model = predictor._train_moe_models(operator_facts=facts)["moe_gating_linear"]
-    assert model._frontier_target_col == "time_stats.moe_gating_linear.source_pricing_median"
-    assert tuple(model._frontier_feature_names) == ("num_tokens", "live_routing_token_count")
-    for key, value in model._frontier_exact_lookup.items():
-        if key[1] == 0:
-            assert value == pytest.approx(.007)
-            assert model._frontier_kernel_count_model._frontier_exact_lookup[key] == 3.
-    assert model._frontier_measurement_identity == model._frontier_kernel_count_model._frontier_measurement_identity
-
-
 @pytest.mark.parametrize("damage", [None, "old_target", "wrong_target", "wrong_policy"])
 def test_actual_predictor_validates_declared_source_target_and_rejects_old_idle_prices(monkeypatch, damage):
     from frontier.config import PrecisionType
     from tests.unit.test_moe_grouped_gemm_padded_features import _ConcreteMoEPredictor
     predictor = object.__new__(_ConcreteMoEPredictor)
     predictor._cluster_type, predictor._active_measurement_type = ClusterType.PREFILL, MeasurementType.CUDA_EVENT
-    predictor._step5_layer_metadata = SimpleNamespace(attention_spec=SimpleNamespace(global_layer_id=3))
+    predictor._step5_measured_layer_metadata = SimpleNamespace(attention_spec=SimpleNamespace(global_layer_id=3))
     predictor._predictions, predictor._step5_ffn_costs = {}, {}
     native = dict(model_architecture_profile="step5", routing_runtime_path="position_cyclic",
                   quant_dtype=None, defer_input_quant=False)
@@ -257,14 +228,18 @@ def test_actual_predictor_validates_declared_source_target_and_rejects_old_idle_
         _frontier_target_col="time_stats.moe_gating_routing_topk." + (
             "median" if damage in ("old_target", "wrong_target") else "source_pricing_median"))
     monkeypatch.setattr(predictor, "_step5_ffn_model", lambda *args, **kw: (model, PrecisionType.FP32))
+    from frontier.execution_time_predictor.moe_operator_curves import MoEOperatorCurveSupport
+    model._frontier_moe_curve_support = MoEOperatorCurveSupport(model, None,
+        dict(spec=SimpleNamespace(ep_agnostic=True), row_metadata=dict(gathered_physical_rows=2)))
+    selection = dict(native_binding={"native_context": native}, gathered_width=2)
     query = dict(num_tokens=1, live_routing_token_count=0)
     if damage:
         with pytest.raises(ValueError, match="declared paired device|targets differ|pricing declaration"):
-            predictor._predict_step5_ffn_operator("moe_gating_routing_topk", query, context=native)
+            predictor._predict_step5_ffn_operator("moe_gating_routing_topk", query, context=native, **selection)
     else:
-        assert predictor._predict_step5_ffn_operator("moe_gating_routing_topk", query, context=native) == .0162
+        assert predictor._predict_step5_ffn_operator("moe_gating_routing_topk", query, context=native, **selection) == .0162
         assert predictor._predict_step5_ffn_operator("moe_gating_routing_topk",
-            dict(num_tokens=1, live_routing_token_count=1), context=native) == .2
+            dict(num_tokens=1, live_routing_token_count=1), context=native, **selection) == .2
         assert predictor._step5_ffn_costs["moe_gating_routing_topk"]["kernel_count"] == 12
 
 

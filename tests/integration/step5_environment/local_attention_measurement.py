@@ -241,7 +241,7 @@ def measure_samples(torch, output, native, kind, selected, plan, module, spec, s
                     initial, builder, table, record, groups, owners, warmups, repeats, tensor_copy_bytes):
     from vllm.forward_context import set_forward_context
     from vllm.v1.attention.backend import CommonAttentionMetadata
-    from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
+    from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
     layer, window, hidden = module.attn, plan['geometry']['W'], native.model_config.hf_config.hidden_size
 
     def step(previous, count):

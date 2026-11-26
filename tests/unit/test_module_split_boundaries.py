@@ -343,6 +343,7 @@ def _cc_backend_classes() -> dict[str, type]:
         AnalyticalCCBackendConfig,
         AstraSimAnalyticalCCBackendConfig,
         CollectiveSimCCBackendConfig,
+        MeasuredCCBackendConfig,
         VidurCCBackendConfig,
     )
 
@@ -352,6 +353,7 @@ def _cc_backend_classes() -> dict[str, type]:
         "collective_sim": CollectiveSimCCBackendConfig,
         "aiconfigurator": AiconfiguratorCCBackendConfig,
         "astra_sim_analytical": AstraSimAnalyticalCCBackendConfig,
+        "measured": MeasuredCCBackendConfig,
     }
 
 
@@ -420,6 +422,15 @@ def test_a_vidur_role_keeps_the_base_vidur_settings() -> None:
     for prefix in _ROLE_PREFIXES:
         config = _role_cc_backend_config(base, prefix)
         assert (config.k_fold_cv_splits, config.cache_dir) == (7, "vidur_cache")
+
+
+@pytest.mark.parametrize("prefix", _ROLE_PREFIXES)
+@pytest.mark.parametrize("type_key", list(_cc_backend_classes()))
+def test_a_role_of_any_backend_type_keeps_the_base_input_fields(type_key: str, prefix: str) -> None:
+    inputs = dict(profiling_data_dir="/inputs/network", cache_dir="/inputs/cache", no_cache=True)
+    for base_class in _cc_backend_classes().values():
+        config = _role_cc_backend_config(base_class(**inputs), prefix, type=type_key)
+        assert {name: getattr(config, name) for name in inputs} == inputs, base_class.__name__
 
 
 def test_a_collective_sim_role_writes_under_its_own_output_directory() -> None:

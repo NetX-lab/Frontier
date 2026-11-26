@@ -24,12 +24,12 @@ branch tip. Step-5-Preview integration is outside this branch.
 The four priority tasks currently apply to DeepSeek-V4. The same planned GLM
 tiers remain paused, including their basic validation and package preparation:
 
-| Task | Hardware / GPUs | RJob class | Formal calibration dependency |
-| --- | --- | --- | --- |
-| P0, highest | H800 / 32 | Non-preemptible | Own runtime/coverage admission; final four errors ≤10% |
-| P1 | H800 / 64 | Non-preemptible | Basic running validation and same-model H80032 four errors ≤30% |
-| P2 | H200 / 32 | Non-preemptible | Own admission and personal non-preemptible budget; no H800 accuracy dependency |
-| P2 | H200 / 64 | Entire job preemptible | Basic environment validation and same-model H20032 four errors ≤30% |
+| Task | Hardware / GPUs | Formal calibration dependency |
+| --- | --- | --- |
+| P0, highest | H800 / 32 | Own runtime/coverage admission; final four errors ≤10% |
+| P1 | H800 / 64 | Basic running validation and same-model H80032 four errors ≤30% |
+| P2 | H200 / 32 | Own admission; no H800 accuracy dependency |
+| P2 | H200 / 64 | Basic environment validation and same-model H20032 four errors ≤30% |
 
 Both 64-GPU basic validations and preparation may run **before** the 30% gate;
 the formal native reference/calibration campaign may not. Promotion uses all
@@ -38,13 +38,6 @@ repetitions, models or hardware. The 30% threshold governs entry, not final
 acceptance; every completed calibration still requires four independent errors ≤10%.
 Ready higher-priority work receives shared resources first. Both H200 tasks are
 P2 and do not wait for H800 accuracy results.
-
-Across all sessions, `i-fengyicheng` may reserve at most **32 non-preemptible
-H200 GPUs**, including queued jobs. Every additional H200 submission must be
-preemptible; H20064 is always wholly preemptible. H20032 non-preemptible cases
-wait for the required budget. The old 70/130-GPU limits no longer authorize runs.
-Preserve preempted attempts and restart complete clean repetitions rather than
-stitching partial samples together. H800 uses `codesign`; H200 uses `step_main`.
 
 The 32-GPU topology is P16/D16, per-role TP8 × DP2 × EP16 × PP1; 64 GPUs use
 P32/D32, per-role TP8 × DP4 × EP32 × PP1. Native refusal is a recorded blocker,
@@ -154,7 +147,7 @@ the GLM follow-ups in the historical tables are paused.
 | GLM P/D | Sequential, PP1, eager structural PDD with D-side reservation (the prompt's blocks, as vLLM's remote load holds them; the first D step recomputes the last prompt token in place), transfer readiness, P-side holds, release and re-admission through existing scheduler/cache/transfer owners. The integration driver models P32+D32 as 64 logical devices. | Logical devices are not a 64-GPU qualification. The DECODE cluster scheduler picks each request's D lane through `select_kv_transfer_target`; only `round_robin` and its sticky variant implement it, so the v0.28 DP policy does not yet place NIXL D requests. Transfer payload accounting and same-time readiness/release are simulator contracts; measured NIXL lifetime and timing remain separate. |
 | V4 cache | Explicit H800 sparse-FlashMLA cache selection, grouped allocation, sliding/compressed cache state, partial retirement and reuse, plus one cache-zero scope from allocation IDs carried into the Batch. | The exercised layout requires block size 256, DCP1 and the supported FP8 cache selections. Physical reservation extent is not measured store traffic or bytes zeroed. |
 | V4 execution | Full 43-layer eager PP1 co-location; TP8 with DP2/4/8 and corresponding EP16/32/64 structural cases. Source-rank sequence-parallel geometry, mHC/shared/routed work, compression boundaries, stage/phase accounting and operator traces are represented. | Costs and destination routing distributions are synthetic. V4 measured execution, P/D, CUDA graphs, prefix caching and speculation are not enabled by this structural path. Complete idle-attention tracing and native overlap remain unqualified. |
-| Internal DP placement | Existing balancer gains the `v0.28.0` DP placement variant, selected by `--vllm_version v0.28.0`, including request ownership and the selected native scoring/tie behavior. `--vllm_version v0.10.2` keeps the legacy placement. | This is the internal online policy reference; it does not settle P/D placement or establish native DP4 behavior. |
+| Internal DP placement | Existing balancer gains the `inflight_floor` DP placement variant, selected by `--vllm_version v0.28.0`, including request ownership and the selected native scoring/tie behavior. `--vllm_version v0.10.2` keeps the `weighted_waiting` placement. | This is the internal online policy reference; it does not settle P/D placement or establish native DP4 behavior. |
 | V1 queue admission | Explicit `max_concurrent_batches=2` admits queued work independently of physical pipeline stages. `None` retains existing pipeline capacity/default behavior. | The opt-in is restricted to the exact V1 scheduler, ordinary-cache MONOLITHIC PP1/DP1, without prefix caching, speculation or GDN. Stage execution stays serial; grouped/disaggregated paths and subclasses are rejected. |
 | V1 DP host run-ahead | Optional `max_forwards_in_flight=K` counts real and dummy forwards unfinished on the device; each host iteration waits for forward n−K and for every DP lane to form forward n. `None` retains the existing wait for each dummy pass. | Requires MoE attention-DP dummy passes and PP1. A10 uses K=19 from the native P2-64 wave depth measurement (October 30, 2026); a wave may end with dummy GPU work still queued. |
 | Profiling producers (vLLM 0.28) | GLM DSA sparse-MLA/indexer attention, block-FP8 linear ops (including sequence-parallel shared-expert rows) and block-FP8 FlashInfer CUTLASS routed experts; V4 compressed attention, sequence-parallel shared-expert rows with clamped SwiGLU and checkpoint-MXFP4 MARLIN routed experts; vLLM forward collectives on serving process groups, NIXL KV READ and EP calls under concurrent KV reads. Rows carry runtime identity columns (runtime versions, source and model-config revision, weight source, device, quantization signature, parallel groups, graph mode). GLM H800 tables and measured communication curves are checked in. | GLM DSA and measured communication consumers are integrated. GLM router rows still need the grouped-top-k rerun. V4 non-dummy timing is not implemented and V4 producers have not run on GPU. |
@@ -232,7 +225,7 @@ alone without its separately pinned runtime, instrumentation and inputs.
 | `9069538` | Native deployment/coordination source: 156 root tests and independent review accepted. This result covers preparation and lifecycle handling, not native workload qualification. See [worker tests](../../tests/unit/test_native_pd_worker.py) and [P/D harness tests](../../tests/unit/test_calibration_pd_harness.py). |
 | `9dec8d1`, `85a5c90`, `5ad40e0`, `0a8cc8e`, `7311c17`, `7e49a80` | Review fixes: GLM shared-expert replication under sequence-parallel MoE, in-flight decode sample length after preemption, the NIXL D-side reservation of the prompt's blocks, the D-lane selector on the cluster scheduler base, and the dense-layer residual-add stage metric. Full `tests/unit` has the same failure set as the parent revision, and the 77-case fidelity comparison is unchanged against `bfa82de`. |
 | `20b0621`, `dd119a7` | [Layer and KV-cache inventory check](../../tests/comparison/calibration/native_layer_cache_inventory.py) against native inventories: all 78 GLM and 43 V4 layers and all cache groups match. Two capacity differences remain for calibration: vLLM's null block, which cannot be allocated, and the device memory size Frontier assumes. |
-| `f01a1d7`–`8f6c3de` | Profiling producers listed above, for example the [DSA producer](../../frontier/profiling/attention/dsa_main.py), [V4 attention producer](../../frontier/profiling/attention/dsv4_attention_main.py), [MXFP4 MARLIN experts](../../frontier/profiling/moe/mxfp4_marlin_experts.py) and [collective benchmarks](../../frontier/profiling/collectives/vllm_collective_benchmark.py). CPU unit tests and dry-run plans cover them; GPU runs are recorded outside the repository. `4780667` makes shared-expert projections follow the model quantization config, which matches vLLM block FP8 for GLM, DeepSeek-V3 and step-moe; non-dummy predictions for those models change, and the 77-case fidelity comparison is unchanged. |
+| `f01a1d7`–`8f6c3de` | Profiling producers listed above, for example the [DSA producer](../../frontier/profiling/attention/dsa/main.py), [V4 attention producer](../../frontier/profiling/attention/dsv4_attn/main.py), [MXFP4 MARLIN experts](../../frontier/profiling/moe/mxfp4_marlin_experts.py) and [collective benchmarks](../../frontier/profiling/collectives/vllm_collective_benchmark.py). CPU unit tests and dry-run plans cover them; GPU runs are recorded outside the repository. `4780667` makes shared-expert projections follow the model quantization config, which matches vLLM block FP8 for GLM, DeepSeek-V3 and step-moe; non-dummy predictions for those models change, and the 77-case fidelity comparison is unchanged. |
 | `89290df`, `6c3acc0` | Complete observer bootstrap and per-role cache override accepted separately: 63 bootstrap tests with dependency-combination/fault checks; 132 pressure-harness tests with 45 frozen baseline/candidate checks. |
 
 The older C16/C17/C23 comparisons associated with `2da11c8`, `dc7f382` and
@@ -333,8 +326,8 @@ produce qualified calibration data.
 
 Continue measured integration and calibration for DeepSeek-V4-Flash across
 sequence-parallel MoE token widths and collectives, attention/linear/MoE timing
-modules, measured communication, CPU normalization, bundle training, cost replay
-and coverage paths. The older broad holdout matrix is deferred. DP P/D placement
+modules, measured communication, CPU normalization, cost replay and coverage
+paths. The older broad holdout matrix is deferred. DP P/D placement
 needs the separate DP4 observation; neither a structural run nor a source policy
 oracle closes that decision.
 

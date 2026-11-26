@@ -26,8 +26,8 @@ from frontier.operators.typed_contracts import (
 )
 from frontier.profiling.moe.moe_rank_plan import CLASS_COLUMNS
 from frontier.types import MeasurementType
-from frontier.execution_time_predictor.dsv4_runner import (
-    ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE, BLOCK_TABLE, REPLAY_TABLE,
+from frontier.profiling.other_overhead.engine_step_ops.schema import (
+    ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE, KV_CACHE_BLOCKS_TABLE,
     PREPARATION_COLUMNS, ACTIVITY_COLUMNS, NEW_ROW_ENTRIES, SAMPLING_COLUMNS,
     LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON,
 )
@@ -208,17 +208,17 @@ def train_dsv4_operator_models(operators, moe, train):
     return models
 
 
-def load_dsv4_runner_dataframe(path):
+def load_dsv4_engine_step_table(path):
     """Admit promoted scope medians and constant activity counts, including H2D."""
     try:
         rows = pd.read_csv(path, float_precision="round_trip", keep_default_na=False)
     except (FileNotFoundError, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
-        raise DeepSeekV4CoverageError(f"V4 measured runner table cannot be read: {path}: {exc}") from exc
+        raise DeepSeekV4CoverageError(f"V4 measured engine-step table cannot be read: {path}: {exc}") from exc
     seen = {}
     for index, row in rows.iterrows():
         name = row.operator
         if row.profile_method != "record_function" or row.row_role != "cost":
-            _reject(name, "runner tables require record_function cost rows")
+            _reject(name, "engine-step tables require record_function cost rows")
         if name == ZERO_SCOPE:
             columns = ("n",)
         elif name == WRITE_SCOPE:
@@ -230,20 +230,13 @@ def load_dsv4_runner_dataframe(path):
             for column in columns:
                 if column not in row or row[column] == "":
                     _reject(name, f"missing {column}")
-                # Preparation leaves these columns blank; CSV union columns
-                # consequently arrive as strings even for measured integers.
-                try:
-                    row[column] = pd.to_numeric(row[column], errors="raise")
-                except (ValueError, TypeError) as exc:
-                    raise DeepSeekV4CoverageError(f"V4 {name}: invalid {column}={row[column]!r}") from exc
-                rows.loc[index, column] = row[column]
             branch_column, batch_column = SAMPLING_COLUMNS
             branch = _positive_integer(row[branch_column], name, branch_column, allow_zero=True)
             if branch not in (LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON):
                 _reject(name, f"{branch_column} requires {LOGITS_PROCESSING_OFF} or {LOGITS_PROCESSING_ON}")
             _positive_integer(row[batch_column], name, batch_column)
         else:
-            _reject(name, "has no runner coordinate")
+            _reject(name, "has no engine-step coordinate")
         coordinate = (name, *(row[c] for c in columns))
         counts = tuple(_positive_integer(row[c], name, c, allow_zero=True) for c in ACTIVITY_COLUMNS)
         if sum(counts) != _positive_integer(row.activity_count, name, "activity_count"):
@@ -255,23 +248,23 @@ def load_dsv4_runner_dataframe(path):
         if any(not math.isfinite(value) or value < 0 for value in medians):
             _reject(name, f"invalid scope medians at {coordinate}")
         rows.loc[index, f"time_stats.{name}.median"] = sum(medians)
-        # Reuse the paired count model and gap path. For runner scopes this
+        # Reuse the paired count model and gap path. For engine-step operators this
         # target counts all device activities, rather than kernels alone.
         rows.loc[index, f"time_stats.{name}.kernel_count"] = sum(counts)
     return rows
 
 
-def runner_model_name(name, phase=None, mode=None):
-    return operator_model_name(name, "runner" if phase is None else f"{phase}_{mode}", 1)
+def engine_step_model_name(name, phase=None, mode=None):
+    return operator_model_name(name, "engine_step" if phase is None else f"{phase}_{mode}", 1)
 
 
-def train_dsv4_runner_models(block, replay, model_config, train):
+def train_dsv4_engine_step_models(tables, model_config, train):
     models = {}
-    for rows in (block, replay):
+    for rows in tables:
         for name, group in rows.groupby("operator"):
             groups = group.groupby(["phase", "graph_runtime_mode"]) if name == INPUT_SCOPE else [(None, group)]
             for descriptor, selected in groups:
-                key = runner_model_name(name, *descriptor) if descriptor is not None else runner_model_name(name)
+                key = engine_step_model_name(name, *descriptor) if descriptor is not None else engine_step_model_name(name)
                 columns = (PREPARATION_COLUMNS[2:] if name == INPUT_SCOPE else
                            ("n",) if name == ZERO_SCOPE else ("w_c", "r") if name == WRITE_SCOPE else SAMPLING_COLUMNS)
                 # The attention descriptor schema leaves geometry blank for
@@ -285,8 +278,12 @@ def train_dsv4_runner_models(block, replay, model_config, train):
                 selected["measurement_type"] = MeasurementType.KERNEL_ONLY.value
                 for column in active:
                     selected[column] = pd.to_numeric(selected[column], errors="raise")
-                model = train(model_name=key, df=selected, feature_cols=active,
-                              target_col=f"time_stats.{name}.median")
+                # A coordinate measured several times is priced at the mean of its rows, added as
+                # Python floats in row order. In a float64 column pandas adds with compensation,
+                # which moves the last bit of some means.
+                target = f"time_stats.{name}.median"
+                selected[target] = selected[target].astype(object)
+                model = train(model_name=key, df=selected, feature_cols=active, target_col=target)
                 model._frontier_dsv4_absent_coordinates = tuple(c for c in columns if c not in active)
                 if name == WRITE_SCOPE:
                     entries = {tuple(json.loads(value)) for value in selected[NEW_ROW_ENTRIES]}
@@ -300,7 +297,8 @@ def train_dsv4_runner_models(block, replay, model_config, train):
 @dataclass(frozen=True)
 class OperatorPrediction:
     time_ms: float
-    kernel_count: float
+    # None without kernel_gap.csv: kernel-count models are trained only beside it.
+    kernel_count: float | None
 
 
 class DeepSeekV4OperatorPredictor:
@@ -311,18 +309,20 @@ class DeepSeekV4OperatorPredictor:
         model = self._models.get(key)
         if model is None or coordinates not in model._frontier_exact_lookup:
             _reject(name, f"missing measured coordinate {coordinates}, model {key}")
-        count = model._frontier_kernel_count_model
+        count = getattr(model, "_frontier_kernel_count_model", None)
+        if count is None:
+            return OperatorPrediction(model._frontier_exact_lookup[coordinates], None)
         if coordinates not in count._frontier_exact_lookup:
             _reject(name, f"missing measured kernel count at {coordinates}")
         return OperatorPrediction(model._frontier_exact_lookup[coordinates], count._frontier_exact_lookup[coordinates])
 
-    def runner(self, name, coordinate):
+    def engine_step(self, name, coordinate):
         if (name == ZERO_SCOPE and coordinate["n"] == 0) or (
             name == WRITE_SCOPE and (coordinate["w_c"], coordinate["r"]) == (0, 0)
         ):
             return OperatorPrediction(0.0, 0.0)
-        key = (runner_model_name(name, coordinate["phase"], coordinate["graph_runtime_mode"])
-               if name == INPUT_SCOPE else runner_model_name(name))
+        key = (engine_step_model_name(name, coordinate["phase"], coordinate["graph_runtime_mode"])
+               if name == INPUT_SCOPE else engine_step_model_name(name))
         model = self._models.get(key)
         if model is None:
             _reject(name, f"missing measured coordinate {coordinate}, model {key}")
@@ -338,9 +338,9 @@ class DeepSeekV4OperatorPredictor:
     def block_table_writes(self, writes):
         if (writes.w_c, writes.r) == (0, 0):
             return OperatorPrediction(0.0, 0.0)
-        model = self._models.get(runner_model_name(WRITE_SCOPE))
+        model = self._models.get(engine_step_model_name(WRITE_SCOPE))
         if model is None:
-            _reject(WRITE_SCOPE, f"missing measured runner table {BLOCK_TABLE}")
+            _reject(WRITE_SCOPE, f"missing measured engine-step table {KV_CACHE_BLOCKS_TABLE}")
         for request, group, count in writes.continuing_entries:
             if count != 1:
                 _reject(WRITE_SCOPE, f"continuing pair {request}/{group} has {count} new entries; measured shape is 1")
@@ -349,7 +349,7 @@ class DeepSeekV4OperatorPredictor:
             actual = tuple(length for _, length in groups)
             if actual != expected:
                 _reject(WRITE_SCOPE, f"new row {request} entries {actual} differ from measured {expected}")
-        return self.runner(WRITE_SCOPE, {"w_c": writes.w_c, "r": writes.r})
+        return self.engine_step(WRITE_SCOPE, {"w_c": writes.w_c, "r": writes.r})
 
     def operator(self, name, rows, tp):
         return self._exact(name, operator_model_name(name, DEEPSEEK_V4_OPERATOR_AXES[name], tp), (float(rows),))
