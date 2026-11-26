@@ -193,6 +193,32 @@ def test_observer_snapshots_final_descriptor_and_records_end_once(tmp_path, nati
     assert {name: row[name] for name in formed} == formed
 
 
+def test_observer_counts_lane_forwards_ahead_of_a_formed_forward(tmp_path):
+    from collections import deque
+    from unittest.mock import patch
+    from frontier.scheduler.replica_scheduler.vllm_v1_engine_replica_scheduler import VLLMv1EngineReplicaScheduler
+
+    def forward(batch_id, forward_index):
+        return SimpleNamespace(id=batch_id, schedule_epoch=0, forward_index=forward_index,
+                               _forward_cohort_provisional_id=forward_index, requests=[])
+
+    # Batch 10 is in flight and the released dummy forward 4 is on the device when batch 11
+    # forms; the dummy forward 6 is issued behind batch 11 in the same call.
+    busy = SimpleNamespace(_cluster_type=ClusterType.DECODE, _in_flight_batch_ids=deque([10, 11]),
+                           _released_dummy_parts={4: 1})
+    # A dummy forward that is released at its issue does not wait for itself.
+    idle = SimpleNamespace(_cluster_type=ClusterType.DECODE, _in_flight_batch_ids=deque(),
+                           _released_dummy_parts={7: 1})
+    formed = {id(busy): [forward(11, 5), forward(12, 6)], id(idle): [forward(13, 7)]}
+    with patch.object(VLLMv1EngineReplicaScheduler, "on_schedule", lambda lane, time: formed[id(lane)]):
+        with observer.ForwardObserver(tmp_path) as record:
+            for lane in (busy, idle):
+                assert VLLMv1EngineReplicaScheduler.on_schedule(lane, .5) == formed[id(lane)]
+    ahead = {key[1]: row["queued_ahead_at_formation"] for key, row in record._formed.items()}
+    assert ahead == {11: 2, 12: 3, 13: 0}
+    assert record._formed[("decode", 12, 0)]["formation_index"] == 6
+
+
 @pytest.mark.parametrize("status", ["STARTED", "INITIALIZED", "FAILED"])
 def test_comparison_rejects_incomplete_run(tmp_path, status):
     (tmp_path / "receipt.json").write_text(json.dumps({"status": status}))

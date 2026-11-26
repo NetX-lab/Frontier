@@ -157,12 +157,11 @@ class ForwardObserver:
                 batches = original(lane, time)
                 for batch in batches:
                     key = observer._key(lane._cluster_type, batch)
-                    if lane._runs_dp_forwards_ahead:
-                        unfinished = list(lane._unfinished_forwards)
-                        ahead = next(index for index, forward in enumerate(unfinished)
-                                     if forward.batch_id == batch.id)
-                    else:
-                        ahead = 0
+                    # The lane's forwards still on the device when this one formed: the
+                    # earlier batches of its batch queue and its released dummy forwards.
+                    queue = list(lane._in_flight_batch_ids)
+                    ahead = (queue.index(batch.id) if batch.id in queue else len(queue)) + sum(
+                        index < batch.forward_index for index in lane._released_dummy_parts)
                     observer._formed[key] = {
                         "formed_s": time,
                         "formation_index": batch._forward_cohort_provisional_id,
