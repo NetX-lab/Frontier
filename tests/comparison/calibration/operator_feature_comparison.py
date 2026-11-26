@@ -155,6 +155,10 @@ WORK_COUNTS_WITHOUT_KEY_TOKENS = "work_counts_without_key_tokens"
 WORK_COUNTS_WITHOUT_QUERY_KEY_PAIRS = "work_counts_without_query_key_pairs"
 WORK_COUNTS_WITH_CACHED_AND_NEW_PAIRS = "work_counts_with_cached_and_new_pairs"
 WORK_COUNTS_WITHOUT_PREFILL_TOKENS = "work_counts_without_prefill_tokens"
+# Prefill work counts with one fixed time per kernel call instead of a time per request.
+WORK_COUNTS_WITHOUT_PREFILL_REQUESTS = "work_counts_without_prefill_requests"
+QUERY_TOKENS_AND_PAIRS = "query_tokens_and_pairs"
+KEY_TOKENS_AND_PAIRS = "key_tokens_and_pairs"
 # Suffix of a work-count set fitted as one model per kernel.
 ONE_MODEL = "_one_model"
 WORK_COUNTS_ONE_MODEL = WORK_COUNTS + ONE_MODEL
@@ -174,6 +178,11 @@ ATTENTION_KERNEL_WORK = {
             QUERY_CACHED_PAIRS,
             QUERY_NEW_PAIRS,
         ),
+        WORK_COUNTS_WITHOUT_PREFILL_REQUESTS: tuple(
+            count for count in PREFILL_KERNEL_WORK if count != WORK + "prefill_requests"
+        ),
+        QUERY_TOKENS_AND_PAIRS: (WORK + "query_tokens", WORK + "query_key_pairs"),
+        KEY_TOKENS_AND_PAIRS: (WORK + "key_tokens", WORK + "query_key_pairs"),
     },
     "time_stats.attn_decode.median": {
         WORK_COUNTS: DECODE_KERNEL_WORK,
@@ -197,6 +206,9 @@ ESTIMATORS_BY_FEATURE_SET = {
     WORK_COUNTS_WITHOUT_QUERY_KEY_PAIRS: PER_UNIT_TIME_ESTIMATORS,
     WORK_COUNTS_WITH_CACHED_AND_NEW_PAIRS: PER_UNIT_TIME_ESTIMATORS,
     WORK_COUNTS_WITHOUT_PREFILL_TOKENS: PER_UNIT_TIME_ESTIMATORS,
+    WORK_COUNTS_WITHOUT_PREFILL_REQUESTS: PER_UNIT_TIME_ESTIMATORS,
+    QUERY_TOKENS_AND_PAIRS: PER_UNIT_TIME_ESTIMATORS,
+    KEY_TOKENS_AND_PAIRS: PER_UNIT_TIME_ESTIMATORS,
 }
 # The work-count sets of attention that are also fitted as one model per kernel.
 ONE_MODEL_FEATURE_SETS = (
@@ -205,6 +217,9 @@ ONE_MODEL_FEATURE_SETS = (
     WORK_COUNTS_WITHOUT_QUERY_KEY_PAIRS,
     WORK_COUNTS_WITH_CACHED_AND_NEW_PAIRS,
     WORK_COUNTS_WITHOUT_PREFILL_TOKENS,
+    WORK_COUNTS_WITHOUT_PREFILL_REQUESTS,
+    QUERY_TOKENS_AND_PAIRS,
+    KEY_TOKENS_AND_PAIRS,
 )
 
 # How a blind row is answered: by the fitted estimator, or as Frontier answers a
