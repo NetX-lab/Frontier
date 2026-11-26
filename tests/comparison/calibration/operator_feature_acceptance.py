@@ -13,14 +13,17 @@ The comparison works out a median error in floating point, and a second run
 of the same comparison moves a fitted time in its last digits: a forest adds up
 its trees in the order their threads finish. D18 does not say how to judge a
 difference of two median errors that lies so near a threshold. This script
-adds a margin to the candidate's difference before either threshold is applied,
-so that a difference within the margin of a threshold is a miss. The margin is
-a policy of this script. It is neither a part of D18 nor a proven bound of the
-rounding: ``points_of_rounding`` counts the rounded operations behind the two
-errors. Against a comparison of the two errors as they are stored, the margin
-changes no miss into a pass. It changes a pass into a miss where the candidate
-is within the margin of the allowance inside the range, and where it is lower
-than today's model by no more than the margin outside the range.
+adds a margin to the candidate's difference and applies each threshold to the
+sum as floating point gives it: a group passes inside the range when
+``difference + margin <= 0.3`` and outside the range when
+``difference + margin < 0``. The sum is rounded like any other, so a difference
+whose distance to a threshold equals the margin up to that rounding can fall on
+either side. The margin is a policy of this script. It is neither a part of D18
+nor a proven bound of the rounding: ``points_of_rounding`` counts the rounded
+operations behind the two errors. Against a comparison of the two errors as
+they are stored, the margin changes no miss into a pass. It changes a pass
+into a miss where the difference is at most 0.3 and the sum is not, inside the
+range, and where the difference is below zero and the sum is not, outside it.
 
 Today's model is the forest on the ``current`` feature set, the columns
 Frontier's own training code selects for the table. The candidate is the given
