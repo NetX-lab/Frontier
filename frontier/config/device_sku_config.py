@@ -8,6 +8,8 @@ from frontier.types import DeviceSKUType
 
 logger = init_logger(__name__)
 
+OPERATIONS_PER_SECOND_PER_TFLOPS = 1e12
+
 
 @dataclass
 class BaseDeviceSKUConfig(BaseFixedConfig):
@@ -35,7 +37,7 @@ class BaseDeviceSKUConfig(BaseFixedConfig):
                 f"{precision.name}; {type(self).__name__}.peak_arithmetic_tflops covers "
                 f"{sorted(known.name for known in self.peak_arithmetic_tflops)}."
             )
-        return self.peak_arithmetic_tflops[precision] * 1e12
+        return self.peak_arithmetic_tflops[precision] * OPERATIONS_PER_SECOND_PER_TFLOPS
 
     def memory_bandwidth(self) -> float:
         """Memory bandwidth in bytes per second."""
