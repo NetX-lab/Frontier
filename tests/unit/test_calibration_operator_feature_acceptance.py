@@ -38,7 +38,7 @@ def small_forest():
     )
 
 
-def run_of(cases, results, skipped=(), tables=None):
+def run_of(cases, results, skipped=(), tables=None, train_rows=TRAIN_ROWS):
     """A comparison run from (case, split, (feature set, estimator), blind group, median error) results.
 
     A result with a sixth entry has that many blind rows without a time and no error.
@@ -51,7 +51,7 @@ def run_of(cases, results, skipped=(), tables=None):
         cases=pd.DataFrame(cases, columns=acceptance.CASE),
         results=pd.DataFrame(
             [
-                (*case, split, feature_set, FEATURES, estimator, blind_group, TRAIN_ROWS, 10, 10,
+                (*case, split, feature_set, FEATURES, estimator, blind_group, train_rows, 10, 10,
                  sum(undetermined_rows), error, error)
                 for case, split, (feature_set, estimator), blind_group, error, *undetermined_rows in results
             ],
@@ -111,7 +111,7 @@ def test_todays_grouped_gemm_model_is_the_forest_on_the_features_frontier_trains
 @pytest.mark.parametrize(
     "blind_group, today, candidate, status",
     [
-        (INSIDE, 2.0, 2.3, acceptance.PASS),
+        (INSIDE, 2.0, 2.29, acceptance.PASS),
         (INSIDE, 2.0, 2.31, acceptance.MISS_IN_RANGE),
         (comparison.REPEATED_SHAPE, 2.0, 2.31, acceptance.MISS_IN_RANGE),
         (OUTSIDE, 2.0, 1.99, acceptance.PASS),
@@ -120,7 +120,10 @@ def test_todays_grouped_gemm_model_is_the_forest_on_the_features_frontier_trains
         # the two forests give the same times, and a second run moved one median in its last digits.
         (OUTSIDE, 4.53939804658303636, 4.53939804658301593, acceptance.MISS_OUTSIDE_RANGE),
         (OUTSIDE, 4.53939804658301593, 4.53939804658303636, acceptance.MISS_OUTSIDE_RANGE),
-        (INSIDE, 2.0, 2.3 + 2e-14, acceptance.PASS),
+        # At the allowance to within the rounding, on either side of it: the rounding passes no group.
+        (INSIDE, 2.0, 2.3, acceptance.MISS_IN_RANGE),
+        (INSIDE, 2.0, 2.3 - 1e-11, acceptance.MISS_IN_RANGE),
+        (INSIDE, 2.0, 2.3 + 1e-11, acceptance.MISS_IN_RANGE),
         # A measured 1 ms that today's model answers with 0.96875 ms, 3.125 % off. A candidate that
         # answers 1.03125 ms less 2**-27 ms is 7.5e-7 points lower, one that answers 1.03425 ms plus
         # 2**-27 ms is 0.3 points and 7.5e-7 points higher: these are other times, not rounding.
@@ -142,6 +145,26 @@ def test_a_group_passes_within_the_allowance_inside_the_range_and_only_when_lowe
     groups, _ = judged(run)
 
     assert groups.status.tolist() == [status]
+
+
+@pytest.mark.parametrize("train_rows", [25, 8028, 200_000])
+def test_an_error_above_the_allowance_is_a_miss_however_many_rows_are_trained(train_rows):
+    # Review round 7: today's model answers a measured 1 ms exactly, the candidate with
+    # 275702540665 / 274877906944 ms, which is 0.3 points and 6.1e-11 points worse.
+    run = run_of(
+        [GROUPED_GEMM],
+        [
+            (GROUPED_GEMM, "random_80", TODAY, comparison.REPEATED_SHAPE, 0.0),
+            (GROUPED_GEMM, "random_80", CANDIDATE, comparison.REPEATED_SHAPE,
+             100 * (275702540665 / 274877906944 - 1)),
+        ],
+        train_rows=train_rows,
+    )
+
+    groups, _ = judged(run)
+
+    assert groups.difference_points.iloc[0] > acceptance.IN_RANGE_ALLOWANCE_POINTS
+    assert groups.status.tolist() == [acceptance.MISS_IN_RANGE]
 
 
 def test_a_kernel_is_judged_on_its_one_model_and_a_kernel_with_one_frontier_model_on_that_models_fit():

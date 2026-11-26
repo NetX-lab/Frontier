@@ -9,11 +9,16 @@ answers a query:
   at most 0.3 percentage points above that of today's model;
 - on blind rows outside the trained range, it must be lower.
 
-Two median errors that differ by no more than the rounding of the arithmetic
-behind them are the same error: a forest adds up its trees in the order their
-threads finish, so a second run of the same comparison moves a fitted time in
-its last digits, and two models that give the same times add them up in
-different orders.
+The comparison works out a median error in floating point: a forest adds up
+its trees in the order their threads finish, so a second run of the same
+comparison moves a fitted time in its last digits, and two models that give the
+same times add them up in different orders. The difference of two median errors
+is therefore known only to within the rounding of the arithmetic behind them.
+D18 does not say how to judge a difference that this rounding leaves on either
+side of a threshold. This script counts it as a miss: a group passes only when
+it passes wherever within the rounding its difference lies. Two models that
+give the same times do not pass outside the range, and the rounding never
+passes a group that misses the rule.
 
 Today's model is the forest on the ``current`` feature set, the columns
 Frontier's own training code selects for the table. The candidate is the given
@@ -222,15 +227,15 @@ def judged_groups(run: ComparisonRun, feature_set: str, estimator: str) -> pd.Da
             f"the first: {unexplained.iloc[0][[*CASE, 'split', 'candidate_feature_set']].to_dict()}"
         )
     difference = judged.median_ape_percent_candidate - judged.median_ape_percent
-    rounding = points_of_rounding(judged, run.most_trees)
+    highest_difference = difference + points_of_rounding(judged, run.most_trees)
     in_range = judged.blind_group.isin(IN_RANGE_GROUPS)
     judged["difference_points"] = difference
     judged["status"] = np.select(
         [
             without_value,
-            in_range & (difference <= IN_RANGE_ALLOWANCE_POINTS + rounding),
+            in_range & (highest_difference <= IN_RANGE_ALLOWANCE_POINTS),
             in_range,
-            difference < -rounding,
+            highest_difference < 0,
         ],
         [UNDEFINED, PASS, MISS_IN_RANGE, PASS],
         default=MISS_OUTSIDE_RANGE,
