@@ -670,7 +670,9 @@ class PerUnitTimes:
     The time of a row is defined when every best fit gives it the same time: the
     lowest and the highest differ by no more than the tolerance of their mean,
     which is then the time. A row with a work count that no trained row has
-    above zero has none: a best fit can give that count any time per unit.
+    above zero has none: a best fit can give that count any time per unit. A
+    row to which a best fit gives a time above the largest float has none
+    either.
 
     The best fits are worked out without rounding, in whole numbers and
     fractions, from the trained rows as their floats give them; only the
@@ -682,11 +684,12 @@ class PerUnitTimes:
     trained rows determine the terms.
 
     The fit is undefined when the reciprocal of a trained row's measured time
-    is not a finite float, when the fitted time of the trained rows follows no
-    work count, when a trained row has a fitted time of zero, or when the
-    smallest call of a kind the model answers has no defined time or a time of
-    zero. ``calls`` gives, per kind of call, the work counts of its smallest
-    call.
+    is not a finite float, when a time per unit of a best fit or the fitted
+    time of a trained row is above the largest float, when the fitted time of
+    the trained rows follows no work count, when a trained row has a fitted
+    time of zero, or when the smallest call of a kind the model answers has no
+    defined time or a time of zero. ``calls`` gives, per kind of call, the work
+    counts of its smallest call.
     """
 
     def __init__(self, work_counts: np.ndarray, measured_time: np.ndarray, calls: Mapping[str, np.ndarray]):
@@ -694,6 +697,11 @@ class PerUnitTimes:
         self._never_trained = ~columns.any(axis=0)
         self._best_fits = self._with_independent_terms(columns, measured_time)
         fitted_time = self.time(work_counts)
+        # Every best fit gives a trained row the same time, so only a time above the largest float is undefined.
+        if np.isnan(fitted_time).any():
+            raise EstimatorUndefined(
+                f"the fitted time of {int(np.isnan(fitted_time).sum())} trained rows is above the largest float"
+            )
         if np.ptp(fitted_time) <= RELATIVE_TOLERANCE * fitted_time.max():
             raise EstimatorUndefined("the fitted time of the trained rows follows no work count")
         if (fitted_time == 0).any():
@@ -781,7 +789,10 @@ class PerUnitTimes:
                 best_fits.add(tuple(best_fit))
         # Counts and times were taken in whole numbers of different powers of two.
         unit = Fraction(2) ** (count_exponent - time_exponent)
-        return np.array([[float(term * unit) for term in best_fit] for best_fit in sorted(best_fits)])
+        try:
+            return np.array([[float(term * unit) for term in best_fit] for best_fit in sorted(best_fits)])
+        except OverflowError:
+            raise EstimatorUndefined("a time per unit of a best fit is above the largest float") from None
 
     @property
     def fixed_time(self) -> Optional[float]:
@@ -792,14 +803,35 @@ class PerUnitTimes:
     def time(self, work_counts: np.ndarray) -> np.ndarray:
         """The time of each row; NaN where the best fits do not give one time."""
         columns = self._columns(work_counts)
-        times = columns @ self._best_fits.T
-        lowest, highest = times.min(axis=1), times.max(axis=1)
-        # Halved before they are added: the sum of two times can be above the largest float.
-        mean = np.where(lowest == highest, lowest, lowest / 2 + highest / 2)
-        determined = (highest - lowest <= RELATIVE_TOLERANCE * mean) & ~(
-            columns[:, self._never_trained] > 0
-        ).any(axis=1)
+        # A time above the largest float is infinite here.
+        with np.errstate(over="ignore", invalid="ignore"):
+            times = columns @ self._best_fits.T
+            lowest, highest = times.min(axis=1), times.max(axis=1)
+            # Halved before they are added: the sum of two times can be above the largest float.
+            mean = np.where(lowest == highest, lowest, lowest / 2 + highest / 2)
+            determined = (
+                np.isfinite(highest)
+                & (highest - lowest <= RELATIVE_TOLERANCE * mean)
+                & ~(columns[:, self._never_trained] > 0).any(axis=1)
+            )
         return np.where(determined, mean, np.nan)
+
+
+def ratio_forest(
+    forest: ForestSetting, features: np.ndarray, measured_time: np.ndarray, fitted_time: np.ndarray
+) -> RandomForestRegressor:
+    """A forest trained on the ratio of the measured to the fitted time of the trained rows.
+
+    There is none when the ratio of a trained row is above the largest float.
+    """
+    with np.errstate(over="ignore"):
+        ratio = measured_time / fitted_time
+    if np.isinf(ratio).any():
+        raise EstimatorUndefined(
+            f"the ratio of the measured to the fitted time of {int(np.isinf(ratio).sum())} trained rows "
+            "is above the largest float"
+        )
+    return forest.fit(features, ratio)
 
 
 def blind_predictions(
@@ -816,7 +848,7 @@ def blind_predictions(
     per_unit_times = PerUnitTimes(train_features, train_target, calls)
     blind_time = per_unit_times.time(blind_features)
     if estimator == PER_UNIT_TIMES_WITH_FOREST_RATIO:
-        ratio = forest.fit(train_features, train_target / per_unit_times.time(train_features))
+        ratio = ratio_forest(forest, train_features, train_target, per_unit_times.time(train_features))
         blind_time = blind_time * ratio.predict(blind_features)
     return blind_time, per_unit_times.fixed_time
 
@@ -1030,7 +1062,8 @@ def compare_shared_tp(
 
     The fixed time and the per-unit times are fitted once per distinct training
     fold. The ratio forest and the exact lookup use the trained rows of the
-    scored case's setting only. The fit answers the calls of every setting.
+    scored case's setting only; a setting without a ratio forest is skipped
+    for that estimator. The fit answers the calls of every setting.
     """
     work = [rank_work_counts(case) for case in cases]
     usable = [case.usable(WORK_COUNTS) for case in cases]
@@ -1072,12 +1105,22 @@ def compare_shared_tp(
                 members = [member for member, other in enumerate(cases) if other.setting == case.setting]
                 setting_features = np.concatenate([work[member][trained[member]] for member in members])
                 setting_measured = np.concatenate([cases[member].measured[trained[member]] for member in members])
-                ratio = forest.fit(setting_features, setting_measured / fit.time(setting_features))
+                try:
+                    ratio = ratio_forest(forest, setting_features, setting_measured, fit.time(setting_features))
+                except EstimatorUndefined as undefined:
+                    ratio = undefined
                 trained_of_setting[case.setting] = (setting_features, setting_measured, ratio)
             setting_features, setting_measured, ratio = trained_of_setting[case.setting]
             exact = exact_measured_time(setting_features, setting_measured, blind_features)
-            for estimator, fitted in ((PER_UNIT_TIMES, time),
-                                      (PER_UNIT_TIMES_WITH_FOREST_RATIO, time * ratio.predict(blind_features))):
+            fitted_by_estimator = {PER_UNIT_TIMES: time}
+            if isinstance(ratio, EstimatorUndefined):
+                skipped.append(
+                    _skip(case.table, f"{WORK_COUNTS_SHARED_TP} {PER_UNIT_TIMES_WITH_FOREST_RATIO}: {ratio}",
+                          case.setting, case.model, name)
+                )
+            else:
+                fitted_by_estimator[PER_UNIT_TIMES_WITH_FOREST_RATIO] = time * ratio.predict(blind_features)
+            for estimator, fitted in fitted_by_estimator.items():
                 results += _results(case, name, WORK_COUNTS_SHARED_TP, features.shape[1], estimator, forest,
                                     len(measured), blind, fitted, exact, fit.fixed_time)
     return results, skipped

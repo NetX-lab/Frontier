@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import itertools
+import warnings
 from dataclasses import replace
 from pathlib import Path
 
@@ -684,6 +685,57 @@ def test_a_measured_time_without_a_finite_reciprocal_leaves_the_fit_undefined(sm
         comparison.PerUnitTimes(work, np.array([smallest_time, 1.0]), {})
 
 
+def test_a_time_per_unit_above_the_largest_float_leaves_the_fit_undefined():
+    # The time per unit is four times the difference of the two times.
+    work = np.array([[0.0], [0.25]])
+
+    with pytest.raises(comparison.EstimatorUndefined, match="time per unit of a best fit is above the largest float"):
+        comparison.PerUnitTimes(work, np.array([1.0, 2.0**1023]), {})
+
+
+def test_a_fitted_time_of_a_trained_row_above_the_largest_float_leaves_the_fit_undefined():
+    work = np.array([[0.0], [1.0], [2.0]])
+    largest = 1.9 * 2.0**1023
+    # The first row holds the fixed time low; the line through the other two is above the last one.
+    time = np.array([largest / 8, largest, largest])
+
+    with pytest.raises(comparison.EstimatorUndefined, match="fitted time of 1 trained rows is above the largest float"):
+        comparison.PerUnitTimes(work, time, {})
+
+
+@pytest.mark.parametrize(
+    "trained_work, asked_work",
+    [
+        pytest.param([[0.0], [1.0]], [[4.0]], id="in_every_best_fit"),
+        # The two counts are equal on the trained rows, so a best fit gives either of them the time per unit.
+        pytest.param([[0.0, 0.0], [1.0, 1.0]], [[1.0, 4.0]], id="in_one_best_fit_only"),
+    ],
+)
+def test_a_row_with_a_time_above_the_largest_float_has_no_defined_time(trained_work, asked_work):
+    fit = comparison.PerUnitTimes(np.array(trained_work), np.array([2.0**1022, 2.0**1023]), {})
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert np.isnan(fit.time(np.array(asked_work))).all()
+
+
+def test_a_ratio_above_the_largest_float_leaves_only_the_ratio_estimator_undefined():
+    # The first two rows do the same work; the fit takes the shorter time for both.
+    work = np.array([[0.0], [0.0], [1.0]])
+    time = np.array([2.0**-600, 2.0**500, 2.0**501])
+    asked = np.array([[1.0]])
+
+    fitted, _ = comparison.blind_predictions(comparison.PER_UNIT_TIMES, work, time, asked, small_forest(), {})
+    assert fitted.tolist() == [2.0**501]
+    with pytest.raises(
+        comparison.EstimatorUndefined,
+        match="ratio of the measured to the fitted time of 1 trained rows is above the largest float",
+    ):
+        comparison.blind_predictions(
+            comparison.PER_UNIT_TIMES_WITH_FOREST_RATIO, work, time, asked, small_forest(), {}
+        )
+
+
 def test_a_fit_that_gives_the_smallest_call_of_a_kind_no_time_is_undefined():
     decode_beside_prefill = np.array([[1.0, 1.0, 1.0], [1.0, 2.0, 2.0], [2.0, 3.0, 3.0], [2.0, 4.0, 5.0]])
     # A time per prefill query token, a count that a pure decode call does not have.
@@ -874,6 +926,26 @@ def test_equal_rank_work_at_two_tp_sizes_is_answered_from_the_scored_settings_ow
         expected = shared_fit_error[row["setting"]] if shared_fit_only else 0
         assert row["median_ape_percent"] == pytest.approx(expected, abs=1e-6)
         assert row["train_rows"] == 6
+
+
+def test_a_shared_fit_far_below_one_settings_times_skips_that_settings_ratio_estimator_only():
+    draws = [0.1, 0.2, 0.3, 0.9]
+    work = [1, 2, 4, 2]
+    # Equal per-rank work at both sizes; the shared fit follows the times of TP1.
+    cases = [decode_at_tp(1, work, work, draws, 2.0**-600 * np.array(work)),
+             decode_at_tp(2, 2 * np.array(work), 2 * np.array(work), draws, 2.0**500 * np.array(work))]
+
+    results, skipped = comparison.compare_shared_tp(cases, small_forest(), ["random_80"])
+
+    assert [(s["setting"], s["reason"]) for s in skipped] == [
+        ("TP2", f"{comparison.WORK_COUNTS_SHARED_TP} {comparison.PER_UNIT_TIMES_WITH_FOREST_RATIO}: "
+                "the ratio of the measured to the fitted time of 3 trained rows is above the largest float")
+    ]
+    assert {(row["setting"], row["estimator"]) for row in results} == {
+        ("TP1", comparison.PER_UNIT_TIMES),
+        ("TP1", comparison.PER_UNIT_TIMES_WITH_FOREST_RATIO),
+        ("TP2", comparison.PER_UNIT_TIMES),
+    }
 
 
 def test_a_constant_shared_fit_records_its_reason_for_each_scored_setting_and_estimator():
