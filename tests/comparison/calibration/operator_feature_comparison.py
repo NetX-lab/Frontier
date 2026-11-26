@@ -315,6 +315,9 @@ class OperatorCase:
     answers to the work counts of the smallest call of that kind.
     Cases with the same table, setting and target time the same kernel. The
     rows carry the random-split draw of the table row they were measured in.
+    A row without a measured time is used by no feature set. Any other
+    measured time is finite and above zero: no relative error is defined on
+    another one.
     """
 
     table: str
@@ -325,6 +328,15 @@ class OperatorCase:
     feature_sets: Mapping[str, tuple[str, ...]]
     size_columns: tuple[str, ...]
     calls: Mapping[str, Mapping[str, float]]
+
+    def __post_init__(self):
+        measured = self.measured
+        refused = (measured <= 0) | np.isinf(measured)
+        if refused.any():
+            raise ValueError(
+                f"{self.table} {self.setting} {self.model}: {int(refused.sum())} rows have a measured time "
+                "that is not finite and above zero"
+            )
 
     @property
     def kernel(self) -> str:
@@ -873,11 +885,6 @@ def _results(
     A group with a row that has no time has no error: its other rows do not stand for it.
     """
     measured = case.measured[blind.of_case]
-    if (measured <= 0).any():
-        raise ValueError(
-            f"{case.table} {case.setting} {case.model}: relative error is undefined on "
-            f"{int((measured <= 0).sum())} blind rows whose measured time is not positive"
-        )
     answered_exactly = ~np.isnan(exact)
     predicted_by_path = {
         FIT: (fitted, np.zeros(len(fitted), dtype=bool)),
