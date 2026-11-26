@@ -570,6 +570,47 @@ def test_a_fit_within_the_tolerance_of_the_trained_times_is_not_a_best_fit():
     assert fit.time(np.array([[1.0, 8192.0, 0.0]])) == pytest.approx([0.01000008192], rel=1e-9)
 
 
+def test_more_trained_rows_do_not_make_a_best_fit_of_a_fit_that_is_none():
+    four_calls = np.array([[1.0, 2.0, 0.0], [2.0, 2.0, 0.0], [1.0, 3.0, 0.0], [3.0, 4.0, 0.0]])
+    # 1 to 128 decode requests with one to two context tokens each: 8,384 calls that all differ.
+    calls_that_differ = np.array([
+        (requests, context, 0.0) for requests in range(1, 129) for context in range(requests, 2 * requests + 1)
+    ])
+
+    for work in (np.tile(four_calls, (4096, 1)), calls_that_differ):
+        fit = comparison.PerUnitTimes(work, 0.01 * work[:, 0] + 1e-11 * work[:, 1], DECODE_CALLS)
+
+        # A fit without the time of a context token is within 2e-9 of every trained time and gives 0.01 ms.
+        assert fit.time(np.array([[1.0, 8192.0, 0.0]])) == pytest.approx([0.01000008192], rel=1e-9)
+
+
+def test_equal_counts_on_many_trained_rows_are_dependent_and_the_other_counts_are_not():
+    requests, keys = np.tile(np.array([[1.0, 2.0], [2.0, 2.0], [1.0, 3.0], [3.0, 4.0]]), (8192, 1)).T
+    # Prefill requests, query tokens, key tokens and pairs: the first two are equal on every
+    # trained row and so are the last two, which leaves the time of each pair of counts
+    # to either count of the pair.
+    work = np.column_stack([requests, requests, keys, keys])
+
+    fit = comparison.PerUnitTimes(work, 0.01 * requests + 0.001 * keys, {"prefill": np.ones(4)})
+
+    assert fit.fixed_time == 0
+    assert fit.time(np.array([[5.0, 5.0, 7.0, 7.0]])) == pytest.approx([0.057])
+    assert np.isnan(fit.time(np.array([[5.0, 4.0, 7.0, 7.0], [5.0, 5.0, 7.0, 8.0]]))).all()
+
+
+def test_terms_that_differ_on_one_trained_row_are_independent():
+    size = np.arange(1.0, 4097.0)
+    # Query and key tokens are equal on every trained row but the last, where a key token is cached.
+    keys = size + (size == size[-1])
+    work = np.column_stack([np.ones(len(size)), size, keys, size * keys])
+    time = 0.01 + 1e-6 * size + 2e-6 * keys + 1e-9 * size * keys
+
+    fit = comparison.PerUnitTimes(work, time, {"prefill": np.ones(4)})
+
+    # 0.01 ms for the request, 1e-6 ms for a query token, 2e-6 ms for each of 100 key tokens.
+    assert fit.time(np.array([[1.0, 1.0, 100.0, 100.0]])) == pytest.approx([0.0102011], rel=1e-6)
+
+
 def test_a_fit_that_gives_the_smallest_call_of_a_kind_no_time_is_undefined():
     decode_beside_prefill = np.array([[1.0, 1.0, 1.0], [1.0, 2.0, 2.0], [2.0, 3.0, 3.0], [2.0, 4.0, 5.0]])
     # 0.01 ms per prefill query token, a count that a pure decode call does not have.
@@ -667,6 +708,20 @@ def test_rank_gemm_counts_use_domain_elements_and_the_lanes_own_padded_products(
         gemm = replace(case, setting=f"TP{tp} EP{ep}", target="time_stats.moe_grouped_gemm.median",
                        rows=rows, feature_sets={comparison.WORK_COUNTS: comparison.GROUPED_GEMM_WORK})
         assert comparison.rank_work_counts(gemm).tolist() == [expected]
+
+
+def test_rank_gemm_counts_are_whole_elements_where_a_routed_row_has_a_fraction_of_one():
+    domain, local = comparison.GROUPED_GEMM_WORK
+    # Three routed rows per token: the sum writes a third of a hidden vector per routed row,
+    # 3 * 4 + 8 + 8 / 3 elements with the activation, 68 per token.
+    tokens = np.arange(1, 4097)
+    rows = pd.DataFrame({domain: 3 * tokens, local: 3 * tokens, "hidden_dim": 8, "expert_hidden_dim": 4,
+                         "router_topk": 3, "use_gated": True, TENSOR_PARALLEL: 1})
+    gemm = replace(prefill_at_tp(1, [1], [0.1], [0.5]), setting="TP1 EP1",
+                   target="time_stats.moe_grouped_gemm.median", rows=rows,
+                   feature_sets={comparison.WORK_COUNTS: comparison.GROUPED_GEMM_WORK})
+
+    assert comparison.rank_work_counts(gemm)[:, 0].tolist() == (68 * tokens).tolist()
 
 
 def test_shared_random_fit_uses_no_blind_time_even_from_a_case_without_a_scored_split():

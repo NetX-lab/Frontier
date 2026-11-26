@@ -51,10 +51,12 @@ import csv
 import fnmatch
 import itertools
 import json
+import math
 import platform
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
+from fractions import Fraction
 from pathlib import Path
 from typing import Mapping, Optional, Sequence
 
@@ -653,12 +655,14 @@ class PerUnitTimes:
     which is then the time. A row with a work count that no trained row has
     above zero has none: a best fit can give that count any time per unit.
 
-    Which fits are best is decided at the rounding error of a least-squares fit,
-    far below that tolerance: terms are independent by their rank at machine
-    rounding, and a fit is a best fit when it gives the trained rows the solver's
-    times to within that rounding error. Where there is a single best fit, the
-    time of a row far outside the trained work counts is only as accurate as the
-    trained rows determine the terms.
+    Which fits are best is worked out in fractions, without rounding, from the
+    trained work counts alone: two fits give the trained rows the same times
+    when they differ by terms that add up to nothing on every trained row,
+    whatever the rows measured. The solver's fit itself carries the rounding
+    error of a least-squares fit, and a term of a best fit at or below that
+    error is zero. Where there is a single best fit, the time of a row far
+    outside the trained work counts is only as accurate as the trained rows
+    determine the terms.
 
     The fit is undefined when the fitted time of the trained rows follows no
     work count, when a trained row has a fitted time of zero or, by rounding
@@ -682,12 +686,19 @@ class PerUnitTimes:
         trained_time = relative @ fit.x * measured_time
         if np.ptp(trained_time) <= RELATIVE_TOLERANCE * trained_time.max():
             raise EstimatorUndefined("the fitted time of the trained rows follows no work count")
-        if (trained_time == 0).any():
-            raise EstimatorUndefined(f"the fitted time of {int((trained_time == 0).sum())} trained rows is zero")
-        self._best_fits = self._with_independent_terms(relative, fit.x) / column_scale
-        without_time = int(np.isnan(self.time(work_counts)).sum())
+        best_fits = self._with_independent_terms(columns, column_scale, fit.x)
+        for best_fit in best_fits:
+            # A least-squares fit knows its terms to about its conditioning times
+            # machine rounding of the largest term.
+            conditioning = np.linalg.cond(relative[:, best_fit > 0])
+            best_fit[best_fit <= np.finfo(float).eps * conditioning * best_fit.max()] = 0
+        self._best_fits = np.unique(best_fits, axis=0) / column_scale
+        fitted_time = self.time(work_counts)
+        without_time = int(np.isnan(fitted_time).sum())
         if without_time:
             raise EstimatorUndefined(f"rounding error leaves {without_time} trained rows without one fitted time")
+        if (fitted_time == 0).any():
+            raise EstimatorUndefined(f"the fitted time of {int((fitted_time == 0).sum())} trained rows is zero")
         for kind, smallest_call in calls.items():
             time = self.time(smallest_call[None, :])[0]
             if np.isnan(time):
@@ -700,51 +711,74 @@ class PerUnitTimes:
         return np.column_stack([np.ones(len(work_counts)), work_counts])
 
     @staticmethod
-    def _with_independent_terms(relative: np.ndarray, solver_fit: np.ndarray) -> np.ndarray:
+    def _split(combinations: Sequence[Sequence], row: Sequence) -> Optional[tuple]:
+        """One combination of the terms that the row gives a time, that time, and the others cleared of theirs.
+
+        A combination weighs each term; the row gives it the sum of its weights
+        times the row's counts. Each other combination is mixed with the one
+        returned so that the row gives the mixture nothing. None when the row
+        gives no combination a time.
+        """
+        times = [sum(weight * count for weight, count in zip(combination, row)) for combination in combinations]
+        at = next((index for index, time in enumerate(times) if time), None)
+        if at is None:
+            return None
+        cleared = [
+            [times[at] * weight - times[index] * taken for weight, taken in zip(combination, combinations[at])]
+            for index, combination in enumerate(combinations)
+            if index != at
+        ]
+        return combinations[at], times[at], cleared
+
+    @staticmethod
+    def _dependencies(columns: np.ndarray) -> list[list[int]]:
+        """The combinations of the terms that add up to nothing on every trained row.
+
+        Whole-number weights per term; every other such combination is a mixture
+        of the ones returned. Without rounding: every float is a whole number of
+        some power of two, and the sums are taken in whole numbers. The measured
+        time takes no part, and neither does the order or the number of the rows.
+        """
+        _, exponents = np.frexp(columns[columns != 0])
+        to_whole = np.finfo(float).nmant + 1 - int(exponents.min())
+        terms = columns.shape[1]
+        dependencies = [[int(term == other) for other in range(terms)] for term in range(terms)]
+        for row in columns.tolist():
+            split = PerUnitTimes._split(dependencies, [int(math.ldexp(count, to_whole)) for count in row])
+            if split is not None:
+                dependencies = [[weight // math.gcd(*cleared) for weight in cleared] for cleared in split[2]]
+                if not dependencies:
+                    break
+        return dependencies
+
+    @staticmethod
+    def _with_independent_terms(columns: np.ndarray, column_scale: np.ndarray, solver_fit: np.ndarray) -> np.ndarray:
         """The best fits whose terms above zero are independent on the trained rows, one per row.
 
-        Each set of independent terms is fitted to the times the solver's fit gives
-        the trained rows. It holds a best fit when that fit, with its terms below
-        zero taken as zero, gives the trained rows those times to within the rounding
-        error of a least-squares fit. A set is left out when its terms above their
-        own rounding error already hold a best fit: it is the same best fit.
+        A fit gives the trained rows the times of the solver's fit when it differs
+        from it by a mixture of the dependencies between the terms. Of those fits,
+        the ones sought have as many terms at zero as there are dependencies, terms
+        that no dependency could bring back above zero together, and no term below
+        zero. Worked out in fractions, in the units of the solver's fit.
         """
-        rows, terms = relative.shape
-        trained_time = relative @ solver_fit
-        # The triangular factor poses the same least-squares problems on a row per term.
-        triangle = np.linalg.qr(relative, mode="r")
-        triangle_time = triangle @ solver_fit
-        machine_rounding = np.finfo(float).eps
-        # The computed triangular factor is the exact one of terms that are off by up to
-        # about rows * terms * machine rounding of their norm (Higham, "Accuracy and
-        # Stability of Numerical Algorithms", theorem 19.4); a fit on it adds less. That
-        # moves the time of a trained row by up to that much times the norm of the fit.
-        rounding_of_fitted_terms = rows * terms * machine_rounding * np.linalg.norm(triangle)
-        solver_fit_norm = np.linalg.norm(solver_fit)
-        best_fits = []
-        hold_a_best_fit = set()
-        for count in range(1, terms + 1):
-            for chosen in itertools.combinations(range(terms), count):
-                # Terms are independent by the rank numpy finds at machine rounding.
-                fitted, _, rank, singular_values = np.linalg.lstsq(triangle[:, chosen], triangle_time, rcond=None)
-                if rank < count:
-                    continue
-                rounding_of_terms = machine_rounding * singular_values[0] / singular_values[-1] * np.abs(fitted).max()
-                above_rounding = frozenset(np.array(chosen)[fitted > rounding_of_terms].tolist())
-                if above_rounding in hold_a_best_fit:
-                    hold_a_best_fit.add(frozenset(chosen))
-                    continue
-                best_fit = np.zeros(terms)
-                best_fit[list(chosen)] = fitted.clip(min=0.0)
-                rounding_of_trained_time = rounding_of_fitted_terms * max(solver_fit_norm, np.linalg.norm(best_fit))
-                if np.abs(relative @ best_fit - trained_time).max() <= rounding_of_trained_time:
-                    best_fits.append(best_fit)
-                    hold_a_best_fit.add(frozenset(chosen))
-        if not best_fits:
-            raise EstimatorUndefined(
-                "no set of independent terms gives the trained rows their fitted times to within rounding error"
-            )
-        return np.array(best_fits)
+        dependencies = [
+            [Fraction(scale) * weight for scale, weight in zip(column_scale.tolist(), dependency)]
+            for dependency in PerUnitTimes._dependencies(columns)
+        ]
+        terms = len(solver_fit)
+        best_fits = set()
+        for at_zero in itertools.combinations(range(terms), len(dependencies)):
+            best_fit, left = [Fraction(term) for term in solver_fit.tolist()], dependencies
+            for term in at_zero:
+                split = PerUnitTimes._split(left, [int(term == other) for other in range(terms)])
+                if split is None:
+                    break
+                dependency, weight, left = split
+                share = best_fit[term] / weight
+                best_fit = [value - share * moved for value, moved in zip(best_fit, dependency)]
+            if not left and min(best_fit) >= 0:
+                best_fits.add(tuple(best_fit))
+        return np.array(sorted(best_fits), dtype=float)
 
     @property
     def fixed_time(self) -> Optional[float]:
@@ -948,7 +982,7 @@ def compare_kernel(
     return results, skipped
 
 
-def rank_work_scales(case: OperatorCase) -> tuple[float, ...]:
+def rank_work_scales(case: OperatorCase) -> tuple[Fraction, ...]:
     """Per work count, its units shared across the settings of one table in one unit of the case."""
     shape = case.rows.iloc[0]  # Frontier selects one model shape and one TP/EP setting per case.
     tp = int(shape[TENSOR_PARALLEL])
@@ -958,20 +992,31 @@ def rank_work_scales(case: OperatorCase) -> tuple[float, ...]:
         # Elements read/written by the domain's gated activation and expert sum;
         # weight elements per local padded row of the up and down products.
         halves = GATED_UP_PROJECTION_HALVES if shape["use_gated"] else 1
-        return ((halves + 1) * width + hidden * (1 + 1 / shape["router_topk"]),
-                (halves + 1) * hidden * width)
+        # The expert sum writes one hidden vector per token, a fraction of one per routed row.
+        return ((halves + 1) * width + hidden + Fraction(hidden, int(shape["router_topk"])),
+                Fraction((halves + 1) * hidden * width))
     query_heads = int(shape["n_q_head"]) // tp
     kv_heads, _ = resolve_attention_head_partition(int(shape["n_kv_head"]), tp)
     # Head width is constant within the table. Count query/output work and
     # pairs per query head, cache reads per KV head, prefill requests once.
     if case.kernel == "attn_prefill":
-        return (1, query_heads, kv_heads, query_heads)
-    return (query_heads, kv_heads, query_heads)
+        return tuple(map(Fraction, (1, query_heads, kv_heads, query_heads)))
+    return tuple(map(Fraction, (query_heads, kv_heads, query_heads)))
+
+
+def in_rank_units(case: OperatorCase, work_counts: np.ndarray) -> np.ndarray:
+    """Work counts of the case in units shared across the settings of one table.
+
+    Without rounding where the result is a whole number: the dependencies
+    between the terms of a fit are read from these counts as they are.
+    """
+    scales = rank_work_scales(case)
+    return work_counts * [scale.numerator for scale in scales] / [scale.denominator for scale in scales]
 
 
 def rank_work_counts(case: OperatorCase) -> np.ndarray:
     """The work-count columns in units shared across the settings of one table."""
-    return case.rows[list(case.feature_sets[WORK_COUNTS])].to_numpy(dtype=float) * rank_work_scales(case)
+    return in_rank_units(case, case.rows[list(case.feature_sets[WORK_COUNTS])].to_numpy(dtype=float))
 
 
 def compare_shared_tp(
@@ -986,7 +1031,7 @@ def compare_shared_tp(
     work = [rank_work_counts(case) for case in cases]
     usable = [case.usable(WORK_COUNTS) for case in cases]
     calls = {
-        f"{case.setting} {kind}": smallest_call * rank_work_scales(case)
+        f"{case.setting} {kind}": in_rank_units(case, smallest_call)
         for case in cases
         for kind, smallest_call in case.calls_of(WORK_COUNTS).items()
     }
