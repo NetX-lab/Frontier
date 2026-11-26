@@ -303,6 +303,31 @@ def test_blind_rows_without_a_time_leave_their_group_undefined_and_the_other_gro
     assert (unit.undefined, unit.miss_in_range, unit.miss_outside_range) == (1, 1, 0)
 
 
+def test_an_error_of_todays_model_near_the_largest_float_is_judged():
+    # Twice this error is above the largest float.
+    run = run_of(
+        [GROUPED_GEMM],
+        [(GROUPED_GEMM, "random_80", TODAY, INSIDE, 100 * 2.0**1017), (GROUPED_GEMM, "random_80", CANDIDATE, INSIDE, 0.0)],
+    )
+
+    groups, _ = judged(run)
+
+    assert groups.status.tolist() == [acceptance.PASS]
+
+
+def test_a_group_without_an_error_of_todays_model_is_not_judged():
+    run = run_of(
+        [GROUPED_GEMM],
+        [
+            (GROUPED_GEMM, "random_80", TODAY, INSIDE, 2.0), (GROUPED_GEMM, "random_80", CANDIDATE, INSIDE, 2.0),
+            (GROUPED_GEMM, "random_80", TODAY, OUTSIDE, None, 1), (GROUPED_GEMM, "random_80", CANDIDATE, OUTSIDE, 1.0),
+        ],
+    )
+
+    with pytest.raises(ValueError, match=f"today's model has no error on 1 scored groups, .*'blind_group': '{OUTSIDE}'"):
+        judged(run)
+
+
 def test_a_family_without_a_supported_unit_gives_no_evidence_for_a_switch():
     # A run of only a800 qwen3-a3b-30b-moe moe.csv, which the comparison refuses.
     refused_moe = "a800/qwen3-a3b-30b-moe/moe.csv"

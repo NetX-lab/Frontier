@@ -759,13 +759,6 @@ NEAR_THE_LARGEST_FLOAT = 1.9 * 2.0**1023
             1,
             id="a_fitted_time_above_the_largest_float",
         ),
-        # A best fit gives either count the time per unit; that of the first, 2**-1100, is zero as a float.
-        pytest.param(
-            [[2.0**1000, 1.0], [2.0**1001, 2.0]],
-            [2.0**-100, 2.0**-99],
-            2,
-            id="a_time_per_unit_below_the_smallest_float",
-        ),
     ],
 )
 def test_best_fits_that_as_floats_give_a_trained_row_no_single_finite_time_leave_the_fit_undefined(
@@ -774,6 +767,29 @@ def test_best_fits_that_as_floats_give_a_trained_row_no_single_finite_time_leave
     with pytest.raises(
         comparison.EstimatorUndefined,
         match=f"best fits as floats do not give {trained_rows} trained rows one finite time",
+    ):
+        comparison.PerUnitTimes(np.array(work), np.array(time), {})
+
+
+@pytest.mark.parametrize(
+    "work, time",
+    [
+        # A best fit gives either count the time per unit; that of the first, 2**-1100, is zero as a float.
+        pytest.param([[2.0**1000, 1.0], [2.0**1001, 2.0]], [2.0**-100, 2.0**-99], id="zero_in_one_best_fit"),
+        # The one best fit has the fixed time 2**-1000 and the times per unit 2**-1100 and 3 * 2**-1000. With
+        # the first at zero the second row would be fitted at half its time and the fit still follow a count.
+        pytest.param(
+            [[0.0, 0.0], [2.0**100, 0.0], [0.0, 1.0]],
+            [2.0**-1000, 2.0**-999, 2.0**-998],
+            id="zero_in_the_one_best_fit",
+        ),
+        # The time per unit is three quarters of the smallest float, which as a float is the smallest float.
+        pytest.param([[0.0], [4.0]], [2.0**-1022, 2.0**-1022 + 3 * 2.0**-1074], id="rounded_up"),
+    ],
+)
+def test_a_time_per_unit_below_the_normal_floats_that_is_no_float_leaves_the_fit_undefined(work, time):
+    with pytest.raises(
+        comparison.EstimatorUndefined, match="time per unit of a best fit is below the normal floats and not a float"
     ):
         comparison.PerUnitTimes(np.array(work), np.array(time), {})
 
@@ -809,6 +825,75 @@ def test_a_ratio_above_the_largest_float_leaves_only_the_ratio_estimator_undefin
         comparison.blind_predictions(
             comparison.PER_UNIT_TIMES_WITH_FOREST_RATIO, work, time, asked, small_forest(), {}
         )
+
+
+def results_of_fitted_times(measured, fitted, groups):
+    """The results of one estimator whose blind rows, all rows of the case, have these fitted times."""
+    case = linear_time_case("attn_prefill", range(1, len(measured) + 1), repeats=1)
+    case = replace(case, rows=case.rows.assign(**{TARGET: measured}))
+    blind = comparison.BlindRows(
+        of_case=np.ones(len(measured), dtype=bool),
+        shape=np.arange(len(measured)),
+        groups={group: np.array(rows) for group, rows in groups.items()},
+    )
+    return comparison._results(
+        case, "random_80", comparison.WORK_COUNTS, 1, comparison.PER_UNIT_TIMES, small_forest(), 2, blind,
+        np.array(fitted), np.full(len(measured), np.nan), None,
+    )
+
+
+def test_the_median_error_of_two_rows_is_finite_where_their_sum_is_above_the_largest_float():
+    measured, fitted = 2.0**-20, 2.0**997
+
+    results = results_of_fitted_times([measured, measured], [fitted, fitted], {comparison.ALL_BLIND: [True, True]})
+
+    # The error of either row; numpy.median adds the two before it halves them.
+    assert {row["median_ape_percent"] for row in results} == {100 * 2.0**1017}
+    assert {row["median_absolute_error_us"] for row in results} == {1000 * 2.0**997}
+
+
+@pytest.mark.parametrize(
+    "fitted",
+    [
+        pytest.param(np.inf, id="a_fitted_time_above_the_largest_float"),
+        # 2**1030 times the measured time.
+        pytest.param(2.0**1010, id="a_percentage_error_above_the_largest_float"),
+    ],
+)
+def test_a_blind_row_whose_error_is_no_finite_float_leaves_only_its_own_groups_without_an_error(fitted):
+    measured = 2.0**-20
+
+    results = results_of_fitted_times(
+        [measured] * 3,
+        [measured, 2 * measured, fitted],
+        {comparison.ALL_BLIND: [True, True, True], comparison.REPEATED_SHAPE: [True, True, False]},
+    )
+
+    for row in scored(results, blind_group=comparison.ALL_BLIND):
+        assert row["undetermined_rows"] == 1
+        assert [row[error] for error in comparison.ERROR_COLUMNS] == [""] * 4
+    for row in scored(results, blind_group=comparison.REPEATED_SHAPE):
+        assert (row["undetermined_rows"], row["median_ape_percent"], row["p90_ape_percent"]) == (0, 50.0, 90.0)
+
+
+def test_a_forest_ratio_that_adds_up_above_the_largest_float_leaves_the_row_without_an_error():
+    # The first two rows do the same work; the fit takes the shorter time for both, so the ratio of the
+    # second is 2**1018. Each tree answers with a finite ratio and their sum is above the largest float.
+    work = np.array([[0.0], [0.0], [4.0]])
+    time = np.array([2.0**-512, 2.0**506, 2.0**-511])
+    forest = comparison.ForestSetting(
+        predictor_config=RandomForrestExecutionTimePredictorConfig(), fixed_parameters=(250, 4, 2), threads=1
+    )
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        fitted, _ = comparison.blind_predictions(
+            comparison.PER_UNIT_TIMES_WITH_FOREST_RATIO, work, time, np.array([[1.0]]), forest, {}
+        )
+    results = results_of_fitted_times([1.0], fitted, {comparison.ALL_BLIND: [True]})
+
+    assert [row["undetermined_rows"] for row in results] == [1, 1]
+    assert all(row["median_ape_percent"] == "" for row in results)
 
 
 def test_a_fit_that_gives_the_smallest_call_of_a_kind_no_time_is_undefined():

@@ -663,6 +663,24 @@ def blind_rows_of_case(case: OperatorCase, split: Split) -> BlindRows:
     )
 
 
+def midpoint(lowest: np.ndarray, highest: np.ndarray) -> np.ndarray:
+    """The mean of each pair of floats.
+
+    The two are halved before they are added only where their sum is above the
+    largest float: half of a float below the normal floats is rounded.
+    """
+    with np.errstate(over="ignore"):
+        total = lowest + highest
+        return np.where(np.isfinite(total), total / 2, lowest / 2 + highest / 2)
+
+
+def median(values: np.ndarray) -> float:
+    """The median of finite floats: the middle one, or the midpoint of the two middle ones."""
+    lower, upper = (len(values) - 1) // 2, len(values) // 2
+    values = np.partition(values, [lower, upper])
+    return float(midpoint(values[lower], values[upper]))
+
+
 class EstimatorUndefined(ValueError):
     """The estimator has no value on these training rows."""
 
@@ -697,10 +715,11 @@ class PerUnitTimes:
 
     The fit is undefined when the reciprocal of a trained row's measured time
     is not a finite float, when a time per unit of a best fit is above the
-    largest float, when the best fits as floats do not give a trained row one
-    finite time, when the fitted time of the trained rows follows no work
-    count, when a trained row has a fitted time of zero, or when the smallest
-    call of a kind the model answers has no defined time or a time of zero.
+    largest float or is below the normal floats and not a float itself, when
+    the best fits as floats do not give a trained row one finite time, when the
+    fitted time of the trained rows follows no work count, when a trained row
+    has a fitted time of zero, or when the smallest call of a kind the model
+    answers has no defined time or a time of zero.
     ``calls`` gives, per kind of call, the work counts of its smallest call.
     """
 
@@ -709,8 +728,8 @@ class PerUnitTimes:
         self._never_trained = ~columns.any(axis=0)
         self._best_fits = self._with_independent_terms(columns, measured_time)
         fitted_time = self.time(work_counts)
-        # The best fits give a trained row the same time. As floats they give it another one where a time per
-        # unit is below the smallest float, and none where the time is above the largest.
+        # The best fits give a trained row the same time. As floats they give it none where the time is above
+        # the largest float.
         if np.isnan(fitted_time).any():
             raise EstimatorUndefined(
                 f"the best fits as floats do not give {int(np.isnan(fitted_time).sum())} trained rows "
@@ -803,10 +822,20 @@ class PerUnitTimes:
                 best_fits.add(tuple(best_fit))
         # Counts and times were taken in whole numbers of different powers of two.
         unit = Fraction(2) ** (count_exponent - time_exponent)
+        terms_of_best_fits = [[term * unit for term in best_fit] for best_fit in sorted(best_fits)]
         try:
-            return np.array([[float(term * unit) for term in best_fit] for best_fit in sorted(best_fits)])
+            as_floats = np.array([[float(term) for term in best_fit] for best_fit in terms_of_best_fits])
         except OverflowError:
             raise EstimatorUndefined("a time per unit of a best fit is above the largest float") from None
+        # A float holds a term among the normal floats to one part in 2**53. Below them it holds a term that
+        # is no float as zero or as up to twice the term.
+        if any(
+            term < sys.float_info.min and Fraction(as_float) != term
+            for best_fit, floats in zip(terms_of_best_fits, as_floats.tolist())
+            for term, as_float in zip(best_fit, floats)
+        ):
+            raise EstimatorUndefined("a time per unit of a best fit is below the normal floats and not a float")
+        return as_floats
 
     @property
     def fixed_time(self) -> Optional[float]:
@@ -821,10 +850,7 @@ class PerUnitTimes:
         with np.errstate(over="ignore", invalid="ignore"):
             times = columns @ self._best_fits.T
             lowest, highest = times.min(axis=1), times.max(axis=1)
-            # Halved before they are added only where their sum is above the largest float: half of a time
-            # below the normal floats is rounded.
-            total = lowest + highest
-            mean = np.where(np.isfinite(total), total / 2, lowest / 2 + highest / 2)
+            mean = midpoint(lowest, highest)
             determined = (
                 np.isfinite(highest)
                 & (highest - lowest <= RELATIVE_TOLERANCE * mean)
@@ -884,7 +910,10 @@ def _results(
 ) -> list[dict]:
     """One result per query path and group of blind rows that has rows.
 
-    A group with a row that has no time has no error: its other rows do not stand for it.
+    A row has an error when it has a time and its error is a finite float as a
+    percentage and in microseconds: a fitted time or an error above the largest
+    float is none the comparison can score. A group with a row without an error
+    has no error: its other rows do not stand for it.
     """
     measured = case.measured[blind.of_case]
     answered_exactly = ~np.isnan(exact)
@@ -894,21 +923,23 @@ def _results(
     }
     results = []
     for query_path, (predicted, exact_rows) in predicted_by_path.items():
-        error = np.abs(predicted - measured)
+        with np.errstate(over="ignore"):
+            error = np.abs(predicted - measured)
+            error_percent = error / measured * 100
+            error_us = error * MICROSECONDS_PER_MILLISECOND
+        without_error = ~(np.isfinite(error_percent) & np.isfinite(error_us))
         for group, rows in blind.groups.items():
             if not rows.any():
                 continue
-            undetermined_rows = int(np.isnan(error[rows]).sum())
+            undetermined_rows = int(without_error[rows].sum())
             if undetermined_rows:
                 errors = dict.fromkeys(ERROR_COLUMNS, "")
             else:
-                error_percent = error[rows] / measured[rows] * 100
-                error_us = error[rows] * MICROSECONDS_PER_MILLISECOND
                 errors = dict(
-                    median_ape_percent=float(np.median(error_percent)),
-                    p90_ape_percent=float(np.percentile(error_percent, 90)),
-                    median_absolute_error_us=float(np.median(error_us)),
-                    p90_absolute_error_us=float(np.percentile(error_us, 90)),
+                    median_ape_percent=median(error_percent[rows]),
+                    p90_ape_percent=float(np.percentile(error_percent[rows], 90)),
+                    median_absolute_error_us=median(error_us[rows]),
+                    p90_absolute_error_us=float(np.percentile(error_us[rows], 90)),
                 )
             results.append(
                 dict(

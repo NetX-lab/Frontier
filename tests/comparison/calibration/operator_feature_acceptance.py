@@ -38,7 +38,8 @@ A unit is one kernel of one table. Its verdict is:
   every TP/EP setting of the unit is scored, and the unit has blind rows inside
   and outside the range;
 - ``FAIL_UNDEFINED``: the candidate has no fit on a scored group, or its fit
-  gives some blind rows of the group no time;
+  gives some blind rows of the group no time or an error above the largest
+  float;
 - ``FAIL_DEFINED_MISS``: the candidate has a value everywhere and misses the
   rule on a group;
 - ``UNVERIFIED``: nothing fails, but a Frontier model of a setting is not
@@ -198,6 +199,12 @@ def judged_groups(run: ComparisonRun, feature_set: str, estimator: str) -> pd.Da
     )
     if judged.candidate_feature_set.isna().any():
         raise ValueError("results.csv scores a case that cases.csv does not list")
+    without_todays_error = judged[judged.median_ape_percent.isna()]
+    if len(without_todays_error):
+        raise ValueError(
+            f"today's model has no error on {len(without_todays_error)} scored groups, "
+            f"the first: {without_todays_error.iloc[0][[*CASE, 'split', 'blind_group']].to_dict()}"
+        )
 
     candidate = results[results.estimator == estimator].rename(columns={"feature_set": "candidate_feature_set"})
     judged = judged.merge(
@@ -220,7 +227,8 @@ def judged_groups(run: ComparisonRun, feature_set: str, estimator: str) -> pd.Da
         how="left",
         validate="many_to_one",
     )
-    # An accepted fit gives no time to a blind row that its trained rows do not determine.
+    # An accepted fit gives no time to a blind row that its trained rows do not determine. The comparison
+    # counts with these rows one whose fitted time or error is above the largest float.
     undetermined = judged.undetermined_rows.fillna(0).astype(int)
     judged.loc[undetermined > 0, "undefined_reason"] = (
         "the trained rows do not determine the time of " + undetermined.astype(str) + " blind rows"
