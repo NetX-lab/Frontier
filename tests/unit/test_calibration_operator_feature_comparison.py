@@ -665,6 +665,25 @@ def test_measured_times_far_more_than_the_range_of_a_float_apart_are_fitted():
     assert fit.time(work).tolist() == time.tolist()
 
 
+def test_measured_times_near_the_largest_float_are_fitted():
+    work = np.array([[0.0], [1.0]])
+    # Twice the larger time is above the largest float.
+    time = np.array([2.0**1022, 2.0**1023])
+
+    with np.errstate(over="raise"):
+        fit = comparison.PerUnitTimes(work, time, {})
+
+        assert fit.time(work).tolist() == time.tolist()
+
+
+@pytest.mark.parametrize("smallest_time", [2.0**-1024, 0.0])
+def test_a_measured_time_without_a_finite_reciprocal_leaves_the_fit_undefined(smallest_time):
+    work = np.array([[0.0], [1.0]])
+
+    with pytest.raises(comparison.EstimatorUndefined, match="reciprocal of the measured time of 1 trained rows"):
+        comparison.PerUnitTimes(work, np.array([smallest_time, 1.0]), {})
+
+
 def test_a_fit_that_gives_the_smallest_call_of_a_kind_no_time_is_undefined():
     decode_beside_prefill = np.array([[1.0, 1.0, 1.0], [1.0, 2.0, 2.0], [2.0, 3.0, 3.0], [2.0, 4.0, 5.0]])
     # A time per prefill query token, a count that a pure decode call does not have.

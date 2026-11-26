@@ -675,12 +675,14 @@ class PerUnitTimes:
     The best fits are worked out without rounding, in whole numbers and
     fractions, from the trained rows as their floats give them; only the
     reciprocal of a measured time is rounded, once. A term is zero in a best
-    fit exactly where the trained rows hold it at zero, whatever their order
-    and number. Where there is a single best fit, the time of a row far outside
-    the trained work counts is only as accurate as the trained rows determine
-    the terms.
+    fit exactly where the trained rows hold it at zero, in whatever order they
+    come and however many times all of them are repeated; repeating some rows
+    more than others is another fit. Where there is a single best fit, the time
+    of a row far outside the trained work counts is only as accurate as the
+    trained rows determine the terms.
 
-    The fit is undefined when the fitted time of the trained rows follows no
+    The fit is undefined when the reciprocal of a trained row's measured time
+    is not a finite float, when the fitted time of the trained rows follows no
     work count, when a trained row has a fitted time of zero, or when the
     smallest call of a kind the model answers has no defined time or a time of
     zero. ``calls`` gives, per kind of call, the work counts of its smallest
@@ -744,8 +746,15 @@ class PerUnitTimes:
         by rising. Every set of terms is tried, and the sums and the solutions
         are taken in whole numbers and fractions.
         """
+        with np.errstate(divide="ignore", over="ignore"):
+            reciprocal = 1.0 / measured_time
+        if not np.isfinite(reciprocal).all():
+            raise EstimatorUndefined(
+                f"the reciprocal of the measured time of {int((~np.isfinite(reciprocal)).sum())} trained rows "
+                "is not a finite float"
+            )
         counts, count_exponent = PerUnitTimes._whole_numbers(columns)
-        weights, _ = PerUnitTimes._whole_numbers(1.0 / measured_time)
+        weights, _ = PerUnitTimes._whole_numbers(reciprocal)
         times, time_exponent = PerUnitTimes._whole_numbers(measured_time)
         weighted = counts * weights[:, None]
         products = weighted.T @ weighted
@@ -785,7 +794,8 @@ class PerUnitTimes:
         columns = self._columns(work_counts)
         times = columns @ self._best_fits.T
         lowest, highest = times.min(axis=1), times.max(axis=1)
-        mean = (lowest + highest) / 2
+        # Halved before they are added: the sum of two times can be above the largest float.
+        mean = np.where(lowest == highest, lowest, lowest / 2 + highest / 2)
         determined = (highest - lowest <= RELATIVE_TOLERANCE * mean) & ~(
             columns[:, self._never_trained] > 0
         ).any(axis=1)
