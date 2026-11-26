@@ -9,16 +9,18 @@ answers a query:
   at most 0.3 percentage points above that of today's model;
 - on blind rows outside the trained range, it must be lower.
 
-The comparison works out a median error in floating point: a forest adds up
-its trees in the order their threads finish, so a second run of the same
-comparison moves a fitted time in its last digits, and two models that give the
-same times add them up in different orders. The difference of two median errors
-is therefore known only to within the rounding of the arithmetic behind them.
-D18 does not say how to judge a difference that this rounding leaves on either
-side of a threshold. This script counts it as a miss: a group passes only when
-it passes wherever within the rounding its difference lies. Two models that
-give the same times do not pass outside the range, and the rounding never
-passes a group that misses the rule.
+The comparison works out a median error in floating point, and a second run
+of the same comparison moves a fitted time in its last digits: a forest adds up
+its trees in the order their threads finish. D18 does not say how to judge a
+difference of two median errors that lies so near a threshold. This script
+adds a margin to the candidate's difference before either threshold is applied,
+so that a difference within the margin of a threshold is a miss. The margin is
+a policy of this script. It is neither a part of D18 nor a proven bound of the
+rounding: ``points_of_rounding`` counts the rounded operations behind the two
+errors. Against a comparison of the two errors as they are stored, the margin
+changes no miss into a pass. It changes a pass into a miss where the candidate
+is within the margin of the allowance inside the range, and where it is lower
+than today's model by no more than the margin outside the range.
 
 Today's model is the forest on the ``current`` feature set, the columns
 Frontier's own training code selects for the table. The candidate is the given
@@ -148,9 +150,11 @@ def load_run(run_dir: Path) -> ComparisonRun:
 
 
 def points_of_rounding(judged: pd.DataFrame, most_trees: int) -> pd.Series:
-    """The most that rounding alone moves the difference of the two median errors of a group, in percentage points.
+    """The margin added to the difference of the two median errors of a group, in percentage points.
 
-    A forest's fitted time is a mean over its trees of means over trained rows.
+    It estimates how far rounding moves that difference from a count of the
+    rounded operations; it is not a bound proven for the libraries that do the
+    arithmetic. A forest's fitted time is a mean over its trees of means over trained rows.
     The D8 estimator divides each trained time by a per-unit time and
     multiplies the forest's mean by one; a per-unit time adds up its terms and
     is the mean of the lowest and the highest best fit. Each row, tree and term

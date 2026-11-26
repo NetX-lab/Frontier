@@ -117,10 +117,10 @@ def test_todays_grouped_gemm_model_is_the_forest_on_the_features_frontier_trains
         (OUTSIDE, 2.0, 1.99, acceptance.PASS),
         (OUTSIDE, 2.0, 2.0, acceptance.MISS_OUTSIDE_RANGE),
         # Round 8 against round 7, h200 Qwen3-235B-A22B attention.csv, TP8 prefill, forest on work counts:
-        # the two forests give the same times, and a second run moved one median in its last digits.
+        # the two medians agree to their last digits, and a second run moved one of them.
         (OUTSIDE, 4.53939804658303636, 4.53939804658301593, acceptance.MISS_OUTSIDE_RANGE),
         (OUTSIDE, 4.53939804658301593, 4.53939804658303636, acceptance.MISS_OUTSIDE_RANGE),
-        # At the allowance to within the rounding, on either side of it: the rounding passes no group.
+        # Within the margin of the allowance, on either side of it: a miss.
         (INSIDE, 2.0, 2.3, acceptance.MISS_IN_RANGE),
         (INSIDE, 2.0, 2.3 - 1e-11, acceptance.MISS_IN_RANGE),
         (INSIDE, 2.0, 2.3 + 1e-11, acceptance.MISS_IN_RANGE),
