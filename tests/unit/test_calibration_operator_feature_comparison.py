@@ -601,6 +601,60 @@ def prefill_of_requests_at_tp(tp, requests, cached_tokens, draws, measured):
                    calls=comparison.ATTENTION_CALLS["attn_prefill_mixed"])
 
 
+def prefill_of_new_tokens(model, new_tokens_per_request, draws):
+    """Prefill calls without cached context, each of equal requests; one fixed time per call."""
+    requests_of_call = 1 if model == "attn_prefill" else 2
+    requests, query, keys, pairs = comparison.PREFILL_KERNEL_WORK
+    new_tokens = np.array(new_tokens_per_request, dtype=float)
+    rows = pd.DataFrame({
+        requests: requests_of_call, query: requests_of_call * new_tokens, keys: requests_of_call * new_tokens,
+        pairs: requests_of_call * new_tokens**2, SIZE: new_tokens, comparison.RANDOM_SPLIT_DRAW: draws,
+    })
+    rows[TARGET] = FIXED_TIME + TIME_PER_TOKEN * rows[query] + 0.001 * rows[pairs]
+    return comparison.OperatorCase(
+        table="attention.csv", setting="TP1", model=model, rows=rows, target=TARGET,
+        feature_sets={comparison.CURRENT: (SIZE,), comparison.WORK_COUNTS: comparison.PREFILL_KERNEL_WORK,
+                      comparison.WORK_COUNTS_TO_FIT: comparison.PREFILL_KERNEL_WORK},
+        size_columns=(SIZE,), calls=comparison.ATTENTION_CALLS[model],
+    )
+
+
+def test_counts_the_trained_rows_cannot_separate_are_left_out_of_the_fit():
+    single = prefill_of_new_tokens("attn_prefill", [1, 2, 4, 8, 16, 32], [0.1, 0.2, 0.3, 0.4, 0.5, 0.9])
+    work = single.rows[list(comparison.PREFILL_KERNEL_WORK)].to_numpy(dtype=float)
+
+    assert comparison.fitted_columns(comparison.WORK_COUNTS, comparison.PREFILL_KERNEL_WORK, work) == [0, 1, 2, 3]
+    # One request per call and no cached context: neither the requests nor the key tokens are fitted.
+    assert comparison.fitted_columns(comparison.WORK_COUNTS_TO_FIT, comparison.PREFILL_KERNEL_WORK, work) == [1, 3]
+
+
+def test_each_fold_fits_the_counts_its_trained_rows_separate():
+    draws = [0.1, 0.2, 0.3, 0.4, 0.5, 0.9]
+    single = prefill_of_new_tokens("attn_prefill", [1, 2, 4, 8, 16, 32], draws)
+    several = prefill_of_new_tokens("attn_prefill_mixed", [1, 3, 5, 9, 20, 40], draws)
+
+    results, skipped = comparison.compare_kernel([single, several], small_forest(), ["random_80"])
+
+    assert skipped == []
+    fits = {(row["feature_set"], row["model"]): row
+            for row in scored(results) if row["estimator"] == comparison.PER_UNIT_TIMES}
+    # Every trained call of a model of its own has one number of requests, so
+    # the four counts cannot tell a time per request from the fixed time.
+    assert fits[comparison.WORK_COUNTS, "attn_prefill_mixed"]["fixed_time"] == ""
+    fitted_counts = {
+        (comparison.WORK_COUNTS_TO_FIT, "attn_prefill"): 2,
+        (comparison.WORK_COUNTS_TO_FIT, "attn_prefill_mixed"): 2,
+        # One model for the kernel trains calls of one request and of two.
+        (comparison.WORK_COUNTS_TO_FIT + comparison.ONE_MODEL, "attn_prefill"): 3,
+        (comparison.WORK_COUNTS_TO_FIT + comparison.ONE_MODEL, "attn_prefill_mixed"): 3,
+    }
+    for fit, feature_count in fitted_counts.items():
+        assert fits[fit]["feature_count"] == feature_count
+        assert fits[fit]["undetermined_rows"] == 0
+        assert fits[fit]["median_ape_percent"] < 1e-6
+        assert fits[fit]["fixed_time"] == pytest.approx(FIXED_TIME)
+
+
 def test_rank_attention_counts_shard_query_heads_and_replicate_kv_heads():
     for tp, prefill, decode in [(2, [1, 4, 3, 12], [8, 10, 4]), (8, [1, 1, 3, 3], [2, 10, 1])]:
         case = prefill_at_tp(tp, [2], [0.1], [0.5])

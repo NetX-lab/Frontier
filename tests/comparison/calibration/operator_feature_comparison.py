@@ -13,7 +13,9 @@ training rows and scored on the rest, the blind rows:
 For attention the work counts are also fitted as one model per kernel, trained
 on the rows of every Frontier model of that kernel that the split of the scored
 model trains; under a split by size it is fitted once per scored model.
-Further work-count sets drop or split one count, to show what each is worth.
+Further work-count sets drop or split one count, to show what each is worth,
+and one fits the prefill counts that the trained rows of the fold can separate,
+as ``frontier.operator_work.attention.prefill_work_counts_to_fit`` selects them.
 The shared-TP candidate fits one fixed time and one set of per-unit times to
 the per-rank work of every setting of the table with the same split rule,
 including across EP settings for the grouped GEMM. Its ratio forest and its
@@ -85,7 +87,10 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     _build_exact_feature_lookup,
 )
 from frontier.moe_load_imbalance import MOE_GROUPED_GEMM_PADDED_FEATURES, MOE_LOAD_IMBALANCE_FEATURES, block_size_m_for_tokens
-from frontier.operator_work.attention import attention_work_of_profiling_rows
+from frontier.operator_work.attention import (
+    DECODE_KERNEL_WORK_COUNTS, PREFILL_KERNEL_WORK_COUNTS, attention_work_of_profiling_rows,
+    prefill_work_counts_to_fit,
+)
 from frontier.operator_work.grouped_gemm import (
     GROUPED_GEMM_WORK_FEATURES, NUM_TOKENS_POST_PADDED_COLUMN, grouped_gemm_smallest_calls,
     grouped_gemm_lane_work_of_profiling_rows,
@@ -95,12 +100,8 @@ from frontier.operator_work.roofline.ffn import GATED_UP_PROJECTION_HALVES
 from frontier.types import MeasurementType
 
 WORK = "work."
-PREFILL_KERNEL_WORK = tuple(
-    WORK + count for count in ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs")
-)
-DECODE_KERNEL_WORK = tuple(
-    WORK + count for count in ("decode_requests", "decode_context_tokens", "query_tokens")
-)
+PREFILL_KERNEL_WORK = tuple(WORK + count for count in PREFILL_KERNEL_WORK_COUNTS)
+DECODE_KERNEL_WORK = tuple(WORK + count for count in DECODE_KERNEL_WORK_COUNTS)
 GROUPED_GEMM_WORK = tuple(WORK + name for name in GROUPED_GEMM_WORK_FEATURES)
 # The query-key pairs of the prefill requests, split by the kind of key token.
 QUERY_CACHED_PAIRS = WORK + "query_cached_pairs"
@@ -159,6 +160,8 @@ WORK_COUNTS_WITHOUT_PREFILL_TOKENS = "work_counts_without_prefill_tokens"
 WORK_COUNTS_WITHOUT_PREFILL_REQUESTS = "work_counts_without_prefill_requests"
 QUERY_TOKENS_AND_PAIRS = "query_tokens_and_pairs"
 KEY_TOKENS_AND_PAIRS = "key_tokens_and_pairs"
+# The prefill work counts that the trained rows of a fold can separate.
+WORK_COUNTS_TO_FIT = "work_counts_to_fit"
 # Suffix of a work-count set fitted as one model per kernel.
 ONE_MODEL = "_one_model"
 WORK_COUNTS_ONE_MODEL = WORK_COUNTS + ONE_MODEL
@@ -183,6 +186,7 @@ ATTENTION_KERNEL_WORK = {
         ),
         QUERY_TOKENS_AND_PAIRS: (WORK + "query_tokens", WORK + "query_key_pairs"),
         KEY_TOKENS_AND_PAIRS: (WORK + "key_tokens", WORK + "query_key_pairs"),
+        WORK_COUNTS_TO_FIT: PREFILL_KERNEL_WORK,
     },
     "time_stats.attn_decode.median": {
         WORK_COUNTS: DECODE_KERNEL_WORK,
@@ -209,6 +213,7 @@ ESTIMATORS_BY_FEATURE_SET = {
     WORK_COUNTS_WITHOUT_PREFILL_REQUESTS: PER_UNIT_TIME_ESTIMATORS,
     QUERY_TOKENS_AND_PAIRS: PER_UNIT_TIME_ESTIMATORS,
     KEY_TOKENS_AND_PAIRS: PER_UNIT_TIME_ESTIMATORS,
+    WORK_COUNTS_TO_FIT: PER_UNIT_TIME_ESTIMATORS,
 }
 # The work-count sets of attention that are also fitted as one model per kernel.
 ONE_MODEL_FEATURE_SETS = (
@@ -220,6 +225,7 @@ ONE_MODEL_FEATURE_SETS = (
     WORK_COUNTS_WITHOUT_PREFILL_REQUESTS,
     QUERY_TOKENS_AND_PAIRS,
     KEY_TOKENS_AND_PAIRS,
+    WORK_COUNTS_TO_FIT,
 )
 
 # How a blind row is answered: by the fitted estimator, or as Frontier answers a
@@ -745,6 +751,15 @@ def _results(
     return results
 
 
+def fitted_columns(feature_set: str, columns: Sequence[str], train_features: np.ndarray) -> list[int]:
+    """Positions of the columns of a feature set that a fit on the trained rows uses."""
+    if feature_set != WORK_COUNTS_TO_FIT:
+        return list(range(len(columns)))
+    trained_work = pd.DataFrame(train_features, columns=[column.removeprefix(WORK) for column in columns])
+    fitted = prefill_work_counts_to_fit(trained_work)
+    return [position for position, column in enumerate(columns) if column.removeprefix(WORK) in fitted]
+
+
 def pooled_training_rows(
     cases: Sequence[OperatorCase], scored_split: Split, feature_set: str
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -786,12 +801,15 @@ def compare_kernel(
             for feature_set, columns in case.feature_sets.items():
                 features = case.rows[list(columns)].to_numpy(dtype=float)
                 train = case_split.trained & case.usable(feature_set)
+                fitted_positions = fitted_columns(feature_set, columns, features[train])
+                features = features[:, fitted_positions]
+                calls = {kind: counts[fitted_positions] for kind, counts in case.calls_of(feature_set).items()}
                 exact = exact_measured_time(features[train], case.measured[train], features[blind.of_case])
                 for estimator in ESTIMATORS_BY_FEATURE_SET[feature_set]:
                     try:
                         fitted, fixed_time = blind_predictions(
                             estimator, features[train], case.measured[train], features[blind.of_case], forest,
-                            case.calls_of(feature_set),
+                            calls,
                         )
                     except EstimatorUndefined as undefined:
                         skipped.append(
@@ -799,7 +817,7 @@ def compare_kernel(
                                   case.setting, case.model, split)
                         )
                         continue
-                    results += _results(case, split, feature_set, len(columns), estimator, forest,
+                    results += _results(case, split, feature_set, len(fitted_positions), estimator, forest,
                                         int(train.sum()), blind, fitted, exact, fixed_time)
 
     if len(cases) < 2:
@@ -813,17 +831,25 @@ def compare_kernel(
                 if feature_set not in scored_together[0].feature_sets:
                     continue
                 columns = list(scored_together[0].feature_sets[feature_set])
-                blind_features = [
-                    case.rows.loc[blind_rows[case.model, split].of_case, columns].to_numpy(dtype=float)
-                    for case in scored_together
-                ]
-                case_ends = np.cumsum([len(features) for features in blind_features])[:-1]
                 train_features, train_target = pooled_training_rows(
                     cases, splits_by_model[scored_together[0].model][split], feature_set
                 )
+                fitted_positions = fitted_columns(feature_set, columns, train_features)
+                train_features = train_features[:, fitted_positions]
+                blind_features = [
+                    case.rows.loc[blind_rows[case.model, split].of_case, columns].to_numpy(dtype=float)[
+                        :, fitted_positions
+                    ]
+                    for case in scored_together
+                ]
+                case_ends = np.cumsum([len(features) for features in blind_features])[:-1]
                 exact = exact_measured_time(train_features, train_target, np.concatenate(blind_features))
                 # One model per kernel answers the calls of every model of the kernel.
-                calls = {kind: counts for case in cases for kind, counts in case.calls_of(feature_set).items()}
+                calls = {
+                    kind: counts[fitted_positions]
+                    for case in cases
+                    for kind, counts in case.calls_of(feature_set).items()
+                }
                 for estimator in ESTIMATORS_BY_FEATURE_SET[feature_set]:
                     try:
                         fitted, fixed_time = blind_predictions(
@@ -841,7 +867,7 @@ def compare_kernel(
                         scored_together, np.split(fitted, case_ends), np.split(exact, case_ends)
                     ):
                         results += _results(
-                            case, split, feature_set + ONE_MODEL, len(columns), estimator, forest,
+                            case, split, feature_set + ONE_MODEL, len(fitted_positions), estimator, forest,
                             len(train_target), blind_rows[case.model, split], case_fitted, case_exact,
                             fixed_time,
                         )

@@ -14,10 +14,12 @@ from frontier.entities import Batch, Request
 from frontier.entities.batch import SpecDecodeBatchMetadata
 from frontier.operator_work.attention import (
     ATTENTION_WORK_COUNTS,
+    PREFILL_KERNEL_WORK_COUNTS,
     AttentionWork,
     attention_work,
     attention_work_of_batch,
     attention_work_of_profiling_rows,
+    prefill_work_counts_to_fit,
 )
 
 COMPUTE_ROOT = Path(__file__).resolve().parents[2] / "data/profiling/vllm/v0.10.2/compute"
@@ -109,6 +111,28 @@ def test_speculative_verify_requests_count_as_prefill_queries():
         decode_requests=1,
         decode_context_tokens=60,
     )
+
+
+@pytest.mark.parametrize("trained_calls, expected", [
+    # One request without cached context, at two sizes.
+    ([[(100, 0)], [(200, 0)]], ("query_tokens", "query_key_pairs")),
+    # Always two requests: still one number of requests.
+    ([[(64, 0), (64, 0)], [(128, 0), (32, 0)]], ("query_tokens", "query_key_pairs")),
+    ([[(100, 0)], [(100, 0), (50, 0)]], ("prefill_requests", "query_tokens", "query_key_pairs")),
+    ([[(100, 0)], [(100, 512)]], ("query_tokens", "key_tokens", "query_key_pairs")),
+    ([[(100, 0)], [(100, 512), (50, 0)]], PREFILL_KERNEL_WORK_COUNTS),
+])
+def test_prefill_counts_to_fit_are_the_ones_the_trained_calls_separate(trained_calls, expected):
+    trained_work = pd.DataFrame([
+        asdict(attention_work(
+            prefill_query_tokens=[query for query, _ in call],
+            prefill_cached_tokens=[cached for _, cached in call],
+            decode_context_tokens=(),
+        ))
+        for call in trained_calls
+    ])
+
+    assert prefill_work_counts_to_fit(trained_work) == expected
 
 
 def test_unequal_per_request_lists_are_rejected():

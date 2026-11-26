@@ -43,6 +43,27 @@ class AttentionWork:
 
 
 ATTENTION_WORK_COUNTS = tuple(field.name for field in fields(AttentionWork))
+# The counts each kernel's time is fitted on. ``query_tokens`` are prefill
+# tokens: the decode kernel runs slower beside them.
+PREFILL_KERNEL_WORK_COUNTS = ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs")
+DECODE_KERNEL_WORK_COUNTS = ("decode_requests", "decode_context_tokens", "query_tokens")
+
+
+def prefill_work_counts_to_fit(trained_work: pd.DataFrame) -> tuple[str, ...]:
+    """The prefill kernel counts whose per-unit time the trained prefill rows can separate.
+
+    Rows that all hold one number of requests cannot tell a time per request
+    from the fixed time of the call, and rows without cached context have
+    ``key_tokens`` equal to ``query_tokens``. Such a count is left out of the
+    fit: the call then has one fixed time whatever its number of requests, and
+    cached context is priced through ``query_key_pairs`` alone.
+    """
+    left_out = set()
+    if trained_work["prefill_requests"].nunique() <= 1:
+        left_out.add("prefill_requests")
+    if not (trained_work["key_tokens"] > trained_work["query_tokens"]).any():
+        left_out.add("key_tokens")
+    return tuple(count for count in PREFILL_KERNEL_WORK_COUNTS if count not in left_out)
 
 
 def attention_work(
