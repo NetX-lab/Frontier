@@ -1,4 +1,4 @@
-"""Actual shared fit/cache/bundle/cost replay on explicitly unadmitted CPU rows."""
+"""Actual shared fit/cache/cost replay on explicitly unadmitted CPU rows."""
 
 from collections import defaultdict
 import json
@@ -56,24 +56,11 @@ def _batch(query=16, context=4104, graph="none"):
     )
 
 
-def _bundle_identity(model, models):
-    identity = json.loads(models["step5_layer_e2e"]._frontier_measurement_identity)
-    identity.update(
-        model_name=model.get_name(), role="monolithic",
-        topology={"tp": 8, "dp": 1, "ep": 1, "pp": 1},
-        graph_policy="declared_cpu_fixture", coverage={
-            "operators": sorted(models),
-            "feature_keys": [list(key) for key in sorted(models["step5_layer_e2e"]._frontier_step5_coverage)],
-        },
-    )
-    return identity
-
-
 @pytest.mark.parametrize("graph,query,phase,method", [
     ("none", 16, "prefill", MeasurementType.KERNEL_ONLY),
     ("full", 1, "decode", MeasurementType.CUDA_EVENT),
 ])
-def test_real_fit_bundle_load_lookup_and_physical_cost_replay(tmp_path, graph, query, phase, method):
+def test_real_fit_cache_load_lookup_and_physical_cost_replay(tmp_path, monkeypatch, graph, query, phase, method):
     model = BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview")
     # These source-supported live lengths allocate the same 512-column physical
     # table as the configured serving capacity; DSA decode history stays aligned.
@@ -83,10 +70,10 @@ def test_real_fit_bundle_load_lookup_and_physical_cost_replay(tmp_path, graph, q
     path = _write(tmp_path, source, method)
     manager = _manager(tmp_path / "cache", method)
     models = _train(manager, model, path)
-    identity = _bundle_identity(model, models)
-    bundle = manager.publish_model_bundle(identity, models)
-    assert identity["evidence_kind"] == "cpu_fixture" and "native_admission" not in bundle
-    loaded = manager.load_model_bundle(bundle["path"], identity)
+    assert json.loads(models["step5_layer_e2e"]._frontier_measurement_identity)["evidence_kind"] == "cpu_fixture"
+    manager = _manager(tmp_path / "cache", method)
+    monkeypatch.setattr(manager, "_create_estimator_and_params", lambda *_: pytest.fail("warm refit"))
+    loaded = _train(manager, model, path)
     predictor = _predictor(model, loaded, method)
     batch = _batch(query=query, context=context, graph=graph)
 

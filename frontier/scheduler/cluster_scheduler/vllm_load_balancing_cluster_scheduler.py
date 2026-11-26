@@ -89,9 +89,6 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
                 "inflight_floor DP placement, PP1, MoE TP1/EP=attention TP*DP and NIXL"
             )
 
-    def abandon_kv_transfer_target_selection(self, request: Request) -> None:
-        self._load_balancer.finish_requests([request.id])
-
     def schedule_at(self, time: float) -> List[Tuple[int, int, Request]]:
         """Route every queued request at this simulation time.
 

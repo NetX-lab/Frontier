@@ -326,8 +326,8 @@ produce qualified calibration data.
 
 Continue measured integration and calibration for DeepSeek-V4-Flash across
 sequence-parallel MoE token widths and collectives, attention/linear/MoE timing
-modules, measured communication, CPU normalization, bundle training, cost replay
-and coverage paths. The older broad holdout matrix is deferred. DP P/D placement
+modules, measured communication, CPU normalization, cost replay and coverage
+paths. The older broad holdout matrix is deferred. DP P/D placement
 needs the separate DP4 observation; neither a structural run nor a source policy
 oracle closes that decision.
 

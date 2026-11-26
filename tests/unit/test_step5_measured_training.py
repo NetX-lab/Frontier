@@ -107,6 +107,7 @@ def _manager(cache, measurement=MeasurementType.KERNEL_ONLY):
     manager._cache_dir = str(cache)
     manager._all_dummy_mode = False
     manager._kernel_gap_ms = None
+    manager._step5_kernel_gap_file_sha256 = {}
     for family in ("eager", "device_event", "kernel_only"):
         for prefix in ("_trained_models_", "_models_by_precision_", "_model_profiling_precision_"):
             setattr(manager, f"{prefix}{family}", {})

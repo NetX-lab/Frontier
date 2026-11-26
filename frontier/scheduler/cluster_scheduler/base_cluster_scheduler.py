@@ -509,14 +509,6 @@ class BaseClusterScheduler(SchedulerStateViews, ABC):
             "Use round_robin or vllm_load_balancing."
         )
 
-    def abandon_kv_transfer_target_selection(self, request: Request) -> None:
-        """Release frontend ownership after a rejected measured cost.
-
-        Policies without frontend request ownership retain no selection token.
-        """
-
-        return None
-
     def get_replica(self, replica_id: int) -> Replica:
         return self._cluster.replicas[replica_id]
 

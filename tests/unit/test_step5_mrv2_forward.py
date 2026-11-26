@@ -417,7 +417,7 @@ def test_real_event_layer_lifecycle_releases_group_and_credits_no_dummy_requests
 def test_agreed_event_batch_actual_producer_fit_cold_warm_count_lookup(tmp_path, monkeypatch,
                                                                   query, policy, method):
     from test_step5_measured_training import _manager, _train, _write
-    from test_step5_measured_replay import _predictor, _bundle_identity
+    from test_step5_measured_replay import _predictor
     from frontier.execution_time_predictor.step5_cost import predict_step5_attention_time
 
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", policy)
@@ -443,9 +443,7 @@ def test_agreed_event_batch_actual_producer_fit_cold_warm_count_lookup(tmp_path,
     monkeypatch.setattr(manager, "_create_estimator_and_params", lambda *_: pytest.fail("warm refit"))
     warm = _train(manager, spy._model_config, path)
     assert cold["step5_layer_e2e"]._frontier_model_hash == warm["step5_layer_e2e"]._frontier_model_hash
-    identity = _bundle_identity(spy._model_config, warm)
-    receipt = manager.publish_model_bundle(identity, warm)
-    loaded = manager.load_model_bundle(receipt["path"], identity)
+    loaded = warm
     predictor = _predictor(spy._model_config, loaded, method)
     predictor.requires_forward_start_agreement = True
     for row, batch in zip(rows, (real, dummy)):

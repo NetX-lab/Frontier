@@ -1,4 +1,4 @@
-"""Generate explicitly synthetic CPU inputs and fit the real shared cache/bundles.
+"""Generate explicitly synthetic CPU inputs and fit the real shared cache.
 
 This is a single-request integration fixture, never native profiling or admission.
 Run with the repository and tests/unit on PYTHONPATH; no GPU or network is used.
@@ -260,8 +260,7 @@ def refresh_compute(output: Path):
         "local_widths": LOCAL_COMPUTE_WIDTHS, "aggregate_widths": AGGREGATE_COMPUTE_WIDTHS,
         "routing": "existing balanced Hamilton materializer, exact nonempty EP lanes",
     }
-    manifest["bundles"] = {}
-    manifest["limitations"].append("Compute changed; actual CLI must rebuild shared compute bundles")
+    manifest["limitations"].append("Compute changed; actual CLI must refit the shared compute models")
     path.write_text(json.dumps(manifest, indent=2, default=str) + "\n")
     return manifest
 
@@ -349,7 +348,6 @@ def generate(output: Path, *, device: str, gpus_per_role: int, nixl_read_profile
                              "routing": "existing balanced Hamilton materializer, exact nonempty EP lanes"},
         "routing_distribution_type": "balanced", "routing_seed": 42,
         "cache_dir": str(output / "cache"),
-        "bundles": {str(role.value): receipts for role, receipts in manager._step5_model_bundles.items()},
         "limitations": ["Synthetic timings/counts; no native admission or accuracy claim",
                         "CPU and communication isolation are explicit",
                         "Unlisted physical shapes remain coverage errors"],
@@ -374,4 +372,4 @@ if __name__ == "__main__":
         result = generate(args.output_dir.resolve(), device=args.device, gpus_per_role=args.gpus_per_role,
                           nixl_read_profile=args.nixl_read_profile)
     print(json.dumps({"manifest": str(args.output_dir.resolve() / "fixture_manifest.json"),
-                      "native_admitted": False, "roles": list(result["bundles"])}))
+                      "native_admitted": False}))

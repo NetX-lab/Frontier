@@ -133,7 +133,7 @@ def _public_predictor(tmp_path, monkeypatch, *, role=ClusterType.PREFILL,
         cc_backend_config=CollectiveSimCCBackendConfig(), cluster_type=role,
     )
     manager = ExecutionTimePredictionModelManager({role: cluster}, metrics)
-    assert set(manager._step5_model_bundles[role]) == {"eager", "kernel_only"}
+    assert set(manager._step5_kernel_gap_file_sha256) == {role}
 
     predictor = RandomForrestExecutionTimePredictor(
         predictor_config=config, replica_config=replica,

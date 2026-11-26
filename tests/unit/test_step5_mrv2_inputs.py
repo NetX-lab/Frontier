@@ -14,7 +14,7 @@ from frontier.types import MeasurementType
 from test_step5_measured_training import (
     STEP5_OPERATOR_NAMES, STEP5_SCOPE_NAMES, _manager, _train, _write,
 )
-from test_step5_measured_replay import _batch, _bundle_identity, _predictor
+from test_step5_measured_replay import _batch, _predictor
 
 
 def producer_row(model, cell, *, duration, count):
@@ -75,10 +75,7 @@ def test_actual_mrv2_producer_mixed_fit_cache_and_exact_count(
         assert warm[name]._frontier_model_hash == models[name]._frontier_model_hash
         assert warm[name]._frontier_exact_lookup == models[name]._frontier_exact_lookup
 
-    identity = _bundle_identity(model, warm)
-    bundle = manager.publish_model_bundle(identity, warm)
-    loaded = manager.load_model_bundle(bundle["path"], identity)
-    predictor = _predictor(model, loaded, method)
+    predictor = _predictor(model, warm, method)
     for row, cell in zip(rows, (request, dummy)):
         # Exercise the existing cost path with truthful producer features. Native
         # scheduler binding is deliberately outside this CPU consumer regression.

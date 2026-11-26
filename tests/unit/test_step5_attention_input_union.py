@@ -323,7 +323,7 @@ def test_same_manager_revalidates_changed_validation_context(declared, tmp_path,
         _fit(manager, configs, ClusterType.PREFILL, set())
 
 
-@pytest.mark.parametrize("failure", [None, "training", "publication"])
+@pytest.mark.parametrize("failure", [None, "training", "measurement_check"])
 def test_real_manager_initialization_releases_validated_frames(declared, tmp_path, monkeypatch, failure):
     # This isolates attention fitting/lifetime; generic compute tables are outside its subject.
     monkeypatch.setattr(
@@ -345,13 +345,13 @@ def test_real_manager_initialization_releases_validated_frames(declared, tmp_pat
             raise ValueError("training failed")
         return models
 
-    def publication(self):
+    def measurement_check(self):
         assert self._step5_attention_inputs
-        if failure == "publication":
-            raise ValueError("publication failed")
+        if failure == "measurement_check":
+            raise ValueError("measurement_check failed")
 
     monkeypatch.setattr(cls, "_train_all_required_models", training)
-    monkeypatch.setattr(cls, "_publish_step5_model_bundles", publication)
+    monkeypatch.setattr(cls, "_check_step5_measurements", measurement_check)
     if failure:
         with pytest.raises(ValueError, match=f"{failure} failed"):
             manager.__init__(configs, MetricsConfig(cache_dir=str(tmp_path / "cache")))

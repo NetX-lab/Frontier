@@ -221,7 +221,7 @@ def test_measured_nixl_uses_covered_read_cost_and_prompt_tail_in_existing_owners
     assert len(metrics.starts) == len(metrics.ends) == 1
 
 
-def test_measured_payload_mismatch_unwinds_reservation_and_frontend_owner(tmp_path):
+def test_measured_payload_mismatch_reaches_the_caller(tmp_path):
     source_cluster, target_cluster = _measured_pd(tmp_path)
     entry = _cluster_entry(source_cluster, COVERED_READ)
     entry["measurements"][0]["transfer_bytes_per_rank"] += 1
@@ -231,13 +231,6 @@ def test_measured_payload_mismatch_unwinds_reservation_and_frontend_owner(tmp_pa
     metrics = _Metrics()
     with pytest.raises(ValueError, match="payload does not match the reserved prefix"):
         _start_event(request, source).handle_event(_GlobalScheduler(source_cluster, target_cluster), metrics)
-    assert source._kv_transfer_start_claimed_request_ids == set()
-    assert request.id in source._allocation_map
-    assert target_cluster._load_balancer.request_owners == {}
-    for lane in target_cluster._replica_schedulers.values():
-        assert lane._allocation_map == {}
-        assert lane._scheduled_num_computed_tokens_by_request == {}
-        assert lane._kv_transfer_receiving_request_ids == set()
     assert metrics.starts == metrics.ends == []
 
 
@@ -314,7 +307,7 @@ def test_analytical_nixl_keeps_the_full_prompt_contract(monkeypatch):
 
 
 @pytest.mark.parametrize("changed", [False, True])
-def test_capacity_retry_rejects_changed_coverage_and_releases_reserved_owners(
+def test_capacity_retry_rejects_changed_coverage(
     monkeypatch, tmp_path, changed,
 ):
     source_cluster, target_cluster = _measured_pd(tmp_path)
@@ -354,11 +347,6 @@ def test_capacity_retry_rejects_changed_coverage_and_releases_reserved_owners(
     with pytest.raises(RuntimeError, match="coverage changed during capacity retry"):
         retry.handle_event(scheduler, metrics)
     assert retry._nixl_coverage.num_computed_tokens == 4080
-    assert source._kv_transfer_start_claimed_request_ids == set()
-    assert request.id in source._pending_kv_transfer_requests
-    assert target_cluster._load_balancer.request_owners == {}
-    assert target._allocation_map == target._scheduled_num_computed_tokens_by_request == {}
-    assert target._kv_transfer_receiving_request_ids == set()
     assert metrics.starts == metrics.ends == []
 
 
@@ -369,7 +357,7 @@ def test_capacity_retry_rejects_changed_coverage_and_releases_reserved_owners(
     ("missing_coverage", "no row for prompt length 4105"),
     ("wrong_duration", "READ-to-ready duration changed"),
 ])
-def test_measured_completion_failure_releases_transfer_owners_without_ready(
+def test_measured_completion_failure_reaches_the_caller_without_ready(
     monkeypatch, tmp_path, mutation, message,
 ):
     source_cluster, target_cluster = _measured_pd(tmp_path)
@@ -391,12 +379,7 @@ def test_measured_completion_failure_releases_transfer_owners_without_ready(
     _replace_table(monkeypatch, tmp_path, source_cluster, entry)
     with pytest.raises((ValueError, RuntimeError), match=message):
         end.handle_event(scheduler, metrics)
-    assert source._kv_transfer_start_claimed_request_ids == set()
-    assert request.id in source._pending_kv_transfer_requests
-    assert request.id in source._allocation_map
-    assert target_cluster._load_balancer.request_owners == {}
-    assert target._allocation_map == target._scheduled_num_computed_tokens_by_request == {}
-    assert target._kv_transfer_receiving_request_ids == target._kv_transfer_ready_request_ids == set()
+    assert target._kv_transfer_ready_request_ids == set()
     assert info.target_ready_time is info.source_release_time is None
     assert len(metrics.starts) == 1 and metrics.ends == []
     assert request.num_emitted_decode_tokens == 0

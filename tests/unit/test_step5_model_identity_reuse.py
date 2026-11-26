@@ -123,17 +123,16 @@ def test_warm_public_stage_rejects_pair_conflict_and_retains_dynamic_validation(
         _stage(model, predictor)
 
 
-def test_bundle_load_to_public_attention_reuses_identity_and_checks_mutation(fitted, tmp_path, monkeypatch):
+def test_cache_load_to_public_attention_reuses_identity_and_checks_mutation(fitted, tmp_path, monkeypatch):
     from frontier.execution_time_predictor.step5_cost import predict_step5_attention_time, step5_predictions
-    from tests.unit.test_step5_measured_replay import _bundle_identity
     from tests.unit.test_step5_measured_training import _manager, _row, _train, _write
 
     model, ffn_manager = fitted
+    path = _write(tmp_path, [_row(model, 0, context=8176)])
+    _train(_manager(tmp_path / "cache"), model, path)
     manager = _manager(tmp_path / "cache")
-    source = [_row(model, 0, context=8176)]
-    models = _train(manager, model, _write(tmp_path, source))
-    receipt = manager.publish_model_bundle(_bundle_identity(model, models), models)
-    loaded = manager.load_model_bundle(receipt["path"], receipt["identity"])
+    monkeypatch.setattr(manager, "_create_estimator_and_params", lambda *_: pytest.fail("warm refit"))
+    loaded = _train(manager, model, path)
     predictor = _predictor(model, ffn_manager)
     predictor._block_size = 16
     predictor._step5_max_model_len = 8192

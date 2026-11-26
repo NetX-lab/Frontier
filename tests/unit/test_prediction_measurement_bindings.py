@@ -118,18 +118,6 @@ def test_all_native_bindings_survive_family_view_snapshot_and_warm_cache(bound, 
     assert native and all(models[label] is model for label, model in native.items())
     assert len([label for label in native if label.startswith("moe_gating_linear:")]) == 2
     assert len([label for label in native if label.startswith("moe_grouped_gemm:")]) == 2
-    before = {path.name: path.read_bytes() for path in (tmp_path / "cache").glob("*.pkl")}
-    common = dict(model_name=replica.model_name, model_architecture_profile="step5", device="h800",
-        role="monolithic", topology={"attention_tp": 8, "attention_dp": 2, "ep": 16},
-        graph_policy="none", evidence_kind="cpu_fixture", coverage={"layers": [3, 88]})
-    receipt = manager.publish_registered_model_bundle(common, "kernel_only", ClusterType.MONOLITHIC)
-    assert set(native) <= set(receipt["models"])
-    loaded = manager.load_model_bundle(receipt["path"], receipt["identity"])
-    for label, model in native.items():
-        assert loaded[label]._frontier_model_hash == model._frontier_model_hash
-        assert loaded[label]._frontier_exact_lookup == model._frontier_exact_lookup
-        assert receipt["models"][label]["typed_identity"] == model._frontier_layer_cache_identity
-    assert {path.name: path.read_bytes() for path in (tmp_path / "cache").glob("*.pkl")} == before
     warm = _manager(tmp_path / "cache")
     monkeypatch.setattr(warm, "_create_estimator_and_params", lambda *_: pytest.fail("warm cache refitted"))
     for selected in facts:

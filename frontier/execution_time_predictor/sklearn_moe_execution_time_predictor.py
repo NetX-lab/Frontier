@@ -258,16 +258,6 @@ class SklearnMoEExecutionTimePredictor(
             communication_operator_times=CommunicationOperatorTimes(comm),
             **overhead)
 
-    def _predict_dsv4_dummy_source_execution(
-        self, batch: Batch, layer_id: int, tp_rank: int, **source_context,
-    ) -> dict:
-        """Query partial source-rank components without admitting V4 serving."""
-        from frontier.execution_time_predictor.deepseek_v4 import predict_source_execution
-
-        return predict_source_execution(
-            self, batch, layer_id, tp_rank, **source_context,
-        )
-
     def _predict_dsv4_structural_execution(
         self, batch: Batch, layer_id: int, tp_rank: int, **source_context,
     ) -> ExecutionTime:

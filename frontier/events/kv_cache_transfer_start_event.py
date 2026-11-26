@@ -109,19 +109,6 @@ class KVCacheTransferStartEvent(BaseEvent):
         self._time = time
         self._priority_number = self._get_priority_number()
 
-    def _abort_measured_transfer(self, request, source_replica_scheduler, target_cluster_scheduler):
-        if self._target_reserved_common_blocks is not None:
-            target_cluster_scheduler.get_replica_scheduler(
-                self._target_replica_id, self._target_replica_local_id,
-            ).abort_kv_transfer_target_reservation(request)
-        if self._target_replica_id is not None:
-            target_cluster_scheduler.abandon_kv_transfer_target_selection(request)
-        if self._source_claimed:
-            source_replica_scheduler.abandon_kv_transfer_start_claim(request)
-        self._source_claimed = False
-        self._target_reserved_common_blocks = None
-        self._target_replica_id = self._target_replica_local_id = None
-
     def handle_event(
         self,
         scheduler: "BaseGlobalScheduler",
@@ -187,21 +174,17 @@ class KVCacheTransferStartEvent(BaseEvent):
                 self._target_cluster_type
             )
             if measured:
-                try:
-                    coverage = predictor.get_measured_nixl_coverage(
-                        request=request, source_replica_config=replica_config,
-                        target_replica_config=target_cluster_scheduler._config.replica_config,
-                        cache_capacity=source_capacity,
-                    )
-                    if self._nixl_coverage is not None and coverage != self._nixl_coverage:
-                        raise RuntimeError("Measured NIXL coverage changed during capacity retry")
-                    target_cluster_scheduler.validate_kv_transfer_target_scope(
-                        source_capacity, replica_config.attn_tensor_parallel_size, request,
-                        num_computed_tokens=coverage.num_computed_tokens,
-                    )
-                except Exception:
-                    self._abort_measured_transfer(request, source_replica_scheduler, target_cluster_scheduler)
-                    raise
+                coverage = predictor.get_measured_nixl_coverage(
+                    request=request, source_replica_config=replica_config,
+                    target_replica_config=target_cluster_scheduler._config.replica_config,
+                    cache_capacity=source_capacity,
+                )
+                if self._nixl_coverage is not None and coverage != self._nixl_coverage:
+                    raise RuntimeError("Measured NIXL coverage changed during capacity retry")
+                target_cluster_scheduler.validate_kv_transfer_target_scope(
+                    source_capacity, replica_config.attn_tensor_parallel_size, request,
+                    num_computed_tokens=coverage.num_computed_tokens,
+                )
                 if self._nixl_coverage is None:
                     self._nixl_coverage = coverage
             else:
@@ -238,50 +221,39 @@ class KVCacheTransferStartEvent(BaseEvent):
                     )
                 ]
 
-            try:
-                transfer_args = dict(
-                    request=request,
-                    replica_config=replica_config,
-                    cache_capacity=source_capacity,
-                    source_prompt_common_blocks=self._source_prompt_common_blocks,
-                    target_reserved_common_blocks=(
-                        self._target_reserved_common_blocks
-                    ),
-                    **(dict(
-                        source_group_block_ids=self._source_group_block_ids,
-                        target_group_block_ids=self._target_group_block_ids,
-                    ) if grouped_v4 else {}),
-                )
-                if grouped_v4:
-                    from frontier.kv_cache_transfer.analytical_kv_cache_transfer_predictor import get_grouped_nixl_payload
+            transfer_args = dict(
+                request=request,
+                replica_config=replica_config,
+                cache_capacity=source_capacity,
+                source_prompt_common_blocks=self._source_prompt_common_blocks,
+                target_reserved_common_blocks=(
+                    self._target_reserved_common_blocks
+                ),
+                **(dict(
+                    source_group_block_ids=self._source_group_block_ids,
+                    target_group_block_ids=self._target_group_block_ids,
+                ) if grouped_v4 else {}),
+            )
+            if grouped_v4:
+                from frontier.kv_cache_transfer.analytical_kv_cache_transfer_predictor import get_grouped_nixl_payload
 
-                    self._kv_cache_size_bytes, self._transfer_time_ms = (
-                        predictor.get_structural_nixl_transfer_info_for_request(**transfer_args)
+                self._kv_cache_size_bytes, self._transfer_time_ms = (
+                    predictor.get_structural_nixl_transfer_info_for_request(**transfer_args)
+                )
+                self._transferred_group_block_ids, _ = get_grouped_nixl_payload(
+                    source_capacity, request.num_prefill_tokens,
+                    self._source_group_block_ids, self._target_group_block_ids,
+                )
+            elif measured:
+                self._transfer_payload, self._transfer_time_ms = (
+                    predictor.get_measured_nixl_transfer_info_for_request(
+                        **transfer_args, coverage=self._nixl_coverage,
                     )
-                    self._transferred_group_block_ids, _ = get_grouped_nixl_payload(
-                        source_capacity, request.num_prefill_tokens,
-                        self._source_group_block_ids, self._target_group_block_ids,
-                    )
-                elif measured:
-                    self._transfer_payload, self._transfer_time_ms = (
-                        predictor.get_measured_nixl_transfer_info_for_request(
-                            **transfer_args, coverage=self._nixl_coverage,
-                        )
-                    )
-                else:
-                    self._transfer_payload, self._transfer_time_ms = (
-                        predictor.get_structural_nixl_transfer_info_for_request(**transfer_args)
-                    )
-            except Exception:
-                if measured:
-                    self._abort_measured_transfer(request, source_replica_scheduler, target_cluster_scheduler)
-                else:
-                    target_replica_scheduler.abort_kv_transfer_target_reservation(request)
-                    source_replica_scheduler.abandon_kv_transfer_start_claim(request)
-                    self._source_claimed = False
-                    self._target_reserved_common_blocks = None
-                    self._target_group_block_ids = None
-                raise
+                )
+            else:
+                self._transfer_payload, self._transfer_time_ms = (
+                    predictor.get_structural_nixl_transfer_info_for_request(**transfer_args)
+                )
             if not grouped_v4:
                 self._kv_cache_size_bytes = self._transfer_payload.transfer_bytes_per_rank
             if global_vars.get_vllm_variant("nixl_read_completion") == "engine_step":

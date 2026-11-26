@@ -107,8 +107,8 @@ def canonical_json(value: Any) -> str:
 def step5_measurement_columns() -> dict[str, str]:
     """Return the measurement identity every Step compute row carries.
 
-    The Step predictor publishes each role's models as one bundle with a single
-    evidence kind and each producer's runtime stack.
+    The Step predictor requires a single evidence kind among the models of one
+    role and measurement family.
     """
     torch_module = importlib.import_module("torch")
     version = importlib.metadata.version

@@ -154,18 +154,10 @@ class KVCacheTransferEndEvent(BaseEvent):
                 self._transfer_info.source_replica_id,
                 self._transfer_info.source_replica_local_id,
             )
-            try:
-                self._validate_nixl_read(
-                    request, source_cluster_scheduler, source_replica_scheduler,
-                    target_cluster_scheduler, target_replica_scheduler,
-                )
-            except Exception:
-                if self._transfer_info.nixl_coverage is not None:
-                    target_replica_scheduler.abort_kv_transfer_target_reservation(request)
-                    target_cluster_scheduler.abandon_kv_transfer_target_selection(request)
-                    source_replica_scheduler.abandon_kv_transfer_start_claim(request)
-                raise
-
+            self._validate_nixl_read(
+                request, source_cluster_scheduler, source_replica_scheduler,
+                target_cluster_scheduler, target_replica_scheduler,
+            )
         transfer_duration_s = self.time - self._transfer_info.transfer_start_time
         transfer_duration_ms = transfer_duration_s * 1e3
         metrics_store.on_kv_cache_transfer_end(

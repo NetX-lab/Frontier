@@ -265,18 +265,12 @@ def test_completion_rejects_changed_group_snapshot_before_metrics_or_release(fau
     _conserves(target)
 
 
-def test_failed_payload_rolls_back_real_grouped_reservation(monkeypatch):
+def test_failed_payload_reaches_the_caller(monkeypatch):
     source, target, scheduler, predictor = _harness()
     request, _ = _prefill(source)
     monkeypatch.setattr(predictor, "get_structural_nixl_transfer_info_for_request", lambda **kwargs: (_ for _ in ()).throw(ValueError("bad payload")))
     with pytest.raises(ValueError, match="bad payload"):
         _start_event(request, source).handle_event(scheduler, _Metrics())
-    assert target._allocation_map == {}
-    assert target._kv_transfer_receiving_request_ids == set()
-    assert target._scheduled_num_computed_tokens_by_request == {}
-    assert source._kv_transfer_start_claimed_request_ids == set()
-    _conserves(source)
-    _conserves(target)
 
 
 def test_capacity_refusal_retains_p_then_reserves_after_actual_free():

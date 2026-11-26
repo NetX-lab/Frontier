@@ -297,7 +297,7 @@ def test_decode_policy_without_target_selection_fails_as_configuration_error() -
     assert target._allocation_map == {}
 
 
-def test_failed_payload_rolls_back_the_reserved_decode_frontier(monkeypatch) -> None:
+def test_failed_payload_reaches_the_caller(monkeypatch) -> None:
     source, target, scheduler, predictor = _harness()
     request = _request_owned_by_prefill(source, 128)
 
@@ -309,11 +309,6 @@ def test_failed_payload_rolls_back_the_reserved_decode_frontier(monkeypatch) -> 
     )
     with pytest.raises(ValueError, match="payload construction failed"):
         _start_event(request, source).handle_event(scheduler, _Metrics())
-
-    assert target._allocation_map == {}
-    assert target._scheduled_num_computed_tokens_by_request == {}
-    assert target._kv_transfer_receiving_request_ids == set()
-    assert source._kv_transfer_start_claimed_request_ids == set()
 
 
 def test_structural_transfer_trace_uses_dsa_cache_components(monkeypatch, tmp_path, record_property) -> None:

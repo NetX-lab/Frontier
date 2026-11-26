@@ -93,8 +93,6 @@ def test_normal_manager_fits_both_required_p_attention_families(tmp_path, monkey
         monkeypatch.setattr(ExecutionTimePredictionModelManager, name, generic)
     monkeypatch.setattr(ExecutionTimePredictionModelManager, "_should_train_communication_models",
                         lambda *_: False)
-    # Empty generic category spies above are not a complete role bundle.
-    monkeypatch.setattr(ExecutionTimePredictionModelManager, "_publish_step5_model_bundles", lambda *_: None)
     manager = ExecutionTimePredictionModelManager({ClusterType.PREFILL: cluster}, metrics)
     assert calls == [MeasurementType.CUDA_EVENT] * 4 + [MeasurementType.KERNEL_ONLY] * 4
     models = manager.get_models_for_cluster(ClusterType.PREFILL)
@@ -176,10 +174,10 @@ def _complete_prefill_cluster(tmp_path, monkeypatch, mode, kernel_compute=True):
     ("full_decode_only", True), ("piecewise", True), ("full_and_piecewise", True),
     ("none", False),
 ])
-def test_normal_manager_fits_and_binds_complete_cpu_fixture_bundle(
+def test_normal_manager_fits_complete_cpu_fixture_and_records_the_gap_file(
     tmp_path, monkeypatch, mode, kernel_compute,
 ):
-    """No category fitting/publication spies: native qualification is not asserted."""
+    """No category fitting spies: native qualification is not asserted."""
     cluster, replica, kernel_moe, gap = _complete_prefill_cluster(tmp_path, monkeypatch, mode, kernel_compute)
     manager = ExecutionTimePredictionModelManager(
         {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / "cache")),
@@ -197,29 +195,45 @@ def test_normal_manager_fits_and_binds_complete_cpu_fixture_bundle(
     else:
         assert generic_ops.isdisjoint(views["kernel_only"])
         assert views["eager"]["input_layernorm"]._frontier_exact_lookup[(16.,)] == pytest.approx(1.6)
-    receipts = manager._step5_model_bundles[ClusterType.PREFILL]
-    assert set(receipts) == {"eager", "kernel_only"}
-    for receipt in receipts.values():
-        # The NIXL READ table belongs to the KV cache transfer, not to the compute bundles.
-        assert set(receipt["identity"]["input_bindings"]) == {"kernel_gap_input_file"}
-        loaded = manager.load_model_bundle(receipt["path"], receipt["identity"])
-        assert loaded
-    event_precisions = {
-        registration.get("precision")
-        for registration in receipts["eager"]["identity"]["registrations"].values()
+    assert manager._step5_kernel_gap_file_sha256 == {
+        ClusterType.PREFILL: (os.path.abspath(gap), dataset_fingerprint(gap)),
     }
-    assert event_precisions >= {"BF16", "FP8", "FP32"}
-    kernel_precisions = {
-        registration.get("precision")
-        for registration in receipts["kernel_only"]["identity"]["registrations"].values()
-    }
-    assert kernel_precisions == ({"BF16", "FP8", "FP32"} if kernel_compute else {"BF16"})
+
+    def precisions(family):
+        return {
+            str(precision).upper()
+            for registry in (manager._legacy_precision_registry(family),
+                             manager._contract_precision_registry(family))
+            for precision, models in registry.items() if models
+        }
+
+    assert precisions("eager") >= {"BF16", "FP8", "FP32"}
+    assert precisions("kernel_only") == ({"BF16", "FP8", "FP32"} if kernel_compute else {"BF16"})
     pd.DataFrame({"execution_mode": ["eager", "cuda_graph"], "num_tensor_parallel_workers": [8, 8],
                   "kernel_gap_us": [1., 3.]}).to_csv(gap, index=False)
-    with pytest.raises(ValueError, match="input binding checksum mismatch"):
-        manager.load_model_bundle(receipt["path"], receipt["identity"])
-    with pytest.raises(ValueError, match="input binding checksum mismatch"):
+    with pytest.raises(ValueError, match="kernel-gap file changed after its models were trained"):
         manager.get_models_for_cluster(ClusterType.PREFILL)
+
+
+def test_two_evidence_kinds_in_one_role_and_family_stop_the_manager(tmp_path, monkeypatch):
+    cluster, _, _, _ = _complete_prefill_cluster(tmp_path, monkeypatch, "full_and_piecewise")
+    train = ExecutionTimePredictionModelManager._train_all_required_models
+
+    def train_then_relabel_one_model(self):
+        trained = train(self)
+        model = next(iter(self._models_view_for_family("kernel_only", ClusterType.PREFILL).values()))
+        identity = json.loads(model._frontier_measurement_identity)
+        assert identity["evidence_kind"] == "cpu_fixture"
+        identity["evidence_kind"] = "native_measurement"
+        model._frontier_measurement_identity = json.dumps(identity)
+        return trained
+
+    monkeypatch.setattr(ExecutionTimePredictionModelManager, "_train_all_required_models",
+                        train_then_relabel_one_model)
+    with pytest.raises(ValueError, match=r"kernel_only mixes evidence kinds: \['cpu_fixture', 'native_measurement'\]"):
+        ExecutionTimePredictionModelManager(
+            {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / "cache")),
+        )
 
 
 def test_default_path_template_and_explicit_path_bind_the_same_gap_file(tmp_path, monkeypatch):
@@ -237,10 +251,8 @@ def test_default_path_template_and_explicit_path_bind_the_same_gap_file(tmp_path
     assert not resolved.is_absolute() and "{" not in str(resolved)
     resolved.parent.mkdir(parents=True)
     resolved.write_bytes(gap.read_bytes())
-    expected = {"kernel_gap_input_file": {
-        "path": os.path.abspath(resolved), "sha256": dataset_fingerprint(resolved),
-    }}
-    assert expected["kernel_gap_input_file"]["path"] != str(gap)
+    expected = (os.path.abspath(resolved), dataset_fingerprint(resolved))
+    assert expected[0] != str(gap)
 
     for label, value in (("template", template), ("explicit", os.path.abspath(resolved))):
         config.kernel_gap_input_file = value
@@ -248,25 +260,18 @@ def test_default_path_template_and_explicit_path_bind_the_same_gap_file(tmp_path
             {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / f"cache_{label}")),
         )
         assert manager._kernel_gap_ms == pytest.approx({"eager": .001, "cuda_graph": .002})
-        receipts = manager._step5_model_bundles[ClusterType.PREFILL]
-        assert set(receipts) == {"eager", "kernel_only"}
-        for receipt in receipts.values():
-            assert receipt["identity"]["input_bindings"] == expected
-            assert manager.load_model_bundle(receipt["path"], receipt["identity"])
+        assert manager._step5_kernel_gap_file_sha256 == {ClusterType.PREFILL: expected}
+        assert manager.get_models_for_cluster(ClusterType.PREFILL)["eager"]
 
 
-def test_bundle_without_the_gap_file_binds_no_input(tmp_path, monkeypatch):
+def test_a_role_without_the_gap_file_records_no_checksum(tmp_path, monkeypatch):
     cluster, _, _, gap = _complete_prefill_cluster(tmp_path, monkeypatch, "full_and_piecewise")
     cluster.execution_time_predictor_config.kernel_gap_input_file = str(tmp_path / "absent_kernel_gap.csv")
     manager = ExecutionTimePredictionModelManager(
         {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / "cache")),
     )
     assert manager._kernel_gap_ms is None
-    receipts = manager._step5_model_bundles[ClusterType.PREFILL]
-    assert set(receipts) == {"eager", "kernel_only"}
-    for receipt in receipts.values():
-        assert "input_bindings" not in receipt["identity"]
-        assert manager.load_model_bundle(receipt["path"], receipt["identity"])
+    assert manager._step5_kernel_gap_file_sha256 == {}
     views = manager.get_models_for_cluster(ClusterType.PREFILL)
     assert {"step5_layer_e2e", "step5_layer_e2e_kernel_count", "mlp_up_proj"} <= set(views["kernel_only"])
 
@@ -322,7 +327,7 @@ def test_synthetic_prefill_does_not_fit_captured_compute(tmp_path, monkeypatch):
         MeasurementType.CUDA_EVENT,
     ]
     assert manager._trained_models == {}
-    assert manager._step5_model_bundles == {}
+    assert manager._step5_kernel_gap_file_sha256 == {}
 
 
 def test_pd_af_prefill_compute_declaration_keeps_event_precedence(tmp_path, monkeypatch):
