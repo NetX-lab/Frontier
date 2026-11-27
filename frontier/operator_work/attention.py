@@ -4,8 +4,10 @@ A prefill request with ``q`` new tokens on ``c`` cached tokens reads ``q + c``
 keys with each of its ``q`` queries. A decode request reads its cached context
 with one query. Sums over the requests of a batch therefore describe requests
 of unequal length, prefill chunks on cached context and batches that mix
-prefill with decode. The same counts come from a batch at run time and from a
-profiling row at training time.
+prefill with decode. A decode call with one long request beside short ones
+takes longer than a call with the same summed context in equal requests, so
+the longest decode context is a count of its own. The same counts come from a
+batch at run time and from a profiling row at training time.
 """
 
 from __future__ import annotations
@@ -32,6 +34,8 @@ class AttentionWork:
     only the pairs a causal mask keeps, ``q * c + q * (q + 1) / 2`` per request:
     each new token reads the cached context, the new tokens before it and
     itself. A decode request adds nothing to the prefill counts.
+    ``longest_decode_context_tokens`` is the largest cached context of one
+    decode request and zero without decode requests.
     """
 
     prefill_requests: int
@@ -41,13 +45,19 @@ class AttentionWork:
     causal_query_key_pairs: int
     decode_requests: int
     decode_context_tokens: int
+    longest_decode_context_tokens: int
 
 
 ATTENTION_WORK_COUNTS = tuple(field.name for field in fields(AttentionWork))
 # The counts each kernel's time is fitted on. ``query_tokens`` are prefill
 # tokens: the decode kernel runs slower beside them.
 PREFILL_KERNEL_WORK_COUNTS = ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs")
-DECODE_KERNEL_WORK_COUNTS = ("decode_requests", "decode_context_tokens", "query_tokens")
+DECODE_KERNEL_WORK_COUNTS = (
+    "decode_requests",
+    "decode_context_tokens",
+    "longest_decode_context_tokens",
+    "query_tokens",
+)
 
 
 def prefill_work_counts_to_fit(trained_work: pd.DataFrame) -> tuple[str, ...]:
@@ -70,7 +80,12 @@ def prefill_work_counts_to_fit(trained_work: pd.DataFrame) -> tuple[str, ...]:
 def attention_smallest_calls(trained_work: pd.DataFrame, counts: Sequence[str]) -> dict[str, dict[str, int]]:
     """Smallest kernel calls represented in the training set, on the fitted counts."""
     if "decode_requests" in counts:
-        decode = {"decode_requests": 1, "decode_context_tokens": 1, "query_tokens": 0}
+        decode = {
+            "decode_requests": 1,
+            "decode_context_tokens": 1,
+            "longest_decode_context_tokens": 1,
+            "query_tokens": 0,
+        }
         calls = {"decode": decode}
         if (trained_work["query_tokens"] > 0).any():
             calls["decode beside prefill"] = dict(decode, query_tokens=1)
@@ -92,6 +107,7 @@ def attention_work(
         (int(query), int(cached))
         for query, cached in zip(prefill_query_tokens, prefill_cached_tokens, strict=True)
     ]
+    decode = [int(context) for context in decode_context_tokens]
     return AttentionWork(
         prefill_requests=len(prefill),
         query_tokens=sum(query for query, _ in prefill),
@@ -100,8 +116,9 @@ def attention_work(
         causal_query_key_pairs=sum(
             query * cached + query * (query + 1) // 2 for query, cached in prefill
         ),
-        decode_requests=len(decode_context_tokens),
-        decode_context_tokens=sum(int(context) for context in decode_context_tokens),
+        decode_requests=len(decode),
+        decode_context_tokens=sum(decode),
+        longest_decode_context_tokens=max(decode, default=0),
     )
 
 

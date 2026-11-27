@@ -51,28 +51,28 @@ def scheduled_batch(*, prefill=(), decode_contexts=()):
 HAND_COMPUTED = {
     "one request": (
         dict(prefill=[(100, 0)]),
-        AttentionWork(1, 100, 100, 10_000, 5_050, 0, 0),
+        AttentionWork(1, 100, 100, 10_000, 5_050, 0, 0, 0),
     ),
     "several equal requests": (
         dict(prefill=[(64, 0)] * 3),
-        AttentionWork(3, 192, 192, 3 * 64 * 64, 3 * 2_080, 0, 0),
+        AttentionWork(3, 192, 192, 3 * 64 * 64, 3 * 2_080, 0, 0, 0),
     ),
     "unequal requests": (
         dict(prefill=[(10, 0), (20, 0), (30, 0)]),
-        AttentionWork(3, 60, 60, 100 + 400 + 900, 55 + 210 + 465, 0, 0),
+        AttentionWork(3, 60, 60, 100 + 400 + 900, 55 + 210 + 465, 0, 0, 0),
     ),
     "a chunk on cached context": (
         dict(prefill=[(512, 1024)]),
-        AttentionWork(1, 512, 1536, 512 * 1536, 512 * 1024 + 512 * 513 // 2, 0, 0),
+        AttentionWork(1, 512, 1536, 512 * 1536, 512 * 1024 + 512 * 513 // 2, 0, 0, 0),
     ),
     "decode only": (
         dict(decode_contexts=[100, 200, 300]),
-        AttentionWork(0, 0, 0, 0, 0, 3, 600),
+        AttentionWork(0, 0, 0, 0, 0, 3, 600, 300),
     ),
     "prefill mixed with decode": (
         dict(prefill=[(128, 0), (64, 256)], decode_contexts=[100, 200, 300]),
         AttentionWork(
-            2, 192, 128 + 320, 128 * 128 + 64 * 320, 8_256 + 64 * 256 + 2_080, 3, 600
+            2, 192, 128 + 320, 128 * 128 + 64 * 320, 8_256 + 64 * 256 + 2_080, 3, 600, 300
         ),
     ),
 }
@@ -112,6 +112,7 @@ def test_speculative_verify_requests_count_as_prefill_queries():
         causal_query_key_pairs=(4 * 50 + 10) + (3 * 70 + 6),
         decode_requests=1,
         decode_context_tokens=60,
+        longest_decode_context_tokens=60,
     )
 
 
@@ -152,7 +153,7 @@ def test_prefill_counts_to_fit_are_the_ones_the_trained_calls_separate(trained_c
 @pytest.mark.parametrize("queries", [[0, 0], [0, 32]])
 def test_decode_smallest_calls_include_prefill_only_when_measured(queries):
     work = pd.DataFrame({"query_tokens": queries})
-    one = {"decode_requests": 1, "decode_context_tokens": 1, "query_tokens": 0}
+    one = {"decode_requests": 1, "decode_context_tokens": 1, "longest_decode_context_tokens": 1, "query_tokens": 0}
     calls = {"decode": one}
     if any(queries):
         calls["decode beside prefill"] = dict(one, query_tokens=1)
@@ -196,12 +197,12 @@ def test_each_profiling_row_layout():
     assert list(work.index) == [7, 3, 11, 5]
     assert list(work.columns) == list(ATTENTION_WORK_COUNTS)
     assert [AttentionWork(**row) for row in work.to_dict("records")] == [
-        AttentionWork(2, 192, 448, 128 * 128 + 64 * 320, 8_256 + 64 * 256 + 2_080, 3, 600),
+        AttentionWork(2, 192, 448, 128 * 128 + 64 * 320, 8_256 + 64 * 256 + 2_080, 3, 600, 300),
         AttentionWork(
-            3, 60, 60 + 3 * 64, 10 * 74 + 20 * 84 + 30 * 94, 60 * 64 + 55 + 210 + 465, 0, 0
+            3, 60, 60 + 3 * 64, 10 * 74 + 20 * 84 + 30 * 94, 60 * 64 + 55 + 210 + 465, 0, 0, 0
         ),
-        AttentionWork(1, 512, 1536, 512 * 1536, 512 * 1024 + 512 * 513 // 2, 0, 0),
-        AttentionWork(0, 0, 0, 0, 0, 4, 4 * 2048),
+        AttentionWork(1, 512, 1536, 512 * 1536, 512 * 1024 + 512 * 513 // 2, 0, 0, 0),
+        AttentionWork(0, 0, 0, 0, 0, 4, 4 * 2048, 2048),
     ]
 
 

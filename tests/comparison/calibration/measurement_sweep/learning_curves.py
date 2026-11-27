@@ -22,7 +22,7 @@ def curve(path):
         ids = frame[["identity"]].drop_duplicates().sort_values("identity")
         trained = frame.identity.isin(ids.identity[t.instrument.random_split_draws(ids) < 0.8])
         pool = frame[trained].drop_duplicates("identity")
-        design = t.design_order(pool, t.ATTENTION_WORK_COUNTS if attention else ("num_tokens",), max(BUDGETS))
+        design = t.design_order(pool, t.REGISTERED_ATTENTION_WORK_COUNTS if attention else ("num_tokens",), max(BUDGETS))
         for budget in BUDGETS:
             if (
                 result

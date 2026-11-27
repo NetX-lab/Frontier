@@ -87,7 +87,7 @@ def attention_plan(limits, budget):
         add(q, c, [log_draw(length) - 1 for _ in range(d)])
     rows = list(layouts.values())
     work = pd.DataFrame(map(t.attention_geometry, rows))
-    return [rows[i] for i in t.design_order(work, t.ATTENTION_WORK_COUNTS, budget, anchors)]
+    return [rows[i] for i in t.design_order(work, t.REGISTERED_ATTENTION_WORK_COUNTS, budget, anchors)]
 
 
 def moe_plan(experts, k, sizes, budget, ep):
@@ -240,7 +240,7 @@ def main():
                     if attn:
                         shapes = attention_plan(limits, budget)
                         new = pd.DataFrame(map(t.attention_geometry, shapes))
-                        counts = list(t.ATTENTION_WORK_COUNTS)
+                        counts = list(t.REGISTERED_ATTENTION_WORK_COUNTS)
                         fold_size = limits["max_model_len"] // 2
                         payload = {"rows": shapes}
                         sample = {"rows": shapes[:5]}

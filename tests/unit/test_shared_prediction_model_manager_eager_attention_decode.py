@@ -241,7 +241,7 @@ def test_shared_manager_dense_physical_attention_models_follow_family_mapping(
         "num_rows": 1,
     }
     assert trained["catalog_decode"] == {
-        "feature_cols": ("decode_requests", "decode_context_tokens", "query_tokens"),
+        "feature_cols": ("decode_requests", "decode_context_tokens", "longest_decode_context_tokens", "query_tokens"),
         "target_col": "time_stats.catalog_decode.median",
         "num_rows": 1,
     }
@@ -374,7 +374,7 @@ def test_shared_manager_dense_physical_attention_roles_do_not_depend_on_family_o
         "num_rows": 1,
     }
     assert trained["role_decode"] == {
-        "feature_cols": ("decode_requests", "decode_context_tokens", "query_tokens"),
+        "feature_cols": ("decode_requests", "decode_context_tokens", "longest_decode_context_tokens", "query_tokens"),
         "target_col": "time_stats.role_decode.median",
         "num_rows": 1,
     }
