@@ -55,7 +55,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    paths = sorted(p for p in t.H200.glob("*/*.csv") if p.name.startswith(("attention", "moe")))
+    paths = sorted(p for p in t.H200.glob("*/*.csv") if p.name in t.REFERENCE_TABLES)
     with ProcessPoolExecutor(2) as workers:
         rows = [r for series in workers.map(curve, paths) for r in series]
     args.output.write_text(json.dumps(rows, indent=1, allow_nan=False) + "\n")

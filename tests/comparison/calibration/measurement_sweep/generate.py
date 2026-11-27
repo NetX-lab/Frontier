@@ -217,7 +217,7 @@ def main():
         config = json.loads(Path(case["model"]["config"]).read_text())
         limits = case["scheduler"]
         for path in sorted((t.H200 / model).glob("*.csv")):
-            if path.name.startswith("linear"):
+            if path.name not in t.REFERENCE_TABLES:
                 continue
             rows = t.read_old(path)
             attn = path.name.startswith("attention")

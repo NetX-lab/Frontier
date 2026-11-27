@@ -55,6 +55,18 @@ The runner works in the worker-local directory `/tmp/frontier_profiling/$run_tag
 
 The estimated **4,197 s (69 min 57 s)** covers the 32 invocations, including 202 s for six smoke checks. Startup outside those invocations, queueing and publication are additional. For each setting `reference_runs.json` identifies the archived run, elapsed seconds and rows. The original receipts are `INVOCATION` lines in `/data/ycfeng/tmp/e2e_gate/profiling/<log>/worker.log`; the combined attention CSV is the measured row count. Use the larger of (a) old wall seconds/row, multiplied by 5 for attention kernel traces or 8 for MoE kernel traces (one for event runs), and (b) mean sum of measured operator medians in seconds times the new repeat count. Allow 30 s per process; when borrowing a reference at a larger EP multiply the row estimate by the ratio of source EP to target EP. `job.json` preserves both inputs, the borrowed EP and each timeout. These allowances reflect trace parsing and changed repetition counts, not measurements of this code. First-run imports/JIT, allocation at large N, the copy of the traces to the cloud archive and the actual tuned kernel can dominate them. The smoke rows check pure and mixed FlashInfer, repeated attribution, masked local blocks, and the zero-load lane before the full sweeps.
 
+## Tables kept in the repository
+
+The run `operator-sweep-h200-t06-v2` measured the 26 full settings. Its rows are kept beside the tables the sweep was designed against, under `data/profiling/vllm/v0.10.2/compute/h200/<model>/`, in files whose names end in `_v2`:
+
+| Model | `attention_v2.csv`, `attention_kernel_only_v2.csv` | `moe_v2.csv`, `moe_kernel_only_v2.csv` |
+| --- | --- | --- |
+| `Qwen3-235B-A22B` | 960 rows each; TP 2, 8 | 2,140 rows each; TP 1, 8; EP 1, 2, 4 |
+| `Qwen3-30B-A3B-tiny` | 480 rows each; TP 1 | 800 rows each; TP 1; EP 1, 2, 4 |
+| `llama2_7b_dense_example` | 480 rows each; TP 1 | none |
+
+Each file is the row-wise concatenation of that model's published per-setting tables of the same kind, in plan order, 9,720 rows in total. The 28 rows of the six small checks are not included. `tables.REFERENCE_TABLES` names the four tables the plans and learning curves are derived from, so the `_v2` files do not change `generate.py`, `learning_curves.py` or `compare.py`. The simulator reads a `_v2` file only when an input-file flag names it.
+
 ## Compare the published tables
 
 On the CPU worktree, using the same `py`, `suite`, `evidence` and `run_tag` as above (reset `PYTHONPATH=$PWD` after the submitter environment):

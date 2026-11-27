@@ -32,6 +32,8 @@ from tests.comparison.calibration import operator_feature_comparison as instrume
 
 PLANS = Path(__file__).resolve().parent / "plans"
 H200 = Path("data/profiling/vllm/v0.10.2/compute/h200")
+# The sweep was designed against these tables. Tables measured later sit beside them under other names.
+REFERENCE_TABLES = ("attention.csv", "attention_kernel_only.csv", "moe.csv", "moe_kernel_only.csv")
 MATRIX = Path("tests/comparison/e2e_gate/cases/scenario_matrix.json")
 FOREST = instrument.ForestSetting.of_arguments((250, 16, 2), 1)
 ATTENTION = ("attn_prefill", "attn_decode")
