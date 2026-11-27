@@ -46,6 +46,7 @@ from frontier.events.global_batch_end_event import GlobalBatchEndEvent
 from frontier.execution_time_predictor.base_execution_time_predictor import (
     BaseExecutionTimePredictor,
 )
+from frontier.operator_work.attention import attention_work_of_batch
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
 )
@@ -1622,9 +1623,6 @@ def _observe_popped_decode_victims(monkeypatch):
         scheduled_phases[self.id] = [request.is_decoding for request in self.requests]
 
     monkeypatch.setattr(Batch, "__init__", recorded_init)
-    predictor = SimpleNamespace(
-        _config=SimpleNamespace(kv_cache_prediction_granularity=1)
-    )
     priced = []
     pop_batch = ReplicaStageScheduler.pop_batch_if_not_busy
 
@@ -1644,9 +1642,7 @@ def _observe_popped_decode_victims(monkeypatch):
                     mla_shape=SklearnExecutionTimePredictor._get_mla_batch_runtime_shape_components(
                         batch
                     ),
-                    prefill_attention_params=SklearnExecutionTimePredictor._get_batch_prefill_attention_params(
-                        predictor, batch
-                    ),
+                    attention_work=attention_work_of_batch(batch),
                 )
             )
         return batch
@@ -1678,7 +1674,8 @@ def test_a_scheduled_decode_row_is_priced_as_decode_after_a_later_preemption(
         ]
         assert entry["mla_shape"]["decode_active_token_counts"] == decode_tokens
         assert entry["mla_shape"]["prefill_active_token_counts"] == prefill_tokens
-        assert [chunk for _, chunk in entry["prefill_attention_params"]] == prefill_tokens
+        assert entry["attention_work"].query_tokens == sum(prefill_tokens)
+        assert entry["attention_work"].decode_requests == len(decode_tokens)
     _assert_every_request_completes(simulator, case["num_requests"])
 
 

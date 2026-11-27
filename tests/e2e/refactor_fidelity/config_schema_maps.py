@@ -390,9 +390,28 @@ KERNEL_GAP_MOVE = ValueRename(
 )
 
 
+ATTENTION_REMOVED_KEYS = tuple(
+    RemovedKey(
+        path=f"/cluster_config/execution_time_predictor_config/{name}",
+        flat_field=f"{predictor}_execution_time_predictor_config_{name}",
+        variant=None,
+        active_when=None,
+        inactive_value=default,
+        source="D20: dense attention uses one measured work-count model per kernel",
+    )
+    for name, default in (
+        ("attention_prefill_batching_overhead_fraction", 0.1),
+        ("attention_decode_batching_overhead_fraction", 0.1),
+        ("attn_decode_in_mixed_calibration_scale", None),
+    )
+    for predictor in ("random_forrest", "linear_regression")
+)
+
+
 MAIN_7FDAFCFB = ConfigSchemaMap(
     source_revision="7fdafcfb502742ef8a44e24a707f249afe418c2e",
     flat_fields_fixture="main_7fdafcfb.txt",
+    removed=ATTENTION_REMOVED_KEYS,
     category_moves=(KERNEL_GAP_MOVE,),
     changed_defaults=(CPU_OVERHEAD_DEFAULT,),
     added=(
@@ -606,6 +625,7 @@ def _measured_kv_cache_transfer_unwritten() -> tuple[UnwrittenField, ...]:
 STEP2_F7CBE66B = ConfigSchemaMap(
     source_revision="f7cbe66b9f503d4647dc81e275eaa6a588615181",
     flat_fields_fixture="step2_f7cbe66b.txt",
+    removed=ATTENTION_REMOVED_KEYS,
     category_moves=(KERNEL_GAP_MOVE,),
     changed_defaults=(CPU_OVERHEAD_DEFAULT,),
     added=(
@@ -680,7 +700,7 @@ GLM_00D7E15A = ConfigSchemaMap(
             for role in ("prefill_replica_config", "decode_replica_config")
         ),
     ),
-    removed=VARIANT_REMOVED_KEYS,
+    removed=(*ATTENTION_REMOVED_KEYS, *VARIANT_REMOVED_KEYS),
     unwritten=(
         *ENGINE_STEP_UNWRITTEN,
         _omitted("cluster_config_prefill_replica_scheduler_config_max_concurrent_batches", STEP_MERGE),
@@ -714,7 +734,7 @@ STEP_EFAA67F0 = ConfigSchemaMap(
             GLM_MERGE,
         ),
     ),
-    removed=(*VARIANT_REMOVED_KEYS, *STEP_REMOVED_KEYS),
+    removed=(*ATTENTION_REMOVED_KEYS, *VARIANT_REMOVED_KEYS, *STEP_REMOVED_KEYS),
     retypes=(NIXL_READ_RETYPE,),
     unwritten=(
         *ENGINE_STEP_UNWRITTEN,

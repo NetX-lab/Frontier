@@ -131,15 +131,15 @@ def test_undefined_grouped_gemm_fit_and_query(tmp_path, monkeypatch, entry):
         grouped_gemm_entry(entry, path, tmp_path/entry, monkeypatch)
 
 
-# Cache keys and off-grid predictions of cfec18f7 for the four-row slice above.
+# Cache keys after removing attention batching fields; off-grid predictions of cfec18f7 for the four-row slice above.
 LEGACY_PREDICTIONS = [2.4444444444444446, 5.111111111111112, 2.8888888888888893]
 
 
 @pytest.mark.parametrize('entry, ep, padded, key, expected', [
     ('predictor', 2, True, 'dd9beb59', LEGACY_PREDICTIONS),
-    ('manager', 2, True, 'd6ef0603', LEGACY_PREDICTIONS),
+    ('manager', 2, True, '09e728d6', LEGACY_PREDICTIONS),
     ('predictor', 1, False, '54e124a1', LEGACY_PREDICTIONS),
-    ('manager', 1, False, '4267dfdc', [2.466666666666667, 4.566666666666667, 3.0333333333333337]),
+    ('manager', 1, False, '19217fb9', [2.466666666666667, 4.566666666666667, 3.0333333333333337]),
 ])
 def test_unselected_fit_matches_head(tmp_path, monkeypatch, entry, ep, padded, key, expected):
     rows = profiling_rows(ep)
@@ -155,7 +155,7 @@ def test_unselected_fit_matches_head(tmp_path, monkeypatch, entry, ep, padded, k
     np.testing.assert_array_equal(model.predict(probes), expected)
 
 
-@pytest.mark.parametrize('entry, old_key', [('manager', 'a7c21c72'), ('predictor', 'a3cb8773')])
+@pytest.mark.parametrize('entry, old_key', [('manager', '298dbb19'), ('predictor', 'a3cb8773')])
 def test_legacy_and_work_count_models_do_not_load_each_other(tmp_path, monkeypatch, entry, old_key):
     path = tmp_path/'moe.csv'
     profiling_rows().to_csv(path, index=False)

@@ -27,10 +27,10 @@ range, and where the difference is below zero and the sum is not, outside it.
 
 Today's model is the forest on the ``current`` feature set, the columns
 Frontier's own training code selects for the table. The candidate is the given
-work-count set and estimator, fitted as one model per kernel; where a kernel
-has one Frontier model, that model's fit is the one model. The shared-TP
-candidate (``work_counts_shared_tp``) uses its table-wide fit regardless of the
-number of Frontier models.
+work-count set and estimator for the grouped GEMM. The shared-TP candidate
+(``work_counts_shared_tp``) fits per-unit times across settings of the same table.
+
+The dense attention comparison of record is reproducible at commit 8a316514.
 
 A unit is one kernel of one table. Its verdict is:
 
@@ -72,7 +72,6 @@ import pandas as pd
 from tests.comparison.calibration import operator_feature_comparison as comparison
 
 KERNELS_OF_FAMILY = {
-    "dense_attention": ("attn_prefill", "attn_decode"),
     "grouped_gemm": ("moe_grouped_gemm",),
 }
 FAMILY_OF_KERNEL = {kernel: family for family, kernels in KERNELS_OF_FAMILY.items() for kernel in kernels}
@@ -182,13 +181,7 @@ def points_of_rounding(judged: pd.DataFrame, most_trees: int) -> pd.Series:
 
 def judged_groups(run: ComparisonRun, feature_set: str, estimator: str) -> pd.DataFrame:
     """One row per case, split and group of blind rows that today's model is scored on."""
-    if feature_set == comparison.WORK_COUNTS_SHARED_TP:
-        cases = run.cases[CASE].assign(candidate_feature_set=feature_set)
-    else:
-        models_of_kernel = run.cases.groupby(["table", "setting", "kernel"]).model.transform("nunique")
-        cases = run.cases[CASE].assign(
-            candidate_feature_set=np.where(models_of_kernel > 1, feature_set + comparison.ONE_MODEL, feature_set)
-        )
+    cases = run.cases[CASE].assign(candidate_feature_set=feature_set)
     results = run.results
     today = results[
         (results.feature_set == comparison.CURRENT)
@@ -260,11 +253,6 @@ def judged_groups(run: ComparisonRun, feature_set: str, estimator: str) -> pd.Da
     return judged
 
 
-def kernels_of_refused_table(table: str) -> tuple[str, ...]:
-    family = "dense_attention" if Path(table).name.startswith("attention") else "grouped_gemm"
-    return KERNELS_OF_FAMILY[family]
-
-
 def _verdict(counted: pd.DataFrame, cases: pd.DataFrame) -> tuple[str, str]:
     if (counted.status == UNDEFINED).any():
         return FAIL_UNDEFINED, ""
@@ -314,7 +302,7 @@ def unit_verdicts(run: ComparisonRun, judged: pd.DataFrame) -> pd.DataFrame:
         )
     for table, of_table in without_cases.groupby("table"):
         reason = "; ".join(of_table.reason.unique())
-        for kernel in kernels_of_refused_table(table):
+        for kernel in KERNELS_OF_FAMILY["grouped_gemm"]:
             units.append(
                 dict(
                     family=FAMILY_OF_KERNEL[kernel], table=table, kernel=kernel, verdict=UNSUPPORTED,

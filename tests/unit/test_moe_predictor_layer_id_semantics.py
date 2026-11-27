@@ -65,11 +65,14 @@ class _DummyBatch:
     def __init__(self, lane_workload: EPLaneWorkload | None = None) -> None:
         self.id = 1
         self.size = 1
-        self.num_tokens = 16
+        self.num_tokens = [16]
         self.total_num_tokens = 16
         self.num_prefill_tokens = 0
         self.num_decode_tokens = 16
-        self.requests = []
+        self.spec_decode_metadata = None
+        self.num_context_tokens = [16]
+        self.request_is_decoding = [True]
+        self.requests = [SimpleNamespace(num_prefill_tokens=16)]
         self.is_idle = False
         self.decode_cuda_graph_metadata = None
         if lane_workload is not None:
@@ -214,8 +217,6 @@ def _build_predictor() -> _DummySklearnMoEPredictor:
     predictor._predictions_eager = {"loaded": True}
     predictor._predictions_kernel_only = {"loaded": True}
     predictor._supports_operation = lambda _operation: True
-    predictor._attention_decode_batching_overhead_fraction = 0.0
-    predictor._attention_prefill_batching_overhead_fraction = 0.0
     predictor._log_architecture_attention_shape = lambda _batch: None
     predictor._require_predictions_for_measurement_type = (
         lambda _measurement_type, _batch: None
@@ -865,8 +866,6 @@ def test_step3_prefill_allgather_uses_per_device_bytes_in_moe_predictor() -> Non
     predictor._enable_dummy_mode = False
     predictor._dummy_execution_time = 0.0
     predictor._supports_operation = lambda _operation: True
-    predictor._attention_decode_batching_overhead_fraction = 0.0
-    predictor._attention_prefill_batching_overhead_fraction = 0.0
     predictor._log_architecture_attention_shape = lambda _batch: None
 
     predictor._get_pipeline_parallel_communication_time = lambda _batch: 0.0
@@ -880,8 +879,8 @@ def test_step3_prefill_allgather_uses_per_device_bytes_in_moe_predictor() -> Non
     predictor._get_add_layer_act_execution_time = lambda _batch: 0.0
     predictor._get_attention_rope_execution_time = lambda _batch: 0.0
     predictor._get_attention_kv_cache_save_execution_time = lambda _batch: 0.0
-    predictor._get_attention_decode_execution_time = lambda _batch: 0.0
-    predictor._get_attention_prefill_execution_time = lambda _batch: 0.0
+    predictor._get_attention_decode_execution_time = lambda _batch, work: 0.0
+    predictor._get_attention_prefill_execution_time = lambda _batch, work: 0.0
     predictor._get_attention_layer_pre_proj_execution_time = lambda _batch: 0.0
     predictor._get_attention_layer_post_proj_execution_time = lambda _batch: 0.0
     predictor._get_attn_norm_layer_act_execution_time = lambda _batch: 0.0

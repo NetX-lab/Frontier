@@ -564,3 +564,8 @@ separate semantic TP grids. Pass them through the public wrapper after `--`.
 | E2E loading reports an architecture profile or typed contract mismatch. | The CSV was collected for a different model profile, operator owner, TP domain, or TP size. | Regenerate the profile with the target model config and matching TP-domain grids. |
 | GDN producer rejects `cuda_event` on ROCm. | ROCm timing must use the standard device event family. | Pass `--profile-method device_event`; do not alias the row to `CUDA_EVENT`. |
 | SGLang artifact is missing from standard training. | Experimental replay and Kineto outputs are deliberately outside the standard CSV taxonomy. | Use a standard vLLM producer to create `gdn.csv`, or inspect the experimental artifact directly. |
+
+Dense attention trains the prefill and decode kernels on per-request lengths in the
+profiling table. Include standard rows in the merged table and record true mixed
+rows to price a decode call beside prefill; decode-only measurements cannot price
+that work. See `frontier/profiling/attention/standalone/README_MIXED_BATCH.md`.

@@ -13,18 +13,14 @@ from tests.comparison.calibration import operator_feature_acceptance as acceptan
 from tests.comparison.calibration import operator_feature_comparison as comparison
 
 COMPUTE_ROOT = Path(__file__).resolve().parents[2] / "data/profiling/vllm/v0.10.2/compute"
-ATTENTION_TABLE = "h800/model/attention.csv"
+OTHER_TABLE = "h800/model/moe.csv"
 MOE_TABLE = "h200/Qwen3-30B-A3B-tiny/moe_kernel_only.csv"
 D8 = comparison.PER_UNIT_TIMES_WITH_FOREST_RATIO
 TODAY = (comparison.CURRENT, comparison.FOREST)
 CANDIDATE = (comparison.WORK_COUNTS, D8)
-ONE_MODEL_CANDIDATE = (comparison.WORK_COUNTS_ONE_MODEL, D8)
 INSIDE = comparison.UNSEEN_SHAPE_INSIDE_RANGE
 OUTSIDE = comparison.OUTSIDE_RANGE
 
-PREFILL = (ATTENTION_TABLE, "TP1", "attn_prefill", "attn_prefill")
-PREFILL_MIXED = (ATTENTION_TABLE, "TP1", "attn_prefill", "attn_prefill_mixed")
-DECODE = (ATTENTION_TABLE, "TP1", "attn_decode", "attn_decode")
 GROUPED_GEMM = (MOE_TABLE, "TP1 EP2", "moe_grouped_gemm", "moe_grouped_gemm")
 # Of every result of a run built here: the trees of its forest, its trained rows and its features.
 TREES, TRAIN_ROWS, FEATURES = 250, 697, 2
@@ -167,37 +163,6 @@ def test_an_error_above_the_allowance_is_a_miss_however_many_rows_are_trained(tr
     assert groups.status.tolist() == [acceptance.MISS_IN_RANGE]
 
 
-def test_a_kernel_is_judged_on_its_one_model_and_a_kernel_with_one_frontier_model_on_that_models_fit():
-    run = run_of(
-        [PREFILL, PREFILL_MIXED, DECODE],
-        [
-            *scored_in_both_ranges(PREFILL, TODAY, 2.0, 9.0),
-            *scored_in_both_ranges(PREFILL, CANDIDATE, 9.0, 9.0),
-            *scored_in_both_ranges(PREFILL, ONE_MODEL_CANDIDATE, 2.1, 5.0),
-            *scored_in_both_ranges(PREFILL_MIXED, TODAY, 2.0, 9.0),
-            *scored_in_both_ranges(PREFILL_MIXED, CANDIDATE, 9.0, 9.0),
-            *scored_in_both_ranges(PREFILL_MIXED, ONE_MODEL_CANDIDATE, 2.2, 6.0),
-            # The comparison fits no separate model per kernel where the kernel has one Frontier model.
-            *scored_in_both_ranges(DECODE, TODAY, 4.3431, 4.3431),
-            *scored_in_both_ranges(DECODE, CANDIDATE, 4.5, 6.3895),
-        ],
-    )
-
-    groups, units = judged(run)
-
-    assert groups[groups.kernel == "attn_prefill"].candidate_feature_set.unique().tolist() == [
-        comparison.WORK_COUNTS_ONE_MODEL
-    ]
-    assert groups[groups.kernel == "attn_decode"].candidate_feature_set.unique().tolist() == [
-        comparison.WORK_COUNTS
-    ]
-    assert verdict_of(units, ATTENTION_TABLE, "attn_prefill") == (acceptance.PASS, "")
-    # A value that does not improve outside the range is a miss, not an undefined candidate.
-    assert verdict_of(units, ATTENTION_TABLE, "attn_decode") == (acceptance.FAIL_DEFINED_MISS, "")
-    decode = units[units.kernel == "attn_decode"].iloc[0]
-    assert (decode.undefined, decode.miss_in_range, decode.miss_outside_range) == (0, 0, 1)
-
-
 def test_a_candidate_without_a_value_is_undefined_only_with_its_own_skip_reason():
     results = [
         *scored_in_both_ranges(GROUPED_GEMM, TODAY, 2.0, 9.0),
@@ -236,43 +201,31 @@ def test_a_unit_scored_on_one_side_of_the_range_or_not_on_every_model_is_unverif
         acceptance.UNVERIFIED, "no blind rows inside the trained range",
     )
 
-    one_model_not_scored = run_of(
-        [PREFILL, PREFILL_MIXED],
-        [
-            *scored_in_both_ranges(PREFILL, TODAY, 2.0, 9.0),
-            *scored_in_both_ranges(PREFILL, ONE_MODEL_CANDIDATE, 2.0, 5.0),
-        ],
-        [(PREFILL_MIXED, "random_80", "no blind rows that every feature set describes")],
-    )
-    assert verdict_of(judged(one_model_not_scored)[1], ATTENTION_TABLE, "attn_prefill") == (
-        acceptance.UNVERIFIED, "TP1 attn_prefill_mixed is not scored",
-    )
-
     not_scored_at_all = run_of([GROUPED_GEMM], [])
     assert verdict_of(judged(not_scored_at_all)[1], MOE_TABLE, "moe_grouped_gemm")[0] == acceptance.UNVERIFIED
 
 
 def test_a_model_scored_at_one_setting_does_not_cover_the_same_model_at_another_setting():
     # Round 6, h800 Phi-tiny-MoE-instruct attention_combined.csv: four TP sizes, TP1 without a scored split.
-    prefill_of = {
-        setting: (ATTENTION_TABLE, setting, "attn_prefill", "attn_prefill") for setting in ("TP1", "TP2", "TP4", "TP8")
+    case_of = {
+        setting: (OTHER_TABLE, setting, "moe_grouped_gemm", "moe_grouped_gemm") for setting in ("TP1", "TP2", "TP4", "TP8")
     }
-    scored = [prefill_of[setting] for setting in ("TP2", "TP4", "TP8")]
+    scored = [case_of[setting] for setting in ("TP2", "TP4", "TP8")]
     run = run_of(
-        list(prefill_of.values()),
+        list(case_of.values()),
         [
             row
             for case in scored
             for candidate in (TODAY, CANDIDATE)
             for row in scored_in_both_ranges(case, candidate, 2.0, 9.0 if candidate == TODAY else 5.0)
         ],
-        [(prefill_of["TP1"], "random_80", "no blind rows that every feature set describes")],
+        [(case_of["TP1"], "random_80", "no blind rows that every feature set describes")],
     )
 
     _, units = judged(run)
 
-    assert verdict_of(units, ATTENTION_TABLE, "attn_prefill") == (
-        acceptance.UNVERIFIED, "TP1 attn_prefill is not scored",
+    assert verdict_of(units, OTHER_TABLE, "moe_grouped_gemm") == (
+        acceptance.UNVERIFIED, "TP1 moe_grouped_gemm is not scored",
     )
     unit = units.iloc[0]
     assert (unit.cases, unit.scored_cases) == (4, 3)
@@ -366,59 +319,14 @@ def test_the_blind_sizes_of_the_split_are_reported_and_not_counted_a_second_time
     assert medians.loc[OUTSIDE, "passing"] == 1
 
 
-def test_a_refused_table_is_unsupported_and_a_family_has_switch_evidence_only_when_every_supported_unit_passes():
-    refused_attention = "h800/other/attention_kernel_only.csv"
-    every_setting_refused = "rtx_pro_6000/model/attention_mixed.csv"
-    refused_moe = "a800/model/moe.csv"
-    run = run_of(
-        [GROUPED_GEMM, PREFILL],
-        [
-            *scored_in_both_ranges(GROUPED_GEMM, TODAY, 2.0, 9.0),
-            *scored_in_both_ranges(GROUPED_GEMM, CANDIDATE, 2.0, 5.0),
-            *scored_in_both_ranges(PREFILL, TODAY, 2.0, 9.0),
-            *scored_in_both_ranges(PREFILL, CANDIDATE, 2.0, 9.5),
-        ],
-        [
-            ((refused_attention, "", "", ""), "", "the table has no measurement_type column"),
-            ((refused_moe, "", "", "moe_grouped_gemm"), "", "the table does not record the padded count"),
-            ((ATTENTION_TABLE, "TP8", "", ""), "", "No standard decode rows found"),
-            ((every_setting_refused, "TP1", "", ""), "", "No standard prefill rows found"),
-            ((every_setting_refused, "TP2", "", ""), "", "No standard prefill rows found"),
-        ],
-    )
-
-    _, units = judged(run)
-
-    of_refused_settings = units[units.table == every_setting_refused]
-    assert of_refused_settings.kernel.tolist() == ["attn_decode", "attn_prefill"]
-    assert of_refused_settings.verdict.tolist() == [acceptance.UNSUPPORTED] * 2
-    assert of_refused_settings.reason.tolist() == ["No standard prefill rows found"] * 2
-    assert of_refused_settings.refused_settings.tolist() == [2, 2]
-
-    assert verdict_of(units, refused_attention, "attn_prefill")[0] == acceptance.UNSUPPORTED
-    assert verdict_of(units, refused_attention, "attn_decode")[0] == acceptance.UNSUPPORTED
-    assert verdict_of(units, refused_moe, "moe_grouped_gemm") == (
-        acceptance.UNSUPPORTED, "the table does not record the padded count",
-    )
-    assert units[units.table == ATTENTION_TABLE].refused_settings.tolist() == [1]
-    families = acceptance.family_summary(units).set_index("family")
-    counts = ["units", "supported_units", acceptance.PASS, acceptance.UNSUPPORTED]
-    assert families.loc["grouped_gemm", counts].tolist() == [2, 1, 1, 1]
-    assert families.loc["grouped_gemm", "switch_evidence"] == acceptance.EVERY_SUPPORTED_UNIT_PASSES
-    assert families.loc["dense_attention", ["units", acceptance.FAIL_DEFINED_MISS, acceptance.UNSUPPORTED]].tolist() == [
-        5, 1, 4,
-    ]
-    assert families.loc["dense_attention", "switch_evidence"] == acceptance.A_SUPPORTED_UNIT_DOES_NOT_PASS
-
-
 def test_a_run_that_lacks_one_of_its_tables_is_not_judged():
     run = run_of(
         [GROUPED_GEMM],
         [*scored_in_both_ranges(GROUPED_GEMM, TODAY, 2.0, 9.0), *scored_in_both_ranges(GROUPED_GEMM, CANDIDATE, 2.0, 5.0)],
-        tables=[MOE_TABLE, ATTENTION_TABLE],
+        tables=[MOE_TABLE, OTHER_TABLE],
     )
 
-    with pytest.raises(ValueError, match=f"neither compared nor refused 1 of its tables, the first: {ATTENTION_TABLE}"):
+    with pytest.raises(ValueError, match=f"neither compared nor refused 1 of its tables, the first: {OTHER_TABLE}"):
         judged(run)
 
 
@@ -494,21 +402,13 @@ def test_every_limit_on_the_cases_or_splits_of_a_run_leaves_it_without_a_verdict
         acceptance.load_run(tmp_path)
 
 
-def test_shared_tp_is_judged_by_its_own_results_and_skips_on_single_and_multi_model_kernels():
-    shared = comparison.WORK_COUNTS_SHARED_TP
-    cases = [PREFILL, PREFILL_MIXED, DECODE]
-    reason = "the trained rows do not determine the time of the smallest decode call"
-    run = run_of(cases, [
-        *(row for case in cases for row in scored_in_both_ranges(case, TODAY, 2, 8)),
-        *scored_in_both_ranges(PREFILL, (shared, D8), 2.1, 4),
-        *scored_in_both_ranges(PREFILL_MIXED, (shared, D8), 2.2, 4),
-        *scored_in_both_ranges(DECODE, CANDIDATE, 2, 1),
-        (DECODE, "random_80", (shared, D8), INSIDE, 2),
-    ], [(DECODE, "small_to_large:num_tokens", f"{shared} {D8}: {reason}")])
-
-    groups = acceptance.judged_groups(run, shared, D8)
-    units = acceptance.unit_verdicts(run, groups)
-    assert set(groups.candidate_feature_set) == {shared}
-    assert groups[groups.status == acceptance.UNDEFINED].undefined_reason.tolist() == [reason]
-    assert verdict_of(units, ATTENTION_TABLE, "attn_prefill") == (acceptance.PASS, "")
-    assert verdict_of(units, ATTENTION_TABLE, "attn_decode") == (acceptance.FAIL_UNDEFINED, "")
+@pytest.mark.parametrize("outside,verdict", [(5.0, acceptance.EVERY_SUPPORTED_UNIT_PASSES),
+                                           (9.5, acceptance.A_SUPPORTED_UNIT_DOES_NOT_PASS)])
+def test_refused_tables_do_not_count_as_supported_unit_verdicts(outside, verdict):
+    run = run_of([GROUPED_GEMM], [*scored_in_both_ranges(GROUPED_GEMM, TODAY, 2.0, 9.0),
+                                  *scored_in_both_ranges(GROUPED_GEMM, CANDIDATE, 2.0, outside)],
+                 [((OTHER_TABLE, "", "", "moe_grouped_gemm"), "", "missing padded count")])
+    _, units = judged(run)
+    assert verdict_of(units, OTHER_TABLE, "moe_grouped_gemm") == (acceptance.UNSUPPORTED, "missing padded count")
+    family = acceptance.family_summary(units).iloc[0]
+    assert (family.units, family.supported_units, family.switch_evidence) == (2, 1, verdict)

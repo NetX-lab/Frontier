@@ -12,7 +12,6 @@ import os
 import numpy as np
 import pandas as pd
 
-from frontier.execution_time_predictor.profiling_dataframe_loaders import load_cpu_overhead_dataframe
 from frontier.attention.families import (
     DENSE_ATTENTION_FAMILY,
     DENSE_ATTENTION_KV_CACHE_EXTRACT,
@@ -40,6 +39,10 @@ from frontier.execution_time_predictor.per_unit_times import (
     SmallestCalls,
     work_counts_of_calls,
 )
+from frontier.execution_time_predictor.profiling_dataframe_loaders import (
+    dense_attention_rows,
+    load_cpu_overhead_dataframe,
+)
 from frontier.execution_time_predictor.prediction_model_identity import (
     _add_layer_contract_to_training_context,
     _build_exact_feature_lookup,
@@ -52,6 +55,12 @@ from frontier.execution_time_predictor.prediction_model_identity import (
     _resolve_model_architecture_profile,
     _resolve_model_architecture_profile_id,
     _serialize_selected_layer_cache_identity,
+)
+from frontier.operator_work.attention import (
+    DECODE_KERNEL_WORK_COUNTS,
+    attention_smallest_calls,
+    attention_work_of_profiling_rows,
+    prefill_work_counts_to_fit,
 )
 from frontier.logger import init_logger
 from frontier.model_architectures import ResolvedLayerContract
@@ -160,6 +169,52 @@ def fit_operator_model(
     # Tie the trained estimator to its cache hash so prediction caches can include model identity.
     model._frontier_model_hash = model_hash
     return model
+
+
+def dense_attention_kernel_fits(rows: pd.DataFrame, measurement_type: MeasurementType):
+    """Yield each kernel's measured rows, counts and smallest calls in table order."""
+    mixed = rows["is_true_mixed_batch"]
+    prefill = ~mixed & rows["is_prefill"]
+    decode = ~mixed & ~rows["is_prefill"]
+    event = measurement_type in (MeasurementType.CUDA_EVENT, MeasurementType.DEVICE_EVENT)
+    if not event and measurement_type != MeasurementType.KERNEL_ONLY:
+        raise ValueError(f"Unsupported measurement_type={measurement_type!r}")
+    standard_prefill = prefill & (rows["prefill_chunk_size"] > 0)
+    if (event or prefill.any()) and not standard_prefill.any():
+        raise ValueError("No standard prefill rows (prefill_chunk_size > 0) found in attention profiling data.")
+    if not event and not decode.any():
+        raise ValueError("No standard decode rows found in kernel-only attention profiling data.")
+    multi_prefill = prefill & (rows["is_mixed_batch"] | (rows["batch_size"] > 1))
+    for role, selected in (
+        (AttentionOperatorRole.PREFILL_KERNEL, standard_prefill | multi_prefill | mixed),
+        (AttentionOperatorRole.DECODE_KERNEL, decode | mixed),
+    ):
+        is_prefill = role is AttentionOperatorRole.PREFILL_KERNEL
+        if not selected.any() or (is_prefill and not standard_prefill.any()):
+            continue
+        name = get_enabled_predictor_metric_name_by_role(DENSE_ATTENTION_FAMILY, role)
+        target = f"time_stats.{name}.median"
+        if not is_prefill and event and target not in rows:
+            continue
+        measured = rows.loc[selected].dropna(subset=[target])
+        if measured.empty:
+            raise ValueError(f"No measured {name} times in the selected attention rows (target={target}).")
+        work = attention_work_of_profiling_rows(measured)
+        columns = list(prefill_work_counts_to_fit(work) if is_prefill else DECODE_KERNEL_WORK_COUNTS)
+        if is_prefill:
+            for count, consequence in (
+                ("prefill_requests", "a call has one fixed time whatever its number of requests"),
+                ("key_tokens", "cached context is priced through query_key_pairs alone"),
+            ):
+                if count not in columns:
+                    logger.info("%s omits %s: %s", name, count, consequence)
+        yield dict(
+            model_name=name,
+            df=measured.assign(**{c: work[c] for c in columns}),
+            feature_cols=columns,
+            target_col=target,
+            smallest_calls=attention_smallest_calls(work, columns),
+        )
 
 
 class PredictionFamilyTrainers(KernelCountTraining):
@@ -1034,7 +1089,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
             trained_model_signatures.add(attention_signature)
             return models
 
-        attention_df = self._get_attention_df_with_derived_features(attention_df)
+        attention_df = dense_attention_rows(attention_df)
         logger.info(f"Loaded {len(attention_df)} rows for attention core training")
         measurement_type = self._active_measurement_type
         dense_attention_model_names = get_enabled_predictor_metric_names(
@@ -1080,192 +1135,22 @@ class PredictionFamilyTrainers(KernelCountTraining):
             trained_model_signatures.add(kv_cache_model_signature)
             logger.info(f"Trained {kv_cache_model_name} for {cluster_type}")
 
-        # Split data for prefill and decode.
-        # Mixed-batch prefill rows in attention_combined.csv use prefill_chunk_size=0,
-        # so standard prefill training must keep only rows with positive chunk size.
-        true_mixed_df = attention_df[attention_df["is_true_mixed_batch"]].copy()
-        standard_df = attention_df[~attention_df["is_true_mixed_batch"]].copy()
-        prefill_df = standard_df[~standard_df["is_decode"]].copy()
-        decode_df = standard_df[standard_df["is_decode"]].copy()
-        is_event = measurement_type in (MeasurementType.CUDA_EVENT, MeasurementType.DEVICE_EVENT)
-        if not is_event and measurement_type != MeasurementType.KERNEL_ONLY:
-            raise ValueError(f"Unsupported measurement_type={measurement_type!r}")
-        family_name = self._measurement_family_name(measurement_type)
-        # Event tables always profile prefill attention. Kernel-only tables
-        # profile it for two-stream eager pricing, whose eager steps take their
-        # device stream from kernel-only operator tables.
-        trains_prefill = is_event or not prefill_df.empty
-        if trains_prefill:
-            if "prefill_chunk_size" not in prefill_df.columns:
-                raise ValueError(
-                    "Missing required column 'prefill_chunk_size' in attention profiling data."
-                )
-            standard_prefill_df = prefill_df[prefill_df["prefill_chunk_size"] > 0].copy()
-
-            prefill_model_name = get_enabled_predictor_metric_name_by_role(
-                DENSE_ATTENTION_FAMILY,
-                AttentionOperatorRole.PREFILL_KERNEL,
+        for fit in dense_attention_kernel_fits(attention_df, measurement_type):
+            name = fit["model_name"]
+            models[name] = self._train_single_model(
+                **fit, execution_time_predictor_config=execution_time_predictor_config, training_context=training_context,
             )
-            prefill_model_signature = f"{prefill_model_name}_{attention_signature}"
-            if prefill_model_signature not in trained_model_signatures:
-                if len(standard_prefill_df) == 0:
-                    raise ValueError(
-                        "No standard prefill rows (prefill_chunk_size > 0) found in "
-                        f"{family_name} attention profiling data."
-                    )
-                models[prefill_model_name] = self._train_single_model(
-                    model_name=prefill_model_name,
-                    df=standard_prefill_df,
-                    feature_cols=list(dense_attention_feature_columns[prefill_model_name]),
-                    target_col=dense_attention_target_columns[prefill_model_name],
-                    execution_time_predictor_config=execution_time_predictor_config,
-                    training_context=training_context,
-                )
-                trained_model_signatures.add(prefill_model_signature)
-                logger.info(f"Trained {family_name} {prefill_model_name} for {cluster_type}")
+            trained_model_signatures.add(f"{name}_{attention_signature}")
 
-            extract_model_signature = f"{DENSE_ATTENTION_KV_CACHE_EXTRACT.name}_{attention_signature}"
-            if (
-                global_vars.get_kv_connector() == "p2p_nccl"
-                and extract_model_signature not in trained_model_signatures
-            ):
-                models.update(
-                    self._train_kv_cache_extract_model(
-                        standard_prefill_df,
-                        replica_scheduler_config.block_size,
-                        execution_time_predictor_config,
-                        training_context,
-                    )
-                )
-                trained_model_signatures.add(extract_model_signature)
-
-        decode_model_name = get_enabled_predictor_metric_name_by_role(
-            DENSE_ATTENTION_FAMILY,
-            AttentionOperatorRole.DECODE_KERNEL,
-        )
-        decode_model_signature = f"{decode_model_name}_{attention_signature}"
-        if is_event:
-            if decode_model_signature not in trained_model_signatures:
-                if len(decode_df) == 0:
-                    logger.info(
-                        "Skipping eager %s training for %s - no standard decode rows",
-                        decode_model_name,
-                        cluster_type,
-                    )
-                else:
-                    decode_feature_cols = list(
-                        dense_attention_feature_columns[decode_model_name]
-                    )
-                    missing_decode_cols = [
-                        col
-                        for col in [
-                            *decode_feature_cols,
-                            dense_attention_target_columns[decode_model_name],
-                        ]
-                        if col not in decode_df.columns
-                    ]
-                    if missing_decode_cols:
-                        logger.info(
-                            "Skipping eager %s training for %s - missing decode feature columns %s",
-                            decode_model_name,
-                            cluster_type,
-                            missing_decode_cols,
-                        )
-                    else:
-                        models[decode_model_name] = self._train_single_model(
-                            model_name=decode_model_name,
-                            df=decode_df,
-                            feature_cols=decode_feature_cols,
-                            target_col=dense_attention_target_columns[decode_model_name],
-                            execution_time_predictor_config=execution_time_predictor_config,
-                            training_context=training_context,
-                        )
-                        trained_model_signatures.add(decode_model_signature)
-                        logger.info(f"Trained eager {decode_model_name} for {cluster_type}")
-        else:
-            if decode_model_signature not in trained_model_signatures:
-                if len(decode_df) == 0:
-                    raise ValueError(
-                        "No standard decode rows found in kernel-only attention profiling data."
-                    )
-                models[decode_model_name] = self._train_single_model(
-                    model_name=decode_model_name,
-                    df=decode_df,
-                    feature_cols=list(dense_attention_feature_columns[decode_model_name]),
-                    target_col=dense_attention_target_columns[decode_model_name],
-                    execution_time_predictor_config=execution_time_predictor_config,
-                    training_context=training_context,
-                )
-                trained_model_signatures.add(decode_model_signature)
-                logger.info(f"Trained {decode_model_name} for {cluster_type}")
-
-        # ========== Part 3: Mixed-batch prefill model (optional, high-dimensional) ==========
-        # attn_prefill_mixed uses 12 features and requires on-demand prediction at runtime
-        # Check if profiling data contains mixed-batch features
-        mixed_batch_model_signature = f"attn_prefill_mixed_{attention_signature}"
-        if trains_prefill and mixed_batch_model_signature not in trained_model_signatures:
-            # Check for mixed-batch specific columns in the dataframe
-            required_mixed_features = self.ATTN_PREFILL_MIXED_FEATURES
-            has_mixed_batch_data = all(feat in prefill_df.columns for feat in required_mixed_features)
-            
-            if has_mixed_batch_data:
-                logger.info(f"Training attn_prefill_mixed with {len(required_mixed_features)} features for {cluster_type}")
-                
-                # Filter for mixed-prefill rows (exclude true mixed prefill+decode rows)
-                mixed_batch_df = prefill_df[
-                    prefill_df["is_mixed_batch"] | (prefill_df["batch_size"] > 1)
-                ].copy()
-                
-                if len(mixed_batch_df) > 0:
-                    models["attn_prefill_mixed"] = self._train_single_model(
-                        model_name="attn_prefill_mixed",
-                        df=mixed_batch_df,
-                        feature_cols=required_mixed_features,
-                        target_col="time_stats.attn_prefill.median",  # Same target column as attn_prefill
-                        execution_time_predictor_config=execution_time_predictor_config,
-                        training_context=training_context,
-                        persist_exact_lookup=True,
-                    )
-                    trained_model_signatures.add(mixed_batch_model_signature)
-                    logger.info(f"Trained attn_prefill_mixed with {len(mixed_batch_df)} samples for {cluster_type}")
-                else:
-                    logger.warning(f"No mixed-batch data (batch_size > 1) available for attn_prefill_mixed in {cluster_type}")
-            else:
-                missing_features = [f for f in required_mixed_features if f not in prefill_df.columns]
-                logger.info(f"Skipping attn_prefill_mixed for {cluster_type} - missing features: {missing_features}")
-
-        decode_in_mixed_signature = f"attn_decode_in_mixed_{attention_signature}"
-        if decode_in_mixed_signature not in trained_model_signatures:
-            required_decode_mixed_features = self.ATTN_DECODE_IN_MIXED_FEATURES
-            has_decode_mixed_data = all(
-                feat in true_mixed_df.columns for feat in required_decode_mixed_features
-            )
-            if has_decode_mixed_data:
-                if len(true_mixed_df) > 0:
-                    models["attn_decode_in_mixed"] = self._train_single_model(
-                        model_name="attn_decode_in_mixed",
-                        df=true_mixed_df,
-                        feature_cols=required_decode_mixed_features,
-                        target_col="time_stats.attn_decode.median",
-                        execution_time_predictor_config=execution_time_predictor_config,
-                        training_context=training_context,
-                        persist_exact_lookup=True,
-                    )
-                    trained_model_signatures.add(decode_in_mixed_signature)
-                    logger.info(
-                        f"Trained attn_decode_in_mixed with {len(true_mixed_df)} samples for {cluster_type}"
-                    )
-                else:
-                    logger.info(
-                        f"Skipping attn_decode_in_mixed for {cluster_type} - no true mixed rows"
-                    )
-            else:
-                missing_features = [
-                    f for f in required_decode_mixed_features if f not in true_mixed_df.columns
-                ]
-                logger.info(
-                    f"Skipping attn_decode_in_mixed for {cluster_type} - missing features: {missing_features}"
-                )
+        if global_vars.get_kv_connector() == "p2p_nccl":
+            standard_prefill = attention_df[
+                attention_df.is_prefill & ~attention_df.is_true_mixed_batch & (attention_df.prefill_chunk_size > 0)
+            ]
+            if not standard_prefill.empty:
+                models.update(self._train_kv_cache_extract_model(
+                    standard_prefill, replica_scheduler_config.block_size, execution_time_predictor_config,
+                    training_context,
+                ))
 
         trained_model_signatures.add(attention_signature)
         return models
@@ -1312,7 +1197,6 @@ class PredictionFamilyTrainers(KernelCountTraining):
         return {model_name: model}
 
     @staticmethod
-
     def _is_mla_family(model_config) -> bool:
         """Return True when the model binds to the latent-MLA attention family."""
         if model_config is None:

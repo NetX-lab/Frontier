@@ -451,50 +451,6 @@ def test_sklearn_execution_time_predictor_keeps_global_mlp_up_proj_scale_for_dec
     assert result == 4.0
 
 
-def test_sklearn_execution_time_predictor_applies_mixed_attn_decode_scale():
-    predictor = DummySklearnExecutionTimePredictor()
-    predictor._cluster_type = ClusterType.MONOLITHIC
-    predictor._predictions = {"attn_decode_in_mixed": {"_on_demand_prediction": True}}
-    predictor._attn_decode_in_mixed_calibration_scale = 4.5
-    predictor._get_batch_decode_attention_params = MagicMock(return_value=(1, 128))
-    predictor._get_batch_decode_mixed_features = MagicMock(
-        return_value={"prefill_seq_len": 9, "decode_kv_cache_size": 128}
-    )
-    predictor._get_on_demand_prediction = MagicMock(return_value=2.0)
-
-    batch = MagicMock()
-    batch.num_prefill_tokens = 9
-
-    result = SklearnExecutionTimePredictor._get_attention_decode_execution_time(
-        predictor, batch
-    )
-
-    assert result == 9.0
-    predictor._get_on_demand_prediction.assert_called_once_with(
-        "attn_decode_in_mixed",
-        {"prefill_seq_len": 9, "decode_kv_cache_size": 128},
-    )
-
-
-def test_sklearn_execution_time_predictor_leaves_mixed_attn_decode_unscaled_by_default():
-    predictor = DummySklearnExecutionTimePredictor()
-    predictor._cluster_type = ClusterType.MONOLITHIC
-    predictor._predictions = {"attn_decode_in_mixed": {"_on_demand_prediction": True}}
-    predictor._attn_decode_in_mixed_calibration_scale = None
-    predictor._get_batch_decode_attention_params = MagicMock(return_value=(1, 128))
-    predictor._get_batch_decode_mixed_features = MagicMock(return_value={})
-    predictor._get_on_demand_prediction = MagicMock(return_value=2.0)
-
-    batch = MagicMock()
-    batch.num_prefill_tokens = 9
-
-    result = SklearnExecutionTimePredictor._get_attention_decode_execution_time(
-        predictor, batch
-    )
-
-    assert result == 2.0
-
-
 def test_sklearn_execution_time_predictor_applies_mlp_down_proj_calibration_scale():
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
@@ -716,8 +672,8 @@ def test_sklearn_execution_time_predictor_prices_padded_full_attn_decode_at_real
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_decode": {(5, 1024): 5.0, (8, 1024): 9.0}}
-    predictor._attention_decode_batching_overhead_fraction = 0.0
+    predictor._predictions = {"attn_decode": {"_feature_names": ("decode_requests", "decode_context_tokens", "query_tokens")}}
+    predictor._get_on_demand_prediction = lambda name, features: {(5, 5000, 0): 5.0}[tuple(features.values())]
     predictor._config = SimpleNamespace(kv_cache_prediction_granularity=128)
 
     requests = [
@@ -736,7 +692,7 @@ def test_sklearn_execution_time_predictor_prices_padded_full_attn_decode_at_real
         requests=requests,
         request_is_decoding=[True] * len(requests),
         num_prefill_tokens=0,
-        num_decode_tokens=5,
+        num_decode_tokens=5, spec_decode_metadata=None, num_tokens=[1]*5, num_context_tokens=[1000]*5,
         decode_cuda_graph_metadata=DecodeCudaGraphMetadata(
             config_mode="full_decode_only",
             runtime_mode="FULL",
@@ -759,8 +715,8 @@ def test_sklearn_execution_time_predictor_applies_attn_decode_calibration_scale(
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_decode": {(5, 1024): 5.0}}
-    predictor._attention_decode_batching_overhead_fraction = 0.0
+    predictor._predictions = {"attn_decode": {"_feature_names": ("decode_requests", "decode_context_tokens", "query_tokens")}}
+    predictor._get_on_demand_prediction = lambda name, features: {(5, 5000, 0): 5.0}[tuple(features.values())]
     predictor._attn_decode_calibration_scale = 1.6
     predictor._config = SimpleNamespace(kv_cache_prediction_granularity=128)
 
@@ -780,7 +736,7 @@ def test_sklearn_execution_time_predictor_applies_attn_decode_calibration_scale(
         requests=requests,
         request_is_decoding=[True] * len(requests),
         num_prefill_tokens=0,
-        num_decode_tokens=5,
+        num_decode_tokens=5, spec_decode_metadata=None, num_tokens=[1]*5, num_context_tokens=[1000]*5,
     )
 
     result = SklearnExecutionTimePredictor._get_attention_decode_execution_time(
@@ -794,8 +750,8 @@ def test_sklearn_execution_time_predictor_applies_late_decode_only_attn_decode_s
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_decode": {(5, 1024): 5.0}}
-    predictor._attention_decode_batching_overhead_fraction = 0.0
+    predictor._predictions = {"attn_decode": {"_feature_names": ("decode_requests", "decode_context_tokens", "query_tokens")}}
+    predictor._get_on_demand_prediction = lambda name, features: {(5, 5000, 0): 5.0}[tuple(features.values())]
     predictor._attn_decode_calibration_scale = 1.0
     predictor._late_decode_attn_decode_calibration_scale = 1.2
     predictor._config = SimpleNamespace(kv_cache_prediction_granularity=128)
@@ -816,7 +772,7 @@ def test_sklearn_execution_time_predictor_applies_late_decode_only_attn_decode_s
         requests=requests,
         request_is_decoding=[True] * len(requests),
         num_prefill_tokens=0,
-        num_decode_tokens=5,
+        num_decode_tokens=5, spec_decode_metadata=None, num_tokens=[1]*5, num_context_tokens=[1000]*5,
     )
 
     result = SklearnExecutionTimePredictor._get_attention_decode_execution_time(
@@ -830,8 +786,8 @@ def test_sklearn_execution_time_predictor_keeps_first_pure_decode_on_global_scal
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_decode": {(5, 1024): 5.0}}
-    predictor._attention_decode_batching_overhead_fraction = 0.0
+    predictor._predictions = {"attn_decode": {"_feature_names": ("decode_requests", "decode_context_tokens", "query_tokens")}}
+    predictor._get_on_demand_prediction = lambda name, features: {(5, 5000, 0): 5.0}[tuple(features.values())]
     predictor._attn_decode_calibration_scale = 1.0
     predictor._late_decode_attn_decode_calibration_scale = 1.2
     predictor._config = SimpleNamespace(kv_cache_prediction_granularity=128)
@@ -852,7 +808,7 @@ def test_sklearn_execution_time_predictor_keeps_first_pure_decode_on_global_scal
         requests=requests,
         request_is_decoding=[True] * len(requests),
         num_prefill_tokens=0,
-        num_decode_tokens=5,
+        num_decode_tokens=5, spec_decode_metadata=None, num_tokens=[1]*5, num_context_tokens=[1000]*5,
     )
 
     result = SklearnExecutionTimePredictor._get_attention_decode_execution_time(

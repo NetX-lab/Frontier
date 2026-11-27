@@ -263,8 +263,8 @@ def test_dense_predictor_median_column_lookup_uses_roles_not_operator_names() ->
 def test_dense_enabled_predictor_feature_columns_come_from_family_spec() -> None:
     assert get_enabled_predictor_feature_columns(DENSE_ATTENTION_FAMILY) == {
         "attn_kv_cache_save": ("num_tokens",),
-        "attn_prefill": ("kv_cache_size", "prefill_chunk_size_squared"),
-        "attn_decode": ("batch_size", "kv_cache_size"),
+        "attn_prefill": ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"),
+        "attn_decode": ("decode_requests", "decode_context_tokens", "query_tokens"),
     }
 
 
@@ -302,13 +302,13 @@ def test_dense_predictor_feature_columns_use_roles_not_operator_names() -> None:
     )
 
     assert get_enabled_predictor_feature_columns(family) == {
-        "role_prefill": ("kv_cache_size", "prefill_chunk_size_squared"),
-        "role_decode": ("batch_size", "kv_cache_size"),
+        "role_prefill": ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"),
+        "role_decode": ("decode_requests", "decode_context_tokens", "query_tokens"),
         "role_cache": ("num_tokens",),
     }
     assert get_enabled_shared_predictor_feature_columns(family) == {
-        "role_prefill": ("kv_cache_size", "prefill_chunk_size_squared"),
-        "role_decode": ("batch_size", "kv_cache_size"),
+        "role_prefill": ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"),
+        "role_decode": ("decode_requests", "decode_context_tokens", "query_tokens"),
         "role_cache": ("total_tokens", "kv_cache_size", "batch_size"),
     }
 
@@ -316,17 +316,15 @@ def test_dense_predictor_feature_columns_use_roles_not_operator_names() -> None:
 def test_dense_enabled_predictor_required_features_are_flattened_from_family_spec() -> None:
     assert get_enabled_predictor_required_feature_columns(DENSE_ATTENTION_FAMILY) == (
         "num_tokens",
-        "kv_cache_size",
-        "prefill_chunk_size_squared",
-        "batch_size",
+        *("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"), "decode_requests", "decode_context_tokens",
     )
 
 
 def test_dense_shared_predictor_feature_columns_keep_runtime_cache_schema() -> None:
     assert get_enabled_shared_predictor_feature_columns(DENSE_ATTENTION_FAMILY) == {
         "attn_kv_cache_save": ("total_tokens", "kv_cache_size", "batch_size"),
-        "attn_prefill": ("kv_cache_size", "prefill_chunk_size_squared"),
-        "attn_decode": ("batch_size", "kv_cache_size"),
+        "attn_prefill": ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"),
+        "attn_decode": ("decode_requests", "decode_context_tokens", "query_tokens"),
     }
 
 
@@ -337,7 +335,7 @@ def test_dense_shared_predictor_required_features_are_flattened_from_family_spec
         "total_tokens",
         "kv_cache_size",
         "batch_size",
-        "prefill_chunk_size_squared",
+        *("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"), "decode_requests", "decode_context_tokens",
     )
 
 
@@ -585,10 +583,7 @@ def test_attention_trainer_dense_layer_targets_follow_family_catalog() -> None:
     assert tuple(trainer._get_target_col(name) for name in model_names[:3]) == (
         get_enabled_predictor_median_columns(DENSE_ATTENTION_FAMILY)
     )
-    assert model_names[3:] == [
-        "attn_prefill_mixed",
-        "attn_decode_in_mixed",
-    ]
+    assert len(model_names) == 3
 
 
 def test_attention_trainer_dense_target_columns_use_catalog_mapping(
@@ -608,14 +603,6 @@ def test_attention_trainer_dense_target_columns_use_catalog_mapping(
     assert (
         trainer._get_target_col("attn_decode")
         == "time_stats.catalog_attn_decode.median"
-    )
-    assert (
-        trainer._get_target_col("attn_prefill_mixed")
-        == "time_stats.attn_prefill.median"
-    )
-    assert (
-        trainer._get_target_col("attn_decode_in_mixed")
-        == "time_stats.attn_decode.median"
     )
 
 
@@ -637,7 +624,6 @@ def test_attention_trainer_loader_fills_role_derived_cache_column(
     trainer.block_size = 16
     trainer.tensor_parallel_size = 1
     trainer._set_dataset_metadata = lambda *_args, **_kwargs: None
-    trainer._add_derived_features = lambda df: df
     trainer._verify_layer_dataset_columns = lambda df: None
 
     monkeypatch.setattr(
@@ -649,6 +635,7 @@ def test_attention_trainer_loader_fills_role_derived_cache_column(
 
     pd.DataFrame(
         {
+            "batch_size": [1], "prefill_chunk_size": [16],
             "n_embd": [7168],
             "n_q_head": [64],
             "n_kv_head": [8],
@@ -679,38 +666,14 @@ def test_attention_trainer_dense_layer_features_return_fresh_lists() -> None:
     feature_cols = trainer._get_feature_cols("attn_decode")
     feature_cols.append("mutated")
 
-    assert trainer._get_feature_cols("attn_decode") == [
-        "batch_size",
-        "kv_cache_size",
-    ]
+    assert trainer._get_feature_cols("attn_decode") == list(("decode_requests", "decode_context_tokens", "query_tokens"))
 
 
-def test_attention_trainer_layer_column_verification_uses_catalog_required_features(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_attention_trainer_requires_raw_context_column():
     trainer = AttentionTrainer.__new__(AttentionTrainer)
-    old_required_feature_columns = [
-        "num_tokens",
-        "prefill_chunk_size_squared",
-        "kv_cache_size",
-        "batch_size",
-    ]
-    data_columns = [
-        *old_required_feature_columns,
-        "is_decode",
-        *AttentionTrainer.DENSE_LAYER_TARGET_COLUMNS,
-    ]
-    df = pd.DataFrame({column: [1] for column in data_columns})
-
-    monkeypatch.setattr(
-        AttentionTrainer,
-        "DENSE_LAYER_REQUIRED_FEATURE_COLUMNS",
-        (*old_required_feature_columns, "catalog_required_feature"),
-        raising=False,
-    )
-
-    with pytest.raises(ValueError, match="catalog_required_feature"):
-        trainer._verify_layer_dataset_columns(df)
+    with pytest.raises(ValueError, match="kv_cache_size"):
+        trainer._verify_layer_dataset_columns(pd.DataFrame({"is_prefill": [True], "batch_size": [1],
+            "prefill_chunk_size": [16], trainer.DENSE_LAYER_CACHE_WRITE_TARGET_COLUMN: [0.1]}))
 
 
 def test_mla_enabled_predictor_feature_columns_use_imported_profile_schema() -> None:

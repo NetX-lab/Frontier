@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Mapping, Sequence
 import pandas as pd
 
 from frontier.attention.string_coercion import coerce_truthy_bool
+from frontier.entities.batch import DummyForwardBatch
 
 if TYPE_CHECKING:
     from frontier.entities import Batch
@@ -66,6 +67,20 @@ def prefill_work_counts_to_fit(trained_work: pd.DataFrame) -> tuple[str, ...]:
     return tuple(count for count in PREFILL_KERNEL_WORK_COUNTS if count not in left_out)
 
 
+def attention_smallest_calls(trained_work: pd.DataFrame, counts: Sequence[str]) -> dict[str, dict[str, int]]:
+    """Smallest kernel calls represented in the training set, on the fitted counts."""
+    if "decode_requests" in counts:
+        decode = {"decode_requests": 1, "decode_context_tokens": 1, "query_tokens": 0}
+        calls = {"decode": decode}
+        if (trained_work["query_tokens"] > 0).any():
+            calls["decode beside prefill"] = dict(decode, query_tokens=1)
+    else:
+        calls = {"prefill of one request": dict.fromkeys(counts, 1)}
+        if (trained_work["prefill_requests"] > 1).any():
+            calls["prefill of several requests"] = dict.fromkeys(counts, 2)
+    return calls
+
+
 def attention_work(
     *,
     prefill_query_tokens: Sequence[int],
@@ -95,9 +110,14 @@ def attention_work_of_batch(batch: Batch) -> AttentionWork:
 
     Each request's new tokens and cached context are the batch's own scheduled
     values. A decoding request that verifies more than one speculative token
-    runs the prefill-style kernel with its verify tokens as queries.
+    runs the prefill-style kernel with its verify tokens as queries. A dummy
+    forward serves no request and has no attention work.
     """
+    if isinstance(batch, DummyForwardBatch):
+        return attention_work(prefill_query_tokens=[], prefill_cached_tokens=[], decode_context_tokens=[])
     metadata = batch.spec_decode_metadata
+    if metadata is not None:
+        metadata.validate(len(batch.requests))
     verify_tokens_per_request = (
         [1] * len(batch.requests) if metadata is None else metadata.verify_tokens_per_request
     )

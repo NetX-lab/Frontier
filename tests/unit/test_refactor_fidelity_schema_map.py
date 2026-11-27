@@ -118,6 +118,16 @@ def test_templates_and_the_added_version_are_accepted(tmp_path: Path) -> None:
     assert _compare(tmp_path, _config("old"), _config("new")) == []
 
 
+def test_retired_attention_settings_only_migrate_at_their_reference_defaults() -> None:
+    config = _with_predictor_paths(_config("old"), attention_prefill_batching_overhead_fraction=0.1,
+                                   attention_decode_batching_overhead_fraction=0.1,
+                                   attn_decode_in_mixed_calibration_scale=None)
+    assert MAIN_7FDAFCFB.migrate(config) == _config("new")
+    _with_predictor_paths(config, attn_decode_in_mixed_calibration_scale=1.5)
+    with pytest.raises(SchemaMapMismatch, match="attn_decode_in_mixed_calibration_scale"):
+        MAIN_7FDAFCFB.migrate(config)
+
+
 def test_the_explicit_smoke_files_are_accepted(tmp_path: Path) -> None:
     baseline = _config("old")
     candidate = _config("new")
@@ -178,7 +188,7 @@ def test_a_reference_that_already_has_the_added_key_is_a_schema_map_finding(tmp_
 
 
 def test_flat_field_findings_report_extra_and_missing_fields() -> None:
-    source = MAIN_7FDAFCFB.source_flat_fields()
+    source = MAIN_7FDAFCFB.source_flat_fields() - {entry.flat_field for entry in MAIN_7FDAFCFB.removed}
     source |= {f"{kind}_execution_time_predictor_config_{key}" for kind in ("random_forrest", "linear_regression")
                for key in engine_step_defaults()}
     dropped = sorted(MAIN_7FDAFCFB.source_flat_fields())[0]

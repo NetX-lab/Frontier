@@ -18,7 +18,6 @@ the existing stage remains serial and decode waits for consumed output.
 from __future__ import annotations
 
 from dataclasses import replace
-from types import SimpleNamespace
 
 import pytest
 
@@ -32,9 +31,7 @@ from frontier.config import (
     VllmV1SchedulerConfig,
 )
 from frontier.config import global_vars
-from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-    SklearnExecutionTimePredictor,
-)
+from frontier.operator_work.attention import attention_work_of_batch
 from frontier.entities.batch_stage import BatchStage
 from frontier.scheduler.replica_scheduler.vllm_v1_engine_replica_scheduler import (
     VLLMv1EngineReplicaScheduler,
@@ -132,19 +129,16 @@ def test_the_next_prompt_chunk_is_scheduled_while_the_previous_one_is_in_flight(
 ):
     cluster_type = CASES[case][2]
     chunks = []
-    prefill_attention_params = []
-    predictor = SimpleNamespace(_config=SimpleNamespace(kv_cache_prediction_granularity=1))
+    prefill_attention_work = []
     on_batch_end = VLLMv1EngineReplicaScheduler.on_batch_end
 
     def recorded_on_batch_end(self, batch):
         if self._cluster_type == cluster_type and batch.num_prefill_tokens:
             chunks.append(batch)
-            prefill_attention_params.append(
+            prefill_attention_work.append(
                 (
                     batch.requests[0].num_context_tokens,
-                    SklearnExecutionTimePredictor._get_batch_prefill_attention_params(
-                        predictor, batch
-                    ),
+                    attention_work_of_batch(batch),
                 )
             )
         on_batch_end(self, batch)
@@ -169,7 +163,10 @@ def test_the_next_prompt_chunk_is_scheduled_while_the_previous_one_is_in_flight(
     # attention is priced with that context rather than the Request's state:
     # when the second chunk ends, the Request has computed 64 tokens.
     assert [batch.num_context_tokens for batch in chunks] == [[0], [32], [64]]
-    assert prefill_attention_params[1] == (64, [(32, CHUNK_TOKENS)])
+    live_context, work = prefill_attention_work[1]
+    assert live_context == 64
+    assert work.query_tokens == CHUNK_TOKENS
+    assert work.query_key_pairs == CHUNK_TOKENS * (32 + CHUNK_TOKENS)
 
 
 @pytest.mark.parametrize("graph_mode", ["none", "full_decode_only", "piecewise"])

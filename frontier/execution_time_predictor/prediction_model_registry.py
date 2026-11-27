@@ -93,14 +93,11 @@ class PredictionModelRegistry:
             'prediction_max_tokens_per_request': config.prediction_max_tokens_per_request,
 
             # Category 3: Performance adjustment parameters
-            'attention_decode_batching_overhead_fraction': config.attention_decode_batching_overhead_fraction,
-            'attention_prefill_batching_overhead_fraction': config.attention_prefill_batching_overhead_fraction,
             'attn_pre_proj_calibration_scale': config.attn_pre_proj_calibration_scale,
             'prefill_phase_attn_pre_proj_calibration_scale': config.prefill_phase_attn_pre_proj_calibration_scale,
             'attn_post_proj_calibration_scale': config.attn_post_proj_calibration_scale,
             'prefill_phase_attn_post_proj_calibration_scale': config.prefill_phase_attn_post_proj_calibration_scale,
             'attn_decode_calibration_scale': config.attn_decode_calibration_scale,
-            'attn_decode_in_mixed_calibration_scale': config.attn_decode_in_mixed_calibration_scale,
             'late_decode_attn_decode_calibration_scale': config.late_decode_attn_decode_calibration_scale,
             'attn_kv_cache_save_calibration_scale': config.attn_kv_cache_save_calibration_scale,
             'prefill_phase_attn_kv_cache_save_calibration_scale': config.prefill_phase_attn_kv_cache_save_calibration_scale,

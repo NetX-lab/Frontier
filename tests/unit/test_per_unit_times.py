@@ -509,9 +509,9 @@ def test_both_training_entries_fit_the_ratio_with_the_predictor_grid(tmp_path, p
     np.testing.assert_array_equal(reloaded.predict(query), offline.predict(query))
 
 
-def test_cache_names_for_both_forms_preserve_existing_hashes(tmp_path):
+def test_legacy_cache_keys_and_shared_per_unit_fit_identity(tmp_path):
     train, _, standalone = training_entries(tmp_path)
-    # These two pre-ticket-05 keys use the default forest config and this exact training frame.
+    # Removing the batching fractions rekeys both legacy hashes for this training frame.
     frame = pd.DataFrame({'work': [1., 2., 4., 8.], 'time': [2., 4., 5., 12.],
                           'profiling_precision': 'FP16', 'measurement_type': 'cuda_event'})
     name = "moe_grouped_gemm"
@@ -519,13 +519,13 @@ def test_cache_names_for_both_forms_preserve_existing_hashes(tmp_path):
     standalone.execution_time_predictor_config = config
     standalone._set_dataset_metadata(frame)
     args = (name, frame, config, "FP16", MeasurementType.CUDA_EVENT)
-    assert PredictionModelRegistry._get_model_hash(*args) == "8f1340d1"
-    assert standalone._get_model_hash(name, frame) == "4e9147fa"
+    assert PredictionModelRegistry._get_model_hash(*args) == "727af38d"
+    assert standalone._get_model_hash(name, frame) == "040e67d0"
     fit = (["work"], "time", {"one": {"work": 1.}})
     selected = PredictionModelRegistry._get_model_hash(*args, per_unit_time_fit=fit)
     assert selected == standalone._get_model_hash(name, frame, per_unit_time_fit=fit)
-    assert len(selected) != len("8f1340d1")
-    assert selected not in {"8f1340d1", "4e9147fa"}
+    assert len(selected) != len("727af38d")
+    assert selected not in {"727af38d", "040e67d0"}
     # The old table digest rounds these times to the same decimal; ratio targets need their float bits.
     changed = frame.copy()
     changed.loc[0, "time"] = np.nextafter(2., 3.)

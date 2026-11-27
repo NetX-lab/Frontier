@@ -15,6 +15,7 @@ from frontier.attention.ops import (
     AttentionMemoryLayout,
     AttentionOperatorRole,
 )
+from frontier.operator_work.attention import DECODE_KERNEL_WORK_COUNTS, PREFILL_KERNEL_WORK_COUNTS
 from frontier.types import MeasurementType
 
 
@@ -292,11 +293,8 @@ def get_enabled_predictor_feature_columns(
     elif family.memory_layout is AttentionMemoryLayout.DENSE_KV:
         feature_columns_by_role = {
             AttentionOperatorRole.CACHE_WRITE: ("num_tokens",),
-            AttentionOperatorRole.PREFILL_KERNEL: (
-                "kv_cache_size",
-                "prefill_chunk_size_squared",
-            ),
-            AttentionOperatorRole.DECODE_KERNEL: ("batch_size", "kv_cache_size"),
+            AttentionOperatorRole.PREFILL_KERNEL: PREFILL_KERNEL_WORK_COUNTS,
+            AttentionOperatorRole.DECODE_KERNEL: DECODE_KERNEL_WORK_COUNTS,
         }
         feature_columns = {
             operator.name: feature_columns_by_role[operator.role]
@@ -348,11 +346,8 @@ def get_enabled_shared_predictor_feature_columns(
                 "kv_cache_size",
                 "batch_size",
             ),
-            AttentionOperatorRole.PREFILL_KERNEL: (
-                "kv_cache_size",
-                "prefill_chunk_size_squared",
-            ),
-            AttentionOperatorRole.DECODE_KERNEL: ("batch_size", "kv_cache_size"),
+            AttentionOperatorRole.PREFILL_KERNEL: PREFILL_KERNEL_WORK_COUNTS,
+            AttentionOperatorRole.DECODE_KERNEL: DECODE_KERNEL_WORK_COUNTS,
         }
         feature_columns = {
             operator.name: feature_columns_by_role[operator.role]

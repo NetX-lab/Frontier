@@ -207,8 +207,8 @@ else:
 # Verify feature columns for different model types
 test_cases = [
     ("attn_kv_cache_save", ["num_tokens"]),
-    ("attn_prefill", ["kv_cache_size", "prefill_chunk_size_squared"]),
-    ("attn_decode", ["batch_size", "kv_cache_size"]),
+    ("attn_prefill", ["prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"]),
+    ("attn_decode", ["decode_requests", "decode_context_tokens", "query_tokens"]),
 ]
 
 for model_name, expected_features in test_cases:
@@ -316,7 +316,7 @@ echo "✓ All tests passed!"
 echo ""
 echo "Tests completed:"
 echo "  ✓ Test 1: Training with model configuration"
-echo "  ✓ Test 2: Verify trained model files (9 models)"
+echo "  ✓ Test 2: Verify trained attention layer model files"
 echo "  ✓ Test 3: Verify model caching"
 echo "  ✓ Test 4: Python API test"
 echo "  ✓ Test 5: Attention-only mode (no compute_dataset_path)"

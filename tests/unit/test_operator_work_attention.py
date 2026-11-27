@@ -11,11 +11,13 @@ import pytest
 
 from frontier.attention.string_coercion import coerce_truthy_bool
 from frontier.entities import Batch, Request
-from frontier.entities.batch import SpecDecodeBatchMetadata
+from frontier.entities.batch import DummyForwardBatch, SpecDecodeBatchMetadata
 from frontier.operator_work.attention import (
     ATTENTION_WORK_COUNTS,
+    DECODE_KERNEL_WORK_COUNTS,
     PREFILL_KERNEL_WORK_COUNTS,
     AttentionWork,
+    attention_smallest_calls,
     attention_work,
     attention_work_of_batch,
     attention_work_of_profiling_rows,
@@ -113,6 +115,14 @@ def test_speculative_verify_requests_count_as_prefill_queries():
     )
 
 
+def test_dummy_forward_has_no_attention_work():
+    dummy_forward = DummyForwardBatch(replica_id=0, pipeline_stage_id=0, forward_index=0)
+
+    assert attention_work_of_batch(dummy_forward) == attention_work(
+        prefill_query_tokens=(), prefill_cached_tokens=(), decode_context_tokens=()
+    )
+
+
 @pytest.mark.parametrize("trained_calls, expected", [
     # One request without cached context, at two sizes.
     ([[(100, 0)], [(200, 0)]], ("query_tokens", "query_key_pairs")),
@@ -133,6 +143,20 @@ def test_prefill_counts_to_fit_are_the_ones_the_trained_calls_separate(trained_c
     ])
 
     assert prefill_work_counts_to_fit(trained_work) == expected
+    calls = {"prefill of one request": dict.fromkeys(expected, 1)}
+    if any(len(call) > 1 for call in trained_calls):
+        calls["prefill of several requests"] = dict.fromkeys(expected, 2)
+    assert attention_smallest_calls(trained_work, expected) == calls
+
+
+@pytest.mark.parametrize("queries", [[0, 0], [0, 32]])
+def test_decode_smallest_calls_include_prefill_only_when_measured(queries):
+    work = pd.DataFrame({"query_tokens": queries})
+    one = {"decode_requests": 1, "decode_context_tokens": 1, "query_tokens": 0}
+    calls = {"decode": one}
+    if any(queries):
+        calls["decode beside prefill"] = dict(one, query_tokens=1)
+    assert attention_smallest_calls(work, DECODE_KERNEL_WORK_COUNTS) == calls
 
 
 def test_unequal_per_request_lists_are_rejected():

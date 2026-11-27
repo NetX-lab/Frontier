@@ -55,13 +55,15 @@ the runtime boundary are skipped; explicitly invalid values fail fast.
 - Multi-GPU execution through multiprocessing with `--disable_ray`.
 
 ### Prediction
-- Dedicated Random Forest predictor: `attn_prefill_mixed`.
-- Twelve features including batch size, KV-cache size, total tokens, sequence
-  statistics, variance, coefficient of variation, and interaction terms.
-- Dedicated true-mixed decode predictor: `attn_decode_in_mixed`.
-- Without `attn_prefill_mixed`, multi-request prefill falls back to
-  `attn_prefill`. Without `attn_decode_in_mixed`, a co-location batch that mixes
-  prefill and decode fails with an explicit error.
+
+Dense attention fits one model per measured kernel and measurement type. `attn_prefill`
+uses total query tokens and query-key pairs. It also fits the request count when that
+count varies, and total key tokens when the training rows contain cached context.
+`attn_decode` uses the decode request count, their total cached context, and the
+number of prefill tokens beside them. Scheduled counts that match training rows
+return their mean measured time. Otherwise the model applies its learned ratio to
+the fixed time plus a non-negative time per unit of work. To price decode beside
+prefill, profile true mixed rows and include them in the training table.
 
 ## Quick Start
 
@@ -123,7 +125,7 @@ and `attention.csv` is not written.
 ### 2. Training
 
 ```bash
-# Full training (with compute dataset - trains up to 10 models, depending on config)
+# Full training (with compute dataset - trains up to 8 models, depending on config)
 python -m frontier.training.cli attention \
     --compute_dataset_path path/to/linear_op.csv \
     --layer_dataset_path path/to/attention_combined.csv \
@@ -133,7 +135,7 @@ python -m frontier.training.cli attention \
     --tensor_parallel_size 1 \
     --measurement_type CUDA_EVENT
 
-# Attention-only training (without compute dataset - trains the layer/mixed models)
+# Attention-only training (without compute dataset - trains the layer models)
 python -m frontier.training.cli attention \
     --layer_dataset_path path/to/attention_combined.csv \
     --output_dir ./cache/models \
@@ -148,31 +150,12 @@ The `path/to/...` files are the CSVs your profiling runs produce.
 of the CSVs: `CUDA_EVENT` for `cuda_event` runs, `KERNEL_ONLY` for the default
 `record_function` runs, `DEVICE_EVENT` for `device_event` runs. Each trained
 model is saved as `<output_dir>/<model>_<hash>.pkl`, for example
-`./cache/models/attn_prefill_mixed_<hash>.pkl`.
+`./cache/models/attn_prefill_<hash>.pkl`.
 
 **Note:** `--compute_dataset_path` is optional. Without it, the
 compute-dependent models `attn_pre_proj`, `attn_post_proj`, `attn_rope`,
 `input_layernorm`, and `add` are skipped. `add` is trained only for models that
 do not use a fused add-norm.
-
-### 3. Prediction
-
-The predictor is integrated into `SklearnExecutionTimePredictor`:
-- The simulator reads `atten_input_file`
-  (`./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/attention.csv`) for CUDA_EVENT
-  data, or `atten_kernel_only_input_file`
-  (`./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/attention_kernel_only.csv`) for
-  KERNEL_ONLY data. To use mixed rows, point the matching flag, for example
-  `--random_forrest_execution_time_predictor_config_atten_input_file`, at
-  `attention_combined.csv`.
-- It trains `attn_prefill_mixed` when the input has the mixed-batch columns
-  (it derives `total_tokens_squared`, `seq_len_range`, and the two interaction
-  terms itself), and `attn_decode_in_mixed` when the input has true-mixed rows.
-- It uses `attn_prefill_mixed` when a batch has more than one prefill request.
-  Otherwise, or when that model was not trained, it uses `attn_prefill`.
-- It uses `attn_decode_in_mixed` for decode requests in a co-location batch that
-  also has prefill tokens, and fails with an explicit error when that model is
-  missing.
 
 ## Key Parameters
 
@@ -234,80 +217,6 @@ True-mixed rows also carry `mode=true_mixed`, `is_mixed_batch=False`,
 `prefill_seq_lens`, `decode_kv_cache_sizes`, `decode_batch_size`,
 `total_batch_size`, and `total_decode_tokens`.
 
-## Architecture
-
-### File structure
-```
-frontier/profiling/attention/
-├── main.py                         # CLI entry point
-└── standalone/
-    ├── mixed_attention_input.py    # MixedAttentionInput dataclass
-    ├── true_mixed_batch_input.py   # TrueMixedBatchInput dataclass
-    ├── input_grids.py              # get_mixed_prefill_input_combinations(),
-    │                               # get_true_mixed_attention_input_combinations()
-    └── attention_wrapper.py        # profile_mixed() and profile_true_mixed()
-
-frontier/training/
-└── attention_trainer.py        # attn_prefill_mixed training integration
-
-frontier/execution_time_predictor/
-└── sklearn_execution_time_predictor.py  # prediction integration
-```
-
-### Data flow
-```
-Profiling → CSV (is_mixed_batch=True)
-         ↓
-Training → attn_prefill_mixed_<hash>.pkl
-         ↓
-Prediction → prefer the mixed predictor for mixed prefill
-          ↓
-      (true mixed decode) → attn_decode_in_mixed
-```
-
-## Feature Engineering
-
-### Training features (12)
-```python
-[
-    "batch_size",              # batch size
-    "kv_cache_size",           # KV-cache size
-    "total_tokens",            # total token count
-    "avg_seq_len",             # average sequence length
-    "min_seq_len",             # shortest sequence
-    "max_seq_len",             # longest sequence
-    "total_tokens_squared",    # total_tokens^2
-    "seq_len_variance",        # variance
-    "seq_len_cv",              # coefficient of variation
-    "seq_len_range",           # max - min
-    "batch_variance_interaction",  # batch_size * variance
-    "batch_cv_interaction",    # batch_size * cv
-]
-```
-
-### Target variable
-```python
-"time_stats.attn_prefill.median"  # target column, not attn_prefill_mixed
-```
-
-## Compatibility
-
-### Backward compatibility
-- Missing `is_mixed_batch` is filled with `False`.
-- Missing mixed data skips `attn_prefill_mixed` training; multi-request prefill
-  then uses `attn_prefill`.
-- Standard prefill behavior is unchanged.
-
-### Prediction rule
-Simplified from
-`SklearnExecutionTimePredictor._get_attention_prefill_execution_time`:
-```python
-if len(prefill_params) > 1 and "attn_prefill_mixed" in predictions:
-    return on_demand_prediction("attn_prefill_mixed", mixed_prefill_features)
-# Otherwise: attn_prefill with the summed KV-cache size and
-# sqrt(sum(chunk_size^2)) as the aggregate prefill chunk size.
-```
-
 ## Data Analysis Example
 
 ```python
@@ -340,18 +249,9 @@ print(pd.Series(model.feature_importances_, index=X.columns).sort_values(ascendi
 
 ## FAQ
 
-### Q1: Why is the target `attn_prefill` instead of `attn_prefill_mixed`?
-**A:** Profiling uses the same attention kernel. The target key remains
-`attn_prefill`, while `is_mixed_batch` identifies mixed rows.
-
 ### Q2: What is even mode used for?
 **A:** It provides a same-length baseline for comparison with random mixed
 workloads.
-
-### Q3: How can I verify that the mixed predictor is active?
-**A:** Check the simulator log for
-`Trained model attn_prefill_mixed with <N> mixed-batch samples`, or confirm
-that an `attn_prefill_mixed_<hash>.pkl` file exists in the cache directory.
 
 ### Q4: What does `max_pipeline_parallel_size` affect?
 **A:** It affects the KV-block memory calculation in `get_max_num_blocks()`,
@@ -400,13 +300,10 @@ python -m frontier.training.cli attention \
     --measurement_type CUDA_EVENT
 
 # Inspect output
-ls ./test_cache/attn_prefill_mixed_*.pkl
+ls ./test_cache/attn_prefill_*.pkl
 # The hashed artifact should exist.
 
-# 3. Training log
-# Look for:
-# "Training model attn_prefill_mixed with <N> samples"
-# "Trained model attn_prefill_mixed with MAPE <X>%"
+# The INFO log lists the fitted per-unit times.
 ```
 
 `path/to/linear_op.csv` is the linear-op CSV from your own profiling run with
@@ -440,9 +337,3 @@ this baseline.
 ### Documentation
 - `PROFILING_TEST_GUIDE.md` - profiling test guide
 - `README_MIXED_BATCH.md` - this document
-
-## Version
-
-- **v1.0** (2025-11): Initial implementation with mixed-batch profiling,
-  `attn_prefill_mixed` training and prediction, AttentionTrainer integration,
-  and validation coverage.

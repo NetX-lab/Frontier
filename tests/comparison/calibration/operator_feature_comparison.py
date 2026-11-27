@@ -1,21 +1,8 @@
 """Compare operator feature sets and estimators on blind rows of profiling tables.
 
-For every dense attention table and every MoE table under a compute root, each
-operator model that Frontier trains is refitted on a fixed part of its own
-training rows and scored on the rest, the blind rows:
-
-- with the features Frontier trains on today, selected by Frontier's own
-  training code;
-- with the operator work counts of ``frontier.operator_work``, as a forest, as
-  a fixed time plus non-negative per-unit times, and as that fit multiplied by
-  a forest that learns the remaining ratio.
-
-For attention the work counts are also fitted as one model per kernel, trained
-on the rows of every Frontier model of that kernel that the split of the scored
-model trains; under a split by size it is fitted once per scored model.
-Further work-count sets drop or split one count, to show what each is worth,
-and one fits the prefill counts that the trained rows of the fold can separate,
-as ``frontier.operator_work.attention.prefill_work_counts_to_fit`` selects them.
+The grouped GEMM comparison fits the reference forest and work-count candidates
+on training rows and scores the blind rows. The dense attention comparison of
+record is reproducible at commit 8a316514.
 The shared-TP candidate fits one fixed time and one set of per-unit times to
 the per-rank work of every setting of the table with the same split rule,
 including across EP settings for the grouped GEMM. Its ratio forest and its
@@ -68,12 +55,7 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import make_scorer
 from sklearn.model_selection import GridSearchCV
 
-from frontier.attention.families import DENSE_ATTENTION_FAMILY
-from frontier.attention.model_binding import resolve_attention_head_partition
 from frontier.config import RandomForrestExecutionTimePredictorConfig
-from frontier.execution_time_predictor.attention_dataset_contract import (
-    enforce_mixed_attention_input_contract,
-)
 from frontier.execution_time_predictor.moe_dataset_training import (
     block_size_m_ranges,
     recorded_grouped_gemm_padding,
@@ -82,67 +64,24 @@ from frontier.execution_time_predictor.moe_dataset_training import (
 from frontier.execution_time_predictor.per_unit_times import (
     EstimatorUndefined, PerUnitTimeRegressor, PerUnitTimes, midpoint, work_counts_of_calls,
 )
-from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-    SklearnExecutionTimePredictor,
-    _build_exact_feature_lookup,
-)
+from frontier.execution_time_predictor.prediction_model_identity import _build_exact_feature_lookup
 from frontier.moe_load_imbalance import MOE_GROUPED_GEMM_PADDED_FEATURES, MOE_LOAD_IMBALANCE_FEATURES, block_size_m_for_tokens
-from frontier.operator_work.attention import (
-    DECODE_KERNEL_WORK_COUNTS, PREFILL_KERNEL_WORK_COUNTS, attention_work_of_profiling_rows,
-    prefill_work_counts_to_fit,
-)
 from frontier.operator_work.grouped_gemm import (
     GROUPED_GEMM_WORK_FEATURES, NUM_TOKENS_POST_PADDED_COLUMN, grouped_gemm_smallest_calls,
     grouped_gemm_lane_work_of_profiling_rows,
     local_padded_rows_known,
 )
 from frontier.operator_work.roofline.ffn import GATED_UP_PROJECTION_HALVES
-from frontier.types import MeasurementType
 
 WORK = "work."
-PREFILL_KERNEL_WORK = tuple(WORK + count for count in PREFILL_KERNEL_WORK_COUNTS)
-DECODE_KERNEL_WORK = tuple(WORK + count for count in DECODE_KERNEL_WORK_COUNTS)
 GROUPED_GEMM_WORK = tuple(WORK + name for name in GROUPED_GEMM_WORK_FEATURES)
-# The query-key pairs of the prefill requests, split by the kind of key token.
-QUERY_CACHED_PAIRS = WORK + "query_cached_pairs"
-QUERY_NEW_PAIRS = WORK + "query_new_pairs"
-
-# The kinds of call each Frontier model answers, with the work counts of the
-# smallest call of the kind; a count it does not name is zero. Per-unit times
-# are never negative, so no call of a kind takes less time than its smallest.
-ONE_PREFILL_TOKEN = dict.fromkeys((*PREFILL_KERNEL_WORK, QUERY_NEW_PAIRS), 1.0)
-# Frontier gives the prefill of one request to attn_prefill and of several to attn_prefill_mixed.
-TWO_PREFILL_REQUESTS_OF_ONE_TOKEN = dict.fromkeys(ONE_PREFILL_TOKEN, 2.0)
-ONE_DECODE_REQUEST = dict.fromkeys((WORK + "decode_requests", WORK + "decode_context_tokens"), 1.0)
-ATTENTION_CALLS = {
-    "attn_prefill": {"prefill": ONE_PREFILL_TOKEN},
-    "attn_prefill_mixed": {"prefill of several requests": TWO_PREFILL_REQUESTS_OF_ONE_TOKEN},
-    "attn_decode": {"decode": ONE_DECODE_REQUEST},
-    "attn_decode_in_mixed": {"decode beside prefill": {**ONE_DECODE_REQUEST, WORK + "query_tokens": 1.0}},
-}
 ACTIVE_LOCAL_EXPERTS = WORK + "active_local_experts"
 
-# Sizes the profiling sweeps vary, per kernel. Splits by size use them.
-NEW_TOKENS_PER_PREFILL_REQUEST = "size.new_tokens_per_prefill_request"
-CACHED_TOKENS_PER_PREFILL_REQUEST = "size.cached_tokens_per_prefill_request"
-CONTEXT_TOKENS_PER_DECODE_REQUEST = "size.context_tokens_per_decode_request"
-ATTENTION_KERNEL_SIZES = {
-    "time_stats.attn_prefill.median": (
-        NEW_TOKENS_PER_PREFILL_REQUEST,
-        CACHED_TOKENS_PER_PREFILL_REQUEST,
-        WORK + "prefill_requests",
-    ),
-    "time_stats.attn_decode.median": (
-        WORK + "decode_requests",
-        CONTEXT_TOKENS_PER_DECODE_REQUEST,
-    ),
-}
 GROUPED_GEMM_SIZES = ("num_tokens",)
 # A uniform draw per row of a profiling table. A random split trains the rows
 # whose draw is below its fraction.
 RANDOM_SPLIT_DRAW = "split.random_draw"
 
-ATTENTION_MODEL_SHAPE = ["n_embd", "n_q_head", "n_kv_head", "block_size"]
 MOE_MODEL_SHAPE = ["num_experts", "router_topk", "hidden_dim", "expert_hidden_dim"]
 TENSOR_PARALLEL = "num_tensor_parallel_workers"
 EXPERT_PARALLEL = "expert_parallel_size"
@@ -151,50 +90,7 @@ CURRENT = "current"
 LOAD_IMBALANCE = "load_imbalance"
 WORK_COUNTS = "work_counts"
 WORK_COUNTS_WITH_ACTIVE_EXPERTS = "work_counts_with_active_experts"
-# Work counts with one count dropped or split in two.
-WORK_COUNTS_WITHOUT_KEY_TOKENS = "work_counts_without_key_tokens"
-WORK_COUNTS_WITHOUT_QUERY_KEY_PAIRS = "work_counts_without_query_key_pairs"
-WORK_COUNTS_WITH_CACHED_AND_NEW_PAIRS = "work_counts_with_cached_and_new_pairs"
-WORK_COUNTS_WITHOUT_PREFILL_TOKENS = "work_counts_without_prefill_tokens"
-# Prefill work counts with one fixed time per kernel call instead of a time per request.
-WORK_COUNTS_WITHOUT_PREFILL_REQUESTS = "work_counts_without_prefill_requests"
-QUERY_TOKENS_AND_PAIRS = "query_tokens_and_pairs"
-KEY_TOKENS_AND_PAIRS = "key_tokens_and_pairs"
-# The prefill work counts that the trained rows of a fold can separate.
-WORK_COUNTS_TO_FIT = "work_counts_to_fit"
-# Suffix of a work-count set fitted as one model per kernel.
-ONE_MODEL = "_one_model"
-WORK_COUNTS_ONE_MODEL = WORK_COUNTS + ONE_MODEL
 WORK_COUNTS_SHARED_TP = "work_counts_shared_tp"
-
-ATTENTION_KERNEL_WORK = {
-    "time_stats.attn_prefill.median": {
-        WORK_COUNTS: PREFILL_KERNEL_WORK,
-        WORK_COUNTS_WITHOUT_KEY_TOKENS: tuple(
-            count for count in PREFILL_KERNEL_WORK if count != WORK + "key_tokens"
-        ),
-        WORK_COUNTS_WITHOUT_QUERY_KEY_PAIRS: tuple(
-            count for count in PREFILL_KERNEL_WORK if count != WORK + "query_key_pairs"
-        ),
-        WORK_COUNTS_WITH_CACHED_AND_NEW_PAIRS: (
-            *(count for count in PREFILL_KERNEL_WORK if count != WORK + "query_key_pairs"),
-            QUERY_CACHED_PAIRS,
-            QUERY_NEW_PAIRS,
-        ),
-        WORK_COUNTS_WITHOUT_PREFILL_REQUESTS: tuple(
-            count for count in PREFILL_KERNEL_WORK if count != WORK + "prefill_requests"
-        ),
-        QUERY_TOKENS_AND_PAIRS: (WORK + "query_tokens", WORK + "query_key_pairs"),
-        KEY_TOKENS_AND_PAIRS: (WORK + "key_tokens", WORK + "query_key_pairs"),
-        WORK_COUNTS_TO_FIT: PREFILL_KERNEL_WORK,
-    },
-    "time_stats.attn_decode.median": {
-        WORK_COUNTS: DECODE_KERNEL_WORK,
-        WORK_COUNTS_WITHOUT_PREFILL_TOKENS: tuple(
-            count for count in DECODE_KERNEL_WORK if count != WORK + "query_tokens"
-        ),
-    },
-}
 
 FOREST = "forest"
 PER_UNIT_TIMES = "per_unit_times"
@@ -206,28 +102,7 @@ ESTIMATORS_BY_FEATURE_SET = {
     LOAD_IMBALANCE: (FOREST,),
     WORK_COUNTS: WORK_COUNT_ESTIMATORS,
     WORK_COUNTS_WITH_ACTIVE_EXPERTS: WORK_COUNT_ESTIMATORS,
-    WORK_COUNTS_WITHOUT_KEY_TOKENS: PER_UNIT_TIME_ESTIMATORS,
-    WORK_COUNTS_WITHOUT_QUERY_KEY_PAIRS: PER_UNIT_TIME_ESTIMATORS,
-    WORK_COUNTS_WITH_CACHED_AND_NEW_PAIRS: PER_UNIT_TIME_ESTIMATORS,
-    WORK_COUNTS_WITHOUT_PREFILL_TOKENS: PER_UNIT_TIME_ESTIMATORS,
-    WORK_COUNTS_WITHOUT_PREFILL_REQUESTS: PER_UNIT_TIME_ESTIMATORS,
-    QUERY_TOKENS_AND_PAIRS: PER_UNIT_TIME_ESTIMATORS,
-    KEY_TOKENS_AND_PAIRS: PER_UNIT_TIME_ESTIMATORS,
-    WORK_COUNTS_TO_FIT: PER_UNIT_TIME_ESTIMATORS,
 }
-# The work-count sets of attention that are also fitted as one model per kernel.
-ONE_MODEL_FEATURE_SETS = (
-    WORK_COUNTS,
-    WORK_COUNTS_WITHOUT_KEY_TOKENS,
-    WORK_COUNTS_WITHOUT_QUERY_KEY_PAIRS,
-    WORK_COUNTS_WITH_CACHED_AND_NEW_PAIRS,
-    WORK_COUNTS_WITHOUT_PREFILL_TOKENS,
-    WORK_COUNTS_WITHOUT_PREFILL_REQUESTS,
-    QUERY_TOKENS_AND_PAIRS,
-    KEY_TOKENS_AND_PAIRS,
-    WORK_COUNTS_TO_FIT,
-)
-
 # How a blind row is answered: by the fitted estimator, or as Frontier answers a
 # query, with the mean measured time of the trained rows that have the same
 # features and with the fitted estimator when there are none.
@@ -387,46 +262,6 @@ class OperatorCase:
         return work_counts_of_calls(self.calls, self.feature_sets[feature_set])
 
 
-class AttentionTrainingRows:
-    """Frontier's dense-attention training-set selection, recording rows instead of fitting.
-
-    Runs the predictor's own derived-feature and row-selection code on the rows
-    of one model shape and TP size, and keeps what each model would be trained on.
-    """
-
-    _train_attention_layer_models = SklearnExecutionTimePredictor._train_attention_layer_models
-    _get_attention_df_with_derived_features = (
-        SklearnExecutionTimePredictor._get_attention_df_with_derived_features
-    )
-    _is_event_measurement_type = staticmethod(SklearnExecutionTimePredictor._is_event_measurement_type)
-    _measurement_family_name = staticmethod(SklearnExecutionTimePredictor._measurement_family_name)
-    _attention_input_file = None
-
-    def __init__(
-        self,
-        rows: pd.DataFrame,
-        measurement_type: MeasurementType,
-        predictor_config: RandomForrestExecutionTimePredictorConfig,
-    ):
-        self._rows = rows
-        self._active_measurement_type = measurement_type
-        self._config = predictor_config
-        self.by_model: dict[str, tuple[pd.DataFrame, tuple[str, ...], str]] = {}
-        self._train_attention_layer_models()
-
-    def _get_attention_family(self):
-        return DENSE_ATTENTION_FAMILY
-
-    def _is_mla_attention_family(self) -> bool:
-        return False
-
-    def _load_attention_df(self, _file_path) -> pd.DataFrame:
-        return self._rows
-
-    def _train_model(self, model_name, df, feature_cols, target_col, persist_exact_lookup=True):
-        self.by_model[model_name] = (df.reset_index(drop=True), tuple(feature_cols), target_col)
-
-
 def _skip(table: str, reason: object, setting: str = "", model: str = "", split: str = "") -> dict:
     return dict(table=table, setting=setting, model=model, split=split, reason=str(reason))
 
@@ -434,65 +269,6 @@ def _skip(table: str, reason: object, setting: str = "", model: str = "", split:
 def random_split_draws(table: pd.DataFrame) -> np.ndarray:
     """One uniform draw per table row, the same on every run."""
     return np.random.RandomState(SPLIT_SEED).rand(len(table))
-
-
-def attention_cases(
-    table_path: Path, table_name: str, predictor_config: RandomForrestExecutionTimePredictorConfig
-) -> tuple[list[OperatorCase], list[dict]]:
-    """One case per attention model Frontier trains from each TP size of a dense attention table."""
-    # Read and deduplicated as SklearnExecutionTimePredictor._load_attention_df does.
-    table = pd.read_csv(table_path).drop_duplicates()
-    try:
-        enforce_mixed_attention_input_contract(
-            attention_file_path=str(table_path), available_columns=table.columns
-        )
-        if "measurement_type" not in table.columns:
-            raise ValueError("the table has no measurement_type column")
-        measurement_types = table["measurement_type"].unique()
-        if len(measurement_types) != 1:
-            raise ValueError(f"the table holds measurement types {sorted(measurement_types)}")
-        measurement_type = MeasurementType.from_string(measurement_types[0])
-    except ValueError as refusal:
-        return [], [_skip(table_name, refusal)]
-
-    work = attention_work_of_profiling_rows(table)
-    prefill_requests = work.prefill_requests.where(work.prefill_requests > 0)
-    decode_requests = work.decode_requests.where(work.decode_requests > 0)
-    # A request with q new tokens has q*q pairs with new keys, q*(q+1)/2 of them causal.
-    query_new_pairs = 2 * (work.query_key_pairs - work.causal_query_key_pairs) + work.query_tokens
-    table = table.join(work.add_prefix(WORK)).assign(
-        **{
-            RANDOM_SPLIT_DRAW: random_split_draws(table),
-            QUERY_CACHED_PAIRS: work.query_key_pairs - query_new_pairs,
-            QUERY_NEW_PAIRS: query_new_pairs,
-            NEW_TOKENS_PER_PREFILL_REQUEST: work.query_tokens / prefill_requests,
-            CACHED_TOKENS_PER_PREFILL_REQUEST: (work.key_tokens - work.query_tokens) / prefill_requests,
-            CONTEXT_TOKENS_PER_DECODE_REQUEST: work.decode_context_tokens / decode_requests,
-        }
-    )
-
-    cases, skipped = [], []
-    for key, rows in table.groupby([*ATTENTION_MODEL_SHAPE, TENSOR_PARALLEL]):
-        setting = f"TP{key[-1]}"
-        try:
-            training_rows = AttentionTrainingRows(rows, measurement_type, predictor_config)
-        except ValueError as refusal:
-            skipped.append(_skip(table_name, refusal, setting))
-            continue
-        for model, (model_rows, current_features, target) in training_rows.by_model.items():
-            cases.append(
-                OperatorCase(
-                    table=table_name,
-                    setting=setting,
-                    model=model,
-                    rows=model_rows,
-                    target=target,
-                    feature_sets={CURRENT: current_features, **ATTENTION_KERNEL_WORK[target]},
-                    size_columns=ATTENTION_KERNEL_SIZES[target],
-                    calls=ATTENTION_CALLS[model],
-                )
-            )
-    return cases, skipped
 
 
 def grouped_gemm_cases(table_path: Path, table_name: str) -> tuple[list[OperatorCase], list[dict]]:
@@ -751,31 +527,6 @@ def _results(
     return results
 
 
-def fitted_columns(feature_set: str, columns: Sequence[str], train_features: np.ndarray) -> list[int]:
-    """Positions of the columns of a feature set that a fit on the trained rows uses."""
-    if feature_set != WORK_COUNTS_TO_FIT:
-        return list(range(len(columns)))
-    trained_work = pd.DataFrame(train_features, columns=[column.removeprefix(WORK) for column in columns])
-    fitted = prefill_work_counts_to_fit(trained_work)
-    return [position for position, column in enumerate(columns) if column.removeprefix(WORK) in fitted]
-
-
-def pooled_training_rows(
-    cases: Sequence[OperatorCase], scored_split: Split, feature_set: str
-) -> tuple[np.ndarray, np.ndarray]:
-    """Work counts and measured time one model per kernel trains on to score a case under its split.
-
-    Every case contributes the rows that the split of the scored case trains,
-    whether or not the case has a scored split of its own.
-    """
-    features, target = [], []
-    for case in cases:
-        rows = case.usable(feature_set) & scored_split.trained_in(case)
-        features.append(case.rows.loc[rows, list(case.feature_sets[feature_set])].to_numpy(dtype=float))
-        target.append(case.measured[rows])
-    return np.concatenate(features), np.concatenate(target)
-
-
 def compare_kernel(
     cases: Sequence[OperatorCase], forest: ForestSetting, split_patterns: Sequence[str]
 ) -> tuple[list[dict], list[dict]]:
@@ -801,9 +552,7 @@ def compare_kernel(
             for feature_set, columns in case.feature_sets.items():
                 features = case.rows[list(columns)].to_numpy(dtype=float)
                 train = case_split.trained & case.usable(feature_set)
-                fitted_positions = fitted_columns(feature_set, columns, features[train])
-                features = features[:, fitted_positions]
-                calls = {kind: counts[fitted_positions] for kind, counts in case.calls_of(feature_set).items()}
+                calls = case.calls_of(feature_set)
                 exact = exact_measured_time(features[train], case.measured[train], features[blind.of_case])
                 for estimator in ESTIMATORS_BY_FEATURE_SET[feature_set]:
                     try:
@@ -817,60 +566,9 @@ def compare_kernel(
                                   case.setting, case.model, split)
                         )
                         continue
-                    results += _results(case, split, feature_set, len(fitted_positions), estimator, forest,
+                    results += _results(case, split, feature_set, len(columns), estimator, forest,
                                         int(train.sum()), blind, fitted, exact, fixed_time)
 
-    if len(cases) < 2:
-        return results, skipped
-    for split in dict.fromkeys(split for splits in splits_by_model.values() for split in splits):
-        scored_cases = [case for case in cases if split in splits_by_model[case.model]]
-        by_size = splits_by_model[scored_cases[0].model][split].size_column is not None
-        # A random split gives every scored case the same training rows; a split by size does not.
-        for scored_together in ([[case] for case in scored_cases] if by_size else [scored_cases]):
-            for feature_set in ONE_MODEL_FEATURE_SETS:
-                if feature_set not in scored_together[0].feature_sets:
-                    continue
-                columns = list(scored_together[0].feature_sets[feature_set])
-                train_features, train_target = pooled_training_rows(
-                    cases, splits_by_model[scored_together[0].model][split], feature_set
-                )
-                fitted_positions = fitted_columns(feature_set, columns, train_features)
-                train_features = train_features[:, fitted_positions]
-                blind_features = [
-                    case.rows.loc[blind_rows[case.model, split].of_case, columns].to_numpy(dtype=float)[
-                        :, fitted_positions
-                    ]
-                    for case in scored_together
-                ]
-                case_ends = np.cumsum([len(features) for features in blind_features])[:-1]
-                exact = exact_measured_time(train_features, train_target, np.concatenate(blind_features))
-                # One model per kernel answers the calls of every model of the kernel.
-                calls = {
-                    kind: counts[fitted_positions]
-                    for case in cases
-                    for kind, counts in case.calls_of(feature_set).items()
-                }
-                for estimator in ESTIMATORS_BY_FEATURE_SET[feature_set]:
-                    try:
-                        fitted, fixed_time = blind_predictions(
-                            estimator, train_features, train_target, np.concatenate(blind_features), forest,
-                            calls,
-                        )
-                    except EstimatorUndefined as undefined:
-                        skipped += [
-                            _skip(case.table, f"{feature_set}{ONE_MODEL} {estimator}: {undefined}",
-                                  case.setting, case.model, split)
-                            for case in scored_together
-                        ]
-                        continue
-                    for case, case_fitted, case_exact in zip(
-                        scored_together, np.split(fitted, case_ends), np.split(exact, case_ends)
-                    ):
-                        results += _results(
-                            case, split, feature_set + ONE_MODEL, len(fitted_positions), estimator, forest,
-                            len(train_target), blind_rows[case.model, split], case_fitted, case_exact,
-                            fixed_time,
-                        )
     return results, skipped
 
 
@@ -878,22 +576,14 @@ def rank_work_scales(case: OperatorCase) -> tuple[Fraction, ...]:
     """Per work count, its units shared across the settings of one table in one unit of the case."""
     shape = case.rows.iloc[0]  # Frontier selects one model shape and one TP/EP setting per case.
     tp = int(shape[TENSOR_PARALLEL])
-    if case.kernel == "moe_grouped_gemm":
-        hidden = int(shape["hidden_dim"])
-        width = int(shape["expert_hidden_dim"]) // tp
-        # Elements read/written by the domain's gated activation and expert sum;
-        # weight elements per local padded row of the up and down products.
-        halves = GATED_UP_PROJECTION_HALVES if shape["use_gated"] else 1
-        # The expert sum writes one hidden vector per token, a fraction of one per routed row.
-        return ((halves + 1) * width + hidden + Fraction(hidden, int(shape["router_topk"])),
-                Fraction((halves + 1) * hidden * width))
-    query_heads = int(shape["n_q_head"]) // tp
-    kv_heads, _ = resolve_attention_head_partition(int(shape["n_kv_head"]), tp)
-    # Head width is constant within the table. Count query/output work and
-    # pairs per query head, cache reads per KV head, prefill requests once.
-    if case.kernel == "attn_prefill":
-        return tuple(map(Fraction, (1, query_heads, kv_heads, query_heads)))
-    return tuple(map(Fraction, (query_heads, kv_heads, query_heads)))
+    hidden = int(shape["hidden_dim"])
+    width = int(shape["expert_hidden_dim"]) // tp
+    # Elements read/written by the domain's gated activation and expert sum;
+    # weight elements per local padded row of the up and down products.
+    halves = GATED_UP_PROJECTION_HALVES if shape["use_gated"] else 1
+    # The expert sum writes one hidden vector per token, a fraction of one per routed row.
+    return ((halves + 1) * width + hidden + Fraction(hidden, int(shape["router_topk"])),
+            Fraction((halves + 1) * hidden * width))
 
 
 def in_rank_units(case: OperatorCase, work_counts: np.ndarray) -> np.ndarray:
@@ -997,10 +687,7 @@ def compare_table(
 ) -> tuple[list[dict], list[dict], list[dict]]:
     """The compared cases of one table, their results and what was skipped. Empty filters select everything."""
     table_path = compute_root / table_name
-    if table_path.name.startswith("attention"):
-        cases, skipped = attention_cases(table_path, table_name, forest.predictor_config)
-    else:
-        cases, skipped = grouped_gemm_cases(table_path, table_name)
+    cases, skipped = grouped_gemm_cases(table_path, table_name)
     selected = [
         case for case in cases
         if (not settings or case.setting in settings)
@@ -1031,8 +718,7 @@ def compare_table(
 def table_names(compute_root: Path, name_filters: Sequence[str]) -> list[str]:
     names = sorted(
         str(path.relative_to(compute_root))
-        for pattern in ("*/*/attention*.csv", "*/*/moe*.csv")
-        for path in compute_root.glob(pattern)
+        for path in compute_root.glob("*/*/moe*.csv")
     )
     return [name for name in names if not name_filters or any(part in name for part in name_filters)]
 
@@ -1045,7 +731,7 @@ def _append(path: Path, columns: Sequence[str], rows: Sequence[dict]) -> None:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--compute-root", type=Path, required=True,
-                        help="directory holding <device>/<model>/attention*.csv and moe*.csv")
+                        help="directory holding <device>/<model>/moe*.csv")
     parser.add_argument("--output-dir", type=Path, required=True,
                         help="new directory for cases.csv, results.csv, skipped.csv and run.json")
     parser.add_argument("--forest", choices=("grid", "fixed"), required=True,

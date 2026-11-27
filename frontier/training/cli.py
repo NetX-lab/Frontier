@@ -619,7 +619,7 @@ def train_attention(args):
         logger.info("  -> Will train ALL models (compute + layer + common)")
     else:
         logger.info("Compute dataset NOT provided (--compute_dataset_path not specified)")
-        logger.info("  -> Will train LAYER models only (attn_kv_cache_save, attn_prefill, attn_decode, attn_prefill_mixed, attn_decode_in_mixed)")
+        logger.info("  -> Will train LAYER models only (attn_kv_cache_save, attn_prefill, attn_decode)")
         logger.info("  -> Skipping compute-dependent models: attn_pre_proj, attn_post_proj, attn_rope, input_layernorm, post_attention_layernorm, add")
 
     # Prepare training parameters

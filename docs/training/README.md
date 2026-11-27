@@ -200,6 +200,15 @@ are trained through the E2E predictor manager's typed linear-op path.
 
 ### Attention
 
+Dense attention fits one model per measured kernel and measurement type. `attn_prefill`
+uses total query tokens and query-key pairs. It also fits the request count when that
+count varies, and total key tokens when the training rows contain cached context.
+`attn_decode` uses the decode request count, their total cached context, and the
+number of prefill tokens beside them. Scheduled counts that match training rows
+return their mean measured time. Otherwise the model applies its learned ratio to
+the fixed time plus a non-negative time per unit of work. To price decode beside
+prefill, profile true mixed rows and include them in the training table.
+
 Layer-only attention training:
 
 ```bash
@@ -340,7 +349,7 @@ All scheduled query lengths and the true number of stateful requests are
 preserved. The scheduler, request phases, KV allocations and GDN slot ownership
 remain unchanged; only the GDN prediction phase is approximated. Full-attention
 layers retain their normal prediction path and still require matching mixed
-attention profiles, including `attn_decode_in_mixed`. Pure-prefill and pure-decode
+attention profiles containing decode beside prefill. Pure-prefill and pure-decode
 prediction remain unchanged, including a one-token final prefill chunk.
 
 No native mixed-batch timing parity has been established. The approximation can
