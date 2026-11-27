@@ -28,7 +28,7 @@ diff -qr "$suite/plans" "$TMPDIR/registration"
 "$py" "$suite/compare.py" --output "$TMPDIR/old-verdict.json"
 ```
 
-The old-only run scores 104 reference groups for D20 and 36 old shuffling diagnostic groups (17 pass ticket 04). All three entries say `no switch`, `status: awaiting measurements`; none is a physical verdict. Old CUDA-event attention already has repeat counts and spread. The script uses them when available and reports `null` for missing evidence rather than assuming zero noise.
+The old-only run scores 104 reference groups for D20 and 36 old shuffling diagnostic groups (32 equal or better, 34 pass ticket 04). All three entries say `no switch`, `status: awaiting measurements`; none is a physical verdict. Old CUDA-event attention already has repeat counts and spread. The script uses them when available and reports `null` for missing evidence rather than assuming zero noise.
 
 ## Submit once, after committing the registration
 
@@ -99,5 +99,5 @@ py=/data/ycfeng/envs/frontier-py310/bin/python
 `comparisons` holds the three `switch`/`no switch` results. `settings` reports row counts, blind rank pairs, train/blind overlap, group sizes and identities, baseline and candidate median absolute percentage errors, lost predictions, and repeat spread (median population standard deviation in ms and median per-row range as a percentage of its median). The same blind rows are used for both estimators. Checked-in tables without known uniform lane padding stay on the old two-feature path for the *table* comparison, so changing features is judged separately.
 
 1. **Old against new:** train on each table's registered training identities and predict both blind tables. A kernel must answer every query answered by the baseline and match or beat its median error in more than half of judged groups with baseline answers. Report the within-0.3-point count separately. The overall result requires all three kernels to pass. There is no cross-table verdict where no old setting exists.
-2. **Shuffling:** compare the current features with domain routed rows on the new measurements. Every judged group must be within 0.3 points inside the measured range and strictly better outside it, with ticket 04's rounding policy.
+2. **Shuffling:** compare the forest on the load-imbalance set with the delivered model on the new measurements: a time per domain routed row whose ratio also reads the load-imbalance set. Every judged group must be within 0.3 points inside the measured range and strictly better outside it, with ticket 04's rounding policy.
 3. **EP lanes:** on the 54 frozen routes at EP2 and EP4, score the old two-feature forest and the lane-work fit by physical rank, hottest/coldest role and the actually slower lane per identity. Ties on measured time select the smaller rank. Apply ticket 04's inside/outside criterion; additionally, the slower-lane error must not increase. The maximum across two *predicted* lane times is a separate diagnostic. The published structural coefficients apply only to tiny TP1/EP2 kernel-only and do not decide a switch.

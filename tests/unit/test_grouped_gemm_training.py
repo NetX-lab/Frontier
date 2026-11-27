@@ -11,7 +11,9 @@ from frontier.execution_time_predictor import moe_dataset_training, prediction_f
 from frontier.execution_time_predictor.per_unit_times import EstimatorUndefined, PerUnitTimeRegressor, PredictionUndefined
 from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager as Manager
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import SklearnMoEExecutionTimePredictor
-from frontier.moe_load_imbalance import MOE_GROUPED_GEMM_PADDED_FEATURES, MOE_LOAD_IMBALANCE_FEATURES
+from frontier.moe_load_imbalance import (
+    MOE_GROUPED_GEMM_PADDED_FEATURES, MOE_LOAD_IMBALANCE_FEATURES, MOE_SHUFFLING_FEATURES,
+)
 from frontier.training.moe_trainer import create_moe_trainer_from_model_config
 from frontier.types import ClusterType, MeasurementType
 
@@ -48,7 +50,7 @@ class ForestPredictor(SklearnMoEExecutionTimePredictor):
         return Manager._create_estimator_and_params(self._config)[1]
 
 
-def grouped_gemm_entry(entry, path, cache, patch, *, ep=1, measurement=MeasurementType.KERNEL_ONLY):
+def grouped_gemm_entry(entry, path, cache, patch, *, ep=1, measurement=MeasurementType.KERNEL_ONLY, name=NAME):
     cache.mkdir(parents=True, exist_ok=True)
     trainer = create_moe_trainer_from_model_config(str(path), str(cache), MODEL, 'h200', expert_parallel_size=ep, **GRID)
     config = trainer.execution_time_predictor_config
@@ -57,10 +59,10 @@ def grouped_gemm_entry(entry, path, cache, patch, *, ep=1, measurement=Measureme
         moe_tensor_parallel_size=1, moe_expert_parallel_size=ep, attn_dp=1, num_pipeline_stages=1,
         speculative_decoding_config=None)
     if entry == 'standalone':
-        patch.setattr(trainer, '_get_model_names', lambda: [NAME])
-        return trainer.train()[NAME]
+        patch.setattr(trainer, '_get_model_names', lambda: [name])
+        return trainer.train()[name]
     if entry == 'predictor':
-        patch.setattr(moe_dataset_training, '_get_moe_family_model_names', lambda: [NAME])
+        patch.setattr(moe_dataset_training, '_get_moe_family_model_names', lambda: [name])
         predictor = ForestPredictor.__new__(ForestPredictor)
         predictor._config, predictor._cache_dir = config, str(cache)
         predictor._cluster_type = ClusterType.MONOLITHIC
@@ -69,9 +71,9 @@ def grouped_gemm_entry(entry, path, cache, patch, *, ep=1, measurement=Measureme
         predictor._kernel_gap_ms = {}
         predictor.to_dict = lambda: {'fixture': MODEL}
         patch.setattr(predictor, '_register_profiling_metadata_for_ops', lambda *args: None)
-        return predictor._train_moe_models()[NAME]
+        return predictor._train_moe_models()[name]
     assert entry == 'manager'
-    patch.setattr(prediction_family_trainers, '_get_moe_family_model_names', lambda: [NAME])
+    patch.setattr(prediction_family_trainers, '_get_moe_family_model_names', lambda: [name])
     manager = Manager({}, SimpleNamespace(cache_dir=str(cache)))
     manager._active_measurement_type = measurement
     manager._kernel_gap_ms = {}
@@ -81,7 +83,7 @@ def grouped_gemm_entry(entry, path, cache, patch, *, ep=1, measurement=Measureme
         'measurement_type': [measurement.value]})
     patch.setattr(manager, '_load_linear_op_df', lambda *args: norm)
     return manager._train_ffn_models_for_cluster(ClusterType.MONOLITHIC, replica, config,
-        str(path), str(path), True, set())[NAME]
+        str(path), str(path), True, set())[name]
 
 
 ENTRIES = ('standalone', 'predictor', 'manager')
@@ -114,6 +116,27 @@ def test_three_entries_share_fit_and_cache(tmp_path, monkeypatch):
         loaded = grouped_gemm_entry(entry, path, tmp_path/'standalone', monkeypatch)
         np.testing.assert_array_equal(loaded.predict(probes), fits[0].predict(probes))
         assert loaded._frontier_model_hash == fits[0]._frontier_model_hash
+
+
+def test_three_entries_fit_shuffling_per_domain_routed_row_and_read_the_loads_in_the_ratio(tmp_path, monkeypatch):
+    name = 'moe_shuffling'
+    path = tmp_path/'moe.csv'
+    # A backend that fuses the shuffle into the grouped GEMM has no shuffling model.
+    rows = profiling_rows().drop(columns='moe_native_backend')
+    # The two four-token rows order the same rows of the domain and differ in how many experts received them.
+    rows[f'time_stats.{name}.median'] = [2., 4., 7., 9.]
+    rows[f'time_stats.{name}.kernel_count'] = [1, 1, 2, 2]
+    rows.to_csv(path, index=False)
+    fits = [grouped_gemm_entry(entry, path, tmp_path/entry, monkeypatch, name=name) for entry in ENTRIES]
+    probes = rows.assign(domain_routed_rows=[12, 24, 48, 64])[list(MOE_SHUFFLING_FEATURES)]
+    for fit in fits:
+        assert isinstance(fit, PerUnitTimeRegressor)
+        assert fit._frontier_feature_names == list(MOE_SHUFFLING_FEATURES)
+        assert fit.n_features_in_ == len(MOE_SHUFFLING_FEATURES) and fit.per_unit_times.work_count_columns == 1
+        assert sorted(fit._frontier_exact_lookup.values()) == [2., 4., 7., 9.]
+        assert fit._frontier_model_hash == fits[0]._frontier_model_hash
+        np.testing.assert_array_equal(fit.per_unit_times._best_fits, fits[0].per_unit_times._best_fits)
+        np.testing.assert_array_equal(fit.predict(probes), fits[0].predict(probes))
 
 
 @pytest.mark.parametrize('entry', ENTRIES)

@@ -27,8 +27,10 @@ from frontier.moe_ep_workload import EPLaneWorkload, split_global_expert_tokens_
 from frontier.moe_load_imbalance import (
     MOE_GROUPED_GEMM_PADDED_FEATURES,
     MOE_LOAD_IMBALANCE_FEATURES,
+    MOE_SHUFFLING_FEATURES,
     block_size_m_for_tokens,
     moe_grouped_gemm_schema,
+    moe_shuffling_smallest_calls,
 )
 from frontier.operator_work.grouped_gemm import (
     GROUPED_GEMM_WORK_FEATURES, LOCAL_PADDED_ROWS_COLUMN, grouped_gemm_smallest_calls, num_tokens_post_padded,
@@ -104,8 +106,9 @@ def test_known_local_padding_trains_grouped_gemm_on_domain_and_lane_work() -> No
     assert schema.uses_block_size_m_ranges and not schema.per_unit_time_fit
     assert block_size_m_ranges(training_df) == ((1, 12, 16), (13, 16, 64))
     shuffling_df, shuffling_features = select_moe_operator_features("moe_shuffling", op_df)
-    assert shuffling_df is op_df
-    assert shuffling_features == list(MOE_LOAD_IMBALANCE_FEATURES)
+    assert shuffling_features == list(MOE_SHUFFLING_FEATURES) == ["domain_routed_rows", *MOE_LOAD_IMBALANCE_FEATURES]
+    assert shuffling_df["domain_routed_rows"].tolist() == [16, 16, 32]
+    assert shuffling_df[op_df.columns].equals(op_df)
 
 
 def test_smallest_calls_route_one_token():
@@ -116,6 +119,7 @@ def test_smallest_calls_route_one_token():
         "lane with local rows": dict(domain_routed_rows=2, local_padded_rows=4, active_local_experts=1),
         "lane without local rows": dict(domain_routed_rows=2),
     }
+    assert moe_shuffling_smallest_calls(2) == {"one token": dict(domain_routed_rows=2)}
 
 
 def test_tables_without_the_padded_column_keep_the_previous_features() -> None:
@@ -288,6 +292,29 @@ def test_work_query_counts_the_domain_on_a_lane_without_local_rows():
     legacy, model = _padded_predictor({}, features=MOE_GROUPED_GEMM_PADDED_FEATURES)
     assert legacy._get_grouped_gemm_time(empty, batch=_batch(8)) == 0.
     assert model.seen == []
+
+
+def test_shuffling_query_counts_the_rows_of_the_domain():
+    predictor, model = _padded_predictor({}, features=MOE_SHUFFLING_FEATURES)
+    model.n_features_in_ = len(MOE_SHUFFLING_FEATURES)
+    predictor._predictions = {"moe_shuffling": predictor._predictions["moe_grouped_gemm"]}
+    predictor._step5_measured_layer_metadata = None
+    predictor._model_config = SimpleNamespace(embedding_dim=8, mlp_hidden_dim=16)
+    hot, cold = split_global_expert_tokens_into_lanes(
+        {0: 8, 1: 4, 2: 4, 3: 0}, total_expert_num=4, moe_expert_parallel_size=2, router_topk=2,
+    )
+    for lane in (hot, cold):
+        assert predictor._get_moe_shuffling_time(_batch(8), moe_tokens_input=lane) == 0.5
+    queries = [dict(zip(MOE_SHUFFLING_FEATURES, seen)) for seen in model.seen]
+    assert [query["domain_routed_rows"] for query in queries] == [16, 16]
+    assert [query["total_routed_tokens"] for query in queries] == [12, 4]
+    assert [query["expert_utilization"] for query in queries] == [1., .5]
+    # A lane without rows of its own costs nothing, as before the domain count.
+    _, empty = split_global_expert_tokens_into_lanes(
+        {0: 12, 1: 4, 2: 0, 3: 0}, total_expert_num=4, moe_expert_parallel_size=2, router_topk=2,
+    )
+    assert predictor._get_moe_shuffling_time(_batch(8), moe_tokens_input=empty) == 0.
+    assert len(model.seen) == 2
 
 
 def _position_source_rows(model, *, quant_dtype="float8_e4m3fn", context="standalone_legacy"):

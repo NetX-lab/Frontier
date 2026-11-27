@@ -29,16 +29,20 @@ from frontier.moe_gating_runtime import (
 from frontier.moe_load_imbalance import (
     MOE_GROUPED_GEMM_PADDED_FEATURES,
     MOE_LOAD_IMBALANCE_FEATURES,
+    MOE_SHUFFLING_FEATURES,
+    MOE_SHUFFLING_WORK_COUNT,
     MOE_SOURCE_LOCAL_FEATURES,
     block_size_m_for_tokens,
     moe_grouped_gemm_schema,
     moe_operator_curve_features,
+    moe_shuffling_smallest_calls,
 )
 from frontier.moe_routing_policy import resolve_routing_count_policy
 from frontier.moe_routing_runtime import filter_moe_gating_routing_topk_rows, moe_permutation_is_fused
 from frontier.operator_work.grouped_gemm import (
     BLOCK_SIZE_M_COLUMN, GROUPED_GEMM_WORK_FEATURES, NUM_TOKENS_POST_PADDED_COLUMN,
-    grouped_gemm_lane_work_of_profiling_rows, grouped_gemm_smallest_calls, local_padded_rows_known,
+    domain_routed_rows_of_profiling_rows, grouped_gemm_lane_work_of_profiling_rows, grouped_gemm_smallest_calls,
+    local_padded_rows_known,
 )
 from frontier.operators.families import MOE_FAMILY, get_family_profiling_names
 from frontier.operators.typed_contracts import (
@@ -127,8 +131,9 @@ def select_moe_operator_features(
     With the padded counter, the grouped GEMM uses lane work counts when known
     throughout the slice, else the legacy routed and padded counts. Without
     the counter it uses the full load-imbalance set or ``num_tokens``;
-    a partial load-imbalance set is an inconsistent table. Shuffling uses the full
-    load-imbalance set when present. Every other operator uses ``num_tokens``.
+    a partial load-imbalance set is an inconsistent table. With the full
+    load-imbalance set, shuffling uses the routed rows of the domain and that
+    set. Every other operator uses ``num_tokens``.
     """
     if operator_facts is not None:
         if model_name != operator_facts["model_name"]:
@@ -169,7 +174,10 @@ def select_moe_operator_features(
                 f"Partial load imbalance features found ({len(load_features)}/"
                 f"{len(MOE_LOAD_IMBALANCE_FEATURES)}) for {model_name}. Missing: {missing}."
             )
-    if model_name in ("moe_grouped_gemm", "moe_shuffling") and has_load_features:
+    if model_name == "moe_shuffling" and has_load_features:
+        domain_routed_rows = domain_routed_rows_of_profiling_rows(op_df)
+        return op_df.assign(**{MOE_SHUFFLING_WORK_COUNT: domain_routed_rows}), list(MOE_SHUFFLING_FEATURES)
+    if model_name == "moe_grouped_gemm" and has_load_features:
         return op_df, load_features
     return op_df, ["num_tokens"]
 
@@ -219,10 +227,16 @@ def train_moe_operator(
     """Fit the selected schema and bind the profiled block sizes on cache hits and misses."""
     schema = moe_grouped_gemm_schema(feature_cols, native_context=native_context)
     ranges = block_size_m_ranges(df) if schema and schema.uses_block_size_m_ranges else None
+    per_unit_time_fit = {}
     if schema and schema.per_unit_time_fit:
-        kwargs["smallest_calls"] = grouped_gemm_smallest_calls(
+        per_unit_time_fit["smallest_calls"] = grouped_gemm_smallest_calls(
             int(df.router_topk.iloc[0]), int(df.expert_parallel_size.iloc[0]), block_size_m_for_tokens(ranges, 1),
         )
+    elif tuple(feature_cols) == MOE_SHUFFLING_FEATURES:
+        per_unit_time_fit["smallest_calls"] = moe_shuffling_smallest_calls(int(df.router_topk.iloc[0]))
+        per_unit_time_fit["ratio_only_columns"] = len(MOE_LOAD_IMBALANCE_FEATURES)
+    if per_unit_time_fit:
+        kwargs.update(per_unit_time_fit)
         if resolve_layer_contract is not None:
             kwargs["layer_contract"] = resolve_layer_contract(model_name)
         if input_file is not None:

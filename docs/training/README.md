@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-27 | Documented shuffling training on the routed rows of the EP domain with the load-imbalance set read by the ratio. |
 | 2026-11-27 | Documented when the decode attention kernel fits the longest decode context. |
 | 2026-11-27 | Documented grouped GEMM training on lane work counts and cache reuse across standalone and simulator training. |
 | 2026-11-14 | Documented the startup check that lists the missing compute tables of the selected vLLM version. |
@@ -273,6 +274,17 @@ queries use the fit. An undetermined time is an error. If some local counts
 are unknown, all routes use the legacy routed/padded forest. Without the
 counter the features remain the full load-imbalance set, or `num_tokens` for
 a table without that set. Legacy cache keys remain specific to the training entry.
+
+For `moe_shuffling`, a table that records the load-imbalance set is fitted as
+a fixed time plus a time per `domain_routed_rows`: the tokens of the EP domain
+times their top-k, computed from the `num_tokens` and `router_topk` columns.
+The configured regressor learns the ratio of measured time to that fit from
+the same count and the load-imbalance set, so the spread of a lane's rows over
+its experts changes the time at equal rows. Standalone, co-location and
+disaggregated training share one cache file. At runtime a lane without routed
+rows of its own costs nothing. A table without the load-imbalance set keeps
+`num_tokens` as its only feature. A backend that fuses the permutation into
+grouped GEMM trains no shuffling model.
 
 Keep `--routing_runtime_path` and `--gating_runtime_context` aligned with the
 CSV metadata. A missing match stops training with an error. When

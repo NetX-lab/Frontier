@@ -454,12 +454,18 @@ def blind_predictions(
     blind_features: np.ndarray,
     forest: ForestSetting,
     calls: Mapping[str, np.ndarray],
+    ratio_only_columns: int = 0,
 ) -> tuple[np.ndarray, Optional[float]]:
-    """Fitted time of the blind rows, NaN where the estimator determines none, and its fixed time if it has one."""
+    """Fitted time of the blind rows, NaN where the estimator determines none, and its fixed time if it has one.
+
+    The last ``ratio_only_columns`` features are read by the forest ratio alone.
+    """
     if estimator == FOREST:
         return forest.fit(train_features, train_target).predict(blind_features), None
     if estimator == PER_UNIT_TIMES_WITH_FOREST_RATIO:
-        model = PerUnitTimeRegressor.from_work_counts(train_features, train_target, calls, forest.fit, estimator)
+        model = PerUnitTimeRegressor.from_work_counts(
+            train_features, train_target, calls, forest.fit, estimator, ratio_only_columns,
+        )
         return model.predict(blind_features, allow_undetermined=True), model.per_unit_times.fixed_time
     per_unit_times = PerUnitTimes(train_features, train_target, calls)
     return per_unit_times.time(blind_features), per_unit_times.fixed_time
