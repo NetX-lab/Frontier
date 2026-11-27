@@ -58,7 +58,8 @@ KV_CACHE = {
 def _record(call="c", op="all_reduce", group="tp", graph=False, timings=None, nbytes=1024):
     timings = timings or [[1.0, 2.0, 3.0], [4.0, 1.0, 1.0], None]
     return {"pass": 1, "scenario": "s", "call": call, "op": op, "group": group, "group_size": 8,
-            "cuda_graph": graph, "calls_per_forward": 3, "tokens_per_dp_rank": [4, 1],
+            "cuda_graph": graph, "calls_per_forward": 3, "calls_per_repeat": 10,
+            "tokens_per_dp_rank": [4, 1],
             "useful_tokens_per_dp_rank": [4, 0], "padded_tokens_per_dp_rank": [4, 1],
             "dtypes": ["bfloat16"], "columns": [4096], "concurrent_dp_rails": None,
             "participating_ranks": [0, 1], "group_ranks": [[0, 1]], "shard_rows": [4, 4, 1],
@@ -72,6 +73,8 @@ def test_summary_takes_slowest_rank_per_repeat():
     (row,) = summarize(_record())
     assert (row["median_us"], row["min_us"], row["max_us"]) == (3.0, 2.0, 4.0)
     assert row["last_entry_median_us"] == 1.0
+    (one_call,) = summarize({**_record(), "calls_per_repeat": 1})
+    assert one_call["last_entry_median_us"] == one_call["median_us"] == 3.0
     assert row["launch_median_us"] == 30.0
     assert row["queue_held_fraction"] == pytest.approx(2 / 3)
     assert row["tokens_per_dp_rank"] == "4/1"
@@ -702,7 +705,12 @@ def test_native_run_stops_when_the_process_environment_differs(tmp_path,monkeypa
 
 def test_last_entry_pools_the_shortest_rank_of_each_group():
     per_rank = [[5.0, 9.0], [3.0, 7.0], [8.0, 2.0], [6.0, 6.0], [0.5, 0.5], None]
-    assert last_entry(per_rank, [[0, 1], [2, 3], [4, 5]]) == [3.0, 7.0, 6.0, 2.0, 0.5, 0.5]
+    assert last_entry(per_rank, [[0, 1], [2, 3], [4, 5]], 10) == [3.0, 7.0, 6.0, 2.0, 0.5, 0.5]
+
+
+def test_last_entry_of_a_single_call_repeat_is_the_slowest_rank():
+    per_rank = [[5.0, 9.0], [3.0, 7.0], [8.0, 2.0], [6.0, 6.0], [0.5, 0.5], None]
+    assert last_entry(per_rank, [[0, 1], [2, 3], [4, 5]], 1) == [5.0, 9.0, 8.0, 6.0, 0.5, 0.5]
 
 
 def test_summary_prices_each_group_payload_from_its_own_groups():

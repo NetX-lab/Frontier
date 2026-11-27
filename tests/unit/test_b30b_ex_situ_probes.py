@@ -356,7 +356,7 @@ def test_fit_and_launch_analysis_clis(tmp_path):
 def test_fit_can_recover_completed_raw_collective_rows(tmp_path):
     path = tmp_path / 'measurements.jsonl'
     record = dict(pass_=0, scenario='s', call='c', op='all_gatherv', group='ep', group_size=2,
-                  cuda_graph=False, calls_per_forward=43, tokens_per_dp_rank=[1, 2],
+                  cuda_graph=False, calls_per_forward=43, calls_per_repeat=10, tokens_per_dp_rank=[1, 2],
                   useful_tokens_per_dp_rank=[1, 2], padded_tokens_per_dp_rank=[1, 2],
                   dtypes=['bfloat16'], columns=[4096], concurrent_dp_rails=None,
                   participating_ranks=[0, 1], group_ranks=[[0, 1]], shard_rows=[1, 2],

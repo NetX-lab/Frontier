@@ -6,11 +6,13 @@ use exact AllGatherV and per-root Reduce measurements, never uniform curves.
 
 Curves price from `last_entry_median_us`, the time of the last rank to enter
 the collective, which excludes how long earlier ranks waited for it, so a
-collective of a given payload costs the same on every rank. A TP group lies
-inside one DP rank, so TP rows of uneven DP ranks are samples at their own
-group payload. Unequal EP rows and rows of a single active prompt stay out of
-the uniform curves: unequal EP dispatch and combine rows are retained as exact
-ordered measurements, and the remaining held-out rows are reported by
+collective of a given payload costs the same on every rank. A row measured
+with one call per repeat holds the slowest rank's time in that column. A TP
+group lies inside one DP rank, so TP rows of uneven DP ranks are samples at
+their own group payload. Unequal EP rows and rows of a single active prompt
+stay out of the uniform curves: unequal EP dispatch and combine rows are
+retained as exact ordered measurements, and the remaining held-out rows are
+reported by
 `describe_holdouts`. All-reduce curves are split by CUDA-graph mode; the other
 non-DP curves pool graph with eager rows. DP-group gathers and scatters are
 priced from each rank's row count, per row layout and graph mode, because the

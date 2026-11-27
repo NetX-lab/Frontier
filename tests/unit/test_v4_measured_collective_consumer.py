@@ -207,7 +207,7 @@ def test_unmeasured_dispatch_size_or_ordered_vector_is_typed(h200, size_delta, l
 
 
 @pytest.mark.parametrize("lanes,dispatch_us,combine_us", [
-    ((6144, 1), 530.1, 545.4), ((6144, 1, 1, 1), 1009.1, 1452.8),
+    ((6144, 1), 560.2, 734.6), ((6144, 1, 1, 1), 1043.0, 2172.0),
 ])
 def test_h200_eager_ep_prices_equal_isolated_decision(h200, lanes, dispatch_us, combine_us):
     import csv

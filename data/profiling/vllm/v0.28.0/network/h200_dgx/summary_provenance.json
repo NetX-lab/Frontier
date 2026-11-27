@@ -2,8 +2,8 @@
  "table": "summary.csv",
  "rows": 384,
  "columns": 22,
- "sha256": "0596dab6238ee0fd5cd8f46db8eb526848732058b258bd10f6e8acc50a6f2da2",
- "rule": "last_entry_median_us appended to every line of the 21-column table (sha256 1a7c701f2701aa94440f091fb6c5d03477b61f81ad7d43924f0a51008f3d4c65); that table: byte copy: the G5h-16 _02 file, then the G5h-32 _01 file without its header; G5h-16 _02 gives the TP calls and EP16, G5h-32 _01 gives EP32; replace EP-group eager rows with a 6144-token DP lane by the matching isolated _01 line (group_size, pass, scenario, call): G5h-16 for EP16, G5h-32 for EP32; all other lines remain byte-identical",
+ "sha256": "0b12d66abef59df45651b4e6ba822c70ac87cca2a0b13c3d4147f85f4ecc081f",
+ "rule": "last_entry_median_us appended to every line of the 21-column table (sha256 1a7c701f2701aa94440f091fb6c5d03477b61f81ad7d43924f0a51008f3d4c65); that table: byte copy: the G5h-16 _02 file, then the G5h-32 _01 file without its header; G5h-16 _02 gives the TP calls and EP16, G5h-32 _01 gives EP32; replace EP-group eager rows with a 6144-token DP lane by the matching isolated _01 line (group_size, pass, scenario, call): G5h-16 for EP16, G5h-32 for EP32; all other lines remain byte-identical; then, in the replaced lines, which the isolated runs measured with one call per repeat, last_entry_median_us is set to the line's median_us, the median over repeats of the slowest rank's time",
  "workspace_head_at_submission": "eaee355046ea809b716f2e9abf8b00d18fa72cea",
  "acceptance_report": "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/test_report_2026-10-28_g5h_collective_kernel_comparison.md",
  "sources": [
