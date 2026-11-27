@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-27 | Documented when the decode attention kernel fits the longest decode context. |
 | 2026-11-27 | Documented grouped GEMM training on lane work counts and cache reuse across standalone and simulator training. |
 | 2026-11-14 | Documented the startup check that lists the missing compute tables of the selected vLLM version. |
 | 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
@@ -204,8 +205,12 @@ Dense attention fits one model per measured kernel and measurement type. `attn_p
 uses total query tokens and query-key pairs. It also fits the request count when that
 count varies, and total key tokens when the training rows contain cached context.
 `attn_decode` uses the decode request count, their total cached context, and the
-number of prefill tokens beside them. Scheduled counts that match training rows
-return their mean measured time. Otherwise the model applies its learned ratio to
+number of prefill tokens beside them. It also fits the longest cached context of
+one decode request when the training rows hold decode calls whose requests differ
+in context: such a call takes longer than a call with the same total context in
+equal requests, and rows of equal context alone cannot show it. Scheduled counts
+that match training rows return their mean measured time. Otherwise the model
+applies its learned ratio to
 the fixed time plus a non-negative time per unit of work. To price decode beside
 prefill, profile true mixed rows and include them in the training table.
 
