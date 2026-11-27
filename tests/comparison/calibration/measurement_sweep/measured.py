@@ -67,9 +67,11 @@ def read_measured(path, setting, plan):
             if t.attention_row(*(json.loads(v) for v in values[1:])) != expected[values[0]]:
                 raise ValueError(f"Measured attention layout differs: {values[0]}")
         work = attention_work_of_profiling_rows(frame)
-        if not np.array_equal(frame[list(work)], work):
+        written = [count for count in work if count in frame]
+        if not np.array_equal(frame[written], work[written]):
             raise ValueError("Measured attention counts disagree with the row reader")
         frame = frame.assign(
+            **work,
             identity=frame.sweep_row_id,
             size=[t.attention_geometry(expected[i])["size"] for i in frame.sweep_row_id],
         )
