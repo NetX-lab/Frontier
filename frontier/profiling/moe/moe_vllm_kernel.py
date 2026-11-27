@@ -26,6 +26,8 @@ import triton.language as tl
 from types import SimpleNamespace
 from typing import Any, Dict, List, Optional, Tuple
 
+from frontier.operator_work.grouped_gemm import BLOCK_SIZE_M_COLUMN, LOCAL_PADDED_ROWS_COLUMN, NUM_TOKENS_POST_PADDED_COLUMN
+from frontier.profiling.moe.route_sweep import local_block_rows
 from frontier.profiling.common.accelerator import accelerator_platform
 from frontier.profiling.common.timer_stats_store import TimerStatsStore
 from frontier.profiling.common.l2_cache import l2_cache_eviction
@@ -702,6 +704,7 @@ def _collect_cuda_event_stats(step_fn, active_steps: int) -> Dict:
     result = {name: float(value) for name, value in summary.items() if name != "count"}
     if not all(math.isfinite(value) for value in result.values()):
         raise ValueError("Non-finite device-event timing statistics")
+    result["count"] = summary["count"]
     return result
 
 
@@ -1181,8 +1184,11 @@ def profile_fused_moe_kernel(
             step_fn=_step,
             active_steps=active_steps,
         )
-    stats["block_size_m"] = config["BLOCK_SIZE_M"]
-    stats["num_tokens_post_padded"] = int(num_tokens_post_padded.item())
+    block_size = config["BLOCK_SIZE_M"]
+    padded = int(num_tokens_post_padded.item())
+    stats[LOCAL_PADDED_ROWS_COLUMN.rsplit(".", 1)[1]] = local_block_rows(expert_ids, padded, block_size)
+    stats[BLOCK_SIZE_M_COLUMN.rsplit(".", 1)[1]] = block_size
+    stats[NUM_TOKENS_POST_PADDED_COLUMN.rsplit(".", 1)[1]] = padded
     stats["block_size_m_ranges"] = json.dumps(
         block_size_m_ranges(
             w1_shape=w1.shape,

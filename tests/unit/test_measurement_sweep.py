@@ -1,0 +1,269 @@
+"""CPU contracts of the H200 sweep. Timings in these examples are synthetic."""
+
+from collections import Counter
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from frontier.moe_load_imbalance import MoELoadImbalanceInput, block_size_m_for_tokens
+from frontier.operator_work.grouped_gemm import LOCAL_PADDED_ROWS_COLUMN, num_tokens_post_padded
+from frontier.profiling.attention.standalone.metadata_utils import add_chunked_prefill_metadata
+from frontier.profiling.attention.standalone.true_mixed_batch_input import TrueMixedBatchInput
+from frontier.profiling.moe.route_sweep import expert_ids, local_block_rows, rank_extremes, route_identity
+from tests.comparison.calibration.measurement_sweep import compare, generate, measured, tables as t
+
+
+def example_stats(op, time):
+    return {
+        f"time_stats.{op}.{k}": v
+        for k, v in dict(min=time * 0.9, median=time, max=time * 1.1, std=time * 0.05, count=5).items()
+    }
+
+
+def attention_example(layout):
+    row = TrueMixedBatchInput(**layout).to_dict()
+    if row["prefill_requests"]:
+        row.update(example_stats(t.ATTENTION[0], 0.01 + row["query_key_pairs"] / 2e7))
+    if row["decode_requests"]:
+        row.update(example_stats(t.ATTENTION[1], 0.01 + row["decode_context_tokens"] / 2e5))
+    return row
+
+
+def moe_examples(routes, ep, experts, top_k, tp, ranges):
+    rows = []
+    for r in routes:
+        ids = expert_ids(r, experts, top_k)
+        domain = np.bincount(ids.ravel(), minlength=experts)
+        n = r["num_tokens"]
+        block = block_size_m_for_tokens(ranges, n)
+        for role, rank in r["ranks"].items():
+            lane = domain.reshape(ep, -1)[rank]
+            padded = num_tokens_post_padded(lane, block)
+            row = MoELoadImbalanceInput(
+                n, experts // ep, 4096, 1536, top_k, r["distribution"], list(lane), tensor_parallel_size=tp
+            ).to_features_dict()
+            row.update(
+                expert_parallel_size=ep,
+                num_tokens=n,
+                route_id=r["route_id"],
+                route_identity=route_identity(r["route_id"], ep, n),
+                rank_role=role,
+                moe_ep_rank=rank,
+                num_experts=experts,
+                domain_routed_rows=n * top_k,
+                **{
+                    t.BLOCK_SIZE_M_COLUMN: block,
+                    t.NUM_TOKENS_POST_PADDED_COLUMN: num_tokens_post_padded(domain, block),
+                    LOCAL_PADDED_ROWS_COLUMN: padded,
+                    "time_stats.moe_grouped_gemm.block_size_m_ranges": json.dumps(
+                        [[lo, min(hi, n), b] for lo, hi, b in ranges if lo <= n]
+                    ),
+                },
+            )
+            row.update(example_stats(t.GEMM, 0.03 + 0.00002 * padded + 0.000005 * n * top_k))
+            row.update(example_stats(t.SHUFFLE, 0.001 + 0.00001 * n * top_k))
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def test_listed_attention_csv_round_trip(tmp_path):
+    layouts = [
+        t.attention_row([2, 4], [1, 5], [3]),
+        t.attention_row([5, 2], [3, 1], []),
+        t.attention_row([], [], [0, 9]),
+    ]
+    frame = add_chunked_prefill_metadata(pd.DataFrame(map(attention_example, layouts)))
+    assert frame.total_prefill_tokens.tolist() == [6, 7, 0]
+    assert frame.is_chunked_prefill_sample.tolist() == [True, True, False]
+    assert frame.is_true_mixed_batch.tolist() == [True, False, False]
+    path = tmp_path / "attention.csv"
+    frame.assign(num_tensor_parallel_workers=1, measurement_type="CUDA_EVENT").to_csv(path, index=False)
+    setting = dict(ep=0, tp=1, method="cuda_event", rows=3)
+    back = measured.read_measured(path, setting, dict(rows=layouts))
+    assert back.key_tokens.tolist() == [12, 11, 0] and back.decode_context_tokens.tolist() == [3, 0, 9]
+    frame = pd.read_csv(path)
+    frame.loc[0, "time_stats.attn_prefill.count"] = 4
+    frame.to_csv(path, index=False)
+    with pytest.raises(ValueError, match="fewer than 5"):
+        measured.read_measured(path, setting, dict(rows=layouts))
+
+
+@pytest.mark.parametrize("ep", [1, 2, 4])
+def test_frozen_assignments_and_rank_coverage(ep):
+    routes = list(generate.frozen_routes())
+    assert Counter(r["frozen_split"] for r in routes) == {"calibration": 40, "blind": 12, "probe": 2}
+    for r in routes:
+        ids = expert_ids(r, 128, 8)
+        n, a, k = (r[x] for x in ("num_tokens", "active_experts", "local_choices"))
+        assert ids.shape == (n, 8) and (np.diff(np.sort(ids, axis=1), axis=1) > 0).all()
+        assert np.unique(ids[:, :k]).size == a
+        np.testing.assert_array_equal(
+            ids[:, k:], 32 + (np.arange(n)[:, None] * (8 - k) + np.arange(8 - k)) % 96
+        )
+        counts = np.bincount(ids.ravel(), minlength=128).reshape(ep, -1).sum(axis=1)
+        ranks = rank_extremes(ids, 128, ep)
+        if ep > 1:
+            assert (
+                ranks["hottest"] != ranks["coldest"]
+                and counts[ranks["hottest"]] == max(counts)
+                and counts[ranks["coldest"]] == min(counts)
+            )
+        if (n, a, k, r["distribution"]) == (32, 24, 4, "frozen_hot"):
+            np.testing.assert_array_equal(ids[8:, :4], (4 * np.arange(8, 32)[:, None] + np.arange(4)) % 24)
+
+
+def test_lane_counter_excludes_remote_and_unused_blocks():
+    assert local_block_rows(np.array([2, -1, 0, -1, 1]), 64, 16) == 32
+    assert local_block_rows(np.array([-1, 3]), 16, 16) == 0
+    with pytest.raises(ValueError, match="padded row count"):
+        local_block_rows(np.array([0]), 32, 16)
+
+
+@pytest.mark.parametrize("damage", ["none", "rank", "counter", "route", "repeat"])
+def test_listed_moe_csv(tmp_path, damage):
+    ep = 4
+    routes = json.loads((t.PLANS / "smoke-moe-cuda_event-ep4.json").read_text())["routes"]
+    ranges = [[1, max(r["num_tokens"] for r in routes), 16]]
+    rows = moe_examples(routes, ep, 128, 8, 1, ranges).assign(
+        num_tensor_parallel_workers=1, measurement_type="CUDA_EVENT"
+    )
+    if damage == "rank":
+        rows.loc[1, "moe_ep_rank"] = rows.loc[0, "moe_ep_rank"]
+    if damage == "counter":
+        rows.loc[0, LOCAL_PADDED_ROWS_COLUMN] += 16
+    if damage == "route":
+        rows.loc[0, "route_id"] = "incorrect"
+    if damage == "repeat":
+        rows.loc[0, "time_stats.moe_grouped_gemm.count"] = 1
+    path = tmp_path / "moe.csv"
+    rows.to_csv(path, index=False)
+    setting = dict(ep=ep, tp=1, method="cuda_event", rows=len(rows), block_size_m_ranges=ranges)
+    if damage == "none":
+        actual = measured.read_measured(path, setting, dict(routes=routes))
+        assert (actual.domain_routed_rows == actual.num_tokens * 8).all()
+        assert actual.local_padded_rows.min() == 0
+    else:
+        with pytest.raises(ValueError):
+            measured.read_measured(path, setting, dict(routes=routes))
+
+
+def test_registered_sides_and_old_work_envelopes():
+    settings = json.loads((t.PLANS / "settings.json").read_text())["settings"]
+    draws = {}
+    for s in settings:
+        plan = json.loads((t.PLANS / (s["name"] + ".json")).read_text())
+        ep = s["ep"]
+        identities = (
+            [r["sweep_row_id"] for r in plan["rows"]]
+            if not ep
+            else [
+                route_identity(r["route_id"], ep, r["num_tokens"]) for r in plan["routes"] for _ in r["ranks"]
+            ]
+        )
+        folds = pd.read_csv(t.PLANS / s["folds"], index_col=0)
+        for f in generate.FOLDS:
+            mask = folds.loc[identities, f].to_numpy(bool)
+            ids = np.array(identities)
+            assert not set(ids[mask]).intersection(ids[~mask])
+            assert [sum(mask), sum(~mask)] == s["new_sides"][f]
+        for i in set(identities):
+            side = tuple(folds.loc[i, list(generate.FOLDS)])
+            assert draws.setdefault(i, side) == side
+        for col, (low, high) in s["old_ranges"].items():
+            new_low, new_high = s["ranges"][col]
+            assert new_low <= low <= high <= new_high, (s["name"], col)
+
+
+def test_verdict_thresholds_undefined_and_barrier_loss():
+    row = dict(
+        comparison=compare.TABLES,
+        baseline_median_ape=1,
+        equal_or_better=True,
+        within_allowance=True,
+        lost_queries=0,
+    )
+    groups = [dict(row, op=op) for op in (*t.ATTENTION, t.GEMM)]
+    for family in (compare.SHUFFLING, compare.LANES):
+        groups.extend(
+            dict(comparison=family, lane="measured_slower", group=g, ticket04_pass=True, equal_or_better=True)
+            for g in (compare.c.OUTSIDE_RANGE, compare.c.REPEATED_SHAPE)
+        )
+    report = [dict(name="case", groups=groups)]
+    assert all(v["verdict"] == "switch" for v in compare.verdicts(report, True).values())
+    groups[0]["lost_queries"] = 1
+    groups[-1]["equal_or_better"] = False
+    assert compare.verdicts(report, True)[compare.TABLES]["verdict"] == "no switch"
+    assert compare.verdicts(report, True)[compare.LANES]["verdict"] == "no switch"
+    with pytest.raises(ValueError, match="overlap"):
+        compare.check_overlap(pd.DataFrame({"identity": ["r"]}), pd.DataFrame({"identity": ["r"]}))
+
+
+@pytest.mark.parametrize("rows_expected,status", [(1, 0), (2, 4)])
+def test_worker_publishes_receipts_and_stops_on_short_output(tmp_path, monkeypatch, rows_expected, status):
+    from types import SimpleNamespace
+    from pathlib import Path
+    from tests.comparison.calibration import run_profiling_plan as runner
+
+    environment = dict(
+        devices=["NVIDIA H200"], required_imports=[], pip_install_args=[], pip_packages=[], pip_timeout_s=1
+    )
+    invocation = dict(
+        name="smoke",
+        module="example",
+        args=[],
+        expected_rows=rows_expected,
+        timeout_s=1,
+        stop_on_failure=True,
+    )
+    job = tmp_path / "plan.json"
+    job.write_text(
+        json.dumps(
+            dict(
+                environment=environment,
+                common_args=[],
+                archive_traces_only=True,
+                invocations=[invocation, dict(invocation, name="sweep")],
+            )
+        )
+    )
+    paths = SimpleNamespace(
+        plan=job,
+        frontier_tree=tmp_path,
+        work_dir=tmp_path / "work",
+        archive_dir=tmp_path / "archive",
+        evidence_dir=tmp_path / "evidence",
+    )
+    monkeypatch.setattr(runner, "parse_args", lambda: paths)
+    monkeypatch.setattr(runner, "child_environment", lambda *args: {})
+    monkeypatch.setattr(
+        runner.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(
+            returncode=0, stderr="", stdout=json.dumps(dict(devices=["NVIDIA H200"], cuda_available=True))
+        ),
+    )
+
+    def fake_run(command, log, timeout, **kwargs):
+        if "--output_dir" in command:
+            out = Path(command[-1])
+            (out / "profiler_traces").mkdir(parents=True)
+            (out / "profiler_traces" / "trace.json").write_text("[]")
+            (out / "moe.csv").write_text("id\n1\n")
+        log.write_text("simulated")
+        return dict(returncode=0, wall_s=0)
+
+    monkeypatch.setattr(runner, "run_logged", fake_run)
+    monkeypatch.setattr(runner.os, "chown", lambda *args: None)
+    assert runner.main() == status
+    for published in (paths.archive_dir, paths.evidence_dir):
+        manifest = json.loads((published / "manifest.json").read_text())
+        assert manifest["status"] == status
+        assert [r["name"] for r in manifest["invocations"]] == (
+            ["smoke", "sweep"] if status == 0 else ["smoke"]
+        )
+        assert manifest["invocations"][0]["csvs"][0]["rows"] == 1
+        assert (published / "COMPLETE").read_text() == f"status={status}\n"
+    assert (paths.archive_dir / "out/smoke/profiler_traces/trace.json").exists()
+    assert not (paths.evidence_dir / "out/smoke/profiler_traces").exists()

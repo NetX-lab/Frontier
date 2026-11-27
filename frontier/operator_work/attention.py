@@ -146,45 +146,27 @@ _MULTI_REQUEST_PREFILL_FLAG = "is_mixed_batch"
 _PREFILL_FLAG = "is_prefill"
 
 
-def _row_attention_work(row: Mapping[str, object]) -> AttentionWork:
-    if row[_TRUE_MIXED_FLAG]:
-        return attention_work(
-            prefill_query_tokens=json.loads(row["prefill_seq_lens"]),
-            prefill_cached_tokens=json.loads(row["prefill_kv_cache_sizes"]),
-            decode_context_tokens=json.loads(row["decode_kv_cache_sizes"]),
-        )
+def _layout(row: Mapping[str, object]) -> tuple[list[int], list[int], list[int]]:
+    if row[_TRUE_MIXED_FLAG] or pd.notna(row["sweep_row_id"]):
+        return (json.loads(row["prefill_seq_lens"]), json.loads(row["prefill_kv_cache_sizes"]),
+                json.loads(row["decode_kv_cache_sizes"]))
     cached_tokens = int(row["kv_cache_size"])
     if not row[_PREFILL_FLAG]:
-        return attention_work(
-            prefill_query_tokens=(),
-            prefill_cached_tokens=(),
-            decode_context_tokens=[cached_tokens] * int(row["batch_size"]),
-        )
-    query_tokens = (
-        json.loads(row["seq_lens"])
-        if row[_MULTI_REQUEST_PREFILL_FLAG]
-        else [int(row["prefill_chunk_size"])]
-    )
-    return attention_work(
-        prefill_query_tokens=query_tokens,
-        prefill_cached_tokens=[cached_tokens] * len(query_tokens),
-        decode_context_tokens=(),
-    )
+        return [], [], [cached_tokens] * int(row["batch_size"])
+    query_tokens = (json.loads(row["seq_lens"]) if row[_MULTI_REQUEST_PREFILL_FLAG]
+                    else [int(row["prefill_chunk_size"])])
+    return query_tokens, [cached_tokens] * len(query_tokens), []
 
 
-def attention_work_of_profiling_rows(frame: pd.DataFrame) -> pd.DataFrame:
-    """Work counts of every row of a dense attention profiling table.
+def attention_layouts_of_profiling_rows(frame: pd.DataFrame):
+    """Yield the per-request inputs in table order, including legacy scalar layouts.
 
-    The table holds four row layouts. A row that mixes prefill with decode lists
-    each prefill request's new tokens and cached context and each decode
-    request's context. A multi-request prefill row lists the new tokens of its
-    requests, all on ``kv_cache_size`` cached tokens. A single-request prefill
-    row runs ``prefill_chunk_size`` new tokens on ``kv_cache_size`` cached
-    tokens. A decode row runs ``batch_size`` requests, each on ``kv_cache_size``
-    cached tokens. The result is indexed like ``frame``.
+    Profiling identities describe these inputs before reduction to work counts:
+    different sets of requests can have the same sums.
     """
     rows = frame.reindex(
         columns=[
+            "sweep_row_id",
             "prefill_seq_lens",
             "prefill_kv_cache_sizes",
             "decode_kv_cache_sizes",
@@ -200,8 +182,14 @@ def attention_work_of_profiling_rows(frame: pd.DataFrame) -> pd.DataFrame:
     rows[_TRUE_MIXED_FLAG] = (
         coerce_truthy_bool(frame[_TRUE_MIXED_FLAG]) if _TRUE_MIXED_FLAG in frame.columns else False
     )
+    return map(_layout, rows.to_dict("records"))
+
+
+def attention_work_of_profiling_rows(frame: pd.DataFrame) -> pd.DataFrame:
+    """Work of each listed or legacy attention row, indexed like the input table."""
     return pd.DataFrame(
-        [asdict(_row_attention_work(row)) for row in rows.to_dict("records")],
+        [asdict(attention_work(prefill_query_tokens=q, prefill_cached_tokens=c, decode_context_tokens=d))
+         for q, c, d in attention_layouts_of_profiling_rows(frame)],
         index=frame.index,
         columns=list(ATTENTION_WORK_COUNTS),
     )

@@ -1,13 +1,17 @@
 """Input specification for true mixed prefill+decode attention profiling."""
 
-from dataclasses import dataclass
+import json
+from dataclasses import asdict, dataclass
 from math import ceil
+from pathlib import Path
 from typing import List
+
+from frontier.operator_work.attention import attention_work
 
 
 @dataclass
 class TrueMixedBatchInput:
-    """Represents one true mixed attention batch (prefill + decode sequences).
+    """Per-request geometry, in the order consumed by the attention backend.
 
     - Prefill sequences consume ``prefill_seq_len`` new tokens.
     - Decode sequences consume exactly one new token each with existing KV cache.
@@ -17,15 +21,15 @@ class TrueMixedBatchInput:
     prefill_kv_cache_sizes: List[int]
     decode_kv_cache_sizes: List[int]
 
+    sweep_row_id: str | None = None
+
     def __post_init__(self) -> None:
-        if not self.prefill_seq_lens:
-            raise ValueError("prefill_seq_lens cannot be empty for true mixed batch")
-        if not self.decode_kv_cache_sizes:
-            raise ValueError("decode_kv_cache_sizes cannot be empty for true mixed batch")
+        if self.sweep_row_id is None and not (self.prefill_seq_lens and self.decode_kv_cache_sizes):
+            raise ValueError("True mixed input requires both prefill and decode requests")
+        if not (self.prefill_seq_lens or self.decode_kv_cache_sizes):
+            raise ValueError("An attention call must contain at least one request")
         if len(self.prefill_seq_lens) != len(self.prefill_kv_cache_sizes):
-            raise ValueError(
-                "prefill_seq_lens and prefill_kv_cache_sizes must have the same length"
-            )
+            raise ValueError("prefill_seq_lens and prefill_kv_cache_sizes must have the same length")
         if any(x <= 0 for x in self.prefill_seq_lens):
             raise ValueError("All prefill_seq_lens must be positive")
         if any(x < 0 for x in self.prefill_kv_cache_sizes):
@@ -91,11 +95,14 @@ class TrueMixedBatchInput:
 
     def is_under_memory_limit(self, max_num_blocks: int, block_size: int) -> bool:
         # The profiling wrapper gives every sequence its own blocks.
-        num_blocks = sum(ceil(total_len / block_size) for total_len in self.sequence_total_lens)
-        return num_blocks <= max_num_blocks
+        return self.required_blocks(block_size) <= max_num_blocks
+
+    def required_blocks(self, block_size: int) -> int:
+        return sum(ceil(total_len / block_size) for total_len in self.sequence_total_lens)
 
     def to_dict(self) -> dict:
-        return {
+        mixed = bool(self.num_prefill_seqs and self.num_decode_seqs)
+        row = {
             "prefill_seq_lens": self.prefill_seq_lens,
             "prefill_kv_cache_sizes": self.prefill_kv_cache_sizes,
             "decode_kv_cache_sizes": self.decode_kv_cache_sizes,
@@ -109,14 +116,33 @@ class TrueMixedBatchInput:
             "decode_avg_kv_cache_size": self.decode_avg_kv_cache_size,
             "batch_composition_ratio": self.batch_composition_ratio,
             "mode": "true_mixed",
-            "is_true_mixed_batch": True,
+            "is_true_mixed_batch": mixed,
             # Keep compatibility fields for downstream readers.
-            "is_mixed_batch": False,
-            "is_prefill": True,
+            "is_mixed_batch": not mixed and self.num_prefill_seqs > 1,
+            "is_prefill": bool(self.num_prefill_seqs),
             "batch_size": self.total_batch_size,
-            "prefill_chunk_size": 0,
-            "kv_cache_size": 0,
+            "prefill_chunk_size": (
+                self.total_prefill_tokens if self.num_prefill_seqs == 1 and not mixed else 0
+            ),
+            "kv_cache_size": (
+                0 if mixed else (self.prefill_kv_cache_sizes or [self.decode_avg_kv_cache_size])[0]
+            ),
         }
+
+        if self.sweep_row_id is not None:
+            row.update(
+                sweep_row_id=self.sweep_row_id,
+                mode="listed",
+                seq_lens=self.prefill_seq_lens,
+                **asdict(
+                    attention_work(
+                        prefill_query_tokens=self.prefill_seq_lens,
+                        prefill_cached_tokens=self.prefill_kv_cache_sizes,
+                        decode_context_tokens=self.decode_kv_cache_sizes,
+                    )
+                ),
+            )
+        return row
 
     def __repr__(self) -> str:
         return (
@@ -127,3 +153,17 @@ class TrueMixedBatchInput:
             f"decode_avg_kv_cache_size={self.decode_avg_kv_cache_size}"
             ")"
         )
+
+
+def read_attention_sweep(path: Path, max_model_len: int, max_batch_size: int) -> list[TrueMixedBatchInput]:
+    batches = [TrueMixedBatchInput(**row) for row in json.loads(path.read_text())["rows"]]
+    identities = set()
+    for batch in batches:
+        if not batch.sweep_row_id or batch.sweep_row_id in identities:
+            raise ValueError(f"Missing or duplicate sweep row: {batch.sweep_row_id!r}")
+        if not batch.is_valid(max_model_len, max_batch_size):
+            raise ValueError(f"Batch {batch.sweep_row_id} exceeds the configured limits")
+        identities.add(batch.sweep_row_id)
+    if not batches:
+        raise ValueError("Empty attention sweep")
+    return batches

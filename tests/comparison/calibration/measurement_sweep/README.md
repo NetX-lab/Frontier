@@ -1,0 +1,73 @@
+# H200 attention and routed-expert measurement sweep
+
+`plans/job.json` runs six small checks and 26 full settings on one H200 with vLLM 0.10.2. `plans/settings.json` records the old CSV checksums, old and new row counts, feature ranges, fold counts and the fold file for each setting. The 26 input files list the calls and ranks; `folds-*.csv` register their train/blind membership. No measured GPU times are included in these plans.
+
+## Sizes and folds
+
+All six E2E scenarios have a 4,096-token sequence limit, at most 64 requests and 16,384 new tokens per scheduled batch. The [registration](registration.md) gives the H200 census, call kinds, ranges, split counts, per-setting learning curves and seconds for **every invocation**. The old tables contain 292,318 attention and MoE rows. Six linear tables are outside the comparison. Ten of the 26 proposed settings have no old table at the same TP and EP.
+
+The generator selects points that are farthest from the already selected points in normalized `log(1 + work)` and call kind. For attention it uses the seven work counts, a deterministic pool of per-request lengths within the gate limits, and mandatory smallest calls and extrema. For MoE it uses the checked-in token grid at that model and TP, balanced and skewed assignments, plus concentrated and padding-boundary routes at maximum N. The curves use the same distance rule on available old identities. A fixed blind 20% of old identities is held out throughout each curve; more training points never change the blind set. The fits use ticket 01's exact lookup, fixed forest (250 trees, depth 16, minimum split 2) and per-unit-time fit with a learned ratio. EP>1 uses the delivered two-feature forest. These are curves on old geometries: their errors cannot establish accuracy on the new calls.
+
+Choose the smallest budget whose family median error is within 0.3 percentage points of the best larger budget. Allow for a nominal 80% training fraction. This gives 480 attention calls per setting and 160 general MoE routes. The 235B model adds the 54 fixed ticket 02 routes at both TP sizes: 32 balanced calibration, eight hot alternatives, 12 blind examples including the matched-padding pair, and two probes. Their assignment recipes and historical labels are in the plan. The ticket 04 verdict uses its own registered identity folds. The tiny model has only 16 experts and cannot express global IDs 32–127; it uses its own balanced and skewed routes at all three EP sizes. All EP sizes at a TP use the same global assignments. EP1 measures rank 0; EP2 and EP4 measure the lowest rank with most routed rows and the highest rank with fewest. This gives distinct ranks even for a tie. An empty local lane still executes the domain part of the operator.
+
+Seed **0** fixes a draw keyed by identity, independent of file order. `random_80` and `random_20` use the same draw with different cutoffs; `above` trains through a maximum per-request length of 2,048 for attention or 8,192 routed tokens **before** top-k for MoE. The frozen-only `frozen_above` trains through the median distinct frozen token count (192). `1` is train, `0` blind. Attention identity hashes all three ordered lists; two layouts with equal work counts can be different identities. A MoE identity combines route ID, EP and token count. Old balanced rows share the cyclic route identity; old uniform rows use their distribution and recorded seed at the same EP and N. Gating contexts and rank rows of one identity share a fold. These are not independent samples in the random hold-out. The compare command rejects a nonzero overlap, missing lane, mismatched block count, short or failed publication.
+
+## Reproduce on CPU
+
+Run from the worktree root. Use a new scratch directory for generated files. The Python environment must include the simulator's test dependencies. None of these commands loads GPU kernels.
+
+```bash
+export PYTHONPATH="$PWD" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 LOKY_MAX_CPU_COUNT=2
+py=/data/ycfeng/envs/frontier-py310/bin/python
+suite=tests/comparison/calibration/measurement_sweep
+: "${TMPDIR:?set TMPDIR to a writable scratch directory}"
+"$py" "$suite/learning_curves.py" --output "$TMPDIR/curves.json"
+cmp "$suite/learning_curves.json" "$TMPDIR/curves.json"
+"$py" "$suite/generate.py" --output "$TMPDIR/registration"
+diff -qr "$suite/plans" "$TMPDIR/registration"
+"$py" "$suite/compare.py" --output "$TMPDIR/old-verdict.json"
+```
+
+The old-only run scores 104 reference groups for D20 and 36 old shuffling diagnostic groups (17 pass ticket 04). All three entries say `no switch`, `status: awaiting measurements`; none is a physical verdict. Old CUDA-event attention already has repeat counts and spread. The script uses them when available and reports `null` for missing evidence rather than assuming zero noise.
+
+## Submit once, after committing the registration
+
+The lead runs this from the personal `i-fengyicheng` StepMind environment via `/ds4-exec`. The existing submitter accepts the H200 tag, charged group and archived image unchanged. Its default image and GPU tag are different, so both overrides matter. Keep the submitting process alive. Use a fresh run tag for the authorized run and create the evidence parent **as the submitting user**. The runner rejects an existing destination. The `timeout` covers all per-invocation caps, environment setup and publication; it is not a prediction of elapsed time.
+
+```bash
+cd /data/ycfeng/Frontier/.worktrees/operator-cost-models
+suite=tests/comparison/calibration/measurement_sweep
+run_tag=operator-sweep-h200-t06-v1
+evidence=task_memory/task_2026-11-25_operator_features_and_roofline/evidence/measurement_sweep
+mkdir -p "$evidence/runs"
+mkdir "$evidence/runs/$run_tag"
+source /data/ycfeng/Frontier/task_memory/task_2026-09-24_s43_pp_empty_schedule_admission/calibration/j1_profiling/launcher/rjob_env.sh >/dev/null 2>&1
+"$STEPMIND_PYTHON" -u tests/comparison/step5_profiling/submit_profiling_job.py \
+  --job-tag "$run_tag" --gpus 1 --cpus 8 --mem-gb 64 --timeout-seconds 17872 \
+  --gpu-tag H200 --charged-group step_main \
+  --image artifactory.stepfun-inc.com/docker-public/vllm/vllm-openai:v0.10.2 \
+  "bash $PWD/$suite/worker.sh $run_tag"
+```
+
+The archived launcher and its environment are under task `task_2026-09-27_pr_stack_vllm_e2e_accuracy_gate/calibration/e2e_profiling/launcher/`. Verify the returned RJob's creator, mount, GPU, terminal state and publication. The vLLM 0.10.2 image has no `nvidia-smi`: the GPU evidence is the device list that the runner's `torch` probe writes to `manifest.json`. The submitter prints `FINAL_STATUS` and exits 0 after polling; its exit code alone is insufficient evidence that profiling succeeded. The worker checks that `/mnt/codesign-exp/ycfeng` is present, and the plan requires exactly one device named `NVIDIA H200`.
+
+The runner works in the worker-local directory `/tmp/frontier_profiling/$run_tag/run`, publishes a full copy to `/mnt/codesign-exp/ycfeng/frontier/profiling/h200/operator-cost-models/archive/$run_tag`, and publishes tables, logs, plan, manifest and `COMPLETE` to `$evidence/runs/$run_tag/result`. Raw Kineto traces are published to the cloud archive only. In each publication, the CSV is `out/<invocation>/compute/h200/<model>/{attention,moe}[_kernel_only].csv`; each log is `logs/<invocation>.log`. Inspect `manifest.json` and `COMPLETE` (`status=0`) at **both** destinations. All path names and output counts are fixed before submission.
+
+The estimated **4,197 s (69 min 57 s)** covers the 32 invocations, including 202 s for six smoke checks. Startup outside those invocations, queueing and publication are additional. For each setting `reference_runs.json` identifies the archived run, elapsed seconds and rows. The original receipts are `INVOCATION` lines in `/data/ycfeng/tmp/e2e_gate/profiling/<log>/worker.log`; the combined attention CSV is the measured row count. Use the larger of (a) old wall seconds/row, multiplied by 5 for attention kernel traces or 8 for MoE kernel traces (one for event runs), and (b) mean sum of measured operator medians in seconds times the new repeat count. Allow 30 s per process; when borrowing a reference at a larger EP multiply the row estimate by the ratio of source EP to target EP. `job.json` preserves both inputs, the borrowed EP and each timeout. These allowances reflect trace parsing and changed repetition counts, not measurements of this code. First-run imports/JIT, allocation at large N, the copy of the traces to the cloud archive and the actual tuned kernel can dominate them. The smoke rows check pure and mixed FlashInfer, repeated attribution, masked local blocks, and the zero-load lane before the full sweeps.
+
+## Compare the published tables
+
+On the CPU worktree, using the same `py`, `suite`, `evidence` and `run_tag` as above (reset `PYTHONPATH=$PWD` after the submitter environment):
+
+```bash
+export PYTHONPATH="$PWD" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 LOKY_MAX_CPU_COUNT=2
+py=/data/ycfeng/envs/frontier-py310/bin/python
+"$py" "$suite/compare.py" --measured-dir "$evidence/runs/$run_tag/result" \
+  --output "$evidence/runs/$run_tag/verdict.json"
+```
+
+`comparisons` holds the three `switch`/`no switch` results. `settings` reports row counts, blind rank pairs, train/blind overlap, group sizes and identities, baseline and candidate median absolute percentage errors, lost predictions, and repeat spread (median population standard deviation in ms and median per-row range as a percentage of its median). The same blind rows are used for both estimators. Checked-in tables without known uniform lane padding stay on the old two-feature path for the *table* comparison, so changing features is judged separately.
+
+1. **Old against new:** train on each table's registered training identities and predict both blind tables. A kernel must answer every query answered by the baseline and match or beat its median error in more than half of judged groups with baseline answers. Report the within-0.3-point count separately. The overall result requires all three kernels to pass. There is no cross-table verdict where no old setting exists.
+2. **Shuffling:** compare the current features with domain routed rows on the new measurements. Every judged group must be within 0.3 points inside the measured range and strictly better outside it, with ticket 04's rounding policy.
+3. **EP lanes:** on the 54 frozen routes at EP2 and EP4, score the old two-feature forest and the lane-work fit by physical rank, hottest/coldest role and the actually slower lane per identity. Ties on measured time select the smaller rank. Apply ticket 04's inside/outside criterion; additionally, the slower-lane error must not increase. The maximum across two *predicted* lane times is a separate diagnostic. The published structural coefficients apply only to tiny TP1/EP2 kernel-only and do not decide a switch.

@@ -1,0 +1,5 @@
+# Preregistered inputs and CPU learning curves are source artifacts.
+!/learning_curves.json
+!/reference_runs.json
+!/plans/*.json
+!/plans/folds-*.csv

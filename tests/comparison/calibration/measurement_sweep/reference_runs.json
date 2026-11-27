@@ -1,0 +1,151 @@
+{
+ "environment": {
+  "libcuda_dirs": [
+   "/usr/local/nvidia/lib64",
+   "/usr/local/nvidia/lib",
+   "/usr/lib/x86_64-linux-gnu"
+  ],
+  "pip_install_args": [
+   "--index-url",
+   "http://mirrors.i.basemind.com/pypi/simple/",
+   "--extra-index-url",
+   "http://pypi.i.basemind.com/brain/dev/+simple",
+   "--trusted-host",
+   "mirrors.i.basemind.com",
+   "--trusted-host",
+   "pypi.i.basemind.com"
+  ],
+  "pip_packages": [
+   "pandas==2.3.3",
+   "pyyaml",
+   "tqdm"
+  ],
+  "pip_timeout_s": 300,
+  "required_imports": [
+   "torch",
+   "vllm",
+   "flashinfer",
+   "triton",
+   "pandas",
+   "yaml",
+   "tqdm"
+  ],
+  "devices": [
+   "NVIDIA H200"
+  ]
+ },
+ "invocations": {
+  "llama2_7b_dense_example/attention/tp1": {
+   "wall_s": 235.6,
+   "rows": 35183,
+   "log": "e2e-h200-t42-dense-20261007a",
+   "invocation": "attention_event"
+  },
+  "llama2_7b_dense_example/attention_kernel_only/tp1": {
+   "wall_s": 270.2,
+   "rows": 35183,
+   "log": "e2e-h200-t42-dense-20261007a",
+   "invocation": "attention_kernel_only"
+  },
+  "Qwen3-235B-A22B/attention/tp8": {
+   "wall_s": 157.8,
+   "rows": 35252,
+   "log": "e2e-h200-t42-c5-20261007a",
+   "invocation": "attention_event"
+  },
+  "Qwen3-235B-A22B/attention_kernel_only/tp8": {
+   "wall_s": 250.1,
+   "rows": 35252,
+   "log": "e2e-h200-t42-c5-20261007a",
+   "invocation": "attention_kernel_only"
+  },
+  "Qwen3-235B-A22B/moe/tp8": {
+   "wall_s": 47.2,
+   "rows": 774,
+   "log": "e2e-h200-t42-c5-moe-ranges-20261010a",
+   "invocation": "moe_standalone_legacy"
+  },
+  "Qwen3-235B-A22B/moe_kernel_only/tp8": {
+   "wall_s": 45.5,
+   "rows": 774,
+   "log": "e2e-h200-t42-c5-moe-ranges-20261010a",
+   "invocation": "moe_kernel_only"
+  },
+  "Qwen3-235B-A22B/attention/tp2": {
+   "wall_s": 188.4,
+   "rows": 35252,
+   "log": "e2e-h200-t42-c6-20261007a",
+   "invocation": "attention_event"
+  },
+  "Qwen3-235B-A22B/attention_kernel_only/tp2": {
+   "wall_s": 260.0,
+   "rows": 35252,
+   "log": "e2e-h200-t42-c6-20261007a",
+   "invocation": "attention_kernel_only"
+  },
+  "Qwen3-235B-A22B/moe/tp1": {
+   "wall_s": 89.6,
+   "rows": 902,
+   "log": "e2e-h200-t42-c6-moe-ranges-20261010a",
+   "invocation": "moe_standalone_legacy"
+  },
+  "Qwen3-235B-A22B/moe_kernel_only/tp1": {
+   "wall_s": 96.7,
+   "rows": 902,
+   "log": "e2e-h200-t42-c6-moe-ranges-20261010a",
+   "invocation": "moe_kernel_only"
+  },
+  "Qwen3-30B-A3B-tiny/attention/tp1": {
+   "wall_s": 188.9,
+   "rows": 35252,
+   "log": "e2e-h200-t42-moe-tiny-20261007a",
+   "invocation": "attention_event"
+  },
+  "Qwen3-30B-A3B-tiny/attention_kernel_only/tp1": {
+   "wall_s": 258.8,
+   "rows": 35252,
+   "log": "e2e-h200-t42-moe-tiny-20261007a",
+   "invocation": "attention_kernel_only"
+  },
+  "Qwen3-30B-A3B-tiny/moe/tp1": {
+   "wall_s": 110.5,
+   "rows": 1804,
+   "log": "e2e-h200-t42-moe-tiny-moe-ranges-20261010a",
+   "invocation": "moe_standalone_legacy"
+  },
+  "Qwen3-30B-A3B-tiny/moe_kernel_only/tp1": {
+   "wall_s": 127.0,
+   "rows": 1804,
+   "log": "e2e-h200-t42-moe-tiny-moe-ranges-20261010a",
+   "invocation": "moe_kernel_only"
+  }
+ },
+ "untuned_bf16": {
+  "vllm_revision": "01efc7ef781391e744ed08c3292817a773d654e6",
+  "source": "vllm/model_executor/layers/fused_moe/fused_moe.py:get_default_config",
+  "local_experts_and_weight_width": [
+   [
+    128,
+    1536
+   ],
+   [
+    64,
+    1536
+   ],
+   [
+    64,
+    192
+   ],
+   [
+    32,
+    192
+   ],
+   [
+    4,
+    768
+   ]
+  ],
+  "block_size_m_below_or_at_local_experts": 16,
+  "block_size_m_above_local_experts": 64
+ }
+}
