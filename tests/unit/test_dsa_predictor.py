@@ -10,6 +10,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 from frontier.attention.dsa_features import DSA_FEATURE_COLUMNS, DSACoverageError, build_dsa_features
 from frontier.config.model_config import BaseModelConfig
 from frontier.execution_time_predictor.dsa_predictor import (
@@ -470,7 +472,7 @@ def test_full_dummy_real_loader_training_cache_and_runtime(full_dummy_case, tmp_
     assert cold == {name: model._frontier_model_hash for name, model in owner._models.items()}
     if shared_manager:
         assert all(name in manager._models_by_precision_kernel_only["BF16"] for name in cold)
-    owner._predictions = owner._predict_for_attention_layer_models()
+    owner._operator_costs = trained_costs(owner, owner._predict_for_attention_layer_models())
     for name in ("_get_attention_layer_pre_proj_execution_time", "_get_attention_layer_post_proj_execution_time",
                  "_get_attention_rope_execution_time", "_get_attn_norm_layer_act_execution_time"):
         monkeypatch.setattr(owner, name, lambda *a, **kw: 0.0)  # Outer operators are outside this test's scopes.
@@ -498,8 +500,8 @@ def test_full_dummy_real_loader_training_cache_and_runtime(full_dummy_case, tmp_
     serving_only = owner._load_attention_df(str(case.serving))
     assert "full_dummy" not in serving_only.attrs
     owner._models = train()
-    owner._predictions = owner._predict_for_attention_layer_models()
-    ordinary = owner._predictions["dsa_attention"]
+    owner._operator_costs = trained_costs(owner, owner._predict_for_attention_layer_models())
+    ordinary = owner._operator_costs.model_record("dsa_attention")
     features = build_dsa_features([1], [0], case.replica.model_config.index_topk)
     assert ordinary.operator_times(features, "full_index").total_time() == 0.5
     with pytest.raises(DSACoverageError, match="capture width 4"):

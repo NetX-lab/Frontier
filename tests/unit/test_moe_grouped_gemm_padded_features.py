@@ -6,12 +6,14 @@ The padding uses the BLOCK_SIZE_M ranges of vLLM's kernel config that the MoE pr
 from __future__ import annotations
 
 import json
-from collections import defaultdict
+
 from types import SimpleNamespace
 from typing import Any
 
 import pandas as pd
 import pytest
+
+from tests.unit.predictor_cache_fixtures import trained_costs
 
 from frontier.execution_time_predictor.moe_dataset_training import (
     BLOCK_SIZE_M_COLUMN,
@@ -190,17 +192,16 @@ def _padded_predictor(
     predictor = _ConcreteMoEPredictor.__new__(_ConcreteMoEPredictor)
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._active_measurement_type = MeasurementType.KERNEL_ONLY
-    predictor._runtime_cache = defaultdict(lambda: defaultdict(dict))
     predictor._supports_operation = lambda _operation: True
     model = _RecordingPaddedModel(block_size_m_ranges, features)
-    predictor._predictions = {
+    predictor._operator_costs = trained_costs(predictor, {
         "moe_grouped_gemm": {
             "_on_demand_prediction": True,
             "_model": model,
             "_feature_names": list(features),
             "_exact_lookup": exact_lookup,
         }
-    }
+    })
     return predictor, model
 
 

@@ -140,7 +140,7 @@ def test_loader_missing_file_preserves_cause(trained, tmp_path, loader, filename
 
 def test_all_exact_operator_and_moe_coordinates_and_duplicate_gate_mean(trained):
     p, _ = trained
-    runtime = p._predictions['dsv4_operators']
+    runtime = p._operator_costs.model_record('dsv4_operators')
     linear = load_dsv4_operator_dataframe(TABLES / 'linear_op_kernel_only.csv', p._model_config, p._replica_config)
     for _, row in linear.iterrows():
         result = runtime.operator(row.operator, int(row.num_tokens), row.selected_tensor_parallel_size)

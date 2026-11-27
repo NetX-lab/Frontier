@@ -1,9 +1,10 @@
 """Actual Step FFN cache lookup and costs on explicitly unadmitted CPU fixtures."""
 
-from collections import defaultdict
 from types import SimpleNamespace
 
 import pytest
+
+from tests.unit.predictor_cache_fixtures import trained_costs
 
 from frontier.attention.step5 import describe_step5_layer
 from frontier.config.model_config import BaseModelConfig
@@ -82,22 +83,20 @@ def _predictor(model, manager):
     predictor._kernel_gap_ms = {"eager": .001, "cuda_graph": .002}
     predictor._active_measurement_type = MeasurementType.KERNEL_ONLY
     predictor._step_measurement_type = MeasurementType.CUDA_EVENT
-    predictor._runtime_cache = defaultdict(lambda: defaultdict(dict))
     predictor._models = {
         **manager._trained_models_kernel_only,
         **{name: estimator for (name, _), estimator in manager._contract_model_registry("kernel_only").items()},
     }
-    predictor._predictions = {
+    predictor._operator_costs = trained_costs(predictor, {
         name: {"_on_demand_prediction": True, "_model": estimator,
                "_feature_names": tuple(estimator._frontier_feature_names)}
         for name, estimator in predictor._models.items()
         if not name.endswith("_kernel_count")
-    }
+    })
     predictor._two_stream_eager_pricing = True
     predictor._attention_query_cache_hits = predictor._attention_query_cache_misses = 0
     for suffix in ("eager", "device_event", "kernel_only"):
         setattr(predictor, f"_models_{suffix}", predictor._models if suffix == "kernel_only" else {})
-        setattr(predictor, f"_predictions_{suffix}", predictor._predictions if suffix == "kernel_only" else {})
         for kind in ("compute", "attention", "moe", "cpu_overhead"):
             setattr(predictor, f"_{kind}_input_file_{suffix}", "")
     # Explicit zero fixture isolates measured compute from external CC/PD and
@@ -239,7 +238,7 @@ def test_attention_cache_preserves_proof_and_does_not_invent_block_coverage(fitt
     models = _train(manager, model, _write(tmp_path, [_row(model, 0, context=8176)]))
     predictor = _predictor(model, manager)
     predictor._models.update(models)
-    predictor._predictions.update(step5_predictions(models, MeasurementType.KERNEL_ONLY))
+    predictor._operator_costs._predictions.update(step5_predictions(models, MeasurementType.KERNEL_ONLY))
     predictor._block_size = 16
     predictor._step5_max_model_len = 8192
     batch = _batch(model, routed=False)

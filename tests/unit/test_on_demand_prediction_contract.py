@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 from types import SimpleNamespace
 from typing import Any
 
@@ -10,6 +9,8 @@ import math
 
 import pandas as pd
 import pytest
+
+from tests.unit.predictor_cache_fixtures import trained_costs
 
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
@@ -57,7 +58,6 @@ def _build_predictor(
     predictor = _ConcretePredictor.__new__(_ConcretePredictor)
     predictor._active_measurement_type = MeasurementType.CUDA_EVENT
     predictor._measurement_family_name = lambda _measurement_type: "eager"
-    predictor._runtime_cache = defaultdict(lambda: defaultdict(dict))
 
     model = _CountingModel(feature_names, result)
     record: dict[str, Any] = {
@@ -66,7 +66,7 @@ def _build_predictor(
         "_model": model,
     }
     record.update(record_overrides)
-    predictor._predictions = {"test_operator": record}
+    predictor._operator_costs = trained_costs(predictor, {"test_operator": record})
     return predictor, model
 
 
@@ -74,16 +74,16 @@ def test_exact_measured_value_precedes_runtime_cache_without_writing_it() -> Non
     predictor, model = _build_predictor(
         _exact_lookup={(4.0,): 2.25},
     )
-    predictor._runtime_cache["eager"]["test_operator"][(4.0,)] = 9.0
+    predictor._operator_costs._runtime_cache["eager"]["test_operator"][(4.0,)] = 9.0
 
-    value = predictor._get_on_demand_prediction(
+    value = predictor._operator_costs.time_for_features(
         "test_operator",
         {"num_tokens": 4},
     )
 
     assert value == 2.25
     assert model.calls == 0
-    assert predictor._runtime_cache["eager"]["test_operator"] == {(4.0,): 9.0}
+    assert predictor._operator_costs._runtime_cache["eager"]["test_operator"] == {(4.0,): 9.0}
 
 
 def test_exact_measured_value_does_not_create_runtime_cache_entry() -> None:
@@ -92,11 +92,11 @@ def test_exact_measured_value_does_not_create_runtime_cache_entry() -> None:
     )
 
     assert (
-        predictor._get_on_demand_prediction("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
         == 2.25
     )
     assert model.calls == 0
-    assert predictor._runtime_cache["eager"]["test_operator"] == {}
+    assert predictor._operator_costs._runtime_cache["eager"]["test_operator"] == {}
 
 
 def test_exact_lookup_hit_uses_canonical_numeric_key_without_scanning_other_rows() -> None:
@@ -105,7 +105,7 @@ def test_exact_lookup_hit_uses_canonical_numeric_key_without_scanning_other_rows
     )
 
     assert (
-        predictor._get_on_demand_prediction("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
         == 2.25
     )
     assert model.calls == 0
@@ -117,7 +117,7 @@ def test_malformed_exact_lookup_value_fails_before_model_fallback() -> None:
     )
 
     with pytest.raises(ValueError, match="exact lookup value.*not numeric"):
-        predictor._get_on_demand_prediction("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
 
     assert model.calls == 0
 
@@ -128,7 +128,7 @@ def test_boolean_exact_lookup_value_is_rejected_before_model_fallback() -> None:
     )
 
     with pytest.raises(ValueError, match="exact lookup value.*numeric"):
-        predictor._get_on_demand_prediction("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
 
     assert model.calls == 0
 
@@ -140,20 +140,20 @@ def test_legal_model_miss_is_cached_using_declared_feature_order() -> None:
     )
     features = {"num_tokens": 8, "batch_size": 2}
 
-    assert predictor._get_on_demand_prediction("test_operator", features) == 3.75
-    assert predictor._get_on_demand_prediction("test_operator", features) == 3.75
+    assert predictor._operator_costs.time_for_features("test_operator", features) == 3.75
+    assert predictor._operator_costs.time_for_features("test_operator", features) == 3.75
 
     assert model.calls == 1
     assert list(model.inputs[0].columns) == ["batch_size", "num_tokens"]
-    assert predictor._runtime_cache["eager"]["test_operator"] == {(2.0, 8.0): 3.75}
+    assert predictor._operator_costs._runtime_cache["eager"]["test_operator"] == {(2.0, 8.0): 3.75}
 
 
 def test_boolean_runtime_cache_value_is_rejected_before_return() -> None:
     predictor, model = _build_predictor()
-    predictor._runtime_cache["eager"]["test_operator"][(4.0,)] = True
+    predictor._operator_costs._runtime_cache["eager"]["test_operator"][(4.0,)] = True
 
     with pytest.raises(ValueError, match="runtime cache value.*numeric"):
-        predictor._get_on_demand_prediction("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
 
     assert model.calls == 0
 
@@ -162,26 +162,26 @@ def test_missing_feature_is_rejected_before_runtime_cache_lookup() -> None:
     predictor, model = _build_predictor(
         feature_names=("num_tokens", "batch_size"),
     )
-    predictor._runtime_cache["eager"]["test_operator"][(4.0,)] = 8.0
+    predictor._operator_costs._runtime_cache["eager"]["test_operator"][(4.0,)] = 8.0
 
     with pytest.raises(ValueError, match="missing required features"):
-        predictor._get_on_demand_prediction("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
 
     assert model.calls == 0
-    assert predictor._runtime_cache["eager"]["test_operator"] == {(4.0,): 8.0}
+    assert predictor._operator_costs._runtime_cache["eager"]["test_operator"] == {(4.0,): 8.0}
 
 
 def test_extra_feature_is_rejected_before_model_invocation() -> None:
     predictor, model = _build_predictor()
 
     with pytest.raises(ValueError, match="unexpected features"):
-        predictor._get_on_demand_prediction(
+        predictor._operator_costs.time_for_features(
             "test_operator",
             {"num_tokens": 4, "batch_size": 2},
         )
 
     assert model.calls == 0
-    assert predictor._runtime_cache["eager"]["test_operator"] == {}
+    assert predictor._operator_costs._runtime_cache["eager"]["test_operator"] == {}
 
 
 def test_model_feature_schema_mismatch_is_rejected_before_prediction() -> None:
@@ -190,7 +190,7 @@ def test_model_feature_schema_mismatch_is_rejected_before_prediction() -> None:
     model.feature_names_in_ = ("batch_size",)
 
     with pytest.raises(ValueError, match="feature schema mismatch"):
-        predictor._get_on_demand_prediction("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
 
     assert model.calls == 0
 
@@ -200,10 +200,10 @@ def test_nonfinite_or_negative_feature_is_rejected_before_prediction(value: floa
     predictor, model = _build_predictor()
 
     with pytest.raises(ValueError, match="finite|non-negative"):
-        predictor._get_on_demand_prediction("test_operator", {"num_tokens": value})
+        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": value})
 
     assert model.calls == 0
-    assert predictor._runtime_cache["eager"]["test_operator"] == {}
+    assert predictor._operator_costs._runtime_cache["eager"]["test_operator"] == {}
 
 
 def test_declared_feature_bound_is_rejected_before_prediction() -> None:
@@ -212,7 +212,7 @@ def test_declared_feature_bound_is_rejected_before_prediction() -> None:
     )
 
     with pytest.raises(ValueError, match="above declared maximum"):
-        predictor._get_on_demand_prediction("test_operator", {"num_tokens": 9})
+        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 9})
 
     assert model.calls == 0
 
@@ -230,7 +230,7 @@ def test_declared_relational_constraint_is_rejected_before_prediction() -> None:
     )
 
     with pytest.raises(ValueError, match="relational constraint"):
-        predictor._get_on_demand_prediction(
+        predictor._operator_costs.time_for_features(
             "test_operator",
             {"batch_size": 3, "total_tokens": 2},
         )
@@ -242,10 +242,10 @@ def test_identity_mismatch_is_rejected_before_prediction() -> None:
     predictor, model = _build_predictor(
         _identity={"model_name": "demo", "device": "h800"},
     )
-    predictor._prediction_identity = {"model_name": "demo", "device": "a800"}
+    predictor._operator_costs._prediction_identity = {"model_name": "demo", "device": "a800"}
 
     with pytest.raises(ValueError, match="identity mismatch"):
-        predictor._get_on_demand_prediction("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
 
     assert model.calls == 0
 
@@ -255,10 +255,10 @@ def test_invalid_model_output_is_rejected_without_runtime_cache(result: float) -
     predictor, model = _build_predictor(result=result)
 
     with pytest.raises(ValueError, match="finite and non-negative"):
-        predictor._get_on_demand_prediction("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
 
     assert model.calls == 1
-    assert predictor._runtime_cache["eager"]["test_operator"] == {}
+    assert predictor._operator_costs._runtime_cache["eager"]["test_operator"] == {}
 
 
 def test_exact_lookup_metadata_survives_model_cache_round_trip_by_default(
@@ -318,22 +318,17 @@ def test_one_feature_moe_exact_lookup_survives_cache_round_trip_and_precedes_run
     )
     reloaded = predictor._load_model_from_cache(model_name, "roundtrip")
     predictor._models = {model_name: reloaded}
-    predictor._predictions = {model_name: {}}
+    predictor._operator_costs = trained_costs(predictor, {model_name: {}})
     predictor._active_measurement_type = MeasurementType.CUDA_EVENT
     predictor._measurement_family_name = lambda _measurement_type: "eager"
-    predictor._runtime_cache = defaultdict(lambda: defaultdict(dict))
-    predictor._runtime_cache["eager"][model_name][(2.0,)] = 99.0
+    predictor._operator_costs._runtime_cache["eager"][model_name][(2.0,)] = 99.0
 
-    observed = predictor._get_prediction_for_features(
-        model_name,
-        {"num_tokens": 2},
-        feature_names=("num_tokens",),
-    )
+    observed = predictor._operator_costs.time_ms(model_name, 2)
 
     expected = {(1.0,): 9.0, (2.0,): 4.0}
     assert reloaded._frontier_exact_lookup == expected
     assert observed == 4.0
-    assert predictor._runtime_cache["eager"][model_name][(2.0,)] == 99.0
+    assert predictor._operator_costs._runtime_cache["eager"][model_name][(2.0,)] == 99.0
 
 
 def test_shared_manager_exact_lookup_survives_cache_round_trip_by_default(
@@ -486,11 +481,10 @@ def _cpu_overhead_predictor(predictions: dict[str, Any]) -> _ConcretePredictor:
     predictor = _ConcretePredictor.__new__(_ConcretePredictor)
     predictor._active_measurement_type = MeasurementType.CUDA_EVENT
     predictor._measurement_family_name = lambda _measurement_type: "eager"
-    predictor._runtime_cache = defaultdict(lambda: defaultdict(dict))
     predictor._model_config = SimpleNamespace(get_name=lambda: "tiny")
     predictor._replica_config = SimpleNamespace(attn_tensor_parallel_size=1)
     predictor._cpu_overhead_input_file = "cpu_overheads.csv"
-    predictor._predictions = predictions
+    predictor._operator_costs = trained_costs(predictor, predictions)
     return predictor
 
 

@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from predictor_cache_fixtures import (
+    trained_costs,
     CacheFixturePredictor, CacheFixtureDisaggregationPredictor, cache_model,
 )
 from frontier.config.model_config import BaseModelConfig
@@ -25,7 +26,7 @@ from frontier.execution_time_predictor.sklearn_disaggregation_execution_time_pre
 )
 from frontier.model_architectures import ModelArchitectureProfile
 from frontier.moe_ep_workload import EPLaneWorkload, materialize_layer_ep_workload
-from frontier.types import ClusterType
+from frontier.types import ClusterType, MeasurementType
 
 
 class _DummySklearnMoEPredictor(CacheFixturePredictor):
@@ -214,8 +215,8 @@ def _build_predictor() -> _DummySklearnMoEPredictor:
     predictor._num_layers_per_pipeline_stage = 61
     predictor._moe_routing_distribution_type = "random"
     predictor._model_config = _DummyModelConfig(ModelArchitectureProfile.generic())
-    predictor._predictions_eager = {"loaded": True}
-    predictor._predictions_kernel_only = {"loaded": True}
+    predictor._operator_costs = trained_costs(predictor, {"loaded": True})
+    predictor._operator_costs.set_family(MeasurementType.KERNEL_ONLY, {}, {"loaded": True})
     predictor._supports_operation = lambda _operation: True
     predictor._log_architecture_attention_shape = lambda _batch: None
     predictor._require_predictions_for_measurement_type = (
@@ -525,8 +526,8 @@ def test_attention_only_probe_does_not_lookup_dense_ffn_profile() -> None:
         moe_expert_parallel_size=1,
         moe_all2all_backend=None,
     )
-    predictor._predictions_eager = {"loaded": True}
-    predictor._predictions_kernel_only = {"loaded": True}
+    predictor._operator_costs = trained_costs(predictor, {"loaded": True})
+    predictor._operator_costs.set_family(MeasurementType.KERNEL_ONLY, {}, {"loaded": True})
     predictor._moe_routing_distribution_type = "random"
     predictor._supports_operation = lambda _operation: True
     predictor._select_measurement_type_for_batch = (

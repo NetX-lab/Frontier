@@ -327,10 +327,10 @@ def predict_step5_attention_time(predictor, batch, layer_id):
     root = STEP5_OPERATOR_NAMES[0]
     with predictor._temporary_measurement_type(measurement):
         names = (root, f"{root}_kernel_count")
-        missing = [name for name in names if name not in predictor._predictions]
+        missing = [name for name in names if not predictor._operator_costs.has_operator(name)]
         if missing:
             raise ValueError(f"Step measured attention model coverage is unavailable: {missing}")
-        models = [predictor._predictions[name]["_model"] for name in names]
+        models = [predictor._operator_costs.model_record(name)["_model"] for name in names]
         measured_layers = tuple(int(layer) for layer in models[0]._frontier_step5_domains["global_layer_id"])
         features["global_layer_id"] = float(step5_measured_attention_layer(predictor, layer_id, measured_layers))
         key = tuple(features[name] for name in STEP5_FEATURE_COLUMNS)
@@ -370,8 +370,8 @@ def predict_step5_attention_time(predictor, batch, layer_id):
         targets = (f"time_stats.{root}.{expected['duration_statistic']}", f"time_stats.{root}.kernel_count")
         if tuple(model._frontier_target_col for model in models) != targets:
             raise ValueError("Step measurement target policy conflicts with fitted model")
-        duration = predictor._get_on_demand_prediction(root, priced)
-        count = predictor._get_on_demand_prediction(names[1], priced)
+        duration = predictor._operator_costs.time_for_features(root, priced)
+        count = predictor._operator_costs.time_for_features(names[1], priced)
         proof = OperatorCost(
             duration, count, measurement, models[0]._frontier_model_hash,
             models[1]._frontier_model_hash, identity.get("evidence_kind"),

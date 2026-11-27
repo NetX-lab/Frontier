@@ -27,6 +27,8 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 from frontier.model_architectures import ModelArchitectureProfile
 
 
@@ -345,18 +347,17 @@ def test_on_demand_prediction_uses_dataframe_feature_names() -> None:
     predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
     predictor._active_measurement_type = None
     predictor._measurement_family_name = lambda _measurement_type: "eager"  # type: ignore[method-assign]
-    predictor._runtime_cache = {"eager": {"operator": {}}}
-    predictor._predictions = {
+    predictor._operator_costs = trained_costs(predictor, {
         "operator": {
             "_on_demand_prediction": True,
             "_feature_names": feature_names,
             "_model": model,
         }
-    }
+    })
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        prediction = predictor._get_on_demand_prediction(
+        prediction = predictor._operator_costs.time_for_features(
             "operator",
             {
                 "request_count": 1.0,

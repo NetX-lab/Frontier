@@ -5,6 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 from frontier.config import (
     RandomForrestExecutionTimePredictorConfig,
     ReplicaConfig,
@@ -115,7 +117,7 @@ def test_measured_prefill_dummy_selects_bound_graph_family(monkeypatch, policy, 
     _load_family_views(predictor)
     assert predictor._activate_measurement_type_for_batch(query) == MeasurementType.KERNEL_ONLY
     assert predictor._step_measurement_type == MeasurementType.KERNEL_ONLY
-    assert predictor._predictions is predictor._predictions_kernel_only
+    assert predictor._operator_costs._predictions is predictor._operator_costs._tables[MeasurementType.KERNEL_ONLY]
 
 
 @pytest.mark.parametrize("ep_source", [False, True], ids=["forward", "ep_source"])
@@ -132,7 +134,7 @@ def test_mixed_prefill_piecewise_agreement_selects_kernel_only(ep_source):
     _load_family_views(predictor)
     assert predictor._activate_measurement_type_for_batch(query) == MeasurementType.KERNEL_ONLY
     assert predictor._step_measurement_type == MeasurementType.KERNEL_ONLY
-    assert predictor._predictions is predictor._predictions_kernel_only
+    assert predictor._operator_costs._predictions is predictor._operator_costs._tables[MeasurementType.KERNEL_ONLY]
     assert predictor._select_measurement_type_for_batch(real) == MeasurementType.KERNEL_ONLY
 
 
@@ -148,9 +150,11 @@ def test_prefill_extension_uses_full_family_despite_logical_prefill_tokens():
 
 def _load_family_views(predictor):
     """Provide distinct in-memory views for the production activation boundary."""
-    for family in ("eager", "device_event", "kernel_only"):
+    predictor._operator_costs = trained_costs(predictor, {})
+    for method in MeasurementType:
+        family = predictor._measurement_family_name(method)
         setattr(predictor, f"_models_{family}", {})
-        setattr(predictor, f"_predictions_{family}", {"fixture": family})
+        predictor._operator_costs.set_family(method, {}, {"fixture": family})
         for scope in ("compute", "attention", "moe", "cpu_overhead"):
             setattr(predictor, f"_{scope}_input_file_{family}", f"{family}/{scope}.csv")
 
@@ -173,8 +177,8 @@ def test_eager_prefill_keeps_step_and_operator_policy(monkeypatch, mixed, two_st
     assert predictor._activate_measurement_type_for_batch(query) == operator_type
     assert predictor._step_measurement_type == MeasurementType.CUDA_EVENT
     assert predictor._active_measurement_type == operator_type
-    expected_views = predictor._predictions_kernel_only if two_stream else predictor._predictions_eager
-    assert predictor._predictions is expected_views
+    expected_views = predictor._operator_costs._tables[MeasurementType.KERNEL_ONLY] if two_stream else predictor._operator_costs._tables[MeasurementType.CUDA_EVENT]
+    assert predictor._operator_costs._predictions is expected_views
     if real is not None:
         assert real.forward_start_descriptor.graph_mode == "NONE"
         assert predictor._select_measurement_type_for_batch(real) == MeasurementType.CUDA_EVENT

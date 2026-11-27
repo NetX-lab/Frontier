@@ -6,6 +6,8 @@ import pandas as pd
 import pytest
 from sklearn.linear_model import LinearRegression
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 from frontier.config.model_config import BaseModelConfig
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import SklearnExecutionTimePredictor
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import SklearnMoEExecutionTimePredictor
@@ -68,11 +70,11 @@ def test_training_skips_only_fused_shuffle(tmp_path, monkeypatch, backend, fused
     predictor._models = trained
     predictor._max_tokens = 8
     monkeypatch.setattr(SklearnExecutionTimePredictor, "_predict_for_compute_models", lambda _: {})
-    predictor._predictions = predictor._predict_for_compute_models()
+    predictor._operator_costs = trained_costs(predictor, predictor._predict_for_compute_models())
     if fused:
         assert predictor._get_moe_shuffling_time(SimpleNamespace()) == 0.0
     else:
-        assert "moe_shuffling" not in predictor._predictions
+        assert "moe_shuffling" not in predictor._operator_costs._predictions
 
 
 def test_mixed_permutation_ownership_is_not_one_model():

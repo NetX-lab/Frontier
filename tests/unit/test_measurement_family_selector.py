@@ -8,6 +8,8 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 from frontier.config import global_vars
 from frontier.config.model_config import BaseModelConfig
 from frontier.config.device_sku_config import H800DeviceSKUConfig
@@ -560,7 +562,7 @@ def test_independent_predictor_uses_active_family_cpu_overhead_path() -> None:
     )
     predictor._model_config = cluster_config.replica_config.model_config
     predictor._models_eager = predictor._models_kernel_only = {}
-    predictor._predictions_eager = predictor._predictions_kernel_only = {}
+    predictor._operator_costs = trained_costs(predictor, {})
     predictor._initialize_file_paths()
 
     decode_batch = SimpleNamespace(num_prefill_tokens=0, num_decode_tokens=8)
@@ -919,7 +921,7 @@ def test_stage_keyed_cpu_overhead_rows_price_each_stage() -> None:
     predictor._active_measurement_type = MeasurementType.KERNEL_ONLY
     predictor._step_measurement_type = MeasurementType.CUDA_EVENT
     step = (7.0, 0.0, 7.0)
-    predictor._predictions = {
+    predictor._operator_costs = trained_costs(predictor, {
         "forward_launch": {
             "_on_demand_prediction": True,
             "_feature_names": [*STEP_FEATURE_NAMES, "pipeline_stage_id"],
@@ -930,7 +932,7 @@ def test_stage_keyed_cpu_overhead_rows_price_each_stage() -> None:
             "_feature_names": STEP_FEATURE_NAMES,
             "_exact_lookup": {step: 0.2},
         },
-    }
+    })
     batch = SimpleNamespace(size=7, num_prefill_tokens=0, num_decode_tokens=7)
 
     assert [predictor._get_forward_launch_time(batch, stage) for stage in (0, 1)] == [58.65, 58.98]
@@ -952,14 +954,14 @@ def test_engine_idle_keyed_cpu_overhead_rows_price_the_idle_bucket_of_each_step(
         "_feature_names": [*STEP_FEATURE_NAMES, "pipeline_stage_id", "engine_idle_ms"],
         "_engine_idle_edges_ms": [0.0, 100.0, 500.0],
     }
-    predictor._predictions = {
+    predictor._operator_costs = trained_costs(predictor, {
         "forward_launch": {
             **keyed,
             "_exact_lookup": {(*step, 0.0, 0.0): 10.7, (*step, 0.0, 100.0): 11.5, (*step, 0.0, 500.0): 12.3},
         },
         "forward_drain": {**keyed, "_exact_lookup": {(*step, 0.0, 0.0): 0.4, (*step, 0.0, 100.0): 0.6,
                                                      (*step, 0.0, 500.0): 0.9}},
-    }
+    })
 
     def idle_step(engine_idle_time: float) -> SimpleNamespace:
         return SimpleNamespace(size=1, num_prefill_tokens=16, num_decode_tokens=0, engine_idle_time=engine_idle_time)

@@ -212,8 +212,7 @@ class KernelGapPricing:
             return
         count = count_model._frontier_exact_lookup.get(feature_key)
         if count is None:
-            family_name = self._measurement_family_name(self._active_measurement_type)
-            predicted = self._runtime_cache[family_name][f"{model_name}_kernel_count"]
+            predicted = self._operator_costs.cached_answers(f"{model_name}_kernel_count")
             if feature_key not in predicted:
                 features = pd.DataFrame([feature_key], columns=list(feature_names))
                 predicted[feature_key] = float(count_model.predict(features)[0])

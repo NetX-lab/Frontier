@@ -1,4 +1,5 @@
 """The three dense attention training entries share timing rows and cache files."""
+
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -6,6 +7,8 @@ import numpy as np
 import pandas as pd
 import pytest
 from sklearn.ensemble import RandomForestRegressor
+
+from tests.unit.predictor_cache_fixtures import trained_costs
 
 from frontier.config import ReplicaConfig
 from frontier.execution_time_predictor.per_unit_times import PerUnitTimeRegressor, PredictionUndefined
@@ -86,7 +89,7 @@ def test_entries_share_fitted_counts_exact_answers_and_kernel_count_models(tmp_p
 
 
 def test_decode_beside_prefill_requires_training_in_that_dimension(tmp_path):
-    from collections import defaultdict
+
     from tests.unit.test_operator_work_attention import scheduled_batch
 
     model, device = 'Llama-3.1-405B-Instruct-FP8', 'h800'
@@ -96,8 +99,7 @@ def test_decode_beside_prefill_requires_training_in_that_dimension(tmp_path):
     predictor._model_config = ReplicaConfig(model_name=model, device=device, network_device='h800_dgx').model_config
     predictor._active_measurement_type = MeasurementType.CUDA_EVENT
     predictor._models = train('standalone', source, tmp_path, model, device, MeasurementType.CUDA_EVENT)
-    predictor._predictions = predictor._predict_for_attention_layer_models()
-    predictor._runtime_cache = defaultdict(lambda: defaultdict(dict))
+    predictor._operator_costs = trained_costs(predictor, predictor._predict_for_attention_layer_models())
     predictor._supports_operation = lambda name: True
     predictor._attn_decode_calibration_scale = 1.0
     predictor._late_decode_attn_decode_calibration_scale = None

@@ -106,7 +106,12 @@ class SklearnMoEExecutionTimePredictor(
         self._step5_measured_layer_metadata = metadata
         self._step5_ffn_costs = {}
         try:
-            yield metadata
+            if metadata is None and previous is None:
+                yield metadata
+            else:
+                names = _STEP5_FFN_OPERATORS if metadata is not None else ()
+                with self._operator_costs.step5_layer_prices(names, self._predict_step5_ffn_operator):
+                    yield metadata
         finally:
             self._step5_measured_layer_metadata = previous
             self._step5_ffn_costs = previous_costs
@@ -181,30 +186,9 @@ class SklearnMoEExecutionTimePredictor(
         prediction_features = features
         if native_binding is not None and spec.ep_agnostic:
             prediction_features = {name: features[name] for name in names}
-        alias = f"{model_name}:{model._frontier_model_hash}"
-        if empty_kind is not None:
-            alias += f":{empty_kind}"
-        predictions = self._predictions
-        self._predictions = dict(predictions)
-        self._predictions[alias] = {
-            "_on_demand_prediction": True, "_model": model, "_feature_names": names,
-            "_feature_bounds": bounds, "_exact_lookup": exact,
-        }
-        try:
-            value = super()._get_on_demand_prediction(alias, prediction_features)
-            count = None
-            if count_model is not None:
-                count_alias = f"{alias}_kernel_count"
-                self._predictions[count_alias] = {
-                    "_on_demand_prediction": True, "_model": count_model,
-                    "_feature_names": names, "_feature_bounds": bounds,
-                    "_exact_lookup": count_model._frontier_exact_lookup,
-                }
-                count = super()._get_on_demand_prediction(count_alias, prediction_features)
-                if not math.isfinite(count) or count <= 0:
-                    raise ValueError(f"Step {model_name} has invalid measured kernel-count coverage")
-        finally:
-            self._predictions = predictions
+        value, count = self._operator_costs.step5_ffn_times(
+            model_name, model, count_model, names, bounds, exact, prediction_features, empty_kind
+        )
         if native_binding is not None and (not math.isfinite(value) or value <= 0 or count is None or count != int(count)):
             raise ValueError("Step physical scope requires a positive duration and integral actual kernel count")
         self._step5_ffn_costs[model_name] = dict(
@@ -222,23 +206,13 @@ class SklearnMoEExecutionTimePredictor(
             self._step5_ffn_costs[model_name]["empty_launch_kind"] = empty_kind
         return value
 
-    def _get_prediction_for_features(self, model_name, features, *, feature_names=None):
-        if getattr(self, "_step5_measured_layer_metadata", None) is not None and model_name in _STEP5_FFN_OPERATORS:
-            return self._predict_step5_ffn_operator(model_name, features)
-        return super()._get_prediction_for_features(model_name, features, feature_names=feature_names)
-
-    def _get_on_demand_prediction(self, model_name, features):
-        if getattr(self, "_step5_measured_layer_metadata", None) is not None and model_name in _STEP5_FFN_OPERATORS:
-            return self._predict_step5_ffn_operator(model_name, features)
-        return super()._get_on_demand_prediction(model_name, features)
-
     def _predict_step5_position_execution(self, batch, lane, *, layer_id, include_attention, include_stage_owned, pipeline_stage):
         """Price one source owner and one gathered expert cell with retained measured facts."""
         operators, communication = self._step5_curve_operator_times(batch, lane)
         local = lane.routing_source_lane
         names = ["post_attention_layernorm","step5_ffn_merge"]
         if self._model_config.supports_share_expert(): names += ["share_expert_up_proj","share_expert_act","share_expert_down_proj"]
-        times = {name:self._get_prediction_for_features(name,{"num_tokens":local.physical_rows}) for name in names}
+        times = {name: self._operator_costs.time_ms(name, local.physical_rows) for name in names}
         operators = MoEOperatorTimes({**operators.op_times, **times})
         attention = self._predict_attention_layer_time(batch,layer_id,self._cluster_type) if include_attention else AttentionTime()
         comm = dict(communication.op_times)
@@ -1034,9 +1008,9 @@ class SklearnMoEExecutionTimePredictor(
                 include_share_expert=self._model_config.supports_share_expert(),
             )
             if self._step5_measured_layer_metadata is not None:
-                merge = self._get_prediction_for_features("step5_ffn_merge", {
-                    "num_tokens": batch.get_effective_total_tokens_rounded(self._cluster_type),
-                })
+                merge = self._operator_costs.time_ms(
+                    "step5_ffn_merge", batch.get_effective_total_tokens_rounded(self._cluster_type)
+                )
                 moe_operator_times = MoEOperatorTimes({**moe_operator_times.op_times, "step5_ffn_merge": merge})
 
         return ExecutionTime(
@@ -1188,9 +1162,9 @@ class SklearnMoEExecutionTimePredictor(
                 batch_or_group, layer_id, cluster_type, lane_workload, ep_size, router_topk,
             )
             if metadata is not None and "step5_ffn_merge" not in result.operator_times.op_times:
-                merge = self._get_prediction_for_features("step5_ffn_merge", {
-                    "num_tokens": batch_or_group.get_effective_total_tokens_rounded(self._cluster_type),
-                })
+                merge = self._operator_costs.time_ms(
+                    "step5_ffn_merge", batch_or_group.get_effective_total_tokens_rounded(self._cluster_type)
+                )
                 result.operator_times = MoEOperatorTimes({**result.operator_times.op_times, "step5_ffn_merge": merge})
                 result.step5_ffn_merge_time = merge
             if metadata is not None:

@@ -25,7 +25,7 @@ from tests.unit.mla_h800_fixture import (
     H800_MIXED_BATCH1_TIMES_MS,
     h800_mla_mixed_rows,
 )
-from tests.unit.predictor_cache_fixtures import cache_model, predictor_fixture_config
+from tests.unit.predictor_cache_fixtures import trained_costs, cache_model, predictor_fixture_config
 
 
 class _DummySklearnPredictor(SklearnExecutionTimePredictor):
@@ -266,7 +266,7 @@ def _build_mla_predictor(rows: list[dict[str, object]] | None = None):
                 target_column,
             ),
         }
-    predictor._predictions = predictions
+    predictor._operator_costs = trained_costs(predictor, predictions)
     predictor._source_mla_profile_df = df
     return predictor
 
@@ -457,7 +457,7 @@ def test_mla_runtime_exact_miss_rejects_model_without_frontier_model_hash() -> N
             num_context_tokens=65,
         )
     ]
-    for model_info in predictor._predictions.values():
+    for model_info in predictor._operator_costs._predictions.values():
         model_info["_model"] = _ConstantExactModel(
             0.123,
             tuple(model_info["_feature_names"]),
@@ -502,7 +502,7 @@ def test_mla_runtime_exact_miss_uses_trained_model_when_schema_matches(
             1,
         )
     }
-    for op_name, model_info in predictor._predictions.items():
+    for op_name, model_info in predictor._operator_costs._predictions.items():
         trained_model = _ConstantExactModel(
             learned_values[op_name],
             tuple(model_info["_feature_names"]),
@@ -669,7 +669,7 @@ def test_mla_exact_hit_uses_measured_row_even_when_trained_model_is_available(
     )
 
     predictor = _build_mla_predictor(h800_mla_mixed_rows())
-    for op_name, model_info in predictor._predictions.items():
+    for op_name, model_info in predictor._operator_costs._predictions.items():
         trained_model = _ConstantExactModel(
             999.0,
             tuple(model_info["_feature_names"]),
@@ -692,8 +692,8 @@ def test_mla_exact_hit_uses_measured_row_even_when_trained_model_is_available(
 
 def test_mla_runtime_exact_miss_rejects_prediction_metadata_schema_mismatch() -> None:
     predictor = _build_mla_predictor()
-    predictor._predictions["attn_mla_decode"]["_feature_names"] = [
-        *predictor._predictions["attn_mla_decode"]["_feature_names"],
+    predictor._operator_costs.model_record("attn_mla_decode")["_feature_names"] = [
+        *predictor._operator_costs.model_record("attn_mla_decode")["_feature_names"],
         "batch_request_num_tokens",
     ]
 

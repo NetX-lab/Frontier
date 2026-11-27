@@ -5,6 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import (
     SklearnMoEExecutionTimePredictor,
 )
@@ -44,7 +46,7 @@ def test_moe_shuffling_uses_raw_prediction_without_calibration_scale() -> None:
     predictor = object.__new__(_Predictor)
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = lambda _operation: True
-    predictor._predictions = {"moe_shuffling": {(32,): 4.0}}
+    predictor._operator_costs = trained_costs(predictor, {"moe_shuffling": {(32,): 4.0}})
     # This legacy field is deliberately non-unit. It must not affect a canonical
     # MoE prediction after the no-scaling migration.
     predictor._moe_shuffling_calibration_scale = 0.25
@@ -58,7 +60,7 @@ def test_moe_grouped_gemm_uses_raw_prediction_without_calibration_scale() -> Non
     predictor = object.__new__(_Predictor)
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = lambda _operation: True
-    predictor._predictions = {"moe_grouped_gemm": {(16,): 4.0}}
+    predictor._operator_costs = trained_costs(predictor, {"moe_grouped_gemm": {(16,): 4.0}})
     predictor._max_tokens = 16
     predictor._moe_grouped_gemm_calibration_scale = 1.75
 

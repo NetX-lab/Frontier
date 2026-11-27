@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 import math
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
+
+from tests.unit.predictor_cache_fixtures import trained_costs
 
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
@@ -58,15 +59,14 @@ def _build_predictor(
     predictor = _ConcretePredictor.__new__(_ConcretePredictor)
     predictor._active_measurement_type = MeasurementType.CUDA_EVENT
     predictor._measurement_family_name = lambda _measurement_type: "eager"
-    predictor._runtime_cache = defaultdict(lambda: defaultdict(dict))
 
     model = _CountingFiniteModel(model_result)
     if exact_lookup is not None:
         model._frontier_exact_lookup = exact_lookup
     predictor._models = {"test_operator": model}
-    predictor._predictions = {"test_operator": {(1,): 1.0}}
+    predictor._operator_costs = trained_costs(predictor, {"test_operator": {(1,): 1.0}})
     if runtime_value is not None:
-        predictor._runtime_cache["eager"]["test_operator"][(2.0,)] = runtime_value
+        predictor._operator_costs._runtime_cache["eager"]["test_operator"][(2.0,)] = runtime_value
     return predictor, model
 
 
@@ -83,7 +83,7 @@ def test_finite_exact_measured_row_precedes_materialized_model_value() -> None:
 
     assert value == 9.0
     assert model.calls == 0
-    assert predictor._runtime_cache["eager"]["test_operator"] == {}
+    assert predictor._operator_costs._runtime_cache["eager"]["test_operator"] == {}
 
 
 def test_finite_prediction_miss_uses_model_once_and_reuses_runtime_cache() -> None:
@@ -101,7 +101,7 @@ def test_finite_prediction_miss_uses_model_once_and_reuses_runtime_cache() -> No
     assert first == 4.5
     assert second == 4.5
     assert model.calls == 1
-    assert predictor._runtime_cache["eager"]["test_operator"] == {(2.0,): 4.5}
+    assert predictor._operator_costs._runtime_cache["eager"]["test_operator"] == {(2.0,): 4.5}
 
 
 def test_finite_prediction_miss_does_not_use_nearest_materialized_row() -> None:
@@ -153,7 +153,7 @@ def test_invalid_finite_model_output_fails_without_cache(result: float) -> None:
         )
 
     assert model.calls == 1
-    assert predictor._runtime_cache["eager"]["test_operator"] == {}
+    assert predictor._operator_costs._runtime_cache["eager"]["test_operator"] == {}
 
 
 @pytest.mark.parametrize("name,columns,decoding,expected", [
@@ -164,11 +164,10 @@ def test_attention_exact_then_fit_and_cache(name, columns, decoding, expected):
     pred = _ConcretePredictor.__new__(_ConcretePredictor)
     pred._active_measurement_type = MeasurementType.CUDA_EVENT
     pred._cluster_type = ClusterType.MONOLITHIC
-    pred._runtime_cache = defaultdict(lambda: defaultdict(dict))
     pred._supports_operation = lambda op: True
     model = _CountingTwoFeatureModel(columns, 5.)
     record = dict(_model=model, _feature_names=columns, _on_demand_prediction=True, _exact_lookup={})
-    pred._predictions = {name: record}
+    pred._operator_costs = trained_costs(pred, {name: record})
     batch = SimpleNamespace(requests=[object()], num_tokens=[1 if decoding else 3], num_context_tokens=[129],
                             num_decode_tokens=int(decoding), num_prefill_tokens=0 if decoding else 3,
                             request_is_decoding=[decoding], spec_decode_metadata=None)

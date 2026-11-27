@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 from dataclasses import replace
 from types import SimpleNamespace
 
 import pandas as pd
 import pytest
+
+from tests.unit.predictor_cache_fixtures import trained_costs
 
 import frontier.config  # noqa: F401  (imports the operator registry in dependency order)
 from frontier.config import global_vars
@@ -123,7 +124,7 @@ class _Pricing(KernelCountTraining, KernelGapPricing):
         self._enable_dummy_mode = dummy_mode
         self._active_measurement_type = active
         self._step_measurement_type = step
-        self._runtime_cache = defaultdict(lambda: defaultdict(dict))
+        self._operator_costs = trained_costs(self, {})
 
 
 def _operator_rows(**columns):
@@ -217,7 +218,7 @@ def test_counts_come_from_measured_rows_then_from_cached_predictions():
         assert counts.operators == {"mlp_up_proj": 4.6}
         pricing._record_kernel_count("linear_attn_rope", SimpleNamespace(), (8.0,), ["num_tokens"])
     assert count_model.calls == 1
-    assert pricing._runtime_cache["kernel_only"]["linear_mlp_up_proj_kernel_count"] == {(12.0,): 4.6}
+    assert pricing._operator_costs._runtime_cache["kernel_only"]["linear_mlp_up_proj_kernel_count"] == {(12.0,): 4.6}
     assert counts.operators == {"mlp_up_proj": 4.6}
     assert pricing._kernel_count_scopes == ()
 

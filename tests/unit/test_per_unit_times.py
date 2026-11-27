@@ -16,6 +16,8 @@ from sklearn.model_selection import GridSearchCV
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import PolynomialFeatures
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 from frontier.config import RandomForrestExecutionTimePredictorConfig
 from frontier.execution_time_predictor import prediction_family_trainers
 from frontier.execution_time_predictor.per_unit_times import (
@@ -23,7 +25,6 @@ from frontier.execution_time_predictor.per_unit_times import (
 )
 from frontier.execution_time_predictor.prediction_model_registry import PredictionModelRegistry
 from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
-from frontier.execution_time_predictor.sklearn_execution_time_predictor import SklearnExecutionTimePredictor
 from frontier.training.attention_trainer import AttentionTrainer
 from frontier.types import MeasurementType
 
@@ -564,12 +565,12 @@ def test_exact_lookup_precedes_the_fitted_ratio_and_a_cache_miss_extrapolates(tm
     model = train("op", frame, names, smallest_calls={"smallest": {names[0]: 1.}})
     predictor = SimpleNamespace(
         _active_measurement_type=MeasurementType.CUDA_EVENT, _measurement_family_name=lambda _: "eager",
-        _record_kernel_count=lambda *args: None, _runtime_cache={"eager": {"op": {}}},
-        _predictions={"op": {"_on_demand_prediction": True, "_model": model, "_feature_names": names,
-                             "_exact_lookup": model._frontier_exact_lookup}},
+        _record_kernel_count=lambda *args: None,
     )
+    costs = trained_costs(predictor, {"op": {"_on_demand_prediction": True, "_model": model, "_feature_names": names,
+                             "_exact_lookup": model._frontier_exact_lookup}})
     def query(x, y):
-        return SklearnExecutionTimePredictor._get_on_demand_prediction(predictor, "op", dict(zip(names, (x, y))))
+        return costs.time_for_features("op", dict(zip(names, (x, y))))
 
     assert model.predict(frame.loc[:0, names])[0] != 4.
     assert query(1, 0) == 4.

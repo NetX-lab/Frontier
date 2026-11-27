@@ -239,7 +239,7 @@ class MoeOperatorTimes:
             base_model_name,
             requested_context=requested_context,
         )
-        if candidate_model_name in self._predictions:
+        if self._operator_costs.has_operator(candidate_model_name):
             return candidate_model_name
         return base_model_name
 
@@ -406,13 +406,9 @@ class MoeOperatorTimes:
                 )
             return lane_workload
 
-        load_aware = any(
-            isinstance(prediction, dict)
-            and prediction.get("_on_demand_prediction", False)
-            for prediction in (
-                getattr(self, "_predictions", {}).get("moe_shuffling"),
-                getattr(self, "_predictions", {}).get("moe_grouped_gemm"),
-            )
+        load_aware = (
+            self._operator_costs.reads_lane_loads("moe_shuffling")
+            or self._operator_costs.reads_lane_loads("moe_grouped_gemm")
         )
         if load_aware:
             cluster_type = getattr(self, "_cluster_type", None)
@@ -467,16 +463,12 @@ class MoeOperatorTimes:
             "moe_gating_linear",
             batch,
         )
-        if model_name not in self._predictions:
+        if not self._operator_costs.has_operator(model_name):
             raise NotImplementedError(
                 "MoE gating linear is not supported for cluster type"
             )
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        return self._get_prediction_for_features(
-            model_name,
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        return self._operator_costs.time_ms(model_name, effective_tokens)
 
     def _get_gating_routing_topk_time(self, batch: Batch) -> float:
         """
@@ -492,16 +484,12 @@ class MoeOperatorTimes:
             "moe_gating_routing_topk",
             batch,
         )
-        if model_name not in self._predictions:
+        if not self._operator_costs.has_operator(model_name):
             raise NotImplementedError(
                 "MoE gating routing topk is not supported for cluster type"
             )
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        return self._get_prediction_for_features(
-            model_name,
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        return self._operator_costs.time_ms(model_name, effective_tokens)
 
     def _resolve_shuffling_per_expert_tokens(
         self,
@@ -541,9 +529,9 @@ class MoeOperatorTimes:
                 PredictionModelRegistry._measurement_identity(model)
             ):
                 return 0.0
-        if "moe_shuffling" not in self._predictions:
+        if not self._operator_costs.has_operator("moe_shuffling"):
             raise NotImplementedError("MoE shuffling is not supported for cluster type")
-        prediction_cache = self._predictions["moe_shuffling"]
+        prediction_cache = self._operator_costs.model_record("moe_shuffling")
         if isinstance(prediction_cache, dict) and prediction_cache.get("_permutation_fused", False):
             return 0.0
         if isinstance(prediction_cache, dict) and prediction_cache.get(
@@ -560,7 +548,7 @@ class MoeOperatorTimes:
                     lane_workload,
                     batch=batch,
                 )
-                raw_time = self._get_on_demand_prediction(
+                raw_time = self._operator_costs.time_for_features(
                     "moe_shuffling", features
                 )
         else:
@@ -578,11 +566,7 @@ class MoeOperatorTimes:
                 effective_tokens = batch.get_effective_total_tokens_rounded(
                     self._cluster_type
                 )
-            raw_time = self._get_prediction_for_features(
-                "moe_shuffling",
-                {"num_tokens": effective_tokens},
-                feature_names=("num_tokens",),
-            )
+            raw_time = self._operator_costs.time_ms("moe_shuffling", effective_tokens)
 
         return raw_time
 
@@ -698,12 +682,12 @@ class MoeOperatorTimes:
                 "MoE grouped_gemm is not supported for cluster type"
             )
 
-        if "moe_grouped_gemm" not in self._predictions:
+        if not self._operator_costs.has_operator("moe_grouped_gemm"):
             raise NotImplementedError(
                 "MoE grouped_gemm is not supported for cluster type"
             )
 
-        prediction_cache = self._predictions["moe_grouped_gemm"]
+        prediction_cache = self._operator_costs.model_record("moe_grouped_gemm")
 
         if isinstance(num_tokens_or_allocation, Mapping):
             raise TypeError(
@@ -734,18 +718,14 @@ class MoeOperatorTimes:
                     return 0.0
 
             features = self._build_grouped_gemm_features(lane_workload, batch=batch)
-            return self._get_on_demand_prediction("moe_grouped_gemm", features)
+            return self._operator_costs.time_for_features("moe_grouped_gemm", features)
 
         # Standard cache lookup mode (trained with num_tokens only)
         if lane_workload is not None:
             if lane_workload.routed_token_count == 0:
                 return 0.0
             source_num_tokens = self._get_moe_pre_routing_token_count(batch)
-            raw_time = self._get_prediction_for_features(
-                "moe_grouped_gemm",
-                {"num_tokens": source_num_tokens},
-                feature_names=("num_tokens",),
-            )
+            raw_time = self._operator_costs.time_ms("moe_grouped_gemm", source_num_tokens)
             return raw_time
 
         # Backward compatibility: single number of tokens
@@ -757,11 +737,7 @@ class MoeOperatorTimes:
             )
         if num_tokens <= 0:
             return 0.0
-        raw_time = self._get_prediction_for_features(
-            "moe_grouped_gemm",
-            {"num_tokens": num_tokens},
-            feature_names=("num_tokens",),
-        )
+        raw_time = self._operator_costs.time_ms("moe_grouped_gemm", num_tokens)
         return raw_time
 
     @staticmethod

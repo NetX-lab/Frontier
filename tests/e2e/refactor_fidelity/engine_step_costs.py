@@ -46,7 +46,7 @@ def dump(root):
             SklearnExecutionTimePredictor, '_get_model_hash', record_hash):
         predictor = construct(root)
         predictions = {}
-        for name, model in predictor._predictions['dsv4_operators']._models.items():
+        for name, model in predictor._operator_costs.model_record('dsv4_operators')._models.items():
             if not any(scope in name for scope in OPERATORS):
                 continue
             for kind, fitted in [('cost', model), ('count', model._frontier_kernel_count_model)]:

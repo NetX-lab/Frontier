@@ -6,6 +6,8 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 from frontier.attention.step5 import describe_step5_layer
 from frontier.config.config import RandomForrestExecutionTimePredictorConfig
 from frontier.config.model_config import BaseModelConfig
@@ -53,7 +55,7 @@ def test_step_selected_model_uses_real_precision_registry_not_generic_prediction
         manager._store_model_precision("moe_grouped_gemm", precision.name, model, layer_contract=contract)
     predictor = object.__new__(_ConcreteMoEPredictor)
     predictor._model_manager, predictor._active_measurement_type = manager, MeasurementType.CUDA_EVENT
-    predictor._predictions = {"moe_grouped_gemm": pytest.fail}
+    predictor._operator_costs = trained_costs(predictor, {"moe_grouped_gemm": pytest.fail})
     predictor._step5_measured_layer_metadata = SimpleNamespace(attention_spec=SimpleNamespace(global_layer_id=3))
     monkeypatch.setattr(runtime, "step5_operator_binding", lambda *a, context, **k: (context["precision"], identity))
     for precision in fitted:

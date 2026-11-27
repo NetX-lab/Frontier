@@ -66,7 +66,7 @@ def test_committed_block_coordinates_and_counts():
 
 def test_all_runner_coordinates_exact_and_duplicate_mean(trained):
     p, _ = trained
-    runtime = p._predictions['dsv4_operators']
+    runtime = p._operator_costs.model_record('dsv4_operators')
     for table in (KV_CACHE_BLOCKS_TABLE, INPUT_PREPARATION_TABLE, SAMPLING_TABLE):
         rows = load_dsv4_engine_step_table(OTHER_OVERHEAD / table)
         for name, group in rows.groupby('operator'):
@@ -85,7 +85,7 @@ def test_all_runner_coordinates_exact_and_duplicate_mean(trained):
 
 
 def test_runner_coverage_is_typed_and_includes_coordinate(trained, tmp_path):
-    runtime = trained[0]._predictions['dsv4_operators']
+    runtime = trained[0]._operator_costs.model_record('dsv4_operators')
     for name, coordinate in (
         (ZERO_SCOPE, {'n': 33}), (WRITE_SCOPE, {'w_c': 33, 'r': 0}),
         *((SAMPLING_SCOPE, dict(zip(SAMPLING_COLUMNS, (branch, 25))))
@@ -177,7 +177,7 @@ def test_runner_cost_and_own_gap_at_phase_boundaries(trained):
     assert timing_operator_times(last, 'post_combine')[-2:][0][1] == 'dsv4_logits_gather'
     assert timing_operator_times(last, 'post_combine')[-1][1] == SAMPLING_SCOPE
     for record, name in ((first, ZERO_SCOPE), (first, WRITE_SCOPE), (first, INPUT_SCOPE), (last, SAMPLING_SCOPE)):
-        prediction = p._predictions['dsv4_operators'].engine_step(name, record._dsv4_workloads[name])
+        prediction = p._operator_costs.model_record('dsv4_operators').engine_step(name, record._dsv4_workloads[name])
         assert record.op_times[name] == prediction.time_ms
         assert record._dsv4_operator_gap_ms[name] == prediction.kernel_count * p._kernel_gap_ms['eager_preparation']
     assert first._dsv4_attention_schedule.start_ms[INPUT_SCOPE] == 0
@@ -229,7 +229,7 @@ def test_sampling_b8_worked_example_matches_row_medians_and_gap(trained, branch)
                     & (rows[batch_column] == 8)]
     assert not selected.empty
     coordinate = dict(zip(SAMPLING_COLUMNS, (branch, 8)))
-    prediction = p._predictions['dsv4_operators'].engine_step(SAMPLING_SCOPE, coordinate)
+    prediction = p._operator_costs.model_record('dsv4_operators').engine_step(SAMPLING_SCOPE, coordinate)
     kernels = selected[f'kernel_stats.{SAMPLING_SCOPE}.median'].astype(float).mean()
     copies = selected[f'memcpy_stats.{SAMPLING_SCOPE}.median'].astype(float).mean()
     assert prediction.time_ms == pytest.approx(kernels + copies, rel=1e-14)

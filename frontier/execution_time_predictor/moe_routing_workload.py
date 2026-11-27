@@ -660,7 +660,7 @@ class MoeRoutingWorkload(Step5MoEOperatorCurves):
             return moe_operator_curve_features(physical_rows=lane_workload.routing_source.gathered_physical_rows,
                 expert_token_counts=lane_workload.local_token_counts, hidden_dim=self._model_config.embedding_dim,
                 expert_hidden_dim=contract.effective_ffn_width, router_topk=self._router_topk)
-        model_info = self._predictions["moe_grouped_gemm"]
+        model_info = self._operator_costs.model_record("moe_grouped_gemm")
         schema = moe_grouped_gemm_schema(model_info["_feature_names"])
         if schema is None:
             return self._build_moe_load_imbalance_features(lane_workload, batch=batch)

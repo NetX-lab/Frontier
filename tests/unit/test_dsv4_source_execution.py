@@ -4,6 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 from frontier.config.model_config import BaseModelConfig
 from frontier.entities import Batch, Request
 from frontier.entities.batch import DecodeCudaGraphMetadata, EPBatchGroup
@@ -306,7 +308,7 @@ def test_execution_admission_requires_measured_operator_models(predictor):
     from frontier.execution_time_predictor.dsv4_operator_predictor import DeepSeekV4OperatorPredictor
 
     predictor._enable_dummy_mode = False
-    predictor._predictions = {"dsv4_operators": DeepSeekV4OperatorPredictor({})}
+    predictor._operator_costs = trained_costs(predictor, {"dsv4_operators": DeepSeekV4OperatorPredictor({})})
     with pytest.raises(DeepSeekV4CoverageError, match="dsv4_embedding"):
         component(predictor, batch)
     predictor._enable_dummy_mode = True

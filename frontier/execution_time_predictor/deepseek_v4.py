@@ -102,7 +102,7 @@ def predict_attention_operator_times(
                         sliding_window=model.sliding_window, index_topk=model.index_topk,
                         padded_rows=rows,
                     ))
-        attention_predictor = predictor._predictions["dsv4_attention"]
+        attention_predictor = predictor._operator_costs.model_record("dsv4_attention")
         prediction = attention_predictor.scope_times(
             features, variant=variant, graph_runtime_mode=workload["graph_runtime_mode"],
             plans_tile_schedule=workload["plans_tile_schedule"],
@@ -248,7 +248,7 @@ def predict_source_execution(
             rows = operator_rows(name, sp_local_rows=local, descriptor_rows=tokens,
                                  logits_rows=selected_logits_rows)
             selected_tp = facts.operator_tensor_parallel_size(name)
-            prediction = predictor._predictions["dsv4_operators"].operator(name, rows, selected_tp)
+            prediction = predictor._operator_costs.model_record("dsv4_operators").operator(name, rows, selected_tp)
             value = prediction.time_ms
             kernel_counts[name] = prediction.kernel_count
         component_times[name] = value
@@ -403,7 +403,7 @@ def predict_structural_execution(
         })
         local = source["physical_local_rows"]
         if not predictor._enable_dummy_mode:
-            operator_predictor = predictor._predictions["dsv4_operators"]
+            operator_predictor = predictor._operator_costs.model_record("dsv4_operators")
             for name in ("moe_gating_linear", "moe_gating_routing_topk"):
                 prediction = operator_predictor.gate(name, local)
                 times[name] = prediction.time_ms

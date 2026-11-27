@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
 import cProfile
 import hashlib
 import io
@@ -18,6 +17,7 @@ import time
 from types import SimpleNamespace
 
 from frontier.config.model_config import BaseModelConfig
+from frontier.execution_time_predictor.operator_cost_source import TrainedOperatorCosts
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import (
     SklearnMoEExecutionTimePredictor,
 )
@@ -108,7 +108,10 @@ def predictor_from_cache(selected, fixture):
     predictor._enable_dummy_mode = False
     predictor._block_size = 16
     predictor._step5_max_model_len = 7168
-    predictor._runtime_cache = defaultdict(lambda: defaultdict(dict))
+    predictor._operator_costs = TrainedOperatorCosts(
+        predictor._record_kernel_count,
+        replica_config=predictor._replica_config, model_config=predictor._model_config,
+    )
     predictor._step_measurement_type = MeasurementType.CUDA_EVENT
     # The attention query requires gap availability but does not add a gap here.
     from frontier.execution_time_predictor.kernel_gap import read_kernel_gap_ms
@@ -118,7 +121,7 @@ def predictor_from_cache(selected, fixture):
     for suffix, method in (("eager", MeasurementType.CUDA_EVENT),
                            ("kernel_only", MeasurementType.KERNEL_ONLY)):
         setattr(predictor, f"_models_{suffix}", selected[method])
-        setattr(predictor, f"_predictions_{suffix}", step5_predictions(selected[method], method))
+        predictor._operator_costs.set_family(method, selected[method], step5_predictions(selected[method], method))
         for kind in ("compute", "attention", "moe", "cpu_overhead"):
             setattr(predictor, f"_{kind}_input_file_{suffix}", "")
     predictor._activate_measurement_type(MeasurementType.CUDA_EVENT)

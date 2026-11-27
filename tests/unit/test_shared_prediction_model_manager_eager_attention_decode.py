@@ -17,7 +17,7 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
 )
 from frontier.config import BaseModelConfig
-from tests.unit.predictor_cache_fixtures import cache_model, predictor_fixture_config
+from tests.unit.predictor_cache_fixtures import trained_costs, cache_model, predictor_fixture_config
 from frontier.types import ClusterType, MeasurementType
 
 
@@ -635,14 +635,14 @@ def test_sklearn_runtime_dense_attention_cache_reads_follow_role_names(
         "runtime_prefill",
         "runtime_decode",
     }
-    predictor._predictions = {
+    predictor._operator_costs = trained_costs(predictor, {
         "runtime_cache": {(5,): 1.25},
         "runtime_prefill": {"_feature_names": ["query_tokens", "query_key_pairs"]},
         "runtime_decode": {"_feature_names": ["decode_requests", "decode_context_tokens", "query_tokens"]},
-    }
+    })
     def query(name, features):
         return {("runtime_prefill", (3, 57)): 2.5, ("runtime_decode", (2, 64, 0)): 3.75}[name, tuple(features.values())]
-    predictor._get_on_demand_prediction = query
+    predictor._operator_costs.time_for_features = query
 
     kv_batch = SimpleNamespace(
         total_num_tokens=5,

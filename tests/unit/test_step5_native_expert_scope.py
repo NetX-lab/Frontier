@@ -115,7 +115,7 @@ def test_public_native_scope_owns_shuffle_for_selected_family(tmp_path, monkeypa
                         predictor._get_moe_shuffling_time(batch, moe_tokens_input=1)
                     # Inclusive experts must not require a separate shuffle model.
                     with monkeypatch.context() as context:
-                        context.delitem(predictor._predictions, "moe_shuffling")
+                        context.delitem(predictor._operator_costs._predictions, "moe_shuffling")
                         with predictor._counting_kernels() as counts:
                             assert predictor._get_moe_shuffling_time(batch) == 0
                         assert counts.operators == {}

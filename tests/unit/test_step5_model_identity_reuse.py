@@ -137,7 +137,7 @@ def test_cache_load_to_public_attention_reuses_identity_and_checks_mutation(fitt
     predictor._block_size = 16
     predictor._step5_max_model_len = 8192
     predictor._models.update(loaded)
-    predictor._predictions.update(step5_predictions(loaded, MeasurementType.KERNEL_ONLY))
+    predictor._operator_costs._predictions.update(step5_predictions(loaded, MeasurementType.KERNEL_ONLY))
     batch = _batch(model, routed=False)
     batch.num_context_tokens = [8176]
     root = loaded["step5_layer_e2e"]

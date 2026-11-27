@@ -12,7 +12,7 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
 )
 from frontier.config import BaseModelConfig
-from tests.unit.predictor_cache_fixtures import cache_model, predictor_fixture_config
+from tests.unit.predictor_cache_fixtures import trained_costs, cache_model, predictor_fixture_config
 from frontier.types import ClusterType, MeasurementType
 
 
@@ -58,8 +58,8 @@ def _build_predictor(
     predictor._get_attention_rope_execution_time = lambda _batch: 0.0
     predictor._get_attention_kv_cache_save_execution_time = lambda _batch: 0.0
     predictor._get_attn_norm_layer_act_execution_time = lambda _batch: 0.0
-    predictor._predictions = {"attn_prefill": {"_feature_names": ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs")},
-                              "attn_decode": {"_feature_names": ("decode_requests", "decode_context_tokens", "query_tokens")}}
+    predictor._operator_costs = trained_costs(predictor, {"attn_prefill": {"_feature_names": ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs")},
+                              "attn_decode": {"_feature_names": ("decode_requests", "decode_context_tokens", "query_tokens")}})
     predictor._on_demand_calls = []
 
     def _on_demand_prediction(model_name: str, features: dict) -> float:
@@ -70,7 +70,7 @@ def _build_predictor(
             return 5.0
         raise ValueError(f"Unexpected model_name={model_name}")
 
-    predictor._get_on_demand_prediction = _on_demand_prediction
+    predictor._operator_costs.time_for_features = _on_demand_prediction
     return predictor
 
 
@@ -174,8 +174,6 @@ def test_predict_attention_layer_time_excludes_method_aware_proposer_overhead() 
 @pytest.mark.parametrize("has_verify", [True, False])
 def test_predict_attention_layer_time_uses_hybrid_family_for_spec_piecewise_diagnostic(has_verify) -> None:
     predictor = _build_predictor(proposer_overhead_ms=0.0)
-    predictor._predictions_eager = {}
-    predictor._predictions_kernel_only = {}
     predictor._models_eager = {}
     predictor._models_kernel_only = {}
     predictor._compute_input_file_eager = None
@@ -185,7 +183,7 @@ def test_predict_attention_layer_time_uses_hybrid_family_for_spec_piecewise_diag
     predictor._moe_input_file_eager = None
     predictor._moe_input_file_kernel_only = None
     predictor._models = {}
-    predictor._predictions = {}
+    predictor._operator_costs = trained_costs(predictor, {})
     predictor._activate_measurement_type(MeasurementType.KERNEL_ONLY)
 
     if has_verify:
