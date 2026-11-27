@@ -90,7 +90,7 @@ def attention_plan(limits, budget):
     return [rows[i] for i in t.design_order(work, t.REGISTERED_ATTENTION_WORK_COUNTS, budget, anchors)]
 
 
-def moe_plan(experts, k, sizes, budget, ep):
+def moe_routes(experts, k, sizes, budget):
     routes = []
     for n in sizes:
         for hot in ([False, True] if n > 1 else [False]):
@@ -120,12 +120,20 @@ def moe_plan(experts, k, sizes, budget, ep):
         edits.append([int(source_tokens[pos]), int(source_slots[pos]), dest])
     edge["reassignments"] = edits
     extreme = dict(routes[-1], route_id="concentrated", distribution="concentrated", active_experts=k)
-    chosen = [routes[i] for i in t.design_order(frame, ("num_tokens",), budget - 2)] + [edge, extreme]
+    return [routes[i] for i in t.design_order(frame, ("num_tokens",), budget - 2)] + [edge, extreme]
+
+
+def with_profiled_ranks(routes, experts, k, ep):
+    for r in routes:
+        r["ranks"] = rank_extremes(expert_ids(r, experts, k), experts, ep)
+    return routes
+
+
+def moe_plan(experts, k, sizes, budget, ep):
+    chosen = moe_routes(experts, k, sizes, budget)
     if (experts, k) == (FROZEN_EXPERTS, FROZEN_TOP_K):
         chosen.extend(frozen_routes())
-    for r in chosen:
-        r["ranks"] = rank_extremes(expert_ids(r, experts, k), experts, ep)
-    return chosen
+    return with_profiled_ranks(chosen, experts, k, ep)
 
 
 @lru_cache(None)
