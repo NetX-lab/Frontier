@@ -521,7 +521,7 @@ def test_legacy_cache_keys_and_shared_per_unit_fit_identity(tmp_path):
     args = (name, frame, config, "FP16", MeasurementType.CUDA_EVENT)
     assert PredictionModelRegistry._get_model_hash(*args) == "727af38d"
     assert standalone._get_model_hash(name, frame) == "040e67d0"
-    fit = (["work"], "time", {"one": {"work": 1.}})
+    fit = (["work"], "time", {"one": {"work": 1.}}, 0)
     selected = PredictionModelRegistry._get_model_hash(*args, per_unit_time_fit=fit)
     assert selected == standalone._get_model_hash(name, frame, per_unit_time_fit=fit)
     assert len(selected) != len("727af38d")
@@ -531,7 +531,7 @@ def test_legacy_cache_keys_and_shared_per_unit_fit_identity(tmp_path):
     changed.loc[0, "time"] = np.nextafter(2., 3.)
     assert changed.to_json() == frame.to_json()
     assert standalone._get_model_hash(name, changed, per_unit_time_fit=fit) != selected
-    assert PredictionModelRegistry._get_model_hash(*args, per_unit_time_fit=(fit[0], fit[1], {"one": {}})) != selected
+    assert PredictionModelRegistry._get_model_hash(*args, per_unit_time_fit=(fit[0], fit[1], {"one": {}}, 0)) != selected
     # A legacy model of the same name remains the seeded simulator forest or the unseeded standalone forest.
     config.num_training_job_threads = 1
     config.num_estimators = [3]
@@ -543,6 +543,30 @@ def test_legacy_cache_keys_and_shared_per_unit_fit_identity(tmp_path):
     model = train(name, frame, ["work"], smallest_calls=fit[2])
     assert isinstance(model, PerUnitTimeRegressor)
     assert model._frontier_model_hash != legacy._frontier_model_hash
+
+
+def test_trailing_columns_are_read_by_the_ratio_alone(tmp_path):
+    # At equal work the second column changes the time: the per-unit times cannot hold it, the ratio can.
+    frame, names = training_rows([[1, 0], [1, 1], [2, 0], [2, 1], [4, 0], [4, 1]], [2., 3., 4., 6., 8., 12.])
+    calls = {"smallest": {names[0]: 1.}}
+    train, train_offline, standalone = training_entries(tmp_path)
+    work = frame[names[:1]].to_numpy()
+    expected_fit = PerUnitTimes(work, frame.time.to_numpy(), {"smallest": np.ones(1)})
+    query = pd.DataFrame([[3., 0.], [3., 1.], [16., 7.]], columns=names)
+    models = [entry("op", frame, names, smallest_calls=calls, ratio_only_columns=1) for entry in (train, train_offline)]
+    assert models[0]._frontier_model_hash == models[1]._frontier_model_hash
+    for model in models:
+        assert model.n_features_in_ == 2
+        assert model._frontier_feature_names == names
+        assert model.per_unit_times.work_count_columns == 1
+        np.testing.assert_array_equal(model.per_unit_times._best_fits, expected_fit._best_fits)
+        np.testing.assert_array_equal(
+            model.predict(query), expected_fit.time(query[names[:1]].to_numpy()) * model.ratio.predict(query),
+        )
+    fit_identity = (names, "time", calls)
+    assert standalone._get_model_hash("op", frame, per_unit_time_fit=(*fit_identity, 1)) != (
+        standalone._get_model_hash("op", frame, per_unit_time_fit=(*fit_identity, 0))
+    )
 
 
 def test_one_row_uses_the_default_seeded_estimator_without_the_grid(tmp_path, monkeypatch):

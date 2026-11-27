@@ -196,9 +196,13 @@ class PerUnitTimes:
         return as_floats
 
     @property
+    def work_count_columns(self) -> int:
+        return self._best_fits.shape[1] - 1
+
+    @property
     def fixed_time(self) -> Optional[float]:
         """The time of a call without work, when every best fit gives the same one."""
-        time = self.time(np.zeros((1, self._best_fits.shape[1] - 1)))[0]
+        time = self.time(np.zeros((1, self.work_count_columns)))[0]
         return None if np.isnan(time) else float(time)
 
     def time(self, work_counts: np.ndarray) -> np.ndarray:
@@ -246,8 +250,10 @@ class PredictionUndefined(ValueError):
 class PerUnitTimeRegressor(BaseEstimator):
     """The time the per-unit times give a call, times a regressor's ratio of the measured to that time.
 
-    ``fit_ratio`` trains the regressor: it takes the work counts and the ratio
-    of the trained rows and returns a fitted regressor of the same columns.
+    The features of a call are its work counts, then any columns that only the
+    regressor reads: what the time of a call depends on at equal work counts.
+    ``fit_ratio`` trains the regressor: it takes the features and the ratio of
+    the trained rows and returns a fitted regressor of the same columns.
     """
 
     def __init__(self, per_unit_times: PerUnitTimes, ratio: BaseEstimator, model_name: str):
@@ -259,43 +265,54 @@ class PerUnitTimeRegressor(BaseEstimator):
     def n_features_in_(self) -> int:
         return self.ratio.n_features_in_
 
+    @staticmethod
+    def _fitted_time(per_unit_times: PerUnitTimes, features) -> np.ndarray:
+        work_counts = np.asarray(features, dtype=float)[:, : per_unit_times.work_count_columns]
+        return per_unit_times.time(work_counts)
+
     @classmethod
     def from_work_counts(
-        cls, work_counts, measured_time, calls: Mapping[str, np.ndarray], fit_ratio: Callable, model_name: str
+        cls, features, measured_time, calls: Mapping[str, np.ndarray], fit_ratio: Callable, model_name: str,
+        ratio_only_columns: int = 0,
     ) -> PerUnitTimeRegressor:
-        """Fit the per-unit times on the trained rows, then the ratio on the same rows."""
+        """Fit the per-unit times on the trained rows, then the ratio on the same rows.
+
+        The last ``ratio_only_columns`` features are not work counts.
+        """
         measured_time = np.asarray(measured_time, dtype=float)
         refused = ~np.isfinite(measured_time) | (measured_time <= 0)
         if refused.any():
             raise EstimatorUndefined(
                 f"the measured time of {int(refused.sum())} trained rows is not finite and above zero"
             )
-        per_unit_times = PerUnitTimes(np.asarray(work_counts, dtype=float), measured_time, calls)
-        return cls.from_per_unit_times(per_unit_times, work_counts, measured_time, fit_ratio, model_name)
+        work_counts = np.asarray(features, dtype=float)
+        work_counts = work_counts[:, : work_counts.shape[1] - ratio_only_columns]
+        per_unit_times = PerUnitTimes(work_counts, measured_time, calls)
+        return cls.from_per_unit_times(per_unit_times, features, measured_time, fit_ratio, model_name)
 
     @classmethod
     def from_per_unit_times(
-        cls, per_unit_times: PerUnitTimes, work_counts, measured_time: np.ndarray, fit_ratio: Callable,
+        cls, per_unit_times: PerUnitTimes, features, measured_time: np.ndarray, fit_ratio: Callable,
         model_name: str,
     ) -> PerUnitTimeRegressor:
         """Fit the ratio of these rows to the time a fit of per-unit times gives them."""
         # The regressor is sensitive to the last bits of its target, so the fitted time is always ``time``.
         with np.errstate(over="ignore"):
-            ratio = measured_time / per_unit_times.time(np.asarray(work_counts, dtype=float))
+            ratio = measured_time / cls._fitted_time(per_unit_times, features)
         if np.isinf(ratio).any():
             raise EstimatorUndefined(
                 f"the ratio of the measured to the fitted time of {int(np.isinf(ratio).sum())} trained rows "
                 "is above the largest float"
             )
-        return cls(per_unit_times, fit_ratio(work_counts, ratio), model_name)
+        return cls(per_unit_times, fit_ratio(features, ratio), model_name)
 
-    def predict(self, work_counts, *, allow_undetermined: bool = False) -> np.ndarray:
+    def predict(self, features, *, allow_undetermined: bool = False) -> np.ndarray:
         """The time of each row.
 
         A row whose time the per-unit times do not determine stops the
         prediction; with ``allow_undetermined`` its time is NaN instead.
         """
-        times = self.per_unit_times.time(np.asarray(work_counts, dtype=float))
+        times = self._fitted_time(self.per_unit_times, features)
         if not allow_undetermined and np.isnan(times).any():
             raise PredictionUndefined(f"{self.model_name}: the trained rows do not determine the time of the query")
-        return times * self.ratio.predict(work_counts)
+        return times * self.ratio.predict(features)
