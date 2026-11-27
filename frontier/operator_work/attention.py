@@ -77,15 +77,28 @@ def prefill_work_counts_to_fit(trained_work: pd.DataFrame) -> tuple[str, ...]:
     return tuple(count for count in PREFILL_KERNEL_WORK_COUNTS if count not in left_out)
 
 
+def decode_work_counts_to_fit(trained_work: pd.DataFrame) -> tuple[str, ...]:
+    """The decode kernel counts whose per-unit time the trained decode rows can separate.
+
+    In a row whose decode requests all have one context, the longest context
+    is the mean context. Rows of that kind alone cannot show whether the
+    longest or the mean context sets the time, so the longest context is left
+    out of the fit: a call is then priced by its summed context whatever the
+    lengths of its requests.
+    """
+    equal_contexts = (
+        trained_work["longest_decode_context_tokens"] * trained_work["decode_requests"]
+        == trained_work["decode_context_tokens"]
+    )
+    if equal_contexts.all():
+        return tuple(count for count in DECODE_KERNEL_WORK_COUNTS if count != "longest_decode_context_tokens")
+    return DECODE_KERNEL_WORK_COUNTS
+
+
 def attention_smallest_calls(trained_work: pd.DataFrame, counts: Sequence[str]) -> dict[str, dict[str, int]]:
     """Smallest kernel calls represented in the training set, on the fitted counts."""
     if "decode_requests" in counts:
-        decode = {
-            "decode_requests": 1,
-            "decode_context_tokens": 1,
-            "longest_decode_context_tokens": 1,
-            "query_tokens": 0,
-        }
+        decode = dict(dict.fromkeys(counts, 1), query_tokens=0)
         calls = {"decode": decode}
         if (trained_work["query_tokens"] > 0).any():
             calls["decode beside prefill"] = dict(decode, query_tokens=1)

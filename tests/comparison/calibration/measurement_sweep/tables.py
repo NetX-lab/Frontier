@@ -12,10 +12,10 @@ from scipy.spatial.distance import cdist
 from frontier.execution_time_predictor.moe_dataset_training import select_moe_operator_features
 from frontier.moe_load_imbalance import MOE_GROUPED_GEMM_PADDED_FEATURES
 from frontier.operator_work.attention import (
-    DECODE_KERNEL_WORK_COUNTS,
     attention_smallest_calls,
     attention_work,
     attention_layouts_of_profiling_rows,
+    decode_work_counts_to_fit,
     prefill_work_counts_to_fit,
 )
 from frontier.operator_work.grouped_gemm import (
@@ -136,7 +136,7 @@ def predict(train, blind, op, form):
     calls = {}
     estimator = instrument.FOREST
     if op in ATTENTION:
-        cols = prefill_work_counts_to_fit(train) if op == ATTENTION[0] else DECODE_KERNEL_WORK_COUNTS
+        cols = (prefill_work_counts_to_fit if op == ATTENTION[0] else decode_work_counts_to_fit)(train)
         calls = attention_smallest_calls(train, cols)
     elif op == GEMM and form == "work":
         cols = GROUPED_GEMM_WORK_FEATURES

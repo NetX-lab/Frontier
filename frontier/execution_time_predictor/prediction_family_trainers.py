@@ -57,9 +57,9 @@ from frontier.execution_time_predictor.prediction_model_identity import (
     _serialize_selected_layer_cache_identity,
 )
 from frontier.operator_work.attention import (
-    DECODE_KERNEL_WORK_COUNTS,
     attention_smallest_calls,
     attention_work_of_profiling_rows,
+    decode_work_counts_to_fit,
     prefill_work_counts_to_fit,
 )
 from frontier.logger import init_logger
@@ -200,7 +200,7 @@ def dense_attention_kernel_fits(rows: pd.DataFrame, measurement_type: Measuremen
         if measured.empty:
             raise ValueError(f"No measured {name} times in the selected attention rows (target={target}).")
         work = attention_work_of_profiling_rows(measured)
-        columns = list(prefill_work_counts_to_fit(work) if is_prefill else DECODE_KERNEL_WORK_COUNTS)
+        columns = list((prefill_work_counts_to_fit if is_prefill else decode_work_counts_to_fit)(work))
         if is_prefill:
             for count, consequence in (
                 ("prefill_requests", "a call has one fixed time whatever its number of requests"),
@@ -208,6 +208,12 @@ def dense_attention_kernel_fits(rows: pd.DataFrame, measurement_type: Measuremen
             ):
                 if count not in columns:
                     logger.info("%s omits %s: %s", name, count, consequence)
+        elif "longest_decode_context_tokens" not in columns:
+            logger.info(
+                "%s omits longest_decode_context_tokens: a call is priced by its summed context "
+                "whatever the lengths of its requests",
+                name,
+            )
         yield dict(
             model_name=name,
             df=measured.assign(**{c: work[c] for c in columns}),

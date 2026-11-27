@@ -21,6 +21,7 @@ from frontier.operator_work.attention import (
     attention_work,
     attention_work_of_batch,
     attention_work_of_profiling_rows,
+    decode_work_counts_to_fit,
     prefill_work_counts_to_fit,
 )
 
@@ -148,6 +149,31 @@ def test_prefill_counts_to_fit_are_the_ones_the_trained_calls_separate(trained_c
     if any(len(call) > 1 for call in trained_calls):
         calls["prefill of several requests"] = dict.fromkeys(expected, 2)
     assert attention_smallest_calls(trained_work, expected) == calls
+
+
+@pytest.mark.parametrize("trained_calls, expected, smallest", [
+    # Every call holds requests of one context: its longest context is its mean context.
+    (
+        [[512], [128, 128]],
+        ("decode_requests", "decode_context_tokens", "query_tokens"),
+        {"decode_requests": 1, "decode_context_tokens": 1, "query_tokens": 0},
+    ),
+    (
+        [[512], [128, 64]],
+        DECODE_KERNEL_WORK_COUNTS,
+        {"decode_requests": 1, "decode_context_tokens": 1, "longest_decode_context_tokens": 1, "query_tokens": 0},
+    ),
+])
+def test_decode_counts_to_fit_hold_the_longest_context_only_when_trained_requests_differ(
+    trained_calls, expected, smallest
+):
+    trained_work = pd.DataFrame([
+        asdict(attention_work(prefill_query_tokens=(), prefill_cached_tokens=(), decode_context_tokens=call))
+        for call in trained_calls
+    ])
+
+    assert decode_work_counts_to_fit(trained_work) == expected
+    assert attention_smallest_calls(trained_work, expected) == {"decode": smallest}
 
 
 @pytest.mark.parametrize("queries", [[0, 0], [0, 32]])
