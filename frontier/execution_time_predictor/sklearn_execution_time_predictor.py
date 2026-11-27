@@ -2727,7 +2727,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         feature_cols: List[str],
         target_col: str,
         persist_exact_lookup: bool = True,
-        *, smallest_calls: Optional[SmallestCalls] = None, layer_contract=None, input_file: Optional[str] = None,
+        *, smallest_calls: Optional[SmallestCalls] = None, ratio_only_columns: int = 0, layer_contract=None,
+        input_file: Optional[str] = None,
     ) -> BaseEstimator:
         if len(df) == 0:
             raise Exception(f"Training data for model {model_name} is empty")
@@ -2739,7 +2740,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         else:
             model_hash = registry._get_model_hash(
                 model_name, df, self._config, registry._get_profiling_precision_from_df(df),
-                self._active_measurement_type, layer_contract, per_unit_time_fit=(feature_cols, target_col, smallest_calls),
+                self._active_measurement_type, layer_contract,
+                per_unit_time_fit=(feature_cols, target_col, smallest_calls, ratio_only_columns),
             )
 
         cached_model = self._load_model_from_cache(model_name, model_hash)
@@ -2762,7 +2764,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             best_estimator = fit_operator_model(
                 model_name, X, y, model_hash, registry._create_estimator_and_params(self._config), registry._get_scorer,
                 self._config.k_fold_cv_splits, self._config.num_training_job_threads,
-                smallest_calls=smallest_calls, input_file=input_file,
+                smallest_calls=smallest_calls, ratio_only_columns=ratio_only_columns, input_file=input_file,
             )
             registry._model_contract_identity(best_estimator, layer_contract)
         else:

@@ -14,7 +14,7 @@ from frontier.execution_time_predictor.step5 import step5_grouped_gemm_includes_
 from frontier.logger import init_logger
 from frontier.model_architectures import MoEDispatch
 from frontier.moe_ep_workload import EPLaneWorkload, resolve_ep_lane_workload
-from frontier.moe_load_imbalance import moe_grouped_gemm_schema
+from frontier.moe_load_imbalance import MOE_SHUFFLING_WORK_COUNT, moe_grouped_gemm_schema
 from frontier.moe_gating_runtime import (
     DEFAULT_MOE_GATING_RUNTIME_CONTEXT,
     PREFILL_HOT_MOE_GATING_RUNTIME_CONTEXT,
@@ -511,7 +511,8 @@ class MoeOperatorTimes:
 
         Shuffling involves dispatching tokens to assigned experts. When the model is
         trained with load-imbalance features, use on-demand prediction driven by
-        per-expert allocation; otherwise use the legacy num_tokens lookup table.
+        the routed rows of the EP domain and the lane's per-expert allocation;
+        otherwise use the legacy num_tokens lookup table.
         """
         if not self._supports_operation("moe_shuffling"):
             raise NotImplementedError("MoE shuffling is not supported for cluster type")
@@ -544,10 +545,10 @@ class MoeOperatorTimes:
             if lane_workload.routed_token_count == 0:
                 raw_time = 0.0
             else:
-                features = self._build_moe_load_imbalance_features(
-                    lane_workload,
-                    batch=batch,
-                )
+                features = {
+                    MOE_SHUFFLING_WORK_COUNT: sum(lane_workload.global_token_counts),
+                    **self._build_moe_load_imbalance_features(lane_workload, batch=batch),
+                }
                 raw_time = self._operator_costs.time_for_features(
                     "moe_shuffling", features
                 )

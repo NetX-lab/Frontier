@@ -130,7 +130,7 @@ def table_scores(old, new, registry, fold, op, ep):
     overlap = check_overlap(pd.concat(train.values()), all_blind)
     form = "legacy" if op == t.GEMM and ep > 1 else "work"
     shape = (
-        t.ATTENTION_WORK_COUNTS
+        t.REGISTERED_ATTENTION_WORK_COUNTS
         if not ep
         else (t.GROUPED_GEMM_WORK_FEATURES if form == "work" else t.MOE_GROUPED_GEMM_PADDED_FEATURES)
     )
@@ -173,7 +173,7 @@ def feature_scores(rows, registry, fold, op, ep, listed=True):
     cols = (
         t.MOE_GROUPED_GEMM_PADDED_FEATURES + t.GROUPED_GEMM_WORK_FEATURES
         if op == t.GEMM
-        else (*t.select_moe_operator_features(op, train)[1], "domain_routed_rows")
+        else t.MOE_SHUFFLING_FEATURES
     )
     labels = groups(train, blind, op, tuple(dict.fromkeys(cols)))
 

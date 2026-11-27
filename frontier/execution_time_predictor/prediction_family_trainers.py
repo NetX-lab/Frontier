@@ -57,9 +57,9 @@ from frontier.execution_time_predictor.prediction_model_identity import (
     _serialize_selected_layer_cache_identity,
 )
 from frontier.operator_work.attention import (
-    DECODE_KERNEL_WORK_COUNTS,
     attention_smallest_calls,
     attention_work_of_profiling_rows,
+    decode_work_counts_to_fit,
     prefill_work_counts_to_fit,
 )
 from frontier.logger import init_logger
@@ -128,14 +128,16 @@ def fit_operator_model(
     model_name: str, features: pd.DataFrame, target: pd.Series, model_hash: str,
     estimator_and_params: Tuple[BaseEstimator, Dict[str, Any]], get_scorer,
     k_fold_cv_splits: int, num_training_job_threads: int,
-    *, smallest_calls: Optional[SmallestCalls] = None, input_file: Optional[str] = None,
+    *, smallest_calls: Optional[SmallestCalls] = None, ratio_only_columns: int = 0,
+    input_file: Optional[str] = None,
 ) -> BaseEstimator:
     """Fit the predictor type's regressor to an operator's measured time.
 
-    With ``smallest_calls`` the features are work counts and the model is a
-    ``PerUnitTimeRegressor``: the regressor is fitted to the ratio of the
-    measured time to the time the per-unit times give, and a table the
-    per-unit times are undefined on stops the training.
+    With ``smallest_calls`` the features are work counts, but for the last
+    ``ratio_only_columns``, and the model is a ``PerUnitTimeRegressor``: the
+    regressor is fitted to the ratio of the measured time to the time the
+    per-unit times give, and a table the per-unit times are undefined on stops
+    the training.
     """
     estimator, grid_search_params = estimator_and_params
 
@@ -157,12 +159,15 @@ def fit_operator_model(
         model = fit_regressor(features, target)
     else:
         measured_time = target.to_numpy(dtype=float)
-        calls = work_counts_of_calls(smallest_calls, features.columns)
+        work_counts = features.columns[: len(features.columns) - ratio_only_columns]
+        calls = work_counts_of_calls(smallest_calls, work_counts)
         try:
-            model = PerUnitTimeRegressor.from_work_counts(features, measured_time, calls, fit_regressor, model_name)
+            model = PerUnitTimeRegressor.from_work_counts(
+                features, measured_time, calls, fit_regressor, model_name, ratio_only_columns,
+            )
         except EstimatorUndefined as undefined:
             raise EstimatorUndefined(f"{model_name} ({input_file}): {undefined}") from undefined
-        model.per_unit_times.log_best_fits(model_name, features, measured_time, features.columns)
+        model.per_unit_times.log_best_fits(model_name, features[work_counts], measured_time, work_counts)
     # Persist feature metadata for runtime on-demand prediction (e.g., moe_grouped_gemm load imbalance mode).
     model._frontier_feature_names = list(features.columns)
     model._frontier_target_col = target.name
@@ -200,7 +205,7 @@ def dense_attention_kernel_fits(rows: pd.DataFrame, measurement_type: Measuremen
         if measured.empty:
             raise ValueError(f"No measured {name} times in the selected attention rows (target={target}).")
         work = attention_work_of_profiling_rows(measured)
-        columns = list(prefill_work_counts_to_fit(work) if is_prefill else DECODE_KERNEL_WORK_COUNTS)
+        columns = list((prefill_work_counts_to_fit if is_prefill else decode_work_counts_to_fit)(work))
         if is_prefill:
             for count, consequence in (
                 ("prefill_requests", "a call has one fixed time whatever its number of requests"),
@@ -208,6 +213,12 @@ def dense_attention_kernel_fits(rows: pd.DataFrame, measurement_type: Measuremen
             ):
                 if count not in columns:
                     logger.info("%s omits %s: %s", name, count, consequence)
+        elif "longest_decode_context_tokens" not in columns:
+            logger.info(
+                "%s omits longest_decode_context_tokens: a call is priced by its summed context "
+                "whatever the lengths of its requests",
+                name,
+            )
         yield dict(
             model_name=name,
             df=measured.assign(**{c: work[c] for c in columns}),
@@ -1614,6 +1625,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
         layer_contract: Optional[ResolvedLayerContract] = None,
         count_kernels: bool = True,
         smallest_calls: Optional[SmallestCalls] = None,
+        ratio_only_columns: int = 0,
     ) -> BaseEstimator:
         """Train a single model and register it under the active measurement family.
 
@@ -1651,7 +1663,10 @@ class PredictionFamilyTrainers(KernelCountTraining):
                 persist_exact_lookup=persist_exact_lookup,
                 layer_contract=layer_contract,
             )
-            model, profiling_precision = fit(model_name, frame, feature_cols, target_col, smallest_calls=smallest_calls)
+            model, profiling_precision = fit(
+                model_name, frame, feature_cols, target_col,
+                smallest_calls=smallest_calls, ratio_only_columns=ratio_only_columns,
+            )
             self._store_model_precision(
                 model_name, profiling_precision, model, **_layer_contract_kwargs(layer_contract),
             )
@@ -1695,6 +1710,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
         persist_exact_lookup: bool,
         layer_contract: Optional[ResolvedLayerContract],
         smallest_calls: Optional[SmallestCalls] = None,
+        ratio_only_columns: int = 0,
     ) -> Tuple[BaseEstimator, str]:
         """Load or fit one model; return it with its profiling precision."""
         if len(df) == 0:
@@ -1741,7 +1757,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
         )
         hash_kwargs = _layer_contract_kwargs(layer_contract)
         if smallest_calls is not None:
-            hash_kwargs["per_unit_time_fit"] = (feature_cols, target_col, smallest_calls)
+            hash_kwargs["per_unit_time_fit"] = (feature_cols, target_col, smallest_calls, ratio_only_columns)
         model_hash = self._get_model_hash(*hash_args, **hash_kwargs)
         cached_model = self._load_model_from_cache(model_name, model_hash)
         if cached_model is not None:
@@ -1848,7 +1864,8 @@ class PredictionFamilyTrainers(KernelCountTraining):
             model_name, X, y, model_hash, self._create_estimator_and_params(execution_time_predictor_config),
             self._get_scorer, execution_time_predictor_config.k_fold_cv_splits,
             execution_time_predictor_config.num_training_job_threads,
-            smallest_calls=smallest_calls, input_file=(training_context or {}).get("input_file"),
+            smallest_calls=smallest_calls, ratio_only_columns=ratio_only_columns,
+            input_file=(training_context or {}).get("input_file"),
         )
         if layer_contract is not None:
             self._model_contract_identity(best_estimator, layer_contract)

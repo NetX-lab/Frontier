@@ -122,7 +122,7 @@ class PredictionModelRegistry:
         measurement_type: MeasurementType,
         layer_contract: Optional[ResolvedLayerContract] = None,
         *,
-        per_unit_time_fit: Optional[Tuple[List[str], str, SmallestCalls]] = None,
+        per_unit_time_fit: Optional[Tuple[List[str], str, SmallestCalls, int]] = None,
     ) -> str:
         """
         Calculate hash for model caching based on configuration and data.
@@ -136,8 +136,8 @@ class PredictionModelRegistry:
         will invalidate the cache.
         """
         if per_unit_time_fit is not None:
-            feature_cols, target_col, smallest_calls = per_unit_time_fit
-            calls = work_counts_of_calls(smallest_calls, feature_cols)
+            feature_cols, target_col, smallest_calls, ratio_only_columns = per_unit_time_fit
+            calls = work_counts_of_calls(smallest_calls, feature_cols[: len(feature_cols) - ratio_only_columns])
             # Keep row order and every target bit; auxiliary columns and the frame index do not train the fit.
             rows = df[[*feature_cols, target_col]].to_numpy(dtype="<f8").tobytes()
             identity = ["per_unit_times_with_ratio", model_name, _estimator_config(execution_time_predictor_config),

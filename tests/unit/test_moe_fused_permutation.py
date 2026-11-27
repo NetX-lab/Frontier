@@ -56,6 +56,7 @@ def test_training_skips_only_fused_shuffle(tmp_path, monkeypatch, backend, fused
     predictor._replica_config = SimpleNamespace(
         moe_tensor_parallel_size=1, moe_expert_parallel_size=32,
         attn_tensor_parallel_size=8, model_name="deepseek-v3",
+        attn_dp=1, num_pipeline_stages=1,
     )
     predictor._moe_input_file = str(path)
     predictor._moe_routing_distribution_type = "balanced"

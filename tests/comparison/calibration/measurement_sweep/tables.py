@@ -9,14 +9,17 @@ import numpy as np
 import pandas as pd
 from scipy.spatial.distance import cdist
 
-from frontier.execution_time_predictor.moe_dataset_training import select_moe_operator_features
-from frontier.moe_load_imbalance import MOE_GROUPED_GEMM_PADDED_FEATURES
+from frontier.moe_load_imbalance import (
+    MOE_GROUPED_GEMM_PADDED_FEATURES,
+    MOE_LOAD_IMBALANCE_FEATURES,
+    MOE_SHUFFLING_FEATURES,
+    moe_shuffling_smallest_calls,
+)
 from frontier.operator_work.attention import (
-    ATTENTION_WORK_COUNTS,
-    DECODE_KERNEL_WORK_COUNTS,
     attention_smallest_calls,
     attention_work,
     attention_layouts_of_profiling_rows,
+    decode_work_counts_to_fit,
     prefill_work_counts_to_fit,
 )
 from frontier.operator_work.grouped_gemm import (
@@ -40,6 +43,16 @@ ATTENTION = ("attn_prefill", "attn_decode")
 GEMM = "moe_grouped_gemm"
 SHUFFLE = "moe_shuffling"
 LISTS = ("prefill_seq_lens", "prefill_kv_cache_sizes", "decode_kv_cache_sizes")
+# The registered plans, folds and learning curves were selected on these counts.
+REGISTERED_ATTENTION_WORK_COUNTS = (
+    "prefill_requests",
+    "query_tokens",
+    "key_tokens",
+    "query_key_pairs",
+    "causal_query_key_pairs",
+    "decode_requests",
+    "decode_context_tokens",
+)
 
 
 def target(op):
@@ -123,11 +136,16 @@ def operator_rows(rows, op):
 
 
 def predict(train, blind, op, form):
-    """Ticket 01's fitted time and exact lookup, with the delivered feature selection."""
+    """Ticket 01's fitted time and exact lookup, with the delivered feature selection.
+
+    For shuffling the ``work`` form is the delivered model and the other form
+    the forest on the load-imbalance set that it replaced.
+    """
     calls = {}
+    ratio_only_columns = 0
     estimator = instrument.FOREST
     if op in ATTENTION:
-        cols = prefill_work_counts_to_fit(train) if op == ATTENTION[0] else DECODE_KERNEL_WORK_COUNTS
+        cols = (prefill_work_counts_to_fit if op == ATTENTION[0] else decode_work_counts_to_fit)(train)
         calls = attention_smallest_calls(train, cols)
     elif op == GEMM and form == "work":
         cols = GROUPED_GEMM_WORK_FEATURES
@@ -139,10 +157,11 @@ def predict(train, blind, op, form):
     elif op == GEMM:
         cols = MOE_GROUPED_GEMM_PADDED_FEATURES
     elif form == "work":
-        cols = ("domain_routed_rows",)
-        calls = {"one token": {cols[0]: int(train.iloc[0].router_topk)}}
+        cols = MOE_SHUFFLING_FEATURES
+        calls = moe_shuffling_smallest_calls(int(train.iloc[0].router_topk))
+        ratio_only_columns = len(MOE_LOAD_IMBALANCE_FEATURES)
     else:
-        _, cols = select_moe_operator_features(op, train)
+        cols = MOE_LOAD_IMBALANCE_FEATURES
     if calls:
         estimator = instrument.PER_UNIT_TIMES_WITH_FOREST_RATIO
     x, y, z = (
@@ -154,7 +173,8 @@ def predict(train, blind, op, form):
         raise ValueError(f"Missing {op} features: {cols}")
     try:
         fit, _ = instrument.blind_predictions(
-            estimator, x, y, z, FOREST, instrument.work_counts_of_calls(calls, cols)
+            estimator, x, y, z, FOREST,
+            instrument.work_counts_of_calls(calls, cols[: len(cols) - ratio_only_columns]), ratio_only_columns,
         )
     except instrument.EstimatorUndefined:
         fit = np.full(len(blind), np.nan)

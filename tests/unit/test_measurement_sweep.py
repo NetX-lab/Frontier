@@ -12,7 +12,7 @@ from frontier.operator_work.grouped_gemm import LOCAL_PADDED_ROWS_COLUMN, num_to
 from frontier.profiling.attention.standalone.metadata_utils import add_chunked_prefill_metadata
 from frontier.profiling.attention.standalone.true_mixed_batch_input import TrueMixedBatchInput
 from frontier.profiling.moe.route_sweep import expert_ids, local_block_rows, rank_extremes, route_identity
-from tests.comparison.calibration.measurement_sweep import compare, generate, measured, tables as t
+from tests.comparison.calibration.measurement_sweep import compare, generate, limit_plans, measured, tables as t
 
 
 def example_stats(op, time):
@@ -267,3 +267,48 @@ def test_worker_publishes_receipts_and_stops_on_short_output(tmp_path, monkeypat
         assert (published / "COMPLETE").read_text() == f"status={status}\n"
     assert (paths.archive_dir / "out/smoke/profiler_traces/trace.json").exists()
     assert not (paths.evidence_dir / "out/smoke/profiler_traces").exists()
+
+
+def test_attention_plan_from_limits_fills_every_kind_of_call():
+    length, seqs, tokens = 4096, 64, 16384
+    plan = limit_plans.attention_plan(length, seqs, tokens)
+    assert plan == limit_plans.attention_plan(length, seqs, tokens)
+    assert len({row["sweep_row_id"] for row in plan}) == sum(limit_plans.ATTENTION_ROWS.values())
+    layouts = [tuple(row[column] for column in t.LISTS) for row in plan]
+    for query, cached, decode in layouts:
+        assert len(query) + len(decode) <= seqs
+        assert sum(query) + len(decode) <= tokens
+        assert all(q > 0 and q + c <= length for q, c in zip(query, cached, strict=True))
+        assert all(0 < context < length for context in decode)
+
+    def serving_size(decode):
+        return len(decode) >= seqs // 4 and sum(decode) >= tokens // 2
+
+    decode_only = [decode for query, _, decode in layouts if not query]
+    for unequal in (False, True):
+        kind = [decode for decode in decode_only if (len(set(decode)) > 1) == unequal]
+        assert len(kind) == limit_plans.ATTENTION_ROWS["decode_unequal" if unequal else "decode_equal"]
+        assert max(map(len, kind)) == seqs
+        assert sum(map(serving_size, kind)) >= 8
+    prefill_only = [(query, cached) for query, cached, decode in layouts if not decode]
+    assert Counter(len(query) == 1 for query, _ in prefill_only) == {True: 64, False: 64}
+    assert max(sum(query) for query, _ in prefill_only) == tokens
+    mixed = [layout for layout in layouts if layout[0] and layout[2]]
+    assert len(mixed) == limit_plans.ATTENTION_ROWS["mixed"]
+    for present in (any(cached) for _, cached, _ in mixed), (len(set(decode)) > 1 for _, _, decode in mixed):
+        assert min(Counter(present).values()) >= len(mixed) // 4
+
+
+@pytest.mark.parametrize("ep", [1, 2])
+def test_routed_expert_plan_from_limits(ep):
+    experts, top_k, limit = 128, 8, 16384
+    sizes = limit_plans.routed_token_sizes(limit)
+    assert sizes[:9] == [1, 2, 3, 4, 5, 6, 7, 8, 9] and sizes[-1] == limit
+    assert max(b / a for a, b in zip(sizes[7:], sizes[8:])) <= 1 + 1 / limit_plans.ROUTED_TOKEN_SIZES_PER_DOUBLING
+    routes = limit_plans.routed_expert_plan(experts, top_k, limit, ep)
+    assert len(routes) == limit_plans.ROUTED_EXPERT_ROUTES
+    assert {route["distribution"] for route in routes} == {"balanced", "skewed", "padding_edge", "concentrated"}
+    assert {route["num_tokens"] for route in routes} <= set(sizes)
+    assert max(route["num_tokens"] for route in routes) == limit
+    for route in routes:
+        assert set(route["ranks"]) == ({"hottest", "coldest"} if ep > 1 else {"only"})

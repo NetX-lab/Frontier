@@ -404,6 +404,7 @@ class BaseTrainer(ABC):
         target_col: str,
         *,
         smallest_calls: Optional[SmallestCalls] = None,
+        ratio_only_columns: int = 0,
         layer_contract=None,
     ) -> BaseEstimator:
         """
@@ -426,7 +427,7 @@ class BaseTrainer(ABC):
         else:
             df = operator_training_rows(model_name, df, feature_cols, target_col, smallest_calls)
             model_hash = self._get_model_hash(
-                model_name, df, per_unit_time_fit=(feature_cols, target_col, smallest_calls),
+                model_name, df, per_unit_time_fit=(feature_cols, target_col, smallest_calls, ratio_only_columns),
                 layer_contract=layer_contract,
             )
         cached_model = self._load_model_from_cache(model_name, model_hash)
@@ -445,7 +446,7 @@ class BaseTrainer(ABC):
                 ExecutionTimePredictionModelManager._create_estimator_and_params(config),
                 ExecutionTimePredictionModelManager._get_scorer,
                 config.k_fold_cv_splits, config.num_training_job_threads,
-                smallest_calls=smallest_calls, input_file=self.dataset_path,
+                smallest_calls=smallest_calls, ratio_only_columns=ratio_only_columns, input_file=self.dataset_path,
             )
             model._frontier_exact_lookup = _build_exact_feature_lookup(df, feature_cols, target_col)
             PredictionModelRegistry._model_contract_identity(model, layer_contract)

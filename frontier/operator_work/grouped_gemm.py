@@ -167,6 +167,11 @@ def local_padded_rows_known(frame: pd.DataFrame) -> pd.Series:
     )
 
 
+def domain_routed_rows_of_profiling_rows(frame: pd.DataFrame) -> pd.Series:
+    """Routed rows of the EP domain of every row of a MoE profiling table: its tokens times their top-k."""
+    return frame["num_tokens"].astype(int) * frame["router_topk"].astype(int)
+
+
 def grouped_gemm_lane_work_of_profiling_rows(frame: pd.DataFrame) -> pd.DataFrame:
     """Work counts of every row of a MoE profiling table, indexed like ``frame``.
 
@@ -210,7 +215,7 @@ def lane_routed_rows_of_profiling_rows(frame: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(
         {
             "expert_parallel_size": frame["expert_parallel_size"].astype(int),
-            "domain_routed_rows": frame["num_tokens"].astype(int) * frame["router_topk"].astype(int),
+            "domain_routed_rows": domain_routed_rows_of_profiling_rows(frame),
             "local_routed_rows": frame["total_routed_tokens"].astype(int),
             "active_local_experts": (frame["expert_utilization"] * frame["num_experts_per_device"])
             .round()

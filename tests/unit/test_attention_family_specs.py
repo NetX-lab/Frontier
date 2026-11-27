@@ -264,7 +264,7 @@ def test_dense_enabled_predictor_feature_columns_come_from_family_spec() -> None
     assert get_enabled_predictor_feature_columns(DENSE_ATTENTION_FAMILY) == {
         "attn_kv_cache_save": ("num_tokens",),
         "attn_prefill": ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"),
-        "attn_decode": ("decode_requests", "decode_context_tokens", "query_tokens"),
+        "attn_decode": ("decode_requests", "decode_context_tokens", "longest_decode_context_tokens", "query_tokens"),
     }
 
 
@@ -303,12 +303,12 @@ def test_dense_predictor_feature_columns_use_roles_not_operator_names() -> None:
 
     assert get_enabled_predictor_feature_columns(family) == {
         "role_prefill": ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"),
-        "role_decode": ("decode_requests", "decode_context_tokens", "query_tokens"),
+        "role_decode": ("decode_requests", "decode_context_tokens", "longest_decode_context_tokens", "query_tokens"),
         "role_cache": ("num_tokens",),
     }
     assert get_enabled_shared_predictor_feature_columns(family) == {
         "role_prefill": ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"),
-        "role_decode": ("decode_requests", "decode_context_tokens", "query_tokens"),
+        "role_decode": ("decode_requests", "decode_context_tokens", "longest_decode_context_tokens", "query_tokens"),
         "role_cache": ("total_tokens", "kv_cache_size", "batch_size"),
     }
 
@@ -317,6 +317,7 @@ def test_dense_enabled_predictor_required_features_are_flattened_from_family_spe
     assert get_enabled_predictor_required_feature_columns(DENSE_ATTENTION_FAMILY) == (
         "num_tokens",
         *("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"), "decode_requests", "decode_context_tokens",
+        "longest_decode_context_tokens",
     )
 
 
@@ -324,7 +325,7 @@ def test_dense_shared_predictor_feature_columns_keep_runtime_cache_schema() -> N
     assert get_enabled_shared_predictor_feature_columns(DENSE_ATTENTION_FAMILY) == {
         "attn_kv_cache_save": ("total_tokens", "kv_cache_size", "batch_size"),
         "attn_prefill": ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"),
-        "attn_decode": ("decode_requests", "decode_context_tokens", "query_tokens"),
+        "attn_decode": ("decode_requests", "decode_context_tokens", "longest_decode_context_tokens", "query_tokens"),
     }
 
 
@@ -336,6 +337,7 @@ def test_dense_shared_predictor_required_features_are_flattened_from_family_spec
         "kv_cache_size",
         "batch_size",
         *("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"), "decode_requests", "decode_context_tokens",
+        "longest_decode_context_tokens",
     )
 
 
@@ -666,7 +668,7 @@ def test_attention_trainer_dense_layer_features_return_fresh_lists() -> None:
     feature_cols = trainer._get_feature_cols("attn_decode")
     feature_cols.append("mutated")
 
-    assert trainer._get_feature_cols("attn_decode") == list(("decode_requests", "decode_context_tokens", "query_tokens"))
+    assert trainer._get_feature_cols("attn_decode") == list(("decode_requests", "decode_context_tokens", "longest_decode_context_tokens", "query_tokens"))
 
 
 def test_attention_trainer_requires_raw_context_column():

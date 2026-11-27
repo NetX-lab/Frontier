@@ -43,6 +43,19 @@ MOE_LOAD_IMBALANCE_FEATURES = (
 
 MOE_OPERATOR_CURVE_FEATURES = ("num_tokens", *MOE_LOAD_IMBALANCE_FEATURES)
 
+# Features of the shuffling model of a table with the load-imbalance set. The
+# shuffle orders every routed row of the EP domain, so the time per unit is
+# fitted on that count. How the lane's rows are spread over its experts changes
+# the time at equal rows: the ratio of the model reads the load-imbalance set,
+# the time per unit does not.
+MOE_SHUFFLING_WORK_COUNT = "domain_routed_rows"
+MOE_SHUFFLING_FEATURES = (MOE_SHUFFLING_WORK_COUNT, *MOE_LOAD_IMBALANCE_FEATURES)
+
+
+def moe_shuffling_smallest_calls(router_topk: int) -> dict[str, dict[str, int]]:
+    """Work of a one-token call: its top-k routed rows."""
+    return {"one token": {MOE_SHUFFLING_WORK_COUNT: router_topk}}
+
 
 def require_operator_curves(declaration):
     if not isinstance(declaration, str) or declaration != "operator_curves":
