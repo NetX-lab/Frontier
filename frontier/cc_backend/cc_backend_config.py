@@ -382,19 +382,19 @@ class CollectiveSimCCBackendConfig(BaseCCBackendConfig):
         metadata={"help": "Whether to exclude intra-server traffic from network model."},
     )
     allreduce_model: str = field(
-        default="ring_steps",
+        default="nccl_ring",
         metadata={"help": "All-reduce model type."},
     )
     allgather_model: str = field(
-        default="ring_steps",
+        default="nccl_ring",
         metadata={"help": "All-gather model type."},
     )
     reducescatter_model: str = field(
-        default="ring_steps",
+        default="nccl_ring",
         metadata={"help": "Reduce-scatter model type."},
     )
     alltoall_model: str = field(
-        default="pairwise_steps",
+        default="nccl_pairwise",
         metadata={"help": "All-to-all model type."},
     )
     alltoall_channels: int = field(
@@ -444,7 +444,7 @@ class CollectiveSimCCBackendConfig(BaseCCBackendConfig):
         metadata={"help": "Enable runner argument debug output."},
     )
     runner_stop_on_finished: bool = field(
-        default=False,
+        default=True,
         metadata={"help": "Stop simulation once all flows complete."},
     )
     runner_heartbeat_s: int = field(

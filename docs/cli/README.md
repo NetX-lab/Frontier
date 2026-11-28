@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-28 | Documented the `collective_sim` defaults: the NCCL models and the stop when the collective has finished. |
 | 2026-11-26 | Documented the DP dummy-forward timeline, `async_scheduling`, `moe_skip_padding`, and the collective scaling factors with their default per simulated vLLM version. |
 | 2026-11-25 | Corrected the P/D role and topology requirements for `vllm_load_balancing`. |
 | 2026-11-14 | Documented `--vllm_version` and the `full_and_piecewise` decode CUDA Graph default of `v0.28.0` and `step-5-preview`. |
@@ -60,6 +61,8 @@ git submodule update --init --recursive frontier/cc_backend/backends/collective-
 cd frontier/cc_backend/backends/collective-sim/sim
 make -j"$(nproc)"
 ```
+
+With `collective_sim` selected, all-reduce, all-gather and reduce-scatter use the `nccl_ring` model and all-to-all uses `nccl_pairwise`, each with 8 channels. A prediction ends when the simulated collective has finished. `--collective_sim_cc_backend_config_allreduce_model`, `_allgather_model`, `_reducescatter_model` and `_alltoall_model` select another model, and `--no-collective_sim_cc_backend_config_runner_stop_on_finished` simulates the whole `runner_end_us` window.
 
 Use `--cc_backend_config_type analytical` to match the release examples. Use `--cc_backend_config_type astra_sim_analytical` when you intentionally want the ASTRA-Sim-inspired lightweight topology model.
 

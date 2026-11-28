@@ -14,7 +14,7 @@ Run from the repository root with the collective-sim submodule built:
 
     python tests/comparison/calibration/htsim_collective_error.py \
         --table data/profiling/vllm/v0.28.0/network/h200_dgx/summary.csv h200 \
-        --models nccl --output-dir <new directory>
+        --error-target 0.10 --output-dir <new directory>
 """
 
 from __future__ import annotations
@@ -40,15 +40,9 @@ from frontier.config.node_sku_config import BaseNodeSKUConfig
 from frontier.entities.cluster import Cluster
 from frontier.types import ClusterType
 
-# Collective-sim settings of each model choice; "defaults" keeps the config defaults.
-MODEL_SETTINGS = {
-    "defaults": {},
-    "nccl": {
-        "allreduce_model": "nccl_ring", "allgather_model": "nccl_ring",
-        "reducescatter_model": "nccl_ring", "alltoall_model": "nccl_pairwise",
-        "nchannels": 8, "alltoall_channels": 8,
-    },
-}
+# Collective-sim settings recorded with each run.
+MODEL_FIELDS = ("allreduce_model", "allgather_model", "reducescatter_model", "alltoall_model",
+                "nchannels", "alltoall_channels")
 
 # Measured curve -> collective alias and communication domain that the runtime
 # operator passes to the backend (`frontier/operators/families.py` for TP and
@@ -169,7 +163,7 @@ def table_identity(path: Path) -> Tuple[str, str]:
     return path.parts[-4], path.parts[-2]
 
 
-def price_table(path: str, device: str, models: str, early_stop: bool,
+def price_table(path: str, device: str, early_stop: bool,
                 runner_dir: str, lines: Optional[Tuple[int, ...]]):
     path = Path(path)
     version, network_device = table_identity(path)
@@ -177,7 +171,7 @@ def price_table(path: str, device: str, models: str, early_stop: bool,
         rows = list(csv.DictReader(stream))
     rails = serving_rails(rows)
     config = CollectiveSimCCBackendConfig(
-        **MODEL_SETTINGS[models], runner_stop_on_finished=early_stop, runner_out_dir=runner_dir)
+        runner_stop_on_finished=early_stop, runner_out_dir=runner_dir)
     backends, results = {}, []
     for line, row in enumerate(rows, 2):
         if lines is not None and line not in lines:
@@ -260,7 +254,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--table", nargs=2, action="append", required=True,
                         metavar=("SUMMARY_CSV", "DEVICE"))
-    parser.add_argument("--models", choices=sorted(MODEL_SETTINGS), required=True)
     parser.add_argument("--no-early-stop", action="store_true",
                         help="simulate the full runner_end_us instead of stopping when the collective finishes")
     parser.add_argument("--lines", type=int, nargs="+",
@@ -283,7 +276,7 @@ def main():
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
         tables = list(pool.map(
             price_table, *zip(*(
-                (path, device, args.models, not args.no_early_stop,
+                (path, device, not args.no_early_stop,
                  str(output / "runner" / str(index)), tuple(args.lines) if args.lines else None)
                 for index, (path, device) in enumerate(args.table)
             )),
@@ -296,7 +289,7 @@ def main():
     tree_head, tree_clean = git_head(repo)
     htsim_head, htsim_clean = git_head(collective_sim)
     run = dict(
-        models=args.models, settings=MODEL_SETTINGS[args.models],
+        settings={name: getattr(CollectiveSimCCBackendConfig(), name) for name in MODEL_FIELDS},
         early_stop=not args.no_early_stop, error_target=args.error_target,
         tree_head=tree_head, tree_clean=tree_clean,
         htsim_head=htsim_head, htsim_clean=htsim_clean,
@@ -317,7 +310,7 @@ def main():
     )
     (output / "run.json").write_text(json.dumps(run, indent=2) + "\n")
     print(json.dumps({name: run[name] for name in (
-        "models", "early_stop", "tree_clean", "rows_priced", "rows_within_target",
+        "settings", "early_stop", "tree_clean", "rows_priced", "rows_within_target",
         "operations", "operations_median_within_target", "wall_s")}))
 
 
