@@ -6,6 +6,8 @@ htsim. The native htsim predictor is replaced by a recorder, so these checks
 run without the optional collective-sim build.
 """
 
+import csv
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -21,6 +23,7 @@ from frontier.cc_backend.cc_backend_config import (
 from frontier.operators.sequence_parallel_moe import measured_collective_time
 from frontier.operators.spec import CollectiveImplementation
 from frontier.types import ClusterType
+from tests.unit.test_measured_cc_backend import _row
 
 ROOT = Path(__file__).resolve().parents[2]
 TP_TABLE = ROOT / "data/profiling/vllm/v0.28.0/network/h800_dgx/summary.csv"
@@ -40,17 +43,17 @@ def htsim_calls(monkeypatch, tmp_path):
     return calls
 
 
-def _htsim(tmp_path, *, servers, attn_tp, attn_dp, table, factors=None, **config):
+def _htsim(tmp_path, *, servers, attn_tp, attn_dp, table, factors=None, pp=1, **config):
     config = CollectiveSimCCBackendConfig(
         cluster_servers=servers, cluster_gpus_per_server=GPUS_PER_SERVER,
-        parallel_tp=attn_tp, parallel_cp=1, parallel_dp=attn_dp, parallel_ep=1,
-        runtime_num_replicas=1, runtime_num_pipeline_stages=1,
+        parallel_tp=attn_tp, parallel_cp=pp, parallel_dp=attn_dp, parallel_ep=1,
+        runtime_num_replicas=1, runtime_num_pipeline_stages=pp,
         runtime_attn_tensor_parallel_size=attn_tp, runtime_attn_dp=attn_dp,
         runtime_moe_tensor_parallel_size=1, runtime_moe_expert_parallel_size=attn_tp * attn_dp,
         runner_out_dir=str(tmp_path / "runner"), summary_csv_path=str(table),
         collective_scaling_factors=factors, **config,
     )
-    return CollectiveSimCCBackend(config, ClusterType.DECODE, "h800", "h800_dgx", attn_tp * attn_dp)
+    return CollectiveSimCCBackend(config, ClusterType.DECODE, "h800", "h800_dgx", attn_tp * attn_dp * pp)
 
 
 def _measured(table, factors=None):
@@ -68,6 +71,25 @@ def _tp_pod(tmp_path, source="measured", **config):
 
 def _smallest_size(measured, key):
     return next(d["byte_range"][0] for d in measured.describe_curves() if d["key"] == key)
+
+
+def _write_table(path, rows):
+    with path.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=dict.fromkeys(key for row in rows for key in row))
+        writer.writeheader()
+        writer.writerows(rows)
+    return path
+
+
+def _dp_case(measured, operation, graph):
+    """The smallest measured DP=2 equal-row call of an operation: its rows and row bytes."""
+    op = {"allgather": "all_gatherv", "reduce_scatter": "reduce_scatterv"}[operation]
+    key = next(d["key"] for d in measured.describe_curves()
+               if d["key"][:3] == (op, "dp", 2) and d["key"][4:6] == (graph, False))
+    row_bytes = key[3]
+    size = _smallest_size(measured, key)
+    tokens = size // row_bytes if op == "all_gatherv" else size // row_bytes // 2
+    return (tokens, tokens), row_bytes
 
 
 @pytest.mark.parametrize("operation, op, graph", [
@@ -88,20 +110,77 @@ def test_one_server_groups_take_the_measured_price(tmp_path, htsim_calls, operat
 
 @pytest.mark.parametrize("operation", ["allgather", "reduce_scatter"])
 @pytest.mark.parametrize("graph", [False, True])
-def test_one_server_dp_rows_take_the_measured_price(tmp_path, htsim_calls, operation, graph):
-    """TP=4 x DP=2 in one server: the two DP ranks share a server."""
+def test_cross_server_dp_measurements_do_not_price_a_one_server_dp_group(tmp_path, htsim_calls, operation, graph):
+    """Every DP row of the Step table ran across two servers, so none prices TP=4 x DP=2 in one server."""
     measured = _measured(DP_TABLE)
-    op = {"allgather": "all_gatherv", "reduce_scatter": "reduce_scatterv"}[operation]
-    key = next(d["key"] for d in measured.describe_curves()
-               if d["key"][:3] == (op, "dp", 2) and d["key"][4:6] == (graph, False))
-    row_bytes = key[3]
-    size = _smallest_size(measured, key)
-    tokens = size // row_bytes if op == "all_gatherv" else size // row_bytes // 2
+    rows, row_bytes = _dp_case(measured, operation, graph)
     backend = _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=DP_TABLE,
                      single_server_price_source="measured")
-    routed = backend.predict_dp_rows(operation, (tokens, tokens), row_bytes, graph, "ATTN_DP")
-    assert routed == measured.predict_dp_rows(operation, (tokens, tokens), row_bytes, graph, "ATTN_DP")
+    with pytest.raises(MeasuredCCOutOfRangeError):
+        backend.predict_dp_rows(operation, rows, row_bytes, graph, "ATTN_DP")
+    assert measured.predict_dp_rows(operation, rows, row_bytes, graph, "ATTN_DP") > 0.0
     assert htsim_calls == []
+
+
+@pytest.mark.parametrize("operation", ["allgather", "reduce_scatter"])
+@pytest.mark.parametrize("graph", [False, True])
+def test_one_server_dp_rows_take_the_measured_price(tmp_path, htsim_calls, operation, graph):
+    """The Step DP=2 rows, recorded as if both DP ranks of each group shared a server."""
+    with DP_TABLE.open(newline="") as stream:
+        rows = [dict(row, group_ranks="[[0, 4]]") for row in csv.DictReader(stream)
+                if row["group"] == "dp" and row["group_size"] == "2"]
+    table = _write_table(tmp_path / "summary.csv", rows)
+    measured = _measured(table)
+    dp_rows, row_bytes = _dp_case(measured, operation, graph)
+    backend = _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table,
+                     single_server_price_source="measured")
+    routed = backend.predict_dp_rows(operation, dp_rows, row_bytes, graph, "ATTN_DP")
+    assert routed == measured.predict_dp_rows(operation, dp_rows, row_bytes, graph, "ATTN_DP")
+    assert htsim_calls == []
+
+
+def test_the_route_follows_rank_placement_not_the_domain_name(tmp_path, htsim_calls):
+    """TP=4 x DP=2 in one server: the EP=8 group is the whole server, so it takes the measured price."""
+    row = dict(_row(), op="all_gatherv", group="ep", group_size=8, group_ranks=json.dumps([list(range(8))]))
+    table = _write_table(tmp_path / "summary.csv", [row])
+    backend = _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table,
+                     single_server_price_source="measured")
+    assert backend.predict_allgather(100, 8, comm_domain="EP") == _measured(table).predict_allgather(
+        100, 8, comm_domain="EP")
+    assert htsim_calls == []
+
+
+@pytest.mark.parametrize("group_ranks", [json.dumps([[0, 1, 2, 3, 8, 9, 10, 11]]), ""])
+def test_a_row_not_known_to_sit_in_one_server_prices_no_one_server_group(tmp_path, htsim_calls, group_ranks):
+    """An EP=8 row whose ranks span two servers, or that records no ranks, stays out of the one-server tables."""
+    ep_row = dict(_row(), call="ep_all_gatherv", op="all_gatherv", group="ep", group_size=8, group_ranks=group_ranks)
+    table = _write_table(tmp_path / "summary.csv", [_row(), ep_row])
+    backend = _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table,
+                     single_server_price_source="measured")
+    with pytest.raises(MeasuredCCOutOfRangeError):
+        backend.predict_allgather(100, 8, comm_domain="EP")
+    assert _measured(table).predict_allgather(100, 8, comm_domain="EP") > 0.0
+    assert htsim_calls == []
+
+
+def test_a_pipeline_send_follows_the_placement_of_its_stages(tmp_path, htsim_calls):
+    """TP=4 x PP=2 in one server has no measured send price; TP=8 x PP=2 over two servers goes to htsim."""
+    local = _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=1, pp=2, table=TP_TABLE,
+                   single_server_price_source="measured")
+    operator = SimpleNamespace(
+        sp_rows_builder=None, collective_implementation=CollectiveImplementation.GROUP_COORDINATOR_DIM0,
+        resolve_collective_alias=lambda ctx: "send_recv", num_devices=lambda ctx: 2,
+        resolve_comm_domain=lambda ctx: "PP",
+    )
+    with pytest.raises(MeasuredCCOutOfRangeError):
+        local.predict_send_recv(8192, comm_domain="PP")
+    with pytest.raises(MeasuredCCOutOfRangeError):
+        measured_collective_time(operator, None, local, 8192)
+    spanning = _htsim(tmp_path, servers=2, attn_tp=8, attn_dp=1, pp=2, table=TP_TABLE,
+                      single_server_price_source="measured")
+    assert measured_collective_time(operator, None, spanning, 8192) is None
+    assert spanning.predict_send_recv(8192, comm_domain="PP") == HTSIM_MS
+    assert len(htsim_calls) == 1
 
 
 def test_a_cross_server_group_still_goes_to_htsim(tmp_path, htsim_calls):
@@ -154,6 +233,23 @@ def test_a_measured_group_pays_no_nvlink_launch_overhead(tmp_path, htsim_calls):
     htsim = _tp_pod(tmp_path / "htsim", source="htsim", **config)
     assert measured.estimate_intra_server_allreduce_launch_overhead_ms(num_devices=8, comm_domain="ATTN_TP") == 0.0
     assert htsim.estimate_intra_server_allreduce_launch_overhead_ms(num_devices=8, comm_domain="ATTN_TP") > 0.0
+
+
+def test_with_the_nvlink_hop_model_a_cross_server_group_gets_the_same_htsim_call(tmp_path, htsim_calls):
+    config = dict(intra_server_model="nvlink_analytic", nvlink_allreduce_launch_overhead_us=3.0)
+    measured = _measured(TP_TABLE)
+    size = _smallest_size(measured, ("all_reduce", "tp", 8, False))
+    routed = _tp_pod(tmp_path, **config)
+    assert routed.predict_allreduce(size, 8, comm_domain="ATTN_TP", cuda_graph=False) == measured.predict_allreduce(
+        size, 8, comm_domain="ATTN_TP", cuda_graph=False)
+    htsim = _tp_pod(tmp_path, source="htsim", **config)
+    for backend in (routed, htsim):
+        assert backend.predict_allgather(395264, 32, comm_domain="EP") == HTSIM_MS
+        assert backend.predict_reduce_scatter(16384, 32, comm_domain="EP") == HTSIM_MS
+    assert len(htsim_calls) == 4
+    assert htsim_calls[:2] == htsim_calls[2:]
+    assert routed.estimate_intra_server_allreduce_launch_overhead_ms(num_devices=32, comm_domain="EP") == (
+        htsim.estimate_intra_server_allreduce_launch_overhead_ms(num_devices=32, comm_domain="EP"))
 
 
 def test_an_unknown_source_is_rejected():

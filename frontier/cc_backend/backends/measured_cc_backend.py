@@ -24,6 +24,7 @@ family, and `_unequal_rows_bytes` only orders the points inside one family.
 """
 
 import csv
+import json
 import math
 from bisect import bisect_left
 from collections import defaultdict
@@ -202,8 +203,11 @@ class MeasuredCCBackend(BaseCCBackend):
     def __init__(
         self, config: MeasuredCCBackendConfig, cluster_type: ClusterType,
         device_type: str, network_device: str, num_devices: int,
+        gpus_per_server: Optional[int] = None,
     ) -> None:
         super().__init__(config, cluster_type, device_type, network_device, num_devices)
+        # Set when only the rows measured inside one server of this size may price.
+        self._gpus_per_server = gpus_per_server
         self._source_path = str(Path(self._resolve_path(config.summary_csv_path)).resolve())
         self._holdouts = []
         self._exact_sp_times = {}
@@ -227,6 +231,8 @@ class MeasuredCCBackend(BaseCCBackend):
                     f"sample {dict(zip(_SAMPLE_IDENTITY, sample))}"
                 )
             sample_lines[sample] = line
+        if self._gpus_per_server is not None:
+            rows = [row for row in rows if self._measured_in_one_server(row)]
         samples = defaultdict(lambda: defaultdict(list))
         dp_samples = defaultdict(lambda: defaultdict(list))
         exact_sp_samples = defaultdict(list)
@@ -288,6 +294,18 @@ class MeasuredCCBackend(BaseCCBackend):
             raise ValueError(f"{self._source_path}: no device collective curves")
         self._exact_sp_times = {key: median(times) for key, times in exact_sp_samples.items()}
         return self._fit(samples, calls), self._fit(dp_samples, calls)
+
+    def _measured_in_one_server(self, row) -> bool:
+        """Whether every group of the row ran inside one server.
+
+        A row without recorded ranks is placed by vLLM's rank order, in which a
+        TP group is consecutive ranks, so only a TP group that divides a server
+        is known to sit in one.
+        """
+        if not row.get("group_ranks"):
+            return row["group"] == "tp" and self._gpus_per_server % int(row["group_size"]) == 0
+        return all(len({rank // self._gpus_per_server for rank in group}) == 1
+                   for group in json.loads(row["group_ranks"]))
 
     @staticmethod
     def _fit(samples, calls):

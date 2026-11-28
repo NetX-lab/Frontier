@@ -94,6 +94,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
                     summary_csv_path=config.summary_csv_path,
                 ),
                 cluster_type, device_type, network_device, num_devices,
+                gpus_per_server=int(config.cluster_gpus_per_server),
             )
 
     def _resolve_collective_sim_repo_root(self) -> Path:
@@ -850,6 +851,9 @@ class CollectiveSimCCBackend(BaseCCBackend):
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
     ) -> float:
+        measured = self.measured_backend_for(comm_domain, 2)
+        if measured is not None:
+            return measured._predict_send_recv(data_size_bytes, cluster_type, comm_domain)
         return self._predict(
             kind="p2p",
             tensor_bytes=data_size_bytes,
