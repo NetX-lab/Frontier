@@ -135,6 +135,7 @@ from frontier.config.execution_time_predictor_config import (
     BaseExecutionTimePredictorConfig,
     LinearRegressionExecutionTimePredictorConfig,
     RandomForrestExecutionTimePredictorConfig,
+    RooflineExecutionTimePredictorConfig,
 )
 from frontier.config.cluster_config import ClusterConfig
 

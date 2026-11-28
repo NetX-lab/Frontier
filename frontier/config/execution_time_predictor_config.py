@@ -11,6 +11,13 @@ from frontier.types import ExecutionTimePredictorType
 
 @dataclass
 class BaseExecutionTimePredictorConfig(BasePolyConfig):
+    """The selectable execution-time predictor types; each type adds its own settings."""
+
+
+@dataclass
+class TrainedPredictorConfig:
+    """Settings of a predictor trained from profiling tables."""
+
     linear_op_input_file: str = field(
         default="./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/linear_op.csv",
         metadata={"help": "Path to the linear operation profiling input file."},
@@ -272,7 +279,9 @@ class BaseExecutionTimePredictorConfig(BasePolyConfig):
 
 
 @dataclass
-class LinearRegressionExecutionTimePredictorConfig(BaseExecutionTimePredictorConfig):
+class LinearRegressionExecutionTimePredictorConfig(
+    TrainedPredictorConfig, BaseExecutionTimePredictorConfig
+):
     polynomial_degree: List[int] = field(
         default_factory=lambda: list(range(1, 6)),
         metadata={"help": "Polynomial degree for linear regression."},
@@ -296,7 +305,9 @@ class LinearRegressionExecutionTimePredictorConfig(BaseExecutionTimePredictorCon
 
 
 @dataclass
-class RandomForrestExecutionTimePredictorConfig(BaseExecutionTimePredictorConfig):
+class RandomForrestExecutionTimePredictorConfig(
+    TrainedPredictorConfig, BaseExecutionTimePredictorConfig
+):
     num_estimators: List[int] = field(
         default_factory=lambda: [250, 500, 750],
         metadata={"help": "Number of estimators for random forest."},
@@ -313,3 +324,33 @@ class RandomForrestExecutionTimePredictorConfig(BaseExecutionTimePredictorConfig
     @staticmethod
     def get_type():
         return ExecutionTimePredictorType.RANDOM_FORREST
+
+
+@dataclass
+class RooflineExecutionTimePredictorConfig(BaseExecutionTimePredictorConfig):
+    """Settings of the roofline predictor, which reads no profiling table."""
+
+    # The roofline has no fixed-time mode and no measured CPU-overhead table.
+    enable_dummy_mode = False
+    skip_cpu_overhead_modeling = True
+
+    kernel_launch_time_ms: float = field(
+        default=0.0,
+        metadata={"help": "Fixed time in milliseconds added per launched kernel."},
+    )
+    compute_efficiency: float = field(
+        default=1.0,
+        metadata={
+            "help": "Fraction of the device's peak arithmetic rate an operator reaches, in (0, 1]."
+        },
+    )
+    memory_efficiency: float = field(
+        default=1.0,
+        metadata={
+            "help": "Fraction of the device's memory bandwidth an operator reaches, in (0, 1]."
+        },
+    )
+
+    @staticmethod
+    def get_type():
+        return ExecutionTimePredictorType.ROOFLINE

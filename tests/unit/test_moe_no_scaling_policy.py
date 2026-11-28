@@ -10,7 +10,8 @@ from tests.unit.predictor_cache_fixtures import trained_costs
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import (
     SklearnMoEExecutionTimePredictor,
 )
-from frontier.config import BaseExecutionTimePredictorConfig, ClusterConfig
+from frontier.config import ClusterConfig
+from frontier.config.execution_time_predictor_config import TrainedPredictorConfig
 from frontier.model_architectures import ModelArchitectureProfile
 from frontier.moe_ep_workload import EPLaneWorkload
 from frontier.operators.families import MOE_FAMILY
@@ -192,7 +193,7 @@ def test_moe_scaling_fields_are_not_public_configuration() -> None:
         "high_prefill_mid_decode_request_calibration_scale",
     }
 
-    assert forbidden.isdisjoint(BaseExecutionTimePredictorConfig.__dataclass_fields__)
+    assert forbidden.isdisjoint(TrainedPredictorConfig.__dataclass_fields__)
     assert forbidden.isdisjoint(ClusterConfig.__dataclass_fields__)
     assert not hasattr(ModelArchitectureProfile.generic(), "share_expert_tp_allreduce_visibility_scale")
     assert all(operator.calibration_key is None for operator in MOE_FAMILY.operators)
