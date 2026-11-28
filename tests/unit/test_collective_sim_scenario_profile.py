@@ -96,12 +96,12 @@ def test_an_explicit_value_overrides_the_profile_built_for_the_pod(tmp_path, sce
     assert resolved.intra_server.model == "nvlink_analytic"
     assert (resolved.intra_server.nvlink_one_way_bw_GBps, resolved.intra_server.nvlink_latency_us) == (300.0, 0.6)
     assert resolved.topology.servers_per_tor == 2
-    assert (resolved.network.q, resolved.network.cwnd) == (64, 64)
+    assert (resolved.network.q, resolved.network.cwnd) == (64, 32)
 
 
 @needs_htsim
 @pytest.mark.parametrize("network, cwnd", [
-    ({}, 64),
+    ({}, 32),
     ({"network_linkspeed_mbps": 800000}, 128),
     ({"network_linkspeed_mbps": 800000, "network_cwnd": 40}, 40),
 ])
