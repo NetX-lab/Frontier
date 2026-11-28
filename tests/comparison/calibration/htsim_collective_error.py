@@ -27,7 +27,7 @@ import subprocess
 import time
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from statistics import median
 from types import SimpleNamespace
@@ -163,15 +163,36 @@ def table_identity(path: Path) -> Tuple[str, str]:
     return path.parts[-4], path.parts[-2]
 
 
+def parse_settings(assignments) -> dict:
+    """Read `FIELD=VALUE` overrides of `CollectiveSimCCBackendConfig`, typed by each field's default."""
+    defaults = CollectiveSimCCBackendConfig()
+    names = {item.name for item in fields(CollectiveSimCCBackendConfig)}
+    settings = {}
+    for assignment in assignments:
+        name, separator, text = assignment.partition("=")
+        if not separator or name not in names:
+            raise ValueError(f"--set {assignment!r}: expected FIELD=VALUE with a field of CollectiveSimCCBackendConfig")
+        default = getattr(defaults, name)
+        if isinstance(default, bool):
+            if text not in ("true", "false"):
+                raise ValueError(f"--set {assignment!r}: expected true or false")
+            settings[name] = text == "true"
+        elif isinstance(default, (int, float)):
+            settings[name] = type(default)(text)
+        else:
+            settings[name] = text
+    return settings
+
+
 def price_table(path: str, device: str, early_stop: bool,
-                runner_dir: str, lines: Optional[Tuple[int, ...]]):
+                runner_dir: str, lines: Optional[Tuple[int, ...]], settings: dict):
     path = Path(path)
     version, network_device = table_identity(path)
     with open(path, newline="") as stream:
         rows = list(csv.DictReader(stream))
     rails = serving_rails(rows)
     config = CollectiveSimCCBackendConfig(
-        runner_stop_on_finished=early_stop, runner_out_dir=runner_dir)
+        runner_stop_on_finished=early_stop, runner_out_dir=runner_dir, **settings)
     backends, results = {}, []
     for line, row in enumerate(rows, 2):
         if lines is not None and line not in lines:
@@ -261,10 +282,13 @@ def main():
     parser.add_argument("--error-target", type=float, required=True,
                         help="largest relative error counted as within target")
     parser.add_argument("--jobs", type=int, default=1, help="tables priced in parallel")
+    parser.add_argument("--set", action="append", default=[], metavar="FIELD=VALUE",
+                        help="override one CollectiveSimCCBackendConfig field; repeatable")
     parser.add_argument("--output-dir", required=True)
     args = parser.parse_args()
     if args.lines and len(args.table) != 1:
         parser.error("--lines needs exactly one --table")
+    settings = parse_settings(args.set)
     output = Path(args.output_dir)
     output.mkdir(parents=True, exist_ok=False)
     repo = Path.cwd()
@@ -277,7 +301,8 @@ def main():
         tables = list(pool.map(
             price_table, *zip(*(
                 (path, device, not args.no_early_stop,
-                 str(output / "runner" / str(index)), tuple(args.lines) if args.lines else None)
+                 str(output / "runner" / str(index)), tuple(args.lines) if args.lines else None,
+                 settings)
                 for index, (path, device) in enumerate(args.table)
             )),
         ))
@@ -289,7 +314,8 @@ def main():
     tree_head, tree_clean = git_head(repo)
     htsim_head, htsim_clean = git_head(collective_sim)
     run = dict(
-        settings={name: getattr(CollectiveSimCCBackendConfig(), name) for name in MODEL_FIELDS},
+        settings={name: getattr(CollectiveSimCCBackendConfig(**settings), name)
+                  for name in (*MODEL_FIELDS, *(name for name in settings if name not in MODEL_FIELDS))},
         early_stop=not args.no_early_stop, error_target=args.error_target,
         tree_head=tree_head, tree_clean=tree_clean,
         htsim_head=htsim_head, htsim_clean=htsim_clean,
