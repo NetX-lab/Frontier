@@ -5,6 +5,7 @@
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
 | 2026-11-27 | Listed the longest decode context among the counts a listed attention row records. |
+| 2026-11-28 | Added the active experts of a lane to the grouped GEMM work counts. |
 | 2026-11-27 | Described when measured padding identifies the lane work of every grouped GEMM in a training slice. |
 | 2026-11-14 | Documented the profilers' `--vllm_version`, their default output directories and the `VLLM_VERSION` wrapper override, and linked the version coverage pages. |
 | 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
@@ -362,7 +363,9 @@ three kernel-config columns:
 
 When every row of the training slice has a known local padded count, the
 simulator fits grouped GEMM time to the domain's routed rows (`num_tokens ×
-router_topk`) and the lane's padded rows. At EP1 the recorded domain padding
+router_topk`) and the lane's padded rows, and to the lane's active experts
+(`expert_utilization × num_experts_per_device`) when the rows of the slice can
+separate that count (see the training guide). At EP1 the recorded domain padding
 is also the lane padding. At EP>1 a balanced route can supply the lane count
 exactly; a uniform route needs a recorded local count. If any row lacks that
 count, the entire slice keeps the forest on local routed rows and domain

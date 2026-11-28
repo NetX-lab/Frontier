@@ -6,6 +6,7 @@
 | ---------- | ------------------ |
 | 2026-11-27 | Documented shuffling training on the routed rows of the EP domain with the load-imbalance set read by the ratio. |
 | 2026-11-27 | Documented when the decode attention kernel fits the longest decode context. |
+| 2026-11-28 | Documented the active experts of a lane as a third grouped GEMM work count and when it is fitted. |
 | 2026-11-27 | Documented grouped GEMM training on lane work counts and cache reuse across standalone and simulator training. |
 | 2026-11-14 | Documented the startup check that lists the missing compute tables of the selected vLLM version. |
 | 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
@@ -266,11 +267,20 @@ independently of routed EP.
 For `moe_grouped_gemm`, standalone and simulator training use all routes of
 one TP/EP slice. If it records the padded counter and every row has a known
 local padded count, both fit a fixed time plus a time per `domain_routed_rows`
-and per `local_padded_rows`. The configured regressor learns the ratio of
+and per `local_padded_rows`. A third count, `active_local_experts` (the
+experts of the lane that received at least one routed row), is fitted as well
+when the rows of the slice can separate it: the kernels read the weights of
+every active expert whatever the number of its rows. The count is left out,
+and training logs the omission, when the fixed time and the three counts are
+not linearly independent over the trained rows, for example when every local
+expert is active in every row. No option selects the form. The configured
+regressor learns the ratio of
 measured time to that fit. With the same slice and fit settings, standalone,
 co-location and disaggregated training share one cache file. At runtime an
-exact work-count match returns the mean measured time for that pair; other
-queries use the fit. An undetermined time is an error. If some local counts
+exact match of the fitted work counts returns the mean measured time of those
+rows; other queries use the fit. A table that stops at small token counts
+separates the time per active expert from the time per padded row poorly, so
+measure the whole token range the simulated workload reaches. An undetermined time is an error. If some local counts
 are unknown, all routes use the legacy routed/padded forest. Without the
 counter the features remain the full load-imbalance set, or `num_tokens` for
 a table without that set. Legacy cache keys remain specific to the training entry.
