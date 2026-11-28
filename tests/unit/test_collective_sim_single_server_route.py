@@ -204,7 +204,8 @@ def test_serving_rails_come_from_the_whole_table(tmp_path, htsim_calls):
         rows = [row for row in csv.DictReader(stream)
                 if row["op"] == "all_gatherv" and row["group_size"] == "2"]
     serving = next(row for row in rows if row["concurrent_dp_rails"] == "8")
-    one_rail = dict(next(row for row in rows if row["concurrent_dp_rails"] == "1"), group_ranks="[[0, 4]]")
+    one_rail = dict(next(row for row in rows if row["concurrent_dp_rails"] == "1"),
+                    group_ranks="[[0, 4]]", participating_ranks="0/4")
     graph = one_rail["cuda_graph"] == "True"
     dp_rows, row_bytes = _dp_case(_measured(_write_table(tmp_path / "one_rail.csv", [one_rail])),
                                   "allgather", graph)
@@ -216,18 +217,45 @@ def test_serving_rails_come_from_the_whole_table(tmp_path, htsim_calls):
     assert htsim_calls == []
 
 
-@pytest.mark.parametrize("group_ranks", ["[]", "[[0]]", json.dumps([[0] * 8])])
-def test_rank_lists_that_do_not_name_a_whole_group_are_rejected(tmp_path, group_ranks):
-    row = dict(_row(), group_ranks=group_ranks)
-    table = _write_table(tmp_path / "summary.csv", [row])
+@pytest.mark.parametrize("ranks", [
+    {"group_ranks": "[]"},
+    {"group_ranks": "[[0]]"},
+    {"group_ranks": json.dumps([[0] * 8])},
+    {"group_ranks": json.dumps([list(range(-8, 0))])},
+    {"group_ranks": json.dumps([[rank / 2 for rank in range(8)]])},
+    {"group_ranks": json.dumps(["01234567"])},
+    {"group_ranks": json.dumps([list(range(8)), list(range(8))])},
+    {"group_ranks": json.dumps([list(range(8))]), "participating_ranks": "0/8"},
+])
+def test_rank_lists_that_do_not_name_a_whole_group_are_rejected(tmp_path, ranks):
+    table = _write_table(tmp_path / "summary.csv", [dict(_row(), **ranks)])
     with pytest.raises(ValueError, match="summary.csv:2: group_ranks"):
+        _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
+
+
+def test_a_row_measured_across_servers_is_validated_before_it_is_set_aside(tmp_path):
+    with DP_TABLE.open(newline="") as stream:
+        row = next(row for row in csv.DictReader(stream)
+                   if row["group"] == "dp" and row["concurrent_dp_rails"] == "8")
+    table = _write_table(tmp_path / "summary.csv", [dict(row, max_output_bytes="1")])
+    with pytest.raises(ValueError, match="summary.csv:2: inconsistent DP rows"):
+        _measured(table)
+    with pytest.raises(ValueError, match="summary.csv:2: inconsistent DP rows"):
+        _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
+
+
+def test_a_held_out_row_measured_across_servers_is_no_coverage(tmp_path):
+    row = dict(_row(), scenario="eager_single_active_t8_r1", group_ranks=json.dumps([[0, 1, 2, 3, 8, 9, 10, 11]]))
+    table = _write_table(tmp_path / "summary.csv", [row])
+    with pytest.raises(ValueError, match="no device collective curves"):
         _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
 
 
 def test_a_table_error_names_its_line_in_the_file(tmp_path):
     spanning = dict(_row(), group_ranks=json.dumps([[0, 1, 2, 3, 8, 9, 10, 11]]))
     table = _write_table(tmp_path / "summary.csv", [spanning, _row(size=200, time_us=0.0)])
-    with pytest.raises(ValueError, match="summary.csv:3: invalid measured row"):
+    table.write_text(table.read_text().replace("\n", "\n\n", 1))
+    with pytest.raises(ValueError, match="summary.csv:4: invalid measured row"):
         _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
 
 
