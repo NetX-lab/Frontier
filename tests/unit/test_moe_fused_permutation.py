@@ -75,7 +75,7 @@ def test_training_skips_only_fused_shuffle(tmp_path, monkeypatch, backend, fused
     if fused:
         assert predictor._get_moe_shuffling_time(SimpleNamespace()) == 0.0
     else:
-        assert "moe_shuffling" not in predictor._operator_costs._predictions
+        assert not predictor._operator_costs.has_operator("moe_shuffling")
 
 
 def test_mixed_permutation_ownership_is_not_one_model():

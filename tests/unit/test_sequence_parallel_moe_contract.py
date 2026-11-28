@@ -137,12 +137,11 @@ def test_dsa_ep_wave_uses_local_and_gathered_rows():
     predictor._cluster_type = ClusterType.PREFILL
     predictor._router_topk = 1
     predictor._moe_ep_size = 32
-    predictor._operator_costs = trained_costs(predictor, {name: {} for name in [
-        "moe_gating_linear", "moe_gating_routing_topk", "moe_grouped_gemm",
+    predictor._operator_costs = trained_costs(predictor, {name: {(1,): 1, (2,): 2} for name in [
+        "moe_gating_linear", "moe_gating_routing_topk", "post_attention_layernorm",
         "share_expert_up_proj", "share_expert_act", "share_expert_down_proj",
-    ]})
+    ]} | {"moe_grouped_gemm": {(40,): 40}})
     predictor._select_moe_gating_prediction_model_name = lambda name, _batch: name
-    predictor._operator_costs.time_ms = lambda _name, tokens: tokens
     batches = {
         d: Batch(0, [Request(0.0, tokens, 0)], [tokens], is_moe=True)
         for d, tokens in enumerate([1, 7, 8, 9])

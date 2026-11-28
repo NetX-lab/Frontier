@@ -16,13 +16,14 @@ import json
 from dataclasses import asdict, dataclass, fields
 from typing import TYPE_CHECKING, Mapping, Sequence
 
+import numpy as np
 import pandas as pd
 
 from frontier.attention.string_coercion import coerce_truthy_bool
 from frontier.entities.batch import DummyForwardBatch
 
 if TYPE_CHECKING:
-    from frontier.entities import Batch
+    from frontier.entities import Batch, Request
 
 
 @dataclass(frozen=True)
@@ -46,6 +47,67 @@ class AttentionWork:
     decode_requests: int
     decode_context_tokens: int
     longest_decode_context_tokens: int
+
+
+@dataclass(frozen=True)
+class KVCacheSaveWork:
+    """The cache writes of one step, including the context of its decoding requests."""
+
+    tokens_written: int
+    request_count: int
+    mean_decode_context: int
+
+
+class BatchKVCacheSaveWork(KVCacheSaveWork):
+    """The cache writes of a scheduled batch.
+
+    The requests are walked only when a cost source reads the context, once per batch.
+    """
+
+    def __init__(self, batch: Batch):
+        self._batch = batch
+
+    @property
+    def tokens_written(self):
+        return self._batch.total_num_tokens
+
+    @property
+    def request_count(self):
+        return len(self._batch.requests)
+
+    @property
+    def mean_decode_context(self):
+        batch = self._batch
+        if batch.num_decode_tokens <= 0:
+            return 0
+        if not hasattr(batch, "_mean_cache_write_decode_context"):
+            contexts = [
+                cache_write_decode_context(request)
+                for request, is_decoding in zip(batch.requests, batch.request_is_decoding)
+                if is_decoding
+            ]
+            batch._mean_cache_write_decode_context = int(np.mean(contexts)) if contexts else 0
+        return batch._mean_cache_write_decode_context
+
+
+def cache_write_decode_context(request: Request) -> int:
+    """Context used by the KV cache-write timing table."""
+    context_tokens = int(request.num_processed_tokens)
+    processed_decode_tokens = int(request.num_processed_decode_tokens)
+    emitted_decode_tokens = int(request.num_emitted_decode_tokens)
+    if processed_decode_tokens < 0 or emitted_decode_tokens < 0:
+        raise ValueError(
+            "Decode token counters must be non-negative: "
+            f"processed={processed_decode_tokens}, emitted={emitted_decode_tokens}."
+        )
+    if emitted_decode_tokens < processed_decode_tokens:
+        raise ValueError(
+            "Emitted decode tokens cannot trail processed decode tokens: "
+            f"processed={processed_decode_tokens}, emitted={emitted_decode_tokens}."
+        )
+    if processed_decode_tokens == 0:
+        context_tokens += emitted_decode_tokens
+    return context_tokens
 
 
 ATTENTION_WORK_COUNTS = tuple(field.name for field in fields(AttentionWork))

@@ -296,24 +296,6 @@ def step5_measured_attention_layer(predictor, layer_id, measured_layers):
     return mapping[key]
 
 
-def step5_measured_ranges(predictor, model):
-    """Per-feature range of the rows that trained `model`, for each measured category."""
-    cache = getattr(predictor, "_step5_measured_ranges", None)
-    if cache is None:
-        cache = predictor._step5_measured_ranges = {}
-    coverage = model._frontier_step5_coverage
-    entry = cache.get(id(model))
-    if entry is None or entry[1] is not coverage:
-        positions = [STEP5_FEATURE_COLUMNS.index(name) for name in STEP5_CATEGORY_COLUMNS]
-        ranges = {}
-        for key in coverage:
-            category = tuple(key[index] for index in positions)
-            low, high = ranges.get(category, (key, key))
-            ranges[category] = (tuple(map(min, low, key)), tuple(map(max, high, key)))
-        entry = cache[id(model)] = (model, coverage, ranges)
-    return entry[2]
-
-
 def predict_step5_attention_time(predictor, batch, layer_id):
     """Charge the inclusive physical root once; child scopes are diagnostics only.
 
@@ -327,19 +309,16 @@ def predict_step5_attention_time(predictor, batch, layer_id):
     root = STEP5_OPERATOR_NAMES[0]
     with predictor._temporary_measurement_type(measurement):
         names = (root, f"{root}_kernel_count")
-        missing = [name for name in names if not predictor._operator_costs.has_operator(name)]
-        if missing:
-            raise ValueError(f"Step measured attention model coverage is unavailable: {missing}")
-        models = [predictor._operator_costs.model_record(name)["_model"] for name in names]
-        measured_layers = tuple(int(layer) for layer in models[0]._frontier_step5_domains["global_layer_id"])
+        costs = predictor._operator_costs
+        measured_layers = costs.step5_attention_layers(names)
         features["global_layer_id"] = float(step5_measured_attention_layer(predictor, layer_id, measured_layers))
         key = tuple(features[name] for name in STEP5_FEATURE_COLUMNS)
         category = tuple(features[name] for name in STEP5_CATEGORY_COLUMNS)
         dsa = step5_layer_metadata(predictor, layer_id).attention_spec.variant_id == "sparse_gqa"
         aligned = STEP5_DSA_ALIGNED_COLUMNS if dsa else ()
         priced = dict(features)
-        for name, model in zip(names, models):
-            ranges = step5_measured_ranges(predictor, model).get(category)
+        for name in names:
+            ranges = costs.step5_attention_range(name, category, STEP5_FEATURE_COLUMNS, STEP5_CATEGORY_COLUMNS)
             if ranges is None:
                 raise ValueError(
                     f"Step measured attention coverage is unavailable for {name}: {features}"
@@ -351,9 +330,7 @@ def predict_step5_attention_time(predictor, batch, layer_id):
                 raise ValueError(f"Step attention query is outside the measured range of {name}: {outside}")
             for column in aligned:
                 priced[column] = min(priced[column], ranges[1][STEP5_FEATURE_COLUMNS.index(column)])
-        if models[0]._frontier_measurement_identity != models[1]._frontier_measurement_identity:
-            raise ValueError("Step duration and kernel-count measurement identities differ")
-        identity = PredictionModelRegistry._measurement_identity(models[0])
+        identity = costs.step5_attention_identity(names, PredictionModelRegistry._measurement_identity)
         expected = {
             "model_architecture_profile": predictor._model_config.get_model_architecture_profile().profile_id,
             "quant_signature": predictor._model_config.get_quant_signature(),
@@ -368,15 +345,7 @@ def predict_step5_attention_time(predictor, batch, layer_id):
         if identity.get("physical_scope", {}).get(kind) != step5_workload_kind(kind).physical_scope:
             raise ValueError("Step runtime query conflicts with measured kind-bound physical identity")
         targets = (f"time_stats.{root}.{expected['duration_statistic']}", f"time_stats.{root}.kernel_count")
-        if tuple(model._frontier_target_col for model in models) != targets:
-            raise ValueError("Step measurement target policy conflicts with fitted model")
-        duration = predictor._operator_costs.time_for_features(root, priced)
-        count = predictor._operator_costs.time_for_features(names[1], priced)
-        proof = OperatorCost(
-            duration, count, measurement, models[0]._frontier_model_hash,
-            models[1]._frontier_model_hash, identity.get("evidence_kind"),
-            all(key in model._frontier_exact_lookup for model in models),
-        )
+        proof = costs.step5_attention_cost(names, targets, priced, key, measurement, identity, OperatorCost)
     return AttentionTime(
-        operator_times=AttentionOperatorTimes({root: duration}, costs={root: proof}),
+        operator_times=AttentionOperatorTimes({root: proof.duration_ms}, costs={root: proof}),
     )

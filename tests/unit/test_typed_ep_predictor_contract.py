@@ -59,7 +59,7 @@ class _CountingPredictor(_Predictor):
         self._model_calls: list[tuple[str, dict[str, float]]] = []
         self._model_result = model_result
 
-        self._operator_costs.time_for_features = self._query
+        self._operator_costs._time_for_features = self._query
 
     def _query(
         self,
@@ -601,7 +601,7 @@ def test_one_feature_lane_lookup_requires_source_batch() -> None:
     predictor = _CountingPredictor()
     predictor._operator_costs = trained_costs(predictor, {"moe_grouped_gemm": {}})
     lane = _lane(ep_id=0, ep_size=2, total_experts=8, counts=(3, 0, 0, 0))
-    predictor._operator_costs.time_ms = lambda *_args, **_kwargs: (
+    predictor._operator_costs._get_prediction_for_features = lambda *_args, **_kwargs: (
         pytest.fail("source-width lookup must fail before model access")
     )
 

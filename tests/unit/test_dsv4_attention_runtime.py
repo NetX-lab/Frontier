@@ -217,9 +217,10 @@ def test_sklearn_owner_trains_single_rows_reuses_cache_and_prices_replay(plan, t
     threshold = int(loaded.multi_stream_gemm_token_threshold.iloc[0])
     assert all(fitted._frontier_dsv4_multi_stream_gemm_token_threshold == threshold
                for fitted in owner._models.values())
-    owner._operator_costs = trained_costs(owner, owner._predict_for_attention_layer_models())
-    assert set(owner._operator_costs._predictions) == {"dsv4_attention"}
-    assert owner._operator_costs.model_record("dsv4_attention").multi_stream_gemm_token_threshold == threshold
+    predictions = owner._predict_for_attention_layer_models()
+    owner._operator_costs = trained_costs(owner, predictions)
+    assert set(predictions) == {"dsv4_attention"}
+    assert owner._operator_costs.dsv4_multi_stream_threshold() == threshold
     seen = set()
     for _, row in loaded.iterrows():
         batch = row_batch(row)

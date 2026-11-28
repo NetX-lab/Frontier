@@ -239,7 +239,17 @@ def test_attention_dp_dummy_forward_runs_only_outer_projection_bundle(model):
         _get_attn_norm_layer_act_execution_time=Mock(return_value=0.4),
     )
     predictor = DSAPredictor({"attn_dsa_mla": SimpleNamespace()})
-    timing = predictor.predict_attention_time(owner, DummyForwardBatch(0, 0, 0), 2)
+    from frontier.execution_time_predictor.sklearn_execution_time_predictor import SklearnExecutionTimePredictor
+    from frontier.types import ClusterType
+
+    owner._record_kernel_count = lambda *args: None
+    owner._operator_costs = trained_costs(owner, {"dsa_attention": predictor})
+    owner._enable_dummy_mode = False
+    owner._supports_operation = lambda name: name == "attention"
+    owner._log_architecture_attention_shape = lambda batch: None
+    timing = SklearnExecutionTimePredictor._predict_attention_layer_time(
+        owner, DummyForwardBatch(0, 0, 0), 2, ClusterType.MONOLITHIC,
+    )
     assert timing.operator_times.total_time() == 0
     assert timing.attention_layer_pre_proj_execution_time == 0.1
     assert timing.attention_layer_post_proj_execution_time == 0.2
@@ -501,11 +511,11 @@ def test_full_dummy_real_loader_training_cache_and_runtime(full_dummy_case, tmp_
     assert "full_dummy" not in serving_only.attrs
     owner._models = train()
     owner._operator_costs = trained_costs(owner, owner._predict_for_attention_layer_models())
-    ordinary = owner._operator_costs.model_record("dsa_attention")
+    ordinary = owner._operator_costs
     features = build_dsa_features([1], [0], case.replica.model_config.index_topk)
-    assert ordinary.operator_times(features, "full_index").total_time() == 0.5
+    assert ordinary.dsa_operator_times(features, "full_index").total_time() == 0.5
     with pytest.raises(DSACoverageError, match="capture width 4"):
-        ordinary.operator_times(features, "full_index", dummy_capture_width=4)
+        ordinary.dsa_operator_times(features, "full_index", dummy_capture_width=4)
 
 
 @pytest.mark.parametrize("fault", ["event", "flags", "source", "hardware", "tp", "shape", "cache", "compiled",

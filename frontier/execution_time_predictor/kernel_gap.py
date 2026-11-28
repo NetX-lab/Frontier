@@ -210,14 +210,8 @@ class KernelGapPricing:
         count_model = getattr(model, "_frontier_kernel_count_model", None)
         if not self._kernel_count_scopes or count_model is None:
             return
-        count = count_model._frontier_exact_lookup.get(feature_key)
-        if count is None:
-            predicted = self._operator_costs.cached_answers(f"{model_name}_kernel_count")
-            if feature_key not in predicted:
-                features = pd.DataFrame([feature_key], columns=list(feature_names))
-                predicted[feature_key] = float(count_model.predict(features)[0])
-            count = predicted[feature_key]
-        self._kernel_count_scopes[-1].operators[count_model._frontier_operator_name] = float(count)
+        count = self._operator_costs.kernel_count(model_name, count_model, feature_key, feature_names)
+        self._kernel_count_scopes[-1].operators[count_model._frontier_operator_name] = count
 
     def _record_attention_kernels(
         self, kernel_count: float, measurement_type: MeasurementType | None = None,

@@ -70,7 +70,7 @@ def _build_predictor(
             return 5.0
         raise ValueError(f"Unexpected model_name={model_name}")
 
-    predictor._operator_costs.time_for_features = _on_demand_prediction
+    predictor._operator_costs._time_for_features = _on_demand_prediction
     return predictor
 
 

@@ -13,6 +13,7 @@ import pandas as pd
 from frontier.config import global_vars
 from frontier.entities import DummyForwardBatch
 from frontier.entities.batch import DecodeCudaGraphMetadata, KVBlockTableWrites, KVCacheBlockZeroing
+from frontier.execution_time_predictor.dsv4_operator_predictor import OPERATOR_MODEL_PREFIX
 from frontier.execution_time_predictor.prediction_model_registry import PredictionModelRegistry
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import SklearnExecutionTimePredictor
 from frontier.training.linear_op_trainer import LinearOpTrainer
@@ -46,8 +47,8 @@ def dump(root):
             SklearnExecutionTimePredictor, '_get_model_hash', record_hash):
         predictor = construct(root)
         predictions = {}
-        for name, model in predictor._operator_costs.model_record('dsv4_operators')._models.items():
-            if not any(scope in name for scope in OPERATORS):
+        for name, model in predictor._models.items():
+            if not name.startswith(OPERATOR_MODEL_PREFIX) or not any(scope in name for scope in OPERATORS):
                 continue
             for kind, fitted in [('cost', model), ('count', model._frontier_kernel_count_model)]:
                 lookup = fitted._frontier_exact_lookup

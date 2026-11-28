@@ -1,6 +1,7 @@
 """Sources of raw operator times, before predictor calibration and composition."""
 
 from abc import ABC, abstractmethod
+from bisect import bisect_right
 from collections import defaultdict
 from contextlib import contextmanager
 import math
@@ -9,6 +10,15 @@ from typing import Any, Dict, Mapping, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from frontier.moe_ep_workload import EPLaneWorkload, resolve_ep_lane_workload
+from frontier.moe_load_imbalance import (
+    MOE_LOAD_IMBALANCE_FEATURES, MOE_SHUFFLING_WORK_COUNT, MoELoadImbalanceInput,
+    block_size_m_for_tokens, moe_grouped_gemm_schema, moe_operator_curve_features,
+)
+from frontier.operator_work.attention import AttentionWork, KVCacheSaveWork
+from frontier.operator_work.grouped_gemm import (
+    RoutedExpertWork, grouped_gemm_lane_work_of_ep_lane, num_tokens_post_padded,
+)
 from frontier.types import MeasurementType
 
 
@@ -36,11 +46,8 @@ class OperatorCostSource(ABC):
         """Select the measurements for subsequent queries."""
 
     @abstractmethod
-    def time_ms(self, operator_name: str, work: int) -> float:
+    def time_ms(self, operator_name: str, work: int | AttentionWork | KVCacheSaveWork | RoutedExpertWork) -> float:
         """Return the raw operator time in milliseconds for the specified work."""
-
-
-_MISSING = object()
 
 
 _PREDICTION_FEATURE_DEFAULT_BOUNDS: Dict[str, Tuple[float | None, float | None]] = {
@@ -199,12 +206,16 @@ def _validate_prediction_constraints(
 class TrainedOperatorCosts(OperatorCostSource):
     """Price operators from measured rows, materialized tables and fitted models."""
 
-    def __init__(self, record_kernel_count, *, replica_config=None, model_config=None):
+    def __init__(self, record_kernel_count, *, replica_config=None, model_config=None,
+                 block_size=None, predictor_config=None):
+        self._step5_ranges = {}
         self._step5_ffn_operators = ()
         self._step5_ffn_price = None
         self._record_kernel_count = record_kernel_count
         self._replica_config = replica_config
         self._model_config = model_config
+        self._block_size = block_size
+        self._predictor_config = predictor_config
         self._tables = {method: {} for method in MeasurementType}
         self._family_models = {method: {} for method in MeasurementType}
         self._runtime_cache = defaultdict(lambda: defaultdict(dict))
@@ -246,20 +257,314 @@ class TrainedOperatorCosts(OperatorCostSource):
         finally:
             self._step5_ffn_operators, self._step5_ffn_price = previous
 
-    def time_ms(self, operator_name: str, work: int) -> float:
+    def time_ms(self, operator_name: str, work: int | AttentionWork | KVCacheSaveWork | RoutedExpertWork) -> float:
+        if isinstance(work, AttentionWork):
+            columns = self._predictions[operator_name]["_feature_names"]
+            return self._time_for_features(operator_name, {c: getattr(work, c) for c in columns})
+        if isinstance(work, KVCacheSaveWork):
+            record = self._predictions[operator_name]
+            tokens = work.tokens_written
+            if isinstance(record, dict) and record.get("_on_demand_prediction", False):
+                requests = work.request_count
+                context = self._round_cache_write_context(work.mean_decode_context)
+                return self._time_for_features(operator_name, {
+                    "total_tokens": tokens, "kv_cache_size": context, "batch_size": requests,
+                })
+            work = tokens
+        elif isinstance(work, RoutedExpertWork):
+            return self._routed_expert_time(operator_name, work)
+        elif operator_name == "attn_kv_cache_extract":
+            return self._time_for_features(operator_name, {"num_blocks": math.ceil(work / self._block_size)})
+        return self._token_time(operator_name, work)
+
+    def _round_cache_write_context(self, context: int) -> int:
+        granularity = self._predictor_config.kv_cache_prediction_granularity
+        return ((context + granularity - 1) // granularity) * granularity
+
+    def _token_time(self, operator_name, work):
         if operator_name in self._step5_ffn_operators:
             return self._step5_ffn_price(operator_name, {"num_tokens": work})
         return self._get_prediction_for_features(
             operator_name, {"num_tokens": work}, feature_names=("num_tokens",)
         )
 
-    def model_record(self, operator_name: str, default=_MISSING):
-        """Return an operator's record from the active measurement family."""
-        if default is _MISSING:
-            return self._predictions[operator_name]
-        return self._predictions.get(operator_name, default)
+    def _routed_expert_time(self, name, work):
+        record = self._predictions[name]
+        shuffling = name == "moe_shuffling"
+        if shuffling and isinstance(record, dict) and record.get("_permutation_fused", False):
+            return 0.0
+        if isinstance(record, dict) and record.get("_on_demand_prediction"):
+            lane = work.lane
+            if lane is None:
+                if shuffling:
+                    resolve_ep_lane_workload(lane, required=True)
+                raise ValueError("moe_grouped_gemm is in load-imbalance (on-demand) mode and "
+                                 "requires an EPLaneWorkload descriptor")
+            if shuffling:
+                if not lane.routed_token_count:
+                    return 0.0
+                features = {MOE_SHUFFLING_WORK_COUNT: sum(lane.global_token_counts),
+                            **self._build_moe_load_imbalance_features(lane, work)}
+            else:
+                if not lane.routed_token_count:
+                    schema = moe_grouped_gemm_schema(record["_feature_names"])
+                    if not (schema and schema.per_unit_time_fit and any(lane.global_token_counts)):
+                        return 0.0
+                features = self._grouped_gemm_features(record, lane, work)
+            return self._time_for_features(name, features)
+        tokens = work.active_step_tokens()
+        if tokens is None:
+            return 0.0
+        return self._token_time(name, tokens)
 
-    def cached_answers(self, model_name: str) -> dict:
+    def _build_moe_load_imbalance_features(
+        self,
+        lane_workload: EPLaneWorkload,
+        work: RoutedExpertWork,
+    ) -> Dict[str, float]:
+        lane_workload = resolve_ep_lane_workload(lane_workload, required=True)
+        assert lane_workload is not None
+
+        expert_token_counts = [int(v) for v in lane_workload.local_token_counts]
+
+        if lane_workload.router_topk <= 0:
+            raise ValueError(f"Invalid router_topk={lane_workload.router_topk}")
+
+        source_num_tokens = work.step_tokens
+
+        load_input = MoELoadImbalanceInput(
+            num_tokens=source_num_tokens,
+            num_experts_per_device=lane_workload.local_expert_width,
+            hidden_dim=int(self._model_config.embedding_dim),
+            expert_hidden_dim=int(self._model_config.mlp_hidden_dim),
+            router_topk=int(lane_workload.router_topk),
+            expert_token_counts=expert_token_counts,
+            load_distribution="runtime",
+        )
+        features = load_input.to_features_dict()
+        features.pop("load_distribution", None)
+        features.pop("seed", None)
+        missing_features = [
+            name
+            for name in MOE_LOAD_IMBALANCE_FEATURES
+            if name not in features
+        ]
+        if missing_features:
+            raise ValueError(
+                "MoE load-imbalance feature construction is missing canonical "
+                f"features: {missing_features}"
+            )
+        unexpected_features = sorted(
+            set(features) - set(MOE_LOAD_IMBALANCE_FEATURES)
+        )
+        if unexpected_features:
+            raise ValueError(
+                "MoE load-imbalance feature construction produced unexpected "
+                f"features: {unexpected_features}"
+            )
+        return {
+            name: features[name]
+            for name in MOE_LOAD_IMBALANCE_FEATURES
+        }
+
+    def _grouped_gemm_features(self, model_info, lane_workload, work):
+        if lane_workload.routing_source is not None:
+            raise ValueError("Position expert features require the actual selected native context")
+        schema = moe_grouped_gemm_schema(model_info["_feature_names"])
+        if schema is None:
+            return self._build_moe_load_imbalance_features(lane_workload, work)
+        block_size_m = block_size_m_for_tokens(
+            model_info["_model"]._frontier_block_size_m_ranges,
+            work.step_tokens,
+        )
+        if schema.per_unit_time_fit:
+            work = grouped_gemm_lane_work_of_ep_lane(lane_workload, block_size_m)
+            return {name: getattr(work, name) for name in schema.features}
+        return {
+            "total_routed_tokens": lane_workload.routed_token_count,
+            "num_tokens_post_padded": num_tokens_post_padded(
+                lane_workload.global_token_counts, block_size_m
+            ),
+        }
+
+    def cpu_overhead_time(self, metric_name, batch, stage_id, required, input_file,
+                          batch_features, stage_column, idle_column) -> float | None:
+        """Return a CPU term's price, or None for an unavailable optional term."""
+        metric_predictions = self._predictions.get(metric_name)
+        if metric_predictions is None:
+            if required:
+                raise ValueError(
+                    f"CPU-overhead term {metric_name!r} has no trained model for "
+                    f"model_name={self._model_config.get_name()!r}, "
+                    f"tensor_parallel_degree={self._replica_config.attn_tensor_parallel_size} "
+                    f"in {input_file}."
+                )
+            return None
+
+        if isinstance(metric_predictions, dict) and metric_predictions.get(
+            "_on_demand_prediction"
+        ):
+            feature_names = metric_predictions["_feature_names"]
+            features = batch_features(batch)
+            # A table from a PP>1 probe keys rows by the stage that runs the interval.
+            if stage_column in feature_names:
+                features[stage_column] = stage_id
+            # A table with engine-idle buckets keys rows by the largest bucket
+            # edge at or below the engine's idle time before the step.
+            if idle_column in feature_names:
+                edges = metric_predictions["_engine_idle_edges_ms"]
+                features[idle_column] = edges[
+                    bisect_right(edges, batch.engine_idle_time * 1e3) - 1
+                ]
+            feature_key = tuple(float(features[name]) for name in feature_names)
+            exact_lookup = metric_predictions.get("_exact_lookup") or {}
+            if feature_key in exact_lookup:
+                return float(exact_lookup[feature_key])
+            try:
+                return self._time_for_features(metric_name, features)
+            except Exception:
+                if required:
+                    raise
+                return None
+
+        batch_size_key = (int(getattr(batch, "size", 0)),)
+        if batch_size_key in metric_predictions:
+            return float(metric_predictions[batch_size_key])
+
+        if required:
+            raise ValueError(
+                f"CPU-overhead term {metric_name!r} has no prediction for batch size {batch_size_key[0]}."
+            )
+        return None
+
+    def mla_operator_time(self, op_name, features, columns) -> float:
+        model_info = self._predictions.get(op_name)
+        if not isinstance(model_info, dict) or not model_info.get(
+            "_on_demand_prediction"
+        ):
+            raise ValueError(
+                "MLA predictor requires imported-row on-demand metadata for "
+                f"{op_name}"
+            )
+        feature_names = list(model_info.get("_feature_names", ()))
+        expected_feature_names = list(columns)
+        if feature_names != expected_feature_names:
+            raise ValueError(
+                "MLA predictor feature schema mismatch for "
+                f"{op_name}: expected {expected_feature_names}, got "
+                f"{feature_names}"
+            )
+        exact_key = tuple(float(features[name]) for name in feature_names)
+        exact_lookup = model_info.get("_exact_lookup") or {}
+        if exact_key in exact_lookup:
+            time = float(exact_lookup[exact_key])
+            self._record_kernel_count(op_name, model_info.get("_model"), exact_key, feature_names)
+            return time
+
+        model = model_info.get("_model")
+        if model is None or getattr(model, "_frontier_model_hash", None) is None:
+            raise ValueError(
+                f"No exact MLA profiling row for {op_name}: "
+                f"features={dict(zip(feature_names, exact_key))}. "
+                "No trained MLA prediction model is available for exact-miss "
+                "prediction."
+            )
+        return self._time_for_features(op_name, features)
+
+    def kernel_count(self, model_name, count_model, feature_key, feature_names) -> float:
+        count = count_model._frontier_exact_lookup.get(feature_key)
+        if count is None:
+            predicted = self._cached_answers(f"{model_name}_kernel_count")
+            if feature_key not in predicted:
+                features = pd.DataFrame([feature_key], columns=list(feature_names))
+                predicted[feature_key] = float(count_model.predict(features)[0])
+            count = predicted[feature_key]
+        return float(count)
+
+    def dsa_batch_times(self, batch, layer_id):
+        return self._predictions["dsa_attention"].batch_operator_times(
+            batch, layer_id, self._model_config, self._replica_config, self._record_kernel_count,
+        )
+
+    def dsa_operator_times(self, features, variant, *, dummy_capture_width=None):
+        return self._predictions["dsa_attention"].operator_times(
+            features, variant, record_kernel_count=self._record_kernel_count, dummy_capture_width=dummy_capture_width,
+        )
+
+    def dsv4_attention_times(self, features, *, variant, graph_runtime_mode, plans_tile_schedule, scopes):
+        return self._predictions["dsv4_attention"].scope_times(
+            features, variant=variant, graph_runtime_mode=graph_runtime_mode,
+            plans_tile_schedule=plans_tile_schedule, scopes=scopes,
+        )
+
+    def dsv4_multi_stream_threshold(self):
+        return self._predictions["dsv4_attention"].multi_stream_gemm_token_threshold
+
+    def dsv4_operator(self, name, rows, tp):
+        return self._predictions["dsv4_operators"].operator(name, rows, tp)
+
+    def dsv4_gate(self, name, local_rows):
+        return self._predictions["dsv4_operators"].gate(name, local_rows)
+
+    def dsv4_grouped_gemm(self, lane):
+        return self._predictions["dsv4_operators"].grouped_gemm(lane)
+
+    def dsv4_engine_step(self, name, coordinate):
+        return self._predictions["dsv4_operators"].engine_step(name, coordinate)
+
+    def dsv4_block_table_writes(self, writes):
+        return self._predictions["dsv4_operators"].block_table_writes(writes)
+
+    def step5_attention_layers(self, names):
+        missing = [name for name in names if name not in self._predictions]
+        if missing:
+            raise ValueError(f"Step measured attention model coverage is unavailable: {missing}")
+        duration, _ = [self._predictions[name]["_model"] for name in names]
+        return tuple(int(layer) for layer in duration._frontier_step5_domains["global_layer_id"])
+
+    def step5_attention_range(self, name, query_category, columns, category_columns):
+        model = self._predictions[name]["_model"]
+        coverage = model._frontier_step5_coverage
+        entry = self._step5_ranges.get(id(model))
+        if entry is None or entry[1] is not coverage:
+            positions = [columns.index(name) for name in category_columns]
+            ranges = {}
+            for key in coverage:
+                category = tuple(key[index] for index in positions)
+                low, high = ranges.get(category, (key, key))
+                ranges[category] = (tuple(map(min, low, key)), tuple(map(max, high, key)))
+            entry = self._step5_ranges[id(model)] = (model, coverage, ranges)
+        return entry[2].get(query_category)
+
+    def step5_attention_identity(self, names, measurement_identity):
+        duration = self._predictions[names[0]]["_model"]
+        count = self._predictions[names[1]]["_model"]
+        if duration._frontier_measurement_identity != count._frontier_measurement_identity:
+            raise ValueError("Step duration and kernel-count measurement identities differ")
+        return measurement_identity(duration)
+
+    def step5_attention_cost(self, names, targets, priced, key, measurement, identity, cost_type):
+        duration_model = self._predictions[names[0]]["_model"]
+        count_model = self._predictions[names[1]]["_model"]
+        if (duration_model._frontier_target_col, count_model._frontier_target_col) != targets:
+            raise ValueError("Step measurement target policy conflicts with fitted model")
+        duration = self._time_for_features(names[0], priced)
+        count = self._time_for_features(names[1], priced)
+        return cost_type(duration, count, measurement, duration_model._frontier_model_hash,
+                         count_model._frontier_model_hash, identity.get("evidence_kind"),
+                         key in duration_model._frontier_exact_lookup and key in count_model._frontier_exact_lookup)
+
+    def step5_grouped_gemm_features(self, model, lane_workload, native_context, layer_id):
+        moe_grouped_gemm_schema(model._frontier_feature_names, native_context=native_context)
+        contract = self._model_config.get_model_architecture_profile().resolve_layer_contract(
+            self._model_config, layer_id=layer_id,
+            operator_name="moe_grouped_gemm", moe_tp_size=self._replica_config.moe_tensor_parallel_size,
+            expert_parallel_size=self._replica_config.moe_expert_parallel_size)
+        return moe_operator_curve_features(physical_rows=lane_workload.routing_source.gathered_physical_rows,
+            expert_token_counts=lane_workload.local_token_counts, hidden_dim=self._model_config.embedding_dim,
+            expert_hidden_dim=contract.effective_ffn_width, router_topk=self._replica_config.router_topk)
+
+    def _cached_answers(self, model_name: str) -> dict:
         return self._runtime_cache[self._family_name][model_name]
 
     def step5_ffn_times(self, model_name, model, count_model, names, bounds, exact,
@@ -274,7 +579,7 @@ class TrainedOperatorCosts(OperatorCostSource):
             "_feature_bounds": bounds, "_exact_lookup": exact,
         }
         try:
-            value = self.time_for_features(alias, prediction_features)
+            value = self._time_for_features(alias, prediction_features)
             count = None
             if count_model is not None:
                 count_alias = f"{alias}_kernel_count"
@@ -283,7 +588,7 @@ class TrainedOperatorCosts(OperatorCostSource):
                     "_feature_names": names, "_feature_bounds": bounds,
                     "_exact_lookup": count_model._frontier_exact_lookup,
                 }
-                count = self.time_for_features(count_alias, prediction_features)
+                count = self._time_for_features(count_alias, prediction_features)
                 if not math.isfinite(count) or count <= 0:
                     raise ValueError(f"Step {model_name} has invalid measured kernel-count coverage")
         finally:
@@ -315,7 +620,7 @@ class TrainedOperatorCosts(OperatorCostSource):
                 raise ValueError(
                     f"Prediction features for {model_name} must be a mapping"
                 )
-            return self.time_for_features(model_name, features)
+            return self._time_for_features(model_name, features)
 
         if not isinstance(model_info, Mapping):
             raise ValueError(
@@ -423,7 +728,7 @@ class TrainedOperatorCosts(OperatorCostSource):
                 )
             return normalized_exact_value
 
-        runtime_cache = self.cached_answers(model_name)
+        runtime_cache = self._cached_answers(model_name)
         if feature_key in runtime_cache:
             cached_value = runtime_cache[feature_key]
             if isinstance(cached_value, (bool, np.bool_)):
@@ -485,7 +790,7 @@ class TrainedOperatorCosts(OperatorCostSource):
         runtime_cache[feature_key] = prediction
         return prediction
 
-    def time_for_features(
+    def _time_for_features(
         self, model_name: str, features: Mapping[str, float]
     ) -> float:
         """Resolve a measured row or cache the estimator's answer for this query."""
@@ -681,7 +986,7 @@ class TrainedOperatorCosts(OperatorCostSource):
                 )
             return normalized_exact_value
 
-        runtime_cache = self.cached_answers(model_name)
+        runtime_cache = self._cached_answers(model_name)
         if feature_key in runtime_cache:
             cached_value = runtime_cache[feature_key]
             if isinstance(cached_value, (bool, np.bool_)):

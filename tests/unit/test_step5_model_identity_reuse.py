@@ -124,7 +124,7 @@ def test_warm_public_stage_rejects_pair_conflict_and_retains_dynamic_validation(
 
 
 def test_cache_load_to_public_attention_reuses_identity_and_checks_mutation(fitted, tmp_path, monkeypatch):
-    from frontier.execution_time_predictor.step5_cost import predict_step5_attention_time, step5_predictions
+    from frontier.execution_time_predictor.step5_cost import predict_step5_attention_time
     from tests.unit.test_step5_measured_training import _manager, _row, _train, _write
 
     model, ffn_manager = fitted
@@ -133,11 +133,9 @@ def test_cache_load_to_public_attention_reuses_identity_and_checks_mutation(fitt
     manager = _manager(tmp_path / "cache")
     monkeypatch.setattr(manager, "_create_estimator_and_params", lambda *_: pytest.fail("warm refit"))
     loaded = _train(manager, model, path)
-    predictor = _predictor(model, ffn_manager)
+    predictor = _predictor(model, ffn_manager, attention_models=loaded)
     predictor._block_size = 16
     predictor._step5_max_model_len = 8192
-    predictor._models.update(loaded)
-    predictor._operator_costs._predictions.update(step5_predictions(loaded, MeasurementType.KERNEL_ONLY))
     batch = _batch(model, routed=False)
     batch.num_context_tokens = [8176]
     root = loaded["step5_layer_e2e"]

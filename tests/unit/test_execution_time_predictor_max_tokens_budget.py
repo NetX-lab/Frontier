@@ -223,19 +223,13 @@ def test_prefill_max_tokens_covers_prediction_prefill_chunk_size(tmp_path: Path)
 def test_cache_write_decode_context_includes_unprocessed_handoff_token() -> None:
     from types import SimpleNamespace
 
-    from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-        SklearnExecutionTimePredictor,
-    )
+    from frontier.types import MeasurementType
+    from frontier.operator_work.attention import BatchKVCacheSaveWork
+    from frontier.execution_time_predictor.operator_cost_source import TrainedOperatorCosts
 
-    class _DummyPredictorImpl(SklearnExecutionTimePredictor):
-        def _get_grid_search_params(self):
-            return {}
-
-        def _get_estimator(self):
-            raise RuntimeError("Not used in this unit test")
-
-    predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
-    predictor._config = SimpleNamespace(kv_cache_prediction_granularity=64)
+    costs = TrainedOperatorCosts(lambda *args: None, predictor_config=SimpleNamespace(kv_cache_prediction_granularity=64))
+    costs.set_family(MeasurementType.CUDA_EVENT, {}, {"attn_kv_cache_save": {"_on_demand_prediction": True}})
+    costs._time_for_features = lambda name, features: features["kv_cache_size"]
     request = SimpleNamespace(
         _is_prefill_complete=True,
         is_decoding=True,
@@ -245,9 +239,10 @@ def test_cache_write_decode_context_includes_unprocessed_handoff_token() -> None
         num_processed_decode_tokens=0,
         num_emitted_decode_tokens=1,
     )
-    batch = SimpleNamespace(requests=[request], request_is_decoding=[True])
+    batch = SimpleNamespace(requests=[request], request_is_decoding=[True], num_decode_tokens=1, total_num_tokens=1)
 
-    assert predictor._get_cache_write_decode_params(batch) == (1, 576)
+    assert costs.time_ms("attn_kv_cache_save", BatchKVCacheSaveWork(batch)) == 576
+    assert batch._mean_cache_write_decode_context == 513
 
     no_handoff_request = SimpleNamespace(
         _is_prefill_complete=True,
@@ -258,9 +253,10 @@ def test_cache_write_decode_context_includes_unprocessed_handoff_token() -> None
         num_processed_decode_tokens=0,
         num_emitted_decode_tokens=0,
     )
-    assert predictor._get_cache_write_decode_params(
-        SimpleNamespace(requests=[no_handoff_request], request_is_decoding=[True])
-    ) == (1, 512)
+    batch.requests = [no_handoff_request]
+    del batch._mean_cache_write_decode_context
+    assert costs.time_ms("attn_kv_cache_save", BatchKVCacheSaveWork(batch)) == 512
+    assert batch._mean_cache_write_decode_context == 512
 
 
 @pytest.mark.parametrize(
@@ -273,18 +269,8 @@ def test_cache_write_decode_context_rejects_invalid_token_counters(
 ) -> None:
     from types import SimpleNamespace
 
-    from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-        SklearnExecutionTimePredictor,
-    )
+    from frontier.operator_work.attention import cache_write_decode_context
 
-    class _DummyPredictorImpl(SklearnExecutionTimePredictor):
-        def _get_grid_search_params(self):
-            return {}
-
-        def _get_estimator(self):
-            raise RuntimeError("Not used in this unit test")
-
-    predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
     request = SimpleNamespace(
         num_processed_tokens=512,
         num_processed_decode_tokens=processed_decode_tokens,
@@ -292,7 +278,7 @@ def test_cache_write_decode_context_rejects_invalid_token_counters(
     )
 
     with pytest.raises(ValueError, match="(?i)decode token"):
-        predictor._get_cache_write_decode_context(request)
+        cache_write_decode_context(request)
 
 
 def test_attention_decode_execution_time_mixed_batch_fail_fast_for_non_monolithic_cluster() -> None:
@@ -357,7 +343,7 @@ def test_on_demand_prediction_uses_dataframe_feature_names() -> None:
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        prediction = predictor._operator_costs.time_for_features(
+        prediction = predictor._operator_costs._time_for_features(
             "operator",
             {
                 "request_count": 1.0,

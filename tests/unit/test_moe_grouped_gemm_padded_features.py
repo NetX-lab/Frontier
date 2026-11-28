@@ -11,6 +11,8 @@ from types import SimpleNamespace
 from typing import Any
 
 import pandas as pd
+from unittest.mock import patch
+
 import pytest
 
 from tests.unit.predictor_cache_fixtures import trained_costs
@@ -199,6 +201,7 @@ def _padded_predictor(
     predictor._active_measurement_type = MeasurementType.KERNEL_ONLY
     predictor._supports_operation = lambda _operation: True
     model = _RecordingPaddedModel(block_size_m_ranges, features)
+    predictor._model_config = SimpleNamespace(embedding_dim=8, mlp_hidden_dim=16)
     predictor._operator_costs = trained_costs(predictor, {
         operator: {
             "_on_demand_prediction": True,
@@ -263,7 +266,9 @@ def test_work_query_matches_the_previous_ep1_counts_and_refuses_unknown_block_si
     lane = _lane((17, 3, 0, 0))
     for features in (GROUPED_GEMM_WORK_FEATURES, MOE_GROUPED_GEMM_PADDED_FEATURES):
         predictor, _ = _padded_predictor({}, features=features)
-        assert predictor._build_grouped_gemm_features(lane, batch=_batch(10)) == dict(zip(features, (20, 128)))
+        with patch.object(predictor._operator_costs, "_time_for_features", return_value=1.5) as lookup:
+            assert predictor._get_grouped_gemm_time(lane, batch=_batch(10)) == 1.5
+        assert lookup.call_args.args == ("moe_grouped_gemm", dict(zip(features, (20, 128))))
         with pytest.raises(ValueError, match="above the largest profiled MoE row"):
             predictor._get_grouped_gemm_time(lane, batch=_batch(17))
 
@@ -300,7 +305,6 @@ def test_shuffling_query_counts_the_rows_of_the_domain():
     predictor, model = _padded_predictor({}, features=MOE_SHUFFLING_FEATURES, operator="moe_shuffling")
     model.n_features_in_ = len(MOE_SHUFFLING_FEATURES)
     predictor._step5_measured_layer_metadata = None
-    predictor._model_config = SimpleNamespace(embedding_dim=8, mlp_hidden_dim=16)
     hot, cold = split_global_expert_tokens_into_lanes(
         {0: 8, 1: 4, 2: 4, 3: 0}, total_expert_num=4, moe_expert_parallel_size=2, router_topk=2,
     )

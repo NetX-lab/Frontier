@@ -642,7 +642,7 @@ def test_sklearn_runtime_dense_attention_cache_reads_follow_role_names(
     })
     def query(name, features):
         return {("runtime_prefill", (3, 57)): 2.5, ("runtime_decode", (2, 64, 0)): 3.75}[name, tuple(features.values())]
-    predictor._operator_costs.time_for_features = query
+    predictor._operator_costs._time_for_features = query
 
     kv_batch = SimpleNamespace(
         total_num_tokens=5,

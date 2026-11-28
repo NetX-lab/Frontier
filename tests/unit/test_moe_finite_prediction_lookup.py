@@ -5,6 +5,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import Any
 
+from frontier.operator_work.grouped_gemm import RoutedExpertWork
+
 import pytest
 
 from tests.unit.predictor_cache_fixtures import trained_costs
@@ -214,7 +216,7 @@ def _build_load_aware_predictor(
             "_on_demand_prediction": True,
             "_model": model,
             "_feature_names": list(feature_names),
-            "_exact_lookup": exact_lookup or {},
+            "_exact_lookup": exact_lookup if exact_lookup is not None else {},
         }
     })
     return predictor, model
@@ -223,10 +225,8 @@ def _build_load_aware_predictor(
 def test_moe_load_imbalance_runtime_features_match_training_schema() -> None:
     predictor, _model = _build_load_aware_predictor()
 
-    features = predictor._build_moe_load_imbalance_features(
-        _lane_workload({0: 4, 1: 4}),
-        batch=_batch(4),
-    )
+    lane = _lane_workload({0: 4, 1: 4})
+    features = predictor._operator_costs._build_moe_load_imbalance_features(lane, RoutedExpertWork(4, lane))
 
     assert tuple(features) == tuple(MOE_LOAD_IMBALANCE_FEATURES)
     assert "seed" not in features
@@ -255,13 +255,12 @@ def test_equivalent_moe_allocations_share_canonical_runtime_cache() -> None:
 
 
 def test_moe_exact_lookup_precedes_runtime_cache_for_load_imbalance_query() -> None:
-    predictor, model = _build_load_aware_predictor()
-    features = predictor._build_moe_load_imbalance_features(
-        _lane_workload({0: 4, 1: 4}),
-        batch=_batch(4),
-    )
+    exact = {}
+    predictor, model = _build_load_aware_predictor(exact_lookup=exact)
+    lane = _lane_workload({0: 4, 1: 4})
+    features = predictor._operator_costs._build_moe_load_imbalance_features(lane, RoutedExpertWork(4, lane))
     key = tuple(float(features[name]) for name in MOE_LOAD_IMBALANCE_FEATURES)
-    predictor._operator_costs.model_record("moe_grouped_gemm")["_exact_lookup"] = {key: 2.25}
+    exact[key] = 2.25
     predictor._operator_costs._runtime_cache["eager"]["moe_grouped_gemm"][key] = 9.0
 
     value = predictor._get_grouped_gemm_time(

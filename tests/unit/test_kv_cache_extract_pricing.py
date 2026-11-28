@@ -69,7 +69,7 @@ class _ExtractPricing(_Pricing):
         self.model = _priced_model(EXTRACT, _CountModel(predicted=1.0))
         self.lookups = []
 
-        self._operator_costs.time_for_features = self._query
+        self._operator_costs._time_for_features = self._query
 
     def _query(self, model_name, features):
         key = (float(features["num_blocks"]),)

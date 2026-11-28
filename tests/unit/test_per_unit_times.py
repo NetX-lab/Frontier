@@ -594,7 +594,7 @@ def test_exact_lookup_precedes_the_fitted_ratio_and_a_cache_miss_extrapolates(tm
     costs = trained_costs(predictor, {"op": {"_on_demand_prediction": True, "_model": model, "_feature_names": names,
                              "_exact_lookup": model._frontier_exact_lookup}})
     def query(x, y):
-        return costs.time_for_features("op", dict(zip(names, (x, y))))
+        return costs._time_for_features("op", dict(zip(names, (x, y))))
 
     assert model.predict(frame.loc[:0, names])[0] != 4.
     assert query(1, 0) == 4.

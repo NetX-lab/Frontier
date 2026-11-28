@@ -1,4 +1,3 @@
-import bisect
 import copy
 import hashlib
 import json
@@ -63,7 +62,7 @@ from frontier.config import (
     global_vars,
     get_quantization_manager,
 )
-from frontier.entities import Batch, EPBatchGroup, Request
+from frontier.entities import Batch, EPBatchGroup
 from frontier.entities.time_components import (
     AttentionTime,
     AttentionOperatorTimes,
@@ -162,7 +161,7 @@ from frontier.execution_time_predictor.profiling_metadata import (
     validate_model_architecture_profile,
 )
 from frontier.entities import ExecutionTime, StageExecutionTime
-from frontier.operator_work.attention import AttentionWork, attention_work_of_batch
+from frontier.operator_work.attention import AttentionWork, BatchKVCacheSaveWork, attention_work_of_batch
 from frontier.types import ClusterType, MeasurementType
 
 
@@ -419,7 +418,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         self._models_kernel_only: Dict[str, BaseEstimator] = {}
         self._models = {}
         self._operator_costs = TrainedOperatorCosts(
-            self._record_kernel_count, replica_config=self._replica_config, model_config=self._model_config
+            self._record_kernel_count, replica_config=self._replica_config, model_config=self._model_config,
+            block_size=self._block_size, predictor_config=self._config,
         )
         self._mtp_secondary_predictors: Dict[str, BaseExecutionTimePredictor] = {}
         self._two_stream_eager_pricing = uses_two_stream_eager_pricing(
@@ -3484,61 +3484,6 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         )
         return predictions
 
-    def _get_cache_write_decode_params(self, batch: Batch) -> Tuple[int, int]:
-        if hasattr(batch, "_decode_params"):
-            return batch._decode_params
-
-        decode_kv_cache_sizes = []
-
-        for request, is_decoding in zip(batch.requests, batch.request_is_decoding):
-            if is_decoding:
-                decode_kv_cache_sizes.append(
-                    self._get_cache_write_decode_context(request)
-                )
-
-        if not decode_kv_cache_sizes:
-            batch._decode_params = (0, 0)
-            return batch._decode_params
-
-        # A FULL graph replay pads the batch, but vLLM's padded rows hold no KV
-        # pages, so decode attention runs on the real decode requests only.
-        decode_batch_size = len(decode_kv_cache_sizes)
-
-        decode_avg_kv_cache_size = int(np.mean(decode_kv_cache_sizes))
-        # round up to the nearest multiple of kv_cache_prediction_granularity in csv file
-        decode_avg_kv_cache_size = (
-            (
-                decode_avg_kv_cache_size
-                + self._config.kv_cache_prediction_granularity
-                - 1
-            )
-            // self._config.kv_cache_prediction_granularity
-        ) * self._config.kv_cache_prediction_granularity
-
-        batch._decode_params = (decode_batch_size, decode_avg_kv_cache_size)
-
-        return batch._decode_params
-
-    @staticmethod
-    def _get_cache_write_decode_context(request: Request) -> int:
-        """Context used by the KV cache-write timing table."""
-        context_tokens = int(request.num_processed_tokens)
-        processed_decode_tokens = int(request.num_processed_decode_tokens)
-        emitted_decode_tokens = int(request.num_emitted_decode_tokens)
-        if processed_decode_tokens < 0 or emitted_decode_tokens < 0:
-            raise ValueError(
-                "Decode token counters must be non-negative: "
-                f"processed={processed_decode_tokens}, emitted={emitted_decode_tokens}."
-            )
-        if emitted_decode_tokens < processed_decode_tokens:
-            raise ValueError(
-                "Emitted decode tokens cannot trail processed decode tokens: "
-                f"processed={processed_decode_tokens}, emitted={emitted_decode_tokens}."
-            )
-        if processed_decode_tokens == 0:
-            context_tokens += emitted_decode_tokens
-        return context_tokens
-
     def _get_tensor_parallel_size_for_comm(self) -> int:
         if self._cluster_type == ClusterType.DECODE_FFN:
             return self._replica_config.moe_tensor_parallel_size
@@ -4848,37 +4793,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             raise ValueError(
                 f"attention kv cache save prediction cache not found for cluster {self._cluster_type}"
             )
-        prediction_info = self._operator_costs.model_record(cache_write_op_name)
-        if isinstance(prediction_info, dict) and prediction_info.get(
-            "_on_demand_prediction", False
-        ):
-            total_tokens = batch.total_num_tokens
-            batch_size = len(batch.requests)
-            kv_cache_size = 0
-            if batch.num_decode_tokens > 0:
-                _, kv_cache_size = self._get_cache_write_decode_params(batch)
-            features = {
-                "total_tokens": total_tokens,
-                "kv_cache_size": kv_cache_size,
-                "batch_size": batch_size,
-            }
-            raw_time = self._operator_costs.time_for_features(cache_write_op_name, features)
-            if getattr(batch, "num_prefill_tokens", 0) > 0:
-                prefill_phase_scale = self._get_optional_calibration_scale(
-                    "_prefill_phase_attn_kv_cache_save_calibration_scale",
-                    "prefill_phase_attn_kv_cache_save_calibration_scale",
-                )
-                if prefill_phase_scale is not None:
-                    return raw_time * prefill_phase_scale
-            return raw_time * self._get_calibration_scale(
-                "_attn_kv_cache_save_calibration_scale",
-                "attn_kv_cache_save_calibration_scale",
-            )
-
-        # don't use round up to the nearest multiple of 8 here, because we want to
-        # predict the execution time for the exact number of tokens
-        num_tokens = batch.total_num_tokens
-        raw_time = self._operator_costs.time_ms(cache_write_op_name, num_tokens)
+        raw_time = self._operator_costs.time_ms(cache_write_op_name, BatchKVCacheSaveWork(batch))
         if getattr(batch, "num_prefill_tokens", 0) > 0:
             prefill_phase_scale = self._get_optional_calibration_scale(
                 "_prefill_phase_attn_kv_cache_save_calibration_scale",
@@ -4910,10 +4825,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             if request.num_processed_tokens + num_tokens < request.num_prefill_tokens:
                 continue
             with self._counting_launch():
-                extract_time += self._operator_costs.time_for_features(
-                    extract_op_name,
-                    {"num_blocks": math.ceil(request.num_prefill_tokens / self._block_size)},
-                )
+                extract_time += self._operator_costs.time_ms(extract_op_name, request.num_prefill_tokens)
         return extract_time
 
     def _get_kv_send_slowdown_time(self, batch: Batch) -> float:
@@ -4935,8 +4847,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             raise ValueError(f"{name} operation not supported for cluster {self._cluster_type}")
         if not self._operator_costs.has_operator(name):
             raise ValueError(f"{name} prediction cache not found for cluster {self._cluster_type}")
-        columns = self._operator_costs.model_record(name)["_feature_names"]
-        return self._operator_costs.time_for_features(name, {c: getattr(work, c) for c in columns})
+        return self._operator_costs.time_ms(name, work)
 
     def _get_attention_decode_execution_time(self, batch: Batch, work: Optional[AttentionWork] = None) -> float:
         if batch.num_decode_tokens and batch.num_prefill_tokens and self._cluster_type != ClusterType.MONOLITHIC:
@@ -5081,7 +4992,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             return 0.0
         return method_host_overhead_ms
 
-    def _get_cpu_overhead_features(self, batch: Batch) -> Dict[str, int]:
+    @staticmethod
+    def _get_cpu_overhead_features(batch: Batch) -> Dict[str, int]:
         batch_size = int(getattr(batch, "size", 0))
 
         num_prefill_tokens = int(
@@ -5145,55 +5057,14 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
         A required term has no stand-in, so a missing or invalid prediction raises.
         """
-        metric_predictions = self._operator_costs.model_record(metric_name, None)
-        if metric_predictions is None:
-            if required:
-                raise ValueError(
-                    f"CPU-overhead term {metric_name!r} has no trained model for "
-                    f"model_name={self._model_config.get_name()!r}, "
-                    f"tensor_parallel_degree={self._replica_config.attn_tensor_parallel_size} "
-                    f"in {getattr(self, '_cpu_overhead_input_file', '')}."
-                )
+        value = self._operator_costs.cpu_overhead_time(
+            metric_name, batch, stage_id, required, getattr(self, "_cpu_overhead_input_file", ""),
+            self._get_cpu_overhead_features, CPU_OVERHEAD_PIPELINE_STAGE_COLUMN, CPU_OVERHEAD_ENGINE_IDLE_COLUMN,
+        )
+        if value is None:
             self._log_missing_cpu_overhead_prediction_once(metric_name)
             return 0.0
-
-        if isinstance(metric_predictions, dict) and metric_predictions.get(
-            "_on_demand_prediction"
-        ):
-            feature_names = metric_predictions["_feature_names"]
-            features = self._get_cpu_overhead_features(batch)
-            # A table from a PP>1 probe keys rows by the stage that runs the interval.
-            if CPU_OVERHEAD_PIPELINE_STAGE_COLUMN in feature_names:
-                features[CPU_OVERHEAD_PIPELINE_STAGE_COLUMN] = stage_id
-            # A table with engine-idle buckets keys rows by the largest bucket
-            # edge at or below the engine's idle time before the step.
-            if CPU_OVERHEAD_ENGINE_IDLE_COLUMN in feature_names:
-                edges = metric_predictions["_engine_idle_edges_ms"]
-                features[CPU_OVERHEAD_ENGINE_IDLE_COLUMN] = edges[
-                    bisect.bisect_right(edges, batch.engine_idle_time * 1e3) - 1
-                ]
-            feature_key = tuple(float(features[name]) for name in feature_names)
-            exact_lookup = metric_predictions.get("_exact_lookup") or {}
-            if feature_key in exact_lookup:
-                return float(exact_lookup[feature_key])
-            try:
-                return self._operator_costs.time_for_features(metric_name, features)
-            except Exception:
-                if required:
-                    raise
-                self._log_missing_cpu_overhead_prediction_once(metric_name)
-                return 0.0
-
-        batch_size_key = (int(getattr(batch, "size", 0)),)
-        if batch_size_key in metric_predictions:
-            return float(metric_predictions[batch_size_key])
-
-        if required:
-            raise ValueError(
-                f"CPU-overhead term {metric_name!r} has no prediction for batch size {batch_size_key[0]}."
-            )
-        self._log_missing_cpu_overhead_prediction_once(metric_name)
-        return 0.0
+        return value
 
     def _get_schedule_time(self, batch: Batch, stage_id: int) -> float:
         return self._get_cpu_overhead_prediction_or_default("schedule", batch, stage_id)
@@ -5608,38 +5479,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 op_times[op_name] = 0.0
                 continue
             features = self._get_mla_imported_predictor_features(batch, op_name)
-            model_info = self._operator_costs.model_record(op_name, None)
-            if not isinstance(model_info, dict) or not model_info.get(
-                "_on_demand_prediction"
-            ):
-                raise ValueError(
-                    "MLA predictor requires imported-row on-demand metadata for "
-                    f"{op_name}"
-                )
-            feature_names = list(model_info.get("_feature_names", ()))
-            expected_feature_names = list(feature_columns_by_op[op_name])
-            if feature_names != expected_feature_names:
-                raise ValueError(
-                    "MLA predictor feature schema mismatch for "
-                    f"{op_name}: expected {expected_feature_names}, got "
-                    f"{feature_names}"
-                )
-            exact_key = tuple(float(features[name]) for name in feature_names)
-            exact_lookup = model_info.get("_exact_lookup") or {}
-            if exact_key in exact_lookup:
-                op_times[op_name] = float(exact_lookup[exact_key])
-                self._record_kernel_count(op_name, model_info.get("_model"), exact_key, feature_names)
-                continue
-
-            model = model_info.get("_model")
-            if model is None or getattr(model, "_frontier_model_hash", None) is None:
-                raise ValueError(
-                    f"No exact MLA profiling row for {op_name}: "
-                    f"features={dict(zip(feature_names, exact_key))}. "
-                    "No trained MLA prediction model is available for exact-miss "
-                    "prediction."
-                )
-            op_times[op_name] = self._operator_costs.time_for_features(op_name, features)
+            op_times[op_name] = self._operator_costs.mla_operator_time(op_name, features, feature_columns_by_op[op_name])
         return AttentionOperatorTimes(op_times)
 
     def _predict_mla_attention_layer_time(
@@ -5826,8 +5666,14 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             )
 
         if attention_family is DSA_ATTENTION_FAMILY:
-            self._dsa_predictor = self._operator_costs.model_record("dsa_attention")
-            attention_time = self._dsa_predictor.predict_attention_time(self, batch, layer_id)
+            operators = self._operator_costs.dsa_batch_times(batch, layer_id)
+            attention_time = AttentionTime(
+                attention_layer_pre_proj_execution_time=self._get_attention_layer_pre_proj_execution_time(batch),
+                attention_layer_post_proj_execution_time=self._get_attention_layer_post_proj_execution_time(batch),
+                attention_rope_execution_time=self._get_attention_rope_execution_time(batch),
+                attn_norm_time=self._get_attn_norm_layer_act_execution_time(batch, layer_id=layer_id),
+                operator_times=operators,
+            )
             from frontier.entities import DummyForwardBatch
 
             if (isinstance(batch, DummyForwardBatch)
@@ -5839,8 +5685,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 features = build_dsa_features(batch.num_tokens, [0], self._model_config.index_topk)
                 spec = bind_layer_attention(self._model_config, layer_id)
                 variant = "full_index" if spec.index_producer_layer_id == layer_id else "shared_index"
-                attention_time.operator_times = self._dsa_predictor.operator_times(
-                    features, variant, record_kernel_count=self._record_kernel_count,
+                attention_time.operator_times = self._operator_costs.dsa_operator_times(
+                    features, variant,
                     dummy_capture_width=batch.get_effective_total_tokens_for_compute(cluster_type),
                 )
             return attention_time

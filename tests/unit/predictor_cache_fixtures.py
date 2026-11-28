@@ -26,6 +26,8 @@ def trained_costs(predictor, predictions):
         predictor._record_kernel_count,
         replica_config=getattr(predictor, "_replica_config", None),
         model_config=getattr(predictor, "_model_config", None),
+        block_size=getattr(predictor, "_block_size", None),
+        predictor_config=getattr(predictor, "_config", None),
     )
     method = getattr(predictor, "_active_measurement_type", None) or MeasurementType.CUDA_EVENT
     costs.set_family(method, getattr(predictor, "_models", {}), predictions)

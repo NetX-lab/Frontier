@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable
 
-from frontier.operator_work.attention import AttentionWork
+from frontier.operator_work.attention import AttentionWork, KVCacheSaveWork
 from frontier.operator_work.grouped_gemm import LaneRoutedRows
 from frontier.operator_work.roofline import (
     attention_linear,
@@ -47,7 +47,7 @@ ROOFLINE_OPERATORS: dict[str, RooflineOperator] = {
     # Dense attention family.
     "attn_prefill": RooflineOperator(dense_attention.attn_prefill, AttentionWork),
     "attn_decode": RooflineOperator(dense_attention.attn_decode, AttentionWork),
-    "attn_kv_cache_save": RooflineOperator(dense_attention.attn_kv_cache_save, AttentionWork),
+    "attn_kv_cache_save": RooflineOperator(dense_attention.attn_kv_cache_save, KVCacheSaveWork),
     "attn_kv_cache_extract": RooflineOperator(dense_attention.attn_kv_cache_extract, int),
     # Linear attention operators of the model architecture profiles.
     "attn_pre_proj": RooflineOperator(attention_linear.attn_pre_proj, int),

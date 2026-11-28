@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -17,6 +18,7 @@ from frontier.operator_work.attention import (
     DECODE_KERNEL_WORK_COUNTS,
     PREFILL_KERNEL_WORK_COUNTS,
     AttentionWork,
+    BatchKVCacheSaveWork,
     attention_smallest_calls,
     attention_work,
     attention_work_of_batch,
@@ -105,6 +107,7 @@ def test_speculative_verify_requests_count_as_prefill_queries():
         uses_lookahead_slots=False,
     )
 
+    assert BatchKVCacheSaveWork(batch).tokens_written == 3
     assert attention_work_of_batch(batch) == AttentionWork(
         prefill_requests=2,
         query_tokens=4 + 3,
@@ -120,6 +123,8 @@ def test_speculative_verify_requests_count_as_prefill_queries():
 def test_dummy_forward_has_no_attention_work():
     dummy_forward = DummyForwardBatch(replica_id=0, pipeline_stage_id=0, forward_index=0)
 
+    writes = BatchKVCacheSaveWork(dummy_forward)
+    assert (writes.tokens_written, writes.request_count, writes.mean_decode_context) == (1, 0, 0)
     assert attention_work_of_batch(dummy_forward) == attention_work(
         prefill_query_tokens=(), prefill_cached_tokens=(), decode_context_tokens=()
     )
@@ -265,3 +270,13 @@ def test_batch_and_profiling_row_give_the_same_counts(table):
     assert sampled.groupby(layout_flags).ngroups == LAYOUTS_PER_TABLE[table]
     for row, row_work in zip(sampled.to_dict("records"), work.to_dict("records")):
         assert asdict(attention_work_of_batch(batch_of_profiling_row(row))) == row_work
+
+
+def test_cache_write_context_counts_first_emitted_decode_tokens_and_excludes_prefill():
+    batch = SimpleNamespace(
+        total_num_tokens=6, num_decode_tokens=2, request_is_decoding=[False, True, True],
+        requests=[object(), SimpleNamespace(num_processed_tokens=10, num_processed_decode_tokens=0, num_emitted_decode_tokens=3),
+                  SimpleNamespace(num_processed_tokens=30, num_processed_decode_tokens=2, num_emitted_decode_tokens=4)],
+    )
+    writes = BatchKVCacheSaveWork(batch)
+    assert (writes.tokens_written, writes.request_count, writes.mean_decode_context) == (6, 3, 21)

@@ -63,6 +63,20 @@ def num_tokens_post_padded(expert_token_counts: Sequence[int], block_size_m: int
 
 
 @dataclass(frozen=True)
+class RoutedExpertWork:
+    """The pre-routing width and, for a load-aware price, the lane's routed work."""
+
+    step_tokens: int
+    lane: EPLaneWorkload | None
+
+    def active_step_tokens(self) -> int | None:
+        """The step's token count, or None when the lane holds no routed row of its own."""
+        if self.lane is not None and not self.lane.routed_token_count:
+            return None
+        return self.step_tokens
+
+
+@dataclass(frozen=True)
 class LaneRoutedRows:
     """Routed rows of one EP lane's MoE layer, without the padding to blocks.
 

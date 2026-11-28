@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from frontier.operator_work.attention import AttentionWork
+from frontier.operator_work.attention import AttentionWork, KVCacheSaveWork
 from frontier.operator_work.roofline.dimensions import OperatorDimensions
 from frontier.operator_work.roofline.kernels import COPY, elementwise
 from frontier.operator_work.roofline.work import RooflineWork
@@ -73,9 +73,9 @@ def _cache_copy(dimensions: OperatorDimensions, tokens: int) -> RooflineWork:
     return elementwise(COPY, dimensions, tokens * _KEY_AND_VALUE * dimensions.local_kv_width)
 
 
-def attn_kv_cache_save(dimensions: OperatorDimensions, work: AttentionWork) -> RooflineWork:
+def attn_kv_cache_save(dimensions: OperatorDimensions, work: KVCacheSaveWork) -> RooflineWork:
     """Copy of the new tokens' keys and values into the cache of one layer."""
-    return _cache_copy(dimensions, work.query_tokens + work.decode_requests)
+    return _cache_copy(dimensions, work.tokens_written)
 
 
 def attn_kv_cache_extract(dimensions: OperatorDimensions, tokens: int) -> RooflineWork:

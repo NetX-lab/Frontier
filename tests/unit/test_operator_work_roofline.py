@@ -16,7 +16,7 @@ from frontier.config.model_config import BaseModelConfig, QuantizationConfig
 from frontier.config.precision_type import PrecisionType
 from frontier.config.utils import get_all_subclasses
 from frontier.model_architectures import MODEL_ARCHITECTURE_REGISTRY
-from frontier.operator_work.attention import AttentionWork
+from frontier.operator_work.attention import AttentionWork, KVCacheSaveWork
 from frontier.operator_work.grouped_gemm import LaneRoutedRows
 from frontier.operator_work.roofline import kernels
 from frontier.operator_work.roofline.dimensions import OperatorDimensions
@@ -45,6 +45,7 @@ A_MIXED_BATCH = AttentionWork(1, 100, 100, 10_000, 5_050, 2, 30, 20)
 COUNTS_OF_EVERY_KIND = {
     int: TOKENS,
     AttentionWork: A_MIXED_BATCH,
+    KVCacheSaveWork: KVCacheSaveWork(102, 3, 15),
     LaneRoutedRows: LaneRoutedRows(
         expert_parallel_size=2, domain_routed_rows=800, local_routed_rows=400, active_local_experts=8
     ),
@@ -174,7 +175,7 @@ def llama_expectations(tensor_parallel_size):
             (2 * 32 * heads_width + 2 * 2 * heads_width) * FP16_BYTES,
             launched_kernels=2,
         ),
-        ("attn_kv_cache_save", A_MIXED_BATCH): work(0, 2 * 102 * 2 * heads_width * FP16_BYTES),
+        ("attn_kv_cache_save", KVCacheSaveWork(102, 3, 15)): work(0, 2 * 102 * 2 * heads_width * FP16_BYTES),
         ("attn_kv_cache_extract", TOKENS): work(0, 2 * TOKENS * 2 * heads_width * FP16_BYTES),
         ("attn_post_proj", TOKENS): work(
             2 * TOKENS * heads_width * LLAMA_HIDDEN,

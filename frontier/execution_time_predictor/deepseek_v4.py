@@ -102,8 +102,7 @@ def predict_attention_operator_times(
                         sliding_window=model.sliding_window, index_topk=model.index_topk,
                         padded_rows=rows,
                     ))
-        attention_predictor = predictor._operator_costs.model_record("dsv4_attention")
-        prediction = attention_predictor.scope_times(
+        prediction = predictor._operator_costs.dsv4_attention_times(
             features, variant=variant, graph_runtime_mode=workload["graph_runtime_mode"],
             plans_tile_schedule=workload["plans_tile_schedule"],
             scopes=tuple(workload["operators"]),
@@ -112,7 +111,7 @@ def predict_attention_operator_times(
         timing._dsv4_scope_gap_ms = prediction.gap_ms
         timing._dsv4_composition_inputs = dict(
             variant=variant, graph_runtime_mode=workload["graph_runtime_mode"], rows=rows,
-            multi_stream_gemm_token_threshold=attention_predictor.multi_stream_gemm_token_threshold,
+            multi_stream_gemm_token_threshold=predictor._operator_costs.dsv4_multi_stream_threshold(),
             indexer_short_context=workload["indexer_short_context"],
         )
     timing._dsv4_workloads = workload["operators"]
@@ -248,7 +247,7 @@ def predict_source_execution(
             rows = operator_rows(name, sp_local_rows=local, descriptor_rows=tokens,
                                  logits_rows=selected_logits_rows)
             selected_tp = facts.operator_tensor_parallel_size(name)
-            prediction = predictor._operator_costs.model_record("dsv4_operators").operator(name, rows, selected_tp)
+            prediction = predictor._operator_costs.dsv4_operator(name, rows, selected_tp)
             value = prediction.time_ms
             kernel_counts[name] = prediction.kernel_count
         component_times[name] = value
@@ -403,12 +402,11 @@ def predict_structural_execution(
         })
         local = source["physical_local_rows"]
         if not predictor._enable_dummy_mode:
-            operator_predictor = predictor._operator_costs.model_record("dsv4_operators")
             for name in ("moe_gating_linear", "moe_gating_routing_topk"):
-                prediction = operator_predictor.gate(name, local)
+                prediction = predictor._operator_costs.dsv4_gate(name, local)
                 times[name] = prediction.time_ms
                 kernel_counts[name] = prediction.kernel_count
-            prediction = operator_predictor.grouped_gemm(lane_workload)
+            prediction = predictor._operator_costs.dsv4_grouped_gemm(lane_workload)
             times["moe_grouped_gemm"] = prediction.time_ms
             kernel_counts["moe_grouped_gemm"] = prediction.kernel_count
         hidden = predictor._model_config.embedding_dim

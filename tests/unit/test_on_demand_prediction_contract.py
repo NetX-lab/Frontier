@@ -76,10 +76,7 @@ def test_exact_measured_value_precedes_runtime_cache_without_writing_it() -> Non
     )
     predictor._operator_costs._runtime_cache["eager"]["test_operator"][(4.0,)] = 9.0
 
-    value = predictor._operator_costs.time_for_features(
-        "test_operator",
-        {"num_tokens": 4},
-    )
+    value = predictor._operator_costs.time_ms("test_operator", 4)
 
     assert value == 2.25
     assert model.calls == 0
@@ -92,7 +89,7 @@ def test_exact_measured_value_does_not_create_runtime_cache_entry() -> None:
     )
 
     assert (
-        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_ms("test_operator", 4)
         == 2.25
     )
     assert model.calls == 0
@@ -105,7 +102,7 @@ def test_exact_lookup_hit_uses_canonical_numeric_key_without_scanning_other_rows
     )
 
     assert (
-        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_ms("test_operator", 4)
         == 2.25
     )
     assert model.calls == 0
@@ -117,7 +114,7 @@ def test_malformed_exact_lookup_value_fails_before_model_fallback() -> None:
     )
 
     with pytest.raises(ValueError, match="exact lookup value.*not numeric"):
-        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_ms("test_operator", 4)
 
     assert model.calls == 0
 
@@ -128,7 +125,7 @@ def test_boolean_exact_lookup_value_is_rejected_before_model_fallback() -> None:
     )
 
     with pytest.raises(ValueError, match="exact lookup value.*numeric"):
-        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_ms("test_operator", 4)
 
     assert model.calls == 0
 
@@ -140,8 +137,8 @@ def test_legal_model_miss_is_cached_using_declared_feature_order() -> None:
     )
     features = {"num_tokens": 8, "batch_size": 2}
 
-    assert predictor._operator_costs.time_for_features("test_operator", features) == 3.75
-    assert predictor._operator_costs.time_for_features("test_operator", features) == 3.75
+    assert predictor._operator_costs._time_for_features("test_operator", features) == 3.75
+    assert predictor._operator_costs._time_for_features("test_operator", features) == 3.75
 
     assert model.calls == 1
     assert list(model.inputs[0].columns) == ["batch_size", "num_tokens"]
@@ -153,7 +150,7 @@ def test_boolean_runtime_cache_value_is_rejected_before_return() -> None:
     predictor._operator_costs._runtime_cache["eager"]["test_operator"][(4.0,)] = True
 
     with pytest.raises(ValueError, match="runtime cache value.*numeric"):
-        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_ms("test_operator", 4)
 
     assert model.calls == 0
 
@@ -165,7 +162,7 @@ def test_missing_feature_is_rejected_before_runtime_cache_lookup() -> None:
     predictor._operator_costs._runtime_cache["eager"]["test_operator"][(4.0,)] = 8.0
 
     with pytest.raises(ValueError, match="missing required features"):
-        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_ms("test_operator", 4)
 
     assert model.calls == 0
     assert predictor._operator_costs._runtime_cache["eager"]["test_operator"] == {(4.0,): 8.0}
@@ -175,7 +172,7 @@ def test_extra_feature_is_rejected_before_model_invocation() -> None:
     predictor, model = _build_predictor()
 
     with pytest.raises(ValueError, match="unexpected features"):
-        predictor._operator_costs.time_for_features(
+        predictor._operator_costs._time_for_features(
             "test_operator",
             {"num_tokens": 4, "batch_size": 2},
         )
@@ -190,7 +187,7 @@ def test_model_feature_schema_mismatch_is_rejected_before_prediction() -> None:
     model.feature_names_in_ = ("batch_size",)
 
     with pytest.raises(ValueError, match="feature schema mismatch"):
-        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_ms("test_operator", 4)
 
     assert model.calls == 0
 
@@ -200,7 +197,7 @@ def test_nonfinite_or_negative_feature_is_rejected_before_prediction(value: floa
     predictor, model = _build_predictor()
 
     with pytest.raises(ValueError, match="finite|non-negative"):
-        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": value})
+        predictor._operator_costs.time_ms("test_operator", value)
 
     assert model.calls == 0
     assert predictor._operator_costs._runtime_cache["eager"]["test_operator"] == {}
@@ -212,7 +209,7 @@ def test_declared_feature_bound_is_rejected_before_prediction() -> None:
     )
 
     with pytest.raises(ValueError, match="above declared maximum"):
-        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 9})
+        predictor._operator_costs.time_ms("test_operator", 9)
 
     assert model.calls == 0
 
@@ -230,7 +227,7 @@ def test_declared_relational_constraint_is_rejected_before_prediction() -> None:
     )
 
     with pytest.raises(ValueError, match="relational constraint"):
-        predictor._operator_costs.time_for_features(
+        predictor._operator_costs._time_for_features(
             "test_operator",
             {"batch_size": 3, "total_tokens": 2},
         )
@@ -245,7 +242,7 @@ def test_identity_mismatch_is_rejected_before_prediction() -> None:
     predictor._operator_costs._prediction_identity = {"model_name": "demo", "device": "a800"}
 
     with pytest.raises(ValueError, match="identity mismatch"):
-        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_ms("test_operator", 4)
 
     assert model.calls == 0
 
@@ -255,7 +252,7 @@ def test_invalid_model_output_is_rejected_without_runtime_cache(result: float) -
     predictor, model = _build_predictor(result=result)
 
     with pytest.raises(ValueError, match="finite and non-negative"):
-        predictor._operator_costs.time_for_features("test_operator", {"num_tokens": 4})
+        predictor._operator_costs.time_ms("test_operator", 4)
 
     assert model.calls == 1
     assert predictor._operator_costs._runtime_cache["eager"]["test_operator"] == {}
