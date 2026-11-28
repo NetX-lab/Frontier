@@ -1794,22 +1794,12 @@ class ClusterConfig(ClusterRoleConfigBuilder, ClusterTopologySummary):
 
     def _ensure_consistent_dummy_mode(self):
         """Ensure all clusters use the same dummy mode configuration."""
-        # Get the main execution_time_predictor_config dummy mode settings
+        # All clusters share one execution_time_predictor_config, so the setting is already consistent.
         main_config = self.execution_time_predictor_config
-        main_dummy_mode = main_config.enable_dummy_mode
-        main_dummy_time = main_config.dummy_execution_time_ms
-
-        if main_dummy_mode:
-            print(f"Applying dummy mode (time={main_dummy_time}ms) to all clusters")
-
-            # Apply dummy mode settings to all cluster configs
-            self.execution_time_predictor_config.enable_dummy_mode = True
-            self.execution_time_predictor_config.dummy_execution_time_ms = (
-                main_dummy_time
+        if main_config.enable_dummy_mode:
+            print(
+                f"Applying dummy mode (time={main_config.dummy_execution_time_ms}ms) to all clusters"
             )
-
-            # Note: In the current architecture, all clusters share the same execution_time_predictor_config
-            # This ensures consistency across all clusters
 
     def _field_is_set_to_non_default(self, field_def) -> bool:
         value = getattr(self, field_def.name)

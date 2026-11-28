@@ -622,6 +622,15 @@ def _measured_kv_cache_transfer_unwritten() -> tuple[UnwrittenField, ...]:
     )
 
 
+ROOFLINE_PREDICTOR_UNWRITTEN = tuple(
+    UnwrittenField(
+        f"roofline_execution_time_predictor_config_{name}",
+        "the roofline execution-time predictor type; type roofline, selected by no reference",
+    )
+    for name in ("kernel_launch_time_ms", "compute_efficiency", "memory_efficiency")
+)
+
+
 STEP2_F7CBE66B = ConfigSchemaMap(
     source_revision="f7cbe66b9f503d4647dc81e275eaa6a588615181",
     flat_fields_fixture="step2_f7cbe66b.txt",
@@ -670,6 +679,7 @@ STEP2_F7CBE66B = ConfigSchemaMap(
         _omitted("cluster_config_prefill_replica_scheduler_config_max_concurrent_batches", STEP_MERGE),
         _omitted("replica_config_moe_all2all_backend", STEP_MERGE),
         *_measured_kv_cache_transfer_unwritten(),
+        *ROOFLINE_PREDICTOR_UNWRITTEN,
     ),
     added_columns=CLIENT_TTFT_COLUMNS,
 )
@@ -705,6 +715,7 @@ GLM_00D7E15A = ConfigSchemaMap(
         *ENGINE_STEP_UNWRITTEN,
         _omitted("cluster_config_prefill_replica_scheduler_config_max_concurrent_batches", STEP_MERGE),
         *_measured_kv_cache_transfer_unwritten(),
+        *ROOFLINE_PREDICTOR_UNWRITTEN,
     ),
     templates=BRANCH_DATA_MOVE_TEMPLATES,
     added_columns=CLIENT_TTFT_COLUMNS,
@@ -749,6 +760,7 @@ STEP_EFAA67F0 = ConfigSchemaMap(
                 "vllm_v1",
             )
         ),
+        *ROOFLINE_PREDICTOR_UNWRITTEN,
     ),
     templates=BRANCH_DATA_MOVE_TEMPLATES,
 )

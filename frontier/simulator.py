@@ -26,8 +26,11 @@ from frontier.request_generator import RequestGeneratorRegistry
 from frontier.scheduler.global_scheduler.base_global_scheduler import (
     BaseGlobalScheduler,
 )
-from frontier.types import ClusterType
+from frontier.types import ClusterType, ExecutionTimePredictorType
 from frontier.execution_time_predictor.execution_time_predictor_registry import ExecutionTimePredictorRegistry
+from frontier.execution_time_predictor.roofline_execution_time_predictor import (
+    validate_roofline_run,
+)
 from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
 )
@@ -78,6 +81,13 @@ class Simulator:
                 f"Found: {sorted(model_configs.keys())}"
             )
         model_config = next(iter(model_configs.values()))
+
+        roofline_run = (
+            self._config.cluster_config.execution_time_predictor_config.get_type()
+            == ExecutionTimePredictorType.ROOFLINE
+        )
+        if roofline_run:
+            validate_roofline_run(self._config, cluster_configs)
 
         self._quantization_manager = get_quantization_manager()
         self._quantization_manager.configure_from_model_config(model_config)
@@ -150,9 +160,12 @@ class Simulator:
         )
 
         # Disaggregated and hybrid models share trained artifacts. Ordinary
-        # monolithic models retain independent predictor training.
+        # monolithic models retain independent predictor training. A roofline
+        # run trains nothing.
         self._predictors = {}
-        if self._config.is_disaggregated_mode() or model_config.get_num_gdn_layers() > 0:
+        if not roofline_run and (
+            self._config.is_disaggregated_mode() or model_config.get_num_gdn_layers() > 0
+        ):
             self._execution_time_prediction_model_manager = (
                 ExecutionTimePredictionModelManager(
                     cluster_configs, self._config.metrics_config
