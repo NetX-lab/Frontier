@@ -94,7 +94,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
                     summary_csv_path=config.summary_csv_path,
                 ),
                 cluster_type, device_type, network_device, num_devices,
-                gpus_per_server=int(config.cluster_gpus_per_server),
+                single_server_rows_only=True,
             )
 
     def _resolve_collective_sim_repo_root(self) -> Path:
