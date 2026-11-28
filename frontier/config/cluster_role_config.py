@@ -501,7 +501,7 @@ class ClusterRoleConfigBuilder:
                 runner_out_dir=cluster_out_dir,
                 nvlink_allreduce_launch_overhead_us=get_value(
                     "nvlink_allreduce_launch_overhead_us",
-                    50.0,
+                    None,
                 ),
             )
 
@@ -509,7 +509,7 @@ class ClusterRoleConfigBuilder:
             base_config,
             nvlink_allreduce_launch_overhead_us=get_value(
                 "nvlink_allreduce_launch_overhead_us",
-                50.0,
+                None,
             ),
         )
 

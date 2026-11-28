@@ -13,6 +13,7 @@ from typing import Any, Dict, Optional, Tuple
 from frontier.cc_backend.backends.measured_cc_backend import MeasuredCCBackend
 from frontier.cc_backend.base_cc_backend import BaseCCBackend
 from frontier.cc_backend.cc_backend_config import (
+    COLLECTIVE_SIM_HARDWARE_FIELDS,
     CollectiveSimCCBackendConfig,
     MeasuredCCBackendConfig,
 )
@@ -76,7 +77,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
 
         self._repo_root = self._resolve_collective_sim_repo_root()
         self._python_root = self._repo_root / "python"
-        self._collective_sim_predict = self._load_collective_sim_predictor()
+        self._collective_sim = self._load_collective_sim_core()
 
         self._placement_order = self._parse_placement_order(config.placement_order)
         self._runner_out_dir = self._resolve_runner_out_dir(config)
@@ -115,8 +116,8 @@ class CollectiveSimCCBackend(BaseCCBackend):
             "frontier/cc_backend/backends/collective-sim paths."
         )
 
-    def _load_collective_sim_predictor(self):
-        """Load collective-sim predictor API lazily with explicit submodule bootstrap."""
+    def _load_collective_sim_core(self):
+        """Load the collective-sim Python package lazily with explicit submodule bootstrap."""
         if not self._python_root.exists():
             raise FileNotFoundError(
                 f"collective-sim python package path does not exist: {self._python_root}"
@@ -127,11 +128,10 @@ class CollectiveSimCCBackend(BaseCCBackend):
             sys.path.insert(0, python_root_str)
 
         try:
-            module = importlib.import_module("collective_sim_core")
-            return getattr(module, "predict_collective_time")
+            return importlib.import_module("collective_sim_core")
         except Exception as exc:  # pragma: no cover - import-path dependent
             raise RuntimeError(
-                "Failed to import collective_sim_core.predict_collective_time. "
+                "Failed to import collective_sim_core. "
                 f"python_root={self._python_root}, error={exc}"
             ) from exc
 
@@ -549,6 +549,14 @@ class CollectiveSimCCBackend(BaseCCBackend):
         parallel_dim_sizes: Dict[str, int],
     ) -> Dict[str, Any]:
         cfg = self._config
+        hardware: Dict[str, Dict[str, Any]] = {"topology": {}, "network": {}, "intra_server": {}}
+        for field_name, (section, key, no_profile_value) in COLLECTIVE_SIM_HARDWARE_FIELDS.items():
+            value = getattr(cfg, field_name)
+            if value is None:
+                if cfg.scenario_profile:
+                    continue
+                value = no_profile_value
+            hardware[section][key] = type(no_profile_value)(value)
         scenario: Dict[str, Any] = {
             "cluster": {
                 "servers": int(cfg.cluster_servers),
@@ -560,33 +568,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
                 "dp": int(parallel_dim_sizes["DP"]),
                 "ep": int(parallel_dim_sizes["EP"]),
             },
-            "topology": {
-                "kind": str(cfg.topology_kind),
-                "spines": int(cfg.topology_spines),
-                "servers_per_tor": int(cfg.topology_servers_per_tor),
-                "paths": int(cfg.topology_paths),
-                "podsize": int(cfg.topology_podsize),
-                "tor_down": int(cfg.topology_tor_down),
-                "tor_up": int(cfg.topology_tor_up),
-                "fattree_oversub": int(cfg.topology_fattree_oversub),
-                "latency_ns": int(cfg.topology_latency_ns),
-                "switch_latency_ns": int(cfg.topology_switch_latency_ns),
-            },
-            "network": {
-                "linkspeed_mbps": int(cfg.network_linkspeed_mbps),
-                "mtu": int(cfg.network_mtu),
-                "q": int(cfg.network_q),
-                "cwnd": int(cfg.network_cwnd),
-            },
-            "intra_server": {
-                "model": str(cfg.intra_server_model),
-                "nvlink_one_way_bw_GBps": float(cfg.nvlink_one_way_bw_GBps),
-                "nvlink_latency_us": float(cfg.nvlink_latency_us),
-                "nvlink_efficiency": float(cfg.nvlink_efficiency),
-                "nvlink_allreduce_launch_overhead_us": float(
-                    cfg.nvlink_allreduce_launch_overhead_us
-                ),
-            },
+            **hardware,
             "runner": {
                 "end_us": int(cfg.runner_end_us),
                 "build": bool(cfg.runner_build),
@@ -636,7 +618,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
 
     def _predict_collective_time(self, scenario: Dict[str, Any]) -> float:
         """Invoke collective-sim predictor and return predicted time in ms."""
-        result = self._collective_sim_predict(scenario, repo_root=str(self._repo_root))
+        result = self._collective_sim.predict_collective_time(scenario, repo_root=str(self._repo_root))
         predicted = float(result["predicted_time_ms"])
         if predicted < 0:
             raise ValueError(f"collective-sim returned negative time: {predicted}")
@@ -728,12 +710,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
         self._validate_num_devices(num_devices, "allreduce")
         if num_devices <= 1:
             return 0.0
-        if str(self._config.intra_server_model) != "nvlink_analytic":
-            return 0.0
         if self.measured_backend_for(comm_domain, num_devices) is not None:
-            return 0.0
-        launch_overhead_us = float(self._config.nvlink_allreduce_launch_overhead_us)
-        if launch_overhead_us <= 0.0:
             return 0.0
 
         normalized_domain = self._normalize_comm_domain(comm_domain)
@@ -757,6 +734,21 @@ class CollectiveSimCCBackend(BaseCCBackend):
             parallel_dim_sizes=parallel_dim_sizes,
         )
         if not participant_ranks:
+            return 0.0
+        # The payload does not enter the intra-server section of the resolved scenario.
+        intra_server = self._collective_sim.Scenario.from_dict(
+            self._build_scenario(
+                kind="allreduce",
+                tensor_bytes=0,
+                mapped_domain=mapped_domain,
+                participant_ranks=participant_ranks,
+                parallel_dim_sizes=parallel_dim_sizes,
+            )
+        ).intra_server
+        if intra_server.model != "nvlink_analytic":
+            return 0.0
+        launch_overhead_us = float(intra_server.nvlink_allreduce_launch_overhead_us)
+        if launch_overhead_us <= 0.0:
             return 0.0
 
         gpus_per_server = max(int(self._config.cluster_gpus_per_server), 1)

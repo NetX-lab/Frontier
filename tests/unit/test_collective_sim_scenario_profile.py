@@ -1,0 +1,164 @@
+"""A named collective-sim scenario profile supplies the hardware fields a run leaves unset.
+
+Precedence per field: the native htsim default, then the named profile, then an
+explicit Frontier value. Without a profile every hardware field is sent with its
+previous default, so those scenarios do not change. The resolution checks call
+the native `Scenario.from_dict` and skip without the collective-sim submodule;
+no check runs the simulator binary.
+"""
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+from frontier.cc_backend.backends.collective_sim_cc_backend import CollectiveSimCCBackend
+from frontier.cc_backend.cc_backend_config import CollectiveSimCCBackendConfig
+from frontier.types import ClusterType
+
+ROOT = Path(__file__).resolve().parents[2]
+needs_htsim = pytest.mark.skipif(
+    not (ROOT / "frontier/cc_backend/backends/collective-sim/python/collective_sim_core").is_dir(),
+    reason="the collective-sim submodule is not checked out",
+)
+HARDWARE_SECTIONS = ("topology", "network", "intra_server")
+PREVIOUS_DEFAULTS = {
+    "topology": {"kind": "rail", "spines": 8, "servers_per_tor": 16, "paths": 8, "podsize": 0,
+                 "tor_down": 16, "tor_up": 0, "fattree_oversub": 1, "latency_ns": 800,
+                 "switch_latency_ns": 800},
+    "network": {"linkspeed_mbps": 400000, "mtu": 9216, "q": 256, "cwnd": 64},
+    "intra_server": {"model": "legacy_fabric", "nvlink_one_way_bw_GBps": 450.0, "nvlink_latency_us": 0.5,
+                     "nvlink_efficiency": 0.8, "nvlink_allreduce_launch_overhead_us": 50.0},
+}
+
+
+@pytest.fixture
+def scenarios(monkeypatch):
+    calls = []
+    monkeypatch.setattr(CollectiveSimCCBackend, "_predict_collective_time",
+                        lambda self, scenario: calls.append(scenario) or 1.0)
+    return calls
+
+
+@pytest.fixture
+def without_htsim(monkeypatch, tmp_path):
+    monkeypatch.setattr(CollectiveSimCCBackend, "_resolve_collective_sim_repo_root", lambda self: tmp_path)
+    monkeypatch.setattr(CollectiveSimCCBackend, "_load_collective_sim_core", lambda self: None)
+
+
+def _ep16_pod(tmp_path, **config):
+    """TP=8 x DP=2 over two 8-GPU servers; the EP16 group spans both."""
+    config = CollectiveSimCCBackendConfig(
+        cluster_servers=2, cluster_gpus_per_server=8,
+        parallel_tp=8, parallel_cp=1, parallel_dp=2, parallel_ep=1,
+        runtime_num_replicas=1, runtime_num_pipeline_stages=1,
+        runtime_attn_tensor_parallel_size=8, runtime_attn_dp=2,
+        runtime_moe_tensor_parallel_size=1, runtime_moe_expert_parallel_size=16,
+        runner_out_dir=str(tmp_path / "runner"), **config,
+    )
+    return CollectiveSimCCBackend(config, ClusterType.DECODE, "h800", "h800_dgx", 16)
+
+
+def _sent(backend, scenarios):
+    backend.predict_allgather(65536, 16, comm_domain="EP")
+    return scenarios[-1]
+
+
+def _resolved(backend, scenarios):
+    return backend._collective_sim.Scenario.from_dict(_sent(backend, scenarios))
+
+
+def test_without_a_profile_every_hardware_field_is_sent_with_its_previous_default(
+        tmp_path, scenarios, without_htsim):
+    sent = _sent(_ep16_pod(tmp_path), scenarios)
+    assert "scenario_profile" not in sent
+    assert json.dumps({s: sent[s] for s in HARDWARE_SECTIONS}) == json.dumps(PREVIOUS_DEFAULTS)
+    sent = _sent(_ep16_pod(tmp_path, network_linkspeed_mbps=800000), scenarios)
+    assert sent["network"] == {**PREVIOUS_DEFAULTS["network"], "linkspeed_mbps": 800000}
+
+
+def test_with_a_profile_only_the_fields_a_run_sets_are_sent(tmp_path, scenarios, without_htsim):
+    sent = _sent(_ep16_pod(tmp_path, scenario_profile="h800_rail"), scenarios)
+    assert sent["scenario_profile"] == "h800_rail"
+    assert [sent[s] for s in HARDWARE_SECTIONS] == [{}, {}, {}]
+    sent = _sent(_ep16_pod(tmp_path, scenario_profile="h800_rail", network_q=256,
+                           intra_server_model="legacy_fabric"), scenarios)
+    assert [sent[s] for s in HARDWARE_SECTIONS] == [{}, {"q": 256}, {"model": "legacy_fabric"}]
+
+
+@needs_htsim
+def test_an_explicit_value_overrides_the_profile_built_for_the_pod(tmp_path, scenarios):
+    resolved = _resolved(_ep16_pod(tmp_path, scenario_profile="h800_rail", nvlink_one_way_bw_GBps=300.0),
+                         scenarios)
+    assert resolved.intra_server.model == "nvlink_analytic"
+    assert (resolved.intra_server.nvlink_one_way_bw_GBps, resolved.intra_server.nvlink_latency_us) == (300.0, 0.6)
+    assert resolved.topology.servers_per_tor == 2
+    assert (resolved.network.q, resolved.network.cwnd) == (64, 64)
+
+
+@needs_htsim
+@pytest.mark.parametrize("network, cwnd", [
+    ({}, 64),
+    ({"network_linkspeed_mbps": 800000}, 128),
+    ({"network_linkspeed_mbps": 800000, "network_cwnd": 40}, 40),
+])
+def test_the_window_follows_an_overriding_link_speed_unless_it_is_set(tmp_path, scenarios, network, cwnd):
+    assert _resolved(_ep16_pod(tmp_path, scenario_profile="h800_rail", **network), scenarios).network.cwnd == cwnd
+
+
+@needs_htsim
+def test_the_launch_overhead_estimate_reads_the_resolved_scenario(tmp_path):
+    def estimate(**config):
+        return _ep16_pod(tmp_path, **config).estimate_intra_server_allreduce_launch_overhead_ms(
+            num_devices=8, comm_domain="ATTN_TP")
+
+    # One 8-GPU server: 2 * (8 - 1) steps at the profile's 50 us.
+    assert estimate(scenario_profile="h800_rail") == pytest.approx(14 * 50.0 / 1000.0)
+    assert estimate(scenario_profile="h800_rail", nvlink_allreduce_launch_overhead_us=3.0) == pytest.approx(
+        14 * 3.0 / 1000.0)
+    assert estimate(scenario_profile="h800_rail", intra_server_model="legacy_fabric") == 0.0
+    assert estimate() == 0.0
+
+
+@needs_htsim
+def test_the_h200_profile_is_selected_through_the_profile_option(tmp_path, scenarios):
+    intra_server = _resolved(_ep16_pod(tmp_path, scenario_profile="h200_rail"), scenarios).intra_server
+    assert (intra_server.model, intra_server.nvlink_one_way_bw_GBps) == ("nvlink_analytic", 450.0)
+
+
+def test_an_omitted_flag_and_an_explicit_previous_default_stay_distinct_through_the_cli(tmp_path):
+    args = [
+        "--sys_arch", "pd-disaggregation", "--no-enable_parallel_clusters",
+        "--cluster_config_prefill_cluster_num_replicas", "1",
+        "--cluster_config_decode_cluster_num_replicas", "1",
+        "--random_forrest_execution_time_predictor_config_enable_dummy_mode",
+        "--vllm_v1_scheduler_config_num_blocks", "128",
+        "--cc_backend_config_type", "collective_sim",
+        "--collective_sim_cc_backend_config_scenario_profile", "h200_rail",
+        "--collective_sim_cc_backend_config_network_q", "256",
+        "--cluster_config_decode_cc_backend_config_nvlink_allreduce_launch_overhead_us", "50.0",
+        "--metrics_config_output_dir", str(tmp_path / "metrics"),
+        "--no-metrics_config_write_metrics",
+    ]
+    code = """
+import json
+from frontier.config import SimulationConfig
+c = SimulationConfig.create_from_cli_args().cluster_config
+fields = ("scenario_profile", "network_q", "network_cwnd", "intra_server_model", "nvlink_allreduce_launch_overhead_us")
+print(json.dumps([[getattr(config, f) for f in fields] for config in (
+    c.cc_backend_config, c._create_cc_backend_config_for_cluster("prefill"),
+    c._create_cc_backend_config_for_cluster("decode"))]))
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", code, *args], cwd=ROOT,
+        env=dict(os.environ, PYTHONPATH=str(ROOT), PYTHONDONTWRITEBYTECODE="1"),
+        capture_output=True, text=True, check=True,
+    )
+    assert json.loads(result.stdout.splitlines()[-1]) == [
+        ["h200_rail", 256, None, None, None],
+        ["h200_rail", 256, None, None, None],
+        ["h200_rail", 256, None, None, 50.0],
+    ]

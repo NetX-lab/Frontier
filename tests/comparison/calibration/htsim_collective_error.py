@@ -35,7 +35,7 @@ from typing import Optional, Tuple
 
 from frontier.cc_backend.backends.collective_sim_cc_backend import CollectiveSimCCBackend
 from frontier.cc_backend.backends.measured_cc_backend import _ROW_CURVES
-from frontier.cc_backend.cc_backend_config import CollectiveSimCCBackendConfig
+from frontier.cc_backend.cc_backend_config import COLLECTIVE_SIM_HARDWARE_FIELDS, CollectiveSimCCBackendConfig
 from frontier.config.node_sku_config import BaseNodeSKUConfig
 from frontier.entities.cluster import Cluster
 from frontier.types import ClusterType
@@ -164,7 +164,11 @@ def table_identity(path: Path) -> Tuple[str, str]:
 
 
 def parse_settings(assignments) -> dict:
-    """Read `FIELD=VALUE` overrides of `CollectiveSimCCBackendConfig`, typed by each field's default."""
+    """Read `FIELD=VALUE` overrides of `CollectiveSimCCBackendConfig`.
+
+    A value is typed by the field's default; a hardware field, whose default is unset, by its
+    value without a scenario profile.
+    """
     defaults = CollectiveSimCCBackendConfig()
     names = {item.name for item in fields(CollectiveSimCCBackendConfig)}
     settings = {}
@@ -173,6 +177,8 @@ def parse_settings(assignments) -> dict:
         if not separator or name not in names:
             raise ValueError(f"--set {assignment!r}: expected FIELD=VALUE with a field of CollectiveSimCCBackendConfig")
         default = getattr(defaults, name)
+        if name in COLLECTIVE_SIM_HARDWARE_FIELDS:
+            default = COLLECTIVE_SIM_HARDWARE_FIELDS[name][2]
         if isinstance(default, bool):
             if text not in ("true", "false"):
                 raise ValueError(f"--set {assignment!r}: expected true or false")

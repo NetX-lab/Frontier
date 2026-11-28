@@ -7,7 +7,7 @@ following the BasePolyConfig pattern used throughout Frontier.
 
 from dataclasses import dataclass, field
 import math
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
 # Use direct import to avoid circular import through frontier.config.__init__
 from frontier.config.base_poly_config import BasePolyConfig
@@ -35,6 +35,42 @@ COLLECTIVE_SCALING_KEYS = frozenset(
     for operation in COLLECTIVE_OPERATIONS
 )
 SINGLE_SERVER_PRICE_SOURCES = ("htsim", "measured")
+
+# The hardware fields of a collective-sim scenario that a named scenario profile governs:
+# Frontier field -> (scenario section, key, value without a profile). An unset field
+# takes the profile's value. Without a profile every field is sent, an unset one with
+# the value listed here, so the scenario of a run without a profile does not change.
+COLLECTIVE_SIM_HARDWARE_FIELDS: Dict[str, Tuple[str, str, object]] = {
+    "topology_kind": ("topology", "kind", "rail"),
+    "topology_spines": ("topology", "spines", 8),
+    "topology_servers_per_tor": ("topology", "servers_per_tor", 16),
+    "topology_paths": ("topology", "paths", 8),
+    "topology_podsize": ("topology", "podsize", 0),
+    "topology_tor_down": ("topology", "tor_down", 16),
+    "topology_tor_up": ("topology", "tor_up", 0),
+    "topology_fattree_oversub": ("topology", "fattree_oversub", 1),
+    "topology_latency_ns": ("topology", "latency_ns", 800),
+    "topology_switch_latency_ns": ("topology", "switch_latency_ns", 800),
+    "network_linkspeed_mbps": ("network", "linkspeed_mbps", 400000),
+    "network_mtu": ("network", "mtu", 9216),
+    "network_q": ("network", "q", 256),
+    "network_cwnd": ("network", "cwnd", 64),
+    "intra_server_model": ("intra_server", "model", "legacy_fabric"),
+    "nvlink_one_way_bw_GBps": ("intra_server", "nvlink_one_way_bw_GBps", 450.0),
+    "nvlink_latency_us": ("intra_server", "nvlink_latency_us", 0.5),
+    "nvlink_efficiency": ("intra_server", "nvlink_efficiency", 0.8),
+    "nvlink_allreduce_launch_overhead_us": ("intra_server", "nvlink_allreduce_launch_overhead_us", 50.0),
+}
+
+
+def _hardware_field(name: str, help_text: str):
+    value = COLLECTIVE_SIM_HARDWARE_FIELDS[name][2]
+    return field(
+        default=None,
+        metadata={
+            "help": f"{help_text} Unset: the scenario profile's value, or {value!r} without a profile."
+        },
+    )
 
 
 def collective_scaling_key(cluster_type: ClusterType, comm_domain: str, operation: str) -> str:
@@ -228,7 +264,10 @@ class CollectiveSimCCBackendConfig(BaseCCBackendConfig):
     scenario_profile: Optional[str] = field(
         default=None,
         metadata={
-            "help": "Optional collective-sim scenario profile (e.g., h100_rail).",
+            "help": (
+                "Named collective-sim hardware profile (e.g., h200_rail). It supplies the "
+                "topology, network and intra-server fields that are not set."
+            ),
         },
     )
 
@@ -287,90 +326,68 @@ class CollectiveSimCCBackendConfig(BaseCCBackendConfig):
     )
 
     # Topology
-    topology_kind: str = field(
-        default="rail",
-        metadata={"help": "Topology kind: rail/rail3/fattree/fattree3."},
+    topology_kind: Optional[str] = _hardware_field(
+        "topology_kind", "Topology kind: rail/rail3/fattree/fattree3."
     )
-    topology_spines: int = field(
-        default=8,
-        metadata={"help": "Spine count for rail/fattree topology."},
+    topology_spines: Optional[int] = _hardware_field(
+        "topology_spines", "Spine count for rail/fattree topology."
     )
-    topology_servers_per_tor: int = field(
-        default=16,
-        metadata={"help": "Servers per ToR switch."},
+    topology_servers_per_tor: Optional[int] = _hardware_field(
+        "topology_servers_per_tor", "Servers per ToR switch."
     )
-    topology_paths: int = field(
-        default=8,
-        metadata={"help": "Equal-cost paths used by the topology model."},
+    topology_paths: Optional[int] = _hardware_field(
+        "topology_paths", "Equal-cost paths used by the topology model."
     )
-    topology_podsize: int = field(
-        default=0,
-        metadata={"help": "Pod size for fattree variants."},
+    topology_podsize: Optional[int] = _hardware_field(
+        "topology_podsize", "Pod size for fattree variants."
     )
-    topology_tor_down: int = field(
-        default=16,
-        metadata={"help": "Downlinks per ToR for fattree variants."},
+    topology_tor_down: Optional[int] = _hardware_field(
+        "topology_tor_down", "Downlinks per ToR for fattree variants."
     )
-    topology_tor_up: int = field(
-        default=0,
-        metadata={"help": "Uplinks per ToR for fattree variants."},
+    topology_tor_up: Optional[int] = _hardware_field(
+        "topology_tor_up", "Uplinks per ToR for fattree variants."
     )
-    topology_fattree_oversub: int = field(
-        default=1,
-        metadata={"help": "Fat-tree oversubscription ratio."},
+    topology_fattree_oversub: Optional[int] = _hardware_field(
+        "topology_fattree_oversub", "Fat-tree oversubscription ratio."
     )
-    topology_latency_ns: int = field(
-        default=800,
-        metadata={"help": "Link latency in nanoseconds."},
+    topology_latency_ns: Optional[int] = _hardware_field(
+        "topology_latency_ns", "Link latency in nanoseconds."
     )
-    topology_switch_latency_ns: int = field(
-        default=800,
-        metadata={"help": "Switch latency in nanoseconds."},
+    topology_switch_latency_ns: Optional[int] = _hardware_field(
+        "topology_switch_latency_ns", "Switch latency in nanoseconds."
     )
 
     # Network
-    network_linkspeed_mbps: int = field(
-        default=400000,
-        metadata={"help": "Per-link bandwidth in Mbps."},
+    network_linkspeed_mbps: Optional[int] = _hardware_field(
+        "network_linkspeed_mbps", "Per-link bandwidth in Mbps."
     )
-    network_mtu: int = field(
-        default=9216,
-        metadata={"help": "MTU in bytes."},
+    network_mtu: Optional[int] = _hardware_field(
+        "network_mtu", "MTU in bytes."
     )
-    network_q: int = field(
-        default=256,
-        metadata={"help": "Queue depth in packets."},
+    network_q: Optional[int] = _hardware_field(
+        "network_q", "Queue depth in packets."
     )
-    network_cwnd: int = field(
-        default=64,
-        metadata={"help": "Congestion window in packets."},
+    network_cwnd: Optional[int] = _hardware_field(
+        "network_cwnd", "Congestion window in packets."
     )
 
     # Intra-server model
-    intra_server_model: str = field(
-        default="legacy_fabric",
-        metadata={"help": "Intra-server model: legacy_fabric|ignore|nvlink_analytic."},
+    intra_server_model: Optional[str] = _hardware_field(
+        "intra_server_model", "Intra-server model: legacy_fabric|ignore|nvlink_analytic."
     )
-    nvlink_one_way_bw_GBps: float = field(
-        default=450.0,
-        metadata={"help": "One-way NVLink bandwidth in GB/s."},
+    nvlink_one_way_bw_GBps: Optional[float] = _hardware_field(
+        "nvlink_one_way_bw_GBps", "One-way NVLink bandwidth in GB/s."
     )
-    nvlink_latency_us: float = field(
-        default=0.5,
-        metadata={"help": "NVLink latency in microseconds."},
+    nvlink_latency_us: Optional[float] = _hardware_field(
+        "nvlink_latency_us", "NVLink latency in microseconds."
     )
-    nvlink_efficiency: float = field(
-        default=0.8,
-        metadata={"help": "NVLink efficiency in (0, 1]."},
+    nvlink_efficiency: Optional[float] = _hardware_field(
+        "nvlink_efficiency", "NVLink efficiency in (0, 1]."
     )
-    nvlink_allreduce_launch_overhead_us: float = field(
-        default=50.0,
-        metadata={
-            "help": (
-                "Per-step intra-server launch overhead for allreduce in microseconds. "
-                "Used only when intra_server_model=nvlink_analytic."
-            )
-        },
+    nvlink_allreduce_launch_overhead_us: Optional[float] = _hardware_field(
+        "nvlink_allreduce_launch_overhead_us",
+        "Per-step intra-server launch overhead for allreduce in microseconds. "
+        "Used only when intra_server_model=nvlink_analytic.",
     )
 
     # Collective algorithm knobs
