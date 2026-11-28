@@ -1,4 +1,5 @@
-"""Measurement identity markers and exact-lookup metadata of cached models, on CPU fixtures."""
+"""The prediction model registry: measurement identity markers, exact-lookup metadata and operator
+contract resolution of cached models, on CPU fixtures."""
 
 import hashlib
 import json
