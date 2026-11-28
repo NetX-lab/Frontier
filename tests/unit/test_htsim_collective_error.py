@@ -10,7 +10,7 @@ from frontier.cc_backend.backends.measured_cc_backend import _COLLECTIVE_CURVES
 from frontier.cc_backend.cc_backend_config import CollectiveSimCCBackendConfig
 from tests.comparison.calibration.htsim_collective_error import (
     CALL_SITE, CPU_ROW, FEWER_RAILS_ROW, SINGLE_ACTIVE_ROW, UNEQUAL_EP_ROW,
-    map_row, pod_config, serving_rails,
+    map_row, parse_settings, pod_config, serving_rails,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -102,3 +102,16 @@ def test_pod_layout_comes_from_the_cluster_materializer(tmp_path):
             config.parallel_dp, config.parallel_ep, config.runtime_attn_dp,
             config.runtime_moe_expert_parallel_size) == (4, 8, 8, 4, 1, 4, 32)
     assert config.runner_out_dir == str(tmp_path / "monolithic")
+
+
+def test_settings_are_typed_by_the_field_defaults():
+    assert parse_settings(["nchannels=4", "nvlink_one_way_bw_GBps=200", "intra_server_model=nvlink_analytic",
+                           "collective_use_triggers=false"]) == dict(
+        nchannels=4, nvlink_one_way_bw_GBps=200.0, intra_server_model="nvlink_analytic",
+        collective_use_triggers=False)
+
+
+@pytest.mark.parametrize("assignment", ["nchannels", "no_such_field=1", "collective_use_triggers=0"])
+def test_malformed_settings_are_rejected(assignment):
+    with pytest.raises(ValueError, match="--set"):
+        parse_settings([assignment])
