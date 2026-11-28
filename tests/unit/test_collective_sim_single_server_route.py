@@ -43,9 +43,10 @@ def htsim_calls(monkeypatch, tmp_path):
     return calls
 
 
-def _htsim(tmp_path, *, servers, attn_tp, attn_dp, table, factors=None, pp=1, **config):
+def _htsim(tmp_path, *, servers, attn_tp, attn_dp, table, factors=None, pp=1,
+           gpus_per_server=GPUS_PER_SERVER, **config):
     config = CollectiveSimCCBackendConfig(
-        cluster_servers=servers, cluster_gpus_per_server=GPUS_PER_SERVER,
+        cluster_servers=servers, cluster_gpus_per_server=gpus_per_server,
         parallel_tp=attn_tp, parallel_cp=pp, parallel_dp=attn_dp, parallel_ep=1,
         runtime_num_replicas=1, runtime_num_pipeline_stages=pp,
         runtime_attn_tensor_parallel_size=attn_tp, runtime_attn_dp=attn_dp,
@@ -56,10 +57,10 @@ def _htsim(tmp_path, *, servers, attn_tp, attn_dp, table, factors=None, pp=1, **
     return CollectiveSimCCBackend(config, ClusterType.DECODE, "h800", "h800_dgx", attn_tp * attn_dp * pp)
 
 
-def _measured(table, factors=None):
+def _measured(table, factors=None, num_devices=GPUS_PER_SERVER):
     return MeasuredCCBackend(
         MeasuredCCBackendConfig(summary_csv_path=str(table), collective_scaling_factors=factors),
-        ClusterType.DECODE, "h800", "h800_dgx", GPUS_PER_SERVER,
+        ClusterType.DECODE, "h800", "h800_dgx", num_devices,
     )
 
 
@@ -110,12 +111,15 @@ def test_one_server_groups_take_the_measured_price(tmp_path, htsim_calls, operat
 
 @pytest.mark.parametrize("operation", ["allgather", "reduce_scatter"])
 @pytest.mark.parametrize("graph", [False, True])
-def test_cross_server_dp_measurements_do_not_price_a_one_server_dp_group(tmp_path, htsim_calls, operation, graph):
-    """Every DP row of the Step table ran across two servers, so none prices TP=4 x DP=2 in one server."""
+@pytest.mark.parametrize("gpus_per_server, attn_tp", [(8, 4), (16, 8)])
+def test_cross_server_dp_measurements_do_not_price_a_one_server_dp_group(
+        tmp_path, htsim_calls, operation, graph, gpus_per_server, attn_tp):
+    """Every DP row of the Step table ran across two eight-GPU nodes, so none prices a DP=2 group
+    in one server, even in a sixteen-GPU server where the same rank ids would share it."""
     measured = _measured(DP_TABLE)
     rows, row_bytes = _dp_case(measured, operation, graph)
-    backend = _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=DP_TABLE,
-                     single_server_price_source="measured")
+    backend = _htsim(tmp_path, servers=1, attn_tp=attn_tp, attn_dp=2, table=DP_TABLE,
+                     gpus_per_server=gpus_per_server, single_server_price_source="measured")
     with pytest.raises(MeasuredCCOutOfRangeError):
         backend.predict_dp_rows(operation, rows, row_bytes, graph, "ATTN_DP")
     assert measured.predict_dp_rows(operation, rows, row_bytes, graph, "ATTN_DP") > 0.0
@@ -124,16 +128,23 @@ def test_cross_server_dp_measurements_do_not_price_a_one_server_dp_group(tmp_pat
 
 @pytest.mark.parametrize("operation", ["allgather", "reduce_scatter"])
 @pytest.mark.parametrize("graph", [False, True])
-def test_one_server_dp_rows_take_the_measured_price(tmp_path, htsim_calls, operation, graph):
-    """The Step DP=2 rows, recorded as if both DP ranks of each group shared a server."""
+@pytest.mark.parametrize("gpus_per_server, attn_tp", [(8, 4), (4, 2)])
+def test_one_server_dp_rows_take_the_measured_price(
+        tmp_path, htsim_calls, operation, graph, gpus_per_server, attn_tp):
+    """The Step DP=2 serving rows, recorded as if TP=4 x DP=2 had run in one eight-GPU node.
+
+    They price the DP=2 group of a four-GPU pod too: a row is placed on the node it was measured on.
+    """
     with DP_TABLE.open(newline="") as stream:
-        rows = [dict(row, group_ranks="[[0, 4]]") for row in csv.DictReader(stream)
-                if row["group"] == "dp" and row["group_size"] == "2"]
+        rows = [dict(row, group_ranks=json.dumps([[0, 4], [1, 5], [2, 6], [3, 7]]),
+                     concurrent_dp_rails="4", participating_ranks="0/1/2/3/4/5/6/7")
+                for row in csv.DictReader(stream)
+                if row["group"] == "dp" and row["group_size"] == "2" and row["concurrent_dp_rails"] == "8"]
     table = _write_table(tmp_path / "summary.csv", rows)
-    measured = _measured(table)
+    measured = _measured(table, num_devices=attn_tp * 2)
     dp_rows, row_bytes = _dp_case(measured, operation, graph)
-    backend = _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table,
-                     single_server_price_source="measured")
+    backend = _htsim(tmp_path, servers=1, attn_tp=attn_tp, attn_dp=2, table=table,
+                     gpus_per_server=gpus_per_server, single_server_price_source="measured")
     routed = backend.predict_dp_rows(operation, dp_rows, row_bytes, graph, "ATTN_DP")
     assert routed == measured.predict_dp_rows(operation, dp_rows, row_bytes, graph, "ATTN_DP")
     assert htsim_calls == []
@@ -161,6 +172,115 @@ def test_a_row_not_known_to_sit_in_one_server_prices_no_one_server_group(tmp_pat
         backend.predict_allgather(100, 8, comm_domain="EP")
     assert _measured(table).predict_allgather(100, 8, comm_domain="EP") > 0.0
     assert htsim_calls == []
+
+
+def test_a_table_measured_only_across_servers_leaves_no_one_server_price(tmp_path, htsim_calls):
+    """With one cross-server DP row the route still builds: a spanning send goes to htsim, a
+    singleton stays free and a one-server group raises."""
+    with DP_TABLE.open(newline="") as stream:
+        row = next(row for row in csv.DictReader(stream)
+                   if row["group"] == "dp" and row["concurrent_dp_rails"] == "8")
+    table = _write_table(tmp_path / "summary.csv", [row])
+    backend = _htsim(tmp_path, servers=2, attn_tp=8, attn_dp=1, pp=2, table=table,
+                     single_server_price_source="measured")
+    assert backend.predict_send_recv(8192, comm_domain="PP") == HTSIM_MS
+    assert backend.predict_allreduce(8192, 1, comm_domain="ATTN_TP", cuda_graph=False) == 0.0
+    with pytest.raises(MeasuredCCOutOfRangeError):
+        backend.predict_allreduce(8192, 8, comm_domain="ATTN_TP", cuda_graph=False)
+    assert len(htsim_calls) == 1
+
+
+def test_a_table_without_device_rows_is_still_rejected(tmp_path, htsim_calls):
+    with DP_TABLE.open(newline="") as stream:
+        row = next(row for row in csv.DictReader(stream) if row["op"] == "cpu_all_reduce")
+    table = _write_table(tmp_path / "summary.csv", [row])
+    with pytest.raises(ValueError, match="no device collective curves"):
+        _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
+
+
+def test_serving_rails_come_from_the_whole_table(tmp_path, htsim_calls):
+    """A one-rail one-server row does not become a serving price when the table measured eight rails."""
+    with DP_TABLE.open(newline="") as stream:
+        rows = [row for row in csv.DictReader(stream)
+                if row["op"] == "all_gatherv" and row["group_size"] == "2"]
+    serving = next(row for row in rows if row["concurrent_dp_rails"] == "8")
+    one_rail = dict(next(row for row in rows if row["concurrent_dp_rails"] == "1"),
+                    group_ranks="[[0, 4]]", participating_ranks="0/4")
+    graph = one_rail["cuda_graph"] == "True"
+    dp_rows, row_bytes = _dp_case(_measured(_write_table(tmp_path / "one_rail.csv", [one_rail])),
+                                  "allgather", graph)
+    backend = _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2,
+                     table=_write_table(tmp_path / "summary.csv", [serving, one_rail]),
+                     single_server_price_source="measured")
+    with pytest.raises(MeasuredCCOutOfRangeError):
+        backend.predict_dp_rows("allgather", dp_rows, row_bytes, graph, "ATTN_DP")
+    assert htsim_calls == []
+
+
+def test_a_rail_count_that_contradicts_its_group_list_is_rejected(tmp_path, htsim_calls):
+    """A row that records eight DP rails must list eight groups, or a one-rail timing would pass for a serving price."""
+    with DP_TABLE.open(newline="") as stream:
+        rows = [row for row in csv.DictReader(stream)
+                if row["op"] == "all_gatherv" and row["group_size"] == "2"]
+    serving = next(row for row in rows if row["concurrent_dp_rails"] == "8")
+    one_rail = dict(next(row for row in rows if row["concurrent_dp_rails"] == "1"),
+                    group_ranks="[[0, 4]]", participating_ranks="0/4", concurrent_dp_rails="8")
+    table = _write_table(tmp_path / "summary.csv", [serving, one_rail])
+    with pytest.raises(ValueError, match="summary.csv:3: group_ranks"):
+        _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
+
+
+@pytest.mark.parametrize("ranks", [
+    {"group_ranks": "[]"},
+    {"group_ranks": "[[0]]"},
+    {"group_ranks": json.dumps([[0] * 8])},
+    {"group_ranks": json.dumps([list(range(-8, 0))])},
+    {"group_ranks": json.dumps([[rank / 2 for rank in range(8)]])},
+    {"group_ranks": json.dumps(["01234567"])},
+    {"group_ranks": json.dumps([list(range(8)), list(range(8))])},
+    {"group_ranks": json.dumps([list(range(8))]), "participating_ranks": "0/8"},
+])
+def test_rank_lists_that_do_not_name_a_whole_group_are_rejected(tmp_path, htsim_calls, ranks):
+    table = _write_table(tmp_path / "summary.csv", [dict(_row(), **ranks)])
+    with pytest.raises(ValueError, match="summary.csv:2: group_ranks"):
+        _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
+
+
+@pytest.mark.parametrize("ranks", [
+    {"group_ranks": "["},
+    {"group_ranks": json.dumps([list(range(8))]), "participating_ranks": "0/x"},
+])
+def test_unreadable_rank_fields_name_their_line_in_the_file(tmp_path, htsim_calls, ranks):
+    table = _write_table(tmp_path / "summary.csv", [dict(_row(), **ranks)])
+    table.write_text(table.read_text().replace("\n", "\n\n", 1))
+    with pytest.raises(ValueError, match="summary.csv:3: unreadable group_ranks"):
+        _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
+
+
+def test_a_row_measured_across_servers_is_validated_before_it_is_set_aside(tmp_path, htsim_calls):
+    with DP_TABLE.open(newline="") as stream:
+        row = next(row for row in csv.DictReader(stream)
+                   if row["group"] == "dp" and row["concurrent_dp_rails"] == "8")
+    table = _write_table(tmp_path / "summary.csv", [dict(row, max_output_bytes="1")])
+    with pytest.raises(ValueError, match="summary.csv:2: inconsistent DP rows"):
+        _measured(table)
+    with pytest.raises(ValueError, match="summary.csv:2: inconsistent DP rows"):
+        _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
+
+
+def test_a_held_out_row_measured_across_servers_is_no_coverage(tmp_path, htsim_calls):
+    row = dict(_row(), scenario="eager_single_active_t8_r1", group_ranks=json.dumps([[0, 1, 2, 3, 8, 9, 10, 11]]))
+    table = _write_table(tmp_path / "summary.csv", [row])
+    with pytest.raises(ValueError, match="no device collective curves"):
+        _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
+
+
+def test_a_table_error_names_its_line_in_the_file(tmp_path, htsim_calls):
+    spanning = dict(_row(), group_ranks=json.dumps([[0, 1, 2, 3, 8, 9, 10, 11]]))
+    table = _write_table(tmp_path / "summary.csv", [spanning, _row(size=200, time_us=0.0)])
+    table.write_text(table.read_text().replace("\n", "\n\n", 1))
+    with pytest.raises(ValueError, match="summary.csv:4: invalid measured row"):
+        _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
 
 
 def test_a_pipeline_send_follows_the_placement_of_its_stages(tmp_path, htsim_calls):

@@ -38,6 +38,7 @@ import numpy as np
 from frontier.cc_backend.base_cc_backend import BaseCCBackend
 from frontier.cc_backend.cc_backend_config import MeasuredCCBackendConfig
 from frontier.cc_backend.cc_backend_factory import CCBackendFactory
+from frontier.config.node_sku_config import BaseNodeSKUConfig
 from frontier.config.parallel_semantics import sequence_parallel_moe_token_widths
 from frontier.config.precision_type import PrecisionType
 from frontier.operators.spec import CollectiveImplementation
@@ -203,11 +204,15 @@ class MeasuredCCBackend(BaseCCBackend):
     def __init__(
         self, config: MeasuredCCBackendConfig, cluster_type: ClusterType,
         device_type: str, network_device: str, num_devices: int,
-        gpus_per_server: Optional[int] = None,
+        single_server_rows_only: bool = False,
     ) -> None:
         super().__init__(config, cluster_type, device_type, network_device, num_devices)
-        # Set when only the rows measured inside one server of this size may price.
-        self._gpus_per_server = gpus_per_server
+        # Set when only the rows measured inside one server may price. A server is a node
+        # of this run's network device, which also names the default table directory.
+        self._source_gpus_per_server = (
+            BaseNodeSKUConfig.create_from_type_string(network_device).num_devices_per_node
+            if single_server_rows_only else None
+        )
         self._source_path = str(Path(self._resolve_path(config.summary_csv_path)).resolve())
         self._holdouts = []
         self._exact_sp_times = {}
@@ -219,11 +224,11 @@ class MeasuredCCBackend(BaseCCBackend):
         with open(self._source_path, newline="") as stream:
             reader = csv.DictReader(stream)
             missing = _REQUIRED_COLUMNS.difference(reader.fieldnames or ())
-            rows = list(reader)
+            rows = [(reader.line_num, row) for row in reader]
         if missing:
             raise ValueError(f"{self._source_path}: missing columns {sorted(missing)}")
         sample_lines = {}
-        for line, row in enumerate(rows, 2):
+        for line, row in rows:
             sample = tuple(row.get(column) for column in _SAMPLE_IDENTITY)
             if sample in sample_lines:
                 raise ValueError(
@@ -231,8 +236,6 @@ class MeasuredCCBackend(BaseCCBackend):
                     f"sample {dict(zip(_SAMPLE_IDENTITY, sample))}"
                 )
             sample_lines[sample] = line
-        if self._gpus_per_server is not None:
-            rows = [row for row in rows if self._measured_in_one_server(row)]
         samples = defaultdict(lambda: defaultdict(list))
         dp_samples = defaultdict(lambda: defaultdict(list))
         exact_sp_samples = defaultdict(list)
@@ -240,11 +243,13 @@ class MeasuredCCBackend(BaseCCBackend):
         meanings = {}
         # Serving runs every DP rail at once; fewer rails share less bandwidth.
         serving_rails = defaultdict(int)
-        for row in rows:
+        for _, row in rows:
             if row.get("concurrent_dp_rails"):
                 rails = int(row["concurrent_dp_rails"])
                 serving_rails[row["group"]] = max(serving_rails[row["group"]], rails)
-        for line, row in enumerate(rows, 2):
+        # Valid rows measured across servers: they price nothing here but leave the table valid.
+        excluded = 0
+        for line, row in rows:
             # CPU synchronization is not device time.
             if (row["op"] == "cpu_all_reduce"
                     or (row.get("concurrent_dp_rails")
@@ -267,6 +272,8 @@ class MeasuredCCBackend(BaseCCBackend):
                     f"{meanings[call]} vs {meaning}"
                 )
             meanings[call] = meaning
+            local = (self._source_gpus_per_server is None
+                     or self._measured_in_one_server(row, line))
             cuda_graph = row["cuda_graph"] == "True"
             tokens = tuple(int(value) for value in row["tokens_per_dp_rank"].split("/"))
             unequal = min(tokens) != max(tokens)
@@ -275,6 +282,9 @@ class MeasuredCCBackend(BaseCCBackend):
                 key = (*key, row_bytes, cuda_graph, unequal, _row_family(tokens))
                 if unequal:
                     size = _unequal_rows_bytes(key[0], tokens, row_bytes)
+                if not local:
+                    excluded += 1
+                    continue
                 dp_samples[key][size].append(time_us)
                 calls[key].add(call)
                 continue
@@ -283,29 +293,54 @@ class MeasuredCCBackend(BaseCCBackend):
             if "single_active" in row["scenario"] or (unequal and key[:2] in _EXACT_SP_CALLS):
                 sp_rows = (self._retained_sp_rows(row, key, size, line)
                            if key[:2] in _EXACT_SP_CALLS else None)
+                if not local:
+                    continue
                 if sp_rows is None:
                     self._holdouts.append((key, dict(row)))
                 else:
                     exact_sp_samples[(key, sp_rows, size)].append(time_us)
                 continue
+            if not local:
+                excluded += 1
+                continue
             samples[key][size].append(time_us)
             calls[key].add(call)
-        if not samples and not dp_samples:
+        if not samples and not dp_samples and not excluded:
             raise ValueError(f"{self._source_path}: no device collective curves")
         self._exact_sp_times = {key: median(times) for key, times in exact_sp_samples.items()}
         return self._fit(samples, calls), self._fit(dp_samples, calls)
 
-    def _measured_in_one_server(self, row) -> bool:
-        """Whether every group of the row ran inside one server.
+    def _measured_in_one_server(self, row, line) -> bool:
+        """Whether every group of the row ran inside one server of the network device.
 
         A row without recorded ranks is placed by vLLM's rank order, in which a
         TP group is consecutive ranks, so only a TP group that divides a server
         is known to sit in one.
         """
+        size, width = int(row["group_size"]), self._source_gpus_per_server
         if not row.get("group_ranks"):
-            return row["group"] == "tp" and self._gpus_per_server % int(row["group_size"]) == 0
-        return all(len({rank // self._gpus_per_server for rank in group}) == 1
-                   for group in json.loads(row["group_ranks"]))
+            return row["group"] == "tp" and width % size == 0
+        try:
+            groups = json.loads(row["group_ranks"])
+            participants = ({int(rank) for rank in row["participating_ranks"].split("/")}
+                            if row.get("participating_ranks") else set())
+        except ValueError as error:
+            raise ValueError(
+                f"{self._source_path}:{line}: unreadable group_ranks {row['group_ranks']!r} "
+                f"or participating_ranks {row.get('participating_ranks')!r}"
+            ) from error
+        listed = (isinstance(groups, list) and groups
+                  and all(isinstance(group, list) and len(group) == size for group in groups))
+        ranks = [rank for group in groups for rank in group] if listed else []
+        rails = row.get("concurrent_dp_rails")
+        if (not listed or any(type(rank) is not int or rank < 0 for rank in ranks)
+                or len(set(ranks)) != len(ranks) or not participants <= set(ranks)
+                or (rails and int(rails) != len(groups))):
+            raise ValueError(
+                f"{self._source_path}:{line}: group_ranks {row['group_ranks']} do not list disjoint "
+                f"groups of {size} rank ids, one per recorded DP rail, that hold the participating ranks"
+            )
+        return all(len({rank // width for rank in group}) == 1 for group in groups)
 
     @staticmethod
     def _fit(samples, calls):
