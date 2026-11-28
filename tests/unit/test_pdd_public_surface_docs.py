@@ -73,7 +73,7 @@ def test_top_level_docs_advertise_supported_pdd_without_upcoming_claims() -> Non
         assert claim not in combined_docs, f"Stale PDD release claim leaked: {claim}"
 
     assert "pd-af-disaggregation" in _read("AGENTS.md")
-    assert "pd-af-disaggregation" in _read("README.md")
+    assert "AFD (i.e., pd-af)" in _read("README.md")
     assert "pd-af-disaggregation" in _read("examples/README.md")
     assert "pd-af-disaggregation" in _read("examples/architecture/README.md")
 
