@@ -307,6 +307,7 @@ class MetricsStore:
         cluster_configs: Dict[ClusterType, ClusterConfig],
         trace_store: Optional["TraceStore"] = None,
     ) -> None:
+        self.predictor_metadata = {}
         self._simulation_config = simulation_config
         self._config = self._simulation_config.metrics_config
         self._trace_store = trace_store
@@ -2481,6 +2482,7 @@ class MetricsStore:
 
         # 1. Simulation metadata
         system_metrics["simulation_metadata"] = {
+            **self.predictor_metadata,
             "total_requests": self._total_requests,
             "completed_requests": self._completed_requests,
             "system_architecture": self._simulation_config.sys_arch,

@@ -285,9 +285,11 @@ def _deepseek_v4_kv_cache_capacity(config, block_size: int, selection=None):
 # attention (P2pNcclConnector.save_kv_layer: layer[block_ids]) in the PDD prefill
 # step that completes its prompt. Only runs with that connector price it, and
 # attention tables profiled before it carry no column for it, so it is not a
-# profiling, predictor or E2E trace target of the family.
+# profiling, predictor or E2E trace target of the family. It copies the cache
+# elements the cache save wrote, so it has that operator's precision.
 DENSE_ATTENTION_KV_CACHE_EXTRACT = AttentionOperatorSpec(
     name="attn_kv_cache_extract",
+    precision_op="attn_kv_cache_save",
     role=AttentionOperatorRole.CACHE_EXTRACT,
     phases=(AttentionPhase.PREFILL,),
     predictor_target=False,

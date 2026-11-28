@@ -10,15 +10,13 @@ from frontier.config import (
 from frontier.execution_time_predictor.base_execution_time_predictor import (
     BaseExecutionTimePredictor,
 )
-from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-    SklearnExecutionTimePredictor,
-)
 from frontier.execution_time_predictor.linear_regression_execution_time_predictor import (
     LinearRegressionExecutionTimePredictor,
 )
 from frontier.execution_time_predictor.random_forrest_execution_time_predictor import (
     RandomForrestExecutionTimePredictor,
 )
+from frontier.execution_time_predictor.roofline_execution_time_predictor import RooflineExecutionTimePredictor
 from frontier.execution_time_predictor.required_compute_inputs import MissingComputeInputsError
 from frontier.types import ClusterType, ExecutionTimePredictorType
 from frontier.utils.base_registry import BaseRegistry
@@ -53,20 +51,6 @@ class ExecutionTimePredictorRegistry(BaseRegistry):
         actual_replica_ids: Optional[list] = None,
         cc_backend: Optional["BaseCCBackend"] = None,
     ) -> BaseExecutionTimePredictor:
-        # Handle legacy sklearn type
-        if predictor_type == "sklearn":
-            return SklearnExecutionTimePredictor(
-                predictor_config,
-                replica_config,
-                replica_scheduler_config,
-                metrics_config,
-                model_manager,
-                cluster_type,
-                training_file_paths,
-                cc_backend,
-            )
-
-        # Use registry for registered types
         try:
             predictor_enum = cls.get_key_from_str(predictor_type)
             if predictor_enum not in cls._registry:
@@ -103,3 +87,4 @@ ExecutionTimePredictorRegistry.register(
 ExecutionTimePredictorRegistry.register(
     ExecutionTimePredictorType.LINEAR_REGRESSION, LinearRegressionExecutionTimePredictor
 )
+ExecutionTimePredictorRegistry.register(ExecutionTimePredictorType.ROOFLINE, RooflineExecutionTimePredictor)

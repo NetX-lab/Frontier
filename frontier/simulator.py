@@ -29,7 +29,7 @@ from frontier.scheduler.global_scheduler.base_global_scheduler import (
 from frontier.types import ClusterType, ExecutionTimePredictorType
 from frontier.execution_time_predictor.execution_time_predictor_registry import ExecutionTimePredictorRegistry
 from frontier.execution_time_predictor.roofline_execution_time_predictor import (
-    validate_roofline_run,
+    roofline_metadata, validate_roofline_run,
 )
 from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
@@ -192,6 +192,11 @@ class Simulator:
                 ),
                 actual_replica_ids=list(cluster.replicas),
                 cc_backend=cluster.cc_backend,
+            )
+
+        if roofline_run:
+            self._metric_store.predictor_metadata = roofline_metadata(
+                self._config.cluster_config.execution_time_predictor_config, self._predictors,
             )
 
         kv_cache_transfer_predictor = None

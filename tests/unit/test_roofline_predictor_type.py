@@ -12,7 +12,9 @@ from unittest.mock import Mock
 import pytest
 
 import frontier.simulator as simulator_module
-from frontier.config import RooflineExecutionTimePredictorConfig, SimulationConfig, global_vars
+from frontier.config import (
+    RooflineExecutionTimePredictorConfig, SimulationConfig, get_quantization_manager, global_vars,
+)
 from frontier.execution_time_predictor.execution_time_predictor_registry import (
     ExecutionTimePredictorRegistry,
 )
@@ -122,6 +124,11 @@ def test_embedded_multi_token_prediction_head_passes_the_start_up_check(
     validate_roofline_run(config, config.get_clusters())
 
 
+EMBEDDED_MTP_HEAD = {
+    "--speculative_decoding_config_method": "qwen3_next_mtp",
+    "--speculative_decoding_config_mtp_n_predict": "2",
+    "--speculative_decoding_config_mtp_num_layers": "1",
+}
 GDN_MODEL = {
     "--replica_config_model_name": "Qwen3.8-2.4T-A95B-Quark-MXFP4",
     "--replica_config_attn_tensor_parallel_size": "2",
@@ -145,6 +152,8 @@ GDN_MODEL = {
          "operator family deepseek_v4_attention"),
         (MOE_SPEC_DECODE, {"--speculative_decoding_config_method": "ngram"},
          "speculative_decoding_config method=ngram"),
+        (MOE_SPEC_DECODE, {**EMBEDDED_MTP_HEAD, "--replica_config_num_pipeline_stages": "2"},
+         "num_pipeline_stages=2 on the MONOLITHIC cluster"),
         (DENSE_CO_LOCATION, {"--roofline_execution_time_predictor_config_compute_efficiency": "2"},
          "compute_efficiency"),
         (DENSE_CO_LOCATION, {"--roofline_execution_time_predictor_config_memory_efficiency": "0"},
@@ -270,3 +279,141 @@ def test_simulator_builds_no_model_manager_for_a_roofline_run(
         Simulator(config)
 
     model_manager.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ('device', 'message'),
+    [('h800', 'H800 has no peak arithmetic rate for precision FP16'),
+     ('rtx_pro_6000', 'RTX_PRO_6000 has no peak arithmetic rate for precision FP16')],
+)
+def test_missing_device_rate_stops_predictor_construction(tmp_path, monkeypatch, device, message):
+    config = _roofline_config(tmp_path, monkeypatch, DENSE_CO_LOCATION, {'--replica_config_device': device})
+    with pytest.raises(ValueError, match=message):
+        Simulator(config)
+
+
+def test_unverified_quantized_experts_stop_predictor_construction(tmp_path, monkeypatch):
+    from frontier.config.model_config import QuantizationConfig
+
+    config = _roofline_config(tmp_path, monkeypatch, MOE_CO_LOCATION, {'--replica_config_device': 'h200'})
+    config.cluster_config.replica_config.model_config.quantization_config = QuantizationConfig(
+        quant_method='fp8', activation_scheme='static',
+    )
+    with pytest.raises(ValueError, match="moe_grouped_gemm.*FP8 experts with activation_scheme='static'"):
+        Simulator(config)
+
+
+def test_missing_operator_stops_predictor_construction(tmp_path, monkeypatch):
+    from frontier.operator_work.roofline.operators import ROOFLINE_OPERATORS
+
+    monkeypatch.delitem(ROOFLINE_OPERATORS, 'mlp_act')
+    config = _roofline_config(tmp_path, monkeypatch, DENSE_CO_LOCATION)
+    with pytest.raises(ValueError, match="'mlp_act' has no roofline work model"):
+        Simulator(config)
+
+
+@pytest.mark.parametrize(('method', 'tp'), [('qwen3_next_mtp', 1), ('qwen3_moe_mtp', 4)])
+def test_embedded_mtp_linear_times_use_measured_tp_rule(tmp_path, monkeypatch, method, tp):
+    from frontier.config import get_quantization_manager
+    from frontier.operator_work.roofline.dimensions import OperatorDimensions
+    from frontier.operator_work.roofline.operators import roofline_work
+    from frontier.operator_work.roofline.work import roofline_time_ms
+    from frontier.spec_decode.mtp_registry import get_target_embedded_mtp_runtime_policy
+
+    config = _roofline_config(tmp_path, monkeypatch, MOE_SPEC_DECODE, {
+        '--speculative_decoding_config_method': method,
+        '--speculative_decoding_config_mtp_n_predict': '2',
+        '--speculative_decoding_config_mtp_num_layers': '1',
+        '--replica_config_attn_tensor_parallel_size': str(tp),
+        '--replica_config_moe_tensor_parallel_size': str(tp),
+        '--replica_config_moe_expert_parallel_size': '1',
+    })
+    role = ClusterType.MONOLITHIC
+    predictor = Simulator(config)._predictors[role]
+    policy = get_target_embedded_mtp_runtime_policy(method)
+    for name in (policy['fusion_op_name'], policy['lm_head_op_name']):
+        assert predictor._get_linear_op_tp_key(name) == tp
+        dimensions = OperatorDimensions(predictor._model_config, tp, get_quantization_manager().get_precision(name, role))
+        expected = roofline_time_ms(roofline_work(name, dimensions, 3), predictor._replica_config.device_config)
+        assert predictor._get_named_linear_op_execution_time(op_name=name, num_tokens=3) == expected
+
+
+def test_moe_predictor_prices_one_domain_chunk_and_rejects_the_next_token(tmp_path, monkeypatch):
+    from frontier.entities import Batch, Request
+
+    config = _roofline_config(tmp_path, monkeypatch, MOE_CO_LOCATION, {
+        '--replica_config_attn_tensor_parallel_size': '1', '--replica_config_moe_tensor_parallel_size': '1',
+        '--replica_config_moe_expert_parallel_size': '1',
+    })
+    role = ClusterType.MONOLITHIC
+    sim = Simulator(config)
+    predictor = sim._predictors[role]
+    replica_id = next(iter(sim._clusters[role].replicas))
+
+    def price(tokens):
+        batch = Batch(replica_id, [Request(0, tokens, 2)], [tokens], is_moe=True)
+        return predictor.predict_moe_layer_time(batch, 0, role)
+
+    assert price(32768).moe_grouped_gemm_time > 0
+    with pytest.raises(ValueError, match=r'moe_(?:shuffling|grouped_gemm).*32768 tokens; the EP domain has 32769 tokens'):
+        price(32769)
+
+
+def test_dense_stage_prices_batch_at_operator_precision_and_excludes_measured_host_time(tmp_path, monkeypatch):
+    from frontier.config import get_quantization_manager
+    from frontier.config.model_config import QuantizationConfig
+    from frontier.config.precision_type import PrecisionType
+    from frontier.entities import Batch, Request
+    from frontier.operator_work.attention import KVCacheSaveWork, attention_work_of_batch
+    from frontier.operator_work.roofline.dimensions import OperatorDimensions
+    from frontier.operator_work.roofline.operators import roofline_work
+    from frontier.operator_work.roofline.work import RooflineSettings, roofline_time_ms
+
+    config = _roofline_config(tmp_path, monkeypatch, DENSE_CO_LOCATION, {
+        '--replica_config_device': 'h200', '--replica_config_model_name': 'llama2_7b_dense_example',
+        '--replica_config_num_pipeline_stages': '2', '--roofline_execution_time_predictor_config_kernel_launch_time_ms': '0.003',
+        '--roofline_execution_time_predictor_config_compute_efficiency': '0.5',
+        '--roofline_execution_time_predictor_config_memory_efficiency': '0.75',
+    })
+    config.cluster_config.replica_config.model_config.quantization_config = QuantizationConfig(
+        quant_method='fp8', activation_scheme='dynamic',
+    )
+    role = ClusterType.MONOLITHIC
+    sim = Simulator(config)
+    predictor = sim._predictors[role]
+    batch = Batch(next(iter(sim._clusters[role].replicas)), [Request(0, 8, 2)], [8], is_moe=False)
+    stage = predictor.predict_stage_execution_time(batch, 0, role)
+    model, device = predictor._model_config, predictor._replica_config.device_config
+    assert get_quantization_manager().get_precision('mlp_up_proj', role) is PrecisionType.FP8
+    for name, counts, actual in (
+        ('mlp_up_proj', 8, stage.mlp_layer_up_proj_execution_time),
+        ('attn_pre_proj', 8, stage.attention_pre_proj_time),
+        ('attn_kv_cache_save', KVCacheSaveWork(8, 1, 0), stage.attention_kv_cache_save_execution_time),
+        ('attn_prefill', attention_work_of_batch(batch), stage.attention_prefill_execution_time),
+    ):
+        dimensions = OperatorDimensions(model, 2, get_quantization_manager().get_precision(name, role))
+        expected = roofline_time_ms(roofline_work(name, dimensions, counts), device, RooflineSettings(0.003, 0.5, 0.75))
+        assert actual == expected, name
+    assert stage.pipeline_parallel_communication_time > 0
+    assert stage.pp_stage_boundary_handoff_time == stage.pp_receiver_head_runtime_time == 0
+    assert stage.pp_producer_send_path_runtime_time == stage.pp_prefill_consumer_active_runtime_time == 0
+    assert stage.schedule_time == stage.sampler_e2e_time == stage.prepare_inputs_e2e_time == 0
+    assert stage.forward_launch_time == stage.process_model_outputs_time == stage.ray_comm_time == 0
+    assert predictor._kernel_gap_ms is None
+
+
+def test_cache_extract_is_priced_at_the_precision_of_the_cache_save(tmp_path, monkeypatch):
+    from frontier.attention.families import DENSE_ATTENTION_KV_CACHE_EXTRACT
+    from frontier.operator_work.roofline.dimensions import OperatorDimensions
+    from frontier.operator_work.roofline.operators import roofline_work
+    from frontier.operator_work.roofline.work import roofline_time_ms
+
+    assert DENSE_ATTENTION_KV_CACHE_EXTRACT.precision_name() == 'attn_kv_cache_save'
+    predictor = Simulator(_roofline_config(tmp_path, monkeypatch, MOE_PDD))._predictors[ClusterType.PREFILL]
+    replica = predictor._replica_config
+    dimensions = OperatorDimensions(
+        predictor._model_config, replica.attn_tensor_parallel_size,
+        get_quantization_manager().get_precision('attn_kv_cache_save', ClusterType.PREFILL),
+    )
+    expected = roofline_time_ms(roofline_work('attn_kv_cache_extract', dimensions, 8), replica.device_config)
+    assert predictor._operator_costs.time_ms('attn_kv_cache_extract', 8) == expected > 0
