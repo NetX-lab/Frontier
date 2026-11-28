@@ -319,6 +319,7 @@ def test_empty_lane_wakeup_runs_real_v1_engine_dummy_and_stage_arrival(
         num_blocks=0, num_blocks_mode="memory_planner", max_model_len=8192,
         block_size=16, max_tokens_in_batch=32, batch_size_cap=3,
         watermark_blocks_fraction=0,
+        # Step-5's native DP engines check finish consensus at wave step 1 and every 16 steps.
     )
     engines = [VLLMv1EngineReplicaScheduler(
         replica_config=replica_config, replica_scheduler_config=config,
@@ -402,6 +403,7 @@ def test_real_event_layer_lifecycle_releases_group_and_credits_no_dummy_requests
         assert [request.completed_layer_count for request in real.requests] == [4] * 3
     metrics.on_batch_stage_end = lambda *_: None
     scheduler.get_replica_scheduler(0, 1).on_dummy_forward_end = lambda _: False
+    scheduler.get_replica_scheduler(0, 1).consume_released_dummy_part = lambda _: False
     for event in ends:
         event.handle_event(_global(scheduler), metrics)
     assert context.is_idle and not context.forward_start_resolved

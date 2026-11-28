@@ -127,6 +127,7 @@ class ClusterRoleConfigBuilder:
             kv_cache_dtype=main_config.kv_cache_dtype,
             indexer_kv_cache_dtype=main_config.indexer_kv_cache_dtype,
             moe_all2all_backend=main_config.moe_all2all_backend,
+            moe_skip_padding=main_config.moe_skip_padding,
             network_device=get_field_value("network_device"),
             cluster_prefix=cluster_prefix,
             speculative_decoding_config=main_config.speculative_decoding_config,
@@ -169,7 +170,7 @@ class ClusterRoleConfigBuilder:
                 prefill_replica_scheduler_config_num_blocks=self.prefill_replica_scheduler_config_num_blocks,
                 prefill_replica_scheduler_config_block_size=self.prefill_replica_scheduler_config_block_size,
                 prefill_replica_scheduler_config_watermark_blocks_fraction=self.prefill_replica_scheduler_config_watermark_blocks_fraction,
-                prefill_replica_scheduler_config_max_concurrent_batches=self.prefill_replica_scheduler_config_max_concurrent_batches,
+                prefill_replica_scheduler_config_async_scheduling=self.prefill_replica_scheduler_config_async_scheduling,
             )
             cluster_configs[ClusterType.PREFILL] = prefill_config
 
@@ -261,7 +262,7 @@ class ClusterRoleConfigBuilder:
                 decode_replica_scheduler_config_num_blocks=self.decode_replica_scheduler_config_num_blocks,
                 decode_replica_scheduler_config_block_size=self.decode_replica_scheduler_config_block_size,
                 decode_replica_scheduler_config_watermark_blocks_fraction=self.decode_replica_scheduler_config_watermark_blocks_fraction,
-                decode_replica_scheduler_config_max_concurrent_batches=self.decode_replica_scheduler_config_max_concurrent_batches,
+                decode_replica_scheduler_config_async_scheduling=self.decode_replica_scheduler_config_async_scheduling,
             )
             cluster_configs[ClusterType.DECODE] = decode_config
 
@@ -433,6 +434,10 @@ class ClusterRoleConfigBuilder:
             ),
             "cache_dir": getattr(base_config, "cache_dir", "cache"),
             "no_cache": getattr(base_config, "no_cache", False),
+            "collective_scaling_factors": (
+                None if base_config.collective_scaling_factors is None
+                else dict(base_config.collective_scaling_factors)
+            ),
         }
 
     def _create_analytical_cc_backend_config(
@@ -468,9 +473,7 @@ class ClusterRoleConfigBuilder:
         # as Vidur-specific parameters are typically shared across clusters
         if isinstance(base_config, VidurCCBackendConfig):
             return VidurCCBackendConfig(
-                profiling_data_dir=base_config.profiling_data_dir,
-                cache_dir=base_config.cache_dir,
-                no_cache=base_config.no_cache,
+                **self._shared_cc_backend_fields(base_config),
                 all_reduce_input_file=base_config.all_reduce_input_file,
                 send_recv_input_file=base_config.send_recv_input_file,
                 k_fold_cv_splits=base_config.k_fold_cv_splits,
@@ -635,6 +638,7 @@ class ClusterRoleConfigBuilder:
             kv_cache_dtype=original_config.kv_cache_dtype,
             indexer_kv_cache_dtype=original_config.indexer_kv_cache_dtype,
             moe_all2all_backend=original_config.moe_all2all_backend,
+            moe_skip_padding=original_config.moe_skip_padding,
             network_device=original_config.network_device,
             speculative_decoding_config=original_config.speculative_decoding_config,
         )

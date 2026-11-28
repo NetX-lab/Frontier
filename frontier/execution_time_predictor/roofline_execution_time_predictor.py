@@ -79,6 +79,12 @@ def validate_roofline_run(
             cluster_config.cc_backend_config.get_type(),
             _COMMUNICATION_BACKEND_TYPES,
         )
+        if cluster_config.replica_config.moe_skip_padding:
+            raise ValueError(
+                f"replica_config moe_skip_padding=True on the {cluster_type.name} cluster prices a "
+                f"routed layer without assignments from measured grouped GEMM rows and cannot be "
+                f"set with execution_time_predictor_config type roofline"
+            )
         speculative_decoding = cluster_config.replica_config.speculative_decoding_config
         if not speculative_decoding.enabled:
             continue

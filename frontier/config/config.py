@@ -905,7 +905,9 @@ class SimulationConfig(ABC):
             logger.warning("Flat config not found. Returning the original config.")
             return self.__dict__
 
-        return self.__flat_config__.__dict__
+        metadata = self.__flat_config__.metadata_mapping
+        return {name: value for name, value in self.__flat_config__.__dict__.items()
+                if not (value is False and metadata.get(name, {}).get("omit_if_false"))}
 
     def write_config_to_file(self):
         config_dict = dataclass_to_dict(self)

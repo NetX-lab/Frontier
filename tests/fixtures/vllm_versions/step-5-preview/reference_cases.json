@@ -501,8 +501,6 @@
         "--no-enable_thinking_mode",
         "--no-speculative_decoding_config_enabled",
         "--no-use_cuda_graph",
-        "--decode_cuda_graph_mode",
-        "full_and_piecewise",
         "--cudagraph_capture_sizes",
         "1",
         "2",
@@ -584,10 +582,6 @@
         "--no-vllm_v1_scheduler_config_enable_runtime_non_kv_cache_overhead_profiling",
         "--analytical_kv_cache_transfer_config_kv_connector",
         "nixl",
-        "--cluster_config_prefill_replica_scheduler_config_max_concurrent_batches",
-        "2",
-        "--cluster_config_decode_replica_scheduler_config_max_concurrent_batches",
-        "2",
         "--request_generator_config_type",
         "trace_replay",
         "--trace_request_generator_config_trace_file",
@@ -640,11 +634,19 @@
         "--vllm_load_balancing_cluster_scheduler_config_policy_version",
         "v0.28.0",
         "--analytical_kv_cache_transfer_config_nixl_read_completion",
-        "engine_step"
+        "engine_step",
+        "--decode_cuda_graph_mode",
+        "full_and_piecewise",
+        "--cluster_config_prefill_replica_scheduler_config_max_concurrent_batches",
+        "2",
+        "--cluster_config_decode_replica_scheduler_config_max_concurrent_batches",
+        "2"
       ],
       "merged_args": [
         "--vllm_version",
-        "step-5-preview"
+        "step-5-preview",
+        "--cluster_config_prefill_replica_scheduler_config_async_scheduling",
+        "--cluster_config_decode_replica_scheduler_config_async_scheduling"
       ]
     },
     {
@@ -663,8 +665,6 @@
         "--no-enable_thinking_mode",
         "--no-speculative_decoding_config_enabled",
         "--no-use_cuda_graph",
-        "--decode_cuda_graph_mode",
-        "full_and_piecewise",
         "--cudagraph_capture_sizes",
         "1",
         "2",
@@ -750,10 +750,6 @@
         "--no-vllm_v1_scheduler_config_enable_runtime_non_kv_cache_overhead_profiling",
         "--analytical_kv_cache_transfer_config_kv_connector",
         "nixl",
-        "--cluster_config_prefill_replica_scheduler_config_max_concurrent_batches",
-        "2",
-        "--cluster_config_decode_replica_scheduler_config_max_concurrent_batches",
-        "2",
         "--request_generator_config_type",
         "trace_replay",
         "--trace_request_generator_config_trace_file",
@@ -806,11 +802,19 @@
         "--vllm_load_balancing_cluster_scheduler_config_policy_version",
         "v0.28.0",
         "--analytical_kv_cache_transfer_config_nixl_read_completion",
-        "engine_step"
+        "engine_step",
+        "--decode_cuda_graph_mode",
+        "full_and_piecewise",
+        "--cluster_config_prefill_replica_scheduler_config_max_concurrent_batches",
+        "2",
+        "--cluster_config_decode_replica_scheduler_config_max_concurrent_batches",
+        "2"
       ],
       "merged_args": [
         "--vllm_version",
-        "step-5-preview"
+        "step-5-preview",
+        "--cluster_config_prefill_replica_scheduler_config_async_scheduling",
+        "--cluster_config_decode_replica_scheduler_config_async_scheduling"
       ]
     }
   ]

@@ -175,6 +175,17 @@ def test_start_up_check_names_the_rejected_setting(
         validate_roofline_run(config, config.get_clusters())
 
 
+def test_start_up_check_rejects_skipped_padding_rows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = _roofline_config(
+        tmp_path, monkeypatch, MOE_CO_LOCATION, switches=("--replica_config_moe_skip_padding",)
+    )
+
+    with pytest.raises(ValueError, match="moe_skip_padding=True on the MONOLITHIC cluster"):
+        validate_roofline_run(config, config.get_clusters())
+
+
 def test_start_up_check_rejects_a_measured_proposer_latency_profile(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

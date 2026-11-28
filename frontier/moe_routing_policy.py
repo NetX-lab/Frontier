@@ -146,12 +146,14 @@ def position_cyclic_expert_counts(intervals, top_k, total_expert_num):
     return counts
 
 
-def _ratio_counts(*, routing_ratios, routing_source, routing_token_count, router_topk, total_expert_num):
+def _ratio_counts(*, routing_ratios, routing_source, routing_token_count, router_topk, total_expert_num,
+                  live_routing_token_count=None):
     from frontier.moe_ep_workload import materialize_expert_token_counts
     if routing_source is not None:
         raise ValueError("ratio counts do not accept a routing source")
     return materialize_expert_token_counts(
-        routing_ratios=routing_ratios, total_routed_assignments=routing_token_count * router_topk,
+        routing_ratios=routing_ratios, total_routed_assignments=(routing_token_count
+            if live_routing_token_count is None else live_routing_token_count) * router_topk,
         total_expert_num=total_expert_num,
     )
 

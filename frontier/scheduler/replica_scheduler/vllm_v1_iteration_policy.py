@@ -83,14 +83,13 @@ class IterationSchedulingPolicy:
             if v4_full_and_piecewise
             else [request.is_decoding for request in batch.requests]
         )
-        decode_query_lens = [
+        # vLLM's `execute_dummy_batch` runs `_dummy_run(1, uniform_decode=True)`.
+        is_dummy_forward = isinstance(batch, DummyForwardBatch)
+        decode_query_lens = [1] if is_dummy_forward else [
             int(num_tokens)
             for decoding, num_tokens in zip(decoding_rows, batch.num_tokens)
             if decoding
         ]
-        if isinstance(batch, DummyForwardBatch):
-            # gpu_worker.execute_dummy_batch calls _dummy_run(1, uniform_decode=True).
-            decode_query_lens = list(batch.num_tokens)
         original_decode_batch_size = len(decode_query_lens)
 
         # Align with vLLM's uniform_decode_query_len semantics.
@@ -105,7 +104,7 @@ class IterationSchedulingPolicy:
                 raise ValueError("Speculative decoding config is not initialized")
             uniform_decode_query_len += int(spec_decode_config.num_speculative_tokens)
 
-        is_uniform_decode_batch = (
+        is_uniform_decode_batch = is_dummy_forward or (
             bool(decode_query_lens)
             and len(decode_query_lens) == batch.size
             and all(

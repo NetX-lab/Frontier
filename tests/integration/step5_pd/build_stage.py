@@ -7,9 +7,11 @@ job mounts, receives:
 - the shared harness in its repository layout under `tests/`, and the worker and the pinned
   probe helpers at its root, because the worker imports the helpers from its own directory;
 - `engine.json`, the base engine both roles serve, completed from the adapter record;
-- `trace/waves.json` and one pd_replay trace directory per wave;
+- `trace/waves.json` and one pd_replay trace directory per wave, or for a canonical run the
+  common workload and the replay plan in the trace directory of each server lifecycle;
 - `preflight.json`, the node plan, server command and environment of every node position,
-  built by the same functions the worker calls, with placeholder hosts;
+  built by the same functions the worker calls, with placeholder hosts; a run that lists
+  `lifecycles` has one set of rows per lifecycle, tagged with its name;
 - `config.json`, which the worker and the submitter read.
 
 The staged code must be committed: the stage records the source commit and the SHA-256 of
@@ -29,7 +31,9 @@ import sys
 REPO = Path(__file__).resolve().parents[3]
 CALIBRATION = REPO / "tests/comparison/calibration"
 sys.path[:0] = [str(CALIBRATION), str(REPO / "tests/comparison/dp_placement_pp")]
-from native_pd_worker import node_plan, pd_state_environment  # noqa: E402
+import native_pd_diagnostics as diagnostics  # noqa: E402
+from native_pd_worker import (  # noqa: E402
+    host_probe_environment, lifecycle_runs, node_plan, pd_state_environment)
 from pd_replay import instance_devices, instance_env, kv_transfer_config  # noqa: E402
 from serving_metrics import expected_pull_prompt_sources  # noqa: E402
 from vllm_replay import adapter_record, local_model_config, runtime_version, server_command  # noqa: E402
@@ -46,6 +50,7 @@ HARNESS_FILES = (
     "tests/integration/step5_pd/run_waves.py",
 )
 WORKER = "tests/comparison/calibration/native_pd_worker.py"
+HOST_PROBE = "tests/integration/step5_pd/host_probe_bootstrap"
 CLOUD_ROOT = Path("/mnt/codesign-exp/ycfeng")
 ROLES = ("prefill", "decode")
 
@@ -92,8 +97,12 @@ def wave_traces(definition: dict, namespace: str) -> dict[str, list[dict]]:
     return traces
 
 
-def stage_canonical(definition: dict, stage: Path) -> None:
-    """Stage common bytes and Step phase policy, with no R2 observation bootstrap."""
+def stage_canonical(definition: dict, stage: Path, config: dict) -> None:
+    """Stage common bytes and Step phase policy, with no R2 observation bootstrap.
+
+    Each server lifecycle replays the common workload with the run's plan and the lifecycle's
+    own `replay` entries.
+    """
     from tests.integration.step5_pd.canonical_replay import canonical_workload
 
     if "pd_state_observation" in definition or "role_num_gpu_blocks_override" in definition:
@@ -101,12 +110,14 @@ def stage_canonical(definition: dict, stage: Path) -> None:
     settings = definition["canonical_replay"]
     workload = REPO / settings["workload"]
     canonical_workload(workload)
-    shutil.copytree(workload, stage / "trace/workload")
     plan = {key: settings[key] for key in (
         "kind", "idle_timeout_s", "idle_poll_s", "concurrent_requests", "decode_profile_windows", "length_sweep")
         if key in settings}
     plan["dp_size"] = definition["engine"]["data_parallel_size"]
-    (stage / "trace/replay_plan.json").write_text(json.dumps(plan, indent=1))
+    replays = [lifecycle["replay"] for lifecycle in definition.get("lifecycles", [{"replay": {}}])]
+    for replay, (_, _, trace) in zip(replays, lifecycle_runs(config), strict=True):
+        shutil.copytree(workload, stage / trace / "workload")
+        (stage / trace / "replay_plan.json").write_text(json.dumps(plan | replay, indent=1))
     relative = "tests/integration/step5_pd/canonical_replay.py"
     shutil.copy2(REPO / relative, stage / relative)
     (stage / "qualification_dependency.json").write_text(json.dumps({
@@ -144,12 +155,24 @@ def preflight(config: dict, model_dir: Path) -> list[dict]:
         env, state_changed = pd_state_environment(config, role, Path("/worker-local-scratch"),
                                                   Path(config["script"]).parent, env)
         changed.update(state_changed)
+        env, probe_changed = host_probe_environment(config, role, Path("/worker-local-scratch"),
+                                                    Path(config["script"]).parent, env)
+        changed.update(probe_changed)
+        env, diagnostics_changed = diagnostics.environment(
+            config, Path(config["script"]).parent, Path("/worker-local-diagnostics"), env)
+        changed.update(diagnostics_changed)
         command = server_command(plan["engine"], model_dir, port) + [
             "--kv-transfer-config", json.dumps(kv_transfer_config(plan["engine"], role, port))]
         rows.append({"host": peer["host"], "position": plan["position"], "role": role,
                      "lane": plan["lane"], "headless": plan["engine"]["headless"],
                      "urls": plan["urls"], "server_command": command[1:], "server_env_set": changed})
     return rows
+
+
+def staged_preflight(config: dict, model_dir: Path) -> list[dict]:
+    """Preflight rows of every server lifecycle; a listed lifecycle tags its rows with its name."""
+    return [row | ({} if name is None else {"lifecycle": name})
+            for name, settings, _ in lifecycle_runs(config) for row in preflight(settings, model_dir)]
 
 
 def build(definition: dict, *, stage: Path, workspace: Path, output_dir: Path, model_dir: Path,
@@ -169,15 +192,18 @@ def build(definition: dict, *, stage: Path, workspace: Path, output_dir: Path, m
     # config remains a namespace package, avoiding its heavy repository __init__.
     (stage / "frontier/__init__.py").write_text('"""Staged native version checks."""\n')
     shutil.copy2(REPO / WORKER, stage / Path(WORKER).name)
+    # The worker imports the diagnostics module; only a configured run loads its bootstrap.
+    shutil.copy2(CALIBRATION / "native_pd_diagnostics.py", stage / "native_pd_diagnostics.py")
+    if "diagnostics" in definition:
+        shutil.copytree(REPO / "tests/integration/step5_pd/diagnostics_bootstrap",
+                        stage / "diagnostics_bootstrap", ignore=shutil.ignore_patterns("__pycache__"))
     for name, expected in definition["probe_helpers"].items():
         if sha256(probe_dir / name) != expected:
             raise ValueError(f"Pinned probe helper changed: {probe_dir / name}")
         shutil.copy2(probe_dir / name, stage / name)
     engine = engine_config(definition)
     (stage / "engine.json").write_text(json.dumps(engine, indent=1, sort_keys=True))
-    if "canonical_replay" in definition:
-        stage_canonical(definition, stage)
-    else:
+    if "canonical_replay" not in definition:
         block_size = engine["block_size"]
         expected_sources = {}
         for wave, rows in wave_traces(definition, job_tag).items():
@@ -220,12 +246,21 @@ def build(definition: dict, *, stage: Path, workspace: Path, output_dir: Path, m
     if "pd_state_observation" in definition:
         from tests.integration.step5_pd.r2_stage import stage_observation
         stage_observation(config, definition, stage, model_dir)
+    if "lifecycles" in definition:
+        config["lifecycles"] = [{"name": lifecycle["name"], "settings": lifecycle["settings"]}
+                                for lifecycle in definition["lifecycles"]]
     if "canonical_replay" in definition:
+        stage_canonical(definition, stage, config)
         config["replay_script"] = str(stage / "tests/integration/step5_pd/canonical_replay.py")
         if "case_id" in definition:
             config["case_id"] = definition["case_id"]
             config["canonical_replay"] = dict(definition["canonical_replay"])
-    (stage / "preflight.json").write_text(json.dumps(preflight(config, model_dir), indent=1))
+    if "diagnostics" in definition:
+        config["diagnostics"] = diagnostics.settings(definition["diagnostics"])
+    if any(settings.get("host_step_probe") for _, settings, _ in lifecycle_runs(config)):
+        shutil.copytree(REPO / HOST_PROBE, stage / Path(HOST_PROBE).name,
+                        ignore=shutil.ignore_patterns("__pycache__"))
+    (stage / "preflight.json").write_text(json.dumps(staged_preflight(config, model_dir), indent=1))
     config["tool_hashes"] = {str(path.relative_to(stage)): sha256(path)
                              for path in sorted(stage.rglob("*")) if path.is_file()}
     (stage / "config.json").write_text(json.dumps(config, indent=1))

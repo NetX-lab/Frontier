@@ -6,11 +6,44 @@ following the BasePolyConfig pattern used throughout Frontier.
 """
 
 from dataclasses import dataclass, field
-from typing import Optional
+import math
+from typing import Dict, Optional
 
 # Use direct import to avoid circular import through frontier.config.__init__
 from frontier.config.base_poly_config import BasePolyConfig
-from frontier.types import CCBackendType
+from frontier.config.global_vars import get_vllm_version
+from frontier.config.vllm_versions import VLLM_VERSIONS
+from frontier.types import CCBackendType, ClusterType
+
+# Collective operations a CC backend prices.
+COLLECTIVE_OPERATIONS = (
+    "allreduce", "allgather", "broadcast", "send_recv", "reduce_scatter", "all_to_all",
+)
+
+# Label of each communication domain a caller names, as used in scaling keys.
+COLLECTIVE_DOMAIN_LABELS = {
+    "TP": "tp", "ATTN_TP": "tp", "MOE_TP": "tp",
+    "DP": "dp", "ATTN_DP": "dp",
+    "EP": "ep", "MOE_EP": "ep",
+    "PP": "pp", "CP": "cp",
+}
+
+COLLECTIVE_SCALING_KEYS = frozenset(
+    f"{role.name.lower()}_{domain}_{operation}"
+    for role in ClusterType
+    for domain in set(COLLECTIVE_DOMAIN_LABELS.values())
+    for operation in COLLECTIVE_OPERATIONS
+)
+
+
+def collective_scaling_key(cluster_type: ClusterType, comm_domain: str, operation: str) -> str:
+    """Return the ``<role>_<domain>_<operation>`` key of one collective."""
+    if comm_domain not in COLLECTIVE_DOMAIN_LABELS:
+        raise ValueError(
+            f"Unknown communication domain {comm_domain!r}; "
+            f"known: {sorted(COLLECTIVE_DOMAIN_LABELS)}"
+        )
+    return f"{cluster_type.name.lower()}_{COLLECTIVE_DOMAIN_LABELS[comm_domain]}_{operation}"
 
 
 @dataclass
@@ -26,6 +59,9 @@ class BaseCCBackendConfig(BasePolyConfig):
         profiling_data_dir: Directory containing network profiling data
         cache_dir: Directory for caching trained models
         no_cache: Whether to disable model caching
+        collective_scaling_factors: Factor applied to a predicted collective
+            time, keyed by cluster role, communication domain and operation.
+            None selects the table of the simulated vLLM version.
     """
 
     profiling_data_dir: str = field(
@@ -40,6 +76,47 @@ class BaseCCBackendConfig(BasePolyConfig):
         default=False,
         metadata={"help": "Disable model caching."},
     )
+    collective_scaling_factors: Optional[Dict[str, float]] = field(
+        default=None,
+        metadata={
+            "help": "JSON object mapping '<role>_<domain>_<operation>' keys, such "
+            "as 'decode_dp_allgather', to the positive factor that multiplies "
+            "that collective's predicted time, representing rare long stalls "
+            "and queue waits. Unset, the table of the simulated vLLM version "
+            "applies; a given table replaces it, and '{}' scales nothing. "
+            "Undeclared collectives keep their price.",
+            "omit_if_none": True,
+        },
+    )
+
+    def __post_init__(self) -> None:
+        if self.collective_scaling_factors is None:
+            return
+        unknown = set(self.collective_scaling_factors).difference(COLLECTIVE_SCALING_KEYS)
+        if unknown:
+            raise ValueError(
+                f"collective_scaling_factors has unknown keys {sorted(unknown)}; a key "
+                "is '<role>_<domain>_<operation>', such as 'decode_dp_allgather'"
+            )
+        factors = {key: float(value) for key, value in self.collective_scaling_factors.items()}
+        for key, factor in factors.items():
+            if not math.isfinite(factor) or factor <= 0:
+                raise ValueError(
+                    f"collective_scaling_factors[{key!r}] must be finite and "
+                    f"positive, got {factor!r}"
+                )
+        self.collective_scaling_factors = factors
+
+    def collective_scaling_factor(
+        self, cluster_type: ClusterType, comm_domain: Optional[str], operation: str
+    ) -> float:
+        """Return the declared factor of one collective; a call without a domain is unscaled."""
+        if comm_domain is None:
+            return 1.0
+        factors = self.collective_scaling_factors
+        if factors is None:
+            factors = VLLM_VERSIONS[get_vllm_version()].collective_scaling_factors
+        return factors.get(collective_scaling_key(cluster_type, comm_domain, operation), 1.0)
 
 
 @dataclass
@@ -305,19 +382,19 @@ class CollectiveSimCCBackendConfig(BaseCCBackendConfig):
         metadata={"help": "Whether to exclude intra-server traffic from network model."},
     )
     allreduce_model: str = field(
-        default="ring_steps",
+        default="nccl_ring",
         metadata={"help": "All-reduce model type."},
     )
     allgather_model: str = field(
-        default="ring_steps",
+        default="nccl_ring",
         metadata={"help": "All-gather model type."},
     )
     reducescatter_model: str = field(
-        default="ring_steps",
+        default="nccl_ring",
         metadata={"help": "Reduce-scatter model type."},
     )
     alltoall_model: str = field(
-        default="pairwise_steps",
+        default="nccl_pairwise",
         metadata={"help": "All-to-all model type."},
     )
     alltoall_channels: int = field(
@@ -367,7 +444,7 @@ class CollectiveSimCCBackendConfig(BaseCCBackendConfig):
         metadata={"help": "Enable runner argument debug output."},
     )
     runner_stop_on_finished: bool = field(
-        default=False,
+        default=True,
         metadata={"help": "Stop simulation once all flows complete."},
     )
     runner_heartbeat_s: int = field(

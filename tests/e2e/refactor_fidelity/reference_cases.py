@@ -9,11 +9,13 @@ The arguments are split three ways so that one case definition drives both
 simulators:
 
 - ``args`` is what both sides pass.
-- ``branch_args`` is what only the source branch accepts, which is the config
-  fields the version table replaced with a variant.
-- ``merged_args`` is what only this branch accepts: ``--vllm_version``, and
-  for the GLM cases the all-to-all backend that selects sequence-parallel
-  MoE, which the GLM branch assumed without a config field (D39).
+- ``branch_args`` is what only the source branch passes: the config fields
+  the version table replaced with a variant, the fields this branch replaced
+  by another field, and a setting this branch takes from the version table.
+- ``merged_args`` is what only this branch accepts: ``--vllm_version``, the
+  fields that replace a branch field, and for the GLM cases the all-to-all
+  backend that selects sequence-parallel MoE, which the GLM branch assumed
+  without a config field (D39).
 
 ``{repo}`` resolves to the checkout under test and ``{inputs}`` to the case's
 own copy of the fixture inputs, so each side reads the same request trace
@@ -24,6 +26,14 @@ the stage batch ledger, which their runner turns off outside its single-request
 scenario, so that every short case writes it on both sides and the comparison
 covers it.  The two Step workload cases are formal cases and keep the output
 set of their own runner, which that ledger is not part of.
+
+The two Step workload cases pass ``--decode_cuda_graph_mode
+full_and_piecewise`` on the branch side only.  The Step branch defaults the
+graph mode to ``none``, so its command has to name the mode.  This branch
+takes ``full_and_piecewise`` from the version table, and a flag equal to the
+table's value would hide a later change of the table.  The same two cases run
+both roles with a batch queue of two: the branch states it as
+``max_concurrent_batches 2`` and this branch as ``async_scheduling``.
 
 The Step measured-collective case reads its collective summary as a case
 input, so both sides price from the same bytes.  The input links to the

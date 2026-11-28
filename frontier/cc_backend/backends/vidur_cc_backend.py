@@ -810,7 +810,7 @@ class VidurCCBackend(BaseCCBackend):
     # Prediction Methods (BaseCCBackend interface implementation)
     # ========================================================================
 
-    def predict_allreduce(
+    def _predict_allreduce(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -869,7 +869,7 @@ class VidurCCBackend(BaseCCBackend):
         logger.debug(f"num_tokens={num_tokens} not in cache, using analytical fallback")
         return self._analytical_fallback_allreduce(data_size_bytes, num_devices)
 
-    def predict_send_recv(
+    def _predict_send_recv(
         self,
         data_size_bytes: int,
         cluster_type: Optional[ClusterType] = None,
@@ -919,7 +919,7 @@ class VidurCCBackend(BaseCCBackend):
         logger.debug(f"num_tokens={num_tokens} not in cache, using analytical fallback")
         return self._analytical_fallback_send_recv(data_size_bytes)
 
-    def predict_allgather(
+    def _predict_allgather(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -963,7 +963,7 @@ class VidurCCBackend(BaseCCBackend):
         )
         return max(0.0, result)
 
-    def predict_broadcast(
+    def _predict_broadcast(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -1009,7 +1009,7 @@ class VidurCCBackend(BaseCCBackend):
         )
         return result
 
-    def predict_reduce_scatter(
+    def _predict_reduce_scatter(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -1051,7 +1051,7 @@ class VidurCCBackend(BaseCCBackend):
         )
         return max(0.0, result)
 
-    def predict_all_to_all(
+    def _predict_all_to_all(
         self,
         data_size_bytes: int,
         num_devices: int,

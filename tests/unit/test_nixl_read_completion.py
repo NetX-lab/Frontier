@@ -15,6 +15,7 @@ from frontier.events.kv_cache_transfer_start_event import KVCacheTransferStartEv
 from frontier.events.replica_schedule_event import ReplicaScheduleEvent
 from frontier.events.replica_stage_schedule_event import ReplicaStageScheduleEvent
 from frontier.scheduler.replica_scheduler.base_replica_scheduler import BaseReplicaScheduler
+from frontier.scheduler.replica_scheduler.vllm_v1_dp_dispatch import ForwardIssue
 from frontier.scheduler.replica_scheduler.vllm_v1_engine_replica_scheduler import (
     VLLMv1EngineReplicaScheduler,
 )
@@ -50,6 +51,7 @@ def _lane(*, depth: int = 1) -> VLLMv1EngineReplicaScheduler:
     lane._dp_sync_released_lane_ids = []
     lane._popped_output_events = []
     lane._preemption_followup_poll_pending = False
+    lane._initialize_dp_dispatch()
     return lane
 
 
@@ -231,6 +233,17 @@ def test_lane_waiting_on_a_batch_leaves_the_read_to_its_next_step(reported):
     assert lane._nixl_reads_posted == []
 
 
+def _admit_dummy_forward(lane, time, *, issued_with_empty_batch_queue):
+    """Admit one dummy forward to the lane's stage; its device start is recorded, not run."""
+    batch = object.__new__(DummyForwardBatch)
+    batch._forward_start_host_delay = 0.0
+    batch.issued_with_empty_batch_queue = issued_with_empty_batch_queue
+    return ReplicaStageScheduleEvent(time, 0, 0, ClusterType.DECODE, None)._schedule_popped_batch(
+        None, batch, None, _Cluster(lane), 0, None,
+        logging.getLogger(__name__),
+    )
+
+
 def test_decode_step_start_posts_and_checks_the_lane_reads(monkeypatch):
     lane = _lane()
     read = _read(5, 2.0)
@@ -240,11 +253,7 @@ def test_decode_step_start_posts_and_checks_the_lane_reads(monkeypatch):
     )
 
     def start(time):
-        batch = object.__new__(DummyForwardBatch)
-        return ReplicaStageScheduleEvent(time, 0, 0, ClusterType.DECODE, None)._schedule_popped_batch(
-            None, batch, None, _Cluster(lane), 0, None,
-            logging.getLogger(__name__),
-        )
+        return _admit_dummy_forward(lane, time, issued_with_empty_batch_queue=False)
 
     lane._claim_nixl_reads([])
     assert start(2.0) == ["dummy-start"]
@@ -257,6 +266,22 @@ def test_decode_step_start_posts_and_checks_the_lane_reads(monkeypatch):
     assert lane.consume_found_nixl_reads() == [read]
 
 
+def test_dummy_forward_issued_with_an_empty_batch_queue_runs_no_connector_step_at_admission(
+        monkeypatch):
+    # Its connector step ran at issue, so its admission neither posts nor finds a READ.
+    lane = _lane()
+    read = _read(6, 2.0)
+    lane.register_nixl_read(read)
+    monkeypatch.setattr(
+        replica_stage_schedule_event, "start_dummy_forward", lambda *args: ["dummy-start"]
+    )
+    lane._claim_nixl_reads([])
+    unposted = list(lane._nixl_reads_unposted)
+    assert unposted == [read]
+    assert _admit_dummy_forward(lane, 2.0, issued_with_empty_batch_queue=True) == ["dummy-start"]
+    assert lane._nixl_reads_unposted == unposted and lane._nixl_reads_posted == []
+
+
 class _Group:
     def __init__(self, lanes) -> None:
         self.lanes = lanes
@@ -266,7 +291,11 @@ class _Group:
 
 
 def _dp_group(size: int = 2) -> list:
-    """DP lanes of one Replica, each just past a dummy pass issued at 1.0."""
+    """DP lanes of one Replica, each just past a dummy pass issued at 1.0.
+
+    The latest cohort waited for unfinished work, and no lane has issued the
+    next forward yet.
+    """
     lanes = [_lane() for _ in range(size)]
     group = _Group(lanes)
     for lane_id, lane in enumerate(lanes):
@@ -275,32 +304,48 @@ def _dp_group(size: int = 2) -> list:
         lane._replica_config = SimpleNamespace(attn_dp=size)
         lane._cluster_scheduler = group
         lane._dummy_pass_start = 1.0
+        lane._latest_cohort_unfinished = True
+        lane._batch_creation_counter = 1
     return lanes
 
 
-def test_dp_group_with_only_posted_reads_starts_its_next_pass_at_the_earliest_wire_end():
+def test_dp_group_waiting_only_on_wire_time_suspends_at_the_same_instant():
     first, second = _dp_group()
     first._nixl_reads_posted = [(1.006, _read(1, 6.0))]
     second._nixl_reads_posted = [(1.004, _read(2, 4.0))]
-    # A dummy forward that took no time ran with no forward work in the group.
-    assert first.next_pass_start(1.0) == 1.004
-    assert second.next_pass_start(1.0) == 1.004
-    # One that took time ran with a sibling's batch, and the loop goes on.
-    assert first.next_pass_start(1.002) == 1.002
+    # A dummy forward that took no time changed nothing the next one could see.
+    assert first._suspends_at_zero_time(1.0)
+    assert second._suspends_at_zero_time(1.0)
+    # One that took time runs the loop on.
+    assert not first._suspends_at_zero_time(1.002)
+    # A wire time that has ended gives the next connector step a READ to find.
+    second._nixl_reads_posted = [(1.0, _read(2, 0.0))]
+    assert not second._suspends_at_zero_time(1.0)
 
 
-def test_dp_group_with_a_request_to_schedule_starts_its_next_pass_at_once():
+def test_dp_group_with_work_for_its_next_forward_does_not_suspend():
     first, second = _dp_group()
     first._nixl_reads_posted = [(1.006, _read(1, 6.0))]
-    second._nixl_reads_found_by_dummy_forward = [_read(2, 4.0)]
-    assert first.next_pass_start(1.0) == 1.0
-    second._nixl_reads_found_by_dummy_forward = []
-    second._nixl_reads_requested = [_read(3, 4.0)]
-    assert first.next_pass_start(1.0) == 1.0
-    second._nixl_reads_requested = []
+    # The next connector step posts a waiting READ.
+    first._nixl_reads_unposted = [_read(2, 4.0)]
+    assert not first._suspends_at_zero_time(1.0)
+    first._nixl_reads_unposted = []
+    # A peer that already issued the next forward waits for this lane.
+    second._forward_issues[1] = ForwardIssue(1.0, None, True)
+    assert not first._suspends_at_zero_time(1.0)
+    del second._forward_issues[1]
+    assert first._suspends_at_zero_time(1.0)
+    # A latest cohort with no unfinished lane is released, not waited on.
+    first._latest_cohort_unfinished = False
+    assert not first._suspends_at_zero_time(1.0)
+
+
+def test_dp_group_whose_unfinished_work_finished_at_the_same_instant_does_not_suspend():
+    # The latest cohort waited for a request that finished at this instant.
+    # Nothing would wake a suspended lane, so it issues and reaches the
+    # finish check that ends the wave.
+    first, second = _dp_group()
+    assert not first.has_unfinished_requests and not second.has_unfinished_requests
+    assert not first._suspends_at_zero_time(1.0)
     second._waiting_requests = [object()]
-    assert first.next_pass_start(1.0) == 1.0
-    # With no READ posted, the wave ends at its next DP sync.
-    first._nixl_reads_posted = []
-    second._waiting_requests = []
-    assert first.next_pass_start(1.0) == 1.0
+    assert first._suspends_at_zero_time(1.0)

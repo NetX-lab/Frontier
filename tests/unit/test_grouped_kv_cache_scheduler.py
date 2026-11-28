@@ -383,7 +383,7 @@ class _ClusterScheduler:
 
 def _v4_schedulers(
     *, blocks=200, chunk=64, policy="fcfs", enable_preemption=True,
-    max_concurrent_batches=None,
+    async_scheduling=False,
 ):
     replica_config = ReplicaConfig(
         model_name="deepseek-ai/DeepSeek-V4-Flash",
@@ -404,7 +404,7 @@ def _v4_schedulers(
         cluster.lanes.append(VLLMv1EngineReplicaScheduler(
             replica_config=replica_config,
             replica_scheduler_config=VllmV1SchedulerConfig(
-                max_concurrent_batches=max_concurrent_batches,
+                async_scheduling=async_scheduling,
                 num_blocks=blocks,
                 scheduling_policy=policy,
                 enable_preemption=enable_preemption,
@@ -426,9 +426,10 @@ def _v4_schedulers(
     return cluster.lanes
 
 
-def test_explicit_queue_capacity_preserves_grouped_single_flight_guard():
-    with pytest.raises(NotImplementedError, match="Explicit queue capacity requires"):
-        _v4_schedulers(max_concurrent_batches=2)
+def test_async_scheduling_preserves_grouped_single_flight_guard():
+    assert all(lane._is_grouped_kv_allocation() for lane in _v4_schedulers())
+    with pytest.raises(NotImplementedError, match="Async scheduling requires"):
+        _v4_schedulers(async_scheduling=True)
 
 
 def test_real_v4_scheduler_reuses_planner_layout_with_reserved_pool() -> None:

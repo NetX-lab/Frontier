@@ -95,23 +95,16 @@ class VllmV1SchedulerConfig(BaseReplicaSchedulerConfig):
     names: --vllm_v1_scheduler_config_* instead of --v_l_l_mv1_scheduler_config_*
     """
 
-    max_concurrent_batches: Optional[int] = field(
-        default=None,
+    async_scheduling: bool = field(
+        default=False,
         metadata={
-            "help": "Optional EngineCore queue capacity. Explicit 2 supports "
-            "ordinary-cache MONOLITHIC PP1/DP1 admission, and on unified "
-            "DECODE PP1 vLLM's async scheduling with output placeholders; "
-            "None retains the pipeline-stage capacity.",
-            "omit_if_none": True,
-        },
-    )
-    max_forwards_in_flight: Optional[int] = field(
-        default=None,
-        metadata={
-            "help": "Optional DP host run-ahead depth, counting batches and dummy "
-            "forwards unfinished on the device. Requires MoE attention-DP "
-            "dummy passes and one pipeline stage; None waits for each dummy pass.",
-            "omit_if_none": True,
+            "help": "Model vLLM's async scheduling: the EngineCore batch queue "
+            "holds one batch more than the pipeline stages, and a unified "
+            "DECODE engine schedules a request again while its step is in "
+            "flight. Supported at PP1 for PREFILL, unified DECODE and "
+            "ordinary-cache MONOLITHIC DP1. Off by default (one batch per "
+            "pipeline stage); vLLM enables it unless an incompatible option "
+            "disables it.",
         },
     )
     max_tokens_in_batch: int = field(
@@ -340,16 +333,8 @@ class VllmV1SchedulerConfig(BaseReplicaSchedulerConfig):
     )
 
     def __post_init__(self) -> None:
-        if self.max_concurrent_batches is not None and (
-            type(self.max_concurrent_batches) is not int
-            or self.max_concurrent_batches != 2
-        ):
-            raise ValueError("max_concurrent_batches must be None or 2")
-        if self.max_forwards_in_flight is not None and (
-            type(self.max_forwards_in_flight) is not int
-            or self.max_forwards_in_flight < 1
-        ):
-            raise ValueError("max_forwards_in_flight must be None or an exact int >= 1")
+        if type(self.async_scheduling) is not bool:
+            raise ValueError("async_scheduling must be a boolean")
         allowed_modes = {"memory_planner", "memory_planner_profiled", "explicit"}
         if self.num_blocks_mode not in allowed_modes:
             raise ValueError(

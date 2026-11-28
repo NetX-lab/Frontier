@@ -342,8 +342,12 @@ def _policy_scheduler(
     replica_scheduler_config=None,
     cluster_scheduler_config=None,
     request_generator_config=None,
+    stage_costs=None,
 ):
     """Build a real cluster scheduler through the real constructor path.
+
+    `stage_costs` is a predictor class built from the replica config and the
+    replica ids; without it the lanes have no predictor and cannot run stages.
 
     These cases build a `ClusterConfig` instead of a `SimulationConfig`, so the
     simulated vLLM version is latched here, as `SimulationConfig.__post_init__`
@@ -414,7 +418,7 @@ def _policy_scheduler(
         config=cluster_config,
         cluster=cluster,
         request_generator_config=generator_config,
-        predictor=None,
+        predictor=None if stage_costs is None else stage_costs(replica_config, cluster.replicas),
     )
 
 

@@ -56,6 +56,11 @@ _PREDICTION_FEATURE_DEFAULT_BOUNDS: Dict[str, Tuple[float | None, float | None]]
     "is_prefill": (0.0, 1.0),
 }
 
+# Equivalent float64 computations of one feature differ by a few ulps; for
+# example, the load CV of the same expert counts in another order or scale.
+# A value within this many ulps of a declared bound is that bound.
+_PREDICTION_BOUND_ROUNDING_ULPS = 16
+
 
 def _as_prediction_feature_names(
     model_name: str,
@@ -891,12 +896,12 @@ class TrainedOperatorCosts(OperatorCostSource):
                 raw_bound,
             )
             value = normalized_features[feature_name]
-            if minimum is not None and value < minimum:
+            if minimum is not None and value < minimum - _PREDICTION_BOUND_ROUNDING_ULPS * math.ulp(minimum):
                 raise ValueError(
                     f"On-demand prediction feature {feature_name!r} for {model_name} is below "
                     f"declared minimum {minimum}: {value}"
                 )
-            if maximum is not None and value > maximum:
+            if maximum is not None and value > maximum + _PREDICTION_BOUND_ROUNDING_ULPS * math.ulp(maximum):
                 raise ValueError(
                     f"On-demand prediction feature {feature_name!r} for {model_name} is above "
                     f"declared maximum {maximum}: {value}"

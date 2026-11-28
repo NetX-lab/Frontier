@@ -627,7 +627,7 @@ class AstraSimAnalyticalCCBackend(BaseCCBackend):
         self._set_cached_prediction(key, predicted)
         return predicted
 
-    def predict_allreduce(
+    def _predict_allreduce(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -647,7 +647,7 @@ class AstraSimAnalyticalCCBackend(BaseCCBackend):
             comm_domain=comm_domain,
         )
 
-    def predict_allgather(
+    def _predict_allgather(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -665,7 +665,7 @@ class AstraSimAnalyticalCCBackend(BaseCCBackend):
             comm_domain=comm_domain,
         )
 
-    def predict_broadcast(
+    def _predict_broadcast(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -678,7 +678,7 @@ class AstraSimAnalyticalCCBackend(BaseCCBackend):
             "broadcast is not implemented in ASTRA-Sim analytical path for Frontier v0.4"
         )
 
-    def predict_send_recv(
+    def _predict_send_recv(
         self,
         data_size_bytes: int,
         cluster_type: Optional[ClusterType] = None,
@@ -711,7 +711,7 @@ class AstraSimAnalyticalCCBackend(BaseCCBackend):
             chunk_bytes=float(data_size_bytes),
         )
 
-    def predict_reduce_scatter(
+    def _predict_reduce_scatter(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -729,7 +729,7 @@ class AstraSimAnalyticalCCBackend(BaseCCBackend):
             comm_domain=comm_domain,
         )
 
-    def predict_all_to_all(
+    def _predict_all_to_all(
         self,
         data_size_bytes: int,
         num_devices: int,

@@ -51,6 +51,9 @@ def _lane(role, *, blocks=4000):
         request_generator_config=generator, replica=replica, predictor=object(),
         cluster_scheduler=cluster, cluster_type=role, replica_local_id=0,
     )
+    # The lane is DP owner 0 of four; its three peers issue no forward here.
+    idle_peer = SimpleNamespace(_forward_issues={})
+    cluster.get_replica_scheduler = lambda replica_id, lane_id: lane if lane_id == 0 else idle_peer
     return lane, config
 
 
@@ -360,7 +363,8 @@ def test_measured_nixl_table_rejects_v4_pages_before_side_effects(tmp_path):
 def test_grouped_transport_admits_v4_context(dummy):
     from frontier.entities import Batch
     predictor = SimpleNamespace(_enable_dummy_mode=dummy,
-                                _model_config=SimpleNamespace(num_layers=43))
+                                _model_config=SimpleNamespace(num_layers=43),
+                                _replica_config=SimpleNamespace(moe_skip_padding=False))
     batch = Batch(0, [Request(0, 6144, 4)], [1], num_context_tokens=[6143], request_is_decoding=[False], is_moe=True)
     batch._cluster_type = ClusterType.DECODE
     assert serving_context(predictor, batch, 0)["execution_mode"] == "eager"

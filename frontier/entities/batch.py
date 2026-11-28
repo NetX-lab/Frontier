@@ -845,6 +845,11 @@ class Batch(BaseEntity):
         return self._total_num_tokens
 
     @property
+    def request_owned_token_count(self) -> int:
+        """Rows belonging to scheduled request tokens, before engine padding."""
+        return self._total_num_tokens
+
+    @property
     def num_prefill_tokens(self) -> int:
         return self._num_prefill_tokens
 
@@ -1414,13 +1419,25 @@ class DummyForwardBatch(Batch):
     """
 
     def __init__(
-        self, replica_id: int, pipeline_stage_id: int, forward_index: int
+        self,
+        replica_id: int,
+        pipeline_stage_id: int,
+        forward_index: int,
+        issued_with_empty_batch_queue: bool = False,
     ) -> None:
         super().__init__(replica_id, requests=[], num_tokens=[1], is_moe=True)
         self.pipeline_stage_id = pipeline_stage_id
         # Position among the lane's forwards; each stage runs them in this order.
         self.forward_index = forward_index
+        # Issued while no batch of its lane was in flight: its KV connector
+        # step ran at issue, not at device admission.
+        self.issued_with_empty_batch_queue = issued_with_empty_batch_queue
         self.stage_start_time: Optional[float] = None
+
+    @property
+    def request_owned_token_count(self) -> int:
+        """vLLM's GPUModelRunner._dummy_run sets num_tokens_unpadded=0."""
+        return 0
 
     @property
     def size(self) -> int:

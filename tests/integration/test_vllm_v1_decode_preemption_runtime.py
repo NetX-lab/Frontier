@@ -373,15 +373,15 @@ def _assert_every_request_completes(simulator, num_requests):
         assert request.num_processed_decode_tokens == request.num_decode_tokens
 
 
-@pytest.mark.parametrize("max_concurrent_batches", [None, 2])
+@pytest.mark.parametrize("async_scheduling", [False, True])
 def test_a_request_preempted_during_decode_resumes_and_completes(
-    tmp_path, monkeypatch, max_concurrent_batches
+    tmp_path, monkeypatch, async_scheduling
 ):
     victims = _observe_preemptions(monkeypatch)
     config = _trace_config(tmp_path)
     config.cluster_config.replica_scheduler_config = dataclasses.replace(
         config.cluster_config.replica_scheduler_config,
-        max_concurrent_batches=max_concurrent_batches,
+        async_scheduling=async_scheduling,
     )
     simulator = Simulator(config)
     original_lengths = {
@@ -1562,7 +1562,7 @@ def test_the_engine_stays_blocked_until_its_step_runs_every_stage(
     )
 
 
-def test_pp1_capacity_two_retires_preempted_queued_steps_and_releases_every_request(
+def test_pp1_async_scheduling_retires_preempted_queued_steps_and_releases_every_request(
     tmp_path, monkeypatch
 ):
     victims = _observe_preemptions(monkeypatch)
@@ -1571,7 +1571,7 @@ def test_pp1_capacity_two_retires_preempted_queued_steps_and_releases_every_requ
     case = dict(BLOCKING_PREEMPTED_STEP_CASE, num_pipeline_stages=1)
     config = _pipelined_config(tmp_path, case)
     config.cluster_config.replica_scheduler_config = dataclasses.replace(
-        config.cluster_config.replica_scheduler_config, max_concurrent_batches=2
+        config.cluster_config.replica_scheduler_config, async_scheduling=True
     )
     simulator = Simulator(config)
     simulator.run()

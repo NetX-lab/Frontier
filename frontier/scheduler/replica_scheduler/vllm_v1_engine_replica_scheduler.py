@@ -55,9 +55,9 @@ from frontier.scheduler.replica_scheduler.vllm_v1_role_schedules import (
 from frontier.spec_decode import is_spec_decode_enabled, method_uses_lookahead_slots
 from frontier.types import ClusterType
 
-from frontier.scheduler.replica_scheduler.vllm_dp_busy_loop import (
-    VLLM_DP_SYNC_INTERVAL,
-    VllmDPBusyLoop,
+from frontier.scheduler.replica_scheduler.vllm_dp_busy_loop import VllmDPBusyLoop
+from frontier.scheduler.replica_scheduler.vllm_v1_dp_dispatch import (
+    DataParallelDispatchBarrier,
 )
 
 
@@ -68,6 +68,7 @@ class VLLMv1EngineReplicaScheduler(
     TargetEmbeddedMtpWaitPolicy,
     PipelineTerminalRelease,
     VllmDPBusyLoop,
+    DataParallelDispatchBarrier,
     NixlReadCompletion,
     DecodeAttentionCohort,
     DisaggregatedRoleScheduling,
@@ -365,14 +366,15 @@ class VLLMv1EngineReplicaScheduler(
                 ),
             )
 
-        # On unified DECODE an explicit capacity models vLLM's AsyncScheduler:
-        # a decoding request whose step is in flight holds an output
-        # placeholder and is scheduled again (async_scheduler.py). FCFS
-        # preempts the running tail, which no earlier part of the same pass
-        # scheduled, so a victim's in-flight sample ends at its frontier.
+        # vLLM's async scheduling gives the EngineCore batch queue one slot more
+        # than the pipeline stages (config/vllm.py). On unified DECODE its
+        # AsyncScheduler schedules a decoding request again while its step is
+        # in flight; the request holds an output placeholder
+        # (async_scheduler.py). FCFS preempts the running tail, which no
+        # earlier part of the same pass scheduled, so a victim's in-flight
+        # sample ends at its frontier.
         self._uses_output_placeholders = False
-        requested_capacity = getattr(self._config, "max_concurrent_batches", None)
-        if requested_capacity is not None:
+        if getattr(self._config, "async_scheduling", False):
             if self._cluster_type == ClusterType.DECODE:
                 if (
                     type(self) is not VLLMv1EngineReplicaScheduler
@@ -382,7 +384,7 @@ class VLLMv1EngineReplicaScheduler(
                     or model_has_gdn(self._replica_config.model_config)
                 ):
                     raise NotImplementedError(
-                        "Explicit DECODE queue capacity requires FCFS VLLM V1 "
+                        "Async scheduling on DECODE requires FCFS VLLM V1 "
                         "PP1 without speculation or GDN"
                     )
                 self._uses_output_placeholders = True
@@ -397,7 +399,7 @@ class VLLMv1EngineReplicaScheduler(
                     or self._config.enable_chunked_prefill
                 ):
                     raise NotImplementedError(
-                        "Explicit PREFILL queue capacity requires FCFS VLLM V1 "
+                        "Async scheduling on PREFILL requires FCFS VLLM V1 "
                         "PP1 without speculation, GDN or prefix caching, "
                         "with chunked prefill disabled"
                     )
@@ -412,11 +414,11 @@ class VLLMv1EngineReplicaScheduler(
                 or model_has_gdn(self._replica_config.model_config)
             ):
                 raise NotImplementedError(
-                    "Explicit queue capacity requires ordinary-cache VLLM V1 "
-                    "MONOLITHIC PP1/DP1 or unified DECODE, without prefix "
-                    "caching, speculation or GDN"
+                    "Async scheduling requires ordinary-cache VLLM V1 "
+                    "MONOLITHIC PP1/DP1, PREFILL or unified DECODE, without "
+                    "prefix caching, speculation or GDN"
                 )
-            self._max_concurrent_batches = requested_capacity
+            self._max_concurrent_batches = self._num_stages + 1
 
     def _create_batch(self, requests: List[Request], num_tokens: List[int]) -> Batch:
         # The scheduler frontier already counts this batch's tokens. A prompt
@@ -554,9 +556,11 @@ class VLLMv1EngineReplicaScheduler(
         # the block waits for that batch's output.
         if not self._has_engine_batch_queue:
             return super().on_schedule(time)
+        if not self._dp_dispatch_host_ready(time):
+            return []
         if (
             self._blocking_batch_id is not None
-            or self._host_forward_wait
+            or self._dummy_forwards_in_flight
             or self._waits_at_dp_sync
         ):
             return []
@@ -618,7 +622,7 @@ class VLLMv1EngineReplicaScheduler(
             batch: The batch that has completed execution
         """
         self._pop_batch_output(batch)
-        if self._has_engine_batch_queue and not self._runs_dp_forwards_ahead:
+        if self._has_engine_batch_queue:
             # The iteration that pops a batch's output ends with it.
             self._last_iteration_end = batch.completed_at
 
@@ -1723,4 +1727,4 @@ class VLLMv1EngineReplicaScheduler(
             if self._should_delay_monolithic_pp_waiting_admission_on_add(request):
                 self._add_monolithic_pp_waiting_admission_delay(request.id)
 
-__all__ = ["VLLMv1EngineReplicaScheduler", "VLLM_DP_SYNC_INTERVAL"]
+__all__ = ["VLLMv1EngineReplicaScheduler"]

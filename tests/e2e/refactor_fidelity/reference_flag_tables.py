@@ -13,11 +13,17 @@ through ``SimulationConfig.create_from_cli_args()`` and writes two tables:
      via ``SimulationConfig.create_from_cli_args()``.
    - ``class 3``: every other ``SimulationConfig`` CLI flag.
 2. ``dropped_branch_flags``: one row per ``branch_args`` flag dropped by the
-   merged-tree command, with the resolved version variant from
-   ``VARIANT_REMOVED_KEYS`` and ``global_vars.get_vllm_variant(...)``.
+   merged-tree command, with what the merged tree resolves in its place:
+   - a flag of ``VARIANT_REMOVED_KEYS``: the version variant from
+     ``global_vars.get_vllm_variant(...)``;
+   - a flag of a key that the schema map of the case's source revision
+     replaces: the replacing field and its value in the merged config;
+   - a class 2 flag that only the branch passes: the setting the version
+     table gives the merged config.
 
 The script fails with a clear message on a missing row, a duplicate row, an
-unclassified flag, or a class 2 flag whose value equals its resolved value.
+unclassified flag, a class 2 flag whose value equals its resolved value, or a
+dropped flag whose branch value does not stand for the merged value.
 """
 
 from __future__ import annotations
@@ -39,6 +45,7 @@ from frontier.config.flat_dataclass import create_flat_dataclass
 from frontier.config.utils import is_bool, is_list, is_primitive_type
 from frontier.config.vllm_versions import VLLM_VERSIONS
 from tests.e2e.refactor_fidelity.config_schema_maps import (
+    CONFIG_SCHEMA_MAPS,
     VARIANT_REMOVED_KEYS,
     RemovedKey,
 )
@@ -347,9 +354,14 @@ def _extract_dropped_branch_rows(
     config: SimulationConfig,
     variant_values: Mapping[str, str],
     merged_flags: set[str],
+    class2_field_to_setting: Mapping[str, str],
 ) -> list[DroppedBranchFlagRow]:
     """Extract and resolve the ``branch_args`` flags dropped by the merged command."""
     removed_by_flag = {f"--{entry.flat_field}": entry for entry in VARIANT_REMOVED_KEYS}
+    replaced_by_flag = {
+        f"--{entry.flat_field}": entry
+        for entry in CONFIG_SCHEMA_MAPS[case.source_revision].replaced
+    }
     rows: list[DroppedBranchFlagRow] = []
     seen_flags: set[str] = set()
     idx = 0
@@ -370,7 +382,9 @@ def _extract_dropped_branch_rows(
             idx += 2
 
         entry = removed_by_flag.get(flag)
-        if entry is None:
+        replaced = replaced_by_flag.get(flag)
+        setting = class2_field_to_setting.get(flag[2:])
+        if entry is None and replaced is None and setting is None:
             raise FlagTableValidationError(
                 f"{case.case_id}: unclassified dropped branch_args flag {flag!r}"
             )
@@ -384,16 +398,34 @@ def _extract_dropped_branch_rows(
                 f"{case.case_id}: branch_args flag {flag!r} is also in the merged command"
             )
 
-        if _is_removed_key_active(entry, config) and entry.variant is not None:
-            resolved = variant_values[entry.variant]
+        if entry is not None:
+            component = entry.variant or entry.flat_field
+            if _is_removed_key_active(entry, config) and entry.variant is not None:
+                resolved = variant_values[entry.variant]
+            else:
+                resolved = entry.inactive_value
         else:
-            resolved = entry.inactive_value
+            if replaced is not None:
+                component = replaced.new_flat_field
+                resolved = getattr(config.__flat_config__, component)
+                stands_for_resolved = any(
+                    str(old) == branch_val and new == resolved for old, new in replaced.values
+                )
+            else:
+                component = setting
+                resolved = CLASS2_SETTING_READERS[setting](config)
+                stands_for_resolved = branch_val == str(resolved)
+            if not stands_for_resolved:
+                raise FlagTableValidationError(
+                    f"{case.case_id}: branch_args flag {flag!r} with value {branch_val!r} "
+                    f"does not stand for the merged value {resolved!r} of {component}"
+                )
         rows.append(
             DroppedBranchFlagRow(
                 case_id=case.case_id,
                 branch_flag=flag,
                 branch_value=branch_val,
-                variant_component=entry.variant or entry.flat_field,
+                variant_component=component,
                 resolved_value=resolved,
             )
         )
@@ -458,7 +490,7 @@ def _extract_case_rows(
         )
 
     dropped_rows = _extract_dropped_branch_rows(
-        case, full_config, resolved_variants, {span.flag for span in spans},
+        case, full_config, resolved_variants, {span.flag for span in spans}, class2_field_to_setting,
     )
     return merged_rows, dropped_rows
 

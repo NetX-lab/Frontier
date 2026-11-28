@@ -752,7 +752,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
             return 0.0
         return (steps * launch_overhead_us) / 1000.0
 
-    def predict_allreduce(
+    def _predict_allreduce(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -771,7 +771,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
             participant_count=num_devices,
         )
 
-    def predict_allgather(
+    def _predict_allgather(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -788,7 +788,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
             participant_count=num_devices,
         )
 
-    def predict_broadcast(
+    def _predict_broadcast(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -799,7 +799,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
             "collective-sim backend does not support broadcast prediction"
         )
 
-    def predict_send_recv(
+    def _predict_send_recv(
         self,
         data_size_bytes: int,
         cluster_type: Optional[ClusterType] = None,
@@ -812,7 +812,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
             participant_count=2,
         )
 
-    def predict_reduce_scatter(
+    def _predict_reduce_scatter(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -831,7 +831,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
             participant_count=num_devices,
         )
 
-    def predict_all_to_all(
+    def _predict_all_to_all(
         self,
         data_size_bytes: int,
         num_devices: int,

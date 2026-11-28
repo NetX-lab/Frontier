@@ -452,7 +452,7 @@ class MoeOperatorTimes:
             self._operator_costs.reads_lane_loads("moe_shuffling")
             or self._operator_costs.reads_lane_loads("moe_grouped_gemm")
         )
-        if load_aware:
+        if load_aware or getattr(getattr(self, "_replica_config", None), "moe_skip_padding", False):
             cluster_type = getattr(self, "_cluster_type", None)
             if not isinstance(cluster_type, ClusterType):
                 raise ValueError(
@@ -689,6 +689,11 @@ class MoeOperatorTimes:
                 "MoE grouped_gemm requires an EPLaneWorkload descriptor; raw "
                 "expert-token maps are not a predictor workload contract"
             )
+        if (isinstance(num_tokens_or_allocation, EPLaneWorkload)
+                and getattr(getattr(self, "_replica_config", None), "moe_skip_padding", False)
+                and not any(num_tokens_or_allocation.global_token_counts)):
+            from frontier.execution_time_predictor.moe_empty_launch import empty_grouped_gemm_time
+            return empty_grouped_gemm_time(self, num_tokens_or_allocation, batch)
         reads_loads = self._operator_costs.reads_lane_loads("moe_grouped_gemm")
         if isinstance(num_tokens_or_allocation, EPLaneWorkload):
             work = _LaneStepWork(batch, num_tokens_or_allocation, self, reads_loads)

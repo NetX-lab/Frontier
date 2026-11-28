@@ -439,6 +439,7 @@ def materialize_wave_workload(
     routing_resolver: Callable[..., Any] = resolve_routing_details,
     workload_materializer: Callable[..., LayerEPWorkload] = materialize_layer_ep_workload,
     ownership_builder: Callable[..., Any] = build_contiguous_expert_ownership,
+    moe_skip_padding: bool = False,
 ) -> LayerEPWorkload:
     """Materialize one aggregate workload shared by all EP lanes in a wave."""
 
@@ -467,6 +468,8 @@ def materialize_wave_workload(
                 f"DECODE_FFN {name} must be an exact positive int for EP materialization"
             )
     expert_to_ep = ownership_builder(total_expert_num, moe_expert_parallel_size)
+    live_inputs = {} if not moe_skip_padding else dict(moe_skip_padding=True,
+        live_routing_token_count=sum(batch.request_owned_token_count for batch, _ in group))
     return workload_materializer(
         routing_ratios=routing_resolver(
             routing_details,
@@ -480,6 +483,7 @@ def materialize_wave_workload(
         total_expert_num=total_expert_num,
         moe_expert_parallel_size=moe_expert_parallel_size,
         expert_to_ep=expert_to_ep,
+        **live_inputs,
     )
 
 

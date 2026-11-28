@@ -25,7 +25,7 @@ import pytest
 
 from tests.unit.refactor_fidelity_fixtures import engine_step_defaults
 
-from tests.e2e.refactor_fidelity.config_schema_maps import CONFIG_SCHEMA_MAPS
+from tests.e2e.refactor_fidelity.config_schema_maps import CONFIG_SCHEMA_MAPS, START_F0AEDACB
 from tests.e2e.refactor_fidelity.reference_cases import (
     ReferenceCase,
     available_versions,
@@ -50,6 +50,9 @@ VARIANT_FLAGS = frozenset({
     "--vllm_load_balancing_cluster_scheduler_config_policy_version",
     "--analytical_kv_cache_transfer_config_nixl_read_completion",
 })
+#: The setting a branch command has to name where this branch takes the same
+#: value from the version table.
+VERSION_TABLE_FLAGS = frozenset({"--decode_cuda_graph_mode"})
 
 ARTIFACT = "system_metrics.json"
 HARNESS_REVISION = "h" * 40
@@ -101,14 +104,16 @@ def test_the_merged_side_adds_only_fields_its_branch_lacks(version: str) -> None
         schema_map = CONFIG_SCHEMA_MAPS[case.source_revision]
         flags = {token[2:] for token in case.merged_args[2:] if token.startswith("--")}
         added = {entry.flat_field for entry in schema_map.added}
-        assert flags <= added - schema_map.source_flat_fields(), case.case_id
+        replacing = {entry.new_flat_field for entry in schema_map.replaced}
+        assert flags <= (added | replacing) - schema_map.source_flat_fields(), case.case_id
 
 
 def test_the_branch_side_only_adds_the_version_replaced_fields(version: str) -> None:
     for case in build_cases(version):
         flags = {token for token in case.branch_args if token.startswith("--")}
-        assert flags <= VARIANT_FLAGS, case.case_id
-        assert not VARIANT_FLAGS & set(case.args), case.case_id
+        replaced = {f"--{entry.flat_field}" for entry in CONFIG_SCHEMA_MAPS[case.source_revision].replaced}
+        assert flags <= VARIANT_FLAGS | replaced | VERSION_TABLE_FLAGS, case.case_id
+        assert not (VARIANT_FLAGS | replaced | flags) & set(case.args), case.case_id
 
 
 def test_the_templates_resolve_to_the_checkout_and_the_case_inputs(version: str) -> None:
@@ -295,11 +300,13 @@ def test_reference_compare_passes_command_arguments_to_default_migration(tmp_pat
                     "execution_time_predictor_config": {
                         "name": "random_forrest", "skip_cpu_overhead_modeling": value,
                     },
+                    "replica_scheduler_config": {"name": "vllm_v1"},
                 },
                 "kv_cache_transfer_config": {"kv_connector": "none"},
             }
             if side == "merged":
                 config["cluster_config"]["execution_time_predictor_config"].update(engine_step_defaults())
+                config["cluster_config"]["replica_scheduler_config"]["async_scheduling"] = False
                 config.update(vllm_version=COMPARE_VERSION, request_ingress_delay_ms=0.0)
                 config["kv_cache_transfer_config"]["request_handoff_delay_ms"] = 0.0
             text = json.dumps(config)
@@ -347,10 +354,10 @@ def _write_artifact(
     _write_records(output_root, label, records)
 
 
-def _compare_same_side(output_root: Path) -> tuple[int, dict]:
+def _compare_same_side(output_root: Path, *options: str) -> tuple[int, dict]:
     exit_code = main([
         "compare-same-side", "--output-root", str(output_root),
-        "--baseline-label", "baseline", "--candidate-label", "candidate",
+        "--baseline-label", "baseline", "--candidate-label", "candidate", *options,
     ])
     return exit_code, json.loads(
         (output_root / "comparison_same_side_baseline_vs_candidate.json").read_text(encoding="utf-8")
@@ -562,6 +569,128 @@ def test_same_side_checks_source_provenance(tmp_path: Path, problem: str) -> Non
     assert "candidate" in report["provenance_findings"][0]
 
 
+REWRITTEN_CASES = {change.case_id: change for change in START_F0AEDACB.case_definition_changes}
+ROLE_CAPACITY = "{role}_replica_scheduler_config_max_concurrent_batches"
+ROLE_ASYNC_SCHEDULING = "{role}_replica_scheduler_config_async_scheduling"
+
+
+def _scheduler_configs(case: ReferenceCase) -> dict[str, dict]:
+    """The scheduler part of one case's config at the head the Step port starts from, and after the port."""
+
+    roles = ("prefill", "decode") if case.case_id in REWRITTEN_CASES else ()
+    predictor = {"execution_time_predictor_config": {"name": "random_forrest"}}
+    return {
+        "baseline": {"cluster_config": {
+            **predictor,
+            "replica_scheduler_config": {"name": "vllm_v1"},
+            **{ROLE_CAPACITY.format(role=role): 2 for role in roles},
+        }},
+        "candidate": {"cluster_config": {
+            **predictor,
+            "replica_scheduler_config": {"name": "vllm_v1", "async_scheduling": False},
+            **{ROLE_ASYNC_SCHEDULING.format(role=role): True for role in roles},
+        }},
+    }
+
+
+def _step_port_runs(
+    output_root: Path, *, baseline_revision: str = START_F0AEDACB.source_revision,
+    baseline_digests: dict[str, str] | None = None, edit=None,
+) -> list[ReferenceCase]:
+    """Write two merged captures of the Step cases: the head the Step port starts from, and the port."""
+
+    cases = build_cases(COMPARE_VERSION)
+    digests = {case_id: change.source_digest for case_id, change in REWRITTEN_CASES.items()}
+    _write_side(output_root, "baseline", side="merged", cases=cases, revision=baseline_revision,
+                digest_overrides={**digests, **(baseline_digests or {})})
+    _write_side(output_root, "candidate", side="merged", cases=cases, revision="b" * 40)
+    for case in cases:
+        configs = _scheduler_configs(case)
+        if edit is not None and case == cases[0]:
+            edit(configs)
+        for label, config in configs.items():
+            _write_artifact(output_root, label, case.case_id, "config.json", json.dumps(config).encode())
+    return cases
+
+
+def test_every_declared_case_definition_change_ends_at_the_fixture_definition() -> None:
+    digests = {case.case_id: case.definition_digest() for name in VERSIONS for case in build_cases(name)}
+    changes = [change for schema in CONFIG_SCHEMA_MAPS.values() for change in schema.case_definition_changes]
+
+    assert {change.case_id for change in changes} == set(REWRITTEN_CASES)
+    for change in changes:
+        assert change.digest == digests[change.case_id], change.case_id
+        assert change.source_digest != change.digest, change.case_id
+
+
+def test_same_side_migration_compares_through_the_map_of_the_baseline_revision(tmp_path: Path) -> None:
+    cases = _step_port_runs(tmp_path)
+
+    strict_exit_code, strict = _compare_same_side(tmp_path)
+    exit_code, report = _compare_same_side(tmp_path, "--migrate-config")
+
+    assert strict_exit_code == 1
+    assert strict["config_schema_map"] is None
+    assert {entry["case_id"] for entry in strict["cases_with_differing_definitions"]} == set(REWRITTEN_CASES)
+    assert {entry["case_id"] for entry in strict["mismatched_cases"]} == (
+        {case.case_id for case in cases} - set(REWRITTEN_CASES)
+    )
+    assert exit_code == 0
+    assert report["config_schema_map"] == START_F0AEDACB.source_revision
+    assert report["schema_map_findings"] == []
+    assert report["identical_cases"] == sorted(case.case_id for case in cases)
+
+
+def test_same_side_migration_needs_a_map_of_the_baseline_revision(tmp_path: Path) -> None:
+    _step_port_runs(tmp_path, baseline_revision="a" * 40)
+
+    exit_code, report = _compare_same_side(tmp_path, "--migrate-config")
+
+    assert exit_code == 1
+    assert report["config_schema_map"] is None
+    assert [finding for finding in report["side_findings"] if "no config schema map" in finding]
+
+
+@pytest.mark.parametrize("rewritten", [True, False])
+def test_same_side_migration_rejects_an_undeclared_case_definition(tmp_path: Path, rewritten: bool) -> None:
+    case_id = next(
+        case.case_id for case in build_cases(COMPARE_VERSION) if (case.case_id in REWRITTEN_CASES) == rewritten
+    )
+    _step_port_runs(tmp_path, baseline_digests={case_id: "0" * 16})
+
+    exit_code, report = _compare_same_side(tmp_path, "--migrate-config")
+
+    assert exit_code == 1
+    assert [entry["case_id"] for entry in report["cases_with_differing_definitions"]] == [case_id]
+    assert report["cases_with_differing_definitions"][0]["baseline"] == "0" * 16
+    assert report["cases_not_compared"] == [case_id]
+
+
+def _set(side: str, key: str, value) -> object:
+    return lambda configs: configs[side]["cluster_config"].update({key: value})
+
+
+@pytest.mark.parametrize("edit", [
+    pytest.param(_set("candidate", "extra_key", 1), id="extra_key"),
+    pytest.param(_set("baseline", ROLE_CAPACITY.format(role="decode"), 3), id="wrong_value"),
+    pytest.param(_set("candidate", ROLE_ASYNC_SCHEDULING.format(role="prefill"), True), id="wrong_role"),
+    pytest.param(_set("baseline", "unregistered_parameter", 1), id="unregistered_parameter"),
+    pytest.param(
+        lambda configs: configs["baseline"]["cluster_config"]["replica_scheduler_config"].update(
+            max_forwards_in_flight=19
+        ), id="active_removed_setting",
+    ),
+])
+def test_same_side_migration_rejects_a_config_outside_the_declared_migrations(tmp_path: Path, edit) -> None:
+    cases = _step_port_runs(tmp_path, edit=edit)
+    assert cases[0].case_id not in REWRITTEN_CASES
+
+    exit_code, report = _compare_same_side(tmp_path, "--migrate-config")
+
+    assert exit_code == 1
+    assert [entry["case_id"] for entry in report["mismatched_cases"]] == [cases[0].case_id]
+
+
 def test_v028_includes_the_four_dsv4_replacement_cases() -> None:
     case_ids = {case.case_id for case in build_cases("v0.28.0")}
     assert {
@@ -584,12 +713,16 @@ def test_every_case_input_file_exists_and_matches_its_inputs_list(version: str) 
             assert (case.fixture_input_dir / name).is_file(), f"{case.case_id}: {name}"
 
 
-def test_v028_reference_commands_have_no_class2_flag_equal_to_resolved_value() -> None:
-    report = generate_flag_tables(version="v0.28.0")
+def test_reference_commands_have_no_class2_flag_equal_to_resolved_value(version: str) -> None:
+    report = generate_flag_tables(version=version)
     class2_rows = [row for row in report.merged_rows if row.flag_class == CLASS_2]
     assert class2_rows
     for row in class2_rows:
         assert row.value != row.resolved_value, f"{row.case_id}: {row.flag}"
+
+
+def test_v028_reference_commands_drop_only_the_read_completion_flag() -> None:
+    report = generate_flag_tables(version="v0.28.0")
     dropped_by_case = {row.case_id: row for row in report.dropped_rows}
     assert set(dropped_by_case) == {
         "dsv4_pdd_offline_engine_step",

@@ -209,18 +209,22 @@ def critical_path(per_rank: list) -> list[float]:
     return [max(values) for values in zip(*(r for r in per_rank if r is not None))]
 
 
-def last_entry(per_rank: list, group_ranks: list[list[int]]) -> list[float]:
-    """Shortest participating rank of each (group, repeat), pooled over groups.
+def last_entry(per_rank: list, group_ranks: list[list[int]], calls_per_repeat: int) -> list[float]:
+    """The collective's own duration of each (group, repeat), pooled over groups.
 
-    Every rank of a group waits in the collective until the last one enters, so
-    the last rank's time is the collective's own duration and the longer times
-    of the others are entry skew. Groups are pooled rather than reduced, so a
-    sample never takes the slowest of several concurrent groups.
+    In a repeat of several back-to-back calls every rank of a group waits in the
+    collective until the last one enters, so the shortest rank's time is the
+    collective's own duration and the longer times of the others are entry skew.
+    In a repeat of one call the ranks start together and no later call waits for
+    a rank, so the collective ends with its slowest rank and the longest rank's
+    time is the duration. Groups are pooled rather than reduced, so a sample
+    never takes the slowest of several concurrent groups.
     """
+    rank_time = max if calls_per_repeat == 1 else min
     samples = []
     for members in group_ranks:
         timings = [per_rank[rank] for rank in members]
-        samples += [min(values) for values in zip(*(t for t in timings if t is not None))]
+        samples += [rank_time(values) for values in zip(*(t for t in timings if t is not None))]
     return samples
 
 
@@ -287,7 +291,8 @@ def summarize(record: dict) -> list[dict]:
             "launch_median_us": statistics.median(launch) if launch else None,
             "queue_held_fraction": sum(held) / len(held) if held else None,
             "kernels": ";".join(record["kernels"]),
-            "last_entry_median_us": statistics.median(last_entry(record["per_rank_call_us"], groups)),
+            "last_entry_median_us": statistics.median(last_entry(
+                record["per_rank_call_us"], groups, record["calls_per_repeat"])),
             "group_rows": group_rows,
         })
     return rows
@@ -724,6 +729,7 @@ class CollectiveRunner:
             return None
         record = {
             **self.call_record(scenario, call, gathered),
+            "calls_per_repeat": self.settings["calls_per_repeat"],
             "per_rank_call_us": [g["call_us"] if g else None for g in gathered],
             "per_rank_launch_call_us": [g["launch_call_us"] if g else None for g in gathered],
             "per_rank_queue_held": [g["queue_held"] if g else None for g in gathered],

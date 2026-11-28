@@ -129,7 +129,9 @@ def candidate_backend_checks(base: Path, candidate: Path, rows: list[dict], geom
     from frontier.types import ClusterType
     dp_size = int(geometry[2:])
     def load(path):
-        return MeasuredCCBackend(MeasuredCCBackendConfig(summary_csv_path=str(path)),
+        # The lookup is compared with the measured rows, so no collective is scaled.
+        return MeasuredCCBackend(MeasuredCCBackendConfig(summary_csv_path=str(path),
+                                                         collective_scaling_factors={}),
                                  ClusterType.DECODE, "h200", "h200_dgx", dp_size * TP_SIZE)
     original, measured = load(base), load(candidate)
     if original._curves != measured._curves:

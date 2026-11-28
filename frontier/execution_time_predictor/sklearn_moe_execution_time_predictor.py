@@ -557,6 +557,11 @@ class SklearnMoEExecutionTimePredictor(
         cc_backend: Optional["BaseCCBackend"] = None,
         actual_replica_ids: Optional[list] = None,
     ) -> None:
+        if getattr(replica_config, "moe_skip_padding", False):
+            if replica_config.model_config.get_model_architecture_profile().profile_id == "deepseek_v4":
+                raise NotImplementedError("DeepSeek V4 structural execution does not support moe_skip_padding=True")
+            if predictor_config.enable_dummy_mode:
+                raise ValueError("moe_skip_padding=True requires measured grouped GEMM empty-launch rows; dummy execution-time mode is unsupported")
         self._is_moe = True
         self._router_topk = replica_config.router_topk
         self._moe_tp_size = replica_config.moe_tensor_parallel_size

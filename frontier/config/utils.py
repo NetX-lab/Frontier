@@ -114,7 +114,8 @@ def dataclass_to_dict(obj):
             if field.name.startswith("_"):
                 continue
             value = getattr(obj, field.name)
-            if value is None and field.metadata.get("omit_if_none"):
+            if ((value is None and field.metadata.get("omit_if_none"))
+                    or (value is False and field.metadata.get("omit_if_false"))):
                 omitted_fields.add(field.name)
                 continue
             data[field.name] = dataclass_to_dict(value)

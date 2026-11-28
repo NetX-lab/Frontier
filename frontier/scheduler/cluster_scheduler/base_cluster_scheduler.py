@@ -666,7 +666,6 @@ class BaseClusterScheduler(SchedulerStateViews, ABC):
     def _validate_token_conservation(input_tokens: int, lane_workload: EPLaneWorkload, context: str) -> None:
         validate_token_conservation(input_tokens, lane_workload, context)
 
-
     def _materialize_ep_wave_workload(
         self,
         group: List[Tuple[Batch, Any]],
@@ -678,11 +677,7 @@ class BaseClusterScheduler(SchedulerStateViews, ABC):
         if replica_config is None:
             raise ValueError("DECODE_FFN requires replica_config for EP materialization")
         total_expert_num = getattr(replica_config, "total_expert_num", None)
-        moe_expert_parallel_size = getattr(
-            replica_config,
-            "moe_expert_parallel_size",
-            None,
-        )
+        moe_expert_parallel_size = getattr(replica_config, "moe_expert_parallel_size", None)
         router_topk = getattr(replica_config, "router_topk", None)
         return materialize_wave_workload(
             group,
@@ -690,6 +685,7 @@ class BaseClusterScheduler(SchedulerStateViews, ABC):
             layer_global_id,
             routing_details,
             total_expert_num=total_expert_num,
+            moe_skip_padding=getattr(replica_config, "moe_skip_padding", False),
             moe_expert_parallel_size=moe_expert_parallel_size,
             router_topk=router_topk,
             # Keep the module-level aliases so existing tests can monkeypatch

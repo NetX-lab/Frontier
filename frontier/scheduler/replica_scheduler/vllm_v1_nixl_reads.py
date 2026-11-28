@@ -81,6 +81,12 @@ class NixlReadCompletion:
         reported, self._nixl_reads_reported = self._nixl_reads_reported, []
         return reported
 
+    def _connector_step_has_work(self, time: float) -> bool:
+        """Whether a connector step at `time` would post a READ or find one complete."""
+        return bool(self._nixl_reads_unposted) or any(
+            wire_end <= time for wire_end, _ in self._nixl_reads_posted
+        )
+
     @property
     def next_nixl_read_end(self) -> Optional[float]:
         """Earliest wire end among the posted READs."""

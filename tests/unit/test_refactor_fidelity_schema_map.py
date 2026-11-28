@@ -22,6 +22,13 @@ key in co-location and PDD configs.  ``STEP_EFAA67F0`` also retypes the KV
 cache transfer config of a Step reference that read a measured NIXL table,
 so the tests below check that retype and each way it can go wrong.
 
+``START_F0AEDACB`` and ``STEP_148F771B`` hold the schema changes of the Step
+port: async scheduling in place of the batch-queue capacity, the removed limit
+of forwards in flight, the finish check and the collective scaling factors
+that the version table now holds.  The tests below check each declared
+migration, and that another value, another role, an extra key and a field
+without an entry each fail.
+
 The step-7 move of the branch data into their version directories is checked
 by ``branch_data_move.py``: unchanged files through its path map, converted
 files through their receipts, and the branch templates through the same rule.
@@ -51,12 +58,17 @@ from tests.e2e.refactor_fidelity.compare_data_move import (
     data_move_findings,
     file_entry_findings,
 )
+from frontier.config.vllm_versions import VLLM_VERSIONS
 from tests.e2e.refactor_fidelity.config_schema_maps import (
+    CONFIG_SCHEMA_MAPS,
     GLM_00D7E15A,
     MAIN_7FDAFCFB,
+    START_F0AEDACB,
     STEP2_F7CBE66B,
     NIXL_READ_RETYPE,
+    STEP_148F771B,
     STEP_EFAA67F0,
+    VLLM_V1_SCHEDULER_TYPES,
     ConfigSchemaMap,
     SchemaMapMismatch,
 )
@@ -75,10 +87,12 @@ def _config(paths: str, **overrides) -> dict:
         "cluster_config": {
             "cc_backend_config": {"profiling_data_dir": templates.pop("profiling_data_dir")},
             "execution_time_predictor_config": {**templates, "skip_cpu_overhead_modeling": paths == "old"},
+            "replica_scheduler_config": {"name": "vllm_v1"},
         },
         "seed": 42,
     }
     if paths == "new":
+        config["cluster_config"]["replica_scheduler_config"]["async_scheduling"] = False
         from frontier.config import RandomForrestExecutionTimePredictorConfig
         config["cluster_config"]["execution_time_predictor_config"].update(
             engine_step_defaults(), kernel_gap_input_file=RandomForrestExecutionTimePredictorConfig().kernel_gap_input_file)
@@ -188,17 +202,17 @@ def test_a_reference_that_already_has_the_added_key_is_a_schema_map_finding(tmp_
 
 
 def test_flat_field_findings_report_extra_and_missing_fields() -> None:
-    source = MAIN_7FDAFCFB.source_flat_fields() - {entry.flat_field for entry in MAIN_7FDAFCFB.removed}
-    source |= {f"{kind}_execution_time_predictor_config_{key}" for kind in ("random_forrest", "linear_regression")
-               for key in engine_step_defaults()}
+    mapped = (
+        MAIN_7FDAFCFB.source_flat_fields() - {entry.flat_field for entry in MAIN_7FDAFCFB.removed}
+    ) | {entry.flat_field for entry in (*MAIN_7FDAFCFB.added, *MAIN_7FDAFCFB.unwritten)}
     dropped = sorted(MAIN_7FDAFCFB.source_flat_fields())[0]
-    current = (source - {dropped}) | {"vllm_version", "unmapped_field"}
+    current = (mapped - {dropped}) | {"unmapped_field"}
 
     assert MAIN_7FDAFCFB.flat_field_findings(current) == [
         "unmapped_field: flat field without a map entry",
         f"{dropped}: mapped flat field is not in the current schema",
     ]
-    assert MAIN_7FDAFCFB.flat_field_findings(source | {"vllm_version"}) == []
+    assert MAIN_7FDAFCFB.flat_field_findings(mapped) == []
 
 
 def _step2_config(**overrides) -> dict:
@@ -206,6 +220,7 @@ def _step2_config(**overrides) -> dict:
         "cluster_config": {
             "replica_config": {"model_name": "meta-llama/Llama-2-7b-hf"},
             "execution_time_predictor_config": {"name": "random_forrest", "skip_cpu_overhead_modeling": True},
+            "replica_scheduler_config": {"name": "vllm_v1"},
         },
         "kv_cache_transfer_config": {"name": "analytical", "network_latency_ms": 0.1},
         "vllm_version": "v0.10.2",
@@ -217,6 +232,7 @@ def _step2_config(**overrides) -> dict:
 def _merged_config(**overrides) -> dict:
     config = _step2_config(request_ingress_delay_ms=0.0, **overrides)
     config["cluster_config"]["execution_time_predictor_config"].update(engine_step_defaults(), skip_cpu_overhead_modeling=False)
+    config["cluster_config"]["replica_scheduler_config"]["async_scheduling"] = False
     config["kv_cache_transfer_config"].update(request_handoff_delay_ms=0.0)
     return config
 
@@ -661,6 +677,241 @@ def test_the_branch_head_maps_cover_the_current_flat_fields() -> None:
     assert STEP_EFAA67F0.flat_field_findings(current) == []
 
 
+def test_the_maps_of_the_step_port_cover_the_current_flat_fields() -> None:
+    current = {field.name for field in fields(create_flat_dataclass(SimulationConfig))}
+
+    assert START_F0AEDACB.flat_field_findings(current) == []
+    assert STEP_148F771B.flat_field_findings(current) == []
+    assert START_F0AEDACB.flat_field_findings(current | {"unregistered_parameter"}) == [
+        "unregistered_parameter: flat field without a map entry"
+    ]
+    assert {START_F0AEDACB.source_revision, STEP_148F771B.source_revision} <= set(CONFIG_SCHEMA_MAPS)
+
+
+def _start_head_config(base_capacity: int | None = None, **role_capacities: int) -> dict:
+    """A PDD config of the head the Step port starts from, with its batch-queue capacities."""
+
+    config = _step_merged_config()
+    scheduler = config["cluster_config"]["replica_scheduler_config"]
+    del scheduler["async_scheduling"]
+    if base_capacity is not None:
+        scheduler["max_concurrent_batches"] = base_capacity
+    for role, capacity in role_capacities.items():
+        config["cluster_config"][f"{role}_replica_scheduler_config_max_concurrent_batches"] = capacity
+    return config
+
+
+def _ported_config(base: bool = False, **role_async_scheduling: bool) -> dict:
+    """The config of the same run after the Step port."""
+
+    config = _step_merged_config()
+    config["cluster_config"]["replica_scheduler_config"]["async_scheduling"] = base
+    for role, value in role_async_scheduling.items():
+        config["cluster_config"][f"{role}_replica_scheduler_config_async_scheduling"] = value
+    return config
+
+
+def _port_differences(tmp_path: Path, baseline: dict, candidate: dict) -> list[dict]:
+    return _compare(tmp_path, baseline, candidate, START_F0AEDACB)
+
+
+def test_an_unset_batch_queue_capacity_becomes_disabled_async_scheduling(tmp_path: Path) -> None:
+    assert _port_differences(tmp_path, _start_head_config(), _ported_config()) == []
+
+
+def test_a_batch_queue_capacity_of_two_becomes_async_scheduling(tmp_path: Path) -> None:
+    base = _port_differences(tmp_path / "base", _start_head_config(2), _ported_config(True))
+    roles = _port_differences(
+        tmp_path / "roles", _start_head_config(prefill=2, decode=2), _ported_config(prefill=True, decode=True),
+    )
+
+    assert (base, roles) == ([], [])
+
+
+@pytest.mark.parametrize("scheduler_type", VLLM_V1_SCHEDULER_TYPES)
+def test_every_vllm_v1_scheduler_type_migrates_its_capacity(tmp_path: Path, scheduler_type: str) -> None:
+    baseline, candidate = _start_head_config(2), _ported_config(True)
+    for config in (baseline, candidate):
+        config["cluster_config"]["replica_scheduler_config"]["name"] = scheduler_type
+
+    assert _port_differences(tmp_path, baseline, candidate) == []
+
+
+def test_a_scheduler_type_without_the_setting_gets_no_key(tmp_path: Path) -> None:
+    baseline, candidate = _start_head_config(), _ported_config()
+    baseline["cluster_config"]["replica_scheduler_config"]["name"] = "sarathi"
+    candidate["cluster_config"]["replica_scheduler_config"]["name"] = "sarathi"
+
+    differences = _port_differences(tmp_path, baseline, candidate)
+
+    assert [difference["detail"] for difference in differences] == [
+        "/cluster_config/replica_scheduler_config/async_scheduling: missing in baseline"
+    ]
+
+
+def test_another_batch_queue_capacity_is_a_schema_map_finding(tmp_path: Path) -> None:
+    for name, baseline in (("base", _start_head_config(3)), ("role", _start_head_config(decode=3))):
+        differences = _port_differences(tmp_path / name, baseline, _ported_config())
+
+        assert [difference["kind"] for difference in differences] == ["schema_map"]
+        assert "the reference holds 3, and the merged schema replaces only None, 2" in differences[0]["detail"]
+
+
+def test_async_scheduling_of_another_value_is_a_difference(tmp_path: Path) -> None:
+    differences = _port_differences(tmp_path, _start_head_config(2), _ported_config(False))
+
+    assert [difference["detail"] for difference in differences] == [
+        "/cluster_config/replica_scheduler_config/async_scheduling: True != False"
+    ]
+
+
+def test_async_scheduling_on_another_role_is_a_difference(tmp_path: Path) -> None:
+    differences = _port_differences(tmp_path, _start_head_config(decode=2), _ported_config(prefill=True))
+
+    assert [difference["detail"] for difference in differences] == [
+        "/cluster_config/decode_replica_scheduler_config_async_scheduling: missing in candidate",
+        "/cluster_config/prefill_replica_scheduler_config_async_scheduling: missing in baseline",
+    ]
+
+
+def test_async_scheduling_without_a_reference_capacity_is_a_difference(tmp_path: Path) -> None:
+    differences = _port_differences(tmp_path, _start_head_config(decode=2), _ported_config(prefill=True, decode=True))
+
+    assert [difference["detail"] for difference in differences] == [
+        "/cluster_config/prefill_replica_scheduler_config_async_scheduling: missing in baseline"
+    ]
+
+
+def test_a_reference_that_already_has_the_replacing_key_is_a_schema_map_finding(tmp_path: Path) -> None:
+    baseline = _start_head_config()
+    baseline["cluster_config"]["replica_scheduler_config"]["async_scheduling"] = False
+
+    differences = _port_differences(tmp_path, baseline, _ported_config())
+
+    assert [difference["kind"] for difference in differences] == ["schema_map"]
+    assert "async_scheduling: the replacing key is already in the reference" in differences[0]["detail"]
+
+
+def test_a_set_limit_of_forwards_in_flight_is_a_schema_map_finding(tmp_path: Path) -> None:
+    baseline = _start_head_config()
+    baseline["cluster_config"]["replica_scheduler_config"]["max_forwards_in_flight"] = 19
+
+    differences = _port_differences(tmp_path, baseline, _ported_config())
+
+    assert [difference["kind"] for difference in differences] == ["schema_map"]
+    assert "max_forwards_in_flight: the reference holds 19" in differences[0]["detail"]
+
+
+@pytest.mark.parametrize(("path", "value"), [
+    (("cc_backend_config", "collective_scaling_factors"), {"decode_dp_allgather": 1.05}),
+    (("replica_config", "moe_skip_padding"), True),
+])
+def test_a_set_field_of_the_step_port_is_a_difference(tmp_path: Path, path: tuple[str, str], value) -> None:
+    candidate = _ported_config()
+    candidate["cluster_config"][path[0]][path[1]] = value
+
+    differences = _port_differences(tmp_path, _start_head_config(), candidate)
+
+    assert [difference["detail"] for difference in differences] == [
+        f"/cluster_config/{'/'.join(path)}: missing in baseline"
+    ]
+
+
+STEP_FACTORS = {"decode_dp_allgather": 1.05}
+
+
+def _anchor_config(**scheduler) -> dict:
+    """A PDD config of the Step head that ticket 18 ports."""
+
+    config = _branch_head_config()
+    cluster = config["cluster_config"]
+    cluster["replica_scheduler_config"].update(
+        {"async_scheduling": False, "dp_sync_interval": 16, "dp_sync_on_first_step": True, **scheduler}
+    )
+    cluster["cc_backend_config"]["collective_scaling_factors"] = dict(STEP_FACTORS)
+    cluster["execution_time_predictor_config"].update(
+        kv_block_zeroing_host_profile=None, kv_block_zeroing_host_time_model="measured", nixl_read_profile=None,
+    )
+    return config
+
+
+def _anchor_differences(tmp_path: Path, baseline: dict, candidate: dict | None = None) -> list[dict]:
+    return _compare(tmp_path, baseline, _step_merged_config() if candidate is None else candidate, STEP_148F771B)
+
+
+def test_the_settings_the_version_table_took_from_the_anchor_are_accepted(tmp_path: Path) -> None:
+    baseline = _anchor_config()
+    baseline["cluster_config"].update({
+        "decode_replica_scheduler_config_dp_sync_interval": 16,
+        "prefill_replica_scheduler_config_dp_sync_on_first_step": True,
+    })
+
+    assert _anchor_differences(tmp_path, baseline) == []
+
+
+def test_the_anchor_factor_table_is_the_default_of_its_version() -> None:
+    entries = [entry for entry in STEP_148F771B.removed if entry.path.endswith("/collective_scaling_factors")]
+
+    assert {entry.flat_field.removesuffix("_cc_backend_config_collective_scaling_factors") for entry in entries} == {
+        "analytical", "astra_sim_analytical", "collective_sim", "measured", "vidur",
+    }
+    assert all(entry.inactive_value == STEP_FACTORS for entry in entries)
+    assert dict(VLLM_VERSIONS["step-5-preview"].collective_scaling_factors) == STEP_FACTORS
+    assert all(not VLLM_VERSIONS[version].collective_scaling_factors for version in ("v0.10.2", "v0.28.0"))
+
+
+@pytest.mark.parametrize(("key", "value"), [("dp_sync_interval", 32), ("dp_sync_on_first_step", False)])
+def test_a_finish_check_of_another_version_is_a_schema_map_finding(tmp_path: Path, key: str, value) -> None:
+    base = _anchor_differences(tmp_path / "base", _anchor_config(**{key: value}))
+    role = _anchor_config()
+    role["cluster_config"][f"decode_replica_scheduler_config_{key}"] = value
+    role = _anchor_differences(tmp_path / "role", role)
+
+    for differences in (base, role):
+        assert [difference["kind"] for difference in differences] == ["schema_map"]
+        assert f"{key}: the reference holds {value!r}" in differences[0]["detail"]
+
+
+def test_another_factor_table_is_a_schema_map_finding(tmp_path: Path) -> None:
+    for name, table in (("value", {"decode_dp_allgather": 1.1}), ("empty", {})):
+        baseline = _anchor_config()
+        baseline["cluster_config"]["cc_backend_config"]["collective_scaling_factors"] = table
+
+        differences = _anchor_differences(tmp_path / name, baseline)
+
+        assert [difference["kind"] for difference in differences] == ["schema_map"]
+        assert "collective_scaling_factors: the reference holds" in differences[0]["detail"]
+
+
+def test_a_factor_table_the_candidate_writes_is_a_difference(tmp_path: Path) -> None:
+    candidate = _step_merged_config()
+    candidate["cluster_config"]["cc_backend_config"]["collective_scaling_factors"] = dict(STEP_FACTORS)
+
+    differences = _anchor_differences(tmp_path, _anchor_config(), candidate)
+
+    assert [difference["detail"] for difference in differences] == [
+        "/cluster_config/cc_backend_config/collective_scaling_factors: missing in baseline"
+    ]
+
+
+def test_another_reset_host_time_model_is_a_schema_map_finding(tmp_path: Path) -> None:
+    baseline = _anchor_config()
+    baseline["cluster_config"]["execution_time_predictor_config"]["kv_block_zeroing_host_time_model"] = "analytical"
+
+    differences = _anchor_differences(tmp_path, baseline)
+
+    assert [difference["kind"] for difference in differences] == ["schema_map"]
+    assert "kv_block_zeroing_host_time_model: the reference holds 'analytical'" in differences[0]["detail"]
+
+
+def test_async_scheduling_of_the_anchor_is_compared_as_written(tmp_path: Path) -> None:
+    differences = _anchor_differences(tmp_path, _anchor_config(async_scheduling=True))
+
+    assert [difference["detail"] for difference in differences] == [
+        "/cluster_config/replica_scheduler_config/async_scheduling: True != False"
+    ]
+
+
 BASELINE_INVENTORY = {
     f"data/profiling/{SMOKE_LINEAR_OP}": "1" * 64,
     "data/profiling/cpu_overhead/h200_dgx/model/cpu_overheads.csv": "2" * 64,
@@ -904,14 +1155,14 @@ def test_branch_templates_move_by_the_step7_rule() -> None:
     assert "is not the step-7 move to" in findings[0]
 
 
-@pytest.mark.parametrize("schema_map", [MAIN_7FDAFCFB, STEP2_F7CBE66B, GLM_00D7E15A, STEP_EFAA67F0])
+@pytest.mark.parametrize("schema_map", [MAIN_7FDAFCFB, STEP2_F7CBE66B, GLM_00D7E15A, STEP_EFAA67F0, STEP_148F771B])
 @pytest.mark.parametrize("predictor_name", ["random_forrest", "linear_regression"])
 def test_changed_cpu_default_preserves_only_an_explicit_skip(schema_map, predictor_name):
     entry, = schema_map.changed_defaults
     reference = {"cluster_config": {"execution_time_predictor_config": {
         "name": predictor_name, "skip_cpu_overhead_modeling": True,
     }}}
-    isolated = replace(schema_map, added=(), removed=(), retypes=(), templates=(), files=())
+    isolated = replace(schema_map, added=(), removed=(), replaced=(), retypes=(), templates=(), files=())
     flag = f"--{predictor_name}_execution_time_predictor_config_skip_cpu_overhead_modeling"
     for args, expected in (((), False), ((flag,), True)):
         migrated = isolated.migrate(reference, command_args=args)

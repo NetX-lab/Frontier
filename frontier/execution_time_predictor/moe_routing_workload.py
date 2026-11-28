@@ -456,6 +456,8 @@ class MoeRoutingWorkload(Step5MoEOperatorCurves):
         router_topk = int(cluster_replica_config.router_topk)
         total_expert_num = int(cluster_replica_config.total_expert_num)
         moe_ep_size = int(cluster_replica_config.moe_expert_parallel_size)
+        skip_padding = getattr(cluster_replica_config, "moe_skip_padding", False)
+        live_rows = batch.request_owned_token_count if skip_padding and not policy.requires_source else None
         cache_key = (
             cluster_type,
             target_replica_id,
@@ -467,6 +469,8 @@ class MoeRoutingWorkload(Step5MoEOperatorCurves):
         )
         if policy.requires_source:
             cache_key += (policy_id, routing_source)
+        elif skip_padding:
+            cache_key += ("moe_skip_padding", live_rows)
         cached_workload = workload_cache.get(cache_key)
         if cached_workload is not None:
             workload_cache.move_to_end(cache_key)
@@ -489,6 +493,8 @@ class MoeRoutingWorkload(Step5MoEOperatorCurves):
             ),
             policy_id=policy_id,
             routing_source=routing_source,
+            moe_skip_padding=skip_padding,
+            live_routing_token_count=live_rows,
         )
         workload_cache[cache_key] = workload
         workload_cache.move_to_end(cache_key)

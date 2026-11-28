@@ -183,9 +183,11 @@ def test_candidate_replaces_all_pooled_keys_preserving_tp_and_eager_curves(tmp_p
     assert all(r in candidate for r in untouched)
     path = tmp_path / "summary.csv"
     write_csv(path, candidate)
-    original = MeasuredCCBackend(MeasuredCCBackendConfig(summary_csv_path=str(base_path)),
+    original = MeasuredCCBackend(MeasuredCCBackendConfig(summary_csv_path=str(base_path),
+                                                         collective_scaling_factors={}),
                                  ClusterType.DECODE, "h200", "h200_dgx", dp * 8)
-    measured = MeasuredCCBackend(MeasuredCCBackendConfig(summary_csv_path=str(path)),
+    measured = MeasuredCCBackend(MeasuredCCBackendConfig(summary_csv_path=str(path),
+                                                         collective_scaling_factors={}),
                                  ClusterType.DECODE, "h200", "h200_dgx", dp * 8)
     assert measured._curves == original._curves
     assert {k: v for k, v in measured._dp_curves.items() if not k[4]} == {

@@ -199,6 +199,36 @@ def test_conflicting_call_meanings_are_rejected(tmp_path):
         _backend(tmp_path, rows)
 
 
+def test_several_heavy_lanes_are_their_own_family(tmp_path):
+    """Spreading the same rows over more heavy ranks is a different curve."""
+    rows = [
+        _dp_row("all_gatherv", (8, 8, 1, 1), 4288, 200.0),
+        _dp_row("all_gatherv", (15, 1, 1, 1), 4288, 150.0),
+        _dp_row("all_gatherv", (8, 8, 2, 2), 4288, 230.0),
+        _dp_row("reduce_scatterv", (8, 8, 1, 1), 8192, 90.0),
+        _dp_row("reduce_scatterv", (15, 1, 1, 1), 8192, 70.0),
+    ]
+    backend = _backend(tmp_path, rows)
+    assert {c["key"][6] for c in backend.describe_curves()} == {
+        (2, (1, 1)), (1, (1, 1, 1)), (2, (2, 2))}
+    gather = lambda rows: backend.predict_dp_rows(
+        "allgather", rows, 4288, False, comm_domain="ATTN_DP")
+    scatter = lambda rows: backend.predict_dp_rows(
+        "reduce_scatter", rows, 8192, False, comm_domain="ATTN_DP")
+    # Same gathered rows and same scattered bytes, two and one heavy rank.
+    assert gather((8, 8, 1, 1)) == .2
+    assert gather((15, 1, 1, 1)) == .15
+    assert scatter((8, 8, 1, 1)) == .09
+    assert scatter((15, 1, 1, 1)) == .07
+    # Wider light ranks are measured separately, and rank order does not matter.
+    assert gather((8, 8, 2, 2)) == .23
+    assert gather((1, 8, 1, 8)) == .2
+    assert scatter((1, 8, 1, 8)) == .09
+    # Three heavy ranks were never measured, whatever their rows add up to.
+    with pytest.raises(MeasuredCCOutOfRangeError, match=r"\(3, \(1,\)\)"):
+        gather((6, 6, 6, 1))
+
+
 @pytest.mark.parametrize("change", [
     {"op": "all_gatherv"}, {"group_size": 1}, {"max_input_bytes": 0},
     {"last_entry_median_us": 0}, {"last_entry_median_us": "nan"},
@@ -236,22 +266,26 @@ def test_dp_rows_select_layout_graph_mode_and_row_pattern(tmp_path):
         _dp_row("all_gatherv", (4, 4), 8256, 70.0),
         _dp_row("all_gatherv", (16, 16), 8256, 100.0),
         _dp_row("all_gatherv", (16, 1), 4288, 120.0),
+        _dp_row("all_gatherv", (9, 8), 4288, 130.0),
         _dp_row("all_gatherv", (16, 8), 4288, 160.0),
         dict(_dp_row("all_gatherv", (16, 16), 4288, 900.0, rails=1), scenario="eager_one_rail_t16"),
         _dp_row("reduce_scatterv", (4, 4), 8192, 30.0),
         _dp_row("reduce_scatterv", (16, 16), 8192, 60.0),
         _dp_row("reduce_scatterv", (8, 1), 8192, 40.0),
+        _dp_row("reduce_scatterv", (8, 4), 8192, 55.0),
         _dp_row("reduce_scatterv", (16, 4), 8192, 70.0),
     ]
     backend = _backend(tmp_path, rows)
     keys = {c["key"]: c["byte_range"] for c in backend.describe_curves()}
     assert keys == {
-        ("all_gatherv", "dp", 2, 4288, True, False): (4288, 17152),
-        ("all_gatherv", "dp", 2, 4288, False, False): (17152, 68608),
-        ("all_gatherv", "dp", 2, 8256, False, False): (33024, 132096),
-        ("all_gatherv", "dp", 2, 4288, False, True): (17 * 4288, 24 * 4288),
-        ("reduce_scatterv", "dp", 2, 8192, False, False): (65536, 262144),
-        ("reduce_scatterv", "dp", 2, 8192, False, True): (8 * 8192, 16 * 8192),
+        ("all_gatherv", "dp", 2, 4288, True, False, (2, ())): (4288, 17152),
+        ("all_gatherv", "dp", 2, 4288, False, False, (2, ())): (17152, 68608),
+        ("all_gatherv", "dp", 2, 8256, False, False, (2, ())): (33024, 132096),
+        ("all_gatherv", "dp", 2, 4288, False, True, (1, (1,))): (17 * 4288, 17 * 4288),
+        ("all_gatherv", "dp", 2, 4288, False, True, (1, (8,))): (17 * 4288, 24 * 4288),
+        ("reduce_scatterv", "dp", 2, 8192, False, False, (2, ())): (65536, 262144),
+        ("reduce_scatterv", "dp", 2, 8192, False, True, (1, (1,))): (8 * 8192, 8 * 8192),
+        ("reduce_scatterv", "dp", 2, 8192, False, True, (1, (4,))): (8 * 8192, 16 * 8192),
     }
     gather = lambda rows, row_bytes, graph=False: backend.predict_dp_rows(
         "allgather", rows, row_bytes, graph, comm_domain="ATTN_DP")
@@ -261,14 +295,22 @@ def test_dp_rows_select_layout_graph_mode_and_row_pattern(tmp_path):
     assert gather((4, 4), 4288) == .06
     assert gather((16, 16), 4288) == .09
     assert gather((4, 4), 8256) == .07
-    # Unequal gathers key on all gathered rows, unequal scatters on the busiest link.
-    assert gather((16, 1), 4288) == .12
-    assert gather((1, 16), 4288) == .12
     assert gather((12, 12), 4288) == pytest.approx(.06 * (12 / 4) ** (math.log(1.5) / math.log(4)))
+    # Unequal rows are priced per row family, so the same gathered rows and the
+    # same busiest link cost what their own spread over the ranks measured.
+    assert gather((16, 1), 4288) == .12
+    assert gather((9, 8), 4288) == .13
     assert scatter((8, 1)) == .04
+    assert scatter((8, 4)) == .055
+    # The family ignores which rank holds which rows, and interpolates only inside itself.
+    assert gather((1, 16), 4288) == .12
     assert scatter((4, 16)) == .07
     assert scatter((16, 16)) == .06
-    for args in [((16, 16), 4288, True), ((4, 1), 4288, False), ((4, 4), 4096, False)]:
+    assert gather((12, 8), 4288) == pytest.approx(
+        .13 * (20 / 17) ** (math.log(160 / 130) / math.log(24 / 17)))
+    # No curve for an unmeasured spread, and no extrapolation inside a family.
+    for args in [((16, 16), 4288, True), ((4, 1), 4288, False), ((4, 4), 4096, False),
+                 ((16, 2), 4288, False), ((20, 1), 4288, False)]:
         with pytest.raises(MeasuredCCOutOfRangeError):
             gather(*args)
     with pytest.raises(MeasuredCCOutOfRangeError) as caught:
@@ -303,29 +345,84 @@ def test_step_h800_curves_match_measured_medians_and_coverage():
         ClusterType.PREFILL, "h800", "h800_dgx", 16,
     )
     coverage = {c["key"]: (c["point_count"], c["byte_range"]) for c in backend.describe_curves()}
-    assert coverage == {
+    assert {key: value for key, value in coverage.items() if len(key) < 7 or not key[5]} == {
         # The one-row TP groups of uneven eager measurements give the 8192-byte point.
         ("all_reduce", "tp", 8, False): (13, (8192, 67117056)),
         ("all_reduce", "tp", 8, True): (10, (8192, 512 * 8192)),
         ("logits_all_gather", "tp", 8, None): (10, (32224, 512 * 32224)),
-        ("all_gatherv", "dp", 2, 4288, False, False): (12, (16 * 4288, 8193 * 4288)),
-        ("all_gatherv", "dp", 2, 4288, False, True): (15, (257 * 4288, 12288 * 4288)),
-        ("all_gatherv", "dp", 2, 4288, True, False): (10, (4288, 512 * 4288)),
-        ("all_gatherv", "dp", 2, 8256, False, False): (12, (16 * 8256, 8193 * 8256)),
-        ("all_gatherv", "dp", 2, 8256, False, True): (15, (257 * 8256, 12288 * 8256)),
-        ("all_gatherv", "dp", 2, 8256, True, False): (10, (8256, 512 * 8256)),
-        ("reduce_scatterv", "dp", 2, 8192, False, False): (12, (32 * 8192, 16386 * 8192)),
-        ("reduce_scatterv", "dp", 2, 8192, False, True): (4, (256 * 8192, 8192 * 8192)),
-        ("reduce_scatterv", "dp", 2, 8192, True, False): (10, (2 * 8192, 1024 * 8192)),
-        ("all_gatherv", "dp", 4, 4288, False, False): (12, (16 * 4288, 8193 * 4288)),
-        ("all_gatherv", "dp", 4, 4288, False, True): (20, (259 * 4288, 24577 * 4288)),
-        ("all_gatherv", "dp", 4, 4288, True, False): (10, (4288, 512 * 4288)),
-        ("all_gatherv", "dp", 4, 8256, False, False): (12, (16 * 8256, 8193 * 8256)),
-        ("all_gatherv", "dp", 4, 8256, False, True): (20, (259 * 8256, 24577 * 8256)),
-        ("all_gatherv", "dp", 4, 8256, True, False): (10, (8256, 512 * 8256)),
-        ("reduce_scatterv", "dp", 4, 8192, False, False): (12, (64 * 8192, 32772 * 8192)),
-        ("reduce_scatterv", "dp", 4, 8192, False, True): (20, (258 * 8192, 24576 * 8192)),
-        ("reduce_scatterv", "dp", 4, 8192, True, False): (10, (4 * 8192, 2048 * 8192)),
+        ("all_gatherv", "dp", 2, 4288, False, False, (2, ())): (12, (16 * 4288, 8193 * 4288)),
+        ("all_gatherv", "dp", 2, 4288, True, False, (2, ())): (10, (4288, 512 * 4288)),
+        ("all_gatherv", "dp", 2, 8256, False, False, (2, ())): (12, (16 * 8256, 8193 * 8256)),
+        ("all_gatherv", "dp", 2, 8256, True, False, (2, ())): (10, (8256, 512 * 8256)),
+        ("reduce_scatterv", "dp", 2, 8192, False, False, (2, ())): (12, (32 * 8192, 16386 * 8192)),
+        ("reduce_scatterv", "dp", 2, 8192, True, False, (2, ())): (10, (2 * 8192, 1024 * 8192)),
+        ("all_gatherv", "dp", 4, 4288, False, False, (4, ())): (12, (16 * 4288, 8193 * 4288)),
+        ("all_gatherv", "dp", 4, 4288, True, False, (4, ())): (10, (4288, 512 * 4288)),
+        ("all_gatherv", "dp", 4, 8256, False, False, (4, ())): (12, (16 * 8256, 8193 * 8256)),
+        ("all_gatherv", "dp", 4, 8256, True, False, (4, ())): (10, (8256, 512 * 8256)),
+        ("reduce_scatterv", "dp", 4, 8192, False, False, (4, ())): (12, (64 * 8192, 32772 * 8192)),
+        ("reduce_scatterv", "dp", 4, 8192, True, False, (4, ())): (10, (4 * 8192, 2048 * 8192)),
+    }
+    # Graph replays pad every lane to the widest, so only eager rows are unequal.
+    unequal = {key: value for key, value in coverage.items() if len(key) == 7 and key[5]}
+    assert not any(key[4] for key in unequal)
+    # One curve per row family. The one-row dummy lane is the serving prefill shape and
+    # carries five points; the measured ratio shapes price only themselves.
+    family = lambda group_size: {
+        (key[0], key[3], key[6]): value for key, value in unequal.items() if key[2] == group_size}
+    assert family(2) == {
+        ("all_gatherv", 4288, (1, (1,))): (4, (257 * 4288, 8193 * 4288)),
+        ("all_gatherv", 4288, (1, (64,))): (4, (320 * 4288, 8256 * 4288)),
+        ("all_gatherv", 4288, (1, (128,))): (2, (384 * 4288, 640 * 4288)),
+        ("all_gatherv", 4288, (1, (256,))): (1, (768 * 4288, 768 * 4288)),
+        ("all_gatherv", 4288, (1, (512,))): (1, (2560 * 4288, 2560 * 4288)),
+        ("all_gatherv", 4288, (1, (1024,))): (1, (3072 * 4288, 3072 * 4288)),
+        ("all_gatherv", 4288, (1, (2048,))): (1, (10240 * 4288, 10240 * 4288)),
+        ("all_gatherv", 4288, (1, (4096,))): (1, (12288 * 4288, 12288 * 4288)),
+        ("all_gatherv", 8256, (1, (1,))): (4, (257 * 8256, 8193 * 8256)),
+        ("all_gatherv", 8256, (1, (64,))): (4, (320 * 8256, 8256 * 8256)),
+        ("all_gatherv", 8256, (1, (128,))): (2, (384 * 8256, 640 * 8256)),
+        ("all_gatherv", 8256, (1, (256,))): (1, (768 * 8256, 768 * 8256)),
+        ("all_gatherv", 8256, (1, (512,))): (1, (2560 * 8256, 2560 * 8256)),
+        ("all_gatherv", 8256, (1, (1024,))): (1, (3072 * 8256, 3072 * 8256)),
+        ("all_gatherv", 8256, (1, (2048,))): (1, (10240 * 8256, 10240 * 8256)),
+        ("all_gatherv", 8256, (1, (4096,))): (1, (12288 * 8256, 12288 * 8256)),
+        ("reduce_scatterv", 8192, (1, (1,))): (4, (256 * 8192, 8192 * 8192)),
+        ("reduce_scatterv", 8192, (1, (64,))): (4, (256 * 8192, 8192 * 8192)),
+        ("reduce_scatterv", 8192, (1, (128,))): (2, (256 * 8192, 512 * 8192)),
+        ("reduce_scatterv", 8192, (1, (256,))): (1, (512 * 8192, 512 * 8192)),
+        ("reduce_scatterv", 8192, (1, (512,))): (1, (2048 * 8192, 2048 * 8192)),
+        ("reduce_scatterv", 8192, (1, (1024,))): (1, (2048 * 8192, 2048 * 8192)),
+        ("reduce_scatterv", 8192, (1, (2048,))): (1, (8192 * 8192, 8192 * 8192)),
+        ("reduce_scatterv", 8192, (1, (4096,))): (1, (8192 * 8192, 8192 * 8192)),
+    }
+    # With four lanes the measured families are one, two or three heavy lanes beside
+    # one-row lanes, and one heavy lane beside the three measured light-lane spreads.
+    assert family(4) == {
+        ("all_gatherv", 4288, (1, (1, 1, 1))): (4, (259 * 4288, 8195 * 4288)),
+        ("all_gatherv", 4288, (1, (1, 64, 128))): (1, (449 * 4288, 449 * 4288)),
+        ("all_gatherv", 4288, (1, (1, 128, 256))): (1, (897 * 4288, 897 * 4288)),
+        ("all_gatherv", 4288, (1, (1, 512, 1024))): (1, (3585 * 4288, 3585 * 4288)),
+        ("all_gatherv", 4288, (1, (1, 2048, 4096))): (1, (14337 * 4288, 14337 * 4288)),
+        ("all_gatherv", 4288, (1, (64, 64, 64))): (4, (448 * 4288, 8384 * 4288)),
+        ("all_gatherv", 4288, (2, (1, 1))): (4, (514 * 4288, 16386 * 4288)),
+        ("all_gatherv", 4288, (3, (1,))): (4, (769 * 4288, 24577 * 4288)),
+        ("all_gatherv", 8256, (1, (1, 1, 1))): (4, (259 * 8256, 8195 * 8256)),
+        ("all_gatherv", 8256, (1, (1, 64, 128))): (1, (449 * 8256, 449 * 8256)),
+        ("all_gatherv", 8256, (1, (1, 128, 256))): (1, (897 * 8256, 897 * 8256)),
+        ("all_gatherv", 8256, (1, (1, 512, 1024))): (1, (3585 * 8256, 3585 * 8256)),
+        ("all_gatherv", 8256, (1, (1, 2048, 4096))): (1, (14337 * 8256, 14337 * 8256)),
+        ("all_gatherv", 8256, (1, (64, 64, 64))): (4, (448 * 8256, 8384 * 8256)),
+        ("all_gatherv", 8256, (2, (1, 1))): (4, (514 * 8256, 16386 * 8256)),
+        ("all_gatherv", 8256, (3, (1,))): (4, (769 * 8256, 24577 * 8256)),
+        ("reduce_scatterv", 8192, (1, (1, 1, 1))): (4, (258 * 8192, 8194 * 8192)),
+        ("reduce_scatterv", 8192, (1, (1, 64, 128))): (1, (448 * 8192, 448 * 8192)),
+        ("reduce_scatterv", 8192, (1, (1, 128, 256))): (1, (896 * 8192, 896 * 8192)),
+        ("reduce_scatterv", 8192, (1, (1, 512, 1024))): (1, (3584 * 8192, 3584 * 8192)),
+        ("reduce_scatterv", 8192, (1, (1, 2048, 4096))): (1, (14336 * 8192, 14336 * 8192)),
+        ("reduce_scatterv", 8192, (1, (64, 64, 64))): (4, (384 * 8192, 8320 * 8192)),
+        ("reduce_scatterv", 8192, (2, (1, 1))): (4, (513 * 8192, 16385 * 8192)),
+        ("reduce_scatterv", 8192, (3, (1,))): (4, (768 * 8192, 24576 * 8192)),
     }
     # TP all-reduce points pool every call and scenario of both jobs at equal bytes within one graph mode.
     tp_b64 = lambda graph: [
@@ -342,15 +439,22 @@ def test_step_h800_curves_match_measured_medians_and_coverage():
     assert dp("allgather", (8192, 1), 4288) == median(fp8_one_prompt) / 1000
     graph_decode = _step_medians(STEP_H800, "moe_combine_reduce_scatterv", "64/64", "True")
     assert dp("reduce_scatter", (64, 64), 8192, graph=True) == median(graph_decode) / 1000
-    # Every 2048-row combine shares one busiest-link load whatever the other rank holds.
-    combines = [
-        time for other in (1, 64, 512, 1024) for time in _step_medians(
-            STEP_H800, "moe_combine_reduce_scatterv", f"2048/{other}", "False")
+    # Combines of one busiest-link load keep their own measured median. 256/1, 256/64 and
+    # 256/128 all load the link with 256 rows, and their pooled median mispriced 256/1 by 25%.
+    pooled = [
+        time for other in (1, 64, 128) for time in _step_medians(
+            STEP_H800, "moe_combine_reduce_scatterv", f"256/{other}", "False")
     ]
-    assert dp("reduce_scatter", (2048, 1), 8192) == median(combines) / 1000
+    for other in (1, 64, 128):
+        own = _step_medians(STEP_H800, "moe_combine_reduce_scatterv", f"256/{other}", "False")
+        assert dp("reduce_scatter", (256, other), 8192) == median(own) / 1000
+    assert median(pooled) / 1000 / dp("reduce_scatter", (256, 1), 8192) == pytest.approx(1.254, abs=5e-4)
     # A short prompt beside a dummy pass has no measured per-root Reduce coverage.
     with pytest.raises(MeasuredCCOutOfRangeError, match="covered_range=.2097152, 67108864"):
         dp("reduce_scatter", (100, 1), 8192)
+    # A prompt pair of different lengths is an unmeasured spread, not a nearby curve.
+    with pytest.raises(MeasuredCCOutOfRangeError, match=r"\(1, \(3000,\)\)"):
+        dp("reduce_scatter", (6128, 3000), 8192)
 
 
 # D28 maxima of the relative change of a TP all-reduce or logits point when both
@@ -389,3 +493,33 @@ def test_pooled_summary_keeps_each_jobs_dp_curves_and_tp_sizes(tmp_path, network
         key for job in jobs for key in load(tmp_path / f"{job}.csv")._dp_curves
     }
     assert max(deviations) <= POOLING_BOUNDS[network_device]
+
+
+@pytest.mark.parametrize("group_size", [2, 4])
+def test_every_measured_unequal_shape_prices_its_own_median(group_size):
+    """Each measured spread of rows is its own curve point, in any rank order."""
+    from statistics import median
+
+    backend = MeasuredCCBackend(
+        MeasuredCCBackendConfig(summary_csv_path=str(STEP_H800)),
+        ClusterType.PREFILL, "h800", "h800_dgx", 8 * group_size,
+    )
+    api = {"all_gatherv": "allgather", "reduce_scatterv": "reduce_scatter"}
+    measured = {}
+    for row in csv.DictReader(STEP_H800.open()):
+        tokens = tuple(int(value) for value in row["tokens_per_dp_rank"].split("/"))
+        if (row["group"] != "dp" or row["op"] == "cpu_all_reduce" or len(tokens) != group_size
+                or row["concurrent_dp_rails"] != "8" or min(tokens) == max(tokens)):
+            continue
+        gather = row["op"] == "all_gatherv"
+        divisor = max(tokens) if gather else sum(tokens)
+        row_bytes = int(row["max_input_bytes"]) // divisor
+        key = (api[row["op"]], tokens, row_bytes, row["cuda_graph"] == "True")
+        measured.setdefault(key, []).append(float(row["last_entry_median_us"]))
+    assert len(measured) == {2: 45, 4: 60}[group_size]
+    for (operation, tokens, row_bytes, graph), times in measured.items():
+        expected = median(times) / 1000
+        assert backend.predict_dp_rows(
+            operation, tokens, row_bytes, graph, "ATTN_DP") == expected
+        assert backend.predict_dp_rows(
+            operation, tokens[::-1], row_bytes, graph, "ATTN_DP") == expected

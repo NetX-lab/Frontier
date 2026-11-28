@@ -48,9 +48,6 @@ BINDING = {
     "metrics_config_store_frontier_stage_batch_ledger": False,
 }
 GIT_TIMEOUT_S = 30
-# A10 report section 3.5, observation 4: measured launch-queue depth,
-# native P2-64 wave run exp-1030-144848-164721; shared by both PDD roles.
-DP_MAX_FORWARDS_IN_FLIGHT = 19
 # P2-64 measured serving path, in ms; no engine-loop wait is included.
 # a10/remainder/reference_split_stdout.txt:3: client dispatch -> proxy arrival.
 # a10/k19/ingress_split_wave-20261030-01.txt:2: proxy_arrival->api_arrival;
@@ -79,7 +76,6 @@ def operator_fields():
         request_ingress_delay_ms=REQUEST_INGRESS_DELAY_MS,
         analytical_kv_cache_transfer_config_request_handoff_delay_ms=REQUEST_HANDOFF_DELAY_MS,
         decode_cuda_graph_mode="full_and_piecewise",
-        vllm_v1_scheduler_config_max_forwards_in_flight=DP_MAX_FORWARDS_IN_FLIGHT,
         replica_config_network_device="h200_dgx",
         analytical_kv_cache_transfer_config_nixl_read_completion="engine_step",
         cluster_config_decode_replica_scheduler_config_max_concurrent_batches=2,
@@ -90,44 +86,52 @@ def operator_fields():
 
 
 def migrate_flat_values(values, fields):
-    """Apply the GLM schema map's added and removed keys to retained flat inputs."""
-    from tests.e2e.refactor_fidelity.config_schema_maps import GLM_00D7E15A
+    """Apply the GLM schema map's added, replaced and removed keys to retained flat inputs."""
+    from tests.e2e.refactor_fidelity.config_schema_maps import GLM_00D7E15A, SCHEDULER_CONFIG, condition_holds
 
     schema = replace(GLM_00D7E15A, changed_defaults=(), templates=(), files=(), category_moves=())
-    reference = {"sys_arch": values["sys_arch"]}
     merged = {**values, **fields}
+    reference = {"sys_arch": values["sys_arch"]}
 
-    def parent_of(path):
-        parent = reference
+    def parent_of(config, path):
+        parent = config
         for key in path.strip("/").split("/")[:-1]:
             parent = parent.setdefault(key, {})
-        return parent
+        return parent, path.rsplit("/", 1)[-1]
 
-    for entry in schema.added:
-        parent_of(entry.path)
-    for entry in schema.removed:
-        parent_of(entry.path)
-        if entry.flat_field not in merged:
-            continue
+    def selects(entry):
+        """Tell whether the component type the input selects owns the entry's flat field."""
+        if entry.condition:
+            return condition_holds(reference, entry.condition)
         component = entry.path.strip("/").split("/")[-2]
         selected_type = merged.get(component + "_type")
-        if selected_type is not None and not entry.flat_field.startswith(selected_type + "_" + component + "_"):
-            continue
-        parent = parent_of(entry.path)
-        leaf = entry.path.rsplit("/", 1)[-1]
-        parent[leaf] = merged[entry.flat_field]
-        if entry.active_when is not None:
+        return selected_type is None or entry.flat_field.startswith(selected_type + "_" + component + "_")
+
+    parent_of(reference, SCHEDULER_CONFIG + "/name")[0]["name"] = merged["replica_scheduler_config_type"]
+    for entry in schema.added:
+        parent_of(reference, entry.path)
+    for entry in (*schema.replaced, *schema.removed):
+        parent, leaf = parent_of(reference, entry.path)
+        if entry.flat_field in merged and selects(entry):
+            parent[leaf] = merged[entry.flat_field]
+    for entry in schema.removed:
+        if entry.active_when is not None and entry.flat_field in merged and selects(entry):
+            parent, leaf = parent_of(reference, entry.path)
             key, _ = entry.active_when
-            prefix = entry.flat_field.removesuffix(leaf)
-            parent[key] = merged[prefix + key]
+            parent[key] = merged[entry.flat_field.removesuffix(leaf) + key]
     migrated = schema.migrate(reference)
     values, fields = dict(values), dict(fields)
     for entry in schema.added:
-        if entry.sys_arch is None or entry.sys_arch == values["sys_arch"]:
-            parent = migrated
-            for key in entry.path.strip("/").split("/"):
-                parent = parent[key]
-            values[entry.flat_field] = parent
+        if condition_holds(migrated, entry.condition):
+            values[entry.flat_field] = entry.value
+    for entry in schema.replaced:
+        # The replacing field stays on the side that set the replaced one.
+        side = fields if entry.flat_field in fields else values
+        values.pop(entry.flat_field, None)
+        fields.pop(entry.flat_field, None)
+        parent, leaf = parent_of(migrated, entry.new_path)
+        if selects(entry) and leaf in parent:
+            side[entry.new_flat_field] = parent[leaf]
     for entry in schema.removed:
         values.pop(entry.flat_field, None)
         fields.pop(entry.flat_field, None)
@@ -356,16 +360,12 @@ def parse_args(argv=None):
     parser.add_argument("root", type=Path)
     parser.add_argument("--without-observer", action="store_true")
     parser.add_argument("--trace", type=Path)
-    parser.add_argument("--without-run-ahead", action="store_true",
-                        help="Keep the legacy DP path (max_forwards_in_flight=None).")
     parser.add_argument("--without-ingress", action="store_true",
                         help="Set ingress and handoff delays to 0 (B28 configuration).")
     parser.add_argument("--field", action="append", default=[], metavar="NAME=VALUE",
                         help="Override any flat config field, using JSON or a string.")
     args = parser.parse_args(argv)
     fields = {"trace_request_generator_config_trace_file": str(args.trace.resolve())} if args.trace else {}
-    if args.without_run_ahead:
-        fields["vllm_v1_scheduler_config_max_forwards_in_flight"] = None
     if args.without_ingress:
         fields.update(request_ingress_delay_ms=0.0,
                       analytical_kv_cache_transfer_config_request_handoff_delay_ms=0.0)
