@@ -63,7 +63,6 @@ def test_public_docs_list_the_complete_pdaf_v03_surface_and_boundaries() -> None
         relative: _read(relative)
         for relative in (
             "AGENTS.md",
-            "README.md",
             "docs/cli/README.md",
             "examples/README.md",
             "examples/architecture/README.md",

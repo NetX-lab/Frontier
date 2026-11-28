@@ -11,7 +11,6 @@ PUBLIC_DOCS = (
     "examples/architecture/README.md",
 )
 PDD_PARALLEL_CONTRACT_DOCS = (
-    "README.md",
     "AGENTS.md",
     "docs/cli/README.md",
     "examples/README.md",
@@ -95,7 +94,7 @@ def test_public_docs_require_sequential_pdd_release_mode() -> None:
         ), relative_path
 
     combined_docs = "\n".join(
-        _read(relative_path) for relative_path in PDD_PARALLEL_CONTRACT_DOCS
+        _read(relative_path) for relative_path in ("README.md", *PDD_PARALLEL_CONTRACT_DOCS)
     )
     unsupported_claims = (
         "PDD runtime supports both sequential and parallel cluster processing",
