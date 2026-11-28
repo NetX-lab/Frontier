@@ -65,6 +65,8 @@ make -j"$(nproc)"
 
 With `collective_sim` selected, all-reduce, all-gather and reduce-scatter use the `nccl_ring` model and all-to-all uses `nccl_pairwise`, each with 8 channels. A prediction ends when the simulated collective has finished. `--collective_sim_cc_backend_config_allreduce_model`, `_allgather_model`, `_reducescatter_model` and `_alltoall_model` select another model, and `--no-collective_sim_cc_backend_config_runner_stop_on_finished` simulates the whole `runner_end_us` window.
 
+htsim also prices a collective whose ranks all sit in one server unless you pass `--collective_sim_cc_backend_config_single_server_price_source measured`. Such a collective then takes its price from the measured tables at `--collective_sim_cc_backend_config_summary_csv_path`, whose default is the `measured` backend's `{profiling_data_dir}/{NETWORK_DEVICE}/summary.csv`. Every collective that crosses servers stays on htsim. Only table rows measured inside one server set these prices: the row's recorded `group_ranks` must each sit in one server, and a row without recorded ranks counts only when it is a TP group that divides a server. A one-server collective that those rows do not cover, such as an all-to-all or a pipeline send, stops the run with an error instead of falling back to htsim.
+
 Use `--cc_backend_config_type analytical` to match the release examples. Use `--cc_backend_config_type astra_sim_analytical` when you intentionally want the ASTRA-Sim-inspired lightweight topology model.
 
 A backend can multiply the predicted time of one kind of collective by a scaling factor. The factor represents rare long stalls and queue waits that the backend's price omits. A factor is keyed by `<role>_<domain>_<operation>`:

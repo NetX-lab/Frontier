@@ -557,6 +557,15 @@ STEP_PORT_UNWRITTEN = (
         f"{STEP_PORT}; Step commit 874882e1; default False with omit_if_false",
     ),
 )
+SINGLE_SERVER_PRICE = "ticket 25: the price source of collectives whose ranks sit in one server (D119, D121)"
+#: The collective_sim fields ticket 25 adds; no reference selects collective_sim.
+SINGLE_SERVER_PRICE_UNWRITTEN = tuple(
+    UnwrittenField(
+        f"collective_sim_cc_backend_config_{name}",
+        f"{SINGLE_SERVER_PRICE}; no reference selects collective_sim",
+    )
+    for name in ("single_server_price_source", "summary_csv_path")
+)
 
 
 ATTENTION_REMOVED_KEYS = tuple(
@@ -589,6 +598,7 @@ MAIN_7FDAFCFB = ConfigSchemaMap(
         *ASYNC_SCHEDULING_ADDED,
     ),
     unwritten=(
+        *SINGLE_SERVER_PRICE_UNWRITTEN,
         *ENGINE_STEP_UNWRITTEN,
         *(_role_async_scheduling_unwritten(role) for role in ROLES_WITH_SCHEDULER_OVERRIDES),
         *STEP_PORT_UNWRITTEN,
@@ -823,6 +833,7 @@ STEP2_F7CBE66B = ConfigSchemaMap(
         *ASYNC_SCHEDULING_ADDED,
     ),
     unwritten=(
+        *SINGLE_SERVER_PRICE_UNWRITTEN,
         *ENGINE_STEP_UNWRITTEN,
         *(
             UnwrittenField(
@@ -877,6 +888,7 @@ GLM_00D7E15A = ConfigSchemaMap(
     removed=(*ATTENTION_REMOVED_KEYS, *VARIANT_REMOVED_KEYS, *FORWARDS_IN_FLIGHT_REMOVED),
     replaced=(*ASYNC_SCHEDULING_REPLACED, _role_async_scheduling_replaced("decode")),
     unwritten=(
+        *SINGLE_SERVER_PRICE_UNWRITTEN,
         *ENGINE_STEP_UNWRITTEN,
         _role_async_scheduling_unwritten("prefill"),
         *_measured_kv_cache_transfer_unwritten(),
@@ -918,6 +930,7 @@ STEP_EFAA67F0 = ConfigSchemaMap(
     ),
     retypes=(NIXL_READ_RETYPE,),
     unwritten=(
+        *SINGLE_SERVER_PRICE_UNWRITTEN,
         *ENGINE_STEP_UNWRITTEN,
         _omitted("replica_config_moe_gating_routing_runtime_path"),
         *STEP_PORT_UNWRITTEN,
@@ -941,7 +954,7 @@ START_F0AEDACB = ConfigSchemaMap(
         *ASYNC_SCHEDULING_REPLACED,
         *(_role_async_scheduling_replaced(role) for role in ROLES_WITH_SCHEDULER_OVERRIDES),
     ),
-    unwritten=(*STEP_PORT_UNWRITTEN, *ROOFLINE_PREDICTOR_UNWRITTEN),
+    unwritten=(*STEP_PORT_UNWRITTEN, *SINGLE_SERVER_PRICE_UNWRITTEN, *ROOFLINE_PREDICTOR_UNWRITTEN),
     case_definition_changes=(
         CaseDefinitionChange(
             "step5_workload_h200_32", "d37caa93c882fd94", "f5276516bc71617d", STEP_WORKLOAD_COMMANDS,
@@ -1029,6 +1042,7 @@ STEP_148F771B = ConfigSchemaMap(
     ),
     retypes=(NIXL_READ_RETYPE,),
     unwritten=(
+        *SINGLE_SERVER_PRICE_UNWRITTEN,
         *ENGINE_STEP_UNWRITTEN,
         _omitted("replica_config_moe_gating_routing_runtime_path"),
         *(entry for entry in STEP_PORT_UNWRITTEN if entry.flat_field.endswith("_collective_scaling_factors")),

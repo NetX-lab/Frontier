@@ -125,6 +125,10 @@ class BaseCCBackend(ABC):
         return time_ms * self._config.collective_scaling_factor(
             self._cluster_type, comm_domain, operation)
 
+    def measured_backend_for(self, comm_domain, num_devices) -> Optional["BaseCCBackend"]:
+        """The measured backend that prices this group, or None when no measured table does."""
+        return None
+
     def predict_dp_rows(self, operation, rows, row_bytes, cuda_graph, comm_domain):
         """Price a DP-group gather or scatter from each rank's row count."""
         return self._scaled(operation, comm_domain, self._predict_dp_rows(
