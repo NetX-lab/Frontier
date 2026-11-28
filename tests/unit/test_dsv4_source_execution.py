@@ -106,6 +106,9 @@ class RecordingCCBackend:
     def __init__(self):
         self.calls = []
 
+    def measured_backend_for(self, comm_domain, num_devices):
+        return None
+
     def predict_allreduce(self, **kwargs):
         self.calls.append(("allreduce", kwargs))
         return 7.0
