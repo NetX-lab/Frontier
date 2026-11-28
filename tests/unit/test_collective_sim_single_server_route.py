@@ -190,7 +190,7 @@ def test_a_table_measured_only_across_servers_leaves_no_one_server_price(tmp_pat
     assert len(htsim_calls) == 1
 
 
-def test_a_table_without_device_rows_is_still_rejected(tmp_path):
+def test_a_table_without_device_rows_is_still_rejected(tmp_path, htsim_calls):
     with DP_TABLE.open(newline="") as stream:
         row = next(row for row in csv.DictReader(stream) if row["op"] == "cpu_all_reduce")
     table = _write_table(tmp_path / "summary.csv", [row])
@@ -217,7 +217,7 @@ def test_serving_rails_come_from_the_whole_table(tmp_path, htsim_calls):
     assert htsim_calls == []
 
 
-def test_a_rail_count_that_contradicts_its_group_list_is_rejected(tmp_path):
+def test_a_rail_count_that_contradicts_its_group_list_is_rejected(tmp_path, htsim_calls):
     """A row that records eight DP rails must list eight groups, or a one-rail timing would pass for a serving price."""
     with DP_TABLE.open(newline="") as stream:
         rows = [row for row in csv.DictReader(stream)
@@ -240,7 +240,7 @@ def test_a_rail_count_that_contradicts_its_group_list_is_rejected(tmp_path):
     {"group_ranks": json.dumps([list(range(8)), list(range(8))])},
     {"group_ranks": json.dumps([list(range(8))]), "participating_ranks": "0/8"},
 ])
-def test_rank_lists_that_do_not_name_a_whole_group_are_rejected(tmp_path, ranks):
+def test_rank_lists_that_do_not_name_a_whole_group_are_rejected(tmp_path, htsim_calls, ranks):
     table = _write_table(tmp_path / "summary.csv", [dict(_row(), **ranks)])
     with pytest.raises(ValueError, match="summary.csv:2: group_ranks"):
         _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
@@ -250,14 +250,14 @@ def test_rank_lists_that_do_not_name_a_whole_group_are_rejected(tmp_path, ranks)
     {"group_ranks": "["},
     {"group_ranks": json.dumps([list(range(8))]), "participating_ranks": "0/x"},
 ])
-def test_unreadable_rank_fields_name_their_line_in_the_file(tmp_path, ranks):
+def test_unreadable_rank_fields_name_their_line_in_the_file(tmp_path, htsim_calls, ranks):
     table = _write_table(tmp_path / "summary.csv", [dict(_row(), **ranks)])
     table.write_text(table.read_text().replace("\n", "\n\n", 1))
     with pytest.raises(ValueError, match="summary.csv:3: unreadable group_ranks"):
         _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
 
 
-def test_a_row_measured_across_servers_is_validated_before_it_is_set_aside(tmp_path):
+def test_a_row_measured_across_servers_is_validated_before_it_is_set_aside(tmp_path, htsim_calls):
     with DP_TABLE.open(newline="") as stream:
         row = next(row for row in csv.DictReader(stream)
                    if row["group"] == "dp" and row["concurrent_dp_rails"] == "8")
@@ -268,14 +268,14 @@ def test_a_row_measured_across_servers_is_validated_before_it_is_set_aside(tmp_p
         _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
 
 
-def test_a_held_out_row_measured_across_servers_is_no_coverage(tmp_path):
+def test_a_held_out_row_measured_across_servers_is_no_coverage(tmp_path, htsim_calls):
     row = dict(_row(), scenario="eager_single_active_t8_r1", group_ranks=json.dumps([[0, 1, 2, 3, 8, 9, 10, 11]]))
     table = _write_table(tmp_path / "summary.csv", [row])
     with pytest.raises(ValueError, match="no device collective curves"):
         _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
 
 
-def test_a_table_error_names_its_line_in_the_file(tmp_path):
+def test_a_table_error_names_its_line_in_the_file(tmp_path, htsim_calls):
     spanning = dict(_row(), group_ranks=json.dumps([[0, 1, 2, 3, 8, 9, 10, 11]]))
     table = _write_table(tmp_path / "summary.csv", [spanning, _row(size=200, time_us=0.0)])
     table.write_text(table.read_text().replace("\n", "\n\n", 1))
