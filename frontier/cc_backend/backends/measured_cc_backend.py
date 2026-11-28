@@ -320,17 +320,25 @@ class MeasuredCCBackend(BaseCCBackend):
         size, width = int(row["group_size"]), self._source_gpus_per_server
         if not row.get("group_ranks"):
             return row["group"] == "tp" and width % size == 0
-        groups = json.loads(row["group_ranks"])
+        try:
+            groups = json.loads(row["group_ranks"])
+            participants = ({int(rank) for rank in row["participating_ranks"].split("/")}
+                            if row.get("participating_ranks") else set())
+        except ValueError as error:
+            raise ValueError(
+                f"{self._source_path}:{line}: unreadable group_ranks {row['group_ranks']!r} "
+                f"or participating_ranks {row.get('participating_ranks')!r}"
+            ) from error
         listed = (isinstance(groups, list) and groups
                   and all(isinstance(group, list) and len(group) == size for group in groups))
         ranks = [rank for group in groups for rank in group] if listed else []
-        participants = row.get("participating_ranks")
+        rails = row.get("concurrent_dp_rails")
         if (not listed or any(type(rank) is not int or rank < 0 for rank in ranks)
-                or len(set(ranks)) != len(ranks)
-                or (participants and not {int(rank) for rank in participants.split("/")} <= set(ranks))):
+                or len(set(ranks)) != len(ranks) or not participants <= set(ranks)
+                or (rails and int(rails) != len(groups))):
             raise ValueError(
                 f"{self._source_path}:{line}: group_ranks {row['group_ranks']} do not list disjoint "
-                f"groups of {size} rank ids that hold the participating ranks"
+                f"groups of {size} rank ids, one per recorded DP rail, that hold the participating ranks"
             )
         return all(len({rank // width for rank in group}) == 1 for group in groups)
 

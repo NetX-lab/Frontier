@@ -217,6 +217,19 @@ def test_serving_rails_come_from_the_whole_table(tmp_path, htsim_calls):
     assert htsim_calls == []
 
 
+def test_a_rail_count_that_contradicts_its_group_list_is_rejected(tmp_path):
+    """A row that records eight DP rails must list eight groups, or a one-rail timing would pass for a serving price."""
+    with DP_TABLE.open(newline="") as stream:
+        rows = [row for row in csv.DictReader(stream)
+                if row["op"] == "all_gatherv" and row["group_size"] == "2"]
+    serving = next(row for row in rows if row["concurrent_dp_rails"] == "8")
+    one_rail = dict(next(row for row in rows if row["concurrent_dp_rails"] == "1"),
+                    group_ranks="[[0, 4]]", participating_ranks="0/4", concurrent_dp_rails="8")
+    table = _write_table(tmp_path / "summary.csv", [serving, one_rail])
+    with pytest.raises(ValueError, match="summary.csv:3: group_ranks"):
+        _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
+
+
 @pytest.mark.parametrize("ranks", [
     {"group_ranks": "[]"},
     {"group_ranks": "[[0]]"},
@@ -230,6 +243,17 @@ def test_serving_rails_come_from_the_whole_table(tmp_path, htsim_calls):
 def test_rank_lists_that_do_not_name_a_whole_group_are_rejected(tmp_path, ranks):
     table = _write_table(tmp_path / "summary.csv", [dict(_row(), **ranks)])
     with pytest.raises(ValueError, match="summary.csv:2: group_ranks"):
+        _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
+
+
+@pytest.mark.parametrize("ranks", [
+    {"group_ranks": "["},
+    {"group_ranks": json.dumps([list(range(8))]), "participating_ranks": "0/x"},
+])
+def test_unreadable_rank_fields_name_their_line_in_the_file(tmp_path, ranks):
+    table = _write_table(tmp_path / "summary.csv", [dict(_row(), **ranks)])
+    table.write_text(table.read_text().replace("\n", "\n\n", 1))
+    with pytest.raises(ValueError, match="summary.csv:3: unreadable group_ranks"):
         _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
 
 
