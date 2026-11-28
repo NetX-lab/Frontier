@@ -18,12 +18,14 @@ from frontier.moe_ep_workload import (
 from frontier.operator_work import grouped_gemm
 from frontier.operator_work.grouped_gemm import (
     GROUPED_GEMM_LANE_WORK_COUNTS,
+    GROUPED_GEMM_WORK_FEATURES,
     LANE_ROUTED_ROWS_COUNTS,
     GroupedGEMMLaneWork,
     LaneRoutedRows,
     grouped_gemm_lane_work,
     grouped_gemm_lane_work_of_ep_lane,
     grouped_gemm_lane_work_of_profiling_rows,
+    grouped_gemm_work_counts_to_fit,
     lane_routed_rows_of_ep_lane,
     lane_routed_rows_of_profiling_rows,
     local_padded_rows_known,
@@ -66,6 +68,30 @@ def test_ep_lane_counts_separate_local_rows_from_domain_rows():
     assert grouped_gemm_lane_work_of_ep_lane(lane, block_size_m=4) == GroupedGEMMLaneWork(
         domain_routed_rows=16, local_padded_rows=4 + 12, active_local_experts=2
     )
+
+
+# Rows of (domain_routed_rows, local_padded_rows, active_local_experts).
+_ROWS_OF_UNEQUAL_BLOCKS_PER_EXPERT = ((8, 128, 8), (16, 128, 8), (32, 192, 8), (64, 256, 16), (128, 512, 16))
+
+
+@pytest.mark.parametrize(
+    "rows, expected",
+    [
+        (_ROWS_OF_UNEQUAL_BLOCKS_PER_EXPERT, GROUPED_GEMM_LANE_WORK_COUNTS),
+        # The same rows twice: a repeated row adds nothing to tell the counts apart.
+        (_ROWS_OF_UNEQUAL_BLOCKS_PER_EXPERT * 2, GROUPED_GEMM_LANE_WORK_COUNTS),
+        # Every local expert is active in every row.
+        (((64, 256, 16), (128, 512, 16), (256, 512, 16), (512, 1024, 16), (640, 2048, 16)), GROUPED_GEMM_WORK_FEATURES),
+        # Every active expert holds one block of 16 rows.
+        (((8, 128, 8), (16, 128, 8), (24, 192, 12), (32, 256, 16), (40, 256, 16)), GROUPED_GEMM_WORK_FEATURES),
+        # Fewer distinct rows than the fixed time and the three counts need.
+        (_ROWS_OF_UNEQUAL_BLOCKS_PER_EXPERT[:3], GROUPED_GEMM_WORK_FEATURES),
+    ],
+)
+def test_active_experts_are_fitted_only_when_the_rows_separate_them(rows, expected):
+    trained_work = pd.DataFrame(rows, columns=list(GROUPED_GEMM_LANE_WORK_COUNTS))
+
+    assert grouped_gemm_work_counts_to_fit(trained_work) == expected
 
 
 @pytest.mark.parametrize(

@@ -9,7 +9,8 @@ its experts that received rows. Without expert parallelism the lane owns the
 whole domain.
 
 The trained model of the measured path reads these padded rows, because the
-measured time grows with the blocks the kernels run. The roofline reads
+measured time grows with the blocks the kernels run, and the active experts,
+because the kernels read each one's weights whatever its rows. The roofline reads
 ``LaneRoutedRows`` instead: the routed rows without the padding, which the
 kernels compute and write, so it needs neither the block size nor the padded
 rows.
@@ -20,6 +21,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, fields
 from typing import Mapping, Sequence
 
+import numpy as np
 import pandas as pd
 
 from frontier.moe_ep_workload import EPLaneWorkload, materialize_balanced_rank_classes
@@ -42,6 +44,24 @@ class GroupedGEMMLaneWork:
 
 GROUPED_GEMM_LANE_WORK_COUNTS = tuple(field.name for field in fields(GroupedGEMMLaneWork))
 GROUPED_GEMM_WORK_FEATURES = ("domain_routed_rows", "local_padded_rows")
+
+
+def grouped_gemm_work_counts_to_fit(trained_work: pd.DataFrame) -> tuple[str, ...]:
+    """The lane work counts whose per-unit time the trained rows can separate.
+
+    Rows in which every local expert is active cannot tell a time per active
+    expert from the fixed time of the call, and rows in which every active
+    expert holds one block of one size cannot tell it from the time per padded
+    row. The active experts are fitted only when the fixed time and the three
+    counts are linearly independent over the trained rows. Otherwise they are
+    left out of the fit: a call is then priced by its routed and padded rows
+    whatever the number of experts that hold them.
+    """
+    work = trained_work[list(GROUPED_GEMM_LANE_WORK_COUNTS)].drop_duplicates().to_numpy(dtype=float)
+    terms = np.column_stack([np.ones(len(work)), work])
+    if np.linalg.matrix_rank(terms) == terms.shape[1]:
+        return GROUPED_GEMM_LANE_WORK_COUNTS
+    return GROUPED_GEMM_WORK_FEATURES
 
 
 def grouped_gemm_smallest_calls(

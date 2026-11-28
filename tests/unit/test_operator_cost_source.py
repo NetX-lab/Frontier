@@ -14,7 +14,9 @@ from frontier.moe_load_imbalance import (
     MOE_SHUFFLING_FEATURES, MoELoadImbalanceInput,
 )
 from frontier.operator_work.attention import AttentionWork, BatchKVCacheSaveWork, KVCacheSaveWork
-from frontier.operator_work.grouped_gemm import GROUPED_GEMM_WORK_FEATURES, RoutedExpertWork
+from frontier.operator_work.grouped_gemm import (
+    GROUPED_GEMM_LANE_WORK_COUNTS, GROUPED_GEMM_WORK_FEATURES, RoutedExpertWork,
+)
 from frontier.types import MeasurementType
 
 
@@ -137,10 +139,11 @@ def test_routed_load_models_price_local_load_and_domain_rows(name, columns):
 @pytest.mark.parametrize('columns, first, second, idle_price', [
     (MOE_GROUPED_GEMM_PADDED_FEATURES, (12, 48), (12, 192), 0.0),
     (GROUPED_GEMM_WORK_FEATURES, (16, 32), (16, 128), 0.125),
+    (GROUPED_GEMM_LANE_WORK_COUNTS, (16, 32, 2), (16, 128, 2), 0.125),
 ])
 def test_grouped_gemm_padding_and_idle_lane_depend_on_fitted_counts(columns, first, second, idle_price):
     name = 'moe_grouped_gemm'
-    record = measured(columns, {first: 0.5, second: 1.5, (16, 0): 0.125},
+    record = measured(columns, {first: 0.5, second: 1.5, (16, *[0] * (len(columns) - 1)): 0.125},
                       _frontier_block_size_m_ranges=((1, 8, 16), (9, 16, 64)))
     costs = trained({name: record})
     lane, _ = lanes((8, 4, 4, 0))

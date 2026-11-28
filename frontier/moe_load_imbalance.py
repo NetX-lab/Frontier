@@ -8,7 +8,7 @@ from typing import List, Optional, Sequence
 
 import numpy as np
 
-from frontier.operator_work.grouped_gemm import GROUPED_GEMM_WORK_FEATURES
+from frontier.operator_work.grouped_gemm import GROUPED_GEMM_LANE_WORK_COUNTS, GROUPED_GEMM_WORK_FEATURES
 
 MOE_SOURCE_LOCAL_FEATURES = {
     "moe_gating_linear": ("num_tokens",),
@@ -81,6 +81,7 @@ class MoEGroupedGEMMSchema:
 
 
 _GROUPED_GEMM_SCHEMAS = {schema.features: schema for schema in (
+    MoEGroupedGEMMSchema(GROUPED_GEMM_LANE_WORK_COUNTS, None, True, per_unit_time_fit=True),
     MoEGroupedGEMMSchema(GROUPED_GEMM_WORK_FEATURES, None, True, per_unit_time_fit=True),
     MoEGroupedGEMMSchema(MOE_GROUPED_GEMM_PADDED_FEATURES, None, True),
 )}

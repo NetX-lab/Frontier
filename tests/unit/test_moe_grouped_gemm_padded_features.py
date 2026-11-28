@@ -37,7 +37,8 @@ from frontier.moe_load_imbalance import (
     moe_shuffling_smallest_calls,
 )
 from frontier.operator_work.grouped_gemm import (
-    GROUPED_GEMM_WORK_FEATURES, LOCAL_PADDED_ROWS_COLUMN, grouped_gemm_smallest_calls, num_tokens_post_padded,
+    GROUPED_GEMM_LANE_WORK_COUNTS, GROUPED_GEMM_WORK_FEATURES, LOCAL_PADDED_ROWS_COLUMN,
+    grouped_gemm_smallest_calls, num_tokens_post_padded,
 )
 from frontier.types import ClusterType, MeasurementType
 
@@ -113,6 +114,29 @@ def test_known_local_padding_trains_grouped_gemm_on_domain_and_lane_work() -> No
     assert shuffling_features == list(MOE_SHUFFLING_FEATURES) == ["domain_routed_rows", *MOE_LOAD_IMBALANCE_FEATURES]
     assert shuffling_df["domain_routed_rows"].tolist() == [16, 16, 32]
     assert shuffling_df[op_df.columns].equals(op_df)
+
+
+def test_rows_that_separate_the_active_experts_train_grouped_gemm_on_them_too() -> None:
+    op_df = pd.DataFrame({
+        **{name: [1.0] * 5 for name in MOE_LOAD_IMBALANCE_FEATURES},
+        "num_tokens": [4, 8, 8, 16, 16],
+        "time_stats.moe_grouped_gemm.median": [1.0, 1.1, 1.2, 2.0, 2.1],
+        "expert_parallel_size": [1] * 5, "router_topk": [2] * 5,
+        "total_routed_tokens": [8, 16, 16, 32, 32], "num_experts_per_device": [32] * 5,
+        "expert_utilization": [0.25, 0.5, 0.25, 0.5, 0.25],
+        NUM_TOKENS_POST_PADDED_COLUMN: [128, 256, 192, 1024, 512],
+        BLOCK_SIZE_M_COLUMN: [16, 16, 16, 64, 64],
+        BLOCK_SIZE_M_RANGES_COLUMN: [json.dumps([[1, 8, 16]])] * 3 + [json.dumps([[1, 12, 16], [13, 16, 64]])] * 2,
+    })
+
+    training_df, features = select_moe_operator_features("moe_grouped_gemm", op_df)
+
+    assert features == list(GROUPED_GEMM_LANE_WORK_COUNTS)
+    assert training_df[features].values.tolist() == [
+        [8, 128, 8], [16, 256, 16], [16, 192, 8], [32, 1024, 16], [32, 512, 8],
+    ]
+    schema = moe_grouped_gemm_schema(features)
+    assert schema.uses_block_size_m_ranges and schema.per_unit_time_fit
 
 
 def test_smallest_calls_route_one_token():
@@ -264,11 +288,11 @@ def test_runtime_padded_features_hit_the_profiled_row_exactly() -> None:
 
 def test_work_query_matches_the_previous_ep1_counts_and_refuses_unknown_block_size():
     lane = _lane((17, 3, 0, 0))
-    for features in (GROUPED_GEMM_WORK_FEATURES, MOE_GROUPED_GEMM_PADDED_FEATURES):
+    for features in (GROUPED_GEMM_LANE_WORK_COUNTS, GROUPED_GEMM_WORK_FEATURES, MOE_GROUPED_GEMM_PADDED_FEATURES):
         predictor, _ = _padded_predictor({}, features=features)
         with patch.object(predictor._operator_costs, "_time_for_features", return_value=1.5) as lookup:
             assert predictor._get_grouped_gemm_time(lane, batch=_batch(10)) == 1.5
-        assert lookup.call_args.args == ("moe_grouped_gemm", dict(zip(features, (20, 128))))
+        assert lookup.call_args.args == ("moe_grouped_gemm", dict(zip(features, (20, 128, 2))))
         with pytest.raises(ValueError, match="above the largest profiled MoE row"):
             predictor._get_grouped_gemm_time(lane, batch=_batch(17))
 

@@ -65,6 +65,7 @@ from frontier.execution_time_predictor.per_unit_times import (
     EstimatorUndefined, PerUnitTimeRegressor, PerUnitTimes, midpoint, work_counts_of_calls,
 )
 from frontier.execution_time_predictor.prediction_model_identity import _build_exact_feature_lookup
+from frontier.execution_time_predictor.sklearn_execution_time_predictor import SklearnExecutionTimePredictor
 from frontier.moe_load_imbalance import MOE_GROUPED_GEMM_PADDED_FEATURES, MOE_LOAD_IMBALANCE_FEATURES, block_size_m_for_tokens
 from frontier.operator_work.grouped_gemm import (
     GROUPED_GEMM_WORK_FEATURES, NUM_TOKENS_POST_PADDED_COLUMN, grouped_gemm_smallest_calls,

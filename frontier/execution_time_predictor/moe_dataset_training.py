@@ -40,9 +40,9 @@ from frontier.moe_load_imbalance import (
 from frontier.moe_routing_policy import resolve_routing_count_policy
 from frontier.moe_routing_runtime import filter_moe_gating_routing_topk_rows, moe_permutation_is_fused
 from frontier.operator_work.grouped_gemm import (
-    BLOCK_SIZE_M_COLUMN, GROUPED_GEMM_WORK_FEATURES, NUM_TOKENS_POST_PADDED_COLUMN,
+    BLOCK_SIZE_M_COLUMN, NUM_TOKENS_POST_PADDED_COLUMN,
     domain_routed_rows_of_profiling_rows, grouped_gemm_lane_work_of_profiling_rows, grouped_gemm_smallest_calls,
-    local_padded_rows_known,
+    grouped_gemm_work_counts_to_fit, local_padded_rows_known,
 )
 from frontier.operators.families import MOE_FAMILY, get_family_profiling_names
 from frontier.operators.typed_contracts import (
@@ -128,8 +128,9 @@ def select_moe_operator_features(
 ) -> tuple[pd.DataFrame, List[str]]:
     """Return the training rows and feature columns of one MoE operator model.
 
-    With the padded counter, the grouped GEMM uses lane work counts when known
-    throughout the slice, else the legacy routed and padded counts. Without
+    With the padded counter, the grouped GEMM uses the lane work counts the
+    slice can separate when they are known throughout it, else the legacy
+    routed and padded counts. Without
     the counter it uses the full load-imbalance set or ``num_tokens``;
     a partial load-imbalance set is an inconsistent table. With the full
     load-imbalance set, shuffling uses the routed rows of the domain and that
@@ -163,8 +164,14 @@ def select_moe_operator_features(
         if NUM_TOKENS_POST_PADDED_COLUMN in op_df.columns:
             padded = recorded_grouped_gemm_padding(op_df)
             if local_padded_rows_known(op_df).all():
-                schema = moe_grouped_gemm_schema(GROUPED_GEMM_WORK_FEATURES)
                 work = grouped_gemm_lane_work_of_profiling_rows(op_df)
+                schema = moe_grouped_gemm_schema(grouped_gemm_work_counts_to_fit(work))
+                if "active_local_experts" not in schema.features:
+                    logger.info(
+                        "%s omits active_local_experts: a call is priced by its routed and padded rows "
+                        "whatever the number of experts that hold them",
+                        model_name,
+                    )
                 return op_df.assign(**{name: work[name] for name in schema.features}), list(schema.features)
             padded_df = op_df.assign(num_tokens_post_padded=padded)
             return padded_df, list(moe_grouped_gemm_schema(MOE_GROUPED_GEMM_PADDED_FEATURES).features)

@@ -27,6 +27,7 @@ from frontier.operator_work.grouped_gemm import (
     GROUPED_GEMM_WORK_FEATURES,
     NUM_TOKENS_POST_PADDED_COLUMN,
     grouped_gemm_smallest_calls,
+    grouped_gemm_work_counts_to_fit,
     local_padded_rows_known,
     grouped_gemm_lane_work_of_profiling_rows,
 )
@@ -148,7 +149,7 @@ def predict(train, blind, op, form):
         cols = (prefill_work_counts_to_fit if op == ATTENTION[0] else decode_work_counts_to_fit)(train)
         calls = attention_smallest_calls(train, cols)
     elif op == GEMM and form == "work":
-        cols = GROUPED_GEMM_WORK_FEATURES
+        cols = grouped_gemm_work_counts_to_fit(train)
         first = train.iloc[0]
         ranges = json.loads(first["time_stats.moe_grouped_gemm.block_size_m_ranges"])
         calls = grouped_gemm_smallest_calls(
