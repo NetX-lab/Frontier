@@ -294,6 +294,35 @@ def test_independent_fit_and_warm_cache_preserve_empty_table(tmp_path, monkeypat
         assert warm._frontier_moe_empty_launch_table.rows[4] == (.04, 6)
 
 
+@pytest.mark.parametrize("enabled", [False, True])
+def test_per_unit_time_fit_reads_loaded_rows_and_keeps_the_empty_table(tmp_path, monkeypatch, enabled):
+    from sklearn.ensemble import RandomForestRegressor
+    from tests.unit.test_moe_grouped_gemm_padded_features import _ConcreteMoEPredictor
+    predictor = object.__new__(_ConcreteMoEPredictor)
+    predictor._replica_config = SimpleNamespace(moe_skip_padding=enabled)
+    predictor._config = _config()
+    predictor._cache_dir = str(tmp_path)
+    predictor._active_measurement_type = MeasurementType.KERNEL_ONLY
+    predictor._kernel_gap_ms = {"eager": .01, "cuda_graph": .01}
+    predictor._kernel_gap_input_file = "fixture_kernel_gap.csv"
+    monkeypatch.setattr(predictor, "to_dict", lambda: {})
+    monkeypatch.setattr(predictor, "_get_estimator", lambda: RandomForestRegressor(n_estimators=2, random_state=42))
+    rows = _empty_rows()
+    loaded = pd.concat([rows.iloc[[0]]] * 4, ignore_index=True)
+    loaded.total_routed_tokens = [2, 4, 6, 8]
+    loaded[DURATION_COLUMN] = [.15, .25, .35, .45]
+    frame = pd.concat([rows, loaded], ignore_index=True) if enabled else loaded
+    model = predictor._train_model(
+        "moe_grouped_gemm", frame, ["total_routed_tokens"], DURATION_COLUMN,
+        smallest_calls={"one_routed_token": {"total_routed_tokens": 1.}},
+    )
+    assert model._frontier_exact_lookup == _build_exact_feature_lookup(loaded, ["total_routed_tokens"], DURATION_COLUMN)
+    assert model.predict(pd.DataFrame({"total_routed_tokens": [10.]}))[0] == pytest.approx(.55)
+    assert hasattr(model, "_frontier_moe_empty_launch_table") is enabled
+    if enabled:
+        assert model._frontier_moe_empty_launch_table.rows[4] == (.04, 6)
+
+
 def test_deepseek_v4_uses_config_input_and_fails_clearly(monkeypatch):
     from frontier.config import global_vars
     from frontier.execution_time_predictor.deepseek_v4 import serving_context, predict_structural_execution

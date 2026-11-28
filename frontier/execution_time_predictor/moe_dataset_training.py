@@ -299,15 +299,16 @@ def _validate_moe_columns(moe_df: pd.DataFrame) -> None:
 class MoeDatasetTraining:
     """MoE profiling dataset admission and per-operator training."""
 
-    def _train_model(self, model_name, df, feature_cols, target_col, persist_exact_lookup=True):
+    def _train_model(self, model_name, df, feature_cols, target_col, persist_exact_lookup=True, **fit_arguments):
         if (model_name != "moe_grouped_gemm"
                 or not getattr(getattr(self, "_replica_config", None), "moe_skip_padding", False)):
-            return super()._train_model(model_name, df, feature_cols, target_col, persist_exact_lookup)
+            return super()._train_model(model_name, df, feature_cols, target_col, persist_exact_lookup, **fit_arguments)
         from frontier.execution_time_predictor.moe_empty_launch import split_empty_launch_rows
         loaded, table = split_empty_launch_rows(df)
         self._moe_empty_training_table = table
         try:
-            model = super()._train_model(model_name, loaded, feature_cols, target_col, persist_exact_lookup)
+            model = super()._train_model(
+                model_name, loaded, feature_cols, target_col, persist_exact_lookup, **fit_arguments)
         finally:
             self._moe_empty_training_table = None
         model._frontier_moe_empty_launch_table = table
