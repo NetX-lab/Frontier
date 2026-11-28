@@ -2,16 +2,33 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Collection, Mapping
+from dataclasses import asdict
+from typing import TYPE_CHECKING, Any, Callable, Collection, Mapping
 
-from frontier.operator_work.roofline.operators import FAMILIES_WITHOUT_ROOFLINE_WORK
-from frontier.operator_work.roofline.work import RooflineSettings
+from frontier.attention.families import DENSE_ATTENTION_FAMILY
+from frontier.config import get_quantization_manager, global_vars
+from frontier.execution_time_predictor.operator_cost_source import OperatorCostSource
+from frontier.execution_time_predictor.random_forrest_execution_time_predictor import _get_base_class
+from frontier.operator_work.attention import AttentionWork, KVCacheSaveWork
+from frontier.operator_work.grouped_gemm import (
+    LaneRoutedRows, RoutedExpertWork, lane_routed_rows_of_ep_lane,
+)
+from frontier.operator_work.roofline.dimensions import OperatorDimensions
+from frontier.operator_work.roofline.moe import expert_input_quantize_kernels
+from frontier.operator_work.roofline.operators import (
+    FAMILIES_WITHOUT_ROOFLINE_WORK, ROOFLINE_OPERATORS, roofline_work,
+)
+from frontier.operator_work.roofline.work import RooflineSettings, roofline_time_ms
+from frontier.operators.binding import build_operator_manifest
+from frontier.operators.families import MOE_FAMILY
+from frontier.operators.spec import ResourceClass
 from frontier.spec_decode.mtp_registry import is_target_embedded_mtp_method
-from frontier.types import CCBackendType, ClusterType, KVCacheTransferType, M2NTransferType
+from frontier.types import CCBackendType, ClusterType, KVCacheTransferType, M2NTransferType, MeasurementType
 
 if TYPE_CHECKING:
     from frontier.config import (
         ClusterConfig,
+        ReplicaConfig,
         RooflineExecutionTimePredictorConfig,
         SimulationConfig,
     )
@@ -71,6 +88,13 @@ def validate_roofline_run(
                 f"work model; a roofline run prices only multi-token-prediction heads embedded in "
                 f"the target model"
             )
+        if cluster_config.replica_config.num_pipeline_stages > 1:
+            raise ValueError(
+                f"speculative_decoding_config method={speculative_decoding.method} with "
+                f"num_pipeline_stages={cluster_config.replica_config.num_pipeline_stages} on the "
+                f"{cluster_type.name} cluster has no roofline work model; a roofline run prices an "
+                f"embedded multi-token-prediction head only without pipeline parallelism"
+            )
         if speculative_decoding.decode_draft_proposer_latency_profile_file:
             raise ValueError(
                 "speculative_decoding_config decode_draft_proposer_latency_profile_file is a "
@@ -102,3 +126,137 @@ def validate_roofline_run(
         simulation_config.m2n_transfer_config.get_type(),
         _M2N_TRANSFER_TYPES,
     )
+
+
+class RooflineOperatorCosts(OperatorCostSource):
+    """Bind each operator the role can execute to its model dimensions and device."""
+
+    def __init__(
+        self, config: RooflineExecutionTimePredictorConfig, replica: ReplicaConfig,
+        cluster_type: ClusterType, linear_ops: Collection[str],
+        linear_tp_size: Callable[[str], int], supports_operation: Callable[[str], bool],
+    ) -> None:
+        self._settings = roofline_settings(config)
+        self._device = replica.device_config
+        model = replica.model_config
+        # Linear attention and embedded MTP are selected by the predictor; the
+        # layer manifest supplies attention kernels, cache, FFN and memory ops.
+        tp_sizes: dict[str, int | None] = dict.fromkeys(linear_ops)
+        precision_names = {name: name for name in linear_ops}
+        family_tp = {
+            DENSE_ATTENTION_FAMILY.family_id: replica.attn_tensor_parallel_size,
+            MOE_FAMILY.family_id: replica.moe_tensor_parallel_size,
+        }
+        for binding in build_operator_manifest(model).family_bindings:
+            # A routed family tests the native routing context; Step5 is not admitted.
+            context = None if binding.family_id == MOE_FAMILY.family_id else model
+            for operator in binding.family.operators:
+                if operator.resource_class is ResourceClass.COMM or not operator.is_applicable(context):
+                    continue
+                tp_sizes[operator.profiling_name()] = family_tp.get(binding.family_id)
+                precision_names[operator.profiling_name()] = operator.precision_name()
+
+        quantization = get_quantization_manager()
+        self._dimensions = {}
+        rates = {}
+        split_decode = cluster_type in (ClusterType.DECODE_ATTN, ClusterType.DECODE_FFN)
+        for name, tp in tp_sizes.items():
+            if not self.has_operator(name):
+                raise ValueError(f"Operator {name!r} has no roofline work model")
+            if split_decode and not supports_operation(name):
+                continue
+            precision = quantization.get_precision(precision_names[name], cluster_type)
+            dimensions = OperatorDimensions(model, linear_tp_size(name) if tp is None else tp, precision)
+            self._dimensions[name] = dimensions
+            if precision.name not in rates:
+                rates[precision.name] = self._device.peak_arithmetic_rate(precision)
+            if name == "moe_grouped_gemm":
+                expert_input_quantize_kernels(dimensions)
+        self.device_metadata = {
+            "device": replica.device,
+            "peak_arithmetic_operations_per_second": rates,
+            "memory_bandwidth_bytes_per_second": self._device.memory_bandwidth(),
+        }
+
+    def has_operator(self, operator_name: str) -> bool:
+        return operator_name in ROOFLINE_OPERATORS
+
+    def reads_lane_loads(self, operator_name: str) -> bool:
+        return ROOFLINE_OPERATORS[operator_name].counts is LaneRoutedRows
+
+    def use_measurement_type(self, measurement_type: MeasurementType) -> None:
+        """All measurement types use the same work and device rates."""
+
+    def time_ms(
+        self, operator_name: str, work: int | AttentionWork | KVCacheSaveWork | RoutedExpertWork,
+    ) -> float:
+        if operator_name not in self._dimensions:
+            raise ValueError(f"Operator {operator_name!r} has no roofline dimensions for this model")
+        counts = lane_routed_rows_of_ep_lane(work.lane) if isinstance(work, RoutedExpertWork) else work
+        operator_work = roofline_work(operator_name, self._dimensions[operator_name], counts)
+        return roofline_time_ms(operator_work, self._device, self._settings)
+
+
+class _RooflineTiming:
+    """Composition with roofline operators and no measured host terms."""
+
+    def _initialize_operator_costs(self, training_file_paths):
+        self._initialize_pp_overhead_state()
+        self._configure_operator_precision_and_scales()
+        self._initialize_worker_topology()
+        self._two_stream_eager_pricing = False
+        self._absent_kernel_gap_checked = True
+        self._operator_costs = RooflineOperatorCosts(
+            self._config, self._replica_config, self._cluster_type,
+            self._get_compute_model_names(), self._get_linear_op_tp_key, self._supports_operation,
+        )
+
+    def _get_ffn_tp_key_for_linear_op(self):
+        if self._cluster_type is ClusterType.DECODE_FFN:
+            return self._get_tensor_parallel_size_for_comm()
+        return super()._get_ffn_tp_key_for_linear_op()
+
+    def _require_predictions_for_measurement_type(self, measurement_type, batch):
+        """Roofline costs have no measurement table to require."""
+
+    def _activate_measurement_type(self, measurement_type):
+        self._active_measurement_type = measurement_type
+        self._operator_costs.use_measurement_type(measurement_type)
+
+    @staticmethod
+    def _compute_time_adjustment():
+        # The operator was priced at its target precision, including mixed-precision models.
+        return lambda name, time_ms, cluster_type: time_ms
+
+    @property
+    def roofline_device_metadata(self):
+        return self._operator_costs.device_metadata
+
+
+class RooflineExecutionTimePredictor:
+    def __new__(
+        cls, predictor_config, replica_config, replica_scheduler_config, metrics_config,
+        cluster_config=None, actual_replica_ids=None, **kwargs,
+    ):
+        base_class = _get_base_class(replica_config)
+
+        class _RooflineExecutionTimePredictor(_RooflineTiming, base_class):
+            pass
+
+        if global_vars.is_disaggregated_mode():
+            kwargs["cluster_config"] = cluster_config
+        if global_vars.is_disaggregated_mode() or replica_config.model_config.is_moe:
+            kwargs["actual_replica_ids"] = actual_replica_ids
+        return _RooflineExecutionTimePredictor(
+            predictor_config, replica_config, replica_scheduler_config, metrics_config, **kwargs,
+        )
+
+
+def roofline_metadata(config, predictors):
+    return {
+        "execution_time_predictor_type": str(config.get_type()),
+        "roofline": {
+            **asdict(roofline_settings(config)),
+            "devices": {role.name: predictor.roofline_device_metadata for role, predictor in predictors.items()},
+        },
+    }

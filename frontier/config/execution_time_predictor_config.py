@@ -332,6 +332,7 @@ class RooflineExecutionTimePredictorConfig(BaseExecutionTimePredictorConfig):
 
     # The roofline has no fixed-time mode and no measured CPU-overhead table.
     enable_dummy_mode = False
+    dummy_execution_time_ms = None
     skip_cpu_overhead_modeling = True
 
     kernel_launch_time_ms: float = field(

@@ -3,7 +3,6 @@ import hashlib
 import json
 import os
 import pickle
-from abc import abstractmethod
 from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field, replace
 from itertools import product
@@ -312,24 +311,18 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         self._cc_backend = cc_backend  # CC Backend for communication predictions
         self._attention_tp_warning_cache: Set[str] = set()
 
-        self._initialize_file_paths(training_file_paths)
-        self._pp_stage_boundary_lookup: Dict[Tuple[int, int, int, int, int, int], float] = {}
-        self._pp_stage_boundary_profile_rows: List[
-            Tuple[Tuple[int, int, int, int, int, int], float]
-        ] = []
-        self._pp_receiver_head_lookup: Dict[Tuple[int, int, int, int, int, int], float] = {}
-        self._pp_producer_send_path_lookup: Dict[
-            Tuple[int, int, int, int, int, int], float
-        ] = {}
-        self._pp_producer_send_path_profile_rows: List[
-            Tuple[Tuple[int, int, int, int, int, int], float]
-        ] = []
-        self._pp_prefill_consumer_active_lookup: Dict[
-            Tuple[int, int, int, int, int, int], float
-        ] = {}
-        self._pp_prefill_consumer_active_profile_rows: List[
-            Tuple[Tuple[int, int, int, int, int, int], float]
-        ] = []
+        self._initialize_operator_costs(training_file_paths)
+        self._activate_measurement_type(self._get_default_measurement_type_for_cluster())
+        self._step_measurement_type = self._active_measurement_type
+
+    def _initialize_pp_overhead_state(self):
+        self._pp_stage_boundary_lookup = {}
+        self._pp_stage_boundary_profile_rows = []
+        self._pp_receiver_head_lookup = {}
+        self._pp_producer_send_path_lookup = {}
+        self._pp_producer_send_path_profile_rows = []
+        self._pp_prefill_consumer_active_lookup = {}
+        self._pp_prefill_consumer_active_profile_rows = []
         self._missing_pp_stage_boundary_predictions_logged: Set[str] = set()
         self._missing_pp_stage_boundary_metrics_logged = (
             self._missing_pp_stage_boundary_predictions_logged
@@ -337,10 +330,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         self._missing_pp_receiver_head_predictions_logged: Set[str] = set()
         self._missing_pp_producer_send_path_predictions_logged: Set[str] = set()
         self._missing_pp_prefill_consumer_active_predictions_logged: Set[str] = set()
-        self._initialize_pp_stage_boundary_lookup()
-        self._initialize_pp_receiver_head_lookup()
-        self._initialize_pp_producer_send_path_lookup()
-        self._initialize_pp_prefill_consumer_active_lookup()
+
+    def _configure_operator_precision_and_scales(self):
         get_quantization_manager().configure_from_model_config(self._model_config)
         self._log_quantization_details()
 
@@ -363,12 +354,37 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         self._mlp_down_proj_calibration_scale = self._get_operator_calibration_scale(
             _get_operator_spec_by_name(FFN_FAMILY, "mlp_down_proj")
         )
-        # Predictor caches are indexed by Batch.get_effective_total_tokens_rounded(), which is a
-        # *batch-level* compute-effective token count (e.g., batch_size * seq_len for prefill).
-        # The helper name is backward-compatible; token values follow exact compute semantics.
-        #
-        # For schedulers with an explicit batch token budget (e.g., vLLM v1 max_num_batched_tokens),
-        # we must ensure the cache range covers that budget to avoid KeyError at runtime.
+
+    def _initialize_worker_topology(self):
+        if self._cluster_type in [
+            ClusterType.PREFILL,
+            ClusterType.DECODE_ATTN,
+            ClusterType.MONOLITHIC,
+        ]:
+            tp_size = self._replica_config.attn_tensor_parallel_size
+        else:  # ClusterType.DECODE_FFN
+            tp_size = self._replica_config.moe_tensor_parallel_size
+        num_workers = self._replica_config.num_pipeline_stages * tp_size
+        devices_per_node = self._replica_config.node_config.num_devices_per_node
+        assert (
+            num_workers < devices_per_node or num_workers % devices_per_node == 0
+        ), "Number of workers should be less than devices per node or a multiple of devices per node"
+
+        self._is_multi_node = num_workers > devices_per_node
+
+        super()._initialize_normal_mode()
+
+    def _initialize_operator_costs(self, training_file_paths):
+        cluster_type = self._cluster_type
+        replica_config = self._replica_config
+        self._initialize_file_paths(training_file_paths)
+        self._initialize_pp_overhead_state()
+        self._initialize_pp_stage_boundary_lookup()
+        self._initialize_pp_receiver_head_lookup()
+        self._initialize_pp_producer_send_path_lookup()
+        self._initialize_pp_prefill_consumer_active_lookup()
+        self._configure_operator_precision_and_scales()
+        # The prediction range must cover a whole batch, including chunked prefill.
         if self._replica_scheduler_provider == "orca":
             self._max_tokens = (
                 self._config.prediction_max_tokens_per_request
@@ -377,7 +393,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         else:
             self._max_tokens = self._config.prediction_max_tokens_per_request
 
-        max_tokens_in_batch = getattr(replica_scheduler_config, "max_tokens_in_batch", None)
+        max_tokens_in_batch = getattr(self._replica_scheduler_config, "max_tokens_in_batch", None)
         if max_tokens_in_batch is not None:
             self._max_tokens = max(self._max_tokens, int(max_tokens_in_batch))
 
@@ -393,26 +409,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 int(self._config.prediction_max_prefill_chunk_size),
             )
 
-        # Design note: PREFILL/MONOLITHIC cache sizing keeps the current shared max-token budget.
-        if cluster_type in [
-            ClusterType.PREFILL,
-            ClusterType.DECODE_ATTN,
-            ClusterType.MONOLITHIC,
-        ]:
-            tp_size = replica_config.attn_tensor_parallel_size
-        else:  # ClusterType.DECODE_FFN
-            tp_size = replica_config.moe_tensor_parallel_size
-        num_workers = self._replica_config.num_pipeline_stages * tp_size
-        devices_per_node = self._replica_config.node_config.num_devices_per_node
-        assert (
-            num_workers < devices_per_node or num_workers % devices_per_node == 0
-        ), "Number of workers should be less than devices per node or a multiple of devices per node"
-
-        self._is_multi_node = num_workers > devices_per_node
-
-        # Call parent class initialization first
-        super()._initialize_normal_mode()
-
+        self._initialize_worker_topology()
         self._models_eager: Dict[str, BaseEstimator] = {}
         self._models_device_event: Dict[str, BaseEstimator] = {}
         self._models_kernel_only: Dict[str, BaseEstimator] = {}
@@ -457,14 +454,14 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         self._active_measurement_type = self._get_default_measurement_type_for_cluster()
 
         if not self._enable_dummy_mode:
-            if model_manager is not None:
+            if self._model_manager is not None:
                 logger.info(
                     f"Using shared execution time prediction models from ExecutionTimePredictionModelManager for cluster {cluster_type}"
                 )
                 models_by_family = (
-                    model_manager.get_models()
+                    self._model_manager.get_models()
                     if cluster_type is None
-                    else model_manager.get_models_for_cluster(cluster_type)
+                    else self._model_manager.get_models_for_cluster(cluster_type)
                 )
                 self._models_eager = dict(models_by_family.get("eager", {}))
                 self._models_device_event = dict(
@@ -481,7 +478,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                     MeasurementType.KERNEL_ONLY
                 )
                 validate_predictor_compute_inputs(
-                    cluster_type, replica_config, predictor_config,
+                    cluster_type, replica_config, self._config,
                     event_measurement_type, should_load_event, should_load_kernel_only,
                     overrides=training_file_paths,
                 )
@@ -506,12 +503,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 "Skipped ML model training and prediction cache generation in dummy mode"
             )
 
-        if not self._enable_dummy_mode and model_manager is not None:
+        if not self._enable_dummy_mode and self._model_manager is not None:
             self._register_profiling_metadata_from_files()
-
-        self._activate_measurement_type(self._get_default_measurement_type_for_cluster())
-        self._step_measurement_type = self._active_measurement_type
-
 
     @staticmethod
     def _validate_positive_scale(scale: float, field_name: str) -> float:
@@ -590,6 +583,10 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
         return self._get_optional_calibration_scale(attr_name, field_name)
 
+
+    @staticmethod
+    def _compute_time_adjustment():
+        return get_quantization_manager().adjust_compute_time
 
     def _log_quantization_details(self) -> None:
         quant_manager = get_quantization_manager()
@@ -2624,14 +2621,6 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             SklearnExecutionTimePredictor.mean_absolute_percentage_error,
             greater_is_better=False,
         )
-
-    @abstractmethod
-    def _get_grid_search_params(self) -> Dict[str, Any]:
-        pass
-
-    @abstractmethod
-    def _get_estimator(self) -> BaseEstimator:
-        pass
 
     def _get_model_hash(self, model_name: str, df: pd.DataFrame = None) -> str:
         config_str = str(self.to_dict())
@@ -6501,49 +6490,49 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             f"stage={stage_id}",
         )
 
-        quant_manager = get_quantization_manager()
-        attn_rope_time = quant_manager.adjust_compute_time(
+        adjust_compute_time = self._compute_time_adjustment()
+        attn_rope_time = adjust_compute_time(
             "attn_rope", attn_rope_time, self._cluster_type
         )
-        attn_kv_save_time = quant_manager.adjust_compute_time(
+        attn_kv_save_time = adjust_compute_time(
             self._dense_attention_cache_write_op_name(),
             attn_kv_save_time,
             self._cluster_type,
         )
-        attn_decode_time = quant_manager.adjust_compute_time(
+        attn_decode_time = adjust_compute_time(
             self._dense_attention_decode_op_name(),
             attn_decode_time,
             self._cluster_type,
         )
-        attn_prefill_time = quant_manager.adjust_compute_time(
+        attn_prefill_time = adjust_compute_time(
             self._dense_attention_prefill_op_name(),
             attn_prefill_time,
             self._cluster_type,
         )
-        attn_pre_proj_time = quant_manager.adjust_compute_time(
+        attn_pre_proj_time = adjust_compute_time(
             "attn_pre_proj", attn_pre_proj_time, self._cluster_type
         )
-        attn_post_proj_time = quant_manager.adjust_compute_time(
+        attn_post_proj_time = adjust_compute_time(
             "attn_post_proj", attn_post_proj_time, self._cluster_type
         )
         if include_ffn:
-            mlp_up_proj_time = quant_manager.adjust_compute_time(
+            mlp_up_proj_time = adjust_compute_time(
                 "mlp_up_proj", mlp_up_proj_time, self._cluster_type
             )
-            mlp_down_proj_time = quant_manager.adjust_compute_time(
+            mlp_down_proj_time = adjust_compute_time(
                 "mlp_down_proj", mlp_down_proj_time, self._cluster_type
             )
-            mlp_act_time = quant_manager.adjust_compute_time(
+            mlp_act_time = adjust_compute_time(
                 "mlp_act", mlp_act_time, self._cluster_type
             )
-        attn_norm_time = quant_manager.adjust_compute_time(
+        attn_norm_time = adjust_compute_time(
             "input_layernorm", attn_norm_time, self._cluster_type
         )
         if include_ffn:
-            mlp_norm_time = quant_manager.adjust_compute_time(
+            mlp_norm_time = adjust_compute_time(
                 "post_attention_layernorm", mlp_norm_time, self._cluster_type
             )
-            add_time = quant_manager.adjust_compute_time(
+            add_time = adjust_compute_time(
                 "add", add_time, self._cluster_type
             )
 

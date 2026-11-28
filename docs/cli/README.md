@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-28 | Documented the `roofline` execution-time predictor type. |
 | 2026-11-25 | Corrected the P/D role and topology requirements for `vllm_load_balancing`. |
 | 2026-11-14 | Documented `--vllm_version` and the `full_and_piecewise` decode CUDA Graph default of `v0.28.0` and `step-5-preview`. |
 | 2026-11-13 | Documented the KV cache transfer types, including the measured NIXL READ table. |
@@ -397,6 +398,47 @@ Rules that decide which tables a non-dummy run reads:
   first kernel-only step, and the gap is not modeled.
 - On a ROCm device such as `mi355x`, the predictor reads the
   `<op>_device_event.csv` tables instead.
+
+### Roofline predictor type
+
+`--execution_time_predictor_config_type roofline` estimates each operator's time from the device's peak arithmetic rate and memory bandwidth (`frontier/config/device_sku_config.py`) and from the arithmetic operations and bytes the operator needs. A roofline run reads no profiling table, trains nothing and writes no predictor cache. The flags of the trained predictor types are not read.
+
+| Option | Use |
+|--------|-----|
+| `--roofline_execution_time_predictor_config_kernel_launch_time_ms` | Fixed time added per launched kernel. Default `0.0`; finite and not negative. |
+| `--roofline_execution_time_predictor_config_compute_efficiency` | Fraction of the device's peak arithmetic rate an operator reaches. Default `1.0`; range (0, 1]. |
+| `--roofline_execution_time_predictor_config_memory_efficiency` | Fraction of the device's memory bandwidth an operator reaches. Default `1.0`; range (0, 1]. |
+
+```bash
+# All 12 dense/MoE examples (co-location, PDD, PD-AF; offline and online).
+bash examples/architecture/run_roofline_matrix.sh
+
+# A subset, and one example with its own flags.
+CASE_FILTER=co-location/offline bash examples/architecture/run_roofline_matrix.sh
+ENABLE_DUMMY_MODE=false bash examples/architecture/pdd/offline/moe_model_basic.sh -- \
+  --execution_time_predictor_config_type roofline \
+  --roofline_execution_time_predictor_config_kernel_launch_time_ms 0.002
+```
+
+A roofline run stops at start-up, with a message that names the setting, when it selects something the roofline has no model for:
+
+- a vLLM version other than `v0.10.2`; the rules for launched kernels follow that version;
+- a model with GDN layers, latent (MLA) or sparse (DSA) attention, a DeepSeek-V4 model, or a Step5 model;
+- a device without peak rates, or without a rate for an operator's precision (today `h800` and `h20` have none, and `rtx_pro_6000` has none for FP16);
+- a communication backend other than `analytical`, `astra_sim_analytical` or `collective_sim`, and a KV-cache or M2N transfer type other than `analytical`;
+- quantized routed experts other than FP8 with dynamic per-tensor input scales;
+- a speculative-decoding method other than a multi-token-prediction head embedded in the target model, such a head together with `num_pipeline_stages > 1`, or a measured proposer latency profile;
+- a per-role calibration scale.
+
+An MoE batch with more than 32,768 tokens in one EP domain (one fused-MoE chunk of vLLM) is not priced; the run stops with an error that names the operator and the limit.
+
+How to read the result:
+
+- The measured host terms (CPU overhead, pipeline-stage handoff, kernel gap) cost zero. Collective communication, pipeline transfers and KV/M2N transfers still use the selected analytical models.
+- The roofline time is an idealized estimate. It is not a guaranteed lower bound and not calibration evidence. Against the H200 kernel-only tables, with the default settings, it is 20% to 35% below the measured time for matrix products and normalizations and a factor of 2 to 5 below for the attention kernels, the rotary embedding, the gated activation and the grouped GEMM.
+- Routing top-k and shuffling cost almost nothing in a roofline run. Measured, they are a visible share of the routed-expert time at small batches (at 1 token on Qwen3-235B-A22B, TP8/EP1: 36.7% and 18.5% of the grouped GEMM's time), so small MoE batches are more optimistic than large ones.
+- A kernel launch time of about 0.002 ms is the order of the smallest measured device time per kernel on H200.
+- `system_metrics.json` records the mode under `simulation_metadata`: `execution_time_predictor_type`, and a `roofline` entry with the three settings and, per cluster role, the device, its peak arithmetic rate per precision used, and its memory bandwidth. Runs of the other predictor types do not carry these keys.
 
 ### KV cache transfer
 

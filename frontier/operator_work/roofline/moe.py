@@ -66,7 +66,7 @@ def _require_one_fused_moe_chunk(operator: str, dimensions: OperatorDimensions, 
         )
 
 
-def _input_quantize_kernels(dimensions: OperatorDimensions) -> int:
+def expert_input_quantize_kernels(dimensions: OperatorDimensions) -> int:
     """Kernels that quantize one expert product input; 0 when the products read the activations."""
     if dimensions.precision is dimensions.model.get_default_precision():
         return 0
@@ -147,7 +147,7 @@ def moe_grouped_gemm(dimensions: OperatorDimensions, rows: LaneRoutedRows) -> Ro
     gated_width = GATED_UP_PROJECTION_HALVES * width
     expert_weight_elements = (gated_width + width) * hidden
     domain_tokens = rows.domain_routed_rows / dimensions.model.num_experts_per_tok
-    quantize_kernels = _input_quantize_kernels(dimensions)
+    quantize_kernels = expert_input_quantize_kernels(dimensions)
     product_input_bytes = dimensions.weight_bytes if quantize_kernels else dimensions.activation_bytes
 
     # The first product's input is the domain's hidden states, the second's the activation output.
