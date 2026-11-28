@@ -83,6 +83,9 @@ class _SpyCCBackend:
     def __init__(self) -> None:
         self.calls: list[dict[str, object]] = []
 
+    def measured_backend_for(self, comm_domain, num_devices):
+        return None
+
     def predict_allreduce(
         self,
         *,

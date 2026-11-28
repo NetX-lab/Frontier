@@ -141,7 +141,8 @@ def _public_predictor(tmp_path, monkeypatch, *, role=ClusterType.PREFILL,
         model_manager=manager, cluster_type=role, actual_replica_ids=[0],
         # Communication is explicitly isolated; this is not a communication profile.
         cc_backend=SimpleNamespace(predict_allreduce=lambda **kwargs: 0.,
-                                   predict_all_to_all=lambda **kwargs: 0.),
+                                   predict_all_to_all=lambda **kwargs: 0.,
+                                   measured_backend_for=lambda comm_domain, num_devices: None),
     )
     assert isinstance(predictor, SklearnMoEExecutionTimePredictor)
     assert not predictor._enable_dummy_mode

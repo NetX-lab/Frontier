@@ -23,7 +23,7 @@ def test_readme_documents_current_examples_surface() -> None:
     ):
         assert script in readme
 
-    assert "Current release-facing co-location, PDD, and PD-AF examples" in readme
+    assert "Current release-facing co-location, PDD, and AFD (i.e., pd-af) examples" in readme
     assert "├── fixtures/" in readme
     assert "offline/" in readme
     assert "online/" in readme

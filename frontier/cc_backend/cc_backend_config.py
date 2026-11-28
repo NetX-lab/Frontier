@@ -34,6 +34,7 @@ COLLECTIVE_SCALING_KEYS = frozenset(
     for domain in set(COLLECTIVE_DOMAIN_LABELS.values())
     for operation in COLLECTIVE_OPERATIONS
 )
+SINGLE_SERVER_PRICE_SOURCES = ("htsim", "measured")
 
 
 def collective_scaling_key(cluster_type: ClusterType, comm_domain: str, operation: str) -> str:
@@ -461,6 +462,27 @@ class CollectiveSimCCBackendConfig(BaseCCBackendConfig):
         default=4096,
         metadata={"help": "In-memory LRU cache size for prediction results."},
     )
+
+    # Price source of a collective whose ranks all sit in one server
+    single_server_price_source: str = field(
+        default="htsim",
+        metadata={
+            "help": "Who prices a collective whose ranks all sit in one server: htsim, or "
+            "measured for the measured collective tables at summary_csv_path.",
+        },
+    )
+    summary_csv_path: str = field(
+        default="{profiling_data_dir}/{NETWORK_DEVICE}/summary.csv",
+        metadata={"help": "Path template to measured collective summary rows."},
+    )
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if self.single_server_price_source not in SINGLE_SERVER_PRICE_SOURCES:
+            raise ValueError(
+                f"single_server_price_source must be one of {SINGLE_SERVER_PRICE_SOURCES}, "
+                f"got {self.single_server_price_source!r}"
+            )
 
     @staticmethod
     def get_type() -> CCBackendType:
