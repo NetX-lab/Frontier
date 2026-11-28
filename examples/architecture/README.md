@@ -19,6 +19,7 @@ With globally unique full priorities, preloaded arrivals, and no asynchronous ev
 | Path | Scenario | Notes |
 |------|----------|-------|
 | `run_dummy_smoke_matrix.sh` | Profiling-independent dummy smoke matrix | Runs dense/MoE across co-location/PDD/PD-AF and offline/online; does not consume profiling CSV datasets |
+| `run_roofline_matrix.sh` | Roofline predictor matrix | Runs the same 12 dense/MoE cases with `--execution_time_predictor_config_type roofline`: operator times from device peak rates, no profiling CSV datasets, no training, no predictor cache; `CASE_FILTER` selects a subset |
 | `co-location/run_all.sh` | Full co-location suite | Runs all five offline cases and all five online cases; pass extra Frontier CLI flags after `--` |
 | `co-location/offline/dense_model_basic.sh` | Offline dense co-location baseline | Analytical backend by default, dummy execution time, `decode_cuda_graph_mode=full_decode_only`, Chunked Prefill, CSV/JSON metrics |
 | `co-location/offline/moe_model_basic.sh` | Offline MoE co-location baseline | Analytical backend by default, dummy execution time, shared-domain MoE invariant, Chunked Prefill, CSV/JSON metrics |
@@ -104,6 +105,10 @@ Under PDD, one user request can produce multiple prefill-to-decode KV handoffs. 
 # Profiling-independent smoke matrix: dense/MoE across co-location/PDD/PD-AF and offline/online.
 # This does not consume profiling CSV datasets because it forces dummy execution-time prediction.
 bash examples/architecture/run_dummy_smoke_matrix.sh
+
+# The same 12 cases with the roofline predictor type: operator times from device peak rates,
+# an idealized estimate that reads no profiling CSV datasets.
+bash examples/architecture/run_roofline_matrix.sh
 
 # Full PDD suite for pre-release-v0.4.
 bash examples/architecture/pdd/run_all.sh

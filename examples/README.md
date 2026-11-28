@@ -210,6 +210,8 @@ PDD Thinking Mode can produce multiple prefill-to-decode handoffs for one user r
 
 Co-location examples also use dummy mode for quick testing without profiling data. These examples validate CLI/runtime plumbing and metrics artifact generation, not profiling fidelity. Use non-dummy profiling data before drawing hardware accuracy conclusions.
 
+To get operator times that depend on the model and the device without profiling data, run the dense and MoE examples with the roofline predictor type: `bash examples/architecture/run_roofline_matrix.sh` runs all 12 cases (co-location, PDD, PD-AF; offline and online), and `CASE_FILTER=pdd/offline` selects a subset. The roofline time is an idealized estimate from device peak rates, not a guaranteed bound and not calibration evidence; `docs/cli/README.md` describes its settings and limits.
+
 PD-AF examples use the same dummy-mode boundary: they validate CLI wiring, three-role scheduling, and KV/M2N metrics, but dummy-mode evidence is not trained numerical parity.
 
 Baseline co-location scripts default to `decode_cuda_graph_mode=full_decode_only` and Chunked Prefill. The Speculative Decoding / MTP recipes use `decode_cuda_graph_mode=none` because speculative decoding currently conflicts with decode CUDA Graph modeling. The Prefix Caching recipes replay `examples/fixtures/prefix_cache_shared_session_trace.csv` to exercise cache-hit behavior.
