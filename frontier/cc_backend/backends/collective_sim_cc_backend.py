@@ -643,18 +643,36 @@ class CollectiveSimCCBackend(BaseCCBackend):
             mapped_domain=mapped_domain,
             parallel_dim_sizes=parallel_dim_sizes,
         )
+        pipeline_send = normalized_domain == "PP" and source_stage is not None
+        if pipeline_send:
+            self._validate_pipeline_send(source_stage, domain_size)
         if domain_size <= 1 or participant_count <= 1:
             return None
-        if normalized_domain == "PP" and source_stage is None:
-            raise ValueError("a pipeline send needs the stage it leaves from")
         participant_ranks = self._build_participant_ranks(
             normalized_domain=normalized_domain,
             mapped_domain=mapped_domain,
             participant_count=participant_count,
             parallel_dim_sizes=parallel_dim_sizes,
-            first_coordinate=source_stage if normalized_domain == "PP" else 0,
+            first_coordinate=source_stage if pipeline_send else 0,
         )
         return mapped_domain, parallel_dim_sizes, participant_ranks
+
+    def _validate_pipeline_send(self, source_stage: int, num_stages: int) -> None:
+        """A pipeline send is one flow from its stage, participant 0, to the next, participant 1."""
+        if source_stage + 1 >= num_stages:
+            raise ValueError(
+                f"pipeline stage {source_stage} has no next stage in a "
+                f"{num_stages}-stage pipeline"
+            )
+        cfg = self._config
+        selectors = (int(cfg.p2p_src_index), int(cfg.p2p_dst_index), str(cfg.p2p_direction))
+        if selectors != (0, 1, "0->1"):
+            raise ValueError(
+                "a pipeline send is one flow from its stage to the next and needs "
+                "p2p_src_index=0, p2p_dst_index=1 and p2p_direction='0->1', got "
+                f"p2p_src_index={selectors[0]}, p2p_dst_index={selectors[1]} and "
+                f"p2p_direction={selectors[2]!r}"
+            )
 
     def measured_backend_for(
         self, comm_domain, num_devices, *, source_stage=None,
@@ -853,8 +871,10 @@ class CollectiveSimCCBackend(BaseCCBackend):
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
         *,
-        source_stage: int,
+        source_stage: Optional[int],
     ) -> float:
+        if self._normalize_comm_domain(comm_domain) == "PP" and source_stage is None:
+            raise ValueError("a pipeline send needs the stage it leaves from")
         measured = self.measured_backend_for(comm_domain, 2, source_stage=source_stage)
         if measured is not None:
             return measured._predict_send_recv(

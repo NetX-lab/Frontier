@@ -255,7 +255,7 @@ class AnalyticalCCBackend(BaseCCBackend):
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
         *,
-        source_stage: int,
+        source_stage: Optional[int],
     ) -> float:
         """
         Predict point-to-point send/recv communication time.

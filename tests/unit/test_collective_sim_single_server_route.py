@@ -293,7 +293,9 @@ PP_OPERATOR = SimpleNamespace(
 )
 TP4_PP4_ON_TWO_SERVERS = dict(servers=2, attn_tp=4, attn_dp=1, pp=4)
 # Each stage fills one of four servers, so every send between stages crosses servers.
-TP8_PP4_ON_FOUR_SERVERS = dict(servers=4, attn_tp=8, attn_dp=1, pp=4)
+# With two servers under each ToR, only the send from stage 1 to stage 2 leaves its ToR.
+TP8_PP4_ON_FOUR_SERVERS = dict(servers=4, attn_tp=8, attn_dp=1, pp=4, topology_servers_per_tor=2)
+TP8_DP2_ON_TWO_SERVERS = dict(servers=2, attn_tp=8, attn_dp=2)
 
 
 @pytest.mark.parametrize("layout, stage, ranks, one_server", [
@@ -323,6 +325,13 @@ def test_a_pipeline_send_is_placed_between_its_own_stages(tmp_path, htsim_calls,
         [ranks] if one_server else [ranks, ranks])
 
 
+def test_the_four_server_pipeline_puts_two_servers_under_each_tor(tmp_path, htsim_calls):
+    backend = _htsim(tmp_path, table=TP_TABLE, **TP8_PP4_ON_FOUR_SERVERS)
+    assert backend.predict_send_recv(8192, comm_domain="PP", source_stage=1) == HTSIM_MS
+    assert [(scenario["topology"]["servers_per_tor"], scenario["collective"]["participant_ranks"])
+            for scenario in htsim_calls] == [(2, [8, 16])]
+
+
 def test_each_stage_pair_is_its_own_native_prediction(tmp_path, htsim_calls):
     backend = _htsim(tmp_path, table=TP_TABLE, **TP4_PP4_ON_TWO_SERVERS)
     for stage in (0, 1, 2, 0, 1):
@@ -332,12 +341,47 @@ def test_each_stage_pair_is_its_own_native_prediction(tmp_path, htsim_calls):
 
 @pytest.mark.parametrize("source", ["htsim", "measured"])
 def test_a_pipeline_send_needs_a_next_stage_and_its_own_stage(tmp_path, htsim_calls, source):
-    backend = _htsim(tmp_path, table=TP_TABLE, single_server_price_source=source, **TP4_PP4_ON_TWO_SERVERS)
-    with pytest.raises(ValueError, match="from coordinate 3 exceeds domain_size=4"):
+    backend = _htsim(tmp_path / "pp4", table=TP_TABLE, single_server_price_source=source, **TP4_PP4_ON_TWO_SERVERS)
+    with pytest.raises(ValueError, match="pipeline stage 3 has no next stage in a 4-stage pipeline"):
         backend.predict_send_recv(8192, comm_domain="PP", source_stage=3)
     with pytest.raises(ValueError, match="needs the stage it leaves from"):
-        backend.predict_send_recv(8192, comm_domain="PP", source_stage=None)
+        backend.predict_send_recv(8192, comm_domain="PP")
+    one_stage = _htsim(tmp_path / "pp1", servers=1, attn_tp=8, attn_dp=1, table=TP_TABLE,
+                       single_server_price_source=source)
+    with pytest.raises(ValueError, match="pipeline stage 0 has no next stage in a 1-stage pipeline"):
+        one_stage.predict_send_recv(8192, comm_domain="PP", source_stage=0)
     assert htsim_calls == []
+
+
+@pytest.mark.parametrize("source", ["htsim", "measured"])
+def test_only_a_send_on_the_pp_domain_needs_a_stage(tmp_path, htsim_calls, source):
+    """Another call on the PP domain starts at the first stage; a send on another domain takes no stage."""
+    pipeline = _htsim(tmp_path / "pp", table=TP_TABLE, single_server_price_source=source, **TP8_PP4_ON_FOUR_SERVERS)
+    assert pipeline.predict_allgather(8192, 2, comm_domain="PP") == HTSIM_MS
+    data_parallel = _htsim(tmp_path / "dp", table=TP_TABLE, single_server_price_source=source,
+                           **TP8_DP2_ON_TWO_SERVERS)
+    assert data_parallel.predict_send_recv(8192, comm_domain="DP") == HTSIM_MS
+    assert [scenario["collective"]["participant_ranks"] for scenario in htsim_calls] == [[0, 8], [0, 8]]
+
+
+@pytest.mark.parametrize("source", ["htsim", "measured"])
+@pytest.mark.parametrize("selectors", [
+    dict(p2p_direction="1->0"), dict(p2p_direction="bidir"), dict(p2p_src_index=1, p2p_dst_index=0),
+])
+def test_a_pipeline_send_is_one_forward_flow_whatever_the_p2p_selectors(
+    tmp_path, htsim_calls, source, selectors,
+):
+    """Selectors for another flow are rejected before the price source is chosen; other sends keep them."""
+    pipeline = _htsim(tmp_path / "pp", table=TP_TABLE, single_server_price_source=source,
+                      **TP4_PP4_ON_TWO_SERVERS, **selectors)
+    for stage in (0, 1):
+        with pytest.raises(ValueError, match="one flow from its stage to the next"):
+            pipeline.predict_send_recv(8192, comm_domain="PP", source_stage=stage)
+    data_parallel = _htsim(tmp_path / "dp", table=TP_TABLE, single_server_price_source=source,
+                           **TP8_DP2_ON_TWO_SERVERS, **selectors)
+    assert data_parallel.predict_send_recv(8192, comm_domain="DP") == HTSIM_MS
+    [scenario] = htsim_calls
+    assert {key: scenario["collective"][key] for key in selectors} == selectors
 
 
 def test_a_cross_server_group_still_goes_to_htsim(tmp_path, htsim_calls):

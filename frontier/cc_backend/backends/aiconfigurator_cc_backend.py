@@ -436,7 +436,7 @@ class AiconfiguratorCCBackend(BaseCCBackend):
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
         *,
-        source_stage: int,
+        source_stage: Optional[int],
     ) -> float:
         self._validate_data_size(data_size_bytes)
         self._normalize_comm_domain(

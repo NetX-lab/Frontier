@@ -130,7 +130,8 @@ class BaseCCBackend(ABC):
     ) -> Optional["BaseCCBackend"]:
         """The measured backend that prices this group, or None when no measured table does.
 
-        ``source_stage`` places a pipeline send; every other group passes None.
+        ``source_stage`` is the calling operator's pipeline stage. It places a group on
+        the PP domain at that stage; groups on other domains ignore it.
         """
         return None
 
@@ -162,7 +163,7 @@ class BaseCCBackend(ABC):
                 - cuda_graph (bool): Whether an all-reduce runs inside a captured
                   CUDA graph (required for "allreduce")
                 - source_stage (int): Pipeline stage a send leaves for the next
-                  stage (required for "send_recv")
+                  stage (required for a "send_recv" on the PP domain)
 
         Notes:
             Callers are responsible for providing data_size_bytes that already
@@ -244,7 +245,7 @@ class BaseCCBackend(ABC):
             data_size_bytes, num_devices, cluster_type, comm_domain))
 
     def predict_send_recv(
-        self, data_size_bytes, cluster_type=None, comm_domain=None, *, source_stage,
+        self, data_size_bytes, cluster_type=None, comm_domain=None, *, source_stage=None,
     ) -> float:
         return self._scaled("send_recv", comm_domain, self._predict_send_recv(
             data_size_bytes, cluster_type, comm_domain, source_stage=source_stage))
@@ -353,7 +354,7 @@ class BaseCCBackend(ABC):
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
         *,
-        source_stage: int,
+        source_stage: Optional[int],
     ) -> float:
         """
         Predict point-to-point send/recv communication time.
@@ -363,8 +364,9 @@ class BaseCCBackend(ABC):
         Args:
             data_size_bytes: Size of data in bytes
             cluster_type: Optional cluster type for context-aware prediction
-            source_stage: Pipeline stage the send leaves for the next stage;
-                backends without rank placement do not use it
+            source_stage: Pipeline stage the send leaves for the next stage, or
+                None for a send outside the PP domain; backends without rank
+                placement do not use it
 
         Returns:
             Predicted execution time in milliseconds
