@@ -61,24 +61,23 @@ def test_only_the_send_that_leaves_its_tor_pays_the_extra_hops(tmp_path, monkeyp
     backend = _pipeline(tmp_path)
     runs = []
     native = backend._collective_sim.predict_collective_time
-    monkeypatch.setattr(
-        backend._collective_sim,
-        "predict_collective_time",
-        lambda scenario, repo_root: runs.append(native(scenario, repo_root=repo_root)) or runs[-1],
-    )
+
+    def run_and_read_flows(scenario, repo_root):
+        result = native(scenario, repo_root=repo_root)
+        # The next run rewrites the traffic matrix the binary read.
+        matrix = (tmp_path / "runner" / "tm.cm").read_text().splitlines()
+        runs.append((result, [(line.split()[0], int(line.split()[-1])) for line in matrix if "->" in line]))
+        return result
+
+    monkeypatch.setattr(backend._collective_sim, "predict_collective_time", run_and_read_flows)
 
     prices = [
         backend.predict_send_recv(PAYLOAD_BYTES, comm_domain="PP", source_stage=stage)
         for stage in range(NUM_STAGES - 1)
     ]
 
-    payloads = [run["raw_runner_payload"] for run in runs]
-    assert [payload["participant_ranks"] for payload in payloads] == [[0, 8], [8, 16], [16, 24]]
-    assert all(
-        payload["p2p"] == {"src_index": 0, "dst_index": 1, "direction": "0->1"}
-        and (payload["expected_flows"], payload["finished_flows"]) == (1, 1)
-        and payload["tm_total_bytes"] == PAYLOAD_BYTES
-        for payload in payloads
-    )
+    assert [flows for _, flows in runs] == [
+        [("0->8", PAYLOAD_BYTES)], [("8->16", PAYLOAD_BYTES)], [("16->24", PAYLOAD_BYTES)]]
+    assert all(result["raw_runner_payload"]["finished_flows"] == 1 for result, _ in runs)
     assert prices[0] == pytest.approx(prices[2])
     assert prices[1] > prices[0]
