@@ -134,6 +134,20 @@ def test_the_launch_overhead_estimate_reads_the_resolved_scenario(tmp_path):
 
 
 @needs_htsim
+@pytest.mark.parametrize("overhead", [True, "3", float("nan")])
+def test_the_launch_overhead_estimate_rejects_what_native_prediction_rejects(tmp_path, overhead):
+    backend = _ep16_pod(tmp_path, scenario_profile="h800_rail", nvlink_allreduce_launch_overhead_us=overhead)
+    rejected = "^intra_server.nvlink_allreduce_launch_overhead_us must be a finite number, got "
+    with pytest.raises(ValueError, match=rejected):
+        backend.predict_allreduce(65536, 8, comm_domain="ATTN_TP", cuda_graph=False)
+    with pytest.raises(ValueError, match=rejected):
+        backend.estimate_intra_server_allreduce_launch_overhead_ms(num_devices=8, comm_domain="ATTN_TP")
+    valid = _ep16_pod(tmp_path, scenario_profile="h800_rail", nvlink_allreduce_launch_overhead_us=3.0)
+    assert valid.estimate_intra_server_allreduce_launch_overhead_ms(
+        num_devices=8, comm_domain="ATTN_TP") == pytest.approx(14 * 3.0 / 1000.0)
+
+
+@needs_htsim
 def test_the_h200_profile_is_selected_through_the_profile_option(tmp_path, scenarios):
     intra_server = _resolved(_ep16_pod(tmp_path, scenario_profile="h200_rail"), scenarios).intra_server
     assert (intra_server.model, intra_server.nvlink_one_way_bw_GBps) == ("nvlink_analytic", 450.0)

@@ -768,8 +768,9 @@ class CollectiveSimCCBackend(BaseCCBackend):
         )
         if not participant_ranks:
             return 0.0
-        # The payload does not enter the intra-server section of the resolved scenario.
-        intra_server = self._collective_sim.Scenario.from_dict(
+        # The payload does not enter the intra-server section of the resolved scenario. The
+        # scenario is checked as native prediction checks it, so both reject the same values.
+        scenario = self._collective_sim.Scenario.from_dict(
             self._build_scenario(
                 kind="allreduce",
                 tensor_bytes=0,
@@ -777,7 +778,9 @@ class CollectiveSimCCBackend(BaseCCBackend):
                 participant_ranks=participant_ranks,
                 parallel_dim_sizes=parallel_dim_sizes,
             )
-        ).intra_server
+        )
+        scenario.validate()
+        intra_server = scenario.intra_server
         if intra_server.model != "nvlink_analytic":
             return 0.0
         launch_overhead_us = float(intra_server.nvlink_allreduce_launch_overhead_us)
