@@ -58,6 +58,8 @@ def _pipeline(tmp_path):
 
 
 def test_only_the_send_that_leaves_its_tor_pays_the_extra_hops(tmp_path, monkeypatch):
+    # The htsim run writes idmap.txt into the current directory.
+    monkeypatch.chdir(tmp_path)
     backend = _pipeline(tmp_path)
     runs = []
     native = backend._collective_sim.predict_collective_time

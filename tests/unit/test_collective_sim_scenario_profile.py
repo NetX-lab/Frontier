@@ -91,7 +91,8 @@ def test_with_a_profile_only_the_fields_a_run_sets_are_sent(tmp_path, scenarios,
 
 @pytest.mark.parametrize("profile", [None, "h800_rail"])
 def test_an_explicit_hardware_value_reaches_the_scenario_as_given(tmp_path, scenarios, without_htsim, profile):
-    # htsim checks these values; a cast to the listed type would first turn -0.5 into 0 and True into 1.
+    # Frontier passes these on as given and the htsim scenario check rejects bad ones;
+    # a cast here would turn -0.5 into 0 and True into 1 before that check.
     sent = _sent(_ep16_pod(tmp_path, scenario_profile=profile, topology_latency_ns=-0.5,
                            network_q=True, nvlink_latency_us=2), scenarios)
     given = [sent["topology"]["latency_ns"], sent["network"]["q"], sent["intra_server"]["nvlink_latency_us"]]
