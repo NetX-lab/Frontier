@@ -659,13 +659,13 @@ class CollectiveSimCCBackend(BaseCCBackend):
 
     def _validate_pipeline_send(self, source_stage: int, num_stages: int) -> None:
         """A pipeline send is one flow from its stage, participant 0, to the next, participant 1."""
-        if source_stage + 1 >= num_stages:
+        if type(source_stage) is not int or not 0 <= source_stage < num_stages - 1:
             raise ValueError(
-                f"pipeline stage {source_stage} has no next stage in a "
-                f"{num_stages}-stage pipeline"
+                f"pipeline stage {source_stage!r} does not send in a {num_stages}-stage "
+                "pipeline: a send leaves a whole-numbered stage before the last"
             )
         cfg = self._config
-        selectors = (int(cfg.p2p_src_index), int(cfg.p2p_dst_index), str(cfg.p2p_direction))
+        selectors = (cfg.p2p_src_index, cfg.p2p_dst_index, cfg.p2p_direction)
         if selectors != (0, 1, "0->1"):
             raise ValueError(
                 "a pipeline send is one flow from its stage to the next and needs "
