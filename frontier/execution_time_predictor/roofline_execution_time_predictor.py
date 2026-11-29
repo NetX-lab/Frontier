@@ -5,8 +5,10 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import TYPE_CHECKING, Any, Callable, Collection, Mapping
 
-from frontier.attention.families import DENSE_ATTENTION_FAMILY
+from frontier.attention.families import DENSE_ATTENTION_FAMILY, GATED_DELTA_NET_ATTENTION_FAMILY
+from frontier.attention.gdn.features import GDNBatchFeatures
 from frontier.config import get_quantization_manager, global_vars
+from frontier.entities.time_components import AttentionOperatorTimes, AttentionTime
 from frontier.execution_time_predictor.operator_cost_source import OperatorCostSource
 from frontier.execution_time_predictor.random_forrest_execution_time_predictor import _get_base_class
 from frontier.operator_work.attention import AttentionWork, KVCacheSaveWork
@@ -109,11 +111,6 @@ def validate_roofline_run(
             )
 
     model_config = next(iter(cluster_configs.values())).replica_config.model_config
-    if model_config.get_num_gdn_layers() > 0:
-        raise ValueError(
-            f"Model {model_config.get_name()} has gated delta network layers, which have no "
-            f"roofline work model"
-        )
     for family_id in sorted({spec.family_id for spec in model_config.get_layer_attention_specs()}):
         if family_id in FAMILIES_WITHOUT_ROOFLINE_WORK:
             raise ValueError(
@@ -151,6 +148,7 @@ class RooflineOperatorCosts(OperatorCostSource):
         precision_names = {name: name for name in linear_ops}
         family_tp = {
             DENSE_ATTENTION_FAMILY.family_id: replica.attn_tensor_parallel_size,
+            GATED_DELTA_NET_ATTENTION_FAMILY.family_id: replica.attn_tensor_parallel_size,
             MOE_FAMILY.family_id: replica.moe_tensor_parallel_size,
         }
         for binding in build_operator_manifest(model).family_bindings:
@@ -174,8 +172,11 @@ class RooflineOperatorCosts(OperatorCostSource):
             precision = quantization.get_precision(precision_names[name], cluster_type)
             dimensions = OperatorDimensions(model, linear_tp_size(name) if tp is None else tp, precision)
             self._dimensions[name] = dimensions
-            if precision.name not in rates:
-                rates[precision.name] = self._device.peak_arithmetic_rate(precision)
+            arithmetic_precision = (
+                ROOFLINE_OPERATORS[name].own_arithmetic_precision or dimensions.arithmetic_precision
+            )
+            if arithmetic_precision.name not in rates:
+                rates[arithmetic_precision.name] = self._device.peak_arithmetic_rate(arithmetic_precision)
             if name == "moe_grouped_gemm":
                 expert_input_quantize_kernels(dimensions)
         self.device_metadata = {
@@ -194,13 +195,37 @@ class RooflineOperatorCosts(OperatorCostSource):
         """All measurement types use the same work and device rates."""
 
     def time_ms(
-        self, operator_name: str, work: int | AttentionWork | KVCacheSaveWork | RoutedExpertWork,
+        self, operator_name: str,
+        work: int | AttentionWork | KVCacheSaveWork | RoutedExpertWork | GDNBatchFeatures,
     ) -> float:
         if operator_name not in self._dimensions:
             raise ValueError(f"Operator {operator_name!r} has no roofline dimensions for this model")
         counts = lane_routed_rows_of_ep_lane(work.lane) if isinstance(work, RoutedExpertWork) else work
         operator_work = roofline_work(operator_name, self._dimensions[operator_name], counts)
         return roofline_time_ms(operator_work, self._device, self._settings)
+
+
+class RooflineGDNPredictor:
+    """Times of one gated delta network layer, in the shape the measured GDN predictor returns."""
+
+    def __init__(self, operator_costs: RooflineOperatorCosts) -> None:
+        self._operator_costs = operator_costs
+
+    def predict_attention_time(self, batch: Any, *, norm_time_ms: float = 0.0) -> AttentionTime:
+        features = GDNBatchFeatures.from_batch(batch)
+        core = f"gdn_core_{features.phase}"
+        # The core of the other phase does no work and stays in the result as zero.
+        times = {operator.name: 0.0 for operator in GATED_DELTA_NET_ATTENTION_FAMILY.operators}
+        for name in ("gdn_input_projections", core, "gdn_output_projection"):
+            times[name] = self._operator_costs.time_ms(name, features)
+        return AttentionTime(
+            attention_prefill_execution_time=times["gdn_core_prefill"],
+            attention_decode_execution_time=times["gdn_core_decode"],
+            attention_layer_pre_proj_execution_time=times["gdn_input_projections"],
+            attention_layer_post_proj_execution_time=times["gdn_output_projection"],
+            attn_norm_time=float(norm_time_ms),
+            operator_times=AttentionOperatorTimes(times),
+        )
 
 
 class _RooflineTiming:
@@ -216,6 +241,8 @@ class _RooflineTiming:
             self._config, self._replica_config, self._cluster_type,
             self._get_compute_model_names(), self._get_linear_op_tp_key, self._supports_operation,
         )
+        if self._replica_config.model_config.get_num_gdn_layers() > 0:
+            self._gdn_predictor = RooflineGDNPredictor(self._operator_costs)
 
     def _get_ffn_tp_key_for_linear_op(self):
         if self._cluster_type is ClusterType.DECODE_FFN:

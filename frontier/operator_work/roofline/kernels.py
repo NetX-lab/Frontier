@@ -40,7 +40,7 @@ def linear_projection(
             weight_elements * dimensions.weight_bytes
             + tokens * (in_features + out_features) * dimensions.activation_bytes
         ),
-        arithmetic_precision=dimensions.precision,
+        arithmetic_precision=dimensions.arithmetic_precision,
     )
 
 
@@ -66,6 +66,8 @@ ROTARY_EMBEDDING = ElementwiseKernel(reads=1, writes=1, operations=3)
 # x * sigmoid(x) * y over the two halves of a gated up-projection; other gated activations count the same.
 SILU_AND_MUL = ElementwiseKernel(reads=2, writes=1, operations=5)
 GELU = ElementwiseKernel(reads=1, writes=1, operations=5)
+# x * sigmoid(x); a sigmoid alone counts the same.
+SILU = ElementwiseKernel(reads=1, writes=1, operations=5)
 COPY = ElementwiseKernel(reads=1, writes=1, operations=0)
 
 
@@ -76,5 +78,5 @@ def elementwise(
     return RooflineWork(
         arithmetic_operations=kernel.operations * output_elements,
         bytes_moved=(kernel.reads + kernel.writes) * output_elements * dimensions.activation_bytes,
-        arithmetic_precision=dimensions.precision,
+        arithmetic_precision=dimensions.arithmetic_precision,
     )

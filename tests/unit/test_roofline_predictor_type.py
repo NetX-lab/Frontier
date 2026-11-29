@@ -129,12 +129,26 @@ EMBEDDED_MTP_HEAD = {
     "--speculative_decoding_config_mtp_n_predict": "2",
     "--speculative_decoding_config_mtp_num_layers": "1",
 }
+# Gated delta network layers and FP4 experts. The memory planner counts FP4 weights at two
+# bytes, which no listed device holds, so the run names its block count.
 GDN_MODEL = {
     "--replica_config_model_name": "Qwen3.8-2.4T-A95B-Quark-MXFP4",
-    "--replica_config_attn_tensor_parallel_size": "2",
-    "--replica_config_moe_tensor_parallel_size": "2",
+    "--replica_config_device": "h200",
+    "--replica_config_network_device": "h200_dgx",
+    "--replica_config_attn_tensor_parallel_size": "8",
+    "--replica_config_moe_tensor_parallel_size": "8",
     "--replica_config_moe_expert_parallel_size": "1",
+    "--vllm_v1_scheduler_config_num_blocks_mode": "explicit",
+    "--vllm_v1_scheduler_config_num_blocks": "4096",
 }
+
+
+def test_a_model_with_gated_delta_network_layers_passes_the_start_up_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = _roofline_config(tmp_path, monkeypatch, MOE_CO_LOCATION, GDN_MODEL)
+
+    validate_roofline_run(config, config.get_clusters())
 
 
 @pytest.mark.parametrize(
@@ -145,7 +159,6 @@ GDN_MODEL = {
         (MOE_PDD, {"--cluster_config_decode_cc_backend_config_type": "measured"},
          "cc_backend_config type of the DECODE cluster=measured"),
         (DENSE_CO_LOCATION, {"--vllm_version": "v0.28.0"}, "vllm_version=v0.28.0"),
-        (MOE_CO_LOCATION, GDN_MODEL, "gated delta network layers"),
         (MOE_CO_LOCATION, {"--replica_config_model_name": "stepfun-ai/Step-5-Preview"},
          "operator family step5_attention"),
         (MOE_CO_LOCATION, {"--replica_config_model_name": "deepseek-ai/DeepSeek-V4-Flash"},
@@ -428,3 +441,39 @@ def test_cache_extract_is_priced_at_the_precision_of_the_cache_save(tmp_path, mo
     )
     expected = roofline_time_ms(roofline_work('attn_kv_cache_extract', dimensions, 8), replica.device_config)
     assert predictor._operator_costs.time_ms('attn_kv_cache_extract', 8) == expected > 0
+
+
+def test_gdn_layer_times_are_the_roofline_times_of_its_three_scopes(tmp_path, monkeypatch):
+    from frontier.attention.gdn.features import GDNBatchFeatures
+    from frontier.config.precision_type import PrecisionType
+    from frontier.entities import Batch, Request
+    from frontier.operator_work.roofline.dimensions import OperatorDimensions
+    from frontier.operator_work.roofline.operators import roofline_work
+    from frontier.operator_work.roofline.work import roofline_time_ms
+
+    role = ClusterType.MONOLITHIC
+    sim = Simulator(_roofline_config(tmp_path, monkeypatch, MOE_CO_LOCATION, GDN_MODEL))
+    predictor = sim._predictors[role]
+    replica = predictor._replica_config
+    batch = Batch(next(iter(sim._clusters[role].replicas)), [Request(0, 8, 2)], [8], is_moe=True)
+    features = GDNBatchFeatures.from_batch(batch)
+
+    def expected(name):
+        dimensions = OperatorDimensions(
+            predictor._model_config,
+            replica.attn_tensor_parallel_size,
+            get_quantization_manager().get_precision(name, role),
+        )
+        return roofline_time_ms(roofline_work(name, dimensions, features), replica.device_config)
+
+    layer = predictor._gdn_predictor.predict_attention_time(batch, norm_time_ms=0.25)
+
+    assert features.phase == "prefill"
+    assert layer.attention_layer_pre_proj_execution_time == expected("gdn_input_projections") > 0
+    assert layer.attention_prefill_execution_time == expected("gdn_core_prefill") > 0
+    assert layer.attention_layer_post_proj_execution_time == expected("gdn_output_projection") > 0
+    assert layer.attention_decode_execution_time == 0
+    assert layer.attn_norm_time == 0.25
+    # The FP4 experts and the single-precision recurrence add no rate the device lacks.
+    assert get_quantization_manager().get_precision("moe_grouped_gemm", role) is PrecisionType.FP4
+    assert predictor.predict_stage_execution_time(batch, 0, role).total_time > 0

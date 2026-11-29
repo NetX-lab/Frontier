@@ -7,6 +7,8 @@ import math
 
 import pytest
 
+from frontier.attention import families as attention_families
+from frontier.attention.gdn.features import GDNBatchFeatures
 from frontier.config.device_sku_config import (
     BaseDeviceSKUConfig,
     H200DeviceSKUConfig,
@@ -35,6 +37,7 @@ from frontier.spec_decode.mtp_registry import get_target_embedded_mtp_linear_ops
 TOKENS = 100
 FP16_BYTES = 2
 H200_FP16_RATE = 989.5e12
+H200_FP32_RATE = 67e12
 H200_FP8_RATE = 1979e12
 H200_MEMORY_BANDWIDTH = 4.8e12
 
@@ -42,6 +45,23 @@ ONE_PREFILL_REQUEST = AttentionWork(1, 100, 100, 10_000, 5_050, 0, 0, 0)
 A_CHUNK_ON_CACHED_CONTEXT = AttentionWork(1, 512, 1536, 512 * 1536, 512 * 1024 + 512 * 513 // 2, 0, 0, 0)
 TWO_DECODE_REQUESTS = AttentionWork(0, 0, 0, 0, 0, 2, 30, 20)
 A_MIXED_BATCH = AttentionWork(1, 100, 100, 10_000, 5_050, 2, 30, 20)
+# The second request continues a context, so only it has a state to read.
+TWO_GDN_PREFILL_REQUESTS = GDNBatchFeatures(
+    batch_size=2,
+    batch_num_tokens=TOKENS,
+    max_query_len=60,
+    query_len_cv=0.2,
+    num_stateful_requests=1,
+    phase="prefill",
+)
+THREE_GDN_DECODE_REQUESTS = GDNBatchFeatures(
+    batch_size=3,
+    batch_num_tokens=3,
+    max_query_len=1,
+    query_len_cv=0.0,
+    num_stateful_requests=3,
+    phase="decode",
+)
 COUNTS_OF_EVERY_KIND = {
     int: TOKENS,
     AttentionWork: A_MIXED_BATCH,
@@ -49,6 +69,7 @@ COUNTS_OF_EVERY_KIND = {
     LaneRoutedRows: LaneRoutedRows(
         expert_parallel_size=2, domain_routed_rows=800, local_routed_rows=400, active_local_experts=8
     ),
+    GDNBatchFeatures: TWO_GDN_PREFILL_REQUESTS,
 }
 
 
@@ -62,10 +83,20 @@ def work(arithmetic_operations, bytes_moved, precision=PrecisionType.FP16, launc
 
 
 def priced_registry_operators():
-    """Compute and memory operators of the families the simulator executes, with their family."""
+    """Compute and memory operators of the families the simulator executes, with their family.
+
+    The gated delta network family is registered with the attention families only.
+    """
+    families = {
+        family.family_id: family
+        for family in (
+            *attention_families.iter_execution_enabled_families(),
+            *OPERATOR_REGISTRY.iter_execution_enabled_families(),
+        )
+    }
     return [
         (family, operator)
-        for family in OPERATOR_REGISTRY.iter_execution_enabled_families()
+        for family in families.values()
         for operator in family.operators
         if operator.resource_class in (ResourceClass.COMP, ResourceClass.MEMORY)
     ]
@@ -533,6 +564,111 @@ def test_step2_mini_times_the_query_norm_and_the_query_projection_on_their_own()
     )
 
 
+# --- Qwen3.8: gated delta network layers and FP4 experts ---------------------------------------
+# Hidden 8192. At TP8 a rank holds a key width of 2048 / 8 = 256, a value width of 16384 / 8 = 2048
+# in 16 value heads of 128, and a convolution of 4 taps over 2 * 256 + 2048 = 2560 channels.
+
+QWEN_GDN = "Qwen3.8-2.4T-A95B-Quark-MXFP4"
+GDN_HIDDEN = 8192
+GDN_KEY, GDN_VALUE, GDN_VALUE_HEADS, GDN_CONV, GDN_TAPS = 256, 2048, 16, 2560, 4
+# One 128 by 128 FP32 matrix per value head; the last three convolution inputs in BF16.
+GDN_RECURRENT_STATE_BYTES = GDN_VALUE_HEADS * 128 * 128 * 4
+GDN_CONV_STATE_BYTES = (GDN_TAPS - 1) * GDN_CONV * FP16_BYTES
+
+
+def gdn_core_by_hand(tokens, requests, requests_with_state):
+    token_elements = 2 * GDN_KEY + 2 * GDN_VALUE
+    return work(
+        # Recurrence, convolution, its activation, query and key norms, gate activations,
+        # output norm, output gate.
+        7 * tokens * GDN_VALUE_HEADS * 128 * 128
+        + 2 * GDN_TAPS * tokens * GDN_CONV
+        + 5 * tokens * GDN_CONV
+        + 4 * tokens * 2 * GDN_KEY
+        + 5 * tokens * 2 * GDN_VALUE_HEADS
+        + 4 * tokens * GDN_VALUE
+        + 5 * tokens * GDN_VALUE,
+        # Each state is written once and read once when the request has one.
+        (requests + requests_with_state) * (GDN_RECURRENT_STATE_BYTES + GDN_CONV_STATE_BYTES)
+        + tokens * token_elements * FP16_BYTES
+        + GDN_TAPS * GDN_CONV * FP16_BYTES
+        + 2 * tokens * GDN_CONV * FP16_BYTES
+        + 2 * tokens * GDN_CONV * FP16_BYTES
+        + 2 * tokens * 2 * GDN_KEY * FP16_BYTES
+        + 2 * tokens * 2 * GDN_VALUE_HEADS * FP16_BYTES
+        + 2 * tokens * GDN_VALUE * FP16_BYTES
+        + 3 * tokens * GDN_VALUE * FP16_BYTES,
+        PrecisionType.FP32,
+        launched_kernels=7,
+    )
+
+
+def test_gdn_projections_match_the_tensor_shapes():
+    """The input scope projects onto query, key, value and output gate, and onto two gates per value head."""
+    gdn = dimensions(QWEN_GDN, 8)
+    conv_input_and_gate = 2 * GDN_KEY + 2 * GDN_VALUE
+    head_gates = 2 * GDN_VALUE_HEADS
+
+    assert roofline_work("gdn_input_projections", gdn, TWO_GDN_PREFILL_REQUESTS) == work(
+        2 * TOKENS * GDN_HIDDEN * (conv_input_and_gate + head_gates),
+        (
+            GDN_HIDDEN * (conv_input_and_gate + head_gates)
+            + TOKENS * (2 * GDN_HIDDEN + conv_input_and_gate + head_gates)
+        )
+        * FP16_BYTES,
+        PrecisionType.BF16,
+        launched_kernels=2,
+    )
+    assert roofline_work("gdn_output_projection", gdn, TWO_GDN_PREFILL_REQUESTS) == work(
+        2 * TOKENS * GDN_VALUE * GDN_HIDDEN,
+        (GDN_VALUE * GDN_HIDDEN + TOKENS * (GDN_VALUE + GDN_HIDDEN)) * FP16_BYTES,
+        PrecisionType.BF16,
+    )
+
+
+def test_gdn_core_follows_the_tokens_and_the_states_of_the_call():
+    gdn = dimensions(QWEN_GDN, 8)
+
+    assert roofline_work("gdn_core_prefill", gdn, TWO_GDN_PREFILL_REQUESTS) == gdn_core_by_hand(
+        TOKENS, requests=2, requests_with_state=1
+    )
+    assert roofline_work("gdn_core_decode", gdn, THREE_GDN_DECODE_REQUESTS) == gdn_core_by_hand(
+        3, requests=3, requests_with_state=3
+    )
+
+
+def test_gdn_recurrence_takes_the_single_precision_rate_of_the_device():
+    core = roofline_work("gdn_core_prefill", dimensions(QWEN_GDN, 8), TWO_GDN_PREFILL_REQUESTS)
+
+    assert ROOFLINE_OPERATORS["gdn_core_prefill"].own_arithmetic_precision is PrecisionType.FP32
+    assert roofline_time_ms(core, H200DeviceSKUConfig()) == pytest.approx(
+        core.arithmetic_operations / H200_FP32_RATE * 1e3
+    )
+
+
+def test_fp4_experts_are_read_at_half_a_byte_and_computed_at_the_model_precision():
+    """512 experts of width 2048 / 8 = 256 at TP8; the products read the activations, so 4 kernels."""
+    fp4 = dimensions(QWEN_GDN, 8, PrecisionType.FP4)
+    lane = LaneRoutedRows(
+        expert_parallel_size=1, domain_routed_rows=1000, local_routed_rows=1000, active_local_experts=300
+    )
+    width = 256
+    expert_weight_elements = (2 * width + width) * GDN_HIDDEN
+
+    grouped_gemm = roofline_work("moe_grouped_gemm", fp4, lane)
+
+    assert grouped_gemm == work(
+        2 * 1000 * expert_weight_elements + 1000 * GDN_HIDDEN + 5 * 1000 * width + 1000 * GDN_HIDDEN,
+        300 * expert_weight_elements * 0.5
+        + 1000 * ((GDN_HIDDEN + width) * FP16_BYTES + 4)
+        + (1000 * (2 * width + GDN_HIDDEN) + 1000 * (2 * width + width) + (1000 + 100) * GDN_HIDDEN)
+        * FP16_BYTES,
+        PrecisionType.BF16,
+        launched_kernels=4,
+    )
+    assert math.isfinite(roofline_time_ms(grouped_gemm, H200DeviceSKUConfig()))
+
+
 # --- Every operator of the supported models ---------------------------------------------------
 
 SUPPORTED_MODELS = [
@@ -542,6 +678,7 @@ SUPPORTED_MODELS = [
     ("microsoft/phi-2", 1),
     (QWEN, 2),
     ("Qwen3-235B-A22B", 8),
+    (QWEN_GDN, 8),
     ("step-moe-noquant", 4),
     ("Step2Mini-tiny", 2),
 ]

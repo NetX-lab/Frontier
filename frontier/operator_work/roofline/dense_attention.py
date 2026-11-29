@@ -37,7 +37,7 @@ def _attention_kernel(
             + _QUERY_AND_OUTPUT * query_tokens * dimensions.local_query_width
         )
         * dimensions.activation_bytes,
-        arithmetic_precision=dimensions.precision,
+        arithmetic_precision=dimensions.arithmetic_precision,
         launched_kernels=launched_kernels,
     )
 

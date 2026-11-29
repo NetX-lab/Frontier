@@ -38,5 +38,5 @@ def emb(dimensions: OperatorDimensions, tokens: int) -> RooflineWork:
             _TOKEN_ID_BYTES
             + dimensions.hidden_size * (dimensions.weight_bytes + dimensions.activation_bytes)
         ),
-        arithmetic_precision=dimensions.precision,
+        arithmetic_precision=dimensions.arithmetic_precision,
     )

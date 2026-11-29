@@ -15,12 +15,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Callable
 
+from frontier.attention.gdn.features import GDNBatchFeatures
+from frontier.config.precision_type import PrecisionType
 from frontier.operator_work.attention import AttentionWork, KVCacheSaveWork
 from frontier.operator_work.grouped_gemm import LaneRoutedRows
 from frontier.operator_work.roofline import (
     attention_linear,
     dense_attention,
     ffn,
+    gdn,
     memory,
     moe,
     mtp,
@@ -36,11 +39,14 @@ class RooflineOperator:
 
     ``counts`` is ``int`` for an operator whose work follows from a token
     count alone: the tokens of the batch, or for ``attn_kv_cache_extract`` the
-    tokens of the extracted cache blocks.
+    tokens of the extracted cache blocks. ``own_arithmetic_precision`` is set
+    for an operator whose arithmetic has one precision whatever the model's
+    and the quantization settings say.
     """
 
     work: Callable[[OperatorDimensions, Any], RooflineWork]
     counts: type
+    own_arithmetic_precision: PrecisionType | None = None
 
 
 ROOFLINE_OPERATORS: dict[str, RooflineOperator] = {
@@ -49,6 +55,15 @@ ROOFLINE_OPERATORS: dict[str, RooflineOperator] = {
     "attn_decode": RooflineOperator(dense_attention.attn_decode, AttentionWork),
     "attn_kv_cache_save": RooflineOperator(dense_attention.attn_kv_cache_save, KVCacheSaveWork),
     "attn_kv_cache_extract": RooflineOperator(dense_attention.attn_kv_cache_extract, int),
+    # Gated delta network family.
+    "gdn_input_projections": RooflineOperator(gdn.gdn_input_projections, GDNBatchFeatures),
+    "gdn_core_prefill": RooflineOperator(
+        gdn.gdn_core, GDNBatchFeatures, gdn.RECURRENT_STATE_PRECISION
+    ),
+    "gdn_core_decode": RooflineOperator(
+        gdn.gdn_core, GDNBatchFeatures, gdn.RECURRENT_STATE_PRECISION
+    ),
+    "gdn_output_projection": RooflineOperator(gdn.gdn_output_projection, GDNBatchFeatures),
     # Linear attention operators of the model architecture profiles.
     "attn_pre_proj": RooflineOperator(attention_linear.attn_pre_proj, int),
     "attn_inter_norm": RooflineOperator(attention_linear.attn_inter_norm, int),

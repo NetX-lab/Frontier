@@ -11,6 +11,10 @@ from frontier.config.precision_type import PrecisionType
 if TYPE_CHECKING:
     from frontier.config.model_config import BaseModelConfig
 
+# Weight precisions no listed device computes in. A kernel expands such weights
+# as it reads them and computes in the model's own precision.
+_PRECISIONS_OF_STORED_WEIGHTS_ONLY = (PrecisionType.FP4,)
+
 
 @dataclass(frozen=True)
 class OperatorDimensions:
@@ -19,8 +23,9 @@ class OperatorDimensions:
     ``tensor_parallel_size`` is the TP size of the operator's own domain
     (attention, FFN or MoE, as its ``tp_mode`` in the operator registry says)
     and 1 for a replicated operator. ``precision`` is the operator's precision
-    from the quantization settings: the precision of its weights and of its
-    arithmetic. Activations stay in the model's own precision.
+    from the quantization settings: the precision of its weights, and of its
+    arithmetic unless ``arithmetic_precision`` says otherwise. Activations stay
+    in the model's own precision.
     """
 
     model: BaseModelConfig
@@ -35,6 +40,13 @@ class OperatorDimensions:
     def weight_bytes(self) -> float:
         """Bytes of one weight element."""
         return self.precision.bytes_per_element
+
+    @property
+    def arithmetic_precision(self) -> PrecisionType:
+        """Precision whose peak rate of the device the operator's arithmetic takes."""
+        if self.precision in _PRECISIONS_OF_STORED_WEIGHTS_ONLY:
+            return self.model.get_default_precision()
+        return self.precision
 
     @property
     def activation_bytes(self) -> float:

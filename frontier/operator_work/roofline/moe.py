@@ -68,7 +68,7 @@ def _require_one_fused_moe_chunk(operator: str, dimensions: OperatorDimensions, 
 
 def expert_input_quantize_kernels(dimensions: OperatorDimensions) -> int:
     """Kernels that quantize one expert product input; 0 when the products read the activations."""
-    if dimensions.precision is dimensions.model.get_default_precision():
+    if dimensions.arithmetic_precision is dimensions.model.get_default_precision():
         return 0
     quantization = dimensions.model.quantization_config
     if (
@@ -103,7 +103,7 @@ def moe_gating_routing_topk(dimensions: OperatorDimensions, tokens: int) -> Roof
             + model.num_experts_per_tok
             * (_ROUTING_WEIGHT_BYTES + _routed_expert_id_bytes(dimensions) + _TOKEN_EXPERT_INDEX_BYTES)
         ),
-        arithmetic_precision=dimensions.precision,
+        arithmetic_precision=dimensions.arithmetic_precision,
         launched_kernels=_ROUTING_KERNELS,
     )
 
@@ -123,7 +123,7 @@ def moe_shuffling(dimensions: OperatorDimensions, rows: LaneRoutedRows) -> Roofl
     return RooflineWork(
         arithmetic_operations=_SHUFFLING_OPERATIONS_PER_ROW * routed_rows,
         bytes_moved=routed_rows * (_routed_expert_id_bytes(dimensions) + _SORTED_POSITION_BYTES),
-        arithmetic_precision=dimensions.precision,
+        arithmetic_precision=dimensions.arithmetic_precision,
         launched_kernels=(_SMALL_SHUFFLE_KERNELS if small else _SHUFFLE_KERNELS)
         + (_EXPERT_MAP_KERNELS if rows.expert_parallel_size > 1 else 0),
     )
@@ -139,7 +139,9 @@ def moe_grouped_gemm(dimensions: OperatorDimensions, rows: LaneRoutedRows) -> Ro
     rows by the row's routing weight. The gated activation and the sum over
     each token's experts run over every routed row of the domain. FP8 experts
     quantize both product inputs inside the call, and the products read the
-    quantized inputs. Padding rows and quantization scales are not counted.
+    quantized inputs. FP4 experts are read at their stored size and their
+    products read the activations. Padding rows and quantization scales are
+    not counted.
     """
     _require_one_fused_moe_chunk("moe_grouped_gemm", dimensions, rows)
     hidden = dimensions.hidden_size
@@ -170,6 +172,6 @@ def moe_grouped_gemm(dimensions: OperatorDimensions, rows: LaneRoutedRows) -> Ro
             # Every quantization kernel reads its input; the last writes it at the experts' precision.
             + quantized_elements * (quantize_kernels * dimensions.activation_bytes + dimensions.weight_bytes)
         ),
-        arithmetic_precision=dimensions.precision,
+        arithmetic_precision=dimensions.arithmetic_precision,
         launched_kernels=_GROUPED_GEMM_KERNELS + 2 * quantize_kernels,
     )
