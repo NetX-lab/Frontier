@@ -1,6 +1,7 @@
 """Roofline work of the MoE family: gating, routing, shuffling and the grouped expert GEMM.
 
-Kernel choices and counts are those of vLLM v0.10.2.
+Kernel choices and counts are those of vLLM v0.10.2. A later version is taken to
+launch the same kernels; no kernel trace of it backs that.
 """
 
 from __future__ import annotations
@@ -11,7 +12,11 @@ from frontier.config.precision_type import PrecisionType
 from frontier.operator_work.grouped_gemm import LaneRoutedRows
 from frontier.operator_work.roofline.dimensions import OperatorDimensions
 from frontier.operator_work.roofline.ffn import GATED_UP_PROJECTION_HALVES
-from frontier.operator_work.roofline.kernels import SILU_AND_MUL, linear_projection
+from frontier.operator_work.roofline.kernels import (
+    QUANTIZE_OPERATIONS_PER_ELEMENT,
+    SILU_AND_MUL,
+    linear_projection,
+)
 from frontier.operator_work.roofline.work import RooflineWork
 
 # Softmax (exponential, accumulate, divide) and one comparison per expert logit.
@@ -23,8 +28,6 @@ _TOKEN_EXPERT_INDEX_BYTES = np.dtype(np.int32).itemsize
 _SHUFFLING_OPERATIONS_PER_ROW = 2
 # moe_align_block_size writes each routed row's sorted position as int32.
 _SORTED_POSITION_BYTES = np.dtype(np.int32).itemsize
-# Track the largest magnitude, scale, round.
-_QUANTIZE_OPERATIONS_PER_ELEMENT = 3
 # One multiply and one add per weight element and row.
 _OPERATIONS_PER_WEIGHT_AND_ROW = 2
 # Device kernels per call in the kernel-only profiling tables of vLLM v0.10.2.
@@ -162,7 +165,7 @@ def moe_grouped_gemm(dimensions: OperatorDimensions, rows: LaneRoutedRows) -> Ro
             + rows.local_routed_rows * hidden
             + SILU_AND_MUL.operations * rows.domain_routed_rows * width
             + rows.domain_routed_rows * hidden
-            + _QUANTIZE_OPERATIONS_PER_ELEMENT * quantized_elements
+            + QUANTIZE_OPERATIONS_PER_ELEMENT * quantized_elements
         ),
         bytes_moved=(
             rows.active_local_experts * expert_weight_elements * dimensions.weight_bytes

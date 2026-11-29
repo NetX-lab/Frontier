@@ -154,6 +154,18 @@ def _dsa_kv_transfer_components(config, capacity, prompt_tokens: int, tensor_par
     )
 
 
+def deepseek_v4_main_cache_row_bytes(config) -> int:
+    """One fp8_ds_mla row: the FP8 part, the BF16 rotary part and the scale."""
+    rope_dim = config.qk_rope_head_dim
+    return (config.get_head_dim() - rope_dim) + 2 * rope_dim + 8
+
+
+def deepseek_v4_index_cache_row_bytes(config) -> int:
+    """One indexer row: FP8 elements and one FP32 scale per 128 of them."""
+    index_dim = config.index_head_dim
+    return index_dim + index_dim // 128 * 4
+
+
 def _deepseek_v4_kv_cache_capacity(config, block_size: int, selection=None):
     """Pinned FlashMLA packed pages, independent of execution admission."""
     from frontier.attention.memory import (
@@ -207,8 +219,8 @@ def _deepseek_v4_kv_cache_capacity(config, block_size: int, selection=None):
         raise NotImplementedError("DeepSeek-V4 FlashMLA model dtype must be bfloat16")
 
     alignment = 576  # Pinned fp8_ds_mla backend page alignment.
-    main_row_bytes = (head_dim - rope_dim) + 2 * rope_dim + 8
-    index_row_bytes = index_dim + index_dim // 128 * 4
+    main_row_bytes = deepseek_v4_main_cache_row_bytes(config)
+    index_row_bytes = deepseek_v4_index_cache_row_bytes(config)
     components = []
 
     def component(component_id, owners, logical_block, ratio, row_bytes, precision):

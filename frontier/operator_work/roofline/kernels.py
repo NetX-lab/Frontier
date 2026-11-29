@@ -15,6 +15,11 @@ from frontier.operator_work.roofline.work import RooflineWork
 
 # One multiply and one add per weight element and token.
 _OPERATIONS_PER_WEIGHT_AND_TOKEN = 2
+# Per query-key pair and query-head element: a multiply and an add for the
+# score, and a multiply and an add for the weighted value.
+ATTENTION_OPERATIONS_PER_PAIR_AND_ELEMENT = 4
+# Track the largest magnitude, scale, round.
+QUANTIZE_OPERATIONS_PER_ELEMENT = 3
 
 
 def linear_projection(

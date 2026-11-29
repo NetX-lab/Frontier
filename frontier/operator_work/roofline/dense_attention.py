@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from frontier.operator_work.attention import AttentionWork, KVCacheSaveWork
 from frontier.operator_work.roofline.dimensions import OperatorDimensions
-from frontier.operator_work.roofline.kernels import COPY, elementwise
+from frontier.operator_work.roofline.kernels import (
+    ATTENTION_OPERATIONS_PER_PAIR_AND_ELEMENT,
+    COPY,
+    elementwise,
+)
 from frontier.operator_work.roofline.work import RooflineWork
 
-# Per query-key pair and query-head element: a multiply and an add for the
-# score, and a multiply and an add for the weighted value.
-_OPERATIONS_PER_PAIR_AND_ELEMENT = 4
 # A token's cache entry holds its keys and its values.
 _KEY_AND_VALUE = 2
 # The kernel reads each query and writes one output of the same width.
@@ -30,7 +31,9 @@ def _attention_kernel(
 ) -> RooflineWork:
     return RooflineWork(
         arithmetic_operations=(
-            _OPERATIONS_PER_PAIR_AND_ELEMENT * query_key_pairs * dimensions.local_query_width
+            ATTENTION_OPERATIONS_PER_PAIR_AND_ELEMENT
+            * query_key_pairs
+            * dimensions.local_query_width
         ),
         bytes_moved=(
             _KEY_AND_VALUE * key_tokens * dimensions.local_kv_width
