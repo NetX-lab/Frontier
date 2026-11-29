@@ -461,7 +461,7 @@ class BaseExecutionTimePredictor(ABC):
         cluster_type: ClusterType,
         comm_domain: Optional[str] = None,
         *,
-        source_stage: int,
+        source_stage: Optional[int] = None,
     ) -> float:
         """
         Predict pipeline parallel point-to-point communication time.
@@ -471,7 +471,7 @@ class BaseExecutionTimePredictor(ABC):
         Args:
             data_size_bytes: Size of data to send/recv (in bytes)
             cluster_type: Type of cluster
-            source_stage: Pipeline stage the send leaves for the next stage
+            source_stage: Pipeline stage a PP send leaves for the next stage; other sends take none
 
         Returns:
             Communication time in milliseconds

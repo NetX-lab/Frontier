@@ -6244,6 +6244,14 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         num_devices = operator.num_devices(ctx)
         comm_domain = operator.resolve_comm_domain(ctx)
         collective_alias = operator.resolve_collective_alias(ctx)
+        if collective_alias == "send_recv":
+            # The send pricing checks the stage before it reads a measured table.
+            return self.predict_p2p_time(
+                data_size_bytes=data_size_bytes,
+                cluster_type=ctx.cluster_type,
+                comm_domain=comm_domain,
+                source_stage=ctx.pipeline_stage,
+            )
         from frontier.operators.sequence_parallel_moe import measured_collective_time
 
         measured_ms = measured_collective_time(
@@ -6315,14 +6323,6 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 num_devices=num_devices,
                 cluster_type=ctx.cluster_type,
                 comm_domain=comm_domain,
-            )
-
-        if collective_alias == "send_recv":
-            return self.predict_p2p_time(
-                data_size_bytes=data_size_bytes,
-                cluster_type=ctx.cluster_type,
-                comm_domain=comm_domain,
-                source_stage=ctx.pipeline_stage,
             )
 
         raise ValueError(
@@ -8204,7 +8204,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         cluster_type: ClusterType,
         comm_domain: Optional[str] = None,
         *,
-        source_stage: int,
+        source_stage: Optional[int] = None,
     ) -> float:
         """
         Predict pipeline parallel point-to-point communication time.
@@ -8214,7 +8214,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         Args:
             data_size_bytes: Size of data in bytes
             cluster_type: Type of cluster for context-aware prediction
-            source_stage: Pipeline stage the send leaves for the next stage
+            source_stage: Pipeline stage a PP send leaves for the next stage; other sends take none
 
         Returns:
             Predicted execution time in milliseconds
