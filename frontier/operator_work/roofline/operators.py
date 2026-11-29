@@ -7,7 +7,8 @@ architecture profile or a linear operator of an embedded multi-token-prediction
 head is either in ``ROOFLINE_OPERATORS`` or named with a reason in one of the
 two tables below it. Communication operators stay on the communication backend
 and families the simulator does not execute have no work to price; neither is
-listed here.
+listed here. The engine-step activities of DeepSeek-V4 belong to such families:
+the roofline predictor counts each as one kernel launch.
 """
 
 from __future__ import annotations
@@ -21,6 +22,8 @@ from frontier.operator_work.attention import AttentionWork, KVCacheSaveWork
 from frontier.operator_work.grouped_gemm import LaneRoutedRows
 from frontier.operator_work.roofline import (
     attention_linear,
+    deepseek_v4_attention,
+    deepseek_v4_mhc,
     dense_attention,
     ffn,
     gdn,
@@ -28,6 +31,7 @@ from frontier.operator_work.roofline import (
     moe,
     mtp,
 )
+from frontier.operator_work.roofline.deepseek_v4_attention import DeepSeekV4AttentionWork
 from frontier.operator_work.roofline.dimensions import OperatorDimensions
 from frontier.operator_work.roofline.work import RooflineWork
 from frontier.operators.families import OPERATOR_REGISTRY
@@ -41,12 +45,15 @@ class RooflineOperator:
     count alone: the tokens of the batch, or for ``attn_kv_cache_extract`` the
     tokens of the extracted cache blocks. ``own_arithmetic_precision`` is set
     for an operator whose arithmetic has one precision whatever the model's
-    and the quantization settings say.
+    and the quantization settings say. ``moves_only_integers`` is set for an
+    operator that only writes integers: it does no arithmetic and the
+    quantization settings hold no precision for it.
     """
 
     work: Callable[[OperatorDimensions, Any], RooflineWork]
     counts: type
     own_arithmetic_precision: PrecisionType | None = None
+    moves_only_integers: bool = False
 
 
 ROOFLINE_OPERATORS: dict[str, RooflineOperator] = {
@@ -64,6 +71,86 @@ ROOFLINE_OPERATORS: dict[str, RooflineOperator] = {
         gdn.gdn_core, GDNBatchFeatures, gdn.RECURRENT_STATE_PRECISION
     ),
     "gdn_output_projection": RooflineOperator(gdn.gdn_output_projection, GDNBatchFeatures),
+    # DeepSeek-V4 attention family.
+    "dsv4_fused_qkv_projection": RooflineOperator(
+        deepseek_v4_attention.dsv4_fused_qkv_projection, DeepSeekV4AttentionWork
+    ),
+    "dsv4_fused_qkv_rmsnorm": RooflineOperator(
+        deepseek_v4_attention.dsv4_fused_qkv_rmsnorm, DeepSeekV4AttentionWork
+    ),
+    "dsv4_q_projection": RooflineOperator(
+        deepseek_v4_attention.dsv4_q_projection, DeepSeekV4AttentionWork
+    ),
+    "dsv4_fused_q_kv_prepare": RooflineOperator(
+        deepseek_v4_attention.dsv4_fused_q_kv_prepare, DeepSeekV4AttentionWork
+    ),
+    "dsv4_sparse_attention": RooflineOperator(
+        deepseek_v4_attention.dsv4_sparse_attention, DeepSeekV4AttentionWork
+    ),
+    "dsv4_output_inv_rope_quant": RooflineOperator(
+        deepseek_v4_attention.dsv4_output_inv_rope_quant, DeepSeekV4AttentionWork
+    ),
+    "dsv4_grouped_output_projection": RooflineOperator(
+        deepseek_v4_attention.dsv4_grouped_output_projection, DeepSeekV4AttentionWork
+    ),
+    "dsv4_output_projection": RooflineOperator(
+        deepseek_v4_attention.dsv4_output_projection, DeepSeekV4AttentionWork
+    ),
+    "dsv4_compressor_projection": RooflineOperator(
+        deepseek_v4_attention.dsv4_compressor_projection, DeepSeekV4AttentionWork
+    ),
+    "dsv4_compressor_save_partial_states": RooflineOperator(
+        deepseek_v4_attention.dsv4_compressor_save_partial_states, DeepSeekV4AttentionWork
+    ),
+    "dsv4_compressor_fused_compress_store": RooflineOperator(
+        deepseek_v4_attention.dsv4_compressor_fused_compress_store, DeepSeekV4AttentionWork
+    ),
+    "dsv4_index_weights_projection": RooflineOperator(
+        deepseek_v4_attention.dsv4_index_weights_projection, DeepSeekV4AttentionWork
+    ),
+    "dsv4_index_compressor_projection": RooflineOperator(
+        deepseek_v4_attention.dsv4_index_compressor_projection, DeepSeekV4AttentionWork
+    ),
+    "dsv4_index_compressor_save_partial_states": RooflineOperator(
+        deepseek_v4_attention.dsv4_index_compressor_save_partial_states, DeepSeekV4AttentionWork
+    ),
+    "dsv4_index_compressor_fused_compress_store": RooflineOperator(
+        deepseek_v4_attention.dsv4_index_compressor_fused_compress_store, DeepSeekV4AttentionWork
+    ),
+    "dsv4_index_query_projection": RooflineOperator(
+        deepseek_v4_attention.dsv4_index_query_projection, DeepSeekV4AttentionWork
+    ),
+    "dsv4_index_fused_query_prepare": RooflineOperator(
+        deepseek_v4_attention.dsv4_index_fused_query_prepare, DeepSeekV4AttentionWork
+    ),
+    "dsv4_index_scores": RooflineOperator(
+        deepseek_v4_attention.dsv4_index_scores, DeepSeekV4AttentionWork
+    ),
+    "dsv4_index_topk": RooflineOperator(
+        deepseek_v4_attention.dsv4_index_topk, DeepSeekV4AttentionWork
+    ),
+    "dsv4_index_short_context_fill": RooflineOperator(
+        deepseek_v4_attention.dsv4_index_short_context_fill, DeepSeekV4AttentionWork, moves_only_integers=True
+    ),
+    # DeepSeek-V4 hyper-connection family.
+    "dsv4_embedding": RooflineOperator(memory.emb, int),
+    "dsv4_mhc_first_pre": RooflineOperator(
+        deepseek_v4_mhc.dsv4_mhc_first_pre, int, deepseek_v4_mhc.STREAM_PRECISION
+    ),
+    "dsv4_mhc_ffn_post_attn_pre": RooflineOperator(
+        deepseek_v4_mhc.dsv4_mhc_between_sublayers, int, deepseek_v4_mhc.STREAM_PRECISION
+    ),
+    "dsv4_mhc_attn_post_ffn_pre": RooflineOperator(
+        deepseek_v4_mhc.dsv4_mhc_between_sublayers, int, deepseek_v4_mhc.STREAM_PRECISION
+    ),
+    "dsv4_mhc_final_post": RooflineOperator(
+        deepseek_v4_mhc.dsv4_mhc_final_post, int, deepseek_v4_mhc.STREAM_PRECISION
+    ),
+    "dsv4_mhc_head": RooflineOperator(
+        deepseek_v4_mhc.dsv4_mhc_head, int, deepseek_v4_mhc.STREAM_PRECISION
+    ),
+    "dsv4_final_norm": RooflineOperator(deepseek_v4_mhc.dsv4_final_norm, int),
+    "dsv4_lm_head": RooflineOperator(mtp.lm_head_linear, int),
     # Linear attention operators of the model architecture profiles.
     "attn_pre_proj": RooflineOperator(attention_linear.attn_pre_proj, int),
     "attn_inter_norm": RooflineOperator(attention_linear.attn_inter_norm, int),
@@ -97,13 +184,14 @@ _NOT_IN_FIRST_PHASE = "is outside the first roofline phase"
 FAMILIES_WITHOUT_ROOFLINE_WORK: dict[str, str] = {
     "latent_mla_attention": f"latent attention {_NOT_IN_FIRST_PHASE}",
     "dsa_attention": f"sparse attention {_NOT_IN_FIRST_PHASE}",
-    "deepseek_v4_attention": f"DeepSeek-V4 {_NOT_IN_FIRST_PHASE}",
-    "deepseek_v4_mhc": f"DeepSeek-V4 {_NOT_IN_FIRST_PHASE}",
     "step5_attention": f"Step5 {_NOT_IN_FIRST_PHASE}",
     "step5_ffn": f"Step5 {_NOT_IN_FIRST_PHASE}",
 }
 _PROFILING_SCOPE_OF_PRE_PROJECTION = (
     "is a profiling scope inside attn_pre_proj; the roofline prices attn_pre_proj as a whole"
+)
+_NEVER_IN_AN_ATTENTION_WORKLOAD = (
+    "is registered for DeepSeek-V4, but no attention workload the simulator builds contains it"
 )
 # Single operators without a roofline work model, in families that otherwise have one.
 OPERATORS_WITHOUT_ROOFLINE_WORK: dict[str, str] = {
@@ -113,6 +201,8 @@ OPERATORS_WITHOUT_ROOFLINE_WORK: dict[str, str] = {
     "attn_pre_proj_qkv": _PROFILING_SCOPE_OF_PRE_PROJECTION,
     "attn_pre_proj_q_norm": _PROFILING_SCOPE_OF_PRE_PROJECTION,
     "attn_pre_proj_wq": _PROFILING_SCOPE_OF_PRE_PROJECTION,
+    "dsv4_query_padding": _NEVER_IN_AN_ATTENTION_WORKLOAD,
+    "dsv4_attention_output_zero": _NEVER_IN_AN_ATTENTION_WORKLOAD,
 }
 
 

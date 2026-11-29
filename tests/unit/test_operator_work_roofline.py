@@ -8,6 +8,7 @@ import math
 import pytest
 
 from frontier.attention import families as attention_families
+from frontier.attention.dsv4_features import DeepSeekV4BatchFeatures
 from frontier.attention.gdn.features import GDNBatchFeatures
 from frontier.config.device_sku_config import (
     BaseDeviceSKUConfig,
@@ -21,6 +22,7 @@ from frontier.model_architectures import MODEL_ARCHITECTURE_REGISTRY
 from frontier.operator_work.attention import AttentionWork, KVCacheSaveWork
 from frontier.operator_work.grouped_gemm import LaneRoutedRows
 from frontier.operator_work.roofline import kernels
+from frontier.operator_work.roofline.deepseek_v4_attention import DeepSeekV4AttentionWork
 from frontier.operator_work.roofline.dimensions import OperatorDimensions
 from frontier.operator_work.roofline.operators import (
     FAMILIES_WITHOUT_ROOFLINE_WORK,
@@ -62,6 +64,27 @@ THREE_GDN_DECODE_REQUESTS = GDNBatchFeatures(
     num_stateful_requests=3,
     phase="decode",
 )
+# Two requests in a layer that pools every 4 tokens: 100 real tokens in 104 padded rows.
+A_DSV4_PREFILL_AT_RATIO_4 = DeepSeekV4AttentionWork(
+    DeepSeekV4BatchFeatures(
+        "prefill",
+        {
+            "num_sequences": 2,
+            "num_query_tokens": 100,
+            "padded_rows": 104,
+            "sum_swa_key_pairs": 9_000,
+            "sum_compressed_key_pairs": 2_000,
+            "sum_selected_key_pairs": 1_500,
+            "num_compressed_writes": 25,
+            "min_query_len": 40,
+            "max_query_len": 60,
+            "min_context_len": 100,
+            "max_context_len": 300,
+            "max_key_len": 300,
+        },
+    ),
+    compress_ratio=4,
+)
 COUNTS_OF_EVERY_KIND = {
     int: TOKENS,
     AttentionWork: A_MIXED_BATCH,
@@ -70,6 +93,7 @@ COUNTS_OF_EVERY_KIND = {
         expert_parallel_size=2, domain_routed_rows=800, local_routed_rows=400, active_local_experts=8
     ),
     GDNBatchFeatures: TWO_GDN_PREFILL_REQUESTS,
+    DeepSeekV4AttentionWork: A_DSV4_PREFILL_AT_RATIO_4,
 }
 
 
@@ -151,7 +175,7 @@ def test_the_tables_name_only_existing_operators_and_families():
     [
         ("attn_mla_prefill", "latent attention is outside the first roofline phase"),
         ("attn_dsa_indexer", "sparse attention is outside the first roofline phase"),
-        ("dsv4_sparse_attention", "DeepSeek-V4 is outside the first roofline phase"),
+        ("dsv4_query_padding", "no attention workload the simulator builds contains it"),
         ("step5_layer_e2e", "Step5 is outside the first roofline phase"),
         ("final_residual", "Step5 is outside the first roofline phase"),
         ("attn_pre_proj_wq", "the roofline prices attn_pre_proj as a whole"),
@@ -669,6 +693,254 @@ def test_fp4_experts_are_read_at_half_a_byte_and_computed_at_the_model_precision
     assert math.isfinite(roofline_time_ms(grouped_gemm, H200DeviceSKUConfig()))
 
 
+# --- DeepSeek-V4-Flash at TP8: BF16, hidden 4096, 8 of 64 query heads of 512 per rank ---------
+# A rank's query width is 8 * 512 = 4096 and the attention kernel pads it to 64 heads, 32768.
+# One key-value head of 512; low-rank query and output of 1024; 8 output groups, one per rank.
+# Index: 64 heads of 128, 512 rows kept. Cache rows: 584 bytes, 132 bytes for the index.
+
+DSV4 = "deepseek-ai/DeepSeek-V4-Flash"
+DSV4_HIDDEN, DSV4_HEAD, DSV4_ROPE, DSV4_RANK = 4096, 512, 64, 1024
+DSV4_LOCAL_HEADS, DSV4_LOCAL_QUERY, DSV4_PADDED_QUERY = 8, 4096, 32768
+DSV4_INDEX_HEADS, DSV4_INDEX_HEAD, DSV4_INDEX_QUERY, DSV4_INDEX_KEPT = 64, 128, 8192, 512
+DSV4_CACHE_ROW, DSV4_INDEX_CACHE_ROW = 584, 132
+DSV4_ROWS, DSV4_REAL_TOKENS, DSV4_WRITES = 104, 100, 25
+DSV4_WINDOW_PAIRS, DSV4_COMPRESSED_PAIRS, DSV4_SELECTED_PAIRS = 9_000, 2_000, 1_500
+# The window of a query reaches 127 tokens back, so two requests of at most 60 query tokens
+# on at most 300 keys read 2 * (60 + 127) window rows, and hold 2 * (300 // 4) compressed rows.
+DSV4_WINDOW_ROWS, DSV4_COMPRESSED_ROWS = 374, 150
+
+
+def dsv4_linear(tokens, in_features, out_features):
+    return work(
+        2 * tokens * in_features * out_features,
+        (in_features * out_features + tokens * (in_features + out_features)) * FP16_BYTES,
+        PrecisionType.BF16,
+    )
+
+
+def test_dsv4_query_and_output_scopes_match_the_tensor_shapes():
+    dsv4 = dimensions(DSV4, 8)
+
+    def scope(name):
+        return roofline_work(name, dsv4, A_DSV4_PREFILL_AT_RATIO_4)
+
+    fused_width = DSV4_RANK + DSV4_HEAD
+    assert scope("dsv4_fused_qkv_projection") == dsv4_linear(DSV4_ROWS, DSV4_HIDDEN, fused_width)
+    assert scope("dsv4_fused_qkv_rmsnorm") == work(
+        4 * DSV4_ROWS * fused_width, 2 * DSV4_ROWS * fused_width * FP16_BYTES, PrecisionType.BF16
+    )
+    assert scope("dsv4_q_projection") == dsv4_linear(DSV4_ROWS, DSV4_RANK, DSV4_LOCAL_QUERY)
+    assert scope("dsv4_fused_q_kv_prepare") == work(
+        # Query norm, rotation of the 8 query heads and the key-value head, key-value quantization.
+        DSV4_ROWS * (4 * DSV4_LOCAL_QUERY + 3 * (DSV4_LOCAL_HEADS + 1) * DSV4_ROPE + 3 * DSV4_HEAD),
+        DSV4_ROWS * (DSV4_LOCAL_QUERY + DSV4_PADDED_QUERY + DSV4_HEAD) * FP16_BYTES
+        + DSV4_REAL_TOKENS * DSV4_CACHE_ROW,
+        PrecisionType.BF16,
+    )
+    assert scope("dsv4_output_inv_rope_quant") == work(
+        DSV4_ROWS * (3 * DSV4_LOCAL_HEADS * DSV4_ROPE + 3 * DSV4_LOCAL_QUERY),
+        DSV4_ROWS * DSV4_LOCAL_QUERY * (FP16_BYTES + 1),
+        PrecisionType.BF16,
+    )
+    # One group of 8 heads per rank: FP8 input of 4096, weight 4096 by 1024.
+    assert scope("dsv4_grouped_output_projection") == work(
+        2 * DSV4_ROWS * DSV4_LOCAL_QUERY * DSV4_RANK,
+        DSV4_LOCAL_QUERY * DSV4_RANK * FP16_BYTES
+        + DSV4_ROWS * (DSV4_LOCAL_QUERY * 1 + DSV4_RANK * FP16_BYTES),
+        PrecisionType.BF16,
+    )
+    assert scope("dsv4_output_projection") == dsv4_linear(DSV4_ROWS, DSV4_RANK, DSV4_HIDDEN)
+
+
+def test_dsv4_sparse_attention_computes_per_pair_and_reads_each_cache_row_once():
+    attention = roofline_work("dsv4_sparse_attention", dimensions(DSV4, 8), A_DSV4_PREFILL_AT_RATIO_4)
+
+    assert attention == work(
+        4 * (DSV4_WINDOW_PAIRS + DSV4_SELECTED_PAIRS) * DSV4_PADDED_QUERY,
+        (DSV4_WINDOW_ROWS + DSV4_COMPRESSED_ROWS) * DSV4_CACHE_ROW
+        + 2 * DSV4_ROWS * DSV4_PADDED_QUERY * FP16_BYTES,
+        PrecisionType.BF16,
+    )
+
+
+@pytest.mark.parametrize(
+    "prefix, width, cache_row, rotary_width",
+    [
+        ("dsv4_compressor", DSV4_HEAD, DSV4_CACHE_ROW, DSV4_ROPE),
+        ("dsv4_index_compressor", DSV4_INDEX_HEAD, DSV4_INDEX_CACHE_ROW, 0),
+    ],
+)
+@pytest.mark.parametrize("ratio, overlap", [(4, 2), (128, 1)])
+def test_dsv4_compressor_scopes_follow_the_ratio_and_the_window_overlap(
+    prefix, width, cache_row, rotary_width, ratio, overlap
+):
+    """A token adds values and scores for each window it belongs to; a write pools ``ratio`` tokens."""
+    dsv4 = dimensions(DSV4, 8)
+    counts = dataclasses.replace(A_DSV4_PREFILL_AT_RATIO_4, compress_ratio=ratio)
+    state_width = 2 * overlap * width
+    pooled_pairs = ratio * overlap * width
+
+    assert roofline_work(f"{prefix}_projection", dsv4, counts) == dsv4_linear(
+        DSV4_ROWS, DSV4_HIDDEN, state_width
+    )
+    assert roofline_work(f"{prefix}_save_partial_states", dsv4, counts) == work(
+        0, DSV4_REAL_TOKENS * state_width * (FP16_BYTES + FP16_BYTES), PrecisionType.BF16
+    )
+    assert roofline_work(f"{prefix}_fused_compress_store", dsv4, counts) == work(
+        DSV4_WRITES * (5 * pooled_pairs + (4 + 3) * width + 3 * rotary_width),
+        DSV4_WRITES * (2 * pooled_pairs * FP16_BYTES + cache_row),
+        PrecisionType.BF16,
+    )
+
+
+def test_dsv4_index_scopes_match_the_tensor_shapes():
+    dsv4 = dimensions(DSV4, 8)
+
+    def scope(name):
+        return roofline_work(name, dsv4, A_DSV4_PREFILL_AT_RATIO_4)
+
+    assert scope("dsv4_index_weights_projection") == dsv4_linear(
+        DSV4_ROWS, DSV4_HIDDEN, DSV4_INDEX_HEADS
+    )
+    assert scope("dsv4_index_query_projection") == dsv4_linear(DSV4_ROWS, DSV4_RANK, DSV4_INDEX_QUERY)
+    assert scope("dsv4_index_fused_query_prepare") == work(
+        3 * DSV4_ROWS * DSV4_INDEX_QUERY,
+        DSV4_ROWS * DSV4_INDEX_QUERY * (FP16_BYTES + 1),
+        PrecisionType.BF16,
+    )
+    assert scope("dsv4_index_scores") == work(
+        DSV4_COMPRESSED_PAIRS * DSV4_INDEX_HEADS * (2 * DSV4_INDEX_HEAD + 2),
+        DSV4_COMPRESSED_ROWS * DSV4_INDEX_CACHE_ROW
+        + DSV4_ROWS * DSV4_INDEX_QUERY * 1
+        + DSV4_COMPRESSED_PAIRS * 4,
+        PrecisionType.BF16,
+    )
+    assert scope("dsv4_index_topk") == work(
+        DSV4_COMPRESSED_PAIRS,
+        DSV4_COMPRESSED_PAIRS * 4 + DSV4_ROWS * DSV4_INDEX_KEPT * 4,
+        PrecisionType.BF16,
+    )
+    assert scope("dsv4_index_short_context_fill") == work(
+        0, DSV4_ROWS * DSV4_INDEX_KEPT * 4, PrecisionType.BF16
+    )
+    assert ROOFLINE_OPERATORS["dsv4_index_short_context_fill"].moves_only_integers
+
+
+def test_a_request_free_dsv4_forward_runs_over_its_padded_rows_and_touches_no_cache():
+    dsv4 = dimensions(DSV4, 8)
+    dummy = DeepSeekV4AttentionWork(DeepSeekV4BatchFeatures("dummy", {"padded_rows": 8}), 4)
+
+    assert roofline_work("dsv4_fused_qkv_projection", dsv4, dummy) == dsv4_linear(
+        8, DSV4_HIDDEN, DSV4_RANK + DSV4_HEAD
+    )
+    assert roofline_work("dsv4_sparse_attention", dsv4, dummy) == work(
+        0, 2 * 8 * DSV4_PADDED_QUERY * FP16_BYTES, PrecisionType.BF16
+    )
+    assert roofline_work("dsv4_compressor_fused_compress_store", dsv4, dummy) == work(
+        0, 0, PrecisionType.BF16
+    )
+    assert roofline_time_ms(
+        roofline_work("dsv4_compressor_fused_compress_store", dsv4, dummy), H200DeviceSKUConfig()
+    ) == RooflineSettings().kernel_launch_time_ms
+
+
+# Four residual streams of 4096 in FP32: 16384 joined elements per row. A sublayer's input
+# takes (2 + 4) * 4 = 24 mixing weights per row; the 4 by 4 stream matrix is normalized in 20 rounds.
+
+DSV4_STREAMS, DSV4_JOINED, DSV4_MIXING_WEIGHTS, DSV4_ROUNDS = 4, 16384, 24, 20
+FP32_BYTES = 4
+
+
+def dsv4_weight_projection_by_hand(rows, weights):
+    return work(
+        2 * rows * DSV4_JOINED * weights,
+        (DSV4_JOINED * weights + rows * (DSV4_JOINED + weights)) * FP32_BYTES,
+        PrecisionType.FP32,
+    )
+
+
+def dsv4_stream_norm_by_hand(rows):
+    return work(4 * rows * DSV4_JOINED, 2 * rows * DSV4_JOINED * FP32_BYTES, PrecisionType.FP32)
+
+
+def dsv4_weighted_stream_sum_by_hand(rows):
+    return work(
+        2 * rows * DSV4_JOINED,
+        rows * (DSV4_JOINED * FP32_BYTES + DSV4_HIDDEN * FP16_BYTES),
+        PrecisionType.FP32,
+    )
+
+
+def dsv4_sublayer_input_by_hand(rows):
+    """Weights, stream norm, stream matrix normalization, weighted sum, norm of the input: 5 kernels."""
+    return (
+        dsv4_weight_projection_by_hand(rows, DSV4_MIXING_WEIGHTS)
+        .followed_by(dsv4_stream_norm_by_hand(rows))
+        .followed_by(
+            work(
+                4 * DSV4_ROUNDS * rows * DSV4_STREAMS**2,
+                2 * rows * DSV4_STREAMS**2 * FP32_BYTES,
+                PrecisionType.FP32,
+            )
+        )
+        .followed_by(dsv4_weighted_stream_sum_by_hand(rows))
+        .followed_by(
+            work(4 * rows * DSV4_HIDDEN, 2 * rows * DSV4_HIDDEN * FP16_BYTES, PrecisionType.BF16)
+        )
+    )
+
+
+def dsv4_sublayer_output_by_hand(rows):
+    return work(
+        2 * (DSV4_STREAMS + 1) * rows * DSV4_JOINED,
+        2 * rows * DSV4_JOINED * FP32_BYTES + rows * DSV4_HIDDEN * FP16_BYTES,
+        PrecisionType.FP32,
+    )
+
+
+def test_dsv4_stream_scopes_match_the_stream_shapes():
+    dsv4 = dimensions(DSV4, 8)
+    sublayer_input = dsv4_sublayer_input_by_hand(TOKENS)
+    sublayer_output = dsv4_sublayer_output_by_hand(TOKENS)
+
+    assert sublayer_input.launched_kernels == 5
+    assert roofline_work("dsv4_mhc_first_pre", dsv4, TOKENS) == sublayer_input
+    for between_sublayers in ("dsv4_mhc_ffn_post_attn_pre", "dsv4_mhc_attn_post_ffn_pre"):
+        assert roofline_work(between_sublayers, dsv4, TOKENS) == sublayer_input.followed_by(
+            sublayer_output
+        )
+    assert roofline_work("dsv4_mhc_final_post", dsv4, TOKENS) == sublayer_output
+    assert roofline_work("dsv4_mhc_head", dsv4, TOKENS) == (
+        dsv4_weight_projection_by_hand(TOKENS, DSV4_STREAMS)
+        .followed_by(dsv4_stream_norm_by_hand(TOKENS))
+        .followed_by(dsv4_weighted_stream_sum_by_hand(TOKENS))
+    )
+    assert roofline_work("dsv4_final_norm", dsv4, TOKENS) == work(
+        4 * TOKENS * DSV4_HIDDEN, 2 * TOKENS * DSV4_HIDDEN * FP16_BYTES, PrecisionType.BF16
+    )
+
+
+def test_dsv4_stream_scopes_count_at_single_precision_and_are_memory_bound_on_h200():
+    first_pre = roofline_work("dsv4_mhc_first_pre", dimensions(DSV4, 8), TOKENS)
+    arithmetic_seconds = first_pre.arithmetic_operations / H200_FP32_RATE
+    memory_seconds = first_pre.bytes_moved / H200_MEMORY_BANDWIDTH
+
+    assert ROOFLINE_OPERATORS["dsv4_mhc_first_pre"].own_arithmetic_precision is PrecisionType.FP32
+    assert first_pre.arithmetic_precision is PrecisionType.FP32
+    assert arithmetic_seconds < memory_seconds
+    assert roofline_time_ms(first_pre, H200DeviceSKUConfig()) == pytest.approx(
+        memory_seconds * 1e3 + 5 * RooflineSettings().kernel_launch_time_ms
+    )
+
+
+def test_dsv4_embedding_and_output_head_are_the_generic_ones():
+    """The output head holds a rank's share of the 129280 vocabulary rows: 16160 at TP8."""
+    dsv4 = dimensions(DSV4, 8)
+
+    assert roofline_work("dsv4_embedding", dsv4, TOKENS) == roofline_work("emb", dsv4, TOKENS)
+    assert roofline_work("dsv4_lm_head", dsv4, TOKENS) == dsv4_linear(TOKENS, DSV4_HIDDEN, 16160)
+
+
 # --- Every operator of the supported models ---------------------------------------------------
 
 SUPPORTED_MODELS = [
@@ -679,6 +951,7 @@ SUPPORTED_MODELS = [
     (QWEN, 2),
     ("Qwen3-235B-A22B", 8),
     (QWEN_GDN, 8),
+    (DSV4, 8),
     ("step-moe-noquant", 4),
     ("Step2Mini-tiny", 2),
 ]
@@ -688,17 +961,22 @@ SUPPORTED_MODELS = [
 def test_every_operator_of_a_supported_model_has_roofline_work(model_name, tensor_parallel_size):
     model_dimensions = dimensions(model_name, tensor_parallel_size)
     model = model_dimensions.model
-    manifest = build_operator_manifest(model)
+    # A model whose layers differ in their operators has a manifest per layer only.
+    manifests = [
+        build_operator_manifest(model, global_layer_id=layer_id)
+        for layer_id in range(model.num_layers)
+    ]
     attention_linear_ops = model.get_model_architecture_profile().attention_linear_ops
     operator_names = {
         operator.profiling_name()
+        for manifest in manifests
         for operator in manifest.operators()
         if operator.resource_class in (ResourceClass.COMP, ResourceClass.MEMORY)
     } | {*attention_linear_ops.sharded_ops, *attention_linear_ops.replicated_ops}
 
-    assert not {binding.family_id for binding in manifest.family_bindings} & set(
-        FAMILIES_WITHOUT_ROOFLINE_WORK
-    )
+    assert not {
+        binding.family_id for manifest in manifests for binding in manifest.family_bindings
+    } & set(FAMILIES_WITHOUT_ROOFLINE_WORK)
     assert operator_names - set(ROOFLINE_OPERATORS) <= set(OPERATORS_WITHOUT_ROOFLINE_WORK)
     for operator_name in operator_names & set(ROOFLINE_OPERATORS):
         counts = COUNTS_OF_EVERY_KIND[ROOFLINE_OPERATORS[operator_name].counts]

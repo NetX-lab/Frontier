@@ -5,24 +5,32 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import TYPE_CHECKING, Any, Callable, Collection, Mapping
 
-from frontier.attention.families import DENSE_ATTENTION_FAMILY, GATED_DELTA_NET_ATTENTION_FAMILY
+from frontier.attention.dsv4_features import DeepSeekV4BatchFeatures
+from frontier.attention.families import (
+    DEEPSEEK_V4_ATTENTION_FAMILY, DENSE_ATTENTION_FAMILY, GATED_DELTA_NET_ATTENTION_FAMILY,
+)
 from frontier.attention.gdn.features import GDNBatchFeatures
 from frontier.config import get_quantization_manager, global_vars
 from frontier.entities.time_components import AttentionOperatorTimes, AttentionTime
+from frontier.execution_time_predictor.dsv4_operator_predictor import OperatorPrediction
+from frontier.execution_time_predictor.dsv4_predictor import DeepSeekV4ScopeTimes
 from frontier.execution_time_predictor.operator_cost_source import OperatorCostSource
 from frontier.execution_time_predictor.random_forrest_execution_time_predictor import _get_base_class
 from frontier.operator_work.attention import AttentionWork, KVCacheSaveWork
 from frontier.operator_work.grouped_gemm import (
     LaneRoutedRows, RoutedExpertWork, lane_routed_rows_of_ep_lane,
 )
+from frontier.operator_work.roofline.deepseek_v4_attention import DeepSeekV4AttentionWork
 from frontier.operator_work.roofline.dimensions import OperatorDimensions
 from frontier.operator_work.roofline.moe import expert_input_quantize_kernels
 from frontier.operator_work.roofline.operators import (
-    FAMILIES_WITHOUT_ROOFLINE_WORK, ROOFLINE_OPERATORS, roofline_work,
+    FAMILIES_WITHOUT_ROOFLINE_WORK, OPERATORS_WITHOUT_ROOFLINE_WORK, ROOFLINE_OPERATORS,
+    roofline_work,
 )
 from frontier.operator_work.roofline.work import RooflineSettings, roofline_time_ms
 from frontier.operators.binding import build_operator_manifest
-from frontier.operators.families import MOE_FAMILY
+from frontier.operators.deepseek_v4_axes import select_deepseek_v4_operator_tp
+from frontier.operators.families import DEEPSEEK_V4_MHC_FAMILY, MOE_FAMILY
 from frontier.operators.spec import ResourceClass
 from frontier.spec_decode.mtp_registry import is_target_embedded_mtp_method
 from frontier.types import CCBackendType, ClusterType, KVCacheTransferType, M2NTransferType, MeasurementType
@@ -45,7 +53,12 @@ _COMMUNICATION_BACKEND_TYPES = (
 _KV_CACHE_TRANSFER_TYPES = (KVCacheTransferType.ANALYTICAL,)
 _M2N_TRANSFER_TYPES = (M2NTransferType.ANALYTICAL,)
 # The vLLM versions whose launched kernels the roofline work functions follow.
-_VLLM_VERSIONS = ("v0.10.2",)
+_VLLM_VERSIONS = ("v0.10.2", "v0.28.0")
+# Rows up to which vLLM forks the fused query and key-value projection of
+# DeepSeek-V4 onto parallel streams: the default of its
+# VLLM_MULTI_STREAM_GEMM_TOKEN_THRESHOLD setting, which every measured
+# DeepSeek-V4 table records.
+_DSV4_MULTI_STREAM_GEMM_TOKEN_THRESHOLD = 1024
 
 
 def roofline_settings(predictor_config: RooflineExecutionTimePredictorConfig) -> RooflineSettings:
@@ -146,19 +159,34 @@ class RooflineOperatorCosts(OperatorCostSource):
         # layer manifest supplies attention kernels, cache, FFN and memory ops.
         tp_sizes: dict[str, int | None] = dict.fromkeys(linear_ops)
         precision_names = {name: name for name in linear_ops}
+        attention_tp = replica.attn_tensor_parallel_size
+
+        def deepseek_v4_tp(operator):
+            return select_deepseek_v4_operator_tp(operator.tp_mode, attention_tp)
+
         family_tp = {
-            DENSE_ATTENTION_FAMILY.family_id: replica.attn_tensor_parallel_size,
-            GATED_DELTA_NET_ATTENTION_FAMILY.family_id: replica.attn_tensor_parallel_size,
-            MOE_FAMILY.family_id: replica.moe_tensor_parallel_size,
+            DENSE_ATTENTION_FAMILY.family_id: lambda operator: attention_tp,
+            GATED_DELTA_NET_ATTENTION_FAMILY.family_id: lambda operator: attention_tp,
+            MOE_FAMILY.family_id: lambda operator: replica.moe_tensor_parallel_size,
+            DEEPSEEK_V4_ATTENTION_FAMILY.family_id: deepseek_v4_tp,
+            DEEPSEEK_V4_MHC_FAMILY.family_id: deepseek_v4_tp,
         }
-        for binding in build_operator_manifest(model).family_bindings:
-            # A routed family tests the native routing context; Step5 is not admitted.
-            context = None if binding.family_id == MOE_FAMILY.family_id else model
-            for operator in binding.family.operators:
-                if operator.resource_class is ResourceClass.COMM or not operator.is_applicable(context):
-                    continue
-                tp_sizes[operator.profiling_name()] = family_tp.get(binding.family_id)
-                precision_names[operator.profiling_name()] = operator.precision_name()
+        # A model whose layers differ in their operators has a manifest per layer only.
+        for layer_id in range(model.num_layers):
+            for binding in build_operator_manifest(model, global_layer_id=layer_id).family_bindings:
+                # A routed family tests the native routing context; Step5 is not admitted.
+                context = None if binding.family_id == MOE_FAMILY.family_id else model
+                tp_of = family_tp.get(binding.family_id)
+                for operator in binding.family.operators:
+                    name = operator.profiling_name()
+                    if (
+                        operator.resource_class is ResourceClass.COMM
+                        or not operator.is_applicable(context)
+                        or name in OPERATORS_WITHOUT_ROOFLINE_WORK
+                    ):
+                        continue
+                    tp_sizes[name] = tp_of(operator) if tp_of else None
+                    precision_names[name] = operator.precision_name()
 
         quantization = get_quantization_manager()
         self._dimensions = {}
@@ -169,7 +197,11 @@ class RooflineOperatorCosts(OperatorCostSource):
                 raise ValueError(f"Operator {name!r} has no roofline work model")
             if split_decode and not supports_operation(name):
                 continue
-            precision = quantization.get_precision(precision_names[name], cluster_type)
+            precision = (
+                model.get_default_precision()
+                if ROOFLINE_OPERATORS[name].moves_only_integers
+                else quantization.get_precision(precision_names[name], cluster_type)
+            )
             dimensions = OperatorDimensions(model, linear_tp_size(name) if tp is None else tp, precision)
             self._dimensions[name] = dimensions
             arithmetic_precision = (
@@ -184,6 +216,17 @@ class RooflineOperatorCosts(OperatorCostSource):
             "peak_arithmetic_operations_per_second": rates,
             "memory_bandwidth_bytes_per_second": self._device.memory_bandwidth(),
         }
+        self._dsv4_compress_ratios: dict[str, int] = {}
+        for layer in model.get_layer_attention_specs():
+            if layer.family_id != DEEPSEEK_V4_ATTENTION_FAMILY.family_id:
+                continue
+            # An uncompressed layer has ratio 0 in the model config.
+            ratio = max(1, model.compress_ratios[layer.global_layer_id])
+            if self._dsv4_compress_ratios.setdefault(layer.variant_id, ratio) != ratio:
+                raise ValueError(
+                    f"Model {model.get_name()} has {layer.variant_id} attention layers with "
+                    f"different compression ratios; the roofline prices one ratio per variant"
+                )
 
     def has_operator(self, operator_name: str) -> bool:
         return operator_name in ROOFLINE_OPERATORS
@@ -196,13 +239,56 @@ class RooflineOperatorCosts(OperatorCostSource):
 
     def time_ms(
         self, operator_name: str,
-        work: int | AttentionWork | KVCacheSaveWork | RoutedExpertWork | GDNBatchFeatures,
+        work: (
+            int | AttentionWork | KVCacheSaveWork | RoutedExpertWork | GDNBatchFeatures
+            | LaneRoutedRows | DeepSeekV4AttentionWork
+        ),
     ) -> float:
         if operator_name not in self._dimensions:
             raise ValueError(f"Operator {operator_name!r} has no roofline dimensions for this model")
         counts = lane_routed_rows_of_ep_lane(work.lane) if isinstance(work, RoutedExpertWork) else work
         operator_work = roofline_work(operator_name, self._dimensions[operator_name], counts)
         return roofline_time_ms(operator_work, self._device, self._settings)
+
+    # The DeepSeek-V4 layer composition asks its operator cost source for these.
+
+    def dsv4_attention_times(
+        self, features: DeepSeekV4BatchFeatures, *, variant: str, graph_runtime_mode: str,
+        plans_tile_schedule: bool, scopes: Collection[str],
+    ) -> DeepSeekV4ScopeTimes:
+        """Time of each scope of one attention call; a roofline scope has no gap between kernels."""
+        work = DeepSeekV4AttentionWork(features, self._dsv4_compress_ratios[variant])
+        return DeepSeekV4ScopeTimes(
+            cost_ms={scope: self.time_ms(scope, work) for scope in scopes},
+            gap_ms=dict.fromkeys(scopes, 0.0),
+        )
+
+    def dsv4_multi_stream_threshold(self) -> int:
+        return _DSV4_MULTI_STREAM_GEMM_TOKEN_THRESHOLD
+
+    def dsv4_operator(self, name: str, rows: int, tp: int) -> OperatorPrediction:
+        """``tp`` is the TP size the operator's dimensions already hold."""
+        return OperatorPrediction(self.time_ms(name, rows), None)
+
+    def dsv4_gate(self, name: str, local_rows: int) -> OperatorPrediction:
+        return OperatorPrediction(self.time_ms(name, local_rows), None)
+
+    def dsv4_grouped_gemm(self, lane: Any) -> OperatorPrediction:
+        """The fused expert scope aligns the lane's rows before the grouped product."""
+        rows = lane_routed_rows_of_ep_lane(lane)
+        return OperatorPrediction(
+            self.time_ms("moe_shuffling", rows) + self.time_ms("moe_grouped_gemm", rows), None
+        )
+
+    def _engine_step_activity(self) -> OperatorPrediction:
+        """One kernel launch: the device traffic of an engine-step activity is not known to the simulator."""
+        return OperatorPrediction(self._settings.kernel_launch_time_ms, None)
+
+    def dsv4_engine_step(self, name: str, coordinate: Any) -> OperatorPrediction:
+        return self._engine_step_activity()
+
+    def dsv4_block_table_writes(self, writes: Any) -> OperatorPrediction:
+        return self._engine_step_activity()
 
 
 class RooflineGDNPredictor:

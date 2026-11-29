@@ -141,6 +141,29 @@ GDN_MODEL = {
     "--vllm_v1_scheduler_config_num_blocks_mode": "explicit",
     "--vllm_v1_scheduler_config_num_blocks": "4096",
 }
+# DeepSeek-V4 as its reference cases of vLLM v0.28.0 run it: 8 ranks per attention lane,
+# 4 lanes, and the 256 experts spread over all 32 ranks.
+DSV4_MODEL = {
+    "--vllm_version": "v0.28.0",
+    "--replica_config_model_name": "deepseek-ai/DeepSeek-V4-Flash",
+    "--replica_config_device": "h200",
+    "--replica_config_network_device": "h200_dgx",
+    "--replica_config_attn_tensor_parallel_size": "8",
+    "--replica_config_attn_dp": "4",
+    "--replica_config_moe_tensor_parallel_size": "1",
+    "--replica_config_moe_expert_parallel_size": "32",
+    "--replica_config_total_expert_num": "256",
+    "--replica_config_router_topk": "6",
+    "--replica_config_attention_backend": "FLASHMLA_SPARSE_DSV4",
+    "--replica_config_kv_cache_dtype": "fp8",
+    "--replica_config_indexer_kv_cache_dtype": "fp8",
+    "--replica_config_moe_all2all_backend": "allgather_reducescatter",
+    "--decode_cuda_graph_mode": "none",
+    "--vllm_v1_scheduler_config_num_blocks_mode": "explicit",
+    "--vllm_v1_scheduler_config_num_blocks": "256",
+    "--vllm_v1_scheduler_config_block_size": "256",
+    "--vllm_v1_scheduler_config_max_model_len": "256",
+}
 
 
 def test_a_model_with_gated_delta_network_layers_passes_the_start_up_check(
@@ -158,11 +181,9 @@ def test_a_model_with_gated_delta_network_layers_passes_the_start_up_check(
          "cc_backend_config type of the MONOLITHIC cluster=vidur"),
         (MOE_PDD, {"--cluster_config_decode_cc_backend_config_type": "measured"},
          "cc_backend_config type of the DECODE cluster=measured"),
-        (DENSE_CO_LOCATION, {"--vllm_version": "v0.28.0"}, "vllm_version=v0.28.0"),
+        (DENSE_CO_LOCATION, {"--vllm_version": "step-5-preview"}, "vllm_version=step-5-preview"),
         (MOE_CO_LOCATION, {"--replica_config_model_name": "stepfun-ai/Step-5-Preview"},
          "operator family step5_attention"),
-        (MOE_CO_LOCATION, {"--replica_config_model_name": "deepseek-ai/DeepSeek-V4-Flash"},
-         "operator family deepseek_v4_attention"),
         (MOE_SPEC_DECODE, {"--speculative_decoding_config_method": "ngram"},
          "speculative_decoding_config method=ngram"),
         (MOE_SPEC_DECODE, {**EMBEDDED_MTP_HEAD, "--replica_config_num_pipeline_stages": "2"},
@@ -477,3 +498,88 @@ def test_gdn_layer_times_are_the_roofline_times_of_its_three_scopes(tmp_path, mo
     # The FP4 experts and the single-precision recurrence add no rate the device lacks.
     assert get_quantization_manager().get_precision("moe_grouped_gemm", role) is PrecisionType.FP4
     assert predictor.predict_stage_execution_time(batch, 0, role).total_time > 0
+
+
+def test_deepseek_v4_passes_the_start_up_check(tmp_path, monkeypatch):
+    config = _roofline_config(tmp_path, monkeypatch, MOE_CO_LOCATION, DSV4_MODEL)
+
+    validate_roofline_run(config, config.get_clusters())
+
+
+def test_dsv4_attention_scopes_are_priced_at_the_compression_ratio_of_the_layer_variant(
+    tmp_path, monkeypatch
+):
+    from frontier.attention.dsv4_features import build_dsv4_features
+    from frontier.operator_work.roofline.deepseek_v4_attention import DeepSeekV4AttentionWork
+    from frontier.operator_work.roofline.dimensions import OperatorDimensions
+    from frontier.operator_work.roofline.operators import roofline_work
+    from frontier.operator_work.roofline.work import roofline_time_ms
+
+    role = ClusterType.MONOLITHIC
+    predictor = Simulator(_roofline_config(tmp_path, monkeypatch, MOE_CO_LOCATION, DSV4_MODEL))._predictors[role]
+    model, costs = predictor._model_config, predictor._operator_costs
+    ratios = {
+        layer.variant_id: max(1, model.compress_ratios[layer.global_layer_id])
+        for layer in model.get_layer_attention_specs()
+    }
+    assert sorted(ratios.values()) == [1, 4, 128]
+
+    for variant, ratio in ratios.items():
+        features = build_dsv4_features(
+            [100], [300], [False], variant=variant, compress_ratio=ratio,
+            sliding_window=model.sliding_window, index_topk=model.index_topk, padded_rows=104,
+        )
+        scopes = ("dsv4_fused_qkv_projection", "dsv4_sparse_attention", "dsv4_output_projection")
+        times = costs.dsv4_attention_times(
+            features, variant=variant, graph_runtime_mode="none", plans_tile_schedule=True, scopes=scopes
+        )
+        for scope in scopes:
+            dimensions = OperatorDimensions(
+                model, 1 if scope == "dsv4_fused_qkv_projection" else 8,
+                get_quantization_manager().get_precision(scope, role),
+            )
+            expected = roofline_time_ms(
+                roofline_work(scope, dimensions, DeepSeekV4AttentionWork(features, ratio)),
+                predictor._replica_config.device_config,
+            )
+            assert times.cost_ms[scope] == expected > 0, (variant, scope)
+        assert times.gap_ms == dict.fromkeys(scopes, 0.0)
+
+
+def test_dsv4_hooks_outside_attention_return_roofline_times_without_a_kernel_count(tmp_path, monkeypatch):
+    from frontier.operator_work.grouped_gemm import LaneRoutedRows
+    from frontier.operator_work.roofline.dimensions import OperatorDimensions
+    from frontier.operator_work.roofline.operators import roofline_work
+    from frontier.operator_work.roofline.work import RooflineSettings, roofline_time_ms
+
+    role = ClusterType.MONOLITHIC
+    predictor = Simulator(_roofline_config(tmp_path, monkeypatch, MOE_CO_LOCATION, DSV4_MODEL))._predictors[role]
+    model, costs = predictor._model_config, predictor._operator_costs
+    device = predictor._replica_config.device_config
+
+    def expected(name, tp, counts):
+        dimensions = OperatorDimensions(model, tp, get_quantization_manager().get_precision(name, role))
+        return roofline_time_ms(roofline_work(name, dimensions, counts), device)
+
+    stream_scope = costs.dsv4_operator("dsv4_mhc_first_pre", 16, 1)
+    assert stream_scope.time_ms == expected("dsv4_mhc_first_pre", 1, 16) > 0
+    assert stream_scope.kernel_count is None
+    assert costs.dsv4_operator("dsv4_lm_head", 4, 8).time_ms == expected("dsv4_lm_head", 8, 4) > 0
+    assert costs.dsv4_gate("moe_gating_linear", 16).time_ms == expected("moe_gating_linear", 1, 16) > 0
+
+    # One of 32 EP lanes: 16 tokens with 6 experts each in the domain, 3 routed rows on 2 local experts.
+    lane = SimpleNamespace(
+        moe_expert_parallel_size=32, global_token_counts=[96], routed_token_count=3,
+        local_token_counts=[2, 1, 0, 0, 0, 0, 0, 0],
+    )
+    rows = LaneRoutedRows(
+        expert_parallel_size=32, domain_routed_rows=96, local_routed_rows=3, active_local_experts=2
+    )
+    assert costs.dsv4_grouped_gemm(lane).time_ms == (
+        expected("moe_shuffling", 1, rows) + expected("moe_grouped_gemm", 1, rows)
+    )
+
+    launch_time = RooflineSettings().kernel_launch_time_ms
+    assert costs.dsv4_engine_step("dsv4_logits_gather", None).time_ms == launch_time
+    assert costs.dsv4_block_table_writes(None).time_ms == launch_time
+    assert costs.dsv4_multi_stream_threshold() == 1024
