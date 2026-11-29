@@ -407,11 +407,12 @@ def test_a_pipeline_send_is_one_forward_flow_whatever_the_p2p_selectors(
 
 
 @pytest.mark.parametrize("source", ["htsim", "measured"])
-def test_a_pipeline_send_compares_its_selectors_as_given(tmp_path, htsim_calls, source):
-    """Fractional indices would be cut to the forward pair later; they are rejected as given."""
+@pytest.mark.parametrize("src, dst", [(0.5, 1.5), (0.0, 1.0), (False, True)])
+def test_a_pipeline_send_compares_its_selectors_as_given(tmp_path, htsim_calls, source, src, dst):
+    """Indices that are not whole ints would stand for the forward pair later; they are rejected as given."""
     pipeline = _htsim(tmp_path, table=TP_TABLE, single_server_price_source=source,
-                      **TP4_PP4_ON_TWO_SERVERS, p2p_src_index=0.5, p2p_dst_index=1.5)
-    with pytest.raises(ValueError, match="got p2p_src_index=0.5, p2p_dst_index=1.5"):
+                      **TP4_PP4_ON_TWO_SERVERS, p2p_src_index=src, p2p_dst_index=dst)
+    with pytest.raises(ValueError, match=f"got p2p_src_index={src!r}, p2p_dst_index={dst!r}"):
         pipeline.predict_send_recv(8192, comm_domain="PP", source_stage=1)
     assert htsim_calls == []
 

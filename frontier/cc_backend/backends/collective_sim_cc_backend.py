@@ -666,11 +666,12 @@ class CollectiveSimCCBackend(BaseCCBackend):
             )
         cfg = self._config
         selectors = (cfg.p2p_src_index, cfg.p2p_dst_index, cfg.p2p_direction)
-        if selectors != (0, 1, "0->1"):
+        # Types are compared too: False, True and 0.0 equal the forward pair's indices.
+        if tuple(map(type, selectors)) != (int, int, str) or selectors != (0, 1, "0->1"):
             raise ValueError(
                 "a pipeline send is one flow from its stage to the next and needs "
                 "p2p_src_index=0, p2p_dst_index=1 and p2p_direction='0->1', got "
-                f"p2p_src_index={selectors[0]}, p2p_dst_index={selectors[1]} and "
+                f"p2p_src_index={selectors[0]!r}, p2p_dst_index={selectors[1]!r} and "
                 f"p2p_direction={selectors[2]!r}"
             )
 
