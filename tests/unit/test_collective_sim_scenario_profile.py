@@ -89,6 +89,15 @@ def test_with_a_profile_only_the_fields_a_run_sets_are_sent(tmp_path, scenarios,
     assert [sent[s] for s in HARDWARE_SECTIONS] == [{}, {"q": 256}, {"model": "legacy_fabric"}]
 
 
+@pytest.mark.parametrize("profile", [None, "h800_rail"])
+def test_an_explicit_hardware_value_reaches_the_scenario_as_given(tmp_path, scenarios, without_htsim, profile):
+    # htsim checks these values; a cast to the listed type would first turn -0.5 into 0 and True into 1.
+    sent = _sent(_ep16_pod(tmp_path, scenario_profile=profile, topology_latency_ns=-0.5,
+                           network_q=True, nvlink_latency_us=2), scenarios)
+    given = [sent["topology"]["latency_ns"], sent["network"]["q"], sent["intra_server"]["nvlink_latency_us"]]
+    assert json.dumps(given) == "[-0.5, true, 2]"
+
+
 @needs_htsim
 def test_an_explicit_value_overrides_the_profile_built_for_the_pod(tmp_path, scenarios):
     resolved = _resolved(_ep16_pod(tmp_path, scenario_profile="h800_rail", nvlink_one_way_bw_GBps=300.0),

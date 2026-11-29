@@ -557,7 +557,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
                 if cfg.scenario_profile:
                     continue
                 value = no_profile_value
-            hardware[section][key] = type(no_profile_value)(value)
+            hardware[section][key] = value
         scenario: Dict[str, Any] = {
             "cluster": {
                 "servers": int(cfg.cluster_servers),
