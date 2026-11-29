@@ -243,7 +243,7 @@ class BaseExecutionTimePredictor(ABC):
         pass
 
     @abstractmethod
-    def _get_pipeline_parallel_communication_time(self, batch: Batch) -> float:
+    def _get_pipeline_parallel_communication_time(self, batch: Batch, stage_id: int) -> float:
         pass
 
     @abstractmethod
@@ -460,6 +460,8 @@ class BaseExecutionTimePredictor(ABC):
         data_size_bytes: int,
         cluster_type: ClusterType,
         comm_domain: Optional[str] = None,
+        *,
+        source_stage: int,
     ) -> float:
         """
         Predict pipeline parallel point-to-point communication time.
@@ -469,6 +471,7 @@ class BaseExecutionTimePredictor(ABC):
         Args:
             data_size_bytes: Size of data to send/recv (in bytes)
             cluster_type: Type of cluster
+            source_stage: Pipeline stage the send leaves for the next stage
 
         Returns:
             Communication time in milliseconds

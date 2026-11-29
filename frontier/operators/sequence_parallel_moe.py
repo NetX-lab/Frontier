@@ -159,7 +159,8 @@ def ep_sp_rows(ctx):
 def measured_collective_time(operator, ctx, backend, size, cuda_graph=None):
     """Price a communication spec through its implementation when a measured table prices its group."""
     num_devices, comm_domain = operator.num_devices(ctx), operator.resolve_comm_domain(ctx)
-    measured = None if backend is None else backend.measured_backend_for(comm_domain, num_devices)
+    measured = None if backend is None else backend.measured_backend_for(
+        comm_domain, num_devices, source_stage=ctx.pipeline_stage)
     if measured is None:
         return None
     rows = operator.sp_rows_builder(ctx) if operator.sp_rows_builder is not None else None

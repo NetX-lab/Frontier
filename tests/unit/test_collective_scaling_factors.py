@@ -43,7 +43,7 @@ class FixedTimeBackend(BaseCCBackend):
     def _predict_broadcast(self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None):
         return RAW_MS["broadcast"]
 
-    def _predict_send_recv(self, data_size_bytes, cluster_type=None, comm_domain=None):
+    def _predict_send_recv(self, data_size_bytes, cluster_type=None, comm_domain=None, *, source_stage):
         return RAW_MS["send_recv"]
 
     def _predict_reduce_scatter(self, data_size_bytes, num_devices, cluster_type=None,
@@ -120,7 +120,7 @@ def test_every_public_prediction_scales_once_by_its_key():
         "allreduce": ("ATTN_TP", dict(data_size_bytes=8, num_devices=8, cuda_graph=False)),
         "allgather": ("ATTN_DP", dict(data_size_bytes=8, num_devices=8)),
         "broadcast": ("TP", dict(data_size_bytes=8, num_devices=8)),
-        "send_recv": ("PP", dict(data_size_bytes=8)),
+        "send_recv": ("PP", dict(data_size_bytes=8, source_stage=0)),
         "reduce_scatter": ("ATTN_DP", dict(data_size_bytes=8, num_devices=8)),
         "all_to_all": ("EP", dict(data_size_bytes=8, num_devices=8)),
     }
@@ -202,7 +202,7 @@ def test_measured_sequence_parallel_collective_scales_once(tmp_path):
         resolve_collective_alias=lambda ctx: "allgather", num_devices=lambda ctx: 32,
         resolve_comm_domain=lambda ctx: "EP",
     )
-    assert measured_collective_time(operator, None, cc, 395264) == .06 * 2.0
+    assert measured_collective_time(operator, SimpleNamespace(pipeline_stage=None), cc, 395264) == .06 * 2.0
     assert cc.predict_allgather(395264, 32, comm_domain="EP") == .04 * 2.0
 
 
