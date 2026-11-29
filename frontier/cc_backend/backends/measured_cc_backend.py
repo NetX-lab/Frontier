@@ -421,7 +421,7 @@ class MeasuredCCBackend(BaseCCBackend):
             ))
         return result
 
-    def measured_backend_for(self, comm_domain, num_devices, *, source_stage=None):
+    def measured_backend_for(self, comm_domain, num_devices):
         return self
 
     def _curve_key(self, alias, implementation, num_devices, comm_domain, cuda_graph=None):

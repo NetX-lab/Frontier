@@ -677,7 +677,11 @@ class CollectiveSimCCBackend(BaseCCBackend):
     def measured_backend_for(
         self, comm_domain, num_devices, *, source_stage=None,
     ) -> Optional[MeasuredCCBackend]:
-        """The measured backend when it prices one-server groups and this group sits in one server."""
+        """The measured backend when it prices one-server groups and this group sits in one server.
+
+        ``source_stage`` is the stage a pipeline send leaves from. It places a group on the
+        PP domain at that stage; groups on other domains ignore it.
+        """
         if self._single_server_backend is None:
             return None
         participants = self._resolve_participants(comm_domain, num_devices, source_stage)

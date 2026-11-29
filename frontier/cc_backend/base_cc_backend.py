@@ -125,14 +125,8 @@ class BaseCCBackend(ABC):
         return time_ms * self._config.collective_scaling_factor(
             self._cluster_type, comm_domain, operation)
 
-    def measured_backend_for(
-        self, comm_domain, num_devices, *, source_stage=None,
-    ) -> Optional["BaseCCBackend"]:
-        """The measured backend that prices this group, or None when no measured table does.
-
-        ``source_stage`` is the calling operator's pipeline stage. It places a group on
-        the PP domain at that stage; groups on other domains ignore it.
-        """
+    def measured_backend_for(self, comm_domain, num_devices) -> Optional["BaseCCBackend"]:
+        """The measured backend that prices this group, or None when no measured table does."""
         return None
 
     def predict_dp_rows(self, operation, rows, row_bytes, cuda_graph, comm_domain):
