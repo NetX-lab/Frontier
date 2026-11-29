@@ -2,6 +2,7 @@
 
 from collections import Counter
 import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -11,8 +12,15 @@ from frontier.moe_load_imbalance import MoELoadImbalanceInput, block_size_m_for_
 from frontier.operator_work.grouped_gemm import LOCAL_PADDED_ROWS_COLUMN, num_tokens_post_padded
 from frontier.profiling.attention.standalone.metadata_utils import add_chunked_prefill_metadata
 from frontier.profiling.attention.standalone.true_mixed_batch_input import TrueMixedBatchInput
-from frontier.profiling.moe.route_sweep import expert_ids, local_block_rows, rank_extremes, route_identity
-from tests.comparison.calibration.measurement_sweep import compare, generate, limit_plans, measured, tables as t
+from frontier.profiling.moe.route_sweep import RouteSweep, expert_ids, local_block_rows, rank_extremes, route_identity
+from tests.comparison.calibration.measurement_sweep import (
+    compare,
+    generate,
+    l2_cache_states,
+    limit_plans,
+    measured,
+    tables as t,
+)
 
 
 def example_stats(op, time):
@@ -312,3 +320,35 @@ def test_routed_expert_plan_from_limits(ep):
     assert max(route["num_tokens"] for route in routes) == limit
     for route in routes:
         assert set(route["ranks"]) == ({"hottest", "coldest"} if ep > 1 else {"only"})
+
+
+def test_l2_cache_state_plans_pair_every_routed_expert_setting(tmp_path, monkeypatch):
+    monkeypatch.setattr("sys.argv", ["l2_cache_states.py", "--output", str(tmp_path)])
+    l2_cache_states.main()
+    checked_in = sorted(l2_cache_states.PLANS.iterdir())
+    assert [p.name for p in checked_in] == sorted(p.name for p in tmp_path.iterdir())
+    for path in checked_in:
+        assert path.read_text() == (tmp_path / path.name).read_text()
+    job = json.loads((l2_cache_states.PLANS / "job.json").read_text())
+    registered = json.loads((t.PLANS / "job.json").read_text())
+    evicted, kept = job["invocations"][::2], job["invocations"][1::2]
+    settings = [i["name"] for i in registered["invocations"] if "-moe" in i["name"] and "smoke" not in i["name"]]
+    assert [i["name"] for i in evicted[len(l2_cache_states.SMOKE_CHECKS):]] == [f"{s}-l2_evicted" for s in settings]
+    for first, second in zip(evicted, kept):
+        assert second["name"] == first["name"].replace("l2_evicted", "l2_kept")
+        assert first["module"] == "frontier.profiling.moe.main" and Path(second["script"]).is_file()
+        assert (first["args"], first["expected_rows"]) == (second["args"], second["expected_rows"])
+        args = first["args"]
+        config = json.loads(Path(f"data/config/models/{args[args.index('--models') + 1]}.json").read_text())
+        ep = int(args[args.index("--expert_parallel_sizes") + 1])
+        sweep = RouteSweep(
+            json.loads(Path(args[args.index("--routing_input_file") + 1]).read_text())["routes"],
+            config["num_experts"],
+            config["num_experts_per_tok"],
+        )
+        cases = list(sweep.cases(ep))
+        assert len(cases) == first["expected_rows"]
+        if "smoke" in first["name"]:
+            continue
+        rows_per_count = Counter(case["num_tokens"] for case in cases)
+        assert min(rows_per_count[n] for n in l2_cache_states.SMALL_TOKEN_COUNTS) >= 7 * len(cases[0]["route"]["ranks"])
