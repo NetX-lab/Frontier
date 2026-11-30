@@ -6155,7 +6155,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             f"Current state: cc_backend=None, enable_dummy_mode={self._enable_dummy_mode}"
         )
 
-    def _get_pipeline_parallel_communication_time(self, batch: Batch) -> float:
+    def _get_pipeline_parallel_communication_time(self, batch: Batch, stage_id: int) -> float:
         if not self._supports_operation("pipeline_parallel_communication"):
             raise ValueError(
                 f"pipeline parallel communication operation not supported for cluster {self._cluster_type}"
@@ -6180,6 +6180,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 data_size_bytes=data_size_bytes,
                 cluster_type=self._cluster_type,
                 comm_domain="PP",
+                source_stage=stage_id,
             )
             logger.debug(
                 f"_get_pipeline_parallel_communication_time: using CC Backend, "
@@ -6211,6 +6212,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         batch: Batch,
         *,
         lane_workload=None,
+        pipeline_stage=None,
     ) -> float:
         """Predict an operator using this predictor's default communication context."""
 
@@ -6221,6 +6223,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             cluster_type=self._cluster_type,
             quantization_manager=get_quantization_manager(),
             lane_workload=lane_workload,
+            pipeline_stage=pipeline_stage,
         )
         return self._predict_comm_operator_with_context(operator, ctx)
 
@@ -6241,6 +6244,14 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         num_devices = operator.num_devices(ctx)
         comm_domain = operator.resolve_comm_domain(ctx)
         collective_alias = operator.resolve_collective_alias(ctx)
+        if collective_alias == "send_recv":
+            # The send pricing checks the stage before it reads a measured table.
+            return self.predict_p2p_time(
+                data_size_bytes=data_size_bytes,
+                cluster_type=ctx.cluster_type,
+                comm_domain=comm_domain,
+                source_stage=ctx.pipeline_stage,
+            )
         from frontier.operators.sequence_parallel_moe import measured_collective_time
 
         measured_ms = measured_collective_time(
@@ -6310,13 +6321,6 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             return self.predict_alltoall_time(
                 data_size_bytes=data_size_bytes,
                 num_devices=num_devices,
-                cluster_type=ctx.cluster_type,
-                comm_domain=comm_domain,
-            )
-
-        if collective_alias == "send_recv":
-            return self.predict_p2p_time(
-                data_size_bytes=data_size_bytes,
                 cluster_type=ctx.cluster_type,
                 comm_domain=comm_domain,
             )
@@ -8199,6 +8203,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         data_size_bytes: int,
         cluster_type: ClusterType,
         comm_domain: Optional[str] = None,
+        *,
+        source_stage: Optional[int] = None,
     ) -> float:
         """
         Predict pipeline parallel point-to-point communication time.
@@ -8208,6 +8214,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         Args:
             data_size_bytes: Size of data in bytes
             cluster_type: Type of cluster for context-aware prediction
+            source_stage: Pipeline stage a PP send leaves for the next stage; other sends take none
 
         Returns:
             Predicted execution time in milliseconds
@@ -8218,6 +8225,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 data_size_bytes=data_size_bytes,
                 cluster_type=cluster_type,
                 comm_domain=comm_domain,
+                source_stage=source_stage,
             )
             logger.debug(
                 f"predict_p2p_time: using CC Backend, "
@@ -8326,6 +8334,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 self._predict_comm_operator(
                     get_comm_operator("pipeline_parallel_send_recv"),
                     batch,
+                    pipeline_stage=stage_id,
                 )
             )
             communication_operator_times["pipeline_parallel_send_recv"] = (

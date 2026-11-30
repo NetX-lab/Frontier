@@ -221,7 +221,7 @@ def pd_source_predictor(ctx):
     predictor._get_cluster_replica_config = lambda _: ctx.replica_config
     predictor._log_architecture_attention_shape = lambda *_: None
     predictor._get_tensor_parallel_communication_time = lambda _: 10.0
-    predictor._get_pipeline_parallel_communication_time = lambda _: 0.0
+    predictor._get_pipeline_parallel_communication_time = lambda _batch, _stage_id: 0.0
     predictor._predict_one_op_time = lambda name, time, *args: time
     predictor.predict_attention_layer_time = lambda *args, **kwargs: AttentionTime()
     return predictor

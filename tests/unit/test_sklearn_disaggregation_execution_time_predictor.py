@@ -1266,3 +1266,14 @@ def test_pdd_shared_domain_post_attention_prediction_skips_attention_lookup(
     assert sum(phases) == pytest.approx(
         result.get_single_layer_post_attention_time()
     )
+
+
+@pytest.mark.parametrize("stage_id, sends", [(0, True), (1, True), (2, False)])
+def test_the_last_pipeline_stage_sends_nothing(stage_id, sends):
+    predictor = _DummyDisaggregationPredictor.__new__(_DummyDisaggregationPredictor)
+    predictor._get_cluster_replica_config = lambda _cluster_type: SimpleNamespace(num_pipeline_stages=3)
+    stages = []
+    predictor._get_pipeline_parallel_communication_time = lambda _batch, stage: stages.append(stage) or 1.5
+    comm = predictor._get_communication_time(object(), stage_id, ClusterType.PREFILL, include_attention=False)
+    assert comm.pipeline_parallel_time == (1.5 if sends else 0.0)
+    assert stages == ([stage_id] if sends else [])

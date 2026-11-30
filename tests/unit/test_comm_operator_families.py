@@ -112,6 +112,7 @@ class _SpyCCBackend:
         data_size_bytes: int,
         cluster_type: ClusterType,
         comm_domain: str | None = None,
+        source_stage: int,
     ) -> float:
         self.calls.append(
             {
@@ -120,6 +121,7 @@ class _SpyCCBackend:
                 "num_devices": 2,
                 "cluster_type": cluster_type,
                 "comm_domain": comm_domain,
+                "source_stage": source_stage,
             }
         )
         return float(data_size_bytes) / 2000.0
@@ -758,16 +760,18 @@ def test_comm_operator_live_path_matches_legacy_dense_tp_and_pp_oracles() -> Non
     assert operator_tp == pytest.approx(legacy_tp)
     assert operator_tp_call == legacy_tp_call
 
-    legacy_pp = predictor._get_pipeline_parallel_communication_time(batch)
+    legacy_pp = predictor._get_pipeline_parallel_communication_time(batch, 1)
     legacy_pp_call = predictor._cc_backend.calls[-1]
     operator_pp = predictor._predict_comm_operator(
         get_comm_operator("pipeline_parallel_send_recv"),
         batch,
+        pipeline_stage=1,
     )
     operator_pp_call = predictor._cc_backend.calls[-1]
 
     assert operator_pp == pytest.approx(legacy_pp)
     assert operator_pp_call == legacy_pp_call
+    assert legacy_pp_call["source_stage"] == 1
 
 
 def test_comm_operator_live_path_routes_allgather_and_alltoall_wrappers() -> None:
@@ -807,9 +811,11 @@ def test_comm_operator_live_path_routes_allgather_and_alltoall_wrappers() -> Non
     }
 
 
-def test_dense_stage_live_path_records_comm_operator_sequence_and_totals() -> None:
+@pytest.mark.parametrize("num_stages, stage_id", [(2, 0), (3, 1)])
+def test_dense_stage_live_path_records_comm_operator_sequence_and_totals(num_stages, stage_id) -> None:
     batch = _Batch()
     predictor = _predictor()
+    predictor._replica_config.num_pipeline_stages = num_stages
 
     def _legacy_comm_oracle_not_allowed(_batch):
         raise AssertionError("dense stage live path must use CommOperatorSpec")
@@ -843,7 +849,7 @@ def test_dense_stage_live_path_records_comm_operator_sequence_and_totals() -> No
 
     execution_time = predictor.predict_stage_execution_time(
         batch=batch,
-        stage_id=0,
+        stage_id=stage_id,
         cluster_type=ClusterType.MONOLITHIC,
         num_layers=2,
     )
@@ -855,6 +861,7 @@ def test_dense_stage_live_path_records_comm_operator_sequence_and_totals() -> No
             "num_devices": 2,
             "cluster_type": ClusterType.MONOLITHIC,
             "comm_domain": "PP",
+            "source_stage": stage_id,
         },
         {
             "collective_alias": "allreduce",
@@ -882,9 +889,11 @@ def test_dense_stage_live_path_records_comm_operator_sequence_and_totals() -> No
     assert execution_time.total_time * 1e3 == pytest.approx(16.36)
 
 
-def test_moe_stage_live_path_records_comm_operator_sequence_and_totals() -> None:
+@pytest.mark.parametrize("num_stages, stage_id", [(2, 0), (3, 1)])
+def test_moe_stage_live_path_records_comm_operator_sequence_and_totals(num_stages, stage_id) -> None:
     batch = _Batch()
     predictor = _moe_predictor()
+    predictor._replica_config.num_pipeline_stages = num_stages
     lane_workload = _lane_workload({0: 5, 1: 5})
 
     def _legacy_comm_oracle_not_allowed(_batch):
@@ -922,7 +931,7 @@ def test_moe_stage_live_path_records_comm_operator_sequence_and_totals() -> None
 
     execution_time = predictor._get_execution_time_internal(
         batch=batch,
-        pipeline_stage=0,
+        pipeline_stage=stage_id,
         moe_tokens_input=lane_workload,
         include_moe=True,
     )
@@ -934,6 +943,7 @@ def test_moe_stage_live_path_records_comm_operator_sequence_and_totals() -> None
             "num_devices": 2,
             "cluster_type": ClusterType.MONOLITHIC,
             "comm_domain": "PP",
+            "source_stage": stage_id,
         },
         {
             "collective_alias": "allreduce",

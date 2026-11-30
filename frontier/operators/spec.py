@@ -177,6 +177,8 @@ class CommPayloadContext:
     # V4 keeps its source batch intact; other SP MoE carriers track widths on the EP lane batch.
     sp_token_widths: Any | None = None
     selected_logits_rows: int | None = None
+    # The pipeline stage the batch runs on; a pipeline send leaves from it.
+    pipeline_stage: int | None = None
 
 
 CommPayloadBuilder = Callable[[CommPayloadContext], int]

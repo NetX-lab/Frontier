@@ -93,7 +93,7 @@ def test_unknown_curve_is_typed(tmp_path, operation, domain, size):
         )
     assert caught.value.covered_range is None
     with pytest.raises(MeasuredCCOutOfRangeError):
-        backend.predict_send_recv(100, comm_domain="PP")
+        backend.predict_send_recv(100, comm_domain="PP", source_stage=0)
 
 
 @pytest.mark.parametrize("operation,domain,op,group,devices", [

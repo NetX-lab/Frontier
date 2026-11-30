@@ -8,6 +8,7 @@ run without the optional collective-sim build.
 
 import csv
 import json
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -20,9 +21,11 @@ from frontier.cc_backend.cc_backend_config import (
     MeasuredCCBackendConfig,
     collective_scaling_key,
 )
+from frontier.operators.families import get_comm_operator
 from frontier.operators.sequence_parallel_moe import measured_collective_time
 from frontier.operators.spec import CollectiveImplementation
 from frontier.types import ClusterType
+from tests.unit.test_comm_operator_families import _comm_context, _predictor
 from tests.unit.test_measured_cc_backend import _row
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -39,8 +42,10 @@ def htsim_calls(monkeypatch, tmp_path):
     # Without a scenario profile the resolved hardware sections are the explicit ones.
     collective_sim = SimpleNamespace(
         predict_collective_time=lambda scenario, repo_root: calls.append(scenario) or {"predicted_time_ms": HTSIM_MS},
-        Scenario=SimpleNamespace(from_dict=lambda scenario: SimpleNamespace(
-            intra_server=SimpleNamespace(**scenario["intra_server"]))),
+        # The stand-in's launch-term estimate accepts every scenario, as its prediction does, and
+        # adds the configured launch term once.
+        estimate_intra_server_allreduce_launch_overhead_us=lambda scenario: (
+            scenario["intra_server"]["nvlink_allreduce_launch_overhead_us"]),
     )
     monkeypatch.setattr(CollectiveSimCCBackend, "_load_collective_sim_core", lambda self: collective_sim)
     return calls
@@ -186,7 +191,7 @@ def test_a_table_measured_only_across_servers_leaves_no_one_server_price(tmp_pat
     table = _write_table(tmp_path / "summary.csv", [row])
     backend = _htsim(tmp_path, servers=2, attn_tp=8, attn_dp=1, pp=2, table=table,
                      single_server_price_source="measured")
-    assert backend.predict_send_recv(8192, comm_domain="PP") == HTSIM_MS
+    assert backend.predict_send_recv(8192, comm_domain="PP", source_stage=0) == HTSIM_MS
     assert backend.predict_allreduce(8192, 1, comm_domain="ATTN_TP", cuda_graph=False) == 0.0
     with pytest.raises(MeasuredCCOutOfRangeError):
         backend.predict_allreduce(8192, 8, comm_domain="ATTN_TP", cuda_graph=False)
@@ -286,24 +291,132 @@ def test_a_table_error_names_its_line_in_the_file(tmp_path, htsim_calls):
         _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
 
 
-def test_a_pipeline_send_follows_the_placement_of_its_stages(tmp_path, htsim_calls):
-    """TP=4 x PP=2 in one server has no measured send price; TP=8 x PP=2 over two servers goes to htsim."""
-    local = _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=1, pp=2, table=TP_TABLE,
-                   single_server_price_source="measured")
-    operator = SimpleNamespace(
-        sp_rows_builder=None, collective_implementation=CollectiveImplementation.GROUP_COORDINATOR_DIM0,
-        resolve_collective_alias=lambda ctx: "send_recv", num_devices=lambda ctx: 2,
-        resolve_comm_domain=lambda ctx: "PP",
-    )
-    with pytest.raises(MeasuredCCOutOfRangeError):
-        local.predict_send_recv(8192, comm_domain="PP")
-    with pytest.raises(MeasuredCCOutOfRangeError):
-        measured_collective_time(operator, None, local, 8192)
-    spanning = _htsim(tmp_path, servers=2, attn_tp=8, attn_dp=1, pp=2, table=TP_TABLE,
-                      single_server_price_source="measured")
-    assert measured_collective_time(operator, None, spanning, 8192) is None
-    assert spanning.predict_send_recv(8192, comm_domain="PP") == HTSIM_MS
-    assert len(htsim_calls) == 1
+PP_SEND = get_comm_operator("pipeline_parallel_send_recv")
+
+
+def _send_through_predictor(backend, stage):
+    """The registered pipeline send, priced from `stage` by a predictor over `backend`."""
+    predictor = _predictor()
+    predictor._cc_backend = backend
+    return predictor._predict_comm_operator_with_context(PP_SEND, replace(_comm_context(), pipeline_stage=stage))
+
+
+TP4_PP4_ON_TWO_SERVERS = dict(servers=2, attn_tp=4, attn_dp=1, pp=4)
+# Each stage fills one of four servers, so every send between stages crosses servers.
+# With two servers under each ToR, only the send from stage 1 to stage 2 leaves its ToR.
+TP8_PP4_ON_FOUR_SERVERS = dict(servers=4, attn_tp=8, attn_dp=1, pp=4, topology_servers_per_tor=2)
+TP8_DP2_ON_TWO_SERVERS = dict(servers=2, attn_tp=8, attn_dp=2)
+
+
+@pytest.mark.parametrize("layout, stage, ranks, one_server", [
+    (TP4_PP4_ON_TWO_SERVERS, 0, [0, 4], True),
+    (TP4_PP4_ON_TWO_SERVERS, 1, [4, 8], False),
+    (TP4_PP4_ON_TWO_SERVERS, 2, [8, 12], True),
+    (TP8_PP4_ON_FOUR_SERVERS, 0, [0, 8], False),
+    (TP8_PP4_ON_FOUR_SERVERS, 1, [8, 16], False),
+    (TP8_PP4_ON_FOUR_SERVERS, 2, [16, 24], False),
+])
+def test_a_pipeline_send_is_placed_between_its_own_stages(tmp_path, htsim_calls, layout, stage, ranks, one_server):
+    """Under both sources and on both call paths, the send from `stage` goes to the first rank of `stage + 1`."""
+    htsim = _htsim(tmp_path / "htsim", table=TP_TABLE, **layout)
+    assert _send_through_predictor(htsim, stage) == HTSIM_MS
+    assert htsim.predict_send_recv(8192, comm_domain="PP", source_stage=stage) == HTSIM_MS
+    measured = _htsim(tmp_path / "measured", table=TP_TABLE, single_server_price_source="measured", **layout)
+    if one_server:
+        with pytest.raises(MeasuredCCOutOfRangeError):
+            _send_through_predictor(measured, stage)
+        with pytest.raises(MeasuredCCOutOfRangeError):
+            measured.predict_send_recv(8192, comm_domain="PP", source_stage=stage)
+    else:
+        assert _send_through_predictor(measured, stage) == HTSIM_MS
+        assert measured.predict_send_recv(8192, comm_domain="PP", source_stage=stage) == HTSIM_MS
+    assert [scenario["collective"]["participant_ranks"] for scenario in htsim_calls] == [ranks] * (
+        2 if one_server else 4)
+
+
+@pytest.mark.parametrize("source", ["htsim", "measured"])
+def test_the_predictor_names_a_missing_pipeline_stage_before_any_measured_table(tmp_path, htsim_calls, source):
+    """Stage 0 of TP4 x PP4 sits in one server, so the measured source would otherwise look up its table."""
+    pipeline = _htsim(tmp_path / "pp", table=TP_TABLE, single_server_price_source=source, **TP4_PP4_ON_TWO_SERVERS)
+    with pytest.raises(ValueError, match="a pipeline send needs the stage it leaves from"):
+        _send_through_predictor(pipeline, None)
+    data_parallel = _predictor()
+    data_parallel._cc_backend = _htsim(tmp_path / "dp", table=TP_TABLE, single_server_price_source=source,
+                                       **TP8_DP2_ON_TWO_SERVERS)
+    assert data_parallel.predict_p2p_time(8192, ClusterType.DECODE, comm_domain="DP") == HTSIM_MS
+    assert [scenario["collective"]["participant_ranks"] for scenario in htsim_calls] == [[0, 8]]
+
+
+def test_the_four_server_pipeline_puts_two_servers_under_each_tor(tmp_path, htsim_calls):
+    backend = _htsim(tmp_path, table=TP_TABLE, **TP8_PP4_ON_FOUR_SERVERS)
+    assert backend.predict_send_recv(8192, comm_domain="PP", source_stage=1) == HTSIM_MS
+    assert [(scenario["topology"]["servers_per_tor"], scenario["collective"]["participant_ranks"])
+            for scenario in htsim_calls] == [(2, [8, 16])]
+
+
+def test_each_stage_pair_is_its_own_native_prediction(tmp_path, htsim_calls):
+    backend = _htsim(tmp_path, table=TP_TABLE, **TP4_PP4_ON_TWO_SERVERS)
+    for stage in (0, 1, 2, 0, 1):
+        assert backend.predict_send_recv(8192, comm_domain="PP", source_stage=stage) == HTSIM_MS
+    assert [scenario["collective"]["participant_ranks"] for scenario in htsim_calls] == [[0, 4], [4, 8], [8, 12]]
+
+
+@pytest.mark.parametrize("source", ["htsim", "measured"])
+def test_a_pipeline_send_needs_a_next_stage_and_its_own_stage(tmp_path, htsim_calls, source):
+    backend = _htsim(tmp_path / "pp4", table=TP_TABLE, single_server_price_source=source, **TP4_PP4_ON_TWO_SERVERS)
+    for stage in (3, -1, 0.5, True):
+        with pytest.raises(ValueError, match=f"pipeline stage {stage!r} does not send in a 4-stage pipeline"):
+            backend.predict_send_recv(8192, comm_domain="PP", source_stage=stage)
+    with pytest.raises(ValueError, match="needs the stage it leaves from"):
+        backend.predict_send_recv(8192, comm_domain="PP")
+    one_stage = _htsim(tmp_path / "pp1", servers=1, attn_tp=8, attn_dp=1, table=TP_TABLE,
+                       single_server_price_source=source)
+    for stage in (0, -1):
+        with pytest.raises(ValueError, match=f"pipeline stage {stage} does not send in a 1-stage pipeline"):
+            one_stage.predict_send_recv(8192, comm_domain="PP", source_stage=stage)
+    assert htsim_calls == []
+
+
+@pytest.mark.parametrize("source", ["htsim", "measured"])
+def test_only_a_send_on_the_pp_domain_needs_a_stage(tmp_path, htsim_calls, source):
+    """Another call on the PP domain starts at the first stage; a send on another domain takes no stage."""
+    pipeline = _htsim(tmp_path / "pp", table=TP_TABLE, single_server_price_source=source, **TP8_PP4_ON_FOUR_SERVERS)
+    assert pipeline.predict_allgather(8192, 2, comm_domain="PP") == HTSIM_MS
+    data_parallel = _htsim(tmp_path / "dp", table=TP_TABLE, single_server_price_source=source,
+                           **TP8_DP2_ON_TWO_SERVERS)
+    assert data_parallel.predict_send_recv(8192, comm_domain="DP") == HTSIM_MS
+    assert [scenario["collective"]["participant_ranks"] for scenario in htsim_calls] == [[0, 8], [0, 8]]
+
+
+@pytest.mark.parametrize("source", ["htsim", "measured"])
+@pytest.mark.parametrize("selectors", [
+    dict(p2p_direction="1->0"), dict(p2p_direction="bidir"), dict(p2p_src_index=1, p2p_dst_index=0),
+])
+def test_a_pipeline_send_is_one_forward_flow_whatever_the_p2p_selectors(
+    tmp_path, htsim_calls, source, selectors,
+):
+    """Selectors for another flow are rejected before the price source is chosen; other sends keep them."""
+    pipeline = _htsim(tmp_path / "pp", table=TP_TABLE, single_server_price_source=source,
+                      **TP4_PP4_ON_TWO_SERVERS, **selectors)
+    for stage in (0, 1):
+        with pytest.raises(ValueError, match="one flow from its stage to the next"):
+            pipeline.predict_send_recv(8192, comm_domain="PP", source_stage=stage)
+    data_parallel = _htsim(tmp_path / "dp", table=TP_TABLE, single_server_price_source=source,
+                           **TP8_DP2_ON_TWO_SERVERS, **selectors)
+    assert data_parallel.predict_send_recv(8192, comm_domain="DP") == HTSIM_MS
+    [scenario] = htsim_calls
+    assert {key: scenario["collective"][key] for key in selectors} == selectors
+
+
+@pytest.mark.parametrize("source", ["htsim", "measured"])
+@pytest.mark.parametrize("src, dst", [(0.5, 1.5), (0.0, 1.0), (False, True)])
+def test_a_pipeline_send_compares_its_selectors_as_given(tmp_path, htsim_calls, source, src, dst):
+    """Indices that are not whole ints would stand for the forward pair later; they are rejected as given."""
+    pipeline = _htsim(tmp_path, table=TP_TABLE, single_server_price_source=source,
+                      **TP4_PP4_ON_TWO_SERVERS, p2p_src_index=src, p2p_dst_index=dst)
+    with pytest.raises(ValueError, match=f"got p2p_src_index={src!r}, p2p_dst_index={dst!r}"):
+        pipeline.predict_send_recv(8192, comm_domain="PP", source_stage=1)
+    assert htsim_calls == []
 
 
 def test_a_cross_server_group_still_goes_to_htsim(tmp_path, htsim_calls):
@@ -333,8 +446,9 @@ def test_a_scaling_factor_applies_once_on_both_call_paths(tmp_path, htsim_calls)
         resolve_collective_alias=lambda ctx: "allreduce", num_devices=lambda ctx: 8,
         resolve_comm_domain=lambda ctx: "ATTN_TP",
     )
-    assert measured_collective_time(operator, None, backend, size, cuda_graph=False) == pytest.approx(1.5 * raw)
-    assert measured_collective_time(operator, None, _tp_pod(tmp_path / "htsim", source="htsim"), size) is None
+    ctx = SimpleNamespace(pipeline_stage=None)
+    assert measured_collective_time(operator, ctx, backend, size, cuda_graph=False) == pytest.approx(1.5 * raw)
+    assert measured_collective_time(operator, ctx, _tp_pod(tmp_path / "htsim", source="htsim"), size) is None
     assert htsim_calls == []
 
 

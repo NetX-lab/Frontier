@@ -210,7 +210,7 @@ def _build_mla_predictor(rows: list[dict[str, object]] | None = None):
     predictor._get_prepare_inputs_e2e_time = lambda _batch, _stage_id: 0.0
     predictor._get_process_model_outputs_time = lambda _batch, _stage_id: 0.0
     predictor._get_ray_comm_time = lambda _batch, _stage_id: 0.0
-    predictor._get_pipeline_parallel_communication_time = lambda _batch: 0.0
+    predictor._get_pipeline_parallel_communication_time = lambda _batch, _stage_id: 0.0
     predictor._get_tensor_parallel_communication_time = lambda _batch: 0.0
     predictor._get_pp_producer_send_path_runtime_time = (
         lambda _batch, _stage_id: 0.0

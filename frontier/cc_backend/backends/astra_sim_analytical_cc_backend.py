@@ -683,6 +683,8 @@ class AstraSimAnalyticalCCBackend(BaseCCBackend):
         data_size_bytes: int,
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
+        *,
+        source_stage: Optional[int],
     ) -> float:
         self._validate_data_size(data_size_bytes)
         participants = self._resolve_send_recv_participants(comm_domain=comm_domain)

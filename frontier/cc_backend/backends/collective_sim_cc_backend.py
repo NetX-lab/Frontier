@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import importlib
-import math
 import os
 import sys
 from collections import OrderedDict
@@ -469,6 +468,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
         mapped_domain: str,
         participant_count: int,
         parallel_dim_sizes: Dict[str, int],
+        first_coordinate: int = 0,
     ) -> Tuple[int, ...]:
         if participant_count <= 1:
             return tuple()
@@ -486,16 +486,16 @@ class CollectiveSimCCBackend(BaseCCBackend):
             mapped_domain=mapped_domain,
             parallel_dim_sizes=parallel_dim_sizes,
         )
-        if participant_count > domain_size:
+        if first_coordinate + participant_count > domain_size:
             raise ValueError(
-                f"Requested participant_count={participant_count} exceeds domain_size={domain_size} "
-                f"for mapped_domain={mapped_domain}"
+                f"Requested participant_count={participant_count} from coordinate {first_coordinate} "
+                f"exceeds domain_size={domain_size} for mapped_domain={mapped_domain}"
             )
 
         coords = {"TP": 0, "CP": 0, "DP": 0, "EP": 0}
         return tuple(
             self._linearize_rank(
-                {**coords, mapped_domain: index},
+                {**coords, mapped_domain: first_coordinate + index},
                 parallel_dim_sizes,
             )
             for index in range(participant_count)
@@ -556,7 +556,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
                 if cfg.scenario_profile:
                     continue
                 value = no_profile_value
-            hardware[section][key] = type(no_profile_value)(value)
+            hardware[section][key] = value
         scenario: Dict[str, Any] = {
             "cluster": {
                 "servers": int(cfg.cluster_servers),
@@ -570,12 +570,12 @@ class CollectiveSimCCBackend(BaseCCBackend):
             },
             **hardware,
             "runner": {
-                "end_us": int(cfg.runner_end_us),
+                "end_us": cfg.runner_end_us,
                 "build": bool(cfg.runner_build),
                 "progress": bool(cfg.runner_progress),
                 "print_args": bool(cfg.runner_print_args),
                 "stop_on_finished": bool(cfg.runner_stop_on_finished),
-                "heartbeat_s": int(cfg.runner_heartbeat_s),
+                "heartbeat_s": cfg.runner_heartbeat_s,
                 "out_dir": self._runner_out_dir,
             },
             "collective": self._build_collective_spec(
@@ -625,9 +625,12 @@ class CollectiveSimCCBackend(BaseCCBackend):
         return predicted
 
     def _resolve_participants(
-        self, comm_domain: Optional[str], participant_count: int,
+        self, comm_domain: Optional[str], participant_count: int, source_stage: Optional[int] = None,
     ) -> Optional[Tuple[str, Dict[str, int], Tuple[int, ...]]]:
-        """Place a group on the pod: its mapped domain, dimension sizes and ranks; None for no peers."""
+        """Place a group on the pod: its mapped domain, dimension sizes and ranks; None for no peers.
+
+        A pipeline send starts at its source stage; every other group starts at the pod's first rank.
+        """
         normalized_domain = self._normalize_comm_domain(comm_domain)
         mapped_domain = self._DOMAIN_TO_COLLECTIVE_SIM[normalized_domain]
         parallel_dim_sizes = self._select_parallel_dim_sizes(
@@ -639,6 +642,9 @@ class CollectiveSimCCBackend(BaseCCBackend):
             mapped_domain=mapped_domain,
             parallel_dim_sizes=parallel_dim_sizes,
         )
+        pipeline_send = normalized_domain == "PP" and source_stage is not None
+        if pipeline_send:
+            self._validate_pipeline_send(source_stage, domain_size)
         if domain_size <= 1 or participant_count <= 1:
             return None
         participant_ranks = self._build_participant_ranks(
@@ -646,14 +652,39 @@ class CollectiveSimCCBackend(BaseCCBackend):
             mapped_domain=mapped_domain,
             participant_count=participant_count,
             parallel_dim_sizes=parallel_dim_sizes,
+            first_coordinate=source_stage if pipeline_send else 0,
         )
         return mapped_domain, parallel_dim_sizes, participant_ranks
 
-    def measured_backend_for(self, comm_domain, num_devices) -> Optional[MeasuredCCBackend]:
-        """The measured backend when it prices one-server groups and this group sits in one server."""
+    def _validate_pipeline_send(self, source_stage: int, num_stages: int) -> None:
+        """A pipeline send is one flow from its stage, participant 0, to the next, participant 1."""
+        if type(source_stage) is not int or not 0 <= source_stage < num_stages - 1:
+            raise ValueError(
+                f"pipeline stage {source_stage!r} does not send in a {num_stages}-stage "
+                "pipeline: a send leaves a whole-numbered stage before the last"
+            )
+        cfg = self._config
+        selectors = (cfg.p2p_src_index, cfg.p2p_dst_index, cfg.p2p_direction)
+        # Types are compared too: False, True and 0.0 equal the forward pair's indices.
+        if tuple(map(type, selectors)) != (int, int, str) or selectors != (0, 1, "0->1"):
+            raise ValueError(
+                "a pipeline send is one flow from its stage to the next and needs "
+                "p2p_src_index=0, p2p_dst_index=1 and p2p_direction='0->1', got "
+                f"p2p_src_index={selectors[0]!r}, p2p_dst_index={selectors[1]!r} and "
+                f"p2p_direction={selectors[2]!r}"
+            )
+
+    def measured_backend_for(
+        self, comm_domain, num_devices, *, source_stage=None,
+    ) -> Optional[MeasuredCCBackend]:
+        """The measured backend when it prices one-server groups and this group sits in one server.
+
+        ``source_stage`` is the stage a pipeline send leaves from. It places a group on the
+        PP domain at that stage; groups on other domains ignore it.
+        """
         if self._single_server_backend is None:
             return None
-        participants = self._resolve_participants(comm_domain, num_devices)
+        participants = self._resolve_participants(comm_domain, num_devices, source_stage)
         if participants is None:
             return None
         gpus_per_server = int(self._config.cluster_gpus_per_server)
@@ -668,10 +699,11 @@ class CollectiveSimCCBackend(BaseCCBackend):
         tensor_bytes: int,
         comm_domain: Optional[str],
         participant_count: int,
+        source_stage: Optional[int] = None,
     ) -> float:
         self._validate_data_size(tensor_bytes)
 
-        participants = self._resolve_participants(comm_domain, participant_count)
+        participants = self._resolve_participants(comm_domain, participant_count, source_stage)
         if participants is None:
             return 0.0
         mapped_domain, parallel_dim_sizes, participant_ranks = participants
@@ -735,8 +767,9 @@ class CollectiveSimCCBackend(BaseCCBackend):
         )
         if not participant_ranks:
             return 0.0
-        # The payload does not enter the intra-server section of the resolved scenario.
-        intra_server = self._collective_sim.Scenario.from_dict(
+        # The payload does not enter the launch term. htsim checks the resolved scenario as it
+        # does before a priced run, so both reject the same values.
+        launch_overhead_us = self._collective_sim.estimate_intra_server_allreduce_launch_overhead_us(
             self._build_scenario(
                 kind="allreduce",
                 tensor_bytes=0,
@@ -744,44 +777,8 @@ class CollectiveSimCCBackend(BaseCCBackend):
                 participant_ranks=participant_ranks,
                 parallel_dim_sizes=parallel_dim_sizes,
             )
-        ).intra_server
-        if intra_server.model != "nvlink_analytic":
-            return 0.0
-        launch_overhead_us = float(intra_server.nvlink_allreduce_launch_overhead_us)
-        if launch_overhead_us <= 0.0:
-            return 0.0
-
-        gpus_per_server = max(int(self._config.cluster_gpus_per_server), 1)
-        counts_per_server: Dict[int, int] = {}
-        for rank in participant_ranks:
-            server_idx = rank // gpus_per_server
-            counts_per_server[server_idx] = counts_per_server.get(server_idx, 0) + 1
-        if not counts_per_server:
-            return 0.0
-
-        ranks_in_group = len(participant_ranks)
-        servers_in_group = len(counts_per_server)
-        gpus_per_group_per_server = max(
-            1,
-            int(round(float(ranks_in_group) / float(servers_in_group))),
         )
-        if gpus_per_group_per_server <= 1:
-            return 0.0
-
-        if servers_in_group <= 1:
-            steps = 2 * (ranks_in_group - 1)
-        else:
-            steps = int(
-                math.ceil(
-                    2.0
-                    * (float(ranks_in_group) - 1.0)
-                    * (float(gpus_per_group_per_server) - 1.0)
-                    / float(gpus_per_group_per_server)
-                )
-            )
-        if steps <= 0:
-            return 0.0
-        return (steps * launch_overhead_us) / 1000.0
+        return launch_overhead_us / 1000.0
 
     def _predict_allreduce(
         self,
@@ -842,15 +839,21 @@ class CollectiveSimCCBackend(BaseCCBackend):
         data_size_bytes: int,
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
+        *,
+        source_stage: Optional[int],
     ) -> float:
-        measured = self.measured_backend_for(comm_domain, 2)
+        if self._normalize_comm_domain(comm_domain) == "PP" and source_stage is None:
+            raise ValueError("a pipeline send needs the stage it leaves from")
+        measured = self.measured_backend_for(comm_domain, 2, source_stage=source_stage)
         if measured is not None:
-            return measured._predict_send_recv(data_size_bytes, cluster_type, comm_domain)
+            return measured._predict_send_recv(
+                data_size_bytes, cluster_type, comm_domain, source_stage=source_stage)
         return self._predict(
             kind="p2p",
             tensor_bytes=data_size_bytes,
             comm_domain=comm_domain,
             participant_count=2,
+            source_stage=source_stage,
         )
 
     def _predict_reduce_scatter(

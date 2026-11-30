@@ -1069,9 +1069,9 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
             tensor_parallel_time = self._get_tensor_parallel_communication_time(batch)
 
         # Pipeline parallel communication (send/recv)
-        if include_stage_owned and self._supports_operation("pipeline_parallel_communication"):
+        if include_stage_owned and stage_id < replica_config.num_pipeline_stages - 1:
             pipeline_parallel_time = self._get_pipeline_parallel_communication_time(
-                batch
+                batch, stage_id
             )
 
         return CommunicationTime(

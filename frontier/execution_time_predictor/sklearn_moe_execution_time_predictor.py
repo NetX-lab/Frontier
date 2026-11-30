@@ -801,6 +801,7 @@ class SklearnMoEExecutionTimePredictor(
                 self._predict_comm_operator(
                     get_comm_operator("pipeline_parallel_send_recv"),
                     batch,
+                    pipeline_stage=pipeline_stage,
                 )
             )
             communication_operator_times["pipeline_parallel_send_recv"] = (

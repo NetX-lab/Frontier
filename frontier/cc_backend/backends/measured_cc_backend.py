@@ -524,7 +524,7 @@ class MeasuredCCBackend(BaseCCBackend):
     def _predict_broadcast(self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None):
         return self._predict("broadcast", data_size_bytes, num_devices, comm_domain)
 
-    def _predict_send_recv(self, data_size_bytes, cluster_type=None, comm_domain=None):
+    def _predict_send_recv(self, data_size_bytes, cluster_type=None, comm_domain=None, *, source_stage):
         return self._predict("send_recv", data_size_bytes, 2, comm_domain)
 
 

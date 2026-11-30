@@ -869,7 +869,7 @@ def test_step3_prefill_allgather_uses_per_device_bytes_in_moe_predictor() -> Non
     predictor._attention_prefill_batching_overhead_fraction = 0.0
     predictor._log_architecture_attention_shape = lambda _batch: None
 
-    predictor._get_pipeline_parallel_communication_time = lambda _batch: 0.0
+    predictor._get_pipeline_parallel_communication_time = lambda _batch, _stage_id: 0.0
     predictor._get_tensor_parallel_communication_time = lambda _batch: 0.0
     predictor._get_moe_tensor_parallel_allreduce_time = lambda _batch: 0.0
     predictor._get_expert_parallel_communication_time = lambda _batch: 0.0
