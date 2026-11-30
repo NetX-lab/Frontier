@@ -8,10 +8,24 @@ over the tokens of the selected regions and of the current one.
 
 The layer metadata names the scopes of one attention call and the steps each
 scope covers, and holds the per-rank weight shape and the precisions of every
-projection. A scope's projections are priced from those shapes. What each
-other step computes is this module's reading of its name and shapes. No kernel
-trace of a real run backs it: each scope counts as one kernel. Cache rows are
-counted in the model's precision, whatever cache format the run selects.
+projection. A scope's projections are priced from those shapes. The summary
+update, the extent of the region scores and the region selection follow the
+Step5 kernels of ``vllm/models/step5/nvidia/ops``. What each other step
+computes is this module's reading of its name and shapes.
+
+Not followed, each of which makes a real call do other work than counted:
+
+- Each scope counts as one kernel; no kernel trace of a real run backs that.
+- Cache rows are counted in the model's precision, whatever cache format the
+  run selects.
+- A decode step that prepares the query, the keys and the index inputs in one
+  fused kernel is priced as the separate passes of its steps.
+- A prefill call that attends over the cached keys in place is still charged
+  the copy of the keys into one buffer.
+- The scoring kernel runs over a fixed number of index heads; the heads beyond
+  the rank's own are padding and are not counted.
+- A query attends to the tokens of its current region up to itself; the whole
+  current region is counted, at most ``region_block_size - 1`` tokens too many.
 """
 
 from __future__ import annotations
@@ -43,13 +57,20 @@ _KEYS_AND_VALUES = 2
 _QUERY_AND_OUTPUT = 2
 # A region summary is stored as FP8 elements.
 _SUMMARY_BYTES = PrecisionType.FP8.bytes_per_element
-# The sums of an open region are single precision, as are the region scores;
-# selected region indices are 32-bit integers.
+# The sums of an open region are single precision, as are the region scores.
 _OPEN_REGION_SUM_BYTES = 4
 _SCORE_BYTES = 4
-_REGION_INDEX_BYTES = 4
+# Step5 ``ops/sparse_indexer.py`` ``select_regions``: the top-k kernel writes 32-bit region
+# indices; the rows handed to the attention are 64-bit and end with the current region.
+_TOPK_INDEX_BYTES = 4
+_SELECTED_REGION_INDEX_BYTES = 8
+# Step5 ``ops/sparse_indexer_scores.py``: a single-token step scores each request's regions up
+# to its current one, in tiles of this many regions.
+_SINGLE_TOKEN_SCORE_TILE_REGIONS = 128
 # An open region keeps a weighted sum and the sum of the weights.
 _OPEN_REGION_SUMS = 2
+# The summary update reads each token's index key and its ``index_z`` row of the same width.
+_INDEX_KEY_AND_Z = 2
 # Per summary element and token: weight the element, add it, add the weight.
 _SUMMARY_OPERATIONS_PER_ELEMENT_AND_TOKEN = 3
 # Per index head and region: a multiply and an add per element for the score,
@@ -115,17 +136,51 @@ class Step5AttentionWork:
         return geometry.local_index_k_heads * geometry.proxy_dim
 
     @property
+    def scored_regions_per_request(self) -> tuple[int, ...]:
+        """Regions the indexer scores for one query token of each request.
+
+        A single-token step scores a request's regions up to its current one,
+        in whole tiles and at most the extent of the block table. A longer
+        call scores the same extent for every request.
+        """
+        workload = self.workload
+        if not workload.is_single_token_step:
+            return (workload.score_regions,) * len(workload.query_lengths)
+        tile = _SINGLE_TOKEN_SCORE_TILE_REGIONS
+        return tuple(
+            min(
+                -(-((sequence_tokens - 1) // workload.region_tokens + 1) // tile) * tile,
+                workload.score_regions,
+            )
+            for sequence_tokens in workload.sequence_lengths
+        )
+
+    @property
     def region_scores(self) -> int:
         """Scores the indexer computes: one per real query token and scored region."""
-        return self.tokens * self.workload.score_regions
+        return sum(
+            query_tokens * regions
+            for query_tokens, regions in zip(
+                self.workload.query_lengths, self.scored_regions_per_request
+            )
+        )
 
     @property
     def scored_summary_elements(self) -> int:
         """Elements of the summary rows the indexer scores; a row is read once for all queries of its request."""
-        return (
-            len(self.workload.query_lengths)
-            * self.workload.score_regions
-            * self.metadata.geometry.proxy_dim
+        return sum(self.scored_regions_per_request) * self.metadata.geometry.proxy_dim
+
+    @property
+    def touched_regions(self) -> int:
+        """Regions the call's real tokens fall into, the open region a request continues included."""
+        region_tokens = self.workload.region_tokens
+        return sum(
+            (sequence_tokens - 1) // region_tokens
+            - (sequence_tokens - query_tokens) // region_tokens
+            + 1
+            for query_tokens, sequence_tokens in zip(
+                self.workload.query_lengths, self.workload.sequence_lengths
+            )
         )
 
 
@@ -202,19 +257,25 @@ def _index_weight_scaling(dimensions: OperatorDimensions, work: Step5AttentionWo
 
 
 def _summary_update(dimensions: OperatorDimensions, work: Step5AttentionWork) -> RooflineWork:
-    """Each real token joins the sums of its open region; a region closes into one summary row every ``region_tokens`` tokens."""
+    """Each real token joins the sums of its region with its index key and its ``index_z`` row.
+
+    Every region the call touches reads its sums, writes them back and writes
+    its mean as one summary row: a decode token does all three, and a prefill
+    call keeps a region's sums in a temporary of about their size between its
+    tokens.
+    """
     proxy_dim = work.metadata.geometry.proxy_dim
-    closed_regions = work.tokens / work.workload.region_tokens
+    regions = work.touched_regions
     return RooflineWork(
         arithmetic_operations=(
             _SUMMARY_OPERATIONS_PER_ELEMENT_AND_TOKEN * work.tokens * proxy_dim
-            + closed_regions * (1 + QUANTIZE_OPERATIONS_PER_ELEMENT) * proxy_dim
+            + regions * (1 + QUANTIZE_OPERATIONS_PER_ELEMENT) * proxy_dim
         ),
         bytes_moved=(
-            work.tokens * work.index_key_width * dimensions.activation_bytes
-            # The open region's sums are read and written back.
-            + 2 * work.tokens * _OPEN_REGION_SUMS * proxy_dim * _OPEN_REGION_SUM_BYTES
-            + closed_regions * proxy_dim * _SUMMARY_BYTES
+            _INDEX_KEY_AND_Z * work.tokens * work.index_key_width * dimensions.activation_bytes
+            # A touched region's sums are read and written back.
+            + 2 * regions * _OPEN_REGION_SUMS * proxy_dim * _OPEN_REGION_SUM_BYTES
+            + regions * proxy_dim * _SUMMARY_BYTES
         ),
         arithmetic_precision=dimensions.arithmetic_precision,
     )
@@ -250,12 +311,27 @@ def _selector_scoring(dimensions: OperatorDimensions, work: Step5AttentionWork) 
 def _historical_region_selection(
     dimensions: OperatorDimensions, work: Step5AttentionWork
 ) -> RooflineWork:
-    """Selection of each query's regions: one comparison per score."""
+    """Selection of each query's regions: one comparison per score.
+
+    The top-k kernel writes the kept region indices, which are read again into
+    the rows handed to the attention. When no more regions are scored than the
+    indexer keeps, every region is selected and no score is read.
+    """
+    workload = work.workload
+    kept_regions = min(workload.topk_regions, workload.score_regions)
+    selected_bytes = work.tokens * (kept_regions + 1) * _SELECTED_REGION_INDEX_BYTES
+    if workload.score_regions <= workload.topk_regions:
+        return RooflineWork(
+            arithmetic_operations=0,
+            bytes_moved=selected_bytes,
+            arithmetic_precision=dimensions.arithmetic_precision,
+        )
     return RooflineWork(
         arithmetic_operations=work.region_scores,
         bytes_moved=(
             work.region_scores * _SCORE_BYTES
-            + work.tokens * work.workload.topk_regions * _REGION_INDEX_BYTES
+            + 2 * work.tokens * kept_regions * _TOPK_INDEX_BYTES
+            + selected_bytes
         ),
         arithmetic_precision=dimensions.arithmetic_precision,
     )

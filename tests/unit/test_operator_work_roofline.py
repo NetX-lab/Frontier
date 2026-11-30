@@ -1250,11 +1250,14 @@ def test_step5_sliding_window_attention_caps_the_keys_of_a_query_at_the_window(
     )
 
 
-def test_step5_sparse_decode_scores_every_region_of_the_block_table_and_attends_over_the_selected_ones():
-    """896 regions fit the block table. The long request selects 513 regions; the short one has 38."""
+def test_step5_sparse_decode_scores_each_request_up_to_its_current_region_and_attends_over_the_selected_ones():
+    """The long request's 769 regions fill the 896 of the block table; the short one's 38 fill one tile of 128.
+
+    The long request selects 513 regions; the short one has 38.
+    """
     counts = step5_scope(STEP5_SPARSE_LAYER, TWO_STEP5_DECODE_REQUESTS, "step5_sparse_attention")
-    scores = 2 * 896
-    summary_bytes = 2 * 896 * STEP5_PROXY
+    scores = 896 + 128
+    summary_bytes = scores * STEP5_PROXY
     attended = STEP5_SELECTED_TOKENS + 300
     gates = 2 * STEP5_QUERY_HEADS
 
@@ -1275,19 +1278,20 @@ def test_step5_sparse_decode_scores_every_region_of_the_block_table_and_attends_
         summary_bytes
         + 2 * STEP5_INDEX_HEADS * STEP5_PROXY
         + scores * 4
-        # Selection: the scores in, 512 region indices per query out.
+        # Selection: the scores in, 512 kept indices written and read, 513 64-bit indices per query out.
         + scores * 4
-        + 2 * STEP5_SELECTED_REGIONS * 4
+        + 2 * (2 * STEP5_SELECTED_REGIONS * 4 + (STEP5_SELECTED_REGIONS + 1) * 8)
         + (2 * attended * STEP5_KEY + 2 * 2 * STEP5_QUERY) * FP16_BYTES
         + (gates + 2 * 2 * STEP5_QUERY) * FP16_BYTES,
         PrecisionType.BF16,
     )
 
 
-def test_step5_sparse_prefill_also_closes_region_summaries_and_stages_the_keys_it_reads():
+def test_step5_sparse_prefill_also_updates_region_summaries_and_stages_the_keys_it_reads():
     counts = step5_scope(STEP5_SPARSE_LAYER, A_STEP5_PREFILL_CHUNK, "step5_sparse_attention")
     tokens, regions = 1024, 6144 // STEP5_REGION
-    closed = tokens // STEP5_REGION
+    # The chunk starts on a region boundary.
+    touched = tokens // STEP5_REGION
     scores = tokens * regions
     summary_bytes = regions * STEP5_PROXY
     key_rows = tokens + STEP5_SELECTED_TOKENS - 1
@@ -1304,26 +1308,69 @@ def test_step5_sparse_prefill_also_closes_region_summaries_and_stages_the_keys_i
     )
     assert roofline_work("step5_sparse_attention", dimensions(STEP5, 8), counts) == work(
         3 * tokens * STEP5_PROXY
-        + closed * (1 + 3) * STEP5_PROXY
+        + touched * (1 + 3) * STEP5_PROXY
         + scores * STEP5_INDEX_HEADS * (2 * STEP5_PROXY + 2)
         + scores
         + 4 * tokens * STEP5_SELECTED_TOKENS * STEP5_QUERY
         + 5 * gates
         + tokens * STEP5_QUERY,
-        # Summary update: index keys in, two single-precision sums read and written, FP8 summaries out.
-        tokens * STEP5_PROXY * FP16_BYTES
-        + 2 * tokens * 2 * STEP5_PROXY * 4
-        + closed * STEP5_PROXY
+        # Summary update: index keys and ``index_z`` rows in; per touched region, two
+        # single-precision sums read and written and one FP8 summary out.
+        2 * tokens * STEP5_PROXY * FP16_BYTES
+        + 2 * touched * 2 * STEP5_PROXY * 4
+        + touched * STEP5_PROXY
         + 2 * summary_bytes
         + summary_bytes
         + tokens * STEP5_INDEX_HEADS * STEP5_PROXY
         + scores * 4
         + scores * 4
-        + tokens * STEP5_SELECTED_REGIONS * 4
+        + tokens * (2 * STEP5_SELECTED_REGIONS * 4 + (STEP5_SELECTED_REGIONS + 1) * 8)
         + 2 * (2 * key_rows * STEP5_KEY) * FP16_BYTES
         + (2 * key_rows * STEP5_KEY + 2 * tokens * STEP5_QUERY) * FP16_BYTES
         + (gates + 2 * tokens * STEP5_QUERY) * FP16_BYTES,
         PrecisionType.BF16,
+    )
+
+
+@pytest.mark.parametrize(
+    "workload, tokens, touched",
+    [
+        # Each decode token updates the summary of its own region.
+        (TWO_STEP5_DECODE_REQUESTS, 2, 2),
+        # Tokens 3 to 12 of a prompt end the first region and open the second.
+        (step5_workload("prefill", (10,), (13,), 10, 384, "none"), 10, 2),
+    ],
+)
+def test_step5_summary_update_reads_and_writes_the_sums_of_every_region_its_tokens_fall_into(
+    workload, tokens, touched
+):
+    counts = dataclasses.replace(
+        step5_scope(STEP5_SPARSE_LAYER, workload, "step5_sparse_attention"),
+        steps=("summary_update",),
+    )
+
+    assert roofline_work("step5_sparse_attention", dimensions(STEP5, 8), counts) == work(
+        3 * tokens * STEP5_PROXY + touched * (1 + 3) * STEP5_PROXY,
+        2 * tokens * STEP5_PROXY * FP16_BYTES
+        + 2 * touched * 2 * STEP5_PROXY * 4
+        + touched * STEP5_PROXY,
+        PrecisionType.BF16,
+    )
+
+
+def test_step5_selection_keeps_every_region_when_the_block_table_holds_no_more_than_the_indexer_keeps():
+    """A block table of 64 blocks holds 128 regions, fewer than the 512 the indexer keeps."""
+    counts = dataclasses.replace(
+        step5_scope(
+            STEP5_SPARSE_LAYER,
+            step5_workload("decode", (1, 1), (700, 300), 2, 64, "full"),
+            "step5_sparse_attention",
+        ),
+        steps=("historical_region_selection",),
+    )
+
+    assert roofline_work("step5_sparse_attention", dimensions(STEP5, 8), counts) == work(
+        0, 2 * (128 + 1) * 8, PrecisionType.BF16
     )
 
 
