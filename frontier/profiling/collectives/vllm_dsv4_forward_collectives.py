@@ -21,6 +21,7 @@ DP host synchronization is explicitly priced as zero and has no planned call.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass, replace
 from itertools import product
 
@@ -129,22 +130,21 @@ def dsv4_forward_collectives(model: DeepseekV4Shape, parallel: ServingParallelis
     return calls
 
 
-def dispatch_arms(dispatch: CollectiveCall) -> list[CollectiveCall]:
-    """The hidden-states and single-tensor measurement arms of a grouped dispatch.
-
-    The single tensor holds the dispatch bytes exactly, so the activation size
-    must divide a row's bytes.
-    """
-    activation = dispatch.dtypes[0]
-    if dispatch.row_bytes() % DTYPE_BYTES[activation]:
-        raise ValueError(f"{dispatch.row_bytes()} dispatch bytes per row do not fill whole "
-                         f"{activation} columns of the single-tensor arm")
+def dispatch_arms(dispatch: CollectiveCall, wanted: Collection[str] = DISPATCH_ARM_NAMES) -> list[CollectiveCall]:
     hidden, packed = DISPATCH_ARM_NAMES
-    return [replace(dispatch, name=hidden, columns=dispatch.columns[:1], dtypes=(activation,),
-                    calls_per_forward=0, source="measurement arm: dispatch hidden states alone"),
-            replace(dispatch, name=packed, columns=(dispatch.row_bytes() // DTYPE_BYTES[activation],),
-                    dtypes=(activation,),
-                    calls_per_forward=0, source="measurement arm: dispatch bytes in one tensor")]
+    activation = dispatch.dtypes[0]
+    arms = []
+    if hidden in wanted:
+        arms.append(replace(dispatch, name=hidden, columns=dispatch.columns[:1], dtypes=(activation,),
+                            calls_per_forward=0, source="measurement arm: dispatch hidden states alone"))
+    if packed in wanted:
+        columns, remainder = divmod(dispatch.row_bytes(), DTYPE_BYTES[activation])
+        if remainder:
+            raise ValueError(f"{dispatch.row_bytes()} dispatch bytes per row do not fill whole "
+                             f"{activation} columns of the single-tensor arm")
+        arms.append(replace(dispatch, name=packed, columns=(columns,), dtypes=(activation,),
+                            calls_per_forward=0, source="measurement arm: dispatch bytes in one tensor"))
+    return arms
 
 
 def dsv4_plan(model: DeepseekV4Shape, parallel: ServingParallelism,
@@ -166,8 +166,8 @@ def dsv4_plan(model: DeepseekV4Shape, parallel: ServingParallelism,
         for call in dsv4_forward_collectives(model, parallel, scenario,
                                              allow_link_probe_parallelism=allow_link_probe_parallelism):
             calls.append(call)
-            if call.name == "moe_dispatch_all_gatherv" and wanted & set(DISPATCH_ARM_NAMES):
-                calls.extend(dispatch_arms(call))
+            if call.name == "moe_dispatch_all_gatherv":
+                calls.extend(dispatch_arms(call, wanted))
         plan.extend((scenario, call) for call in calls if keep(call) and call.name in wanted)
 
     for tokens in grid.get("graph_tokens_per_lane", []):

@@ -37,14 +37,20 @@ def test_definitions_name_no_checkout_and_separate_the_price_regimes(definition)
     assert clean["envs"] == isolated["envs"] == {}
 
 
-def test_dry_run_mounts_the_checkout_holding_the_submitter():
+@pytest.mark.parametrize("previous", [None, b"earlier submission\n"])
+def test_dry_run_mounts_the_checkout_holding_the_submitter(tmp_path, previous):
+    config = tmp_path / "run.json"
+    config.write_bytes(DEFINITIONS[0].read_bytes())
+    marker = tmp_path / "submission_attempt.json"
+    if previous is not None:
+        marker.write_bytes(previous)
     result = subprocess.run([sys.executable, "-B", str(PACKAGE / "submit.py"),
-                             "--config", str(DEFINITIONS[0]), "--dry-run"],
+                             "--config", str(config), "--dry-run"],
                             check=True, capture_output=True, text=True, timeout=60)
     preview = json.loads(result.stdout)
     assert preview["source_mount"] == str(ROOT)
-    assert f"bash {ROOT / load('submit').WORKER} {DEFINITIONS[0]}" in preview["command"]
-    assert not DEFINITIONS[0].with_name("submission_attempt.json").exists()
+    assert f"bash {ROOT / load('submit').WORKER} {config}" in preview["command"]
+    assert (marker.read_bytes() if marker.exists() else None) == previous
 
 
 def node_job(tmp_path):
@@ -55,8 +61,9 @@ def node_job(tmp_path):
     return job, config
 
 
-def run_worker(worker, monkeypatch, config, rank, inventory_error=None):
-    commands = []
+def run_worker(worker, monkeypatch, config, rank, inventory_error=None, launch_error=None, commands=None):
+    if commands is None:
+        commands = []
 
     def run(command, **kwargs):
         if command == ["nvidia-smi"]:
@@ -64,6 +71,9 @@ def run_worker(worker, monkeypatch, config, rank, inventory_error=None):
                 raise inventory_error
             return subprocess.CompletedProcess(command, 0, stdout="GPU 0: NVIDIA H200\n")
         commands.append(command)
+        assert kwargs["check"]
+        if launch_error is not None:
+            raise launch_error
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(worker.subprocess, "run", run)
@@ -74,7 +84,7 @@ def run_worker(worker, monkeypatch, config, rank, inventory_error=None):
     return commands
 
 
-def test_node_zero_refuses_a_destination_an_earlier_attempt_measured_into(tmp_path, monkeypatch):
+def test_peers_can_join_a_fresh_attempt(tmp_path, monkeypatch):
     worker = load("worker")
     job, config = node_job(tmp_path)
     root = Path(job["output_dir"])
@@ -84,10 +94,37 @@ def test_node_zero_refuses_a_destination_an_earlier_attempt_measured_into(tmp_pa
     assert [c[c.index("--config") + 1] for c in commands] == [
         str(root / name / "benchmark_node0.json") for name in ("clean", "isolated", "tuning")]
     assert (root / "node0_nvidia_smi.txt").read_text() == "GPU 0: NVIDIA H200\n"
-    (root / "isolated/measurements.jsonl").write_text("{}\n")
-    with pytest.raises(FileExistsError, match="isolated/measurements.jsonl"):
-        run_worker(worker, monkeypatch, config, rank=0)
     assert len(run_worker(worker, monkeypatch, config, rank=1)) == 3
+
+
+@pytest.mark.parametrize("rank", [0, 1])
+def test_stale_attempt_preserves_all_evidence_before_launch(tmp_path, monkeypatch, rank):
+    worker = load("worker")
+    job, config = node_job(tmp_path)
+    root = Path(job["output_dir"])
+    (root / "clean").mkdir(parents=True)
+    files = ["clean/plan.json", *(f"node{r}_nvidia_smi.txt" for r in (0, 1)),
+             *(f"clean/benchmark_node{r}.json" for r in (0, 1))]
+    for name in files:
+        (root / name).write_bytes(name.encode())
+    commands = []
+    with pytest.raises(FileExistsError, match="clean/plan.json"):
+        run_worker(worker, monkeypatch, config, rank, commands=commands)
+    assert commands == []
+    assert {str(p.relative_to(root)): p.read_bytes() for p in root.rglob("*") if p.is_file()} == {
+        name: name.encode() for name in files}
+
+
+def test_inventory_write_failure_is_advisory_but_launch_failure_is_fatal(tmp_path, monkeypatch, capsys):
+    worker = load("worker")
+    job, config = node_job(tmp_path)
+    (Path(job["output_dir"]) / "node0_nvidia_smi.txt").mkdir(parents=True)
+    commands = []
+    with pytest.raises(subprocess.CalledProcessError):
+        run_worker(worker, monkeypatch, config, rank=0, commands=commands,
+                   launch_error=subprocess.CalledProcessError(7, "torchrun"))
+    assert len(commands) == 1 and "torch.distributed.run" in commands[0]
+    assert "DISPATCH_ARMS_ADVISORY nvidia_smi" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("error", [FileNotFoundError("nvidia-smi"),

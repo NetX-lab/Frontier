@@ -12,6 +12,7 @@ as a price.
 from __future__ import annotations
 
 import argparse
+from contextlib import suppress
 import json
 import os
 from pathlib import Path
@@ -42,7 +43,8 @@ def pass_command(job: dict, node: dict, run_pass: dict, benchmark: Path) -> list
 
 
 def pass_benchmark(job: dict, run_pass: dict, output: Path) -> dict:
-    return {**job["benchmark"], **run_pass["settings"], "output_dir": str(output)}
+    return {**job["benchmark"], **run_pass["settings"], "output_dir": str(output),
+            **({"record_tuning_spans": True} if run_pass["name"] == "tuning" else {})}
 
 
 def require_fresh_destination(root: Path, job: dict) -> None:
@@ -60,8 +62,9 @@ def record_inventory(root: Path, node_rank: int) -> None:
         inventory.write_text(subprocess.run(["nvidia-smi"], capture_output=True, text=True,
                                             check=True).stdout)
     except (OSError, subprocess.CalledProcessError) as error:
-        inventory.write_text(f"UNVERIFIED {error!r}\n")
         print("DISPATCH_ARMS_ADVISORY", "nvidia_smi", repr(error), flush=True)
+        with suppress(OSError):
+            inventory.write_text(f"UNVERIFIED {error!r}\n")
 
 
 def list_cases(job: dict) -> None:
@@ -88,8 +91,7 @@ def main() -> None:
         return
     node = node_identity(job, os.environ)
     root = Path(job["output_dir"])
-    if node["node_rank"] == 0:
-        require_fresh_destination(root, job)
+    require_fresh_destination(root, job)
     root.mkdir(parents=True, exist_ok=True)
     record_inventory(root, node["node_rank"])
     for run_pass in job["passes"]:

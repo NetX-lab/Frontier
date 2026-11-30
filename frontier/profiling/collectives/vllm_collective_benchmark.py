@@ -37,7 +37,7 @@ import socket
 import statistics
 import time
 from dataclasses import replace
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from functools import wraps
 from pathlib import Path
 from unittest.mock import patch
@@ -918,6 +918,18 @@ def resummarize(output: Path) -> None:
         write_summaries(output, (json.loads(line) for line in log), kernels, gpus_per_node)
 
 
+@contextmanager
+def tuning_log_span(path: Path | None):
+    """Offsets in rank zero's line-buffered NCCL log, outside the timed region."""
+    span = {}
+    if path is not None:
+        begin = path.stat().st_size if path.is_file() else None
+    yield span
+    if path is not None:
+        end = path.stat().st_size if path.is_file() else None
+        span["tuning_log_span"] = {"file": path.name, "begin": begin, "end": end}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     add_vllm_version_argument(parser)
@@ -1002,13 +1014,19 @@ def main() -> None:
         from frontier.profiling.collectives.step5_decode_sequence_runner import SequenceRunner
         sequence_runner = SequenceRunner(runner, sequences, output)
         sequence_runner.preflight()
+    tuning_log = None
+    if runner.rank == 0 and config.get("record_tuning_spans"):
+        # NCCL debug.cc expands %h to the short hostname and %p to the process ID.
+        host = socket.gethostname().split(".", 1)[0].replace("%", "-").replace("/", "-")
+        tuning_log = Path(os.environ["NCCL_DEBUG_FILE"].replace("%h", host).replace("%p", str(os.getpid())))
     records = []
     for pass_index in range(settings["passes"]):
         for scenario, call in pass_order(plan, settings["shuffle_seed"], pass_index):
-            record = runner.measure(scenario, call)
+            with tuning_log_span(tuning_log) as span:
+                record = runner.measure(scenario, call)
             if record is None:
                 continue
-            record = {"pass": pass_index, **record}
+            record = {"pass": pass_index, **record, **span}
             if native_mode:
                 record.update(evidence_kind="native_measurement",native_context=dict(
                     engine=config["engine"],native_environment=config["native_environment"],
@@ -1021,9 +1039,10 @@ def main() -> None:
         sequence_runner.run()
     kernels, evidence = {}, {}
     for s,c in plan:
-        kernels[s.name,c.name] = runner.kernel_names(c, s, output / "traces" / s.name / c.name)
+        with tuning_log_span(tuning_log) as span:
+            kernels[s.name,c.name] = runner.kernel_names(c, s, output / "traces" / s.name / c.name)
         if runner.rank == 0:
-            evidence[s.name,c.name] = runner._last_kernel_evidence
+            evidence[s.name,c.name] = {**runner._last_kernel_evidence, **span}
     local_records = []
     for definition in config["grid"].get("local_work", []):
         for p in range(settings["passes"]):
