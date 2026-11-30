@@ -287,12 +287,13 @@ def llama_expectations(tensor_parallel_size):
             2 * TOKENS * heads_width * LLAMA_HIDDEN,
             (heads_width * LLAMA_HIDDEN + TOKENS * (heads_width + LLAMA_HIDDEN)) * FP16_BYTES,
         ),
-        # The model fuses the residual add into the norm: two tensors read, two written.
+        # The model fuses the residual add into the norm: two tensors read, two
+        # written, and the norm weight read once.
         ("input_layernorm", TOKENS): work(
-            5 * TOKENS * LLAMA_HIDDEN, 4 * TOKENS * LLAMA_HIDDEN * FP16_BYTES
+            5 * TOKENS * LLAMA_HIDDEN, (4 * TOKENS + 1) * LLAMA_HIDDEN * FP16_BYTES
         ),
         ("post_attention_layernorm", TOKENS): work(
-            5 * TOKENS * LLAMA_HIDDEN, 4 * TOKENS * LLAMA_HIDDEN * FP16_BYTES
+            5 * TOKENS * LLAMA_HIDDEN, (4 * TOKENS + 1) * LLAMA_HIDDEN * FP16_BYTES
         ),
         ("add", TOKENS): work(TOKENS * LLAMA_HIDDEN, 3 * TOKENS * LLAMA_HIDDEN * FP16_BYTES),
         ("emb", TOKENS): work(0, TOKENS * (8 + LLAMA_HIDDEN * 2 * FP16_BYTES)),
@@ -390,8 +391,9 @@ def test_non_gated_ffn_layer_norm_and_bias():
         (hidden * ffn + ffn + TOKENS * (hidden + ffn)) * FP16_BYTES,
     )
     assert roofline_work("mlp_act", phi, TOKENS) == work(5 * TOKENS * ffn, 2 * TOKENS * ffn * FP16_BYTES)
+    # LayerNorm reads its weight and its bias once.
     assert roofline_work("input_layernorm", phi, TOKENS) == work(
-        7 * TOKENS * hidden, 2 * TOKENS * hidden * FP16_BYTES
+        7 * TOKENS * hidden, (2 * TOKENS + 2) * hidden * FP16_BYTES
     )
     assert roofline_work("attn_pre_proj", phi, TOKENS) == work(
         2 * TOKENS * hidden * qkv + TOKENS * qkv,
@@ -450,22 +452,33 @@ def test_moe_routing_operators_match_the_tensor_shapes():
 
 
 @pytest.fixture
-def router_dimensions():
-    """Dimensions of a model's two router operators under its own quantization settings."""
+def declared_dimensions():
+    """Dimensions of a model's operators under its own quantization settings."""
 
-    def of_model(model_name):
+    def of_model(model_name, *operators):
         model = BaseModelConfig.create_from_name(model_name)
         QuantizationManager.reset()
         quantization = QuantizationManager()
         quantization.configure_from_model_config(model)
         precisions = OperatorPrecisions(model, quantization)
-        return (
-            precisions.dimensions("moe_gating_linear", 1),
-            precisions.dimensions("moe_gating_routing_topk", 1),
-        )
+        return [precisions.dimensions(operator, 1) for operator in operators]
 
     yield of_model
     QuantizationManager.reset()
+
+
+@pytest.mark.parametrize("operator", ["input_layernorm", "post_attention_layernorm"])
+def test_step5_fused_norm_reads_and_writes_a_single_precision_residual(declared_dimensions, operator):
+    """Step5 sets norm_dtype float32 and keeps its residual stream in single precision."""
+    hidden = 4096
+    (norm,) = declared_dimensions(STEP5, operator)
+
+    # BF16 layer output and normalized output, FP32 residual read and written, FP32 weight.
+    assert roofline_work(operator, norm, TOKENS) == work(
+        5 * TOKENS * hidden,
+        TOKENS * hidden * (2 * FP16_BYTES + 2 * 4) + hidden * 4,
+        PrecisionType.FP32,
+    )
 
 
 @pytest.mark.parametrize(
@@ -481,11 +494,11 @@ def router_dimensions():
     ],
 )
 def test_router_tensors_have_the_precisions_the_model_declares(
-    router_dimensions, model_name, experts, top_k, weight_precision, weight_bytes,
+    declared_dimensions, model_name, experts, top_k, weight_precision, weight_bytes,
     logit_precision, logit_bytes, expert_id_bytes,
 ):
     hidden = 4096
-    gate, selection = router_dimensions(model_name)
+    gate, selection = declared_dimensions(model_name, "moe_gating_linear", "moe_gating_routing_topk")
 
     # Weight, model-precision input, logits in the precision the selection reads.
     assert roofline_work("moe_gating_linear", gate, TOKENS) == work(
@@ -887,7 +900,7 @@ def test_dsv4_query_and_output_scopes_match_the_tensor_shapes():
     fused_width = DSV4_RANK + DSV4_HEAD
     assert scope("dsv4_fused_qkv_projection") == dsv4_linear(DSV4_ROWS, DSV4_HIDDEN, fused_width)
     assert scope("dsv4_fused_qkv_rmsnorm") == work(
-        4 * DSV4_ROWS * fused_width, 2 * DSV4_ROWS * fused_width * FP16_BYTES, PrecisionType.BF16
+        4 * DSV4_ROWS * fused_width, (2 * DSV4_ROWS + 1) * fused_width * FP16_BYTES, PrecisionType.BF16
     )
     assert scope("dsv4_q_projection") == dsv4_linear(DSV4_ROWS, DSV4_RANK, DSV4_LOCAL_QUERY)
     assert scope("dsv4_fused_q_kv_prepare") == work(
@@ -1107,7 +1120,7 @@ def test_dsv4_stream_scopes_match_the_vllm_kernels():
         PrecisionType.FP32,
     )
     assert roofline_work("dsv4_final_norm", dsv4, TOKENS) == work(
-        4 * TOKENS * DSV4_HIDDEN, 2 * TOKENS * DSV4_HIDDEN * FP16_BYTES, PrecisionType.BF16
+        4 * TOKENS * DSV4_HIDDEN, (2 * TOKENS + 1) * DSV4_HIDDEN * FP16_BYTES, PrecisionType.BF16
     )
 
 

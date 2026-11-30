@@ -2,8 +2,12 @@
 
 A model can keep its residual stream in single precision while its layers
 compute in the model's own precision. Such a model has three more scopes that
-write into the stream, priced at the end of this module. Its normalizations
-and adds are still counted in the model's precision.
+write into the stream, priced at the end of this module, and its fused
+normalizations read and write the residual in single precision. A work
+function has no layer number, so two things about such a model are not
+counted: its first layer's input normalization has no residual add, and the
+input of a later layer's input normalization is single precision after a
+layer with routed experts.
 """
 
 from __future__ import annotations
@@ -21,15 +25,38 @@ from frontier.operator_work.roofline.work import RooflineWork
 from frontier.types import NormType
 
 _NORM_KERNELS = {NormType.RMS_NORM: RMS_NORM, NormType.LAYER_NORM: LAYER_NORM}
+# Learned vectors of one normalization: a weight, and for LayerNorm a bias.
+_NORM_LEARNED_VECTORS = {NormType.RMS_NORM: 1, NormType.LAYER_NORM: 2}
 # vLLM passes token ids as 64-bit integers.
 _TOKEN_ID_BYTES = 8
 
 
 def layer_norm(dimensions: OperatorDimensions, tokens: int) -> RooflineWork:
-    """A layer's input or post-attention normalization, with the residual add when the model fuses the two."""
+    """A layer's input or post-attention normalization, with the residual add when the model fuses the two.
+
+    The fused kernel reads the layer output and the residual and writes the
+    new residual and the normalized output; both residual passes have the
+    precision of the residual stream.
+    """
     model = dimensions.model
-    kernel = FUSED_ADD_RMS_NORM if model.uses_fused_add_norm else _NORM_KERNELS[model.norm]
-    return elementwise(kernel, dimensions, tokens * dimensions.hidden_size)
+    hidden = dimensions.hidden_size
+    elements = tokens * hidden
+    if not model.uses_fused_add_norm:
+        return elementwise(
+            _NORM_KERNELS[model.norm],
+            dimensions,
+            elements,
+            weight_elements=_NORM_LEARNED_VECTORS[model.norm] * hidden,
+        )
+    residual_bytes = _residual_stream_precision(dimensions).bytes_per_element
+    return RooflineWork(
+        arithmetic_operations=FUSED_ADD_RMS_NORM.operations * elements,
+        bytes_moved=(
+            2 * elements * (dimensions.activation_bytes + residual_bytes)
+            + hidden * dimensions.weight_bytes
+        ),
+        arithmetic_precision=dimensions.arithmetic_precision,
+    )
 
 
 def residual_add(dimensions: OperatorDimensions, tokens: int) -> RooflineWork:

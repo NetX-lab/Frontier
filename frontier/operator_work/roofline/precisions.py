@@ -20,6 +20,8 @@ _ROUTER_PROJECTION = "moe_gating_linear"
 _ROUTER_SELECTION = "moe_gating_routing_topk"
 # The router's projection writes the logits in the precision its top-k selection reads.
 _OPERATOR_READING_THE_OUTPUT = {_ROUTER_PROJECTION: _ROUTER_SELECTION}
+# Operators whose weight is a layer norm's, which a model config can give its own ``norm_dtype``.
+_LAYER_NORMS = ("input_layernorm", "post_attention_layernorm")
 
 
 def _step5_router_precisions(model: BaseModelConfig) -> dict[str, PrecisionType]:
@@ -48,8 +50,10 @@ class OperatorPrecisions:
 
     An operator takes the precision the quantization settings hold under its
     own name, else the one under the precision name its layer manifest gives
-    it, which operators of one family can share. An operator outside the
-    quantization settings takes the model's default precision.
+    it, which operators of one family can share. A layer norm without an entry
+    of its own takes the model's ``norm_dtype`` when the model sets one. An
+    operator outside the quantization settings takes the model's default
+    precision.
     """
 
     def __init__(
@@ -77,6 +81,8 @@ class OperatorPrecisions:
             return self._step5_router[operator]
         if self._quantization.has_explicit_precision(operator, self._cluster_type):
             return self._quantization.get_precision(operator, self._cluster_type)
+        if operator in _LAYER_NORMS and self._model.norm_dtype is not None:
+            return PrecisionType.from_torch_dtype(self._model.norm_dtype)
         return self._quantization.get_precision(
             self._shared_names.get(operator, operator), self._cluster_type
         )

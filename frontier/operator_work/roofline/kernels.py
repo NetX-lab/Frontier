@@ -113,11 +113,18 @@ COPY = ElementwiseKernel(reads=1, writes=1, operations=0)
 
 
 def elementwise(
-    kernel: ElementwiseKernel, dimensions: OperatorDimensions, output_elements: int
+    kernel: ElementwiseKernel,
+    dimensions: OperatorDimensions,
+    output_elements: int,
+    *,
+    weight_elements: int = 0,
 ) -> RooflineWork:
-    """One element-wise kernel over activations."""
+    """One element-wise kernel over activations, which reads ``weight_elements`` learned weights once."""
     return RooflineWork(
         arithmetic_operations=kernel.operations * output_elements,
-        bytes_moved=(kernel.reads + kernel.writes) * output_elements * dimensions.activation_bytes,
+        bytes_moved=(
+            (kernel.reads + kernel.writes) * output_elements * dimensions.activation_bytes
+            + weight_elements * dimensions.weight_bytes
+        ),
         arithmetic_precision=dimensions.arithmetic_precision,
     )

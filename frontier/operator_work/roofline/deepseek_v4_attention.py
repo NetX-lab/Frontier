@@ -145,10 +145,9 @@ def dsv4_fused_qkv_projection(
 def dsv4_fused_qkv_rmsnorm(
     dimensions: OperatorDimensions, work: DeepSeekV4AttentionWork
 ) -> RooflineWork:
-    model = dimensions.model
-    return elementwise(
-        RMS_NORM, dimensions, work.rows * (model.q_lora_rank + model.get_head_dim())
-    )
+    """Norm of the low-rank query and of the key-value head, each with its own weight vector."""
+    width = dimensions.model.q_lora_rank + dimensions.model.get_head_dim()
+    return elementwise(RMS_NORM, dimensions, work.rows * width, weight_elements=width)
 
 
 def dsv4_q_projection(dimensions: OperatorDimensions, work: DeepSeekV4AttentionWork) -> RooflineWork:

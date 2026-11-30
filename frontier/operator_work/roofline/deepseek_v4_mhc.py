@@ -171,4 +171,6 @@ def dsv4_mhc_head(dimensions: OperatorDimensions, rows: int) -> RooflineWork:
 
 
 def dsv4_final_norm(dimensions: OperatorDimensions, rows: int) -> RooflineWork:
-    return elementwise(RMS_NORM, dimensions, rows * dimensions.hidden_size)
+    return elementwise(
+        RMS_NORM, dimensions, rows * dimensions.hidden_size, weight_elements=dimensions.hidden_size
+    )
