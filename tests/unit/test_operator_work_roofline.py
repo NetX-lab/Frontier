@@ -8,7 +8,8 @@ import math
 import pytest
 
 from frontier.attention import families as attention_families
-from frontier.attention.dsv4_features import DeepSeekV4BatchFeatures
+from frontier.attention.deepseek_v4 import CSA_VARIANT
+from frontier.attention.dsv4_features import DeepSeekV4BatchFeatures, build_dsv4_features
 from frontier.attention.gdn.features import GDNBatchFeatures
 from frontier.attention.step5 import Step5AttentionWorkload, describe_step5_layer
 from frontier.config.device_sku_config import (
@@ -66,7 +67,9 @@ THREE_GDN_DECODE_REQUESTS = GDNBatchFeatures(
     num_stateful_requests=3,
     phase="decode",
 )
-# Two requests in a layer that pools every 4 tokens: 100 real tokens in 104 padded rows.
+# Two requests in a layer that pools every 4 tokens: 40 and 60 query tokens after 100 and 240
+# cached ones, 100 real tokens in 104 padded rows. A query's window reaches 127 tokens back, so
+# the windows span 40 + 100 and 60 + 127 rows; the requests hold 140 // 4 and 300 // 4 compressed rows.
 A_DSV4_PREFILL_AT_RATIO_4 = DeepSeekV4AttentionWork(
     DeepSeekV4BatchFeatures(
         "prefill",
@@ -78,10 +81,12 @@ A_DSV4_PREFILL_AT_RATIO_4 = DeepSeekV4AttentionWork(
             "sum_compressed_key_pairs": 2_000,
             "sum_selected_key_pairs": 1_500,
             "num_compressed_writes": 25,
+            "sum_swa_cache_rows": 327,
+            "sum_compressed_cache_rows": 110,
             "min_query_len": 40,
             "max_query_len": 60,
             "min_context_len": 100,
-            "max_context_len": 300,
+            "max_context_len": 240,
             "max_key_len": 300,
         },
     ),
@@ -782,9 +787,7 @@ DSV4_INDEX_HEADS, DSV4_INDEX_HEAD, DSV4_INDEX_QUERY, DSV4_INDEX_KEPT = 64, 128, 
 DSV4_CACHE_ROW, DSV4_INDEX_CACHE_ROW = 584, 132
 DSV4_ROWS, DSV4_REAL_TOKENS, DSV4_WRITES = 104, 100, 25
 DSV4_WINDOW_PAIRS, DSV4_COMPRESSED_PAIRS, DSV4_SELECTED_PAIRS = 9_000, 2_000, 1_500
-# The window of a query reaches 127 tokens back, so two requests of at most 60 query tokens
-# on at most 300 keys read 2 * (60 + 127) window rows, and hold 2 * (300 // 4) compressed rows.
-DSV4_WINDOW_ROWS, DSV4_COMPRESSED_ROWS = 374, 150
+DSV4_WINDOW_ROWS, DSV4_COMPRESSED_ROWS = 327, 110
 
 
 def dsv4_linear(tokens, in_features, out_features):
@@ -837,6 +840,31 @@ def test_dsv4_sparse_attention_computes_per_pair_and_reads_each_cache_row_once()
         (DSV4_WINDOW_ROWS + DSV4_COMPRESSED_ROWS) * DSV4_CACHE_ROW
         + 2 * DSV4_ROWS * DSV4_PADDED_QUERY * FP16_BYTES,
         PrecisionType.BF16,
+    )
+
+
+def test_dsv4_cache_rows_are_counted_per_request():
+    """Fresh prefills of 2 and 1000 tokens read 1002 window rows and hold 0 + 250 compressed rows."""
+    dsv4 = dimensions(DSV4, 8)
+    features = build_dsv4_features(
+        [2, 1000],
+        [0, 0],
+        [False, False],
+        variant=CSA_VARIANT,
+        compress_ratio=4,
+        sliding_window=dsv4.model.sliding_window,
+        index_topk=dsv4.model.index_topk,
+        padded_rows=1002,
+    )
+    counts = DeepSeekV4AttentionWork(features, compress_ratio=4)
+
+    attention = roofline_work("dsv4_sparse_attention", dsv4, counts)
+    assert attention.bytes_moved == (1002 + 250) * DSV4_CACHE_ROW + 2 * 1002 * DSV4_PADDED_QUERY * FP16_BYTES
+    scores = roofline_work("dsv4_index_scores", dsv4, counts)
+    assert scores.bytes_moved == (
+        250 * DSV4_INDEX_CACHE_ROW
+        + 1002 * DSV4_INDEX_QUERY * 1
+        + features.values["sum_compressed_key_pairs"] * 4
     )
 
 

@@ -75,10 +75,6 @@ class DeepSeekV4AttentionWork:
             return 0
         return self.features.values[name]
 
-    def distinct_compressed_rows(self) -> int:
-        """Upper bound of the compressed rows the requests of the call hold."""
-        return self.count("num_sequences") * (self.count("max_key_len") // self.compress_ratio)
-
 
 @dataclass(frozen=True)
 class _CompressedRows:
@@ -176,18 +172,16 @@ def dsv4_sparse_attention(
     """Attention of each query over its window and over its selected compressed rows.
 
     The arithmetic follows the query-key pairs. A cache row is read once
-    however many queries attend to it, so the rows read are at most each
-    request's window span and its compressed history.
+    however many queries attend to it: the window rows read are each request's
+    window span. The compressed rows read are at most the selected pairs and
+    at most the requests' compressed histories; which rows the selections of a
+    request share is unknown.
     """
     model = dimensions.model
     window_pairs = work.count("sum_swa_key_pairs")
     selected_pairs = work.count("sum_selected_key_pairs")
-    window_rows = min(
-        window_pairs,
-        work.count("num_sequences")
-        * min(work.count("max_key_len"), work.count("max_query_len") + model.sliding_window - 1),
-    )
-    compressed_rows = min(selected_pairs, work.distinct_compressed_rows())
+    window_rows = work.count("sum_swa_cache_rows")
+    compressed_rows = min(selected_pairs, work.count("sum_compressed_cache_rows"))
     padded_width = _padded_query_width(dimensions)
     return RooflineWork(
         arithmetic_operations=ATTENTION_OPERATIONS_PER_PAIR_AND_ELEMENT
@@ -375,7 +369,11 @@ def dsv4_index_fused_query_prepare(
 
 
 def dsv4_index_scores(dimensions: OperatorDimensions, work: DeepSeekV4AttentionWork) -> RooflineWork:
-    """Score of every compressed row before each query, summed over the index heads."""
+    """Score of every compressed row before each query, summed over the index heads.
+
+    The last query of a request scores its whole compressed history, so each
+    history row is read once.
+    """
     model = dimensions.model
     pairs = work.count("sum_compressed_key_pairs")
     return RooflineWork(
@@ -383,7 +381,7 @@ def dsv4_index_scores(dimensions: OperatorDimensions, work: DeepSeekV4AttentionW
         * model.index_n_heads
         * (_INDEX_OPERATIONS_PER_ELEMENT * model.index_head_dim + _INDEX_OPERATIONS_PER_HEAD),
         bytes_moved=(
-            min(pairs, work.distinct_compressed_rows()) * deepseek_v4_index_cache_row_bytes(model)
+            work.count("sum_compressed_cache_rows") * deepseek_v4_index_cache_row_bytes(model)
             + work.rows * _index_query_width(dimensions) * _QUANTIZED_ACTIVATION_BYTES
             + pairs * _SCORE_BYTES
         ),
