@@ -21,12 +21,12 @@ export PYTHONPATH="$PWD" PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1 OMP_NU
 py=/data/ycfeng/envs/frontier-py310/bin/python
 suite=tests/comparison/calibration/measurement_sweep
 : "${TMPDIR:?set TMPDIR to a writable scratch directory}"
-"$py" "$suite/learning_curves.py" --output "$TMPDIR/curves.json"
-cmp "$suite/learning_curves.json" "$TMPDIR/curves.json"
 "$py" "$suite/generate.py" --output "$TMPDIR/registration"
 diff -qr "$suite/plans" "$TMPDIR/registration"
 "$py" "$suite/compare.py" --output "$TMPDIR/old-verdict.json"
 ```
+
+`learning_curves.json` is the record the registration chose its budgets from, and `generate.py` reads it. It was computed while the grouped GEMM was fitted on two work counts. Since `c95f0b97` the fit adds `active_local_experts` when the trained rows separate it, so `learning_curves.py` now gives other `moe_grouped_gemm` points for `Qwen3-235B-A22B` TP 8 EP 1 and `Qwen3-30B-A3B-tiny` TP 1 EP 1, and their medians would choose a grouped GEMM budget of 256 instead of 128. Run `learning_curves.py` in a checkout of `c95f0b97~1` to reproduce the stored file; it is byte-identical there.
 
 The old-only run scores 104 reference groups for D20 and 36 old shuffling diagnostic groups (32 equal or better, 34 pass ticket 04). All three entries say `no switch`, `status: awaiting measurements`; none is a physical verdict. Old CUDA-event attention already has repeat counts and spread. The script uses them when available and reports `null` for missing evidence rather than assuming zero noise.
 
