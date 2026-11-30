@@ -8,11 +8,12 @@ import os
 from pathlib import Path
 import shlex
 
+WORKER = "tests/integration/step5_comm/run_on_worker.sh"
 
-def job_command(job: dict, config_path: Path) -> str:
-    worker = Path(job["repository"]) / "tests/integration/step5_comm/run_on_worker.sh"
+
+def job_command(job: dict, config_path: Path, worker: str = WORKER) -> str:
     return shlex.join(["timeout", str(job["resources"]["timeout_seconds"]),
-                       "bash", str(worker), str(config_path)])
+                       "bash", str(Path(job["repository"]) / worker), str(config_path)])
 
 
 def resource_arguments(job: dict) -> dict:
@@ -30,14 +31,14 @@ def resource_arguments(job: dict) -> dict:
                 task_specs={"default": {"is_critical": True}})
 
 
-def main() -> None:
+def main(worker: str = WORKER) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     config = args.config.resolve()
     job = json.loads(config.read_text())
-    command, resources = job_command(job, config), resource_arguments(job)
+    command, resources = job_command(job, config, worker), resource_arguments(job)
     if args.dry_run:
         print(json.dumps({"resources": resources, "command": command,
                           "source_mount": job["repository"], "output_dir": job["output_dir"],

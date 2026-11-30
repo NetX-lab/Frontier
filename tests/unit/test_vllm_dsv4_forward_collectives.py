@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from frontier.profiling.collectives.vllm_dsv4_forward_collectives import (
+    DISPATCH_ARM_NAMES,
     DeepseekV4Shape,
     dsv4_forward_collectives,
     dsv4_plan,
@@ -155,6 +156,31 @@ def test_optional_call_filter_applies_to_all_scenarios():
     assert len(plan) == 35
     assert {c.name for _, c in plan} == {"moe_dispatch_all_gatherv", "logits_all_gather"}
     assert not dsv4_plan(DeepseekV4Shape.from_hf_config(V4_CONFIG), parallel, {**GRID, "calls": []})
+
+
+def test_dispatch_arms_enter_only_named_plans_with_the_dispatch_rows():
+    parallel = ServingParallelism.from_engine(ENGINE)
+    model = DeepseekV4Shape.from_hf_config(V4_CONFIG)
+    assert not {c.name for _, c in dsv4_plan(model, parallel, GRID)} & set(DISPATCH_ARM_NAMES)
+    plan = dsv4_plan(model, parallel, {**GRID, "calls": list(DISPATCH_ARM_NAMES) + EP_CALLS})
+    by_scenario = {}
+    for scenario, call in plan:
+        by_scenario.setdefault(scenario.name, []).append(call)
+    assert list(by_scenario) == [f"graph_t{t}" for t in GRAPH] + [
+        "eager_t6144_6144", "eager_t6144_1", "eager_t1_6144", "eager_t1_1"]
+    for calls in by_scenario.values():
+        dispatch, hidden, packed, combine = calls
+        assert [c.name for c in calls] == [EP_CALLS[0], *DISPATCH_ARM_NAMES, EP_CALLS[1]]
+        assert (hidden.columns, hidden.dtypes) == ((4096,), ("bfloat16",))
+        assert (packed.columns, packed.dtypes) == ((4132,), ("bfloat16",))
+        for arm in (hidden, packed):
+            assert (arm.op, arm.group, arm.dim, arm.shard_rows, arm.captured) == (
+                dispatch.op, dispatch.group, dispatch.dim, dispatch.shard_rows, dispatch.captured)
+            assert arm.calls_per_forward == 0
+        for rank in range(parallel.world_size):
+            assert call_bytes(packed, parallel, rank) == call_bytes(dispatch, parallel, rank)
+            assert call_bytes(hidden, parallel, rank) == call_bytes(combine, parallel, rank)[::-1]
+    assert call_bytes(by_scenario["graph_t1"][2], parallel, 0) == (8264, 132224)
 
 
 def test_shape_config_and_vocab_padding():
