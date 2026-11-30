@@ -112,6 +112,10 @@ The run `operator-sweep-h200-d38-v1` measured this job in 40 invocations. Its ro
 
 Each file is the row-wise concatenation of that model's per-setting tables of the same kind and state, in plan order. The 24 rows of the four small checks are not included. Like the `_v2` files, these files are not read by `generate.py`, `learning_curves.py`, `compare.py` or any default input.
 
+## Linear operators without an H200 table
+
+`linear_operator_plans/job.json` measures the kernel-only linear-operator table of `Step2Mini-tiny` and `Phi-tiny-MoE-instruct` on one H200: TP 1, 2, 4 and 8 at 21 token counts from 1 to 4,096, 84 rows per model. These two models hold the operators that no checked-in H200 table measures (`attn_inter_norm`, `attn_wq_proj`, `mtp_fusion_proj`, `lm_head_linear` and `add`). `tests/comparison/calibration/roofline_against_measured.py` compares the roofline work model with these rows. Submit it like the registered job, with the plan directory as the worker's second argument: `"bash $PWD/$suite/worker.sh $run_tag linear_operator_plans"`. The tables are not read by any default input.
+
 ## Compare the published tables
 
 On the CPU worktree, using the same `py`, `suite`, `evidence` and `run_tag` as above (reset `PYTHONPATH=$PWD` after the submitter environment):
