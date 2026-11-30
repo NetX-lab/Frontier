@@ -164,6 +164,40 @@ DSV4_MODEL = {
     "--vllm_v1_scheduler_config_block_size": "256",
     "--vllm_v1_scheduler_config_max_model_len": "256",
 }
+# Step-5-Preview as its H200 workload case runs it: 8 ranks per attention lane, 2 lanes,
+# and the 352 experts spread over all 16 ranks of each role.
+STEP5_MODEL = {
+    "--vllm_version": "step-5-preview",
+    "--cluster_scheduler_config_type": "vllm_load_balancing",
+    "--replica_config_model_name": "stepfun-ai/Step-5-Preview",
+    "--replica_config_device": "h200",
+    "--replica_config_network_device": "h200_dgx",
+    "--replica_config_attn_dp": "2",
+    "--replica_config_attention_backend": "STEP5_DSA",
+    "--replica_config_kv_cache_dtype": "auto",
+    "--analytical_kv_cache_transfer_config_kv_connector": "nixl",
+    "--decode_cuda_graph_mode": "full_and_piecewise",
+    "--vllm_v1_scheduler_config_block_size": "16",
+    "--vllm_v1_scheduler_config_max_model_len": "7168",
+    "--vllm_v1_scheduler_config_max_tokens_in_batch": "8192",
+    "--vllm_v1_scheduler_config_long_prefill_token_threshold": "0",
+    "--vllm_v1_scheduler_config_num_blocks_mode": "memory_planner",
+    "--vllm_v1_scheduler_config_num_blocks": "0",
+    "--vllm_v1_scheduler_config_gpu_memory_utilization": "0.92",
+    **{
+        f"--cluster_config_{role}_replica_config_{field}": value
+        for role in ("prefill", "decode")
+        for field, value in (
+            ("device", "h200"),
+            ("attn_tensor_parallel_size", "8"),
+            ("moe_tensor_parallel_size", "1"),
+            ("moe_expert_parallel_size", "16"),
+            ("total_expert_num", "352"),
+            ("router_topk", "8"),
+        )
+    },
+}
+STEP5_SWITCHES = ("--no-vllm_v1_scheduler_config_enable_chunked_prefill",)
 
 
 def test_a_model_with_gated_delta_network_layers_passes_the_start_up_check(
@@ -181,9 +215,8 @@ def test_a_model_with_gated_delta_network_layers_passes_the_start_up_check(
          "cc_backend_config type of the MONOLITHIC cluster=vidur"),
         (MOE_PDD, {"--cluster_config_decode_cc_backend_config_type": "measured"},
          "cc_backend_config type of the DECODE cluster=measured"),
-        (DENSE_CO_LOCATION, {"--vllm_version": "step-5-preview"}, "vllm_version=step-5-preview"),
-        (MOE_CO_LOCATION, {"--replica_config_model_name": "stepfun-ai/Step-5-Preview"},
-         "operator family step5_attention"),
+        (MOE_CO_LOCATION, {"--replica_config_model_name": "deepseek-v3"},
+         "operator family latent_mla_attention"),
         (MOE_SPEC_DECODE, {"--speculative_decoding_config_method": "ngram"},
          "speculative_decoding_config method=ngram"),
         (MOE_SPEC_DECODE, {**EMBEDDED_MTP_HEAD, "--replica_config_num_pipeline_stages": "2"},
@@ -504,6 +537,68 @@ def test_deepseek_v4_passes_the_start_up_check(tmp_path, monkeypatch):
     config = _roofline_config(tmp_path, monkeypatch, MOE_CO_LOCATION, DSV4_MODEL)
 
     validate_roofline_run(config, config.get_clusters())
+
+
+def test_step5_passes_the_start_up_check(tmp_path, monkeypatch):
+    config = _roofline_config(tmp_path, monkeypatch, MOE_PDD, STEP5_MODEL, STEP5_SWITCHES)
+
+    validate_roofline_run(config, config.get_clusters())
+
+
+def test_start_up_check_rejects_routing_from_measured_expert_rows(tmp_path, monkeypatch):
+    config = _roofline_config(
+        tmp_path,
+        monkeypatch,
+        MOE_PDD,
+        {**STEP5_MODEL, "--replica_config_moe_routing_distribution_type": "position_cyclic"},
+        STEP5_SWITCHES,
+    )
+
+    with pytest.raises(
+        ValueError, match="moe_routing_distribution_type=position_cyclic on the PREFILL cluster"
+    ):
+        validate_roofline_run(config, config.get_clusters())
+
+
+def test_step5_layer_is_priced_scope_by_scope_from_its_metadata(tmp_path, monkeypatch):
+    from frontier.attention.families import STEP5_ATTENTION_FAMILY
+    from frontier.entities import Batch, Request
+    from frontier.execution_time_predictor.step5_cost import step5_layer_metadata
+    from frontier.operator_work.roofline.dimensions import OperatorDimensions
+    from frontier.operator_work.roofline.operators import roofline_work
+    from frontier.operator_work.roofline.step5_attention import Step5AttentionWork
+    from frontier.operator_work.roofline.work import roofline_time_ms
+    from frontier.scheduler.utils.forward_start_agreement import ForwardStartDescriptor
+
+    role = ClusterType.PREFILL
+    sim = Simulator(_roofline_config(tmp_path, monkeypatch, MOE_PDD, STEP5_MODEL, STEP5_SWITCHES))
+    predictor = sim._predictors[role]
+    replica_id = next(iter(sim._clusters[role].replicas))
+    batch = Batch(replica_id, [Request(0, 2048, 4)], [2048], is_moe=True)
+    # The attention lanes of a replica agree on one forward start before a layer is priced.
+    batch.forward_start_descriptor = ForwardStartDescriptor(
+        group_id=0, graph_mode="NONE", num_tokens=2048, num_reqs=None,
+        uniform_token_count=None, max_query_len=2048,
+    )
+    workload = predictor._step5_attention_workload(batch)
+    device = predictor._replica_config.device_config
+
+    for layer_id, variant in ((0, "swa"), (3, "sparse_gqa")):
+        metadata = step5_layer_metadata(predictor, layer_id)
+        assert metadata.attention_spec.variant_id == variant
+        times = predictor._predict_step5_attention_time(batch, layer_id).operator_times.op_times
+        scopes = dict(metadata.attention_scopes(workload))
+        for operator in STEP5_ATTENTION_FAMILY.e2e_trace_ops():
+            if operator.name not in scopes:
+                assert times[operator.name] == 0.0, (variant, operator.name)
+                continue
+            dimensions = OperatorDimensions(
+                predictor._model_config, 8, get_quantization_manager().get_precision(operator.name, role)
+            )
+            counts = Step5AttentionWork(metadata, workload, operator.name, scopes[operator.name])
+            expected = roofline_time_ms(roofline_work(operator.name, dimensions, counts), device)
+            assert times[operator.name] == expected > 0, (variant, operator.name)
+    assert predictor.predict_stage_execution_time(batch, 0, role).total_time > 0
 
 
 def test_dsv4_attention_scopes_are_priced_at_the_compression_ratio_of_the_layer_variant(

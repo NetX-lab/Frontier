@@ -1,7 +1,14 @@
-"""Roofline work of the memory family: normalization, residual add and embedding lookup."""
+"""Roofline work of the memory family: normalization, residual add and embedding lookup.
+
+A model can keep its residual stream in single precision while its layers
+compute in the model's own precision. Such a model has three more scopes that
+write into the stream, priced at the end of this module. Its normalizations
+and adds are still counted in the model's precision.
+"""
 
 from __future__ import annotations
 
+from frontier.config.precision_type import PrecisionType
 from frontier.operator_work.roofline.dimensions import OperatorDimensions
 from frontier.operator_work.roofline.kernels import (
     FUSED_ADD_RMS_NORM,
@@ -40,3 +47,41 @@ def emb(dimensions: OperatorDimensions, tokens: int) -> RooflineWork:
         ),
         arithmetic_precision=dimensions.arithmetic_precision,
     )
+
+
+def _residual_stream_precision(dimensions: OperatorDimensions) -> PrecisionType:
+    if dimensions.model.fp32_residual_connection:
+        return PrecisionType.FP32
+    return dimensions.model.get_default_precision()
+
+
+def _residual_stream_write(
+    dimensions: OperatorDimensions, tokens: int, *, layer_outputs: int, stream_reads: int
+) -> RooflineWork:
+    """Sum of ``layer_outputs`` rows in the model's precision and ``stream_reads`` rows of the residual stream, written to the stream."""
+    stream = _residual_stream_precision(dimensions)
+    elements = tokens * dimensions.hidden_size
+    return RooflineWork(
+        arithmetic_operations=(layer_outputs + stream_reads - 1) * elements,
+        bytes_moved=elements
+        * (
+            layer_outputs * dimensions.activation_bytes
+            + (stream_reads + 1) * stream.bytes_per_element
+        ),
+        arithmetic_precision=stream,
+    )
+
+
+def input_cast(dimensions: OperatorDimensions, tokens: int) -> RooflineWork:
+    """Cast of the embedding output into the residual stream."""
+    return _residual_stream_write(dimensions, tokens, layer_outputs=1, stream_reads=0)
+
+
+def final_residual(dimensions: OperatorDimensions, tokens: int) -> RooflineWork:
+    """Add of the last layer's output to the residual stream."""
+    return _residual_stream_write(dimensions, tokens, layer_outputs=1, stream_reads=1)
+
+
+def step5_ffn_merge(dimensions: OperatorDimensions, tokens: int) -> RooflineWork:
+    """Sum of a Step5 layer's routed and shared expert outputs, written in the precision of the residual stream."""
+    return _residual_stream_write(dimensions, tokens, layer_outputs=2, stream_reads=0)

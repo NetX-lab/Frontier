@@ -1498,6 +1498,16 @@ class SklearnMoEExecutionTimePredictor(
 
         raise NotImplementedError("MoE all-to-all prediction not implemented")
 
+    def _require_step5_stage_scope_coverage(self, scopes):
+        for name, physical_layer in scopes.items():
+            with self._step5_measured_layer(physical_layer) as metadata:
+                model = self._model_manager._get_family_model(
+                    self._measurement_family_name(self._active_measurement_type), name,
+                    precision_key=metadata.model_precision.name,
+                )
+                if model is None:
+                    raise ValueError(f"Step measured stage has unavailable source boundary coverage: {name}")
+
     def predict_stage_execution_time(
         self,
         batch: Batch,
@@ -1521,14 +1531,7 @@ class SklearnMoEExecutionTimePredictor(
                 scopes["final_residual"] = self._model_config.num_layers - 1
             if scopes:
                 self._activate_measurement_type_for_batch(batch)
-                for name, physical_layer in scopes.items():
-                    with self._step5_measured_layer(physical_layer) as metadata:
-                        model = self._model_manager._get_family_model(
-                            self._measurement_family_name(self._active_measurement_type), name,
-                            precision_key=metadata.model_precision.name,
-                        )
-                        if model is None:
-                            raise ValueError(f"Step measured stage has unavailable source boundary coverage: {name}")
+                self._require_step5_stage_scope_coverage(scopes)
         cache: dict[tuple, AttentionTime] = {}
         layers = [
             self._predict_layer_with_kernel_gap(

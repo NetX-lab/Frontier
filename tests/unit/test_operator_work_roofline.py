@@ -10,6 +10,7 @@ import pytest
 from frontier.attention import families as attention_families
 from frontier.attention.dsv4_features import DeepSeekV4BatchFeatures
 from frontier.attention.gdn.features import GDNBatchFeatures
+from frontier.attention.step5 import Step5AttentionWorkload, describe_step5_layer
 from frontier.config.device_sku_config import (
     BaseDeviceSKUConfig,
     H200DeviceSKUConfig,
@@ -30,6 +31,7 @@ from frontier.operator_work.roofline.operators import (
     ROOFLINE_OPERATORS,
     roofline_work,
 )
+from frontier.operator_work.roofline.step5_attention import Step5AttentionWork
 from frontier.operator_work.roofline.work import RooflineSettings, RooflineWork, roofline_time_ms
 from frontier.operators.binding import build_operator_manifest
 from frontier.operators.families import OPERATOR_REGISTRY
@@ -85,6 +87,45 @@ A_DSV4_PREFILL_AT_RATIO_4 = DeepSeekV4AttentionWork(
     ),
     compress_ratio=4,
 )
+
+STEP5 = "stepfun-ai/Step-5-Preview"
+STEP5_SLIDING_LAYER, STEP5_SPARSE_LAYER = 0, 3
+
+
+def step5_workload(phase, query_lengths, sequence_lengths, rows, block_table_columns, graph_mode):
+    """An attention call with blocks of 16 tokens and a context limit of 7168 tokens."""
+    return Step5AttentionWorkload.from_lengths(
+        BaseModelConfig.create_from_name(STEP5),
+        phase=phase,
+        query_lengths=query_lengths,
+        sequence_lengths=sequence_lengths,
+        physical_query_rows=rows,
+        block_size_tokens=16,
+        block_table_columns=block_table_columns,
+        max_model_len_tokens=7168,
+        graph_mode=graph_mode,
+    )
+
+
+def step5_scope(layer_id, workload, scope):
+    """Work counts of one scope of a layer at TP8, with the steps the layer names for the call."""
+    metadata = describe_step5_layer(
+        BaseModelConfig.create_from_name(STEP5),
+        layer_id,
+        attention_tp_size=8,
+        moe_tp_size=1,
+        expert_parallel_size=16,
+    )
+    return Step5AttentionWork(
+        metadata, workload, scope, dict(metadata.attention_scopes(workload))[scope]
+    )
+
+
+# The last 1024 tokens of a 6144-token prompt.
+A_STEP5_PREFILL_CHUNK = step5_workload("prefill", (1024,), (6144,), 1024, 384, "none")
+# One token each for requests of 6145 and 300 tokens, with a block table for the whole context limit.
+TWO_STEP5_DECODE_REQUESTS = step5_workload("decode", (1, 1), (6145, 300), 2, 448, "full")
+
 COUNTS_OF_EVERY_KIND = {
     int: TOKENS,
     AttentionWork: A_MIXED_BATCH,
@@ -94,6 +135,9 @@ COUNTS_OF_EVERY_KIND = {
     ),
     GDNBatchFeatures: TWO_GDN_PREFILL_REQUESTS,
     DeepSeekV4AttentionWork: A_DSV4_PREFILL_AT_RATIO_4,
+    Step5AttentionWork: step5_scope(
+        STEP5_SPARSE_LAYER, A_STEP5_PREFILL_CHUNK, "step5_sparse_attention"
+    ),
 }
 
 
@@ -173,11 +217,11 @@ def test_the_tables_name_only_existing_operators_and_families():
 @pytest.mark.parametrize(
     "operator_name, reason",
     [
-        ("attn_mla_prefill", "latent attention is outside the first roofline phase"),
-        ("attn_dsa_indexer", "sparse attention is outside the first roofline phase"),
+        ("attn_mla_prefill", "the latent attention work has not been modeled"),
+        ("attn_dsa_indexer", "the DeepSeek-V3.2 sparse attention work has not been modeled"),
         ("dsv4_query_padding", "no attention workload the simulator builds contains it"),
-        ("step5_layer_e2e", "Step5 is outside the first roofline phase"),
-        ("final_residual", "Step5 is outside the first roofline phase"),
+        ("step5_layer_e2e", "the roofline prices the scopes inside it"),
+        ("moe_input_quantize", "which a roofline run rejects"),
         ("attn_pre_proj_wq", "the roofline prices attn_pre_proj as a whole"),
         ("attn_tensor_parallel_allreduce", "not an operator the roofline timing mode knows"),
     ],
@@ -463,22 +507,34 @@ def test_fp8_experts_with_dynamic_per_tensor_scales_quantize_both_product_inputs
     )
 
 
-@pytest.mark.parametrize(
-    "quantization, named",
-    [
-        (QuantizationConfig(quant_method="fp8", activation_scheme="static"), "activation_scheme='static'"),
-        (
-            QuantizationConfig(
-                quant_method="fp8",
-                activation_scheme="dynamic",
-                is_checkpoint_fp8_serialized=True,
-                weight_block_size=(128, 128),
-            ),
-            r"weight_block_size=\(128, 128\)",
-        ),
-    ],
-)
-def test_fp8_experts_with_unverified_kernels_are_rejected_by_name(quantization, named):
+def test_fp8_experts_with_block_wise_weight_scales_quantize_each_product_input_in_one_kernel():
+    """One kernel per quantization reads its input once: 4 + 2 * 1 kernels."""
+    lane = domain_rows(1, TOKENS)
+    per_tensor = qwen_with_fp8_experts(QuantizationConfig(quant_method="fp8", activation_scheme="dynamic"))
+    per_group = qwen_with_fp8_experts(
+        QuantizationConfig(
+            quant_method="fp8",
+            activation_scheme="dynamic",
+            is_checkpoint_fp8_serialized=True,
+            weight_block_size=(128, 128),
+        )
+    )
+    quantized_elements = TOKENS * QWEN_HIDDEN + 800 * QWEN_EXPERT_WIDTH
+
+    grouped_gemm = roofline_work("moe_grouped_gemm", per_group, lane)
+    two_kernels_per_input = roofline_work("moe_grouped_gemm", per_tensor, lane)
+
+    assert grouped_gemm == work(
+        two_kernels_per_input.arithmetic_operations,
+        two_kernels_per_input.bytes_moved - quantized_elements * FP16_BYTES,
+        PrecisionType.FP8,
+        launched_kernels=6,
+    )
+
+
+def test_fp8_experts_with_static_input_scales_are_rejected_by_name():
+    quantization = QuantizationConfig(quant_method="fp8", activation_scheme="static")
+    named = "activation_scheme='static'"
     with pytest.raises(ValueError, match=f"no roofline work for FP8 experts with .*{named}"):
         roofline_work("moe_grouped_gemm", qwen_with_fp8_experts(quantization), domain_rows(1, TOKENS))
 
@@ -823,7 +879,7 @@ def test_dsv4_index_scopes_match_the_tensor_shapes():
     assert scope("dsv4_index_short_context_fill") == work(
         0, DSV4_ROWS * DSV4_INDEX_KEPT * 4, PrecisionType.BF16
     )
-    assert ROOFLINE_OPERATORS["dsv4_index_short_context_fill"].moves_only_integers
+    assert ROOFLINE_OPERATORS["dsv4_index_short_context_fill"].outside_quantization_settings
 
 
 def test_a_request_free_dsv4_forward_runs_over_its_padded_rows_and_touches_no_cache():
@@ -941,6 +997,206 @@ def test_dsv4_embedding_and_output_head_are_the_generic_ones():
     assert roofline_work("dsv4_lm_head", dsv4, TOKENS) == dsv4_linear(TOKENS, DSV4_HIDDEN, 16160)
 
 
+# --- Step5: Step-5-Preview at TP8, hidden 4096, BF16 ------------------------------------------
+# A rank holds 8 query heads and 1 key head of 192. Layer 0 attends over a window of 512 tokens.
+# Layer 3 scores regions of 8 tokens with 4 index heads of 256 and selects up to 512 regions.
+
+STEP5_HIDDEN, STEP5_QUERY, STEP5_KEY, STEP5_QUERY_HEADS = 4096, 8 * 192, 192, 8
+STEP5_WINDOW, STEP5_REGION, STEP5_SELECTED_REGIONS = 512, 8, 512
+STEP5_INDEX_HEADS, STEP5_PROXY = 4, 256
+# A query of the long prompt can select 512 earlier regions and its own: 513 * 8 tokens.
+STEP5_SELECTED_TOKENS = 513 * STEP5_REGION
+
+
+def step5_packed_projection(rows, out_features):
+    return work(
+        2 * rows * STEP5_HIDDEN * out_features,
+        STEP5_HIDDEN * out_features * FP16_BYTES + rows * (STEP5_HIDDEN + out_features) * FP16_BYTES,
+        PrecisionType.BF16,
+    )
+
+
+def test_step5_projection_scope_is_one_product_over_the_packed_weight_of_the_layer():
+    """Query, key and value rows are packed; a sparse layer adds its index query, index key, index summary and gate rows."""
+    step5 = dimensions(STEP5, 8)
+    sliding = STEP5_QUERY + 2 * STEP5_KEY
+    sparse = sliding + STEP5_INDEX_HEADS * STEP5_PROXY + 2 * STEP5_PROXY + STEP5_QUERY_HEADS
+
+    def scope(layer_id, name):
+        return roofline_work(name, step5, step5_scope(layer_id, A_STEP5_PREFILL_CHUNK, name))
+
+    assert scope(STEP5_SLIDING_LAYER, "step5_qkv_projection") == step5_packed_projection(1024, sliding)
+    assert scope(STEP5_SPARSE_LAYER, "step5_qkv_projection") == step5_packed_projection(1024, sparse)
+    assert scope(STEP5_SLIDING_LAYER, "step5_gate_projection") == step5_packed_projection(
+        1024, STEP5_QUERY_HEADS
+    )
+    assert scope(STEP5_SPARSE_LAYER, "step5_indexer_weights") == step5_packed_projection(
+        1024, STEP5_INDEX_HEADS
+    )
+    output = scope(STEP5_SLIDING_LAYER, "step5_output_projection")
+    assert output == work(
+        2 * 1024 * STEP5_QUERY * STEP5_HIDDEN,
+        STEP5_QUERY * STEP5_HIDDEN * FP16_BYTES + 1024 * (STEP5_QUERY + STEP5_HIDDEN) * FP16_BYTES,
+        PrecisionType.BF16,
+    )
+
+
+def test_step5_preparation_normalizes_and_rotates_all_rows_and_writes_the_real_tokens_to_the_cache():
+    step5 = dimensions(STEP5, 8)
+    normalized = 1024 * (STEP5_QUERY + STEP5_KEY)
+    rotated = 1024 * (STEP5_QUERY_HEADS + 1) * 192
+    cached = 1024 * 2 * STEP5_KEY
+
+    assert roofline_work(
+        "step5_attention_prepare",
+        step5,
+        step5_scope(STEP5_SLIDING_LAYER, A_STEP5_PREFILL_CHUNK, "step5_attention_prepare"),
+    ) == work(
+        4 * normalized + 3 * rotated,
+        2 * normalized * FP16_BYTES + 2 * rotated * FP16_BYTES + 2 * cached * FP16_BYTES,
+        PrecisionType.BF16,
+    )
+
+
+@pytest.mark.parametrize(
+    "query_tokens, sequence_tokens, pairs, key_rows",
+    [
+        # Every query token is past the window: 512 keys each, read from the last 1024 + 511 tokens.
+        (1024, 6144, 1024 * STEP5_WINDOW, 1024 + STEP5_WINDOW - 1),
+        # A whole prompt of 600 tokens: the first 512 tokens see 1..512 keys, the other 88 see 512.
+        (600, 600, 512 * 513 // 2 + 88 * STEP5_WINDOW, 600),
+        # A whole prompt shorter than the window is plain causal attention.
+        (100, 100, 5_050, 100),
+    ],
+)
+def test_step5_sliding_window_attention_caps_the_keys_of_a_query_at_the_window(
+    query_tokens, sequence_tokens, pairs, key_rows
+):
+    workload = step5_workload("prefill", (query_tokens,), (sequence_tokens,), query_tokens, 384, "none")
+
+    assert roofline_work(
+        "step5_swa_attention",
+        dimensions(STEP5, 8),
+        step5_scope(STEP5_SLIDING_LAYER, workload, "step5_swa_attention"),
+    ) == work(
+        4 * pairs * STEP5_QUERY,
+        (2 * key_rows * STEP5_KEY + 2 * query_tokens * STEP5_QUERY) * FP16_BYTES,
+        PrecisionType.BF16,
+    )
+
+
+def test_step5_sparse_decode_scores_every_region_of_the_block_table_and_attends_over_the_selected_ones():
+    """896 regions fit the block table. The long request selects 513 regions; the short one has 38."""
+    counts = step5_scope(STEP5_SPARSE_LAYER, TWO_STEP5_DECODE_REQUESTS, "step5_sparse_attention")
+    scores = 2 * 896
+    summary_bytes = 2 * 896 * STEP5_PROXY
+    attended = STEP5_SELECTED_TOKENS + 300
+    gates = 2 * STEP5_QUERY_HEADS
+
+    assert counts.steps == (
+        "selector_scoring",
+        "historical_region_selection",
+        "paged_kv_read",
+        "sparse_gqa",
+        "headwise_sigmoid_gate",
+    )
+    assert roofline_work("step5_sparse_attention", dimensions(STEP5, 8), counts) == work(
+        scores * STEP5_INDEX_HEADS * (2 * STEP5_PROXY + 2)
+        + scores
+        + 4 * attended * STEP5_QUERY
+        + 5 * gates
+        + 2 * STEP5_QUERY,
+        # Scoring: FP8 summaries and index queries in, single-precision scores out.
+        summary_bytes
+        + 2 * STEP5_INDEX_HEADS * STEP5_PROXY
+        + scores * 4
+        # Selection: the scores in, 512 region indices per query out.
+        + scores * 4
+        + 2 * STEP5_SELECTED_REGIONS * 4
+        + (2 * attended * STEP5_KEY + 2 * 2 * STEP5_QUERY) * FP16_BYTES
+        + (gates + 2 * 2 * STEP5_QUERY) * FP16_BYTES,
+        PrecisionType.BF16,
+    )
+
+
+def test_step5_sparse_prefill_also_closes_region_summaries_and_stages_the_keys_it_reads():
+    counts = step5_scope(STEP5_SPARSE_LAYER, A_STEP5_PREFILL_CHUNK, "step5_sparse_attention")
+    tokens, regions = 1024, 6144 // STEP5_REGION
+    closed = tokens // STEP5_REGION
+    scores = tokens * regions
+    summary_bytes = regions * STEP5_PROXY
+    key_rows = tokens + STEP5_SELECTED_TOKENS - 1
+    gates = tokens * STEP5_QUERY_HEADS
+
+    assert counts.steps == (
+        "summary_update",
+        "summary_packing",
+        "selector_scoring",
+        "historical_region_selection",
+        "kv_staging_or_gather",
+        "sparse_gqa",
+        "headwise_sigmoid_gate",
+    )
+    assert roofline_work("step5_sparse_attention", dimensions(STEP5, 8), counts) == work(
+        3 * tokens * STEP5_PROXY
+        + closed * (1 + 3) * STEP5_PROXY
+        + scores * STEP5_INDEX_HEADS * (2 * STEP5_PROXY + 2)
+        + scores
+        + 4 * tokens * STEP5_SELECTED_TOKENS * STEP5_QUERY
+        + 5 * gates
+        + tokens * STEP5_QUERY,
+        # Summary update: index keys in, two single-precision sums read and written, FP8 summaries out.
+        tokens * STEP5_PROXY * FP16_BYTES
+        + 2 * tokens * 2 * STEP5_PROXY * 4
+        + closed * STEP5_PROXY
+        + 2 * summary_bytes
+        + summary_bytes
+        + tokens * STEP5_INDEX_HEADS * STEP5_PROXY
+        + scores * 4
+        + scores * 4
+        + tokens * STEP5_SELECTED_REGIONS * 4
+        + 2 * (2 * key_rows * STEP5_KEY) * FP16_BYTES
+        + (2 * key_rows * STEP5_KEY + 2 * tokens * STEP5_QUERY) * FP16_BYTES
+        + (gates + 2 * tokens * STEP5_QUERY) * FP16_BYTES,
+        PrecisionType.BF16,
+    )
+
+
+def test_a_step5_call_without_requests_writes_a_zero_attention_output():
+    counts = dataclasses.replace(
+        step5_scope(STEP5_SLIDING_LAYER, TWO_STEP5_DECODE_REQUESTS, "step5_swa_attention"),
+        steps=("output_zero_fill",),
+    )
+
+    assert roofline_work("step5_swa_attention", dimensions(STEP5, 8), counts) == work(
+        0, 2 * STEP5_QUERY * FP16_BYTES, PrecisionType.BF16
+    )
+
+
+def test_step5_scope_is_one_kernel_whatever_its_steps():
+    counts = step5_scope(STEP5_SPARSE_LAYER, A_STEP5_PREFILL_CHUNK, "step5_sparse_attention")
+
+    assert len(counts.steps) == 7
+    assert roofline_work("step5_sparse_attention", dimensions(STEP5, 8), counts).launched_kernels == 1
+
+
+def test_step5_residual_stream_is_single_precision_and_layer_outputs_are_in_the_model_precision():
+    step5 = dimensions(STEP5, 8)
+    elements = TOKENS * STEP5_HIDDEN
+
+    assert roofline_work("input_cast", step5, TOKENS) == work(
+        0, elements * (FP16_BYTES + FP32_BYTES), PrecisionType.FP32
+    )
+    assert roofline_work("final_residual", step5, TOKENS) == work(
+        elements, elements * (FP16_BYTES + 2 * FP32_BYTES), PrecisionType.FP32
+    )
+    assert roofline_work("step5_ffn_merge", step5, TOKENS) == work(
+        elements, elements * (2 * FP16_BYTES + FP32_BYTES), PrecisionType.FP32
+    )
+    for name in ("input_cast", "final_residual", "step5_ffn_merge"):
+        assert ROOFLINE_OPERATORS[name].outside_quantization_settings
+
+
 # --- Every operator of the supported models ---------------------------------------------------
 
 SUPPORTED_MODELS = [
@@ -952,6 +1208,7 @@ SUPPORTED_MODELS = [
     ("Qwen3-235B-A22B", 8),
     (QWEN_GDN, 8),
     (DSV4, 8),
+    (STEP5, 8),
     ("step-moe-noquant", 4),
     ("Step2Mini-tiny", 2),
 ]

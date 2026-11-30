@@ -479,3 +479,15 @@ loop also binds the three configured engine-step inputs. The metrics store
 stays at 5,893 lines; its trace filter reads the same four operators from three
 families. Neither module owns new parsing or pricing logic. The splits above
 remain independent of the table move.
+
+## Roofline pricing of the Step5 layers (`operator-cost-models`, 2026-11-30)
+
+| Module | Before (`da9fe191`) | After | Change |
+| --- | ---: | ---: | --- |
+| `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 6,601 | 6,604 | The Step5 attention call of the layer predictor moves unchanged into its own method, which the roofline predictor overrides. |
+
+The method holds the call that was inline; no pricing logic moves into the
+module. On this branch the module is already 2,022 lines shorter than at
+`integrate/vllm-versions` `8195f99a` (8,626 lines): dense attention priced from
+work counts (`8b8e9aae`) and the operator cost source (`e5d62a86`, `5ba9d66b`)
+removed most of that code. The planned splits above are unchanged.

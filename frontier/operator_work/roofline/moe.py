@@ -1,7 +1,8 @@
 """Roofline work of the MoE family: gating, routing, shuffling and the grouped expert GEMM.
 
 Kernel choices and counts are those of vLLM v0.10.2. A later version is taken to
-launch the same kernels; no kernel trace of it backs that.
+launch the same kernels; no kernel trace of it backs that. The kernel count of
+FP8 experts with block-wise weight scales is read from the vLLM source alone.
 """
 
 from __future__ import annotations
@@ -44,6 +45,9 @@ _EXPERT_MAP_KERNELS = 2
 _GROUPED_GEMM_KERNELS = 4
 # Dynamic per-tensor FP8 quantization of one product input finds the largest magnitude, then quantizes.
 _DYNAMIC_PER_TENSOR_QUANTIZE_KERNELS = 2
+# With block-wise weight scales, one kernel finds the largest magnitude of each group of
+# input elements and quantizes the group.
+_DYNAMIC_PER_GROUP_QUANTIZE_KERNELS = 1
 # fused_experts_impl runs the shuffle and the expert computation once per chunk of this many
 # tokens, the default of VLLM_FUSED_MOE_CHUNK_SIZE. The work below is that of one chunk.
 _FUSED_MOE_CHUNK_TOKENS = 32768
@@ -74,17 +78,14 @@ def expert_input_quantize_kernels(dimensions: OperatorDimensions) -> int:
     if dimensions.arithmetic_precision is dimensions.model.get_default_precision():
         return 0
     quantization = dimensions.model.quantization_config
-    if (
-        dimensions.precision is PrecisionType.FP8
-        and quantization.activation_scheme == "dynamic"
-        and quantization.weight_block_size is None
-    ):
-        return _DYNAMIC_PER_TENSOR_QUANTIZE_KERNELS
+    if dimensions.precision is PrecisionType.FP8 and quantization.activation_scheme == "dynamic":
+        if quantization.weight_block_size is None:
+            return _DYNAMIC_PER_TENSOR_QUANTIZE_KERNELS
+        return _DYNAMIC_PER_GROUP_QUANTIZE_KERNELS
     raise ValueError(
         f"moe_grouped_gemm has no roofline work for {dimensions.precision.name} experts with "
-        f"activation_scheme={quantization.activation_scheme!r} and "
-        f"weight_block_size={quantization.weight_block_size}: the verified vLLM v0.10.2 kernels "
-        "are those of unquantized experts and of FP8 experts with dynamic per-tensor input scales."
+        f"activation_scheme={quantization.activation_scheme!r}: the vLLM kernels counted are "
+        "those of unquantized experts and of FP8 experts with dynamic input scales."
     )
 
 

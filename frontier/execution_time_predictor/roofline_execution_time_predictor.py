@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import asdict
 from typing import TYPE_CHECKING, Any, Callable, Collection, Mapping
 
 from frontier.attention.dsv4_features import DeepSeekV4BatchFeatures
 from frontier.attention.families import (
     DEEPSEEK_V4_ATTENTION_FAMILY, DENSE_ATTENTION_FAMILY, GATED_DELTA_NET_ATTENTION_FAMILY,
+    STEP5_ATTENTION_FAMILY,
 )
 from frontier.attention.gdn.features import GDNBatchFeatures
 from frontier.config import get_quantization_manager, global_vars
@@ -16,6 +18,8 @@ from frontier.execution_time_predictor.dsv4_operator_predictor import OperatorPr
 from frontier.execution_time_predictor.dsv4_predictor import DeepSeekV4ScopeTimes
 from frontier.execution_time_predictor.operator_cost_source import OperatorCostSource
 from frontier.execution_time_predictor.random_forrest_execution_time_predictor import _get_base_class
+from frontier.execution_time_predictor.step5_cost import step5_layer_metadata
+from frontier.moe_routing_policy import resolve_routing_count_policy
 from frontier.operator_work.attention import AttentionWork, KVCacheSaveWork
 from frontier.operator_work.grouped_gemm import (
     LaneRoutedRows, RoutedExpertWork, lane_routed_rows_of_ep_lane,
@@ -27,6 +31,7 @@ from frontier.operator_work.roofline.operators import (
     FAMILIES_WITHOUT_ROOFLINE_WORK, OPERATORS_WITHOUT_ROOFLINE_WORK, ROOFLINE_OPERATORS,
     roofline_work,
 )
+from frontier.operator_work.roofline.step5_attention import Step5AttentionWork
 from frontier.operator_work.roofline.work import RooflineSettings, roofline_time_ms
 from frontier.operators.binding import build_operator_manifest
 from frontier.operators.deepseek_v4_axes import select_deepseek_v4_operator_tp
@@ -52,8 +57,10 @@ _COMMUNICATION_BACKEND_TYPES = (
 )
 _KV_CACHE_TRANSFER_TYPES = (KVCacheTransferType.ANALYTICAL,)
 _M2N_TRANSFER_TYPES = (M2NTransferType.ANALYTICAL,)
-# The vLLM versions whose launched kernels the roofline work functions follow.
-_VLLM_VERSIONS = ("v0.10.2", "v0.28.0")
+# The linear attention operators the trained predictor lists for every model.
+# A model has only those its architecture profile declares: a profile whose
+# attention family prices its own projections declares none.
+_GENERIC_LINEAR_ATTENTION_OPERATORS = ("attn_pre_proj", "attn_rope", "attn_post_proj")
 # Rows up to which vLLM forks the fused query and key-value projection of
 # DeepSeek-V4 onto parallel streams: the default of its
 # VLLM_MULTI_STREAM_GEMM_TOKEN_THRESHOLD setting, which every measured
@@ -100,6 +107,13 @@ def validate_roofline_run(
                 f"routed layer without assignments from measured grouped GEMM rows and cannot be "
                 f"set with execution_time_predictor_config type roofline"
             )
+        routing_distribution = cluster_config.replica_config.moe_routing_distribution_type
+        if resolve_routing_count_policy(routing_distribution).requires_source:
+            raise ValueError(
+                f"replica_config moe_routing_distribution_type={routing_distribution} on the "
+                f"{cluster_type.name} cluster prices a routed layer from measured expert rows of "
+                f"each position and cannot be set with execution_time_predictor_config type roofline"
+            )
         speculative_decoding = cluster_config.replica_config.speculative_decoding_config
         if not speculative_decoding.enabled:
             continue
@@ -131,7 +145,6 @@ def validate_roofline_run(
                 f"roofline work model: {FAMILIES_WITHOUT_ROOFLINE_WORK[family_id]}"
             )
 
-    _require_allowed("vllm_version", simulation_config.vllm_version, _VLLM_VERSIONS)
     _require_allowed(
         "kv_cache_transfer_config type",
         simulation_config.kv_cache_transfer_config.get_type(),
@@ -170,11 +183,13 @@ class RooflineOperatorCosts(OperatorCostSource):
             MOE_FAMILY.family_id: lambda operator: replica.moe_tensor_parallel_size,
             DEEPSEEK_V4_ATTENTION_FAMILY.family_id: deepseek_v4_tp,
             DEEPSEEK_V4_MHC_FAMILY.family_id: deepseek_v4_tp,
+            STEP5_ATTENTION_FAMILY.family_id: lambda operator: attention_tp,
         }
         # A model whose layers differ in their operators has a manifest per layer only.
         for layer_id in range(model.num_layers):
             for binding in build_operator_manifest(model, global_layer_id=layer_id).family_bindings:
-                # A routed family tests the native routing context; Step5 is not admitted.
+                # A routed family tests the native routing context, which only a
+                # routing distribution that a roofline run rejects supplies.
                 context = None if binding.family_id == MOE_FAMILY.family_id else model
                 tp_of = family_tp.get(binding.family_id)
                 for operator in binding.family.operators:
@@ -199,7 +214,7 @@ class RooflineOperatorCosts(OperatorCostSource):
                 continue
             precision = (
                 model.get_default_precision()
-                if ROOFLINE_OPERATORS[name].moves_only_integers
+                if ROOFLINE_OPERATORS[name].outside_quantization_settings
                 else quantization.get_precision(precision_names[name], cluster_type)
             )
             dimensions = OperatorDimensions(model, linear_tp_size(name) if tp is None else tp, precision)
@@ -241,7 +256,7 @@ class RooflineOperatorCosts(OperatorCostSource):
         self, operator_name: str,
         work: (
             int | AttentionWork | KVCacheSaveWork | RoutedExpertWork | GDNBatchFeatures
-            | LaneRoutedRows | DeepSeekV4AttentionWork
+            | LaneRoutedRows | DeepSeekV4AttentionWork | Step5AttentionWork
         ),
     ) -> float:
         if operator_name not in self._dimensions:
@@ -249,6 +264,11 @@ class RooflineOperatorCosts(OperatorCostSource):
         counts = lane_routed_rows_of_ep_lane(work.lane) if isinstance(work, RoutedExpertWork) else work
         operator_work = roofline_work(operator_name, self._dimensions[operator_name], counts)
         return roofline_time_ms(operator_work, self._device, self._settings)
+
+    @contextmanager
+    def step5_layer_prices(self, operator_names: Collection[str], price: Callable):
+        """A Step5 layer's operators keep their roofline work; no measured price replaces it."""
+        yield
 
     # The DeepSeek-V4 layer composition asks its operator cost source for these.
 
@@ -323,9 +343,14 @@ class _RooflineTiming:
         self._initialize_worker_topology()
         self._two_stream_eager_pricing = False
         self._absent_kernel_gap_checked = True
+        declared = self._get_model_architecture_profile().attention_linear_ops.sharded_ops
         self._operator_costs = RooflineOperatorCosts(
             self._config, self._replica_config, self._cluster_type,
-            self._get_compute_model_names(), self._get_linear_op_tp_key, self._supports_operation,
+            [
+                name for name in self._get_compute_model_names()
+                if name in declared or name not in _GENERIC_LINEAR_ATTENTION_OPERATORS
+            ],
+            self._get_linear_op_tp_key, self._supports_operation,
         )
         if self._replica_config.model_config.get_num_gdn_layers() > 0:
             self._gdn_predictor = RooflineGDNPredictor(self._operator_costs)
@@ -341,6 +366,29 @@ class _RooflineTiming:
     def _activate_measurement_type(self, measurement_type):
         self._active_measurement_type = measurement_type
         self._operator_costs.use_measurement_type(measurement_type)
+
+    def _predict_step5_attention_time(self, batch, layer_id):
+        """One roofline time per scope the layer's metadata names for the batch."""
+        metadata = step5_layer_metadata(self, layer_id)
+        workload = self._step5_attention_workload(batch)
+        times = {operator.name: 0.0 for operator in STEP5_ATTENTION_FAMILY.e2e_trace_ops()}
+        for scope, steps in metadata.attention_scopes(workload):
+            times[scope] = self._operator_costs.time_ms(
+                scope, Step5AttentionWork(metadata, workload, scope, steps)
+            )
+        return AttentionTime(operator_times=AttentionOperatorTimes(times))
+
+    def _require_step5_stage_scope_coverage(self, scopes):
+        """Roofline costs have no measurement table to require."""
+
+    def _predict_step5_ffn_operator(self, model_name, features, **measured_table_selectors):
+        time_ms = self._operator_costs.time_ms(model_name, features["num_tokens"])
+        self._step5_ffn_costs[model_name] = {"duration_ms": time_ms}
+        return time_ms
+
+    def _step5_grouped_gemm_includes_shuffling(self):
+        """The roofline prices the shuffling of a Step5 layer as its own operator."""
+        return False
 
     @staticmethod
     def _compute_time_adjustment():

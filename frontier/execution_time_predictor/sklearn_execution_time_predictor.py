@@ -5542,6 +5542,11 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
         return step5_batch_workload(self, batch)
 
+    def _predict_step5_attention_time(self, batch: Batch, layer_id: int) -> AttentionTime:
+        from frontier.execution_time_predictor.step5_cost import predict_step5_attention_time
+
+        return predict_step5_attention_time(self, batch, layer_id)
+
     def _predict_step5_dummy_attention_time(self, batch: Batch, layer_id: int) -> AttentionTime:
         """Price exclusive source scopes with controlled durations, never native timings."""
         from frontier.entities.batch import DummyForwardBatch
@@ -5687,9 +5692,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             )
 
         if attention_family.family_id == STEP5_ATTENTION_FAMILY.family_id:
-            from frontier.execution_time_predictor.step5_cost import predict_step5_attention_time
-
-            timing = predict_step5_attention_time(self, batch, layer_id)
+            timing = self._predict_step5_attention_time(batch, layer_id)
             timing.attn_norm_time = self._get_attn_norm_layer_act_execution_time(batch)
             return timing
 

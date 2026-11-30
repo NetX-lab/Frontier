@@ -533,6 +533,12 @@ class MoeOperatorTimes:
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
         return self._operator_costs.time_ms(model_name, effective_tokens)
 
+    def _step5_grouped_gemm_includes_shuffling(self) -> bool:
+        model, _ = self._step5_ffn_model("moe_grouped_gemm")
+        return step5_grouped_gemm_includes_shuffling(
+            PredictionModelRegistry._measurement_identity(model)
+        )
+
     def _get_moe_shuffling_time(
         self,
         batch: Batch,
@@ -556,12 +562,11 @@ class MoeOperatorTimes:
                 "explicit workload is supplied"
             )
 
-        if getattr(self, "_step5_measured_layer_metadata", None) is not None:
-            model, _ = self._step5_ffn_model("moe_grouped_gemm")
-            if step5_grouped_gemm_includes_shuffling(
-                PredictionModelRegistry._measurement_identity(model)
-            ):
-                return 0.0
+        if (
+            getattr(self, "_step5_measured_layer_metadata", None) is not None
+            and self._step5_grouped_gemm_includes_shuffling()
+        ):
+            return 0.0
         if not self._operator_costs.has_operator("moe_shuffling"):
             raise NotImplementedError("MoE shuffling is not supported for cluster type")
         work = _ShuffleWork(batch, moe_tokens_input, self, self._operator_costs.reads_lane_loads("moe_shuffling"))

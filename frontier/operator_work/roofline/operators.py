@@ -30,9 +30,11 @@ from frontier.operator_work.roofline import (
     memory,
     moe,
     mtp,
+    step5_attention,
 )
 from frontier.operator_work.roofline.deepseek_v4_attention import DeepSeekV4AttentionWork
 from frontier.operator_work.roofline.dimensions import OperatorDimensions
+from frontier.operator_work.roofline.step5_attention import Step5AttentionWork
 from frontier.operator_work.roofline.work import RooflineWork
 from frontier.operators.families import OPERATOR_REGISTRY
 
@@ -45,15 +47,16 @@ class RooflineOperator:
     count alone: the tokens of the batch, or for ``attn_kv_cache_extract`` the
     tokens of the extracted cache blocks. ``own_arithmetic_precision`` is set
     for an operator whose arithmetic has one precision whatever the model's
-    and the quantization settings say. ``moves_only_integers`` is set for an
-    operator that only writes integers: it does no arithmetic and the
-    quantization settings hold no precision for it.
+    and the quantization settings say. ``outside_quantization_settings`` is
+    set for an operator the quantization settings hold no precision for: one
+    that only writes integers, or one whose work function states the
+    precisions of its tensors itself.
     """
 
     work: Callable[[OperatorDimensions, Any], RooflineWork]
     counts: type
     own_arithmetic_precision: PrecisionType | None = None
-    moves_only_integers: bool = False
+    outside_quantization_settings: bool = False
 
 
 ROOFLINE_OPERATORS: dict[str, RooflineOperator] = {
@@ -130,7 +133,9 @@ ROOFLINE_OPERATORS: dict[str, RooflineOperator] = {
         deepseek_v4_attention.dsv4_index_topk, DeepSeekV4AttentionWork
     ),
     "dsv4_index_short_context_fill": RooflineOperator(
-        deepseek_v4_attention.dsv4_index_short_context_fill, DeepSeekV4AttentionWork, moves_only_integers=True
+        deepseek_v4_attention.dsv4_index_short_context_fill,
+        DeepSeekV4AttentionWork,
+        outside_quantization_settings=True,
     ),
     # DeepSeek-V4 hyper-connection family.
     "dsv4_embedding": RooflineOperator(memory.emb, int),
@@ -151,6 +156,21 @@ ROOFLINE_OPERATORS: dict[str, RooflineOperator] = {
     ),
     "dsv4_final_norm": RooflineOperator(deepseek_v4_mhc.dsv4_final_norm, int),
     "dsv4_lm_head": RooflineOperator(mtp.lm_head_linear, int),
+    # Step5 attention family: one work function prices every scope from the steps the layer names.
+    **{
+        scope: RooflineOperator(step5_attention.step5_attention_scope, Step5AttentionWork)
+        for scope in (
+            "step5_qkv_projection",
+            "step5_attention_prepare",
+            "step5_indexer_weights",
+            "step5_indexer_prepare",
+            "step5_sparse_attention",
+            "step5_swa_attention",
+            "step5_gate_projection",
+            "step5_headwise_gate",
+            "step5_output_projection",
+        )
+    },
     # Linear attention operators of the model architecture profiles.
     "attn_pre_proj": RooflineOperator(attention_linear.attn_pre_proj, int),
     "attn_inter_norm": RooflineOperator(attention_linear.attn_inter_norm, int),
@@ -162,6 +182,17 @@ ROOFLINE_OPERATORS: dict[str, RooflineOperator] = {
     "post_attention_layernorm": RooflineOperator(memory.layer_norm, int),
     "add": RooflineOperator(memory.residual_add, int),
     "emb": RooflineOperator(memory.emb, int),
+    # These two exist only in a model with a single-precision residual stream.
+    "input_cast": RooflineOperator(
+        memory.input_cast, int, PrecisionType.FP32, outside_quantization_settings=True
+    ),
+    "final_residual": RooflineOperator(
+        memory.final_residual, int, PrecisionType.FP32, outside_quantization_settings=True
+    ),
+    # Step5 FFN family.
+    "step5_ffn_merge": RooflineOperator(
+        memory.step5_ffn_merge, int, outside_quantization_settings=True
+    ),
     # FFN and shared-expert families.
     "mlp_up_proj": RooflineOperator(ffn.mlp_up_proj, int),
     "mlp_act": RooflineOperator(ffn.mlp_act, int),
@@ -179,13 +210,11 @@ ROOFLINE_OPERATORS: dict[str, RooflineOperator] = {
     "lm_head_linear": RooflineOperator(mtp.lm_head_linear, int),
 }
 
-_NOT_IN_FIRST_PHASE = "is outside the first roofline phase"
+_WORK_NOT_MODELED = "work has not been modeled"
 # Operator families without a roofline work model, by registry family ID.
 FAMILIES_WITHOUT_ROOFLINE_WORK: dict[str, str] = {
-    "latent_mla_attention": f"latent attention {_NOT_IN_FIRST_PHASE}",
-    "dsa_attention": f"sparse attention {_NOT_IN_FIRST_PHASE}",
-    "step5_attention": f"Step5 {_NOT_IN_FIRST_PHASE}",
-    "step5_ffn": f"Step5 {_NOT_IN_FIRST_PHASE}",
+    "latent_mla_attention": f"the latent attention {_WORK_NOT_MODELED}",
+    "dsa_attention": f"the DeepSeek-V3.2 sparse attention {_WORK_NOT_MODELED}",
 }
 _PROFILING_SCOPE_OF_PRE_PROJECTION = (
     "is a profiling scope inside attn_pre_proj; the roofline prices attn_pre_proj as a whole"
@@ -195,9 +224,13 @@ _NEVER_IN_AN_ATTENTION_WORKLOAD = (
 )
 # Single operators without a roofline work model, in families that otherwise have one.
 OPERATORS_WITHOUT_ROOFLINE_WORK: dict[str, str] = {
-    "input_cast": f"Step5 {_NOT_IN_FIRST_PHASE}",
-    "final_residual": f"Step5 {_NOT_IN_FIRST_PHASE}",
-    "moe_input_quantize": f"Step5 {_NOT_IN_FIRST_PHASE}",
+    "step5_layer_e2e": (
+        "is the measured time of a whole Step5 attention call; the roofline prices the scopes inside it"
+    ),
+    "moe_input_quantize": (
+        "runs only with a routing distribution that reads measured expert rows, "
+        "which a roofline run rejects"
+    ),
     "attn_pre_proj_qkv": _PROFILING_SCOPE_OF_PRE_PROJECTION,
     "attn_pre_proj_q_norm": _PROFILING_SCOPE_OF_PRE_PROJECTION,
     "attn_pre_proj_wq": _PROFILING_SCOPE_OF_PRE_PROJECTION,
