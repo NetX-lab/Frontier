@@ -51,10 +51,15 @@ def append_span(path, data):
     return record
 
 
-def test_malformed_case_rejects_the_entire_span_without_borrowing_from_the_next(tmp_path):
+def grouped_graph_t1(tmp_path):
     job = definition(16)
     config = worker.pass_benchmark(job, job['passes'][2], tmp_path)
     call = next(c for s, c in planned(config)[1] if (s.name, c.name) == ('graph_t1', report.GROUPED))
+    return config, call
+
+
+def test_malformed_case_rejects_the_entire_span_without_borrowing_from_the_next(tmp_path):
+    config, call = grouped_graph_t1(tmp_path)
     path = tmp_path / 'nccl.node.123.log'
     with tuning_log_span(path) as absent:
         pass
@@ -80,9 +85,7 @@ def test_malformed_case_rejects_the_entire_span_without_borrowing_from_the_next(
 
 
 def test_repeated_capture_hidden_cannot_replace_a_missing_warmup_hidden(tmp_path):
-    job = definition(16)
-    config = worker.pass_benchmark(job, job['passes'][2], tmp_path)
-    call = next(c for s, c in planned(config)[1] if (s.name, c.name) == ('graph_t1', report.GROUPED))
+    config, call = grouped_graph_t1(tmp_path)
     path = tmp_path / 'nccl.node.123.log'
     path.touch()
     warmup = WARMUP.removesuffix(line('AllGather', 8192, 2, 7))
@@ -91,6 +94,38 @@ def test_repeated_capture_hidden_cannot_replace_a_missing_warmup_hidden(tmp_path
     result = tuning.decode_span(tmp_path, span, call, config, 'measurement', (9, 10))
     assert result['status'] == 'unobserved' and result['invocations'] == []
     assert 'warmup' in result['reason']
+
+
+@pytest.mark.parametrize('damage,reason', [('separate-duplicate', ''), ('joined-duplicate', 'Unrecognized'),
+                                           ('joined-start-marker', 'Unrecognized'), ('inverted-range', 'Inverted')])
+def test_task_line_holds_one_record_with_an_ordered_channel_range(tmp_path, damage, reason):
+    config, call = grouped_graph_t1(tmp_path)
+    path = tmp_path / 'nccl.node.123.log'
+    path.touch()
+    hidden, duplicate = line('AllGather', 8192, 4, 15, 'LL128'), line('AllGather', 8192, 9, 15, 'LL128')
+    valid = framed((9, 10), WARMUP + WARMUP_END + CAPTURE + 3 * ALIGN)
+    damaged = {'separate-duplicate': valid.replace(hidden, hidden + duplicate),
+               'joined-duplicate': valid.replace(hidden, hidden[:-1] + b' ' + duplicate),
+               'joined-start-marker': b'pod:123:456 [0] NCCL INFO diagnostic ' + valid,
+               'inverted-range': valid.replace(b'{2..7}', b'{9..7}')}[damage]
+    for data, status in [(valid, 'matched'), (damaged, 'unobserved')]:
+        span = append_span(path, data)['tuning_log_span']
+        result = tuning.decode_span(tmp_path, span, call, config, 'measurement', (9, 10))
+        assert result['status'] == status
+    assert result['invocations'] == [] and reason in result['reason']
+
+
+def test_window_starting_inside_a_character_drops_the_fragment_before_decoding(tmp_path):
+    config, call = grouped_graph_t1(tmp_path)
+    path = tmp_path / 'nccl.node.123.log'
+    lead_in = 'pod:123:456 [0] NCCL INFO café\n'.encode()
+    valid = framed((9, 10), WARMUP + WARMUP_END + CAPTURE + 3 * ALIGN)
+    span = dict(file=path.name, begin=lead_in.index(b'\xa9'), end=len(lead_in) + len(valid))
+    path.write_bytes(lead_in + valid)
+    assert tuning.decode_span(tmp_path, span, call, config, 'measurement', (9, 10))['status'] == 'matched'
+    path.write_bytes(lead_in + b'\xff' + valid[1:])
+    result = tuning.decode_span(tmp_path, span, call, config, 'measurement', (9, 10))
+    assert result['status'] == 'unobserved' and f'Invalid UTF-8 in tuning log at byte {len(lead_in)}' == result['reason']
 
 
 @pytest.mark.parametrize('symm,invariant,verified', [(True, False, False), (False, False, True),

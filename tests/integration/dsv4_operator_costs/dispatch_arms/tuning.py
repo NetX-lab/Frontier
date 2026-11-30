@@ -14,9 +14,10 @@ TENSORS = {
     "moe_dispatch_packed_all_gatherv": ("packed",),
     "moe_combine_reduce_scatterv": ("hidden_states",),
 }
-# NCCL src/enqueue.cc logs task->count * ncclTypeSize(task->datatype).
-TUPLE = re.compile(r"NCCL INFO (\w+): (\d+) Bytes -> Algo (\S+) proto (\S+) "
-                   r"channel\{Lo\.\.Hi\}=\{(\d+)\.\.(\d+)\}$")
+# NCCL src/enqueue.cc logs task->count * ncclTypeSize(task->datatype). The host prefix holds no
+# earlier NCCL record, so a line joining two records cannot hide a task.
+TUPLE = re.compile(r"(?:(?!NCCL ).)*NCCL INFO (\w+): (\d+) Bytes -> Algo (\S+) proto (\S+) "
+                   r"channel\{Lo\.\.Hi\}=\{(\d+)\.\.(\d+)\}")
 
 
 def task_layout(call):
@@ -69,20 +70,22 @@ def decode_span(directory, span, call, config, sweep, markers):
     if len(data) != end - begin or (data and not data.endswith(b'\n')):
         return ambiguous("Incomplete tuning log span")
     tasks = []
+    # Only a marker on a subsequent complete line can establish this case's start, so the
+    # initial fragment is dropped before decoding.
+    skipped = 0 if starts_on_line else data.find(b'\n') + 1
     try:
-        text = data.decode()
+        text = data[skipped:].decode()
     except UnicodeDecodeError as error:
-        return ambiguous(f"Invalid UTF-8 in tuning log at byte {begin + error.start}")
-    if not starts_on_line:
-        # Only a marker on a subsequent complete line can establish this case's start.
-        text = text.partition('\n')[2]
+        return ambiguous(f"Invalid UTF-8 in tuning log at byte {begin + skipped + error.start}")
     for line in text.split('\n'):
         if " Bytes ->" not in line and "channel{Lo..Hi}=" not in line:
             continue
-        match = TUPLE.search(line)
+        match = TUPLE.fullmatch(line)
         if not match:
             return ambiguous(f"Unrecognized tuning tuple: {line}")
         op, nbytes, algo, proto, lo, hi = match.groups()
+        if int(lo) > int(hi):
+            return ambiguous(f"Inverted channel range: {line}")
         tasks.append(dict(operation=op, bytes=int(nbytes), algorithm=algo, protocol=proto,
                           channel_range=[int(lo), int(hi)]))
 
