@@ -276,7 +276,11 @@ class MoEWrapper:
                 **self.gating.routing_policy_metadata(),
             }
 
-        self._evict_l2 = l2_cache_eviction()
+        if (
+            routing_runtime_path == "position_cyclic"
+            or self.profile_method != ProfileMethod.RECORD_FUNCTION.value
+        ):
+            self._evict_l2 = l2_cache_eviction()
         if routing_runtime_path == "position_cyclic":
             for param in self.gating.parameters():
                 torch.nn.init.xavier_uniform_(param) if param.dim() >= 2 else torch.nn.init.zeros_(param)
@@ -624,7 +628,6 @@ class MoEWrapper:
             record_function_tracer = RecordFunctionTracer(self.output_dir)
             with record_function_tracer:
                 for _ in range(ACTIVE_STEPS):
-                    self._evict_l2()
                     self._run_gating_with_runtime_context(hidden_states)
 
             time_stats = record_function_tracer.get_operation_time_stats()
@@ -719,7 +722,6 @@ class MoEWrapper:
             record_function_tracer = RecordFunctionTracer(self.output_dir)
             with record_function_tracer:
                 for _ in range(ACTIVE_STEPS):
-                    self._evict_l2()
                     self.shuffler(
                         hidden_states,
                         selected_experts,
@@ -940,7 +942,6 @@ class MoEWrapper:
 
             record_function_tracer = RecordFunctionTracer(self.output_dir)
             with record_function_tracer:
-                self._evict_l2()
                 self.grouped_gemm(hidden_states, expert_allocation)
 
             time_stats = record_function_tracer.get_operation_time_stats()

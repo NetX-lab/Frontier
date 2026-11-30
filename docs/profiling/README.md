@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-30 | Documented the L2 cache state for ordinary MoE observations and Step-5 position cells. |
 | 2026-11-27 | Listed the longest decode context among the counts a listed attention row records. |
 | 2026-11-28 | Added the active experts of a lane to the grouped GEMM work counts. |
 | 2026-11-27 | Described when measured padding identifies the lane work of every grouped GEMM in a training slice. |
@@ -144,6 +145,14 @@ rows sum the device time of the operator's kernels and also record a
 `kernel_count`. The simulator prices eager steps from the `CUDA_EVENT` tables,
 and CUDA Graph decode steps and the PD-AF decode roles from the kernel-only
 tables. ROCm rejects `cuda_event`, and CUDA rejects `device_event`.
+
+For ordinary MoE gating, shuffling and grouped GEMM, `record_function` keeps
+the L2 cache: the profiler does no eviction read before a timed call. Small
+operators run back to back in a decode step, so their weights are usually
+still in L2. `cuda_event` reads twice the L2 size before each observation,
+outside the timed interval. With the cache kept, the event interval would
+also include the host's launch gap. Step-5 `position_cyclic` cells retain
+the eviction before every observation in both methods, including trace replays.
 
 ## Operator Coverage
 

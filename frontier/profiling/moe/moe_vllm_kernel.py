@@ -721,11 +721,9 @@ def _collect_record_function_stats(
 
     from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
 
-    evict_l2 = l2_cache_eviction()
     tracer = RecordFunctionTracer(output_dir)
     with tracer:
         for _ in range(active_steps):
-            evict_l2()
             with torch.profiler.record_function(f"vidur_{operation_name}"):
                 step_fn()
 

@@ -87,10 +87,12 @@ No table measured from such a file exists yet. The registered plans in `plans/` 
 
 ## Routed-expert tables in two L2 cache states
 
-The profiler reads twice the L2 size before every timed MoE call, so each call starts with its weights and activations out of the L2 cache. The default MoE tables were measured before that eviction existed. `l2_cache_states.py` writes `l2_cache_state_plans/`, a second job for one H200 that measures every MoE setting of `plans/job.json` in both states, back to back, on the same calls:
+For the ordinary MoE routes in this sweep, `record_function` keeps the L2 cache. Small operators run back to back in a decode step, so their weights are usually still in L2. `cuda_event` reads twice the L2 size before each timed call; with L2 kept, the event interval would also include the host's launch gap. The checked-in default tables predate the eviction read.
 
-- `<setting>-l2_evicted` runs `frontier.profiling.moe.main` unchanged.
-- `<setting>-l2_kept` runs `profile_moe_keeping_l2_cache.py`, which replaces the eviction with a counted no-op before the profiler is imported and fails when the profiler asked for no eviction. It needs `--disable_ray --num_gpus 1`, because a worker process would import the profiler without the replacement.
+`l2_cache_states.py` generates the historical `l2_cache_state_plans/` job. At the registered revision (`fe3050e0`), it measured the same calls back to back on one H200:
+
+- `<setting>-l2_evicted` ran `frontier.profiling.moe.main`, which then evicted for both methods.
+- `<setting>-l2_kept` ran `profile_moe_keeping_l2_cache.py`, which replaces the eviction read with a counted no-op. It still does so for `cuda_event`. For an ordinary `record_function` run, the profiler now requests no eviction, so the script reports zero skipped evictions and exits with an error after profiling. The script needs `--disable_ray --num_gpus 1` so all calls use the replacement in the same process.
 
 Each setting's route file is the registered one plus routes at 24 small token counts (every count up to 16, then 20 to 64 in the steps of the decode CUDA graph capture sizes), where the registered plans hold one to four rows per count: balanced and skewed assignments at every count, strided assignments (`stride-1`, `stride-2`, `stride-4`) that vary the active experts at one count, and split assignments (`split-r1`, `split-r2`, `split-r4`) that put part of a token's choices on a second rank at EP2 and EP4. The same global assignments are used at every EP. The job holds 4 small checks and 36 settings, 21,984 rows.
 
@@ -99,7 +101,7 @@ Each setting's route file is the registered one plus routes at 24 small token co
 diff -qr "$suite/l2_cache_state_plans" "$TMPDIR/l2_cache_states"
 ```
 
-Submit it like the registered job, with the plan directory as the worker's second argument: `"bash $PWD/$suite/worker.sh $run_tag l2_cache_state_plans"`. `measured.publication` and `compare.py` read the registered job only; they do not read this publication.
+To repeat the two-state measurement, use the profiler and plan from `fe3050e0`. Submit it like the registered job, with the plan directory as the worker's second argument: `"bash $PWD/$suite/worker.sh $run_tag l2_cache_state_plans"`. `measured.publication` and `compare.py` read the registered job only; they do not read this publication.
 
 The run `operator-sweep-h200-d38-v1` measured this job in 40 invocations. Its rows are kept under `data/profiling/vllm/v0.10.2/compute/h200/<model>/` in files named by the cache state:
 

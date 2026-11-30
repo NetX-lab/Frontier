@@ -1,11 +1,13 @@
 """Routed-expert settings of the registered job, each measured with the L2 cache evicted and kept.
 
-Every MoE setting of `plans/job.json` is run twice, back to back: by the profiler itself, which evicts the L2
-cache before each timed call, and by `profile_moe_keeping_l2_cache.py`, which keeps it. The two tables of a
-setting hold the same calls, so they differ in the cache state alone. Each setting's route file is the
-registered one plus more routes at small token counts, where the registered plans hold one to four rows per
-count: balanced and skewed assignments at every count, strided assignments that vary the active experts at one
-count, and split assignments that load two expert-parallel ranks.
+At the registered revision (`fe3050e0`), the profiler evicted before every timed call and
+`profile_moe_keeping_l2_cache.py` skipped every eviction. The two tables of each setting therefore
+measured the same calls in different cache states. The current profiler already keeps L2 for these
+kernel-only calls.
+
+Each setting adds routes at small token counts, where the registered plans hold one to four rows
+per count: balanced and skewed assignments at every count, strided assignments that vary the active
+experts at one count, and split assignments that load two expert-parallel ranks.
 """
 
 import argparse

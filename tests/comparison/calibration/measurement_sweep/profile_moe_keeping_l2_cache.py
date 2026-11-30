@@ -1,11 +1,11 @@
-"""Run the routed-expert profiler without its L2 eviction before each observation.
+"""Measure the sweep's ordinary CUDA-event MoE calls with the L2 cache kept.
 
-`frontier.profiling.moe.main` reads twice the L2 size before every timed call, so each call starts with its
-weights and activations out of the L2 cache. This entry replaces that read with a counted no-op before the
-profiler is imported. Each timed call then starts with what the previous call left in the cache, which is how
-the MoE tables were measured before the eviction was added. It takes the profiler's own arguments and runs on
-one GPU in the profiler's own process (`--disable_ray --num_gpus 1`): a worker process would import the
-profiler again without this replacement.
+For `cuda_event`, the profiler normally reads twice the L2 size before each timed call.
+This entry replaces the read with a counted no-op before importing the profiler. For
+`record_function`, the profiler already keeps L2: the count stays zero and this entry
+exits with a message after profiling. Use `frontier.profiling.moe.main` directly for those
+kernel-only tables. For this entry, pass `--disable_ray --num_gpus 1` so the timed calls
+run in the process that installed the replacement.
 """
 
 import runpy
