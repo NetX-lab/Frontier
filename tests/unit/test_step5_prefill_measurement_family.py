@@ -15,6 +15,7 @@ from frontier.entities import Batch, DummyForwardBatch, EPBatchGroup, Request
 from frontier.execution_time_predictor.base_execution_time_predictor import (
     BaseExecutionTimePredictor,
 )
+from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
 from frontier.moe_ep_workload import materialize_layer_ep_workload
 from frontier.scheduler.utils.batch_builders import build_ep_lane_batch
 from frontier.scheduler.utils.forward_start_agreement import bind_forward_start
@@ -55,6 +56,7 @@ def _predictor(*, role=ClusterType.PREFILL, step=True, synthetic=False,
         VllmV1SchedulerConfig(block_size=16, max_model_len=8192, batch_size_cap=4),
         SimpleNamespace(cache_dir="/data/ycfeng/tmp"),
     )
+    predictor._dsv4_measurement_type = dsv4_measurement_type(predictor._model_config)
     assert predictor.requires_forward_start_agreement is (step and not synthetic)
     return predictor
 

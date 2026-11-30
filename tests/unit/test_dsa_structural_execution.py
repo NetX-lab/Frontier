@@ -30,6 +30,8 @@ from frontier.config import (
 from frontier.config.quantization_manager import QuantizationManager
 from frontier.entities import Batch, Request
 from frontier.entities.time_components import MLPTime, MoETime
+from frontier.execution_time_predictor import sklearn_execution_time_predictor
+from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
 from frontier.execution_time_predictor.random_forrest_execution_time_predictor import (
     RandomForrestExecutionTimePredictor,
 )
@@ -164,6 +166,22 @@ def test_real_factory_preserves_dsa_backbone_and_scope_accounting(
         assert component.attention_decode_execution_time == 0.0
         assert component.attention_kv_cache_save_execution_time == 0.0
     _assert_cpu_once(stage)
+
+
+def test_real_factory_resolves_the_dsv4_measurement_type_once_for_every_batch(
+    predictor_inputs, monkeypatch,
+):
+    resolved = []
+
+    def resolve(model_config):
+        resolved.append(model_config)
+        return dsv4_measurement_type(model_config)
+
+    monkeypatch.setattr(sklearn_execution_time_predictor, "dsv4_measurement_type", resolve)
+    predictor = RandomForrestExecutionTimePredictor(**predictor_inputs)
+    for phase in ("prefill", "decode", "mixed"):
+        _predict(predictor, phase=phase)
+    assert resolved == [predictor._model_config]
 
 
 def test_real_factory_slice_crosses_dense_moe_and_full_shared_boundaries(predictor_inputs):

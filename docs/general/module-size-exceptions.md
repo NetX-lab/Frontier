@@ -479,3 +479,10 @@ loop also binds the three configured engine-step inputs. The metrics store
 stays at 5,893 lines; its trace filter reads the same four operators from three
 families. Neither module owns new parsing or pricing logic. The splits above
 remain independent of the table move.
+
+## Measurement type bound at construction (ticket 30, 2026-11-30)
+
+The main sklearn predictor goes from 8,626 to 8,628 lines: its constructor
+resolves the DeepSeek-V4 measurement type once, and the six functions that
+resolved it for every call read the stored value. The planned splits above are
+unchanged.

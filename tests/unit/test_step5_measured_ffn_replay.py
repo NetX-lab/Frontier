@@ -8,6 +8,7 @@ import pytest
 from frontier.attention.step5 import describe_step5_layer
 from frontier.config.model_config import BaseModelConfig
 from frontier.entities import ExecutionTime, StageExecutionTime
+from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import SklearnMoEExecutionTimePredictor
 from frontier.moe_ep_workload import EPLaneWorkload
 from frontier.moe_load_imbalance import MoELoadImbalanceInput
@@ -70,6 +71,7 @@ def _batch(model, tokens=16, *, routed=True):
 def _predictor(model, manager):
     predictor = _MeasuredMoE.__new__(_MeasuredMoE)
     predictor._model_config = model
+    predictor._dsv4_measurement_type = dsv4_measurement_type(model)
     predictor._replica_config = _replica(model)
     predictor._replica_config.num_pipeline_stages = 1
     predictor._cluster_type = ClusterType.MONOLITHIC
