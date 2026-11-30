@@ -101,6 +101,15 @@ diff -qr "$suite/l2_cache_state_plans" "$TMPDIR/l2_cache_states"
 
 Submit it like the registered job, with the plan directory as the worker's second argument: `"bash $PWD/$suite/worker.sh $run_tag l2_cache_state_plans"`. `measured.publication` and `compare.py` read the registered job only; they do not read this publication.
 
+The run `operator-sweep-h200-d38-v1` measured this job in 40 invocations. Its rows are kept under `data/profiling/vllm/v0.10.2/compute/h200/<model>/` in files named by the cache state:
+
+| Model | `moe_v3_l2_evicted.csv`, `moe_v3_l2_kept.csv`, `moe_kernel_only_v3_l2_evicted.csv`, `moe_kernel_only_v3_l2_kept.csv` |
+| --- | --- |
+| `Qwen3-235B-A22B` | 3,840 rows each; TP 1, 8; EP 1, 2, 4 |
+| `Qwen3-30B-A3B-tiny` | 1,650 rows each; TP 1; EP 1, 2, 4 |
+
+Each file is the row-wise concatenation of that model's per-setting tables of the same kind and state, in plan order. The 24 rows of the four small checks are not included. Like the `_v2` files, these files are not read by `generate.py`, `learning_curves.py`, `compare.py` or any default input.
+
 ## Compare the published tables
 
 On the CPU worktree, using the same `py`, `suite`, `evidence` and `run_tag` as above (reset `PYTHONPATH=$PWD` after the submitter environment):

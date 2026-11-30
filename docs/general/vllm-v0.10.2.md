@@ -36,6 +36,8 @@ Each of the three H200 models has a `kernel_gap.csv` under `other_overhead/h200/
 
 The three H200 model directories also hold tables whose file names end in `_v2`: `attention_v2.csv` and `attention_kernel_only_v2.csv` for every model, and `moe_v2.csv` and `moe_kernel_only_v2.csv` for the two MoE models. They hold 9,720 rows measured in one H200 run from the generated plans of `tests/comparison/calibration/measurement_sweep/`: 480 listed attention batches for each TP size, and for each MoE TP size the routes of EP 1, 2 and 4. No default input reads them. They are held-out measurements for comparing operator-time estimators against the tables without the suffix, and a run reads one only when an input flag such as `--random_forrest_execution_time_predictor_config_atten_input_file` names it.
 
+The two H200 MoE model directories also hold `moe_v3_l2_evicted.csv`, `moe_v3_l2_kept.csv`, `moe_kernel_only_v3_l2_evicted.csv` and `moe_kernel_only_v3_l2_kept.csv`: 3,840 rows each for `Qwen3-235B-A22B` (TP 1, 8; EP 1, 2, 4) and 1,650 rows each for `Qwen3-30B-A3B-tiny` (TP 1; EP 1, 2, 4). One H200 run measured the same calls in two L2 cache states: an `_l2_evicted` row starts its timed call with the L2 cache emptied, as the profiler does by default, and an `_l2_kept` row skips that step. No default input reads them either.
+
 The `h800` and `rtx_pro_6000` directories also hold the profiler configurations `attention_config.yaml`, `linear_op_config.yaml` and `moe_config.yaml`.
 
 CPU-overhead tables, `cpu_overhead/h200_dgx/<model>/`. Each table has a provenance JSON beside it:
