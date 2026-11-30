@@ -59,10 +59,10 @@ from frontier.operator_work.attention import (
 )
 from frontier.operator_work.grouped_gemm import LaneRoutedRows, lane_routed_rows_of_profiling_rows
 from frontier.operator_work.roofline.deepseek_v4_attention import DeepSeekV4AttentionWork
-from frontier.operator_work.roofline.dimensions import OperatorDimensions
 from frontier.operator_work.roofline.operators import ROOFLINE_OPERATORS, roofline_work
+from frontier.operator_work.roofline.precisions import OperatorPrecisions
 from frontier.operator_work.roofline.work import RooflineSettings, roofline_time_ms
-from frontier.operators import build_operator_manifest, resolve_operator_query_tp_mode
+from frontier.operators import resolve_operator_query_tp_mode
 from frontier.operators.families import get_operator_family
 from frontier.operators.spec import TensorParallelMode
 from frontier.spec_decode.mtp_registry import get_target_embedded_mtp_linear_ops
@@ -130,31 +130,12 @@ def _measured_operators(frame: pd.DataFrame) -> list[str]:
     )
 
 
-class OperatorPrecisions:
-    """Precision of each operator under the model config's quantization settings.
-
-    The rule is the roofline predictor's: an operator of the layer manifests is
-    looked up under its precision name, any other operator under its own name,
-    and an operator outside the quantization settings takes the model's default
-    precision.
-    """
-
-    def __init__(self, model: BaseModelConfig) -> None:
-        QuantizationManager.reset()
-        self._quantization = QuantizationManager()
-        self._quantization.configure_from_model_config(model)
-        self._default = model.get_default_precision()
-        self._precision_names = {
-            operator.profiling_name(): operator.precision_name()
-            for layer_id in range(model.num_layers)
-            for binding in build_operator_manifest(model, global_layer_id=layer_id).family_bindings
-            for operator in binding.family.operators
-        }
-
-    def of(self, operator: str) -> PrecisionType:
-        if ROOFLINE_OPERATORS[operator].outside_quantization_settings:
-            return self._default
-        return self._quantization.get_precision(self._precision_names.get(operator, operator))
+def operator_precisions(model: BaseModelConfig) -> OperatorPrecisions:
+    """The roofline predictor's precisions of a model's operators, without a cluster role."""
+    QuantizationManager.reset()
+    quantization = QuantizationManager()
+    quantization.configure_from_model_config(model)
+    return OperatorPrecisions(model, quantization)
 
 
 class TablePricer:
@@ -173,15 +154,8 @@ class TablePricer:
         self._precisions = precisions
         self._device = device
         self._settings = settings
-        self._dimensions: dict[tuple[PrecisionType, int], OperatorDimensions] = {}
         # Operators the device has no peak rate for, with the reason.
         self.operators_without_device_rate: dict[str, str] = {}
-
-    def _dimensions_at(self, precision: PrecisionType, tensor_parallel_size: int) -> OperatorDimensions:
-        key = (precision, tensor_parallel_size)
-        if key not in self._dimensions:
-            self._dimensions[key] = OperatorDimensions(self._model, tensor_parallel_size, precision)
-        return self._dimensions[key]
 
     def _calls(
         self,
@@ -204,13 +178,15 @@ class TablePricer:
             if EP_COLUMN in rows.columns
             else np.ones(len(rows), dtype=int)
         )
-        precision = self._precisions.of(operator)
+        dimensions = {
+            tp: self._precisions.dimensions(operator, tp) for tp in {1, *map(int, tp_sizes)}
+        }
         memory_bandwidth = self._device.memory_bandwidth() * self._settings.memory_efficiency
         for index, call_counts in enumerate(counts):
             if not measured[index] > 0:
                 continue
             own_tp = 1 if replicated else int(tp_sizes[index])
-            work = roofline_work(operator, self._dimensions_at(precision, own_tp), call_counts)
+            work = roofline_work(operator, dimensions[own_tp], call_counts)
             if work.arithmetic_precision not in self._device.peak_arithmetic_tflops:
                 self.operators_without_device_rate[operator] = (
                     f"device {self._device.get_type().name} has no "
@@ -226,7 +202,7 @@ class TablePricer:
                 tensor_parallel_size=int(tp_sizes[index]),
                 expert_parallel_size=int(ep_sizes[index]),
                 row_group="" if row_groups is None else row_groups[index],
-                precision=precision.name,
+                precision=dimensions[own_tp].precision.name,
                 roofline_ms=roofline_time_ms(work, self._device, self._settings),
                 measured_ms=float(measured[index]),
                 bound_by_arithmetic=(
@@ -489,7 +465,7 @@ def compare(
             skipped.extend({**identity, "table": path.name, "reason": reason} for _, path in tables)
             continue
         model = BaseModelConfig.create_from_name(model_name)
-        precisions = OperatorPrecisions(model)
+        precisions = operator_precisions(model)
         for table_kind, table_path in tables:
             table = {**identity, "table": table_path.name}
             frame = pd.read_csv(table_path, low_memory=False)

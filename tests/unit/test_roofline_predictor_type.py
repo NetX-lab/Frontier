@@ -643,18 +643,18 @@ def test_dsv4_attention_scopes_are_priced_at_the_compression_ratio_of_the_layer_
 
 def test_dsv4_hooks_outside_attention_return_roofline_times_without_a_kernel_count(tmp_path, monkeypatch):
     from frontier.operator_work.grouped_gemm import LaneRoutedRows
-    from frontier.operator_work.roofline.dimensions import OperatorDimensions
     from frontier.operator_work.roofline.operators import roofline_work
+    from frontier.operator_work.roofline.precisions import OperatorPrecisions
     from frontier.operator_work.roofline.work import RooflineSettings, roofline_time_ms
 
     role = ClusterType.MONOLITHIC
     predictor = Simulator(_roofline_config(tmp_path, monkeypatch, MOE_CO_LOCATION, DSV4_MODEL))._predictors[role]
     model, costs = predictor._model_config, predictor._operator_costs
     device = predictor._replica_config.device_config
+    precisions = OperatorPrecisions(model, get_quantization_manager(), role)
 
     def expected(name, tp, counts):
-        dimensions = OperatorDimensions(model, tp, get_quantization_manager().get_precision(name, role))
-        return roofline_time_ms(roofline_work(name, dimensions, counts), device)
+        return roofline_time_ms(roofline_work(name, precisions.dimensions(name, tp), counts), device)
 
     stream_scope = costs.dsv4_operator("dsv4_mhc_first_pre", 16, 1)
     assert stream_scope.time_ms == expected("dsv4_mhc_first_pre", 1, 16) > 0

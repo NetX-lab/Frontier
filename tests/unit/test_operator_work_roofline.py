@@ -19,6 +19,7 @@ from frontier.config.device_sku_config import (
 )
 from frontier.config.model_config import BaseModelConfig, QuantizationConfig
 from frontier.config.precision_type import PrecisionType
+from frontier.config.quantization_manager import QuantizationManager
 from frontier.config.utils import get_all_subclasses
 from frontier.model_architectures import MODEL_ARCHITECTURE_REGISTRY
 from frontier.operator_work.attention import AttentionWork, KVCacheSaveWork
@@ -32,6 +33,7 @@ from frontier.operator_work.roofline.operators import (
     ROOFLINE_OPERATORS,
     roofline_work,
 )
+from frontier.operator_work.roofline.precisions import OperatorPrecisions
 from frontier.operator_work.roofline.step5_attention import Step5AttentionWork
 from frontier.operator_work.roofline.work import RooflineSettings, RooflineWork, roofline_time_ms
 from frontier.operators.binding import build_operator_manifest
@@ -444,6 +446,58 @@ def test_moe_routing_operators_match_the_tensor_shapes():
     # Reads each routed row's int32 expert id, writes its int32 sorted position.
     assert roofline_work("moe_shuffling", qwen, domain_rows(1, TOKENS)) == work(
         2 * routed_rows, routed_rows * (4 + 4), PrecisionType.BF16, launched_kernels=1
+    )
+
+
+@pytest.fixture
+def router_dimensions():
+    """Dimensions of a model's two router operators under its own quantization settings."""
+
+    def of_model(model_name):
+        model = BaseModelConfig.create_from_name(model_name)
+        QuantizationManager.reset()
+        quantization = QuantizationManager()
+        quantization.configure_from_model_config(model)
+        precisions = OperatorPrecisions(model, quantization)
+        return (
+            precisions.dimensions("moe_gating_linear", 1),
+            precisions.dimensions("moe_gating_routing_topk", 1),
+        )
+
+    yield of_model
+    QuantizationManager.reset()
+
+
+@pytest.mark.parametrize(
+    "model_name, experts, top_k, weight_precision, weight_bytes, logit_precision, logit_bytes, "
+    "expert_id_bytes",
+    [
+        # Step5 declares a single-precision gate weight and router (frontier/attention/step5.py).
+        (STEP5, 352, 8, PrecisionType.FP32, 4, PrecisionType.FP32, 4, 4),
+        # DeepSeek-V4 keeps the gate weight in the model precision, selects on
+        # float32 scores and passes int64 expert ids on.
+        ("deepseek-ai/DeepSeek-V4-Flash", 256, 6, PrecisionType.BF16, 2, PrecisionType.FP32, 4, 8),
+        ("Qwen3-235B-A22B", 128, 8, PrecisionType.BF16, 2, PrecisionType.BF16, 2, 4),
+    ],
+)
+def test_router_tensors_have_the_precisions_the_model_declares(
+    router_dimensions, model_name, experts, top_k, weight_precision, weight_bytes,
+    logit_precision, logit_bytes, expert_id_bytes,
+):
+    hidden = 4096
+    gate, selection = router_dimensions(model_name)
+
+    # Weight, model-precision input, logits in the precision the selection reads.
+    assert roofline_work("moe_gating_linear", gate, TOKENS) == work(
+        2 * TOKENS * hidden * experts,
+        weight_bytes * hidden * experts + FP16_BYTES * TOKENS * hidden + logit_bytes * TOKENS * experts,
+        weight_precision,
+    )
+    assert roofline_work("moe_gating_routing_topk", selection, TOKENS) == work(
+        4 * TOKENS * experts,
+        TOKENS * (logit_bytes * experts + top_k * (4 + expert_id_bytes + 4)),
+        logit_precision,
+        launched_kernels=4,
     )
 
 

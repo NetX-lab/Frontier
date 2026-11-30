@@ -83,20 +83,32 @@ def expert_input_quantize_kernels(dimensions: OperatorDimensions) -> int:
 
 
 def moe_gating_linear(dimensions: OperatorDimensions, tokens: int) -> RooflineWork:
-    """The router's projection onto one logit per expert; its weight is not sharded."""
+    """The router's projection onto one logit per expert; its weight is not sharded.
+
+    A single-precision router weight is priced as one single-precision
+    product; the cast of its input is not counted.
+    """
     return linear_projection(
-        dimensions, tokens, dimensions.hidden_size, dimensions.model.num_experts
+        dimensions,
+        tokens,
+        dimensions.hidden_size,
+        dimensions.model.num_experts,
+        output_bytes=dimensions.output_bytes,
     )
 
 
 def moe_gating_routing_topk(dimensions: OperatorDimensions, tokens: int) -> RooflineWork:
-    """Top-k selection and normalization: reads the logits, writes each routed row's weight, expert id and index."""
+    """Top-k selection and normalization: reads the logits, writes each routed row's weight, expert id and index.
+
+    The logits are read in the selection's own precision. A score bias and the
+    hash lookup that routes the first layers of DeepSeek-V4 are not counted.
+    """
     model = dimensions.model
     return RooflineWork(
         arithmetic_operations=_ROUTING_OPERATIONS_PER_LOGIT * tokens * model.num_experts,
         bytes_moved=tokens
         * (
-            model.num_experts * dimensions.activation_bytes
+            model.num_experts * dimensions.precision.bytes_per_element
             + model.num_experts_per_tok
             * (_ROUTING_WEIGHT_BYTES + _routed_expert_id_bytes(dimensions) + _TOKEN_EXPERT_INDEX_BYTES)
         ),

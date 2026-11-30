@@ -25,12 +25,14 @@ class OperatorDimensions:
     and 1 for a replicated operator. ``precision`` is the operator's precision
     from the quantization settings: the precision of its weights, and of its
     arithmetic unless ``arithmetic_precision`` says otherwise. Activations stay
-    in the model's own precision.
+    in the model's own precision; ``output_precision`` is set for an operator
+    that writes its output in another one.
     """
 
     model: BaseModelConfig
     tensor_parallel_size: int
     precision: PrecisionType
+    output_precision: PrecisionType | None = None
 
     @property
     def hidden_size(self) -> int:
@@ -52,6 +54,13 @@ class OperatorDimensions:
     def activation_bytes(self) -> float:
         """Bytes of one activation element."""
         return self.model.get_default_precision().bytes_per_element
+
+    @property
+    def output_bytes(self) -> float:
+        """Bytes of one output element."""
+        if self.output_precision is None:
+            return self.activation_bytes
+        return self.output_precision.bytes_per_element
 
     @property
     def local_query_width(self) -> int:

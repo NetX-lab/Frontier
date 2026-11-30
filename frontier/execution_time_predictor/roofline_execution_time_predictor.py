@@ -26,7 +26,7 @@ from frontier.operator_work.grouped_gemm import (
     LaneRoutedRows, RoutedExpertWork, lane_routed_rows_of_ep_lane,
 )
 from frontier.operator_work.roofline.deepseek_v4_attention import DeepSeekV4AttentionWork
-from frontier.operator_work.roofline.dimensions import OperatorDimensions
+from frontier.operator_work.roofline.precisions import OperatorPrecisions
 from frontier.operator_work.roofline.kernels import fp8_input_quantize_kernels
 from frontier.operator_work.roofline.moe import expert_input_quantize_kernels
 from frontier.operator_work.roofline.operators import (
@@ -176,7 +176,6 @@ class RooflineOperatorCosts(OperatorCostSource):
         # Linear attention and embedded MTP are selected by the predictor; the
         # layer manifest supplies attention kernels, cache, FFN and memory ops.
         tp_sizes: dict[str, int | None] = dict.fromkeys(linear_ops)
-        precision_names = {name: name for name in linear_ops}
         attention_tp = replica.attn_tensor_parallel_size
 
         def deepseek_v4_tp(operator):
@@ -206,9 +205,8 @@ class RooflineOperatorCosts(OperatorCostSource):
                     ):
                         continue
                     tp_sizes[name] = tp_of(operator) if tp_of else None
-                    precision_names[name] = operator.precision_name()
 
-        quantization = get_quantization_manager()
+        precisions = OperatorPrecisions(model, get_quantization_manager(), cluster_type)
         self._dimensions = {}
         rates = {}
         split_decode = cluster_type in (ClusterType.DECODE_ATTN, ClusterType.DECODE_FFN)
@@ -217,12 +215,7 @@ class RooflineOperatorCosts(OperatorCostSource):
                 raise ValueError(f"Operator {name!r} has no roofline work model")
             if split_decode and not supports_operation(name):
                 continue
-            precision = (
-                model.get_default_precision()
-                if ROOFLINE_OPERATORS[name].outside_quantization_settings
-                else quantization.get_precision(precision_names[name], cluster_type)
-            )
-            dimensions = OperatorDimensions(model, linear_tp_size(name) if tp is None else tp, precision)
+            dimensions = precisions.dimensions(name, linear_tp_size(name) if tp is None else tp)
             self._dimensions[name] = dimensions
             arithmetic_precision = (
                 ROOFLINE_OPERATORS[name].own_arithmetic_precision or dimensions.arithmetic_precision
@@ -231,7 +224,7 @@ class RooflineOperatorCosts(OperatorCostSource):
                 rates[arithmetic_precision.name] = self._device.peak_arithmetic_rate(arithmetic_precision)
             if name == "moe_grouped_gemm":
                 expert_input_quantize_kernels(dimensions)
-            elif precision is PrecisionType.FP8:
+            elif dimensions.precision is PrecisionType.FP8:
                 fp8_input_quantize_kernels(dimensions)
         self.device_metadata = {
             "device": replica.device,
