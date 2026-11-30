@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from typing import TYPE_CHECKING, Any, Callable, Collection, Mapping
 
 from frontier.attention.dsv4_features import DeepSeekV4BatchFeatures
@@ -26,6 +26,7 @@ from frontier.operator_work.grouped_gemm import (
     LaneRoutedRows, RoutedExpertWork, lane_routed_rows_of_ep_lane,
 )
 from frontier.operator_work.roofline.deepseek_v4_attention import DeepSeekV4AttentionWork
+from frontier.operator_work.roofline.dimensions import OperatorDimensions
 from frontier.operator_work.roofline.precisions import OperatorPrecisions
 from frontier.operator_work.roofline.kernels import fp8_input_quantize_kernels
 from frontier.operator_work.roofline.moe import expert_input_quantize_kernels
@@ -39,6 +40,7 @@ from frontier.operators.binding import build_operator_manifest
 from frontier.operators.deepseek_v4_axes import select_deepseek_v4_operator_tp
 from frontier.operators.families import DEEPSEEK_V4_MHC_FAMILY, MOE_FAMILY
 from frontier.operators.spec import ResourceClass
+from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
 from frontier.spec_decode.mtp_registry import is_target_embedded_mtp_method
 from frontier.types import CCBackendType, ClusterType, KVCacheTransferType, M2NTransferType, MeasurementType
 
@@ -208,15 +210,11 @@ class RooflineOperatorCosts(OperatorCostSource):
 
         precisions = OperatorPrecisions(model, get_quantization_manager(), cluster_type)
         self._dimensions = {}
+        self._expert_dimensions_of_layer = {}
+        self._expert_dimensions = None
         rates = {}
-        split_decode = cluster_type in (ClusterType.DECODE_ATTN, ClusterType.DECODE_FFN)
-        for name, tp in tp_sizes.items():
-            if not self.has_operator(name):
-                raise ValueError(f"Operator {name!r} has no roofline work model")
-            if split_decode and not supports_operation(name):
-                continue
-            dimensions = precisions.dimensions(name, linear_tp_size(name) if tp is None else tp)
-            self._dimensions[name] = dimensions
+
+        def check_dimensions(name: str, dimensions: OperatorDimensions) -> None:
             arithmetic_precision = (
                 ROOFLINE_OPERATORS[name].own_arithmetic_precision or dimensions.arithmetic_precision
             )
@@ -226,6 +224,22 @@ class RooflineOperatorCosts(OperatorCostSource):
                 expert_input_quantize_kernels(dimensions)
             elif dimensions.precision is PrecisionType.FP8:
                 fp8_input_quantize_kernels(dimensions)
+
+        split_decode = cluster_type in (ClusterType.DECODE_ATTN, ClusterType.DECODE_FFN)
+        for name, tp in tp_sizes.items():
+            if not self.has_operator(name):
+                raise ValueError(f"Operator {name!r} has no roofline work model")
+            if split_decode and not supports_operation(name):
+                continue
+            dimensions = precisions.dimensions(name, linear_tp_size(name) if tp is None else tp)
+            if name == "moe_grouped_gemm" and (groups := resolve_routed_layer_groups(model)):
+                for group in groups:
+                    experts = replace(dimensions, precision=group.precision)
+                    check_dimensions(name, experts)
+                    self._expert_dimensions_of_layer.update(dict.fromkeys(group.layer_ids, experts))
+            else:
+                check_dimensions(name, dimensions)
+                self._dimensions[name] = dimensions
         self.device_metadata = {
             "device": replica.device,
             "peak_arithmetic_operations_per_second": rates,
@@ -255,16 +269,26 @@ class RooflineOperatorCosts(OperatorCostSource):
             | LaneRoutedRows | DeepSeekV4AttentionWork | Step5AttentionWork
         ),
     ) -> float:
-        if operator_name not in self._dimensions:
+        dimensions = (
+            self._expert_dimensions
+            if operator_name == "moe_grouped_gemm" and self._expert_dimensions_of_layer
+            else self._dimensions.get(operator_name)
+        )
+        if dimensions is None:
             raise ValueError(f"Operator {operator_name!r} has no roofline dimensions for this model")
         counts = lane_routed_rows_of_ep_lane(work.lane) if isinstance(work, RoutedExpertWork) else work
-        operator_work = roofline_work(operator_name, self._dimensions[operator_name], counts)
+        operator_work = roofline_work(operator_name, dimensions, counts)
         return roofline_time_ms(operator_work, self._device, self._settings)
 
     @contextmanager
-    def step5_layer_prices(self, operator_names: Collection[str], price: Callable):
-        """A Step5 layer's operators keep their roofline work; no measured price replaces it."""
-        yield
+    def routed_experts_of_layer(self, layer_id: int | None):
+        """Price the routed expert product at the precision this layer's routed group declares."""
+        previous = self._expert_dimensions
+        self._expert_dimensions = self._expert_dimensions_of_layer.get(layer_id)
+        try:
+            yield
+        finally:
+            self._expert_dimensions = previous
 
     # The DeepSeek-V4 layer composition asks its operator cost source for these.
 
@@ -376,6 +400,10 @@ class _RooflineTiming:
 
     def _require_step5_stage_scope_coverage(self, scopes):
         """Roofline costs have no measurement table to require."""
+
+    def _step5_layer_prices(self, metadata):
+        layer_id = metadata.attention_spec.global_layer_id if metadata is not None else None
+        return self._operator_costs.routed_experts_of_layer(layer_id)
 
     def _predict_step5_ffn_operator(self, model_name, features, **measured_table_selectors):
         time_ms = self._operator_costs.time_ms(model_name, features["num_tokens"])

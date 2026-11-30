@@ -109,12 +109,15 @@ class SklearnMoEExecutionTimePredictor(
             if metadata is None and previous is None:
                 yield metadata
             else:
-                names = _STEP5_FFN_OPERATORS if metadata is not None else ()
-                with self._operator_costs.step5_layer_prices(names, self._predict_step5_ffn_operator):
+                with self._step5_layer_prices(metadata):
                     yield metadata
         finally:
             self._step5_measured_layer_metadata = previous
             self._step5_ffn_costs = previous_costs
+
+    def _step5_layer_prices(self, metadata):
+        names = _STEP5_FFN_OPERATORS if metadata is not None else ()
+        return self._operator_costs.step5_layer_prices(names, self._predict_step5_ffn_operator)
 
     def _step5_ffn_model(self, model_name, *, context=None, native_binding=None):
         metadata = self._step5_measured_layer_metadata

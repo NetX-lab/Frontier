@@ -560,6 +560,44 @@ def test_start_up_check_rejects_routing_from_measured_expert_rows(tmp_path, monk
         validate_roofline_run(config, config.get_clusters())
 
 
+@pytest.mark.parametrize("compute_efficiency", [1.0, 0.01], ids=["memory", "arithmetic"])
+def test_step5_routed_layers_price_the_same_lane_at_their_expert_precision(tmp_path, monkeypatch, compute_efficiency):
+    from frontier.config.precision_type import PrecisionType
+    from frontier.entities import Batch, Request
+    from frontier.moe_ep_workload import materialize_balanced_ep_workload
+    from frontier.operator_work.grouped_gemm import lane_routed_rows_of_ep_lane
+    from frontier.operator_work.roofline.dimensions import OperatorDimensions
+    from frontier.operator_work.roofline.operators import roofline_work
+    from frontier.operator_work.roofline.work import RooflineSettings, roofline_time_ms
+
+    settings = RooflineSettings(kernel_launch_time_ms=0.01, compute_efficiency=compute_efficiency)
+    config = _roofline_config(tmp_path, monkeypatch, MOE_PDD, {
+        **STEP5_MODEL,
+        "--roofline_execution_time_predictor_config_compute_efficiency": str(compute_efficiency),
+        "--roofline_execution_time_predictor_config_kernel_launch_time_ms": str(settings.kernel_launch_time_ms),
+    }, STEP5_SWITCHES)
+    role = ClusterType.PREFILL
+    sim = Simulator(config)
+    predictor = sim._predictors[role]
+    replica = predictor._replica_config
+    tokens = 2048
+    batch = Batch(next(iter(sim._clusters[role].replicas)), [Request(0, tokens, 4)], [tokens], is_moe=True)
+    lane = materialize_balanced_ep_workload(
+        routing_token_count=tokens, router_topk=replica.router_topk, total_expert_num=replica.total_expert_num,
+        moe_expert_parallel_size=replica.moe_expert_parallel_size,
+    ).lane(0)
+    expected_ms = {}
+    for precision, kernels in ((PrecisionType.FP8, 6), (PrecisionType.BF16, 4)):
+        dimensions = OperatorDimensions(replica.model_config, replica.moe_tensor_parallel_size, precision)
+        work = roofline_work("moe_grouped_gemm", dimensions, lane_routed_rows_of_ep_lane(lane))
+        assert work.arithmetic_precision is precision and work.launched_kernels == kernels
+        expected_ms[precision] = roofline_time_ms(work, replica.device_config, settings)
+    assert expected_ms[PrecisionType.FP8] != expected_ms[PrecisionType.BF16]
+    for layer in (3, 88, 89, 90, 87):
+        times = predictor.predict_moe_layer_time(batch, layer, role, lane_workload=lane)
+        assert times.moe_grouped_gemm_time == expected_ms[PrecisionType.FP8 if layer < 88 else PrecisionType.BF16]
+
+
 def test_step5_layer_is_priced_scope_by_scope_from_its_metadata(tmp_path, monkeypatch):
     from frontier.attention.families import STEP5_ATTENTION_FAMILY
     from frontier.entities import Batch, Request
