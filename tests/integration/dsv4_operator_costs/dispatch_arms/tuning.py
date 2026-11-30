@@ -44,7 +44,7 @@ def post_warmup_invocations(call, config):
             yield from ["eager_queued"] * count
 
 
-def decode_span(directory, span, call, config, sweep):
+def decode_span(directory, span, call, config, sweep, markers):
     """Only publish attributions if the entire case (or profile sweep case) reconciles."""
     name, begin, end = span['file'], span['begin'], span['end']
     result = {"rank": 0, "span": span}
@@ -63,10 +63,8 @@ def decode_span(directory, span, call, config, sweep):
     except FileNotFoundError:
         return ambiguous("Recorded rank-zero NCCL file missing from the downloaded attempt")
     with log:
-        if begin:
-            log.seek(begin - 1)
-            if log.read(1) != b'\n':
-                return ambiguous("Tuning span does not begin on a log line")
+        log.seek(max(0, begin - 1))
+        starts_on_line = begin == 0 or log.read(1) == b'\n'
         data = log.read(end - begin)
     if len(data) != end - begin or (data and not data.endswith(b'\n')):
         return ambiguous("Incomplete tuning log span")
@@ -75,7 +73,10 @@ def decode_span(directory, span, call, config, sweep):
         text = data.decode()
     except UnicodeDecodeError as error:
         return ambiguous(f"Invalid UTF-8 in tuning log at byte {begin + error.start}")
-    for line in text.splitlines():
+    if not starts_on_line:
+        # Only a marker on a subsequent complete line can establish this case's start.
+        text = text.partition('\n')[2]
+    for line in text.split('\n'):
         if " Bytes ->" not in line and "channel{Lo..Hi}=" not in line:
             continue
         match = TUPLE.search(line)
@@ -85,6 +86,12 @@ def decode_span(directory, span, call, config, sweep):
         tasks.append(dict(operation=op, bytes=int(nbytes), algorithm=algo, protocol=proto,
                           channel_range=[int(lo), int(hi)]))
 
+    start, end = markers
+    if not tasks or (tasks[0]['operation'], tasks[0]['bytes']) != ('AllReduce', start):
+        return ambiguous(f"Missing case start AllReduce ({start} bytes) on a complete log line")
+    if (tasks[-1]['operation'], tasks[-1]['bytes']) != ('AllReduce', end):
+        return ambiguous(f"Missing case end AllReduce ({end} bytes)")
+    tasks = tasks[1:-1]
     operation, layout = task_layout(call)
     labels = dict(layout)
     if any(labels[nbytes] != label for nbytes, label in layout):

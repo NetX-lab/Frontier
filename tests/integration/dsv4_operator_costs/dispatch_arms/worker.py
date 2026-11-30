@@ -44,7 +44,7 @@ def pass_command(job: dict, node: dict, run_pass: dict, benchmark: Path) -> list
 
 def pass_benchmark(job: dict, run_pass: dict, output: Path) -> dict:
     return {**job["benchmark"], **run_pass["settings"], "output_dir": str(output),
-            **({"record_tuning_spans": True} if run_pass["name"] == "tuning" else {})}
+            "record_tuning_spans": run_pass["name"] == "tuning"}
 
 
 def require_fresh_destination(root: Path, job: dict) -> None:

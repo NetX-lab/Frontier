@@ -560,6 +560,12 @@ class CollectiveRunner:
             return issue
         raise ValueError(f"Unknown op {call.op!r}")
 
+    def tuning_marker(self, call, nbytes):
+        torch = self.torch
+        marker = torch.zeros(nbytes, dtype=torch.uint8, device=self.device)
+        self.groups[call.group].device_communicator.pynccl_comm.all_reduce(marker, out_tensor=marker)
+        torch.cuda.synchronize()
+
     def prepare(self, call: CollectiveCall):
         """Warm ``call`` up; return ``(issue, run)``, ``run`` issuing ``calls_per_repeat`` calls.
 
@@ -592,9 +598,7 @@ class CollectiveRunner:
         if call.op != "cpu_all_reduce":
             torch.cuda.synchronize()
         if self.settings.get("record_tuning_spans"):
-            marker = torch.zeros(TUNING_WARMUP_END_BYTES, dtype=torch.uint8, device=self.device)
-            self.groups[call.group].device_communicator.pynccl_comm.all_reduce(marker, out_tensor=marker)
-            torch.cuda.synchronize()
+            self.tuning_marker(call, TUNING_WARMUP_END_BYTES)
         if not call.captured:
             def run():
                 for _ in range(per_repeat):
@@ -936,6 +940,12 @@ def tuning_log_span(path: Path | None):
         span["tuning_log_span"] = {"file": path.name, "begin": begin, "end": end}
 
 
+def tuning_case_markers(case_index, sweep_index, case_count):
+    """Unique AllReduce byte counts in plan order; the profiler follows the measurement passes."""
+    start = TUNING_WARMUP_END_BYTES + 1 + 2 * (sweep_index * case_count + case_index)
+    return start, start + 1
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     add_vllm_version_argument(parser)
@@ -1026,10 +1036,23 @@ def main() -> None:
         # NCCL debug.cc expands %h to the short hostname and %p to the process ID.
         host = socket.gethostname().split(".", 1)[0].replace("%", "-").replace("/", "-")
         tuning_log = Path(os.environ["NCCL_DEBUG_FILE"].replace("%h", host).replace("%p", str(os.getpid())))
+
+    @contextmanager
+    def case_span(index, sweep, scenario, call):
+        with tuning_log_span(tuning_log) as span:
+            if settings["record_tuning_spans"] and runner.participates(call, scenario):
+                start, end = tuning_case_markers(index, sweep, len(plan))
+                runner.tuning_marker(call, start)
+                yield span
+                runner.tuning_marker(call, end)
+            else:
+                yield span
+
+    indexed_plan = list(enumerate(plan))
     records = []
     for pass_index in range(settings["passes"]):
-        for scenario, call in pass_order(plan, settings["shuffle_seed"], pass_index):
-            with tuning_log_span(tuning_log) as span:
+        for index, (scenario, call) in pass_order(indexed_plan, settings["shuffle_seed"], pass_index):
+            with case_span(index, pass_index, scenario, call) as span:
                 record = runner.measure(scenario, call)
             if record is None:
                 continue
@@ -1045,8 +1068,8 @@ def main() -> None:
     if sequence_runner is not None:
         sequence_runner.run()
     kernels, evidence = {}, {}
-    for s,c in plan:
-        with tuning_log_span(tuning_log) as span:
+    for index, (s, c) in indexed_plan:
+        with case_span(index, settings["passes"], s, c) as span:
             kernels[s.name,c.name] = runner.kernel_names(c, s, output / "traces" / s.name / c.name)
         if runner.rank == 0:
             evidence[s.name,c.name] = {**runner._last_kernel_evidence, **span}

@@ -10,7 +10,7 @@ from statistics import median
 from frontier.cc_backend.backends.measured_cc_backend import MeasuredCCBackend
 from frontier.cc_backend.cc_backend_config import MeasuredCCBackendConfig
 from frontier.operators.spec import CollectiveImplementation
-from frontier.profiling.collectives.vllm_collective_benchmark import RUN_SETTINGS, summarize
+from frontier.profiling.collectives.vllm_collective_benchmark import RUN_SETTINGS, summarize, tuning_case_markers
 from frontier.profiling.collectives.vllm_dsv4_forward_collectives import DeepseekV4Shape, dsv4_plan
 from frontier.profiling.collectives.vllm_forward_collectives import ServingParallelism, call_bytes
 from frontier.types import ClusterType
@@ -129,17 +129,21 @@ def read_pass(root, definition, benchmark, parallel, model):
     plan = json.loads((directory / 'plan.json').read_text())
     debug = nccl_debug_evidence(plan)
     config, expected = plan['config'], {**benchmark, **definition['settings']}
+    record_spans = config.get('record_tuning_spans', False)
+    if not isinstance(record_spans, bool) or (regime == 'tuning' and not record_spans):
+        raise ValueError(f'{directory}: invalid record_tuning_spans setting for {regime}: {record_spans!r}')
     for key in (*RUN_SETTINGS, 'engine', 'model_config', 'grid', 'gpus_per_node'):
         if config[key] != expected[key]:
             raise ValueError(f'{directory}: {key} differs from run definition')
-    cases = {(s.name, c.name): (s, c) for s, c in dsv4_plan(model, parallel, config['grid'])}
+    plan_cases = dsv4_plan(model, parallel, config['grid'])
+    cases = {(s.name, c.name): (index, s, c) for index, (s, c) in enumerate(plan_cases)}
     if plan['cases'] != len(cases):
         raise ValueError(f'{directory}: case count differs from run definition')
     kernels = kernel_cases(directory, cases, config['calls_per_repeat'])
     seen, rows, schedules = set(), [], []
     for record in records(directory / 'measurements.jsonl'):
         key = record['scenario'], record['call']
-        scenario, call = cases[key]
+        index, scenario, call = cases[key]
         pass_index = record['pass']
         if (pass_index, key) in seen or pass_index not in range(config['passes']):
             raise ValueError(f'{directory}: duplicate or unexpected pass {pass_index} {key}')
@@ -154,9 +158,12 @@ def read_pass(root, definition, benchmark, parallel, model):
                         max_input_bytes=record['max_input_bytes'])
         observed = {field: k[field] for field in ('kernels', 'profiled_calls', 'per_rank_kernel_counts')}
         if regime == 'tuning':
+            measurement = decode_span(directory, record['tuning_log_span'], call, config, 'measurement',
+                                      tuning_case_markers(index, pass_index, len(cases)))
+            profile = decode_span(directory, k['tuning_log_span'], call, config, 'kernels',
+                                  tuning_case_markers(index, config['passes'], len(cases)))
             schedules.append({**identity, 'pass': pass_index, **observed,
-                              'measurement': decode_span(directory, record['tuning_log_span'], call, config, 'measurement'),
-                              'kernel_sweep': decode_span(directory, k['tuning_log_span'], call, config, 'kernels')})
+                              'measurement': measurement, 'kernel_sweep': profile})
             continue
         for field in ('per_rank_call_us', 'per_rank_launch_call_us', 'per_rank_queue_held'):
             vectors = record[field]
@@ -164,13 +171,21 @@ def read_pass(root, definition, benchmark, parallel, model):
                 raise ValueError(f'{directory}: incomplete rank/repeat samples for {key} {field}')
         # One EP group: each repeat contributes one critical-path and one last-entry sample.
         [stats] = summarize({**record, 'kernels': k['kernels']})
-        primary = debug['status'] == 'untraced' and regime == price_regime(call.captured, scenario.tokens_per_dp_rank)
-        rows.append({**identity, 'pass': pass_index, 'diagnostic_only': not primary, 'repeats': config['repeats'],
+        reasons = []
+        if record_spans:
+            reasons.append('record_tuning_spans enabled on timing pass')
+        if debug['status'] != 'untraced':
+            reasons.append(f"NCCL debug status: {debug['status']}")
+        if regime != price_regime(call.captured, scenario.tokens_per_dp_rank):
+            reasons.append('outside the price regime for this case')
+        rows.append({**identity, 'pass': pass_index, 'diagnostic_only': bool(reasons), 'diagnostic_reasons': reasons,
+            'repeats': config['repeats'],
             'calls_per_repeat': config['calls_per_repeat'], 'sample_count': len(record['per_rank_call_us'][0]),
             **{field: stats[field] for field in STATISTICS}, **observed})
     if len(seen) != len(cases) * config['passes']:
         raise ValueError(f'{directory}: missing measurement pass rows')
-    return rows, schedules, {'regime': regime, 'settings': {k: config[k] for k in RUN_SETTINGS},
+    settings = {**{k: config[k] for k in RUN_SETTINGS}, 'record_tuning_spans': record_spans}
+    return rows, schedules, {'regime': regime, 'settings': settings,
                              'nccl_debug': debug, 'gather_memory': memory_evidence(plan)}
 
 
@@ -182,7 +197,8 @@ def scenario_tables(rows, history):
     for (lanes, graph, regime, arm), passes in sorted(groups.items()):
         first = passes[0]
         scenario = {k: first[k] for k in ('tp', 'dp', 'ep', 'scenario', 'lanes', 'cuda_graph', 'regime', 'arm',
-                                           'op', 'dtypes', 'shard_rows', 'max_input_bytes', 'diagnostic_only')}
+                                           'op', 'dtypes', 'shard_rows', 'max_input_bytes',
+                                           'diagnostic_only', 'diagnostic_reasons')}
         values = [row['last_entry_median_us'] for row in sorted(passes, key=lambda r: r['pass'])]
         scenario.update(scenario_measurement_us=median(values), pass_min_us=min(values), pass_max_us=max(values))
         if not first['diagnostic_only']:
@@ -218,8 +234,8 @@ def report_run(root):
 
 METHOD = [
     'Scenario measurement: median of the three pass last-entry medians in a single regime. '
-    'The isolated all-one eager vector and timing regimes with traced or unverified debug settings are diagnostic only. '
-    'Tuning times are excluded.',
+    'The isolated all-one eager vector and timing passes with tuning markers or traced or unverified debug settings '
+    'are diagnostic only. Tuning times are excluded.',
     'Arm 2 retains native (bfloat16, float32, int64); arms 1, 3 and 4 use bfloat16. '
     'The arms use the same EP communicator, with timed launches and timing events on the same current stream per rank.',
     'Only native dispatch and combine have a serving lookup, using the shipped H200 table. '

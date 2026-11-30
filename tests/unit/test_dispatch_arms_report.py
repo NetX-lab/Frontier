@@ -2,13 +2,16 @@
 
 import csv
 import json
+import re
 import subprocess
 import sys
 from types import SimpleNamespace
 
 import pytest
 
-from frontier.profiling.collectives.vllm_collective_benchmark import CollectiveRunner, pass_order, tuning_log_span
+from frontier.profiling.collectives.vllm_collective_benchmark import (
+    CollectiveRunner, pass_order, tuning_case_markers, tuning_log_span,
+)
 from frontier.profiling.collectives.vllm_dsv4_forward_collectives import DeepseekV4Shape, dsv4_plan
 from frontier.profiling.collectives.vllm_forward_collectives import ServingParallelism, call_bytes
 from tests.integration.dsv4_operator_costs.dispatch_arms import report, tuning, worker
@@ -36,6 +39,11 @@ WARMUP = line('AllGather', 24, 0, 0) + line('AllGather', 48, 1, 2) + line('AllGa
 CAPTURE = line('AllGather', 8192, 4, 15, 'LL128') + line('AllGather', 24) + line('AllGather', 48)
 
 
+def framed(markers, data):
+    start, end = markers
+    return line('AllReduce', start) + data + line('AllReduce', end)
+
+
 def append_span(path, data):
     with tuning_log_span(path) as record:
         with path.open('ab') as stream:
@@ -50,19 +58,20 @@ def test_malformed_case_rejects_the_entire_span_without_borrowing_from_the_next(
     path = tmp_path / 'nccl.node.123.log'
     with tuning_log_span(path) as absent:
         pass
-    missing = tuning.decode_span(tmp_path, absent['tuning_log_span'], call, config, 'measurement')
+    missing = tuning.decode_span(tmp_path, absent['tuning_log_span'], call, config, 'measurement', (9, 10))
     assert missing['status'] == 'unobserved' and 'file absent' in missing['reason']
     path.write_bytes(line('AllReduce', 8))
     valid = WARMUP + WARMUP_END + CAPTURE + 3 * ALIGN
-    spans = [append_span(path, data)['tuning_log_span'] for data in (
+    spans = [append_span(path, framed((9, 10), data))['tuning_log_span'] for data in (
         valid.replace(line('AllGather', 48, 1, 2), b''), valid + ALIGN,
         valid.replace(b'AllGather: 24', b'Reduce: 24', 1),
         valid.replace(b'AllGather: 48', b'AllGather: 24', 1),
         valid.replace(WARMUP_END, b''), valid + WARMUP_END, valid)]
-    for span in spans[:-1]:
-        result = tuning.decode_span(tmp_path, span, call, config, 'measurement')
+    wrong_end = append_span(path, framed((9, 12), valid))['tuning_log_span']
+    for span in [*spans[:-1], wrong_end]:
+        result = tuning.decode_span(tmp_path, span, call, config, 'measurement', (9, 10))
         assert result['status'] == 'unobserved' and result['invocations'] == []
-    warmup, capture = tuning.decode_span(tmp_path, spans[-1], call, config, 'measurement')['invocations']
+    warmup, capture = tuning.decode_span(tmp_path, spans[-1], call, config, 'measurement', (9, 10))['invocations']
     assert [w['tensor'] for w in warmup['tasks']] == ['topk_weights', 'topk_ids', 'hidden_states']
     assert [(t['bytes'], t['channel_range']) for t in warmup['tasks']] == [(24, [0, 0]), (48, [1, 2]), (8192, [2, 7])]
     assert (warmup['phase'], capture['phase']) == ('warmup', 'capture')
@@ -78,8 +87,8 @@ def test_repeated_capture_hidden_cannot_replace_a_missing_warmup_hidden(tmp_path
     path.touch()
     warmup = WARMUP.removesuffix(line('AllGather', 8192, 2, 7))
     capture = line('AllGather', 8192, 4, 15, 'LL128') + CAPTURE
-    span = append_span(path, warmup + WARMUP_END + capture + 3 * ALIGN)['tuning_log_span']
-    result = tuning.decode_span(tmp_path, span, call, config, 'measurement')
+    span = append_span(path, framed((9, 10), warmup + WARMUP_END + capture + 3 * ALIGN))['tuning_log_span']
+    result = tuning.decode_span(tmp_path, span, call, config, 'measurement', (9, 10))
     assert result['status'] == 'unobserved' and result['invocations'] == []
     assert 'warmup' in result['reason']
 
@@ -108,7 +117,7 @@ def synthetic_trace(scenario, call):
     return b'', b''
 
 
-def write_attempt(root, ep):
+def write_attempt(root, ep, write_span=append_span):
     job = definition(ep)
     with (report.ROOT / report.TABLE).open(newline='') as stream:
         samples = {int(r['pass']): float(r['last_entry_median_us']) for r in csv.DictReader(stream)
@@ -120,6 +129,7 @@ def write_attempt(root, ep):
         config = worker.pass_benchmark(job, stage, directory)
         assert config.get('record_tuning_spans', False) == (name == 'tuning')
         parallel, plan = planned(config)
+        case_indices = {(s.name, c.name): i for i, (s, c) in enumerate(plan)}
         rank_ids = list(range(ep))
         runner = SimpleNamespace(parallel=parallel, instance=0, groups={'ep': SimpleNamespace(world_size=ep)})
         runtime = {'vllm_environment': {'VLLM_USE_NCCL_SYMM_MEM': {'value': name == 'isolated'},
@@ -138,7 +148,8 @@ def write_attempt(root, ep):
                                                                     for rank in rank_ids])
                     r.update({'pass': p, 'calls_per_repeat': config['calls_per_repeat']})
                     if name == 'tuning':
-                        r.update(append_span(log, synthetic_trace(s, c)[0]))
+                        markers = tuning_case_markers(case_indices[s.name, c.name], p, len(plan))
+                        r.update(write_span(log, framed(markers, synthetic_trace(s, c)[0])))
                     else:
                         value = (samples[p] if (s.name, c.name) == ('graph_t1', report.GROUPED) else
                                  10 + (report.HIDDEN, report.GROUPED, report.PACKED, report.COMBINE).index(c.name)
@@ -151,13 +162,14 @@ def write_attempt(root, ep):
                                  per_rank_queue_held=[[False] + [True] * (repeats - 1)] * ep)
                     stream.write(json.dumps(r) + '\n')
         with (directory / 'kernels.jsonl').open('w') as stream:
-            for s, c in plan:
+            for i, (s, c) in enumerate(plan):
                 mixed_gather = c.op == 'all_gatherv' and len(set(c.shard_rows)) > 1
                 k = dict(scenario=s.name, call=c.name, profiled_calls=config['calls_per_repeat'],
                          kernels=['ncclDevKernel_AllGatherV_RING_LL' if mixed_gather else 'synthetic_kernel'],
                          per_rank_kernel_counts=[1] * ep)
                 if name == 'tuning':
-                    k.update(append_span(log, synthetic_trace(s, c)[1]))
+                    markers = tuning_case_markers(i, config['passes'], len(plan))
+                    k.update(write_span(log, framed(markers, synthetic_trace(s, c)[1])))
                 stream.write(json.dumps(k) + '\n')
 
 
@@ -263,10 +275,87 @@ def test_recorded_debug_settings_gate_comparisons_without_losing_measurements(tm
     for p in run['passes']:
         assert p['nccl_debug']['status'] == status
         assert p['nccl_debug']['settings'] == (traced if status == 'traced' else {})
-    assert run['pass_rows'] == [dict(row, diagnostic_only=True) for row in run_reports[0]['pass_rows']]
+    assert run['pass_rows'] == [dict(row, diagnostic_only=True, diagnostic_reasons=[
+        f'NCCL debug status: {status}', *row['diagnostic_reasons']]) for row in run_reports[0]['pass_rows']]
     assert len(run['scenarios']) == 48 and all(s['diagnostic_only'] for s in run['scenarios'])
     assert not any('historical_control' in s or 'serving_lookup' in s for s in run['scenarios'])
     assert run['whole_operation_contrasts'] == []
+
+
+@pytest.mark.parametrize('marked', [True, False], ids=['enabled', 'omitted'])
+def test_timing_marker_receipt_controls_primary_comparisons(tmp_path, run_reports, marked):
+    write_attempt(tmp_path, 16)
+    for name in ('clean', 'isolated'):
+        path = tmp_path / name / 'plan.json'
+        plan = json.loads(path.read_text())
+        if marked:
+            plan['config']['record_tuning_spans'] = True
+        else:
+            del plan['config']['record_tuning_spans']
+        path.write_text(json.dumps(plan))
+    [run] = run_report_cli(tmp_path / 'report.json', tmp_path)
+    assert [p['settings']['record_tuning_spans'] for p in run['passes']] == [marked, marked, True]
+    if marked:
+        assert len(run['pass_rows']) == 144 and len(run['scenarios']) == 48
+        for row in run['pass_rows'] + run['scenarios']:
+            assert row['diagnostic_only'] and 'record_tuning_spans enabled on timing pass' in row['diagnostic_reasons']
+            assert 'historical_control' not in row and 'serving_lookup' not in row
+        assert run['whole_operation_contrasts'] == []
+    else:
+        for field in ('pass_rows', 'scenarios', 'whole_operation_contrasts'):
+            assert run[field] == run_reports[0][field]
+        assert sum(not r['diagnostic_only'] for r in run['pass_rows']) == 132
+        assert len(run['whole_operation_contrasts']) == 33
+        assert sum('historical_control' in r for r in run['scenarios']) == 22
+
+
+@pytest.mark.parametrize('sweep', ['measurement', 'kernel_sweep'])
+def test_delayed_ep16_combine_cannot_lend_its_channels_to_the_next_lane_order(tmp_path, sweep):
+    job = definition(16)
+    config = worker.pass_benchmark(job, job['passes'][2], tmp_path)
+    _, plan = planned(config)
+    # The measurement permutation ends in these two combines. In the profiler,
+    # three mixed gathers (no ordinary task tuples) lie between them.
+    order = pass_order(plan, config['shuffle_seed'], 0) + plan
+    indices = range(len(plan)) if sweep == 'measurement' else range(len(plan), len(order))
+    a, b = [i for i in indices if order[i][1].name == report.COMBINE and
+            order[i][0].name in ('eager_t6144_1', 'eager_t1_6144')]
+    assert [order[i][0].name for i in (a, b)] == ['eager_t6144_1', 'eager_t1_6144']
+    assert b - a == (1 if sweep == 'measurement' else 4)
+
+    logs = []
+    for delayed in (False, True):
+        root = tmp_path / ('late' if delayed else 'immediate')
+        pending = []
+        steps = iter(range(len(order)))
+
+        def write_span(path, data):
+            i = next(steps)
+            if i in (a, b):
+                chan = b'1' if i == a else b'9'
+                data = re.sub(rb'(NCCL INFO Reduce:[^\n]*channel\{Lo\.\.Hi\}=\{)\d+',
+                              lambda m: m[1] + chan, data)
+            if delayed and a <= i <= b:
+                pending.append(data)
+                data = pending.pop(0) if i == b else b''
+            if i == b + 1 and pending:
+                with path.open('ab') as stream:
+                    stream.write(b''.join(pending))
+                pending.clear()
+            return append_span(path, data)
+
+        write_attempt(root, 16, write_span)
+        assert not pending
+        [run] = run_report_cli(root / 'report.json', root)
+        for lane, channel in [([6144, 1], 1), ([1, 6144], 9)]:
+            obs = next(r[sweep] for r in run['tuning'] if r['arm'] == report.COMBINE and r['lanes'] == lane)
+            if delayed:
+                assert obs['status'] == 'unobserved' and obs['invocations'] == []
+            else:
+                assert obs['status'] == 'matched'
+                assert {tuple(t['channel_range']) for inv in obs['invocations'] for t in inv['tasks']} == {(channel, 15)}
+        logs.append((root / 'tuning/nccl.node.123.log').read_bytes())
+    assert logs[0] == logs[1]
 
 
 def test_report_cli_contains_invalid_byte_and_missing_file_to_their_spans(tmp_path, run_reports):
@@ -298,18 +387,44 @@ def test_report_cli_contains_invalid_byte_and_missing_file_to_their_spans(tmp_pa
     assert run['tuning'][i + 1]['measurement']['invocations'][0]['channel_evidence'] == 'observed'
 
 
+@pytest.mark.parametrize('lead_in', [b'', b'pod:123:456 [0] NCCL INFO diagnostic\n'],
+                         ids=['marker-on-shared-line', 'marker-on-independent-line'])
+def test_shared_newline_damage_requires_an_independent_complete_start_marker(tmp_path, run_reports, lead_in):
+    write_attempt(tmp_path, 16, lambda path, data: append_span(path, lead_in + data))
+    records = list(report.records(tmp_path / 'tuning/measurements.jsonl'))
+    previous, following = records[-2:]
+    assert [r['scenario'] for r in (previous, following)] == ['eager_t6144_1', 'eager_t1_6144']
+    damaged, intact = [r['tuning_log_span'] for r in (previous, following)]
+    assert damaged['end'] == intact['begin']
+    with (tmp_path / 'tuning' / damaged['file']).open('r+b') as log:
+        log.seek(damaged['end'] - 1)
+        assert log.read(1) == b'\n'
+        log.seek(damaged['end'] - 1)
+        log.write(b'\xff')
+    [run] = run_report_cli(tmp_path / 'report.json', tmp_path)
+    assert run['pass_rows'] == run_reports[0]['pass_rows']
+    a, b = [r['measurement'] for r in run['tuning'][-2:]]
+    assert a['status'] == 'unobserved' and a['invocations'] == [] and 'Incomplete' in a['reason']
+    if lead_in:
+        assert b['status'] == 'matched' and b['invocations'] == run_reports[0]['tuning'][-1]['measurement']['invocations']
+    else:
+        assert b['status'] == 'unobserved' and b['invocations'] == [] and 'complete log line' in b['reason']
+
+
 @pytest.mark.parametrize('offset', [None, 0])
 def test_invalid_tuning_path_is_a_hard_error_even_if_file_absent(tmp_path, offset):
     with pytest.raises(ValueError, match='Invalid rank-zero tuning filename'):
-        tuning.decode_span(tmp_path, dict(file='../outside.log', begin=offset, end=offset), None, {}, 'measurement')
+        tuning.decode_span(tmp_path, dict(file='../outside.log', begin=offset, end=offset), None, {}, 'measurement', (9, 10))
 
 
-def test_benchmark_records_rank_zero_case_boundaries_for_both_sweeps(tmp_path, monkeypatch):
+@pytest.mark.parametrize('ep', [16, 32])
+def test_benchmark_records_rank_zero_case_boundaries_for_both_sweeps(tmp_path, monkeypatch, ep):
     from frontier.profiling.collectives import vllm_collective_benchmark as bench
 
-    job = definition(16)
+    job = definition(ep)
     config = worker.pass_benchmark(job, job['passes'][2], tmp_path)
-    config['grid'] = {'graph_tokens_per_lane': [1, 8], 'calls': [report.HIDDEN]}
+    _, plan = planned(config)
+    plan_keys = [(s.name, c.name) for s, c in plan]
     path = tmp_path / 'benchmark.json'
     path.write_text(json.dumps(config))
     monkeypatch.setattr(sys, 'argv', ['benchmark', '--config', str(path)])
@@ -326,13 +441,22 @@ def test_benchmark_records_rank_zero_case_boundaries_for_both_sweeps(tmp_path, m
         def __init__(self, parallel, settings, **kwargs):
             assert settings['record_tuning_spans'] is True
 
+        def participates(self, c, s):
+            assert c.group == 'ep'
+            assert all(CollectiveRunner.participates(SimpleNamespace(instance_rank=r), c, s) for r in range(ep))
+            return True
+
+        def tuning_marker(self, c, nbytes):
+            with log.open('ab') as stream:
+                stream.write(line('AllReduce', nbytes))
+
         def communicators(self):
             return {}
 
         def measure(self, s, c):
             with log.open('a') as stream:
                 stream.write(s.name + ':measurement\n')
-            return {'scenario': s.name}
+            return {'scenario': s.name, 'call': c.name}
 
         def kernel_names(self, c, s, directory):
             with log.open('a') as stream:
@@ -346,8 +470,11 @@ def test_benchmark_records_rank_zero_case_boundaries_for_both_sweeps(tmp_path, m
     bench.main()
     for sweep, filename in [('measurement', 'measurements.jsonl'), ('kernels', 'kernels.jsonl')]:
         rows = list(report.records(tmp_path / filename))
-        assert {r['scenario'] for r in rows} == {'graph_t1', 'graph_t8'}
+        assert {(r['scenario'], r['call']) for r in rows} == set(plan_keys)
         for r in rows:
             span = r['tuning_log_span']
             assert span['file'] == log.name
-            assert log.read_bytes()[span['begin']:span['end']].decode() == f"{r['scenario']}:{sweep}\n"
+            case_index = plan_keys.index((r['scenario'], r['call']))
+            start = 9 + 2 * (case_index + len(plan) * int(sweep == 'kernels'))
+            assert log.read_bytes()[span['begin']:span['end']] == framed(
+                (start, start + 1), f"{r['scenario']}:{sweep}\n".encode())

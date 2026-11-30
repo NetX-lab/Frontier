@@ -61,6 +61,16 @@ def node_job(tmp_path):
     return job, config
 
 
+def test_tuning_marker_setting_belongs_to_the_regime(tmp_path):
+    worker = load("worker")
+    job, _ = node_job(tmp_path)
+    job["benchmark"]["record_tuning_spans"] = True
+    for stage in job["passes"]:
+        stage["settings"]["record_tuning_spans"] = stage["name"] != "tuning"
+        config = worker.pass_benchmark(job, stage, tmp_path)
+        assert config["record_tuning_spans"] is (stage["name"] == "tuning")
+
+
 def run_worker(worker, monkeypatch, config, rank, inventory_error=None, launch_error=None, commands=None):
     if commands is None:
         commands = []
