@@ -60,8 +60,9 @@ _COMMUNICATION_BACKEND_TYPES = (
 _KV_CACHE_TRANSFER_TYPES = (KVCacheTransferType.ANALYTICAL,)
 _M2N_TRANSFER_TYPES = (M2NTransferType.ANALYTICAL,)
 # The linear attention operators the trained predictor lists for every model.
-# A model has only those its architecture profile declares: a profile whose
-# attention family prices its own projections declares none.
+# A model has only those its architecture profile declares. The Step5 profile
+# declares none; the DeepSeek-V4 profile declares all three, and its layer
+# composition asks for the scopes of its own attention family instead.
 _GENERIC_LINEAR_ATTENTION_OPERATORS = ("attn_pre_proj", "attn_rope", "attn_post_proj")
 # Rows up to which vLLM forks the fused query and key-value projection of
 # DeepSeek-V4 onto parallel streams: the default of its
@@ -113,8 +114,10 @@ def validate_roofline_run(
         if resolve_routing_count_policy(routing_distribution).requires_source:
             raise ValueError(
                 f"replica_config moe_routing_distribution_type={routing_distribution} on the "
-                f"{cluster_type.name} cluster prices a routed layer from measured expert rows of "
-                f"each position and cannot be set with execution_time_predictor_config type roofline"
+                f"{cluster_type.name} cluster counts expert rows from the token positions of the "
+                f"request-owner batches of a DP wave; the roofline has no work model for that "
+                f"routing source and its input preparation, so it cannot be set with "
+                f"execution_time_predictor_config type roofline"
             )
         speculative_decoding = cluster_config.replica_config.speculative_decoding_config
         if not speculative_decoding.enabled:
@@ -235,17 +238,13 @@ class RooflineOperatorCosts(OperatorCostSource):
             "peak_arithmetic_operations_per_second": rates,
             "memory_bandwidth_bytes_per_second": self._device.memory_bandwidth(),
         }
-        self._dsv4_compress_ratios: dict[str, int] = {}
-        for layer in model.get_layer_attention_specs():
-            if layer.family_id != DEEPSEEK_V4_ATTENTION_FAMILY.family_id:
-                continue
-            # An uncompressed layer has ratio 0 in the model config.
-            ratio = max(1, model.compress_ratios[layer.global_layer_id])
-            if self._dsv4_compress_ratios.setdefault(layer.variant_id, ratio) != ratio:
-                raise ValueError(
-                    f"Model {model.get_name()} has {layer.variant_id} attention layers with "
-                    f"different compression ratios; the roofline prices one ratio per variant"
-                )
+        # The model binding gives each admitted ratio its own variant. An uncompressed
+        # layer has ratio 0 in the model config.
+        self._dsv4_compress_ratios = {
+            layer.variant_id: max(1, model.compress_ratios[layer.global_layer_id])
+            for layer in model.get_layer_attention_specs()
+            if layer.family_id == DEEPSEEK_V4_ATTENTION_FAMILY.family_id
+        }
 
     def has_operator(self, operator_name: str) -> bool:
         return operator_name in ROOFLINE_OPERATORS

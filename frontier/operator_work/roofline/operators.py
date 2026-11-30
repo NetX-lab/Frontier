@@ -228,7 +228,7 @@ OPERATORS_WITHOUT_ROOFLINE_WORK: dict[str, str] = {
         "is the measured time of a whole Step5 attention call; the roofline prices the scopes inside it"
     ),
     "moe_input_quantize": (
-        "runs only with a routing distribution that reads measured expert rows, "
+        "runs only with the position_cyclic routing distribution of Step5, "
         "which a roofline run rejects"
     ),
     "attn_pre_proj_qkv": _PROFILING_SCOPE_OF_PRE_PROJECTION,

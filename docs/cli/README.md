@@ -482,7 +482,7 @@ A roofline run stops at start-up, with a message that names the setting, when it
 - a device without peak rates, or without a rate for an operator's precision (today `h800` and `h20` have none, and `rtx_pro_6000` has none for FP16);
 - a communication backend other than `analytical`, `astra_sim_analytical` or `collective_sim`, and a KV-cache or M2N transfer type other than `analytical`;
 - quantized routed experts other than FP4 weights and FP8 with dynamic input scales (per tensor, or per group with block-wise weight scales);
-- `--replica_config_moe_routing_distribution_type position_cyclic`, which prices a routed layer from measured expert rows of each position;
+- `--replica_config_moe_routing_distribution_type position_cyclic`, which counts expert rows from the token positions of the request-owner batches of a DP wave: the roofline has no work model for that routing source and its input preparation;
 - a speculative-decoding method other than a multi-token-prediction head embedded in the target model, such a head together with `num_pipeline_stages > 1`, or a measured proposer latency profile;
 - `--replica_config_moe_skip_padding`, which prices a routed layer without assignments from measured grouped GEMM rows;
 - a per-role calibration scale.
