@@ -1,13 +1,22 @@
 """Compare roofline operator times with the measured times of profiling tables.
 
-For every linear-operator, dense attention and MoE table under a compute root,
-each measured operator call that has a roofline work model is priced with
+For every linear-operator, attention and MoE table under a compute root, each
+measured operator call that has a roofline work model is priced with
 ``frontier.operator_work.roofline`` on the table's device and set beside the
-measured median time. The roofline is an ideal estimate from vendor peak rates,
-so the ratio roofline / measured is expected to stay at or below 1; a ratio above
-1 fails that check and means the work model counts more work than the kernel
-does, or the measurement does not cover the whole operator. Where a table records the number of launched
-kernels, it is set beside the number the work model assumes.
+measured median time. Each operator takes the precision the model config's
+quantization settings give it, by the rule of the roofline predictor.
+
+Two checks are reported per operator, TP size, EP size and row group:
+
+- The gate: error = roofline / measured - 1 on the median over the group's
+  calls. The group passes when the error is not below ``--gate-lowest-error``.
+- The roofline is an ideal estimate from vendor peak rates, so the ratio
+  roofline / measured is expected to stay at or below 1. A ratio above 1 means
+  the work model counts more work than the kernel does, or the measurement does
+  not cover the whole operator.
+
+Where a table records the number of launched kernels, it is set beside the
+number the work model assumes.
 
 The result says how optimistic the ideal estimate is. It is not calibration evidence.
 The three user-set roofline terms default to their neutral values; passing
@@ -25,42 +34,58 @@ import argparse
 import csv
 import json
 import platform
+import re
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from typing import Iterator
 
 import numpy as np
 import pandas as pd
 
+from frontier.attention.dsv4_features import (
+    PHASE_DUMMY,
+    build_dsv4_dummy_features,
+    build_dsv4_features,
+)
 from frontier.config.device_sku_config import BaseDeviceSKUConfig
 from frontier.config.model_config import BaseModelConfig
 from frontier.config.precision_type import PrecisionType
-from frontier.operator_work.attention import AttentionWork, attention_work_of_profiling_rows
+from frontier.config.quantization_manager import QuantizationManager
+from frontier.operator_work.attention import (
+    KVCacheSaveWork,
+    attention_layouts_of_profiling_rows,
+    attention_work,
+)
 from frontier.operator_work.grouped_gemm import LaneRoutedRows, lane_routed_rows_of_profiling_rows
+from frontier.operator_work.roofline.deepseek_v4_attention import DeepSeekV4AttentionWork
 from frontier.operator_work.roofline.dimensions import OperatorDimensions
 from frontier.operator_work.roofline.operators import ROOFLINE_OPERATORS, roofline_work
 from frontier.operator_work.roofline.work import RooflineSettings, roofline_time_ms
-from frontier.operators import resolve_operator_query_tp_mode
+from frontier.operators import build_operator_manifest, resolve_operator_query_tp_mode
 from frontier.operators.families import get_operator_family
 from frontier.operators.spec import TensorParallelMode
+from frontier.spec_decode.mtp_registry import get_target_embedded_mtp_linear_ops
 
-TABLE_KINDS = ("linear_op", "attention", "moe")
+# A table name is its kind, then the measurement type and the version of the
+# measurement when it is not the first one.
+TABLE_NAME = re.compile(
+    r"(?P<kind>linear_op|attention_graph_replay|attention|moe)(_kernel_only)?(_v\d+\w*)?\.csv"
+)
 TP_COLUMN = "num_tensor_parallel_workers"
 EP_COLUMN = "expert_parallel_size"
-# The operator registry does not hold the linear operators of an embedded
-# multi-token-prediction head, so it cannot say which TP size their rows have.
-OPERATORS_WITHOUT_REGISTERED_TP_MODE = ("mtp_fusion_proj", "lm_head_linear")
 SKIP_COLUMNS = ("device", "model", "table", "operator", "reason")
+GROUP_COLUMNS = ("operator", "tensor_parallel_size", "expert_parallel_size", "row_group")
 
 SUMMARY_COLUMNS = (
     "device",
     "model",
     "table",
-    "operator",
-    "tensor_parallel_size",
-    "expert_parallel_size",
+    *GROUP_COLUMNS,
+    "precision",
     "rows",
+    "error_median",
+    "within_gate",
     "ratio_p10",
     "ratio_median",
     "ratio_p90",
@@ -86,6 +111,8 @@ class PricedCall:
     operator: str
     tensor_parallel_size: int
     expert_parallel_size: int
+    row_group: str
+    precision: str
     roofline_ms: float
     measured_ms: float
     bound_by_arithmetic: bool
@@ -103,6 +130,33 @@ def _measured_operators(frame: pd.DataFrame) -> list[str]:
     )
 
 
+class OperatorPrecisions:
+    """Precision of each operator under the model config's quantization settings.
+
+    The rule is the roofline predictor's: an operator of the layer manifests is
+    looked up under its precision name, any other operator under its own name,
+    and an operator outside the quantization settings takes the model's default
+    precision.
+    """
+
+    def __init__(self, model: BaseModelConfig) -> None:
+        QuantizationManager.reset()
+        self._quantization = QuantizationManager()
+        self._quantization.configure_from_model_config(model)
+        self._default = model.get_default_precision()
+        self._precision_names = {
+            operator.profiling_name(): operator.precision_name()
+            for layer_id in range(model.num_layers)
+            for binding in build_operator_manifest(model, global_layer_id=layer_id).family_bindings
+            for operator in binding.family.operators
+        }
+
+    def of(self, operator: str) -> PrecisionType:
+        if ROOFLINE_OPERATORS[operator].outside_quantization_settings:
+            return self._default
+        return self._quantization.get_precision(self._precision_names.get(operator, operator))
+
+
 class TablePricer:
     """Prices the measured calls of one table on one device."""
 
@@ -110,25 +164,32 @@ class TablePricer:
         self,
         frame: pd.DataFrame,
         model: BaseModelConfig,
+        precisions: OperatorPrecisions,
         device: BaseDeviceSKUConfig,
         settings: RooflineSettings,
     ) -> None:
         self._frame = frame
         self._model = model
+        self._precisions = precisions
         self._device = device
         self._settings = settings
-        self._precision = PrecisionType.from_string(frame["profiling_precision"].iloc[0])
-        self._dimensions: dict[int, OperatorDimensions] = {}
+        self._dimensions: dict[tuple[PrecisionType, int], OperatorDimensions] = {}
+        # Operators the device has no peak rate for, with the reason.
+        self.operators_without_device_rate: dict[str, str] = {}
 
-    def _dimensions_at(self, tensor_parallel_size: int) -> OperatorDimensions:
-        if tensor_parallel_size not in self._dimensions:
-            self._dimensions[tensor_parallel_size] = OperatorDimensions(
-                self._model, tensor_parallel_size, self._precision
-            )
-        return self._dimensions[tensor_parallel_size]
+    def _dimensions_at(self, precision: PrecisionType, tensor_parallel_size: int) -> OperatorDimensions:
+        key = (precision, tensor_parallel_size)
+        if key not in self._dimensions:
+            self._dimensions[key] = OperatorDimensions(self._model, tensor_parallel_size, precision)
+        return self._dimensions[key]
 
     def _calls(
-        self, operator: str, rows: pd.DataFrame, counts: list, replicated: bool = False
+        self,
+        operator: str,
+        rows: pd.DataFrame,
+        counts: list,
+        replicated: bool = False,
+        row_groups: list[str] | None = None,
     ) -> Iterator[PricedCall]:
         measured = rows[f"time_stats.{operator}.median"].to_numpy(dtype=float)
         kernel_column = f"time_stats.{operator}.kernel_count"
@@ -143,19 +204,29 @@ class TablePricer:
             if EP_COLUMN in rows.columns
             else np.ones(len(rows), dtype=int)
         )
-        arithmetic_rate = (
-            self._device.peak_arithmetic_rate(self._precision) * self._settings.compute_efficiency
-        )
+        precision = self._precisions.of(operator)
         memory_bandwidth = self._device.memory_bandwidth() * self._settings.memory_efficiency
         for index, call_counts in enumerate(counts):
             if not measured[index] > 0:
                 continue
             own_tp = 1 if replicated else int(tp_sizes[index])
-            work = roofline_work(operator, self._dimensions_at(own_tp), call_counts)
+            work = roofline_work(operator, self._dimensions_at(precision, own_tp), call_counts)
+            if work.arithmetic_precision not in self._device.peak_arithmetic_tflops:
+                self.operators_without_device_rate[operator] = (
+                    f"device {self._device.get_type().name} has no "
+                    f"{work.arithmetic_precision.name} rate in the device registry"
+                )
+                return
+            arithmetic_rate = (
+                self._device.peak_arithmetic_rate(work.arithmetic_precision)
+                * self._settings.compute_efficiency
+            )
             yield PricedCall(
                 operator=operator,
                 tensor_parallel_size=int(tp_sizes[index]),
                 expert_parallel_size=int(ep_sizes[index]),
+                row_group="" if row_groups is None else row_groups[index],
+                precision=precision.name,
                 roofline_ms=roofline_time_ms(work, self._device, self._settings),
                 measured_ms=float(measured[index]),
                 bound_by_arithmetic=(
@@ -166,12 +237,22 @@ class TablePricer:
                 measured_kernels=float(kernels[index]),
             )
 
-    def _linear_operators(self) -> list[str]:
+    def _is_replicated(self, operator: str) -> bool:
+        """Whether every rank holds the operator's full weights, whatever the row's TP size."""
+        # The predictor prices the linear operators of an embedded
+        # multi-token-prediction head at the attention TP size.
+        if operator in get_target_embedded_mtp_linear_ops():
+            return False
+        tp_mode = resolve_operator_query_tp_mode(
+            operator, architecture_profile=self._model.get_model_architecture_profile()
+        )
+        return tp_mode is TensorParallelMode.REPLICATED
+
+    def _operators_with_roofline_work(self) -> list[str]:
         return [
             operator
             for operator in _measured_operators(self._frame)
             if operator in ROOFLINE_OPERATORS
-            and operator not in OPERATORS_WITHOUT_REGISTERED_TP_MODE
         ]
 
     def linear_operators_of_absent_layers(self) -> dict[str, str]:
@@ -191,43 +272,51 @@ class TablePricer:
         }
         return {
             operator: layer_kind_of[operator]
-            for operator in self._linear_operators()
+            for operator in self._operators_with_roofline_work()
             if operator in layer_kind_of
         }
 
     def linear_calls(self) -> Iterator[PricedCall]:
-        profile = self._model.get_model_architecture_profile()
         tokens = [int(value) for value in self._frame["num_tokens"]]
         absent_layers = self.linear_operators_of_absent_layers()
-        for operator in self._linear_operators():
-            if operator in absent_layers:
-                continue
-            tp_mode = resolve_operator_query_tp_mode(operator, architecture_profile=profile)
-            yield from self._calls(
-                operator,
-                self._frame,
-                tokens,
-                replicated=tp_mode is TensorParallelMode.REPLICATED,
-            )
+        for operator in self._operators_with_roofline_work():
+            if operator not in absent_layers:
+                yield from self._calls(operator, self._frame, tokens, self._is_replicated(operator))
 
     def attention_calls(self) -> Iterator[PricedCall]:
-        work_counts = attention_work_of_profiling_rows(self._frame)
-        work = [AttentionWork(**row) for row in work_counts.to_dict("records")]
-        has_prefill = (work_counts["prefill_requests"] > 0).to_numpy()
-        has_decode = (work_counts["decode_requests"] > 0).to_numpy()
-        for operator, selected in (
-            ("attn_prefill", has_prefill),
-            ("attn_decode", has_decode),
-            ("attn_kv_cache_save", has_prefill | has_decode),
+        layouts = list(attention_layouts_of_profiling_rows(self._frame))
+        work = [
+            attention_work(
+                prefill_query_tokens=queries,
+                prefill_cached_tokens=cached,
+                decode_context_tokens=contexts,
+            )
+            for queries, cached, contexts in layouts
+        ]
+        # Each prefill request writes its new tokens, each decode request one token.
+        cache_writes = [
+            KVCacheSaveWork(
+                tokens_written=sum(queries) + len(contexts),
+                request_count=len(queries) + len(contexts),
+                mean_decode_context=int(np.mean(contexts)) if contexts else 0,
+            )
+            for queries, _, contexts in layouts
+        ]
+        has_prefill = np.array([call.prefill_requests > 0 for call in work])
+        has_decode = np.array([call.decode_requests > 0 for call in work])
+        for operator, selected, counts in (
+            ("attn_prefill", has_prefill, work),
+            ("attn_decode", has_decode, work),
+            ("attn_kv_cache_save", has_prefill | has_decode, cache_writes),
         ):
             yield from self._calls(
                 operator,
                 self._frame[selected],
-                [call for call, keep in zip(work, selected) if keep],
+                [call for call, keep in zip(counts, selected) if keep],
             )
-        yield from self._kv_cache_extract_calls(work_counts)
+        yield from self._kv_cache_extract_calls(work)
 
-    def _kv_cache_extract_calls(self, work_counts: pd.DataFrame) -> Iterator[PricedCall]:
+    def _kv_cache_extract_calls(self, work: list) -> Iterator[PricedCall]:
         """The gather of each prefill request's KV blocks, on rows with one prefill request.
 
         The profiler times one gather per prefill request, so only a row with a
@@ -238,16 +327,53 @@ class TablePricer:
         operator = "attn_kv_cache_extract"
         if f"time_stats.{operator}.median" not in self._frame.columns:
             return
-        single_prefill = (work_counts["prefill_requests"] == 1).to_numpy()
+        single_prefill = np.array([call.prefill_requests == 1 for call in work])
         block_size = self._frame["block_size"].to_numpy(dtype=int)[single_prefill]
-        key_tokens = work_counts["key_tokens"].to_numpy(dtype=int)[single_prefill]
+        key_tokens = np.array([call.key_tokens for call in work], dtype=int)[single_prefill]
         gathered_tokens = -(-key_tokens // block_size) * block_size
         yield from self._calls(
             operator, self._frame[single_prefill], [int(tokens) for tokens in gathered_tokens]
         )
 
+    def deepseek_v4_attention_calls(self) -> Iterator[PricedCall]:
+        """The scopes of the DeepSeek-V4 attention replay, grouped by layer variant and phase.
+
+        The batch features of a row are built from its request lists as the
+        trained DeepSeek-V4 attention predictor builds them.
+        """
+        work, row_groups = [], []
+        for row in self._frame.to_dict("records"):
+            if row["phase"] == PHASE_DUMMY:
+                features = build_dsv4_dummy_features(int(row["padded_rows"]))
+            else:
+                queries = json.loads(row["prefill_seq_lens"])
+                cached = json.loads(row["prefill_kv_cache_sizes"])
+                contexts = json.loads(row["decode_kv_cache_sizes"])
+                features = build_dsv4_features(
+                    queries + [1] * len(contexts),
+                    cached + contexts,
+                    [False] * len(queries) + [True] * len(contexts),
+                    variant=row["attention_variant"],
+                    compress_ratio=int(row["compress_ratio"]),
+                    sliding_window=self._model.sliding_window,
+                    index_topk=self._model.index_topk,
+                    padded_rows=int(row["padded_rows"]),
+                )
+            # An uncompressed layer has ratio 0 in the model config and 1 in the work model.
+            work.append(DeepSeekV4AttentionWork(features, max(1, int(row["compress_ratio"]))))
+            row_groups.append(f"{row['attention_variant']}/{row['phase']}")
+        for operator in self._operators_with_roofline_work():
+            yield from self._calls(
+                operator, self._frame, work, self._is_replicated(operator), row_groups
+            )
+
     def moe_calls(self) -> Iterator[PricedCall]:
-        tokens = [int(value) for value in self._frame["num_tokens"]]
+        gate_rows = self._frame["num_tokens"]
+        # A row of a balanced rank class holds the tokens its routing was drawn
+        # for in ``num_tokens`` and the rows its gate ran on beside them.
+        if "gating_num_tokens" in self._frame.columns:
+            gate_rows = self._frame["gating_num_tokens"].fillna(gate_rows)
+        tokens = [int(value) for value in gate_rows]
         routed_rows = [
             LaneRoutedRows(**row)
             for row in lane_routed_rows_of_profiling_rows(self._frame).to_dict("records")
@@ -265,6 +391,7 @@ class TablePricer:
         return {
             "linear_op": self.linear_calls,
             "attention": self.attention_calls,
+            "attention_graph_replay": self.deepseek_v4_attention_calls,
             "moe": self.moe_calls,
         }[table_kind]()
 
@@ -277,8 +404,8 @@ def _half(calls: pd.DataFrame) -> dict[str, float]:
     }
 
 
-def summarize(calls: pd.DataFrame) -> dict[str, object]:
-    """Ratio statistics of one operator at one TP and EP size.
+def summarize(calls: pd.DataFrame, gate_lowest_error: float) -> dict[str, object]:
+    """Gate verdict and ratio statistics of one group of calls of one operator.
 
     The small and the large half are split at the median roofline time, which
     does not depend on the measured time.
@@ -288,8 +415,12 @@ def summarize(calls: pd.DataFrame) -> dict[str, object]:
     small = _half(calls[at_or_below_median])
     large = _half(calls[~at_or_below_median]) if (~at_or_below_median).any() else small
     measured_kernels = sorted(calls["measured_kernels"].dropna().unique())
+    error_median = calls["ratio"].median() - 1
     return {
+        "precision": calls["precision"].iloc[0],
         "rows": len(calls),
+        "error_median": error_median,
+        "within_gate": "PASS" if error_median >= gate_lowest_error else "FAIL",
         "ratio_p10": calls["ratio"].quantile(0.1),
         "ratio_median": calls["ratio"].median(),
         "ratio_p90": calls["ratio"].quantile(0.9),
@@ -306,25 +437,27 @@ def summarize(calls: pd.DataFrame) -> dict[str, object]:
     }
 
 
-def _table_kind(path: Path) -> str | None:
-    for kind in TABLE_KINDS:
-        if path.name == f"{kind}.csv" or path.name == f"{kind}_kernel_only.csv":
-            return kind
-    return None
-
-
 def _reason_to_skip(
     frame: pd.DataFrame, device: BaseDeviceSKUConfig, model: BaseModelConfig
 ) -> str | None:
-    precision = PrecisionType.from_string(frame["profiling_precision"].iloc[0])
     if frame["profiling_precision"].nunique() != 1:
         return "the table mixes profiling precisions"
-    if "quant_signature" in frame.columns and (frame["quant_signature"] != "none").any():
-        return "quantized table: each operator's precision comes from the quantization settings"
+    precision = PrecisionType.from_string(frame["profiling_precision"].iloc[0])
+    if precision is not model.get_default_precision():
+        return (
+            f"the table's profiling precision {precision.name} differs from the model config's "
+            f"default precision {model.get_default_precision().name}"
+        )
+    quant_signatures = (
+        set(frame["quant_signature"]) if "quant_signature" in frame.columns else {"none"}
+    )
+    if quant_signatures != {model.get_quant_signature()}:
+        return (
+            f"the table's quantization {sorted(quant_signatures)} differs from the model "
+            f"config's {model.get_quant_signature()!r}"
+        )
     if device.memory_bandwidth_gb_per_s is None:
         return f"device {device.get_type().name} has no memory bandwidth in the device registry"
-    if precision not in device.peak_arithmetic_tflops:
-        return f"device {device.get_type().name} has no {precision.name} rate in the device registry"
     for column in ("n_embd", "hidden_dim"):
         if column in frame.columns and (frame[column] != model.embedding_dim).any():
             return f"the table's {column} differs from the model config's hidden size"
@@ -332,53 +465,64 @@ def _reason_to_skip(
 
 
 def compare(
-    compute_root: Path, settings: RooflineSettings
+    compute_root: Path, settings: RooflineSettings, gate_lowest_error: float
 ) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
     summaries: list[dict[str, object]] = []
     skipped: list[dict[str, object]] = []
-    for table_path in sorted(compute_root.glob("*/*/*.csv")):
-        table_kind = _table_kind(table_path)
-        if table_kind is None:
+    # A model directory is one level below its device, or two below it when the
+    # model name has an organization.
+    tables_of_model: dict[tuple[str, str], list[tuple[str, Path]]] = {}
+    for table_path in sorted(compute_root.rglob("*.csv")):
+        name = TABLE_NAME.fullmatch(table_path.name)
+        if name is None:
             continue
-        device_name, model_name = table_path.parts[-3], table_path.parts[-2]
-        identity = {"device": device_name, "model": model_name, "table": table_path.name}
+        device_name, *model_parts = table_path.relative_to(compute_root).parts[:-1]
+        tables_of_model.setdefault((device_name, "/".join(model_parts)), []).append(
+            (name["kind"], table_path)
+        )
+    for (device_name, model_name), tables in tables_of_model.items():
+        identity = {"device": device_name, "model": model_name}
         device = BaseDeviceSKUConfig.create_from_type_string(device_name)
-        # A device without any peak rate is decided before the table is read.
+        # A device without any peak rate is decided before a table is read.
         if not device.peak_arithmetic_tflops:
-            skipped.append(
-                {**identity, "reason": f"device {device.get_type().name} has no peak rates in the device registry"}
-            )
+            reason = f"device {device.get_type().name} has no peak rates in the device registry"
+            skipped.extend({**identity, "table": path.name, "reason": reason} for _, path in tables)
             continue
         model = BaseModelConfig.create_from_name(model_name)
-        frame = pd.read_csv(table_path, low_memory=False)
-        reason = _reason_to_skip(frame, device, model)
-        if reason is not None:
-            skipped.append({**identity, "reason": reason})
-            continue
-        pricer = TablePricer(frame, model, device, settings)
-        if table_kind == "linear_op":
-            for operator, layer_kind in pricer.linear_operators_of_absent_layers().items():
-                skipped.append(
+        precisions = OperatorPrecisions(model)
+        for table_kind, table_path in tables:
+            table = {**identity, "table": table_path.name}
+            frame = pd.read_csv(table_path, low_memory=False)
+            reason = _reason_to_skip(frame, device, model)
+            if reason is not None:
+                skipped.append({**table, "reason": reason})
+                continue
+            pricer = TablePricer(frame, model, precisions, device, settings)
+            if table_kind == "linear_op":
+                skipped.extend(
                     {
-                        **identity,
+                        **table,
                         "operator": operator,
                         "reason": f"the model config has no {layer_kind} FFN layer",
                     }
+                    for operator, layer_kind in pricer.linear_operators_of_absent_layers().items()
                 )
-        calls = pd.DataFrame(pricer.calls(table_kind))
-        for (operator, tp_size, ep_size), group in calls.groupby(
-            ["operator", "tensor_parallel_size", "expert_parallel_size"]
-        ):
-            summaries.append(
-                {
-                    **identity,
-                    "operator": operator,
-                    "tensor_parallel_size": tp_size,
-                    "expert_parallel_size": ep_size,
-                    **summarize(group),
-                }
+            calls = pd.DataFrame(
+                pricer.calls(table_kind), columns=[field.name for field in fields(PricedCall)]
             )
-        print(f"{device_name}/{model_name}/{table_path.name}: {len(calls)} calls", flush=True)
+            skipped.extend(
+                {**table, "operator": operator, "reason": reason}
+                for operator, reason in pricer.operators_without_device_rate.items()
+            )
+            for group_key, group in calls.groupby(list(GROUP_COLUMNS)):
+                summaries.append(
+                    {
+                        **table,
+                        **dict(zip(GROUP_COLUMNS, group_key)),
+                        **summarize(group, gate_lowest_error),
+                    }
+                )
+            print(f"{device_name}/{model_name}/{table_path.name}: {len(calls)} calls", flush=True)
     return summaries, skipped
 
 
@@ -393,19 +537,27 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--compute-root", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument(
+        "--gate-lowest-error",
+        type=float,
+        required=True,
+        help="lowest median error roofline / measured - 1 a group may have, such as -0.8",
+    )
     neutral = RooflineSettings()
     parser.add_argument("--kernel-launch-time-ms", type=float, default=neutral.kernel_launch_time_ms)
     parser.add_argument("--compute-efficiency", type=float, default=neutral.compute_efficiency)
     parser.add_argument("--memory-efficiency", type=float, default=neutral.memory_efficiency)
     arguments = parser.parse_args(argv)
+    if arguments.output_dir.exists():
+        parser.error(f"--output-dir {arguments.output_dir} exists; the results need a new directory")
     settings = RooflineSettings(
         kernel_launch_time_ms=arguments.kernel_launch_time_ms,
         compute_efficiency=arguments.compute_efficiency,
         memory_efficiency=arguments.memory_efficiency,
     )
 
+    summaries, skipped = compare(arguments.compute_root, settings, arguments.gate_lowest_error)
     arguments.output_dir.mkdir(parents=True, exist_ok=False)
-    summaries, skipped = compare(arguments.compute_root, settings)
     _write_csv(arguments.output_dir / "summary.csv", SUMMARY_COLUMNS, summaries)
     _write_csv(arguments.output_dir / "skipped.csv", SKIP_COLUMNS, skipped)
     (arguments.output_dir / "run.json").write_text(
@@ -413,9 +565,12 @@ def main(argv: list[str] | None = None) -> int:
             {
                 "compute_root": str(arguments.compute_root),
                 "roofline_settings": asdict(settings),
+                "gate_lowest_error": arguments.gate_lowest_error,
                 "python": platform.python_version(),
                 "pandas": pd.__version__,
                 "summary_rows": len(summaries),
+                "groups_within_gate": sum(row["within_gate"] == "PASS" for row in summaries),
+                "groups_below_gate": sum(row["within_gate"] == "FAIL" for row in summaries),
                 "rows_above_measured": sum(row["rows_above_measured"] for row in summaries),
                 "skipped_tables": sum("operator" not in row for row in skipped),
                 "skipped_operators": sum("operator" in row for row in skipped),
