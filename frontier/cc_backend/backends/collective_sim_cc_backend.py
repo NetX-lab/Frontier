@@ -575,7 +575,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
                 "progress": bool(cfg.runner_progress),
                 "print_args": bool(cfg.runner_print_args),
                 "stop_on_finished": bool(cfg.runner_stop_on_finished),
-                "heartbeat_s": int(cfg.runner_heartbeat_s),
+                "heartbeat_s": cfg.runner_heartbeat_s,
                 "out_dir": self._runner_out_dir,
             },
             "collective": self._build_collective_spec(

@@ -1,8 +1,8 @@
-"""The run end time reaches htsim as configured, so htsim's own check reads it.
+"""The run end time and the heartbeat interval reach htsim as configured, so htsim's own checks read them.
 
-htsim takes only an integer number of microseconds as the end of a run. A cast in
-Frontier would hide a bad value from that check: -0.5 would become 0, which htsim
-reads as unset and replaces with its 20 s default, and True would become a 1 us run.
+htsim takes only an integer number of microseconds as the end of a run and an integer number
+of seconds >= 0 as the heartbeat interval. A cast in Frontier would change a bad value before
+those checks: -0.5 would become a 0 us end time, True a 1 us run and "5" a 5 s interval.
 This module runs the built collective-sim binary.
 """
 
@@ -30,7 +30,7 @@ if not (BACKEND_ROOT / "sim/datacenter/htsim_ndp").is_file():
 PAYLOAD_BYTES = 8192
 
 
-def _dp_send(out_dir, end_us):
+def _dp_send(out_dir, end_us=20_000_000, **runner_fields):
     """TP=8 x DP=2 over two 8-GPU servers; the ATTN_DP send crosses servers."""
     from frontier.cc_backend.backends.collective_sim_cc_backend import (
         CollectiveSimCCBackend,
@@ -51,11 +51,12 @@ def _dp_send(out_dir, end_us):
         runtime_moe_expert_parallel_size=16,
         runner_out_dir=str(out_dir),
         runner_end_us=end_us,
+        **runner_fields,
     )
     return CollectiveSimCCBackend(config, ClusterType.DECODE, "h800", "h800_dgx", 16)
 
 
-@pytest.mark.parametrize("end_us", [-0.5, True, 7.0])
+@pytest.mark.parametrize("end_us", [-0.5, True, 7.0, 0, False, ""])
 def test_an_end_time_htsim_cannot_take_is_rejected_before_the_run(tmp_path, monkeypatch, end_us):
     # A regression would run htsim, which writes idmap.txt into the current directory.
     monkeypatch.chdir(tmp_path)
@@ -72,3 +73,14 @@ def test_an_integer_end_time_after_the_send_finishes_leaves_its_price(tmp_path, 
     prices = [_dp_send(tmp_path / str(end_us), end_us).predict_send_recv(PAYLOAD_BYTES, comm_domain="ATTN_DP")
               for end_us in (7, 20_000_000)]
     assert prices[0] == prices[1] > 0
+
+
+@pytest.mark.parametrize("heartbeat_s", ["5", 5.0])
+def test_a_heartbeat_interval_htsim_cannot_take_is_rejected_before_the_run(tmp_path, monkeypatch, heartbeat_s):
+    # A regression would run htsim, which writes idmap.txt into the current directory.
+    monkeypatch.chdir(tmp_path)
+    rejected = re.escape(f"Error: heartbeat_s must be an integer >= 0 s; got {heartbeat_s!r}.")
+    with pytest.raises(RuntimeError, match=rejected):
+        _dp_send(tmp_path / "runner", runner_heartbeat_s=heartbeat_s).predict_send_recv(
+            PAYLOAD_BYTES, comm_domain="ATTN_DP")
+    assert not (tmp_path / "runner" / "tm.cm").exists()
