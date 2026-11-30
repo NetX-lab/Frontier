@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import importlib
-import math
 import os
 import sys
 from collections import OrderedDict
@@ -768,8 +767,8 @@ class CollectiveSimCCBackend(BaseCCBackend):
         )
         if not participant_ranks:
             return 0.0
-        # The payload does not enter the intra-server section of the resolved scenario. The
-        # scenario is checked as native prediction checks it, so both reject the same values.
+        # The payload does not enter the launch term. The term comes from htsim's checked
+        # NVLink calculation of the resolved scenario, so both reject the same values.
         scenario = self._collective_sim.Scenario.from_dict(
             self._build_scenario(
                 kind="allreduce",
@@ -780,44 +779,9 @@ class CollectiveSimCCBackend(BaseCCBackend):
             )
         )
         scenario.validate()
-        intra_server = scenario.intra_server
-        if intra_server.model != "nvlink_analytic":
-            return 0.0
-        launch_overhead_us = float(intra_server.nvlink_allreduce_launch_overhead_us)
-        if launch_overhead_us <= 0.0:
-            return 0.0
-
-        gpus_per_server = max(int(self._config.cluster_gpus_per_server), 1)
-        counts_per_server: Dict[int, int] = {}
-        for rank in participant_ranks:
-            server_idx = rank // gpus_per_server
-            counts_per_server[server_idx] = counts_per_server.get(server_idx, 0) + 1
-        if not counts_per_server:
-            return 0.0
-
-        ranks_in_group = len(participant_ranks)
-        servers_in_group = len(counts_per_server)
-        gpus_per_group_per_server = max(
-            1,
-            int(round(float(ranks_in_group) / float(servers_in_group))),
-        )
-        if gpus_per_group_per_server <= 1:
-            return 0.0
-
-        if servers_in_group <= 1:
-            steps = 2 * (ranks_in_group - 1)
-        else:
-            steps = int(
-                math.ceil(
-                    2.0
-                    * (float(ranks_in_group) - 1.0)
-                    * (float(gpus_per_group_per_server) - 1.0)
-                    / float(gpus_per_group_per_server)
-                )
-            )
-        if steps <= 0:
-            return 0.0
-        return (steps * launch_overhead_us) / 1000.0
+        # A scenario whose intra-server model adds no launch term reports none.
+        _, assumptions = self._collective_sim.estimate_intra_server_ms(scenario)
+        return assumptions.get("estimated_allreduce_launch_overhead_us", 0.0) / 1000.0
 
     def _predict_allreduce(
         self,

@@ -134,10 +134,17 @@ def test_the_launch_overhead_estimate_reads_the_resolved_scenario(tmp_path):
 
 
 @needs_htsim
-@pytest.mark.parametrize("overhead", [True, "3", float("nan")])
-def test_the_launch_overhead_estimate_rejects_what_native_prediction_rejects(tmp_path, overhead):
+@pytest.mark.parametrize(("overhead", "rejected"), [
+    *[(overhead, "^intra_server.nvlink_allreduce_launch_overhead_us must be a finite number, got ")
+      for overhead in (True, "3", float("nan"))],
+    # A finite overhead whose launch term overflows.
+    (1e308, "^the intra_server terms give a non-finite NVLink time, got inf ms$"),
+])
+def test_the_launch_overhead_estimate_rejects_what_native_prediction_rejects(tmp_path, monkeypatch, overhead,
+                                                                             rejected):
+    # A regression would run htsim, which writes idmap.txt into the current directory.
+    monkeypatch.chdir(tmp_path)
     backend = _ep16_pod(tmp_path, scenario_profile="h800_rail", nvlink_allreduce_launch_overhead_us=overhead)
-    rejected = "^intra_server.nvlink_allreduce_launch_overhead_us must be a finite number, got "
     with pytest.raises(ValueError, match=rejected):
         backend.predict_allreduce(65536, 8, comm_domain="ATTN_TP", cuda_graph=False)
     with pytest.raises(ValueError, match=rejected):
@@ -145,6 +152,34 @@ def test_the_launch_overhead_estimate_rejects_what_native_prediction_rejects(tmp
     valid = _ep16_pod(tmp_path, scenario_profile="h800_rail", nvlink_allreduce_launch_overhead_us=3.0)
     assert valid.estimate_intra_server_allreduce_launch_overhead_ms(
         num_devices=8, comm_domain="ATTN_TP") == pytest.approx(14 * 3.0 / 1000.0)
+
+
+def _local_allreduce_pod(tmp_path, bw_GBps, efficiency):
+    """An 8-GPU ATTN_TP all-reduce priced by NVLink transfer alone."""
+    return _ep16_pod(tmp_path, intra_server_model="nvlink_analytic", nvlink_one_way_bw_GBps=bw_GBps,
+                     nvlink_efficiency=efficiency, nvlink_latency_us=0.0, nvlink_allreduce_launch_overhead_us=0.0)
+
+
+@needs_htsim
+# 2 * 7/8 of 65536 bytes per rank, at 45 kB/s and at 1 GB/s.
+@pytest.mark.parametrize(("bw_GBps", "efficiency", "price_ms"), [
+    (450.0, 1e-7, 114688 / 45e3 * 1e3), (1e303, 1e-303, 114688 / 1e9 * 1e3)])
+def test_a_local_allreduce_is_priced_at_the_bandwidth_times_the_efficiency_on_every_call(
+        tmp_path, monkeypatch, bw_GBps, efficiency, price_ms):
+    monkeypatch.chdir(tmp_path)
+    backend = _local_allreduce_pod(tmp_path, bw_GBps, efficiency)
+    # The second call reads the cached price.
+    assert [backend.predict_allreduce(65536, 8, comm_domain="ATTN_TP", cuda_graph=False)
+            for _ in range(2)] == [pytest.approx(price_ms, rel=1e-12)] * 2
+
+
+@needs_htsim
+def test_a_local_transfer_time_beyond_float_range_is_rejected_on_every_call(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    backend = _local_allreduce_pod(tmp_path, 450.0, 1e-314)
+    for _ in range(2):
+        with pytest.raises(ValueError, match="^the intra_server terms give a non-finite NVLink time, got inf ms$"):
+            backend.predict_allreduce(65536, 8, comm_domain="ATTN_TP", cuda_graph=False)
 
 
 @needs_htsim
