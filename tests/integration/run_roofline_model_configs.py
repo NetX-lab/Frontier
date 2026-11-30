@@ -7,8 +7,9 @@ From the repository root, with an output directory that does not exist yet:
 A roofline run stops at start-up when an operator of its model has no roofline work
 model, so a case that exits with 0 has priced every operator the simulator asked for.
 Each case runs under the audit of tests/integration/test_roofline_matrix.py, and it
-passes only when it also read nothing under data/profiling, trained nothing and left
-its predictor cache empty.
+passes only when it also read nothing under data/profiling, trained nothing, left
+its predictor cache empty, and wrote one system_metrics.json that names the roofline
+predictor type and reports every request of the case as completed.
 The Qwen configs run the co-location MoE or dense example with one short request;
 DeepSeek-V4-Flash runs two pinned v0.28.0 reference cases with roofline timing instead
 of their dummy timing; Step-5-Preview runs the H200 P/D workload command with one
@@ -81,7 +82,7 @@ def _audited(argv: list[str]) -> list[str]:
     return [*argv[:module], str(AUDITED_SIMULATOR), *argv[module:]]
 
 
-def _colocation_command(name: str, out: Path) -> tuple[list[str], dict[str, str]]:
+def _colocation_command(name: str, out: Path) -> tuple[list[str], dict[str, str], int]:
     example, settings, extra = COLOCATION_CASES[name]
     python = out / "audited-python"
     python.write_text(f"#!/bin/sh\nexec {shlex.quote(sys.executable)} {shlex.quote(str(AUDITED_SIMULATOR))} \"$@\"\n")
@@ -91,7 +92,7 @@ def _colocation_command(name: str, out: Path) -> tuple[list[str], dict[str, str]
     device_flags = [item for flag, value in H200_FLAGS.items() for item in (f"--{flag}", value)]
     script = REPO / f"examples/architecture/co-location/offline/{example}_model_basic.sh"
     return ["bash", str(script), "--", *device_flags, *ROOFLINE, *extra,
-            "--metrics_config_cache_dir", str(out / "cache")], environment
+            "--metrics_config_cache_dir", str(out / "cache")], environment, int(SMOKE_WORKLOAD["NUM_REQUESTS"])
 
 
 def _on_h200(flag: str, value: str) -> str:
@@ -101,7 +102,7 @@ def _on_h200(flag: str, value: str) -> str:
     return value
 
 
-def _dsv4_command(name: str, out: Path) -> tuple[list[str], dict[str, str]]:
+def _dsv4_command(name: str, out: Path) -> tuple[list[str], dict[str, str], int]:
     fixtures = REPO / "tests/fixtures/vllm_versions/v0.28.0"
     cases = {case["case_id"]: case for case in json.loads((fixtures / "reference_cases.json").read_text())["cases"]}
     case_id = DSV4_CASES[name]
@@ -115,11 +116,12 @@ def _dsv4_command(name: str, out: Path) -> tuple[list[str], dict[str, str]]:
         value = args[index].replace("{inputs}", str(fixtures / "inputs" / case_id))
         kept.append(_on_h200(kept[-1], value) if kept else value)
         index += 1
+    requests = len((fixtures / "inputs" / case_id / "requests.csv").read_text().splitlines()) - 1
     return _audited([sys.executable, "-m", "frontier.main", *kept, *ROOFLINE, *DSV4_FLAGS,
-                     *_metrics_flags(name, out)]), {}
+                     *_metrics_flags(name, out)]), {}, requests
 
 
-def _step5_command(name: str, out: Path) -> tuple[list[str], dict[str, str]]:
+def _step5_command(name: str, out: Path) -> tuple[list[str], dict[str, str], int]:
     from tests.integration.step5_pd.frontier_workload import command
 
     requests, prompt_tokens, decode_tokens = STEP5_CASES[name]
@@ -127,20 +129,28 @@ def _step5_command(name: str, out: Path) -> tuple[list[str], dict[str, str]]:
     trace.write_text("arrived_at,num_prefill_tokens,num_decode_tokens\n" + "".join(
         f"{index}.0,{prompt_tokens},{decode_tokens}\n" for index in range(requests)))
     engine = json.loads((REPO / "tests/integration/step5_pd/canonical_run_h200.json").read_text())["engine"]
-    return _audited([*command("h200_32", engine, trace, out, {}, False, None, False), *ROOFLINE]), {}
+    return _audited([*command("h200_32", engine, trace, out, {}, False, None, False), *ROOFLINE]), {}, requests
 
 
-def _request_times(out: Path) -> dict:
+def request_times(out: Path, expected_requests: int) -> dict:
+    """Request times of a case, with each reason its output is not that of a completed roofline run."""
     files = sorted(out.rglob("system_metrics.json"))
     if len(files) != 1:
-        return {"system_metrics_files": len(files)}
+        return {"result_failures": [f"{len(files)} system_metrics.json files, expected 1"]}
     metrics = json.loads(files[0].read_text())
-    return {
-        "predictor_type": metrics["simulation_metadata"]["execution_time_predictor_type"],
-        "requests": metrics["simulation_metadata"]["total_requests"],
-        **{f"{section}_mean_ms": metrics[f"{section}_statistics"]["mean"]
-           for section in ("ttft", "tpot", "request_e2e_time")},
+    metadata = metrics["simulation_metadata"]
+    reported = {
+        "predictor_type": metadata["execution_time_predictor_type"],
+        "requests": metadata["total_requests"],
+        "completed_requests": metadata["completed_requests"],
     }
+    expected = {"predictor_type": "roofline", "requests": expected_requests, "completed_requests": expected_requests}
+    times = {f"{section}_mean_ms": metrics[f"{section}_statistics"]["mean"]
+             for section in ("ttft", "tpot", "request_e2e_time")}
+    failures = [f"{key}={reported[key]}, expected {value}" for key, value in expected.items() if reported[key] != value]
+    failures += [f"{name}={times[name]}, expected a time above zero"
+                 for name in ("ttft_mean_ms", "request_e2e_time_mean_ms") if not (times[name] or 0) > 0]
+    return {**reported, **times, "result_failures": failures}
 
 
 def main() -> int:
@@ -156,7 +166,7 @@ def main() -> int:
         cache = out / "cache"
         cache.mkdir(parents=True)
         audit_failures = out / "audit-failures"
-        command, overrides = builders[name](name, out)
+        command, overrides, expected_requests = builders[name](name, out)
         environment = {**os.environ, "PYTHONPATH": str(REPO), "WANDB_DISABLED": "true", "VIDUR_DISABLE_WANDB": "1",
                        "ROOFLINE_EMPTY_CACHE": str(cache), "ROOFLINE_PROBE_FAILURES": str(audit_failures),
                        **overrides}
@@ -167,13 +177,13 @@ def main() -> int:
             "audited": "Roofline probes installed." in (out / "run.log").read_text(),
             "measured_input_accesses": audit_failures.read_text().splitlines() if audit_failures.exists() else [],
             "predictor_cache_entries": len(list(cache.iterdir())),
-            **(_request_times(out) if code == 0 else {}),
+            **(request_times(out, expected_requests) if code == 0 else {}),
         }
         print(name, json.dumps(results[name]), flush=True)
     (args.output_root / "summary.json").write_text(json.dumps(results, indent=1) + "\n")
     return int(any(
         result["exit_code"] or not result["audited"] or result["measured_input_accesses"]
-        or result["predictor_cache_entries"]
+        or result["predictor_cache_entries"] or result.get("result_failures")
         for result in results.values()
     ))
 
