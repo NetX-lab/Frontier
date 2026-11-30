@@ -58,6 +58,32 @@ def test_cross_server_matrix_reaches_htsim_and_cache_keeps_the_placement(tmp_pat
 
 
 @pytest.mark.skipif(not (SIM / 'python/collective_sim_core').is_dir(), reason='initialize collective-sim')
+@pytest.mark.parametrize('order', ['TP,TP,EP', 'TP,EP'])
+def test_omitting_active_dp_fails_before_placing_matrix_or_scalar(tmp_path, monkeypatch, order):
+    backend = _htsim(tmp_path, servers=2, gpus_per_server=2, attn_tp=2, attn_dp=2,
+                     table=TP_TABLE, single_server_price_source='measured', placement_order=order)
+    # Both routes depend on the group. No rank may be constructed from this placement.
+    monkeypatch.setattr(backend, '_build_participant_ranks', lambda **kw: pytest.fail('built invalid ranks'))
+    matrix = [[0] * 4 for _ in range(4)]
+    matrix[0][2] = 65536
+    with pytest.raises(ValueError, match='DP.*not in placement_order'):
+        backend.predict_all_to_allv(matrix, comm_domain='EP')
+    with pytest.raises(ValueError, match='DP.*not in placement_order'):
+        backend.predict_all_to_all(65536, 4, comm_domain='EP')
+
+
+@pytest.mark.skipif(not (SIM / 'sim/datacenter/htsim_ndp').is_file(), reason='build htsim_ndp')
+@pytest.mark.parametrize('order', ['TP,CP,DP,EP', 'TP,DP'])
+def test_shared_ep_placement_needs_only_active_physical_dimensions(tmp_path, order):
+    backend = _htsim(tmp_path, servers=2, gpus_per_server=2, attn_tp=2, attn_dp=2,
+                     table=TP_TABLE, single_server_price_source='measured', placement_order=order)
+    matrix = [[0] * 4 for _ in range(4)]
+    matrix[0][2] = 65536
+    assert backend.predict_all_to_allv(matrix, comm_domain='EP') == 0.0040704
+    assert (tmp_path / 'runner/tm.cm').read_text().splitlines()[-1] == '0->2 id 1 start 0 size 65536'
+
+
+@pytest.mark.skipif(not (SIM / 'python/collective_sim_core').is_dir(), reason='initialize collective-sim')
 @pytest.mark.parametrize('source,error', [('measured', MeasuredCCOutOfRangeError), ('htsim', ValueError)])
 @pytest.mark.parametrize('order', ['TP,CP,DP,EP', 'TP,TP,CP,DP,EP'])
 def test_one_server_group_fails_without_a_matrix_measurement(tmp_path, source, error, order):

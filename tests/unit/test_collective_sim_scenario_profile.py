@@ -49,7 +49,8 @@ def scenarios(monkeypatch):
 @pytest.fixture
 def without_htsim(monkeypatch, tmp_path):
     monkeypatch.setattr(CollectiveSimCCBackend, "_resolve_collective_sim_repo_root", lambda self: tmp_path)
-    monkeypatch.setattr(CollectiveSimCCBackend, "_load_collective_sim_core", lambda self: SimpleNamespace(unique_dims=tuple))
+    core = SimpleNamespace(unique_dims=tuple, validate_placement_order=lambda order, sizes: None)
+    monkeypatch.setattr(CollectiveSimCCBackend, "_load_collective_sim_core", lambda self: core)
 
 
 def _ep16_pod(tmp_path, **config):

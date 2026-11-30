@@ -210,12 +210,6 @@ class CollectiveSimCCBackend(BaseCCBackend):
                 f"Supported domains: {sorted(self._KNOWN_DOMAINS)}"
             )
 
-        mapped = self._DOMAIN_TO_COLLECTIVE_SIM[domain]
-        if mapped not in self._placement_order:
-            raise ValueError(
-                f"comm_domain={domain} maps to {mapped}, but {mapped} is not in "
-                f"placement_order={self._placement_order}"
-            )
         return domain
 
     def _get_static_parallel_dim_sizes(self) -> Dict[str, int]:
@@ -640,6 +634,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
             normalized_domain=normalized_domain,
             participant_count=participant_count,
         )
+        self._collective_sim.validate_placement_order(self._placement_order, parallel_dim_sizes)
         domain_size = self._get_effective_domain_size(
             normalized_domain=normalized_domain,
             mapped_domain=mapped_domain,
@@ -751,30 +746,11 @@ class CollectiveSimCCBackend(BaseCCBackend):
         self._validate_num_devices(num_devices, "allreduce")
         if num_devices <= 1:
             return 0.0
-        if self.measured_backend_for(comm_domain, num_devices) is not None:
+        participants = self._resolve_participants(comm_domain, num_devices)
+        if participants is None:
             return 0.0
-
-        normalized_domain = self._normalize_comm_domain(comm_domain)
-        mapped_domain = self._DOMAIN_TO_COLLECTIVE_SIM[normalized_domain]
-        parallel_dim_sizes = self._select_parallel_dim_sizes(
-            normalized_domain=normalized_domain,
-            participant_count=num_devices,
-        )
-        domain_size = self._get_effective_domain_size(
-            normalized_domain=normalized_domain,
-            mapped_domain=mapped_domain,
-            parallel_dim_sizes=parallel_dim_sizes,
-        )
-        if domain_size <= 1:
-            return 0.0
-
-        participant_ranks = self._build_participant_ranks(
-            normalized_domain=normalized_domain,
-            mapped_domain=mapped_domain,
-            participant_count=num_devices,
-            parallel_dim_sizes=parallel_dim_sizes,
-        )
-        if not participant_ranks:
+        mapped_domain, parallel_dim_sizes, participant_ranks = participants
+        if self._single_server_backend is not None and self._in_one_server(participant_ranks):
             return 0.0
         # The payload does not enter the launch term. htsim checks the resolved scenario as it
         # does before a priced run, so both reject the same values.
