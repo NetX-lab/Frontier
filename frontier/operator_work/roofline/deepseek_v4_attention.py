@@ -91,6 +91,23 @@ class DeepSeekV4AttentionWork:
             return 0
         return self.features.values[name]
 
+    def window_cache_rows(self, sliding_window: int) -> int:
+        """Window rows the call reads: each request's query tokens and the cached tokens its first query reaches back to."""
+        return sum(
+            query + min(context, sliding_window - 1)
+            for query, context in self.features.query_and_context_lengths
+        )
+
+    @property
+    def compressed_cache_rows(self) -> int:
+        """Compressed rows the requests hold after the call; an uncompressed layer has none."""
+        if self.compress_ratio == 1:
+            return 0
+        return sum(
+            (context + query) // self.compress_ratio
+            for query, context in self.features.query_and_context_lengths
+        )
+
 
 @dataclass(frozen=True)
 class _CompressedRows:
@@ -197,8 +214,8 @@ def dsv4_sparse_attention(
     model = dimensions.model
     window_pairs = work.count("sum_swa_key_pairs")
     selected_pairs = work.count("sum_selected_key_pairs")
-    window_rows = work.count("sum_swa_cache_rows")
-    compressed_rows = min(selected_pairs, work.count("sum_compressed_cache_rows"))
+    window_rows = work.window_cache_rows(model.sliding_window)
+    compressed_rows = min(selected_pairs, work.compressed_cache_rows)
     padded_width = _padded_query_width(dimensions)
     return RooflineWork(
         arithmetic_operations=ATTENTION_OPERATIONS_PER_PAIR_AND_ELEMENT
@@ -425,7 +442,7 @@ def dsv4_index_scores(dimensions: OperatorDimensions, work: DeepSeekV4AttentionW
         * model.index_n_heads
         * (_INDEX_OPERATIONS_PER_ELEMENT * model.index_head_dim + _INDEX_OPERATIONS_PER_HEAD),
         bytes_moved=(
-            work.count("sum_compressed_cache_rows") * deepseek_v4_index_cache_row_bytes(model)
+            work.compressed_cache_rows * deepseek_v4_index_cache_row_bytes(model)
             + work.rows * _index_query_width(dimensions) * _QUANTIZED_ACTIVATION_BYTES
             + work.rows * model.index_n_heads * _SCORE_BYTES
             + pairs * _SCORE_BYTES

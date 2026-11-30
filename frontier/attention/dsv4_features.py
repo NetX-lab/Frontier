@@ -52,6 +52,8 @@ DSV4_FEATURE_COLUMNS = {
 class DeepSeekV4BatchFeatures:
     phase: str
     values: dict[str, int]
+    # Query and context length of each request; a dummy forward has none. Not a trained feature.
+    query_and_context_lengths: tuple[tuple[int, int], ...] = ()
 
 
 def dsv4_feature_columns(scope: str, phase: str) -> tuple[str, ...]:
@@ -123,13 +125,10 @@ def build_dsv4_features(
         "sum_selected_key_pairs": selected_pairs,
         "num_compressed_writes": sum((c + q) // compress_ratio - c // compress_ratio
                                      for q, c in pairs) if compressed else 0,
-        "sum_swa_cache_rows": sum(q + min(c, sliding_window - 1) for q, c in pairs),
-        "sum_compressed_cache_rows": sum((c + q) // compress_ratio
-                                         for q, c in pairs) if compressed else 0,
         "min_query_len": min(query_lengths), "max_query_len": max(query_lengths),
         "min_context_len": min(context_lengths), "max_context_len": max(context_lengths),
         "max_key_len": max(c + q for q, c in pairs),
-    })
+    }, pairs)
 
 
 def dsv4_request_is_decoding(batch) -> list[bool]:
