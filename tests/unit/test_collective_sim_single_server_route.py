@@ -45,6 +45,9 @@ def htsim_calls(monkeypatch, tmp_path):
         # The stand-in accepts every scenario, as its prediction does.
         Scenario=SimpleNamespace(from_dict=lambda scenario: SimpleNamespace(
             validate=lambda: None, intra_server=SimpleNamespace(**scenario["intra_server"]))),
+        # The stand-in's NVLink estimate adds the configured launch term once.
+        estimate_intra_server_ms=lambda scenario: (0.0, {
+            "estimated_allreduce_launch_overhead_us": scenario.intra_server.nvlink_allreduce_launch_overhead_us}),
     )
     monkeypatch.setattr(CollectiveSimCCBackend, "_load_collective_sim_core", lambda self: collective_sim)
     return calls
