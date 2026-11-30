@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-30 | Roofline predictor type: the model families it now prices (GDN, DeepSeek-V4, Step5, FP4 and FP8 block-wise experts), the start-up rules that changed, the DeepSeek-V4 ledger flags and the model-config run. |
 | 2026-11-28 | Documented the `roofline` execution-time predictor type. |
 | 2026-11-28 | Documented the `collective_sim` defaults: the NCCL models and the stop when the collective has finished. |
 | 2026-11-26 | Documented the DP dummy-forward timeline, `async_scheduling`, `moe_skip_padding`, and the collective scaling factors with their default per simulated vLLM version. |
@@ -468,20 +469,27 @@ CASE_FILTER=co-location/offline bash examples/architecture/run_roofline_matrix.s
 ENABLE_DUMMY_MODE=false bash examples/architecture/pdd/offline/moe_model_basic.sh -- \
   --execution_time_predictor_config_type roofline \
   --roofline_execution_time_predictor_config_kernel_launch_time_ms 0.002
+
+# The Qwen configs, DeepSeek-V4-Flash and Step-5-Preview of data/config/models on H200 (12 cases, about 10 minutes).
+python tests/integration/run_roofline_model_configs.py --output-root "$TMPDIR/roofline-model-configs"
 ```
+
+The roofline prices dense attention, gated delta network (GDN) layers, DeepSeek-V4 attention and hyper-connections, Step5 sliding-window and sparse attention, the linear, normalization and residual operators, the dense, shared-expert and routed-expert FFN, and an embedded multi-token-prediction head. `tests/integration/run_roofline_model_configs.py` runs one case per Qwen config, two DeepSeek-V4-Flash cases (co-location and PDD) and one Step-5-Preview PDD case; a case passes when it exits with 0, which means it priced every operator the simulator asked for, and when the audit of `tests/integration/test_roofline_matrix.py` saw no read under `data/profiling`, no training and no predictor cache entry. `--case <name>` selects cases.
 
 A roofline run stops at start-up, with a message that names the setting, when it selects something the roofline has no model for:
 
-- a vLLM version other than `v0.10.2`; the rules for launched kernels follow that version;
-- a model with GDN layers, latent (MLA) or sparse (DSA) attention, a DeepSeek-V4 model, or a Step5 model;
+- a model with latent (MLA) attention or DeepSeek-V3.2 sparse (DSA) attention;
 - a device without peak rates, or without a rate for an operator's precision (today `h800` and `h20` have none, and `rtx_pro_6000` has none for FP16);
 - a communication backend other than `analytical`, `astra_sim_analytical` or `collective_sim`, and a KV-cache or M2N transfer type other than `analytical`;
-- quantized routed experts other than FP8 with dynamic per-tensor input scales;
+- quantized routed experts other than FP4 weights and FP8 with dynamic input scales (per tensor, or per group with block-wise weight scales);
+- `--replica_config_moe_routing_distribution_type position_cyclic`, which prices a routed layer from measured expert rows of each position;
 - a speculative-decoding method other than a multi-token-prediction head embedded in the target model, such a head together with `num_pipeline_stages > 1`, or a measured proposer latency profile;
 - `--replica_config_moe_skip_padding`, which prices a routed layer without assignments from measured grouped GEMM rows;
 - a per-role calibration scale.
 
 An MoE batch with more than 32,768 tokens in one EP domain (one fused-MoE chunk of vLLM) is not priced; the run stops with an error that names the operator and the limit.
+
+A DeepSeek-V4 run needs `--no-metrics_config_store_frontier_stage_batch_ledger` and `--no-metrics_config_store_frontier_stage_batch_ledger_summary`, as with the trained predictor types: the ledger requires the operator times of a stage to sum to the stage time, and a DeepSeek-V4 layer time is the critical path of parallel streams.
 
 How to read the result:
 
@@ -489,6 +497,8 @@ How to read the result:
 - The roofline time is an idealized estimate. It is not a guaranteed lower bound and not calibration evidence. Against the H200 kernel-only tables, with the default settings, it is 20% to 35% below the measured time for matrix products and normalizations and a factor of 2 to 5 below for the attention kernels, the rotary embedding, the gated activation and the grouped GEMM.
 - Routing top-k and shuffling cost almost nothing in a roofline run. Measured, they are a visible share of the routed-expert time at small batches (at 1 token on Qwen3-235B-A22B, TP8/EP1: 36.7% and 18.5% of the grouped GEMM's time), so small MoE batches are more optimistic than large ones.
 - A kernel launch time of about 0.002 ms is the order of the smallest measured device time per kernel on H200.
+- The kernel counts are those of vLLM `v0.10.2`; `v0.28.0` and `step-5-preview` runs are taken to launch the same kernels for the shared operators. The GDN, DeepSeek-V4 and Step5 scopes count one kernel per named step or scope; no kernel trace backs these counts.
+- FP4 expert weights are read at their stored size and their products take the rate of the model's default precision, since no device lists an FP4 rate.
 - `system_metrics.json` records the mode under `simulation_metadata`: `execution_time_predictor_type`, and a `roofline` entry with the three settings and, per cluster role, the device, its peak arithmetic rate per precision used, and its memory bandwidth. Runs of the other predictor types do not carry these keys.
 
 ### KV cache transfer
