@@ -1,10 +1,10 @@
 """Compare roofline operator times with the measured times of profiling tables.
 
-For every linear-operator, attention and MoE table under a compute root, each
-measured operator call that has a roofline work model is priced with
+For every linear-operator, attention, Step5 attention and MoE table under a
+compute root, each measured operator call that has a roofline work model is priced with
 ``frontier.operator_work.roofline`` on the table's device and set beside the
-measured median time. Each operator takes the precision the model config's
-quantization settings give it, by the rule of the roofline predictor.
+measured median time. Operators take their precision from the model config.
+A routed expert product takes its recorded precision when the row specifies one.
 
 Two checks are reported per operator, TP size, EP size and row group:
 
@@ -36,7 +36,7 @@ import json
 import platform
 import re
 import sys
-from dataclasses import asdict, dataclass, fields
+from dataclasses import asdict, dataclass, fields, replace
 from pathlib import Path
 from typing import Iterator
 
@@ -48,10 +48,12 @@ from frontier.attention.dsv4_features import (
     build_dsv4_dummy_features,
     build_dsv4_features,
 )
+from frontier.attention.step5 import describe_step5_layer
 from frontier.config.device_sku_config import BaseDeviceSKUConfig
 from frontier.config.model_config import BaseModelConfig
 from frontier.config.precision_type import PrecisionType
 from frontier.config.quantization_manager import QuantizationManager
+from frontier.execution_time_predictor.step5 import step5_workload_of_row
 from frontier.operator_work.attention import (
     KVCacheSaveWork,
     attention_layouts_of_profiling_rows,
@@ -61,6 +63,7 @@ from frontier.operator_work.grouped_gemm import LaneRoutedRows, lane_routed_rows
 from frontier.operator_work.roofline.deepseek_v4_attention import DeepSeekV4AttentionWork
 from frontier.operator_work.roofline.operators import ROOFLINE_OPERATORS, roofline_work
 from frontier.operator_work.roofline.precisions import OperatorPrecisions
+from frontier.operator_work.roofline.step5_attention import Step5AttentionWork
 from frontier.operator_work.roofline.work import RooflineSettings, roofline_time_ms
 from frontier.operators import resolve_operator_query_tp_mode
 from frontier.operators.families import get_operator_family
@@ -70,19 +73,19 @@ from frontier.spec_decode.mtp_registry import get_target_embedded_mtp_linear_ops
 # A table name is its kind, then the measurement type and the version of the
 # measurement when it is not the first one.
 TABLE_NAME = re.compile(
-    r"(?P<kind>linear_op|attention_graph_replay|attention|moe)(_kernel_only)?(_v\d+\w*)?\.csv"
+    r"(?P<kind>linear_op|attention_graph_replay|step5_attention|attention|moe)"
+    r"(_kernel_only)?(_v\d+\w*)?\.csv"
 )
 TP_COLUMN = "num_tensor_parallel_workers"
 EP_COLUMN = "expert_parallel_size"
 SKIP_COLUMNS = ("device", "model", "table", "operator", "reason")
-GROUP_COLUMNS = ("operator", "tensor_parallel_size", "expert_parallel_size", "row_group")
+GROUP_COLUMNS = ("operator", "tensor_parallel_size", "expert_parallel_size", "row_group", "precision")
 
 SUMMARY_COLUMNS = (
     "device",
     "model",
     "table",
     *GROUP_COLUMNS,
-    "precision",
     "rows",
     "error_median",
     "within_gate",
@@ -164,6 +167,8 @@ class TablePricer:
         counts: list,
         replicated: bool = False,
         row_groups: list[str] | None = None,
+        *,
+        expert_precision: PrecisionType | None = None,
     ) -> Iterator[PricedCall]:
         measured = rows[f"time_stats.{operator}.median"].to_numpy(dtype=float)
         kernel_column = f"time_stats.{operator}.kernel_count"
@@ -181,6 +186,8 @@ class TablePricer:
         dimensions = {
             tp: self._precisions.dimensions(operator, tp) for tp in {1, *map(int, tp_sizes)}
         }
+        if expert_precision is not None:
+            dimensions = {tp: replace(shape, precision=expert_precision) for tp, shape in dimensions.items()}
         memory_bandwidth = self._device.memory_bandwidth() * self._settings.memory_efficiency
         for index, call_counts in enumerate(counts):
             if not measured[index] > 0:
@@ -343,6 +350,48 @@ class TablePricer:
                 operator, self._frame, work, self._is_replicated(operator), row_groups
             )
 
+    def step5_attention_calls(self) -> Iterator[PricedCall]:
+        """The scopes of each Step5 attention call, grouped by layer kind, phase, graph mode and workload.
+
+        A row's scopes and their steps come from the layer metadata, as the
+        roofline predictor takes them. A scope the row's call does not run has
+        no measured time.
+        """
+        metadata_of_layer = {}
+        rows_of_scope: dict[str, list[int]] = {}
+        work_of_scope: dict[str, list[Step5AttentionWork]] = {}
+        row_groups = []
+        for index, row in enumerate(self._frame.to_dict("records")):
+            layer = (int(row["global_layer_id"]), int(row[TP_COLUMN]))
+            if layer not in metadata_of_layer:
+                metadata_of_layer[layer] = describe_step5_layer(
+                    self._model,
+                    layer[0],
+                    attention_tp_size=layer[1],
+                    moe_tp_size=1,
+                    expert_parallel_size=1,
+                )
+            metadata = metadata_of_layer[layer]
+            workload = step5_workload_of_row(row)
+            row_groups.append(
+                "/".join(
+                    row[name]
+                    for name in ("attention_variant", "phase", "graph_mode", "native_workload")
+                )
+            )
+            for scope, steps in metadata.attention_scopes(workload):
+                rows_of_scope.setdefault(scope, []).append(index)
+                work_of_scope.setdefault(scope, []).append(
+                    Step5AttentionWork(metadata, workload, scope, steps)
+                )
+        for scope, rows in rows_of_scope.items():
+            yield from self._calls(
+                scope,
+                self._frame.iloc[rows],
+                work_of_scope[scope],
+                row_groups=[row_groups[index] for index in rows],
+            )
+
     def moe_calls(self) -> Iterator[PricedCall]:
         gate_rows = self._frame["num_tokens"]
         # A row of a balanced rank class holds the tokens its routing was drawn
@@ -360,7 +409,15 @@ class TablePricer:
             ("moe_shuffling", routed_rows),
             ("moe_grouped_gemm", routed_rows),
         ):
-            if f"time_stats.{operator}.median" in self._frame.columns:
+            if f"time_stats.{operator}.median" not in self._frame.columns:
+                continue
+            if operator == "moe_grouped_gemm" and "moe_routed_precision" in self._frame:
+                for label, positions in self._frame.groupby("moe_routed_precision", dropna=False).indices.items():
+                    yield from self._calls(
+                        operator, self._frame.iloc[positions], [counts[i] for i in positions],
+                        expert_precision=PrecisionType.from_string(label),
+                    )
+            else:
                 yield from self._calls(operator, self._frame, counts)
 
     def calls(self, table_kind: str) -> Iterator[PricedCall]:
@@ -368,6 +425,7 @@ class TablePricer:
             "linear_op": self.linear_calls,
             "attention": self.attention_calls,
             "attention_graph_replay": self.deepseek_v4_attention_calls,
+            "step5_attention": self.step5_attention_calls,
             "moe": self.moe_calls,
         }[table_kind]()
 
@@ -393,7 +451,6 @@ def summarize(calls: pd.DataFrame, gate_lowest_error: float) -> dict[str, object
     measured_kernels = sorted(calls["measured_kernels"].dropna().unique())
     error_median = calls["ratio"].median() - 1
     return {
-        "precision": calls["precision"].iloc[0],
         "rows": len(calls),
         "error_median": error_median,
         "within_gate": "PASS" if error_median >= gate_lowest_error else "FAIL",
