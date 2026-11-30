@@ -42,12 +42,10 @@ def htsim_calls(monkeypatch, tmp_path):
     # Without a scenario profile the resolved hardware sections are the explicit ones.
     collective_sim = SimpleNamespace(
         predict_collective_time=lambda scenario, repo_root: calls.append(scenario) or {"predicted_time_ms": HTSIM_MS},
-        # The stand-in accepts every scenario, as its prediction does.
-        Scenario=SimpleNamespace(from_dict=lambda scenario: SimpleNamespace(
-            validate=lambda: None, intra_server=SimpleNamespace(**scenario["intra_server"]))),
-        # The stand-in's NVLink estimate adds the configured launch term once.
-        estimate_intra_server_ms=lambda scenario: (0.0, {
-            "estimated_allreduce_launch_overhead_us": scenario.intra_server.nvlink_allreduce_launch_overhead_us}),
+        # The stand-in's launch-term estimate accepts every scenario, as its prediction does, and
+        # adds the configured launch term once.
+        estimate_intra_server_allreduce_launch_overhead_us=lambda scenario: (
+            scenario["intra_server"]["nvlink_allreduce_launch_overhead_us"]),
     )
     monkeypatch.setattr(CollectiveSimCCBackend, "_load_collective_sim_core", lambda self: collective_sim)
     return calls

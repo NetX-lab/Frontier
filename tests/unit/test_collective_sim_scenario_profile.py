@@ -3,10 +3,12 @@
 Precedence per field: the native htsim default, then the named profile, then an
 explicit Frontier value. Without a profile every hardware field is sent with its
 previous default, so those scenarios do not change. The resolution checks call
-the native `Scenario.from_dict` and skip without the collective-sim submodule;
-no check runs the simulator binary.
+the native `Scenario.from_dict` and skip without the collective-sim submodule.
+The price checks run native prediction with the htsim run replaced by its result,
+so no check runs the simulator binary.
 """
 
+import importlib
 import json
 import os
 from pathlib import Path
@@ -160,17 +162,31 @@ def _local_allreduce_pod(tmp_path, bw_GBps, efficiency):
                      nvlink_efficiency=efficiency, nvlink_latency_us=0.0, nvlink_allreduce_launch_overhead_us=0.0)
 
 
+# The htsim run of that all-reduce finishes all its flows, and prediction discards its
+# makespan for a group inside one server.
+LOCAL_ALLREDUCE_RUN = {"expected_flows": 896, "finished_flows": 896, "makespan_us": 162.959}
+
+
+def _replace_the_htsim_run(monkeypatch, backend):
+    runs = []
+    predictor = importlib.import_module(f"{backend._collective_sim.__name__}.predictor")
+    monkeypatch.setattr(predictor, "run_htsim_runner",
+                        lambda **kwargs: runs.append(kwargs) or dict(LOCAL_ALLREDUCE_RUN))
+    return runs
+
+
 @needs_htsim
 # 2 * 7/8 of 65536 bytes per rank, at 45 kB/s and at 1 GB/s.
 @pytest.mark.parametrize(("bw_GBps", "efficiency", "price_ms"), [
     (450.0, 1e-7, 114688 / 45e3 * 1e3), (1e303, 1e-303, 114688 / 1e9 * 1e3)])
 def test_a_local_allreduce_is_priced_at_the_bandwidth_times_the_efficiency_on_every_call(
         tmp_path, monkeypatch, bw_GBps, efficiency, price_ms):
-    monkeypatch.chdir(tmp_path)
     backend = _local_allreduce_pod(tmp_path, bw_GBps, efficiency)
+    runs = _replace_the_htsim_run(monkeypatch, backend)
     # The second call reads the cached price.
     assert [backend.predict_allreduce(65536, 8, comm_domain="ATTN_TP", cuda_graph=False)
             for _ in range(2)] == [pytest.approx(price_ms, rel=1e-12)] * 2
+    assert len(runs) == 1
 
 
 @needs_htsim

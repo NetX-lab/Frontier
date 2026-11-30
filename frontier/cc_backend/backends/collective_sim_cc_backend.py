@@ -767,9 +767,9 @@ class CollectiveSimCCBackend(BaseCCBackend):
         )
         if not participant_ranks:
             return 0.0
-        # The payload does not enter the launch term. The term comes from htsim's checked
-        # NVLink calculation of the resolved scenario, so both reject the same values.
-        scenario = self._collective_sim.Scenario.from_dict(
+        # The payload does not enter the launch term. htsim checks the resolved scenario as it
+        # does before a priced run, so both reject the same values.
+        launch_overhead_us = self._collective_sim.estimate_intra_server_allreduce_launch_overhead_us(
             self._build_scenario(
                 kind="allreduce",
                 tensor_bytes=0,
@@ -778,10 +778,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
                 parallel_dim_sizes=parallel_dim_sizes,
             )
         )
-        scenario.validate()
-        # A scenario whose intra-server model adds no launch term reports none.
-        _, assumptions = self._collective_sim.estimate_intra_server_ms(scenario)
-        return assumptions.get("estimated_allreduce_launch_overhead_us", 0.0) / 1000.0
+        return launch_overhead_us / 1000.0
 
     def _predict_allreduce(
         self,
