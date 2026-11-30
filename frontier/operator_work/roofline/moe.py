@@ -137,15 +137,17 @@ def moe_grouped_gemm(dimensions: OperatorDimensions, rows: LaneRoutedRows) -> Ro
     """One EP lane's expert computation, as vLLM's fused MoE runs it.
 
     The two expert products read the input rows routed to the lane's own
-    experts and the weights of its experts that received rows. They write one
-    row per routed row of the EP domain; the rows routed to other lanes'
-    experts are written as zeros. The second product multiplies each of its
-    rows by the row's routing weight. The gated activation and the sum over
-    each token's experts run over every routed row of the domain. FP8 experts
-    quantize both product inputs inside the call, and the products read the
-    quantized inputs. FP4 experts are read at their stored size and their
-    products read the activations. Padding rows and quantization scales are
-    not counted.
+    experts and the weights of its experts that received rows. The second
+    product multiplies each of its rows by the row's routing weight. For
+    unquantized and FP8 experts, vLLM's Triton kernels write one row per
+    routed row of the EP domain, the rows routed to other lanes' experts as
+    zeros, and the gated activation and the sum over each token's experts run
+    over every routed row of the domain. FP4 experts run through vLLM's Marlin
+    kernels, as the H200 profiler times them: the products, the activation and
+    the sum skip the rows routed to other lanes' experts. FP8 experts quantize
+    both product inputs inside the call, and the products read the quantized
+    inputs. FP4 experts are read at their stored size and their products read
+    the activations. Padding rows and quantization scales are not counted.
     """
     _require_one_fused_moe_chunk("moe_grouped_gemm", dimensions, rows)
     hidden = dimensions.hidden_size
@@ -155,23 +157,26 @@ def moe_grouped_gemm(dimensions: OperatorDimensions, rows: LaneRoutedRows) -> Ro
     domain_tokens = rows.domain_routed_rows / dimensions.model.num_experts_per_tok
     quantize_kernels = expert_input_quantize_kernels(dimensions)
     product_input_bytes = dimensions.weight_bytes if quantize_kernels else dimensions.activation_bytes
+    written_rows = (
+        rows.local_routed_rows if dimensions.precision is PrecisionType.FP4 else rows.domain_routed_rows
+    )
 
     # The first product's input is the domain's hidden states, the second's the activation output.
     quantized_elements = (domain_tokens * hidden + rows.domain_routed_rows * width) if quantize_kernels else 0
-    activation_elements = rows.domain_routed_rows * (gated_width + width)
-    sum_elements = (rows.domain_routed_rows + domain_tokens) * hidden
+    activation_elements = written_rows * (gated_width + width)
+    sum_elements = written_rows * hidden + domain_tokens * hidden
     return RooflineWork(
         arithmetic_operations=(
             _OPERATIONS_PER_WEIGHT_AND_ROW * rows.local_routed_rows * expert_weight_elements
             + rows.local_routed_rows * hidden
-            + SILU_AND_MUL.operations * rows.domain_routed_rows * width
-            + rows.domain_routed_rows * hidden
+            + SILU_AND_MUL.operations * written_rows * width
+            + written_rows * hidden
             + QUANTIZE_OPERATIONS_PER_ELEMENT * quantized_elements
         ),
         bytes_moved=(
             rows.active_local_experts * expert_weight_elements * dimensions.weight_bytes
             + rows.local_routed_rows * ((hidden + width) * product_input_bytes + _ROUTING_WEIGHT_BYTES)
-            + (rows.domain_routed_rows * (gated_width + hidden) + activation_elements + sum_elements)
+            + (written_rows * (gated_width + hidden) + activation_elements + sum_elements)
             * dimensions.activation_bytes
             # Every quantization kernel reads its input; the last writes it at the experts' precision.
             + quantized_elements * (quantize_kernels * dimensions.activation_bytes + dimensions.weight_bytes)

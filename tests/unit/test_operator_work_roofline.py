@@ -749,6 +749,27 @@ def test_fp4_experts_are_read_at_half_a_byte_and_computed_at_the_model_precision
     assert math.isfinite(roofline_time_ms(grouped_gemm, H200DeviceSKUConfig()))
 
 
+def test_fp4_experts_skip_the_rows_routed_to_other_lanes():
+    """Marlin writes, activates and sums only the lane's own 400 of the domain's 1000 routed rows;
+    the output holds all 100 tokens of the domain."""
+    fp4 = dimensions(QWEN_GDN, 8, PrecisionType.FP4)
+    lane = LaneRoutedRows(
+        expert_parallel_size=2, domain_routed_rows=1000, local_routed_rows=400, active_local_experts=150
+    )
+    width = 256
+    expert_weight_elements = (2 * width + width) * GDN_HIDDEN
+
+    assert roofline_work("moe_grouped_gemm", fp4, lane) == work(
+        2 * 400 * expert_weight_elements + 400 * GDN_HIDDEN + 5 * 400 * width + 400 * GDN_HIDDEN,
+        150 * expert_weight_elements * 0.5
+        + 400 * ((GDN_HIDDEN + width) * FP16_BYTES + 4)
+        + (400 * (2 * width + GDN_HIDDEN) + 400 * (2 * width + width) + (400 + 100) * GDN_HIDDEN)
+        * FP16_BYTES,
+        PrecisionType.BF16,
+        launched_kernels=4,
+    )
+
+
 # --- DeepSeek-V4-Flash at TP8: BF16, hidden 4096, 8 of 64 query heads of 512 per rank ---------
 # A rank's query width is 8 * 512 = 4096 and the attention kernel pads it to 64 heads, 32768.
 # One key-value head of 512; low-rank query and output of 1024; 8 output groups, one per rank.
