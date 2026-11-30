@@ -755,29 +755,19 @@ GDN_CONV_STATE_BYTES = (GDN_TAPS - 1) * GDN_CONV * FP16_BYTES
 
 
 def gdn_core_by_hand(tokens, requests, requests_with_state):
-    token_elements = 2 * GDN_KEY + 2 * GDN_VALUE
+    # The recurrence reads query, key, value and two gate inputs per value head, and writes its output.
+    recurrence_token_elements = 2 * GDN_KEY + 2 * GDN_VALUE + 2 * GDN_VALUE_HEADS
     return work(
-        # Recurrence, convolution, its activation, query and key norms, gate activations,
-        # output norm, output gate.
-        7 * tokens * GDN_VALUE_HEADS * 128 * 128
-        + 2 * GDN_TAPS * tokens * GDN_CONV
-        + 5 * tokens * GDN_CONV
-        + 4 * tokens * 2 * GDN_KEY
-        + 5 * tokens * 2 * GDN_VALUE_HEADS
-        + 4 * tokens * GDN_VALUE
-        + 5 * tokens * GDN_VALUE,
+        # Recurrence with its query and key normalization and its gates; convolution with its activation.
+        tokens * (7 * GDN_VALUE_HEADS * 128 * 128 + 3 * 2 * GDN_KEY + 5 * GDN_VALUE_HEADS)
+        + (2 * GDN_TAPS + 5) * tokens * GDN_CONV,
         # Each state is written once and read once when the request has one.
         (requests + requests_with_state) * (GDN_RECURRENT_STATE_BYTES + GDN_CONV_STATE_BYTES)
-        + tokens * token_elements * FP16_BYTES
+        + tokens * recurrence_token_elements * FP16_BYTES
         + GDN_TAPS * GDN_CONV * FP16_BYTES
-        + 2 * tokens * GDN_CONV * FP16_BYTES
-        + 2 * tokens * GDN_CONV * FP16_BYTES
-        + 2 * tokens * 2 * GDN_KEY * FP16_BYTES
-        + 2 * tokens * 2 * GDN_VALUE_HEADS * FP16_BYTES
-        + 2 * tokens * GDN_VALUE * FP16_BYTES
-        + 3 * tokens * GDN_VALUE * FP16_BYTES,
+        + 2 * tokens * GDN_CONV * FP16_BYTES,
         PrecisionType.FP32,
-        launched_kernels=7,
+        launched_kernels=2,
     )
 
 
@@ -797,10 +787,24 @@ def test_gdn_projections_match_the_tensor_shapes():
         PrecisionType.BF16,
         launched_kernels=2,
     )
+
+
+def test_gdn_output_scope_norms_and_gates_the_core_output_before_its_projection():
+    """vLLM's output part reads the core output and the output gate and writes their gated norm."""
+    gdn = dimensions(QWEN_GDN, 8)
+    value_head_width = GDN_VALUE // GDN_VALUE_HEADS
+
     assert roofline_work("gdn_output_projection", gdn, TWO_GDN_PREFILL_REQUESTS) == work(
-        2 * TOKENS * GDN_VALUE * GDN_HIDDEN,
-        (GDN_VALUE * GDN_HIDDEN + TOKENS * (GDN_VALUE + GDN_HIDDEN)) * FP16_BYTES,
+        2 * TOKENS * GDN_VALUE * GDN_HIDDEN + (4 + 5) * TOKENS * GDN_VALUE,
+        (
+            GDN_VALUE * GDN_HIDDEN
+            + TOKENS * (GDN_VALUE + GDN_HIDDEN)
+            + 3 * TOKENS * GDN_VALUE
+            + value_head_width
+        )
+        * FP16_BYTES,
         PrecisionType.BF16,
+        launched_kernels=2,
     )
 
 
