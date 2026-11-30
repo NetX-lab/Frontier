@@ -41,6 +41,25 @@ def memory_evidence(plan):
             else 'unverified'}
 
 
+def nccl_debug_evidence(plan):
+    env = plan['runtime'].get('nccl_environment', {})
+    settings = {k: v for k, v in env.items() if k.startswith('NCCL_DEBUG')}
+    level = settings.get('NCCL_DEBUG', '').upper()
+    subsys = settings.get('NCCL_DEBUG_SUBSYS', '').upper()
+    enabled = set(subsys.split(','))
+    status = 'unverified'
+    if level in {'WARN', 'VERSION'}:
+        status = 'untraced'
+    elif level == 'TRACE':
+        status = 'traced'
+    elif level == 'INFO' and not subsys.startswith('^'):
+        if enabled & {'TUNING', 'COLL', 'CALL', 'ALL'}:
+            status = 'traced'
+        elif enabled <= {'INIT', 'NET', 'GRAPH'}:
+            status = 'untraced'
+    return {'scope': 'rank_zero_startup', 'status': status, 'settings': settings}
+
+
 def price_regime(graph, lanes):
     return 'isolated' if not graph and 6144 in lanes else 'clean'
 
@@ -108,6 +127,7 @@ def read_pass(root, definition, benchmark, parallel, model):
     regime = definition['name']
     directory = root / regime
     plan = json.loads((directory / 'plan.json').read_text())
+    debug = nccl_debug_evidence(plan)
     config, expected = plan['config'], {**benchmark, **definition['settings']}
     for key in (*RUN_SETTINGS, 'engine', 'model_config', 'grid', 'gpus_per_node'):
         if config[key] != expected[key]:
@@ -144,14 +164,14 @@ def read_pass(root, definition, benchmark, parallel, model):
                 raise ValueError(f'{directory}: incomplete rank/repeat samples for {key} {field}')
         # One EP group: each repeat contributes one critical-path and one last-entry sample.
         [stats] = summarize({**record, 'kernels': k['kernels']})
-        rows.append({**identity, 'pass': pass_index, 'diagnostic_only': regime != price_regime(
-            call.captured, scenario.tokens_per_dp_rank), 'repeats': config['repeats'],
+        primary = debug['status'] == 'untraced' and regime == price_regime(call.captured, scenario.tokens_per_dp_rank)
+        rows.append({**identity, 'pass': pass_index, 'diagnostic_only': not primary, 'repeats': config['repeats'],
             'calls_per_repeat': config['calls_per_repeat'], 'sample_count': len(record['per_rank_call_us'][0]),
             **{field: stats[field] for field in STATISTICS}, **observed})
     if len(seen) != len(cases) * config['passes']:
         raise ValueError(f'{directory}: missing measurement pass rows')
     return rows, schedules, {'regime': regime, 'settings': {k: config[k] for k in RUN_SETTINGS},
-                             'gather_memory': memory_evidence(plan)}
+                             'nccl_debug': debug, 'gather_memory': memory_evidence(plan)}
 
 
 def scenario_tables(rows, history):
@@ -198,7 +218,8 @@ def report_run(root):
 
 METHOD = [
     'Scenario measurement: median of the three pass last-entry medians in a single regime. '
-    'The isolated all-one eager vector is diagnostic only. Tuning times are excluded.',
+    'The isolated all-one eager vector and timing regimes with traced or unverified debug settings are diagnostic only. '
+    'Tuning times are excluded.',
     'Arm 2 retains native (bfloat16, float32, int64); arms 1, 3 and 4 use bfloat16. '
     'The arms use the same EP communicator, with timed launches and timing events on the same current stream per rank.',
     'Only native dispatch and combine have a serving lookup, using the shipped H200 table. '

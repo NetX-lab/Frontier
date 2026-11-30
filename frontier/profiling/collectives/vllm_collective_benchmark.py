@@ -59,6 +59,8 @@ from frontier.profiling.collectives.vllm_forward_collectives import (
 )
 
 RUN_SETTINGS = ("warmup_calls", "repeats", "calls_per_repeat", "passes", "shuffle_seed")
+# An in-band NCCL log boundary, distinct from the four-byte alignment AllReduce.
+TUNING_WARMUP_END_BYTES = 8
 # The queued timing budgets this multiple of the measured CPU enqueue window.
 # The begin-event query verifies the ordering for every measured repeat.
 QUEUE_SLEEP_MARGIN = 2.0
@@ -589,6 +591,10 @@ class CollectiveRunner:
             issue()
         if call.op != "cpu_all_reduce":
             torch.cuda.synchronize()
+        if self.settings.get("record_tuning_spans"):
+            marker = torch.zeros(TUNING_WARMUP_END_BYTES, dtype=torch.uint8, device=self.device)
+            self.groups[call.group].device_communicator.pynccl_comm.all_reduce(marker, out_tensor=marker)
+            torch.cuda.synchronize()
         if not call.captured:
             def run():
                 for _ in range(per_repeat):
@@ -920,7 +926,7 @@ def resummarize(output: Path) -> None:
 
 @contextmanager
 def tuning_log_span(path: Path | None):
-    """Offsets in rank zero's line-buffered NCCL log, outside the timed region."""
+    """Observed file offsets in rank zero's NCCL log, outside the timed region."""
     span = {}
     if path is not None:
         begin = path.stat().st_size if path.is_file() else None
@@ -954,6 +960,7 @@ def main() -> None:
         allow_link_probe_parallelism=config.get("allow_link_probe_parallelism", False),
         dp_rail_isolation=args.dp_rail_isolation)
     settings = {key: int(config[key]) for key in RUN_SETTINGS}
+    settings["record_tuning_spans"] = config.get("record_tuning_spans", False)
     sequences = []
     if "decode_sequence" in config:
         # Decode sequences replay Step5 forwards, which ModelShape describes.
@@ -1015,7 +1022,7 @@ def main() -> None:
         sequence_runner = SequenceRunner(runner, sequences, output)
         sequence_runner.preflight()
     tuning_log = None
-    if runner.rank == 0 and config.get("record_tuning_spans"):
+    if runner.rank == 0 and settings["record_tuning_spans"]:
         # NCCL debug.cc expands %h to the short hostname and %p to the process ID.
         host = socket.gethostname().split(".", 1)[0].replace("%", "-").replace("/", "-")
         tuning_log = Path(os.environ["NCCL_DEBUG_FILE"].replace("%h", host).replace("%p", str(os.getpid())))

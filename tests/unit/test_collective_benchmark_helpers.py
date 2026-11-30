@@ -494,6 +494,38 @@ def test_graph_capture_enters_only_call_group():
     assert events == ["issue", "dp_capture", "issue", "issue", "replay"]
 
 
+@pytest.mark.parametrize('captured', [True, False])
+@pytest.mark.parametrize('tuning', [True, False])
+def test_only_tuning_issues_a_boundary_after_warmup_before_capture_or_eager_run(captured, tuning):
+    runner = _runner(_parallel(tp=8, dp=2), rank=15)
+    runner.settings.update(record_tuning_spans=tuning, calls_per_repeat=1)
+    events = []
+
+    def all_reduce(tensor, *, out_tensor):
+        assert tensor == (8, 'uint8', runner.device) and out_tensor is tensor
+        events.append('boundary')
+
+    def build_issue(call):
+        def issue():
+            events.append('issue')
+        issue()  # The grouped gather reads its buffer receipt during construction.
+        issue.buffer_receipt = {}
+        return issue
+
+    runner._issue = build_issue
+    runner.groups['ep'].device_communicator = types.SimpleNamespace(pynccl_comm=types.SimpleNamespace(all_reduce=all_reduce))
+    runner.groups['ep'].graph_capture = lambda: nullcontext(types.SimpleNamespace(stream='ep_stream'))
+    runner.torch = types.SimpleNamespace(uint8='uint8', zeros=lambda n, *, dtype, device: (n, dtype, device),
+        cuda=types.SimpleNamespace(synchronize=lambda: events.append('sync'),
+            CUDAGraph=lambda: types.SimpleNamespace(replay=lambda: events.append('replay')),
+            graph=lambda *a, **kw: nullcontext()))
+    _, run = runner.prepare(_call(runner.parallel, group='ep', captured=captured))
+    assert events == ['issue', 'sync'] + (['boundary', 'sync'] if tuning else []) + (['issue', 'sync'] if captured else [])
+    events.clear()
+    run()
+    assert events == (['replay'] if captured else ['issue'])
+
+
 @pytest.mark.parametrize("engine", [{}, {"disable_custom_all_reduce": False},
                                     {"disable_custom_all_reduce": True}])
 def test_native_launch_flag_and_manifest_preserve_platform_nccl(monkeypatch, engine):

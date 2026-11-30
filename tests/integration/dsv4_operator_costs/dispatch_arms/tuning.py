@@ -4,6 +4,7 @@ from collections import Counter
 from pathlib import Path
 import re
 
+from frontier.profiling.collectives.vllm_collective_benchmark import TUNING_WARMUP_END_BYTES
 from frontier.profiling.collectives.vllm_forward_collectives import DTYPE_BYTES
 
 
@@ -30,14 +31,9 @@ def task_layout(call):
     return op, [(rows[0] * w, name) for w, name in zip(widths, TENSORS[call.name])]
 
 
-def host_invocations(call, config, sweep):
+def post_warmup_invocations(call, config):
     """Graph replays enqueue no new NCCL tasks; queued repeats still align the ranks."""
     count = config["calls_per_repeat"]
-    if sweep == "kernels":
-        if not call.captured:
-            yield from ["eager_profile"] * count
-        return
-    yield from ["warmup"] * config["warmup_calls"]
     if call.captured:
         yield from ["capture"] * count
     else:
@@ -56,11 +52,17 @@ def decode_span(directory, span, call, config, sweep):
     def ambiguous(reason):
         return {**result, "status": "unobserved", "reason": reason, "invocations": []}
 
+    if not name or name == '..' or Path(name).name != name:
+        raise ValueError(f"Invalid rank-zero tuning filename: {name!r}")
     if begin is None or end is None:
         return ambiguous("Rank-zero NCCL file absent at the case boundary")
-    if Path(name).name != name or not 0 <= begin <= end:
+    if not 0 <= begin <= end:
         raise ValueError(f"Invalid rank-zero tuning span: {span}")
-    with (directory / name).open('rb') as log:
+    try:
+        log = (directory / name).open('rb')
+    except FileNotFoundError:
+        return ambiguous("Recorded rank-zero NCCL file missing from the downloaded attempt")
+    with log:
         if begin:
             log.seek(begin - 1)
             if log.read(1) != b'\n':
@@ -69,7 +71,11 @@ def decode_span(directory, span, call, config, sweep):
     if len(data) != end - begin or (data and not data.endswith(b'\n')):
         return ambiguous("Incomplete tuning log span")
     tasks = []
-    for line in data.decode().splitlines():
+    try:
+        text = data.decode()
+    except UnicodeDecodeError as error:
+        return ambiguous(f"Invalid UTF-8 in tuning log at byte {begin + error.start}")
+    for line in text.splitlines():
         if " Bytes ->" not in line and "channel{Lo..Hi}=" not in line:
             continue
         match = TUPLE.search(line)
@@ -83,17 +89,31 @@ def decode_span(directory, span, call, config, sweep):
     labels = dict(layout)
     if any(labels[nbytes] != label for nbytes, label in layout):
         return ambiguous("Distinct tensors have the same task bytes")
-    invocations, offset = [], 0
-    for phase in host_invocations(call, config, sweep):
-        op, expected = ("AllReduce", [(4, "alignment")]) if phase == "align" else (operation, layout)
-        group = tasks[offset:offset + len(expected)]
-        if Counter((t['operation'], t['bytes']) for t in group) != Counter((op, n) for n, _ in expected):
-            return ambiguous(f"{phase} operation/byte multiset mismatch at task {offset}")
-        offset += len(expected)
-        if phase != "align":
-            invocations.append({"phase": phase, "operation": op,
-                                "channel_evidence": "observed" if group else "unobserved",
-                                "tasks": [dict(t, tensor=labels[t['bytes']]) for t in group]})
-    if offset != len(tasks):
-        return ambiguous(f"{len(tasks) - offset} extra tuning tasks")
+    if sweep == "measurement":
+        markers = [i for i, t in enumerate(tasks)
+                   if (t['operation'], t['bytes']) == ("AllReduce", TUNING_WARMUP_END_BYTES)]
+        if len(markers) != 1:
+            return ambiguous(f"Expected one warm-up boundary AllReduce, found {len(markers)}")
+        [boundary] = markers
+        sections = [(["warmup"] * config["warmup_calls"], tasks[:boundary]),
+                    (post_warmup_invocations(call, config), tasks[boundary + 1:])]
+    else:
+        profiles = [] if call.captured else ["eager_profile"] * config["calls_per_repeat"]
+        sections = [(profiles, tasks)]
+
+    invocations = []
+    for phases, section in sections:
+        offset = 0
+        for phase in phases:
+            op, expected = ("AllReduce", [(4, "alignment")]) if phase == "align" else (operation, layout)
+            group = section[offset:offset + len(expected)]
+            if Counter((t['operation'], t['bytes']) for t in group) != Counter((op, n) for n, _ in expected):
+                return ambiguous(f"{phase} operation/byte multiset mismatch at section task {offset}")
+            offset += len(expected)
+            if phase != "align":
+                invocations.append({"phase": phase, "operation": op,
+                                    "channel_evidence": "observed" if group else "unobserved",
+                                    "tasks": [dict(t, tensor=labels[t['bytes']]) for t in group]})
+        if offset != len(section):
+            return ambiguous(f"{len(section) - offset} extra tuning tasks in section")
     return {**result, "status": "matched", "invocations": invocations}
