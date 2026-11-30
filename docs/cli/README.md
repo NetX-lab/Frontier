@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-30 | Roofline predictor type: how its times compare with the H200 kernel-only tables per operator, what a kernel launch time of 0.002 ms changes, and where measured kernel counts differ from the modeled ones. |
 | 2026-11-30 | Roofline predictor type: the model families it now prices (GDN, DeepSeek-V4, Step5, FP4 and FP8 block-wise experts), the start-up rules that changed, the DeepSeek-V4 ledger flags and the model-config run. |
 | 2026-11-28 | Documented the `roofline` execution-time predictor type. |
 | 2026-11-28 | Documented the `collective_sim` defaults: the NCCL models and the stop when the collective has finished. |
@@ -494,10 +495,10 @@ A DeepSeek-V4 run needs `--no-metrics_config_store_frontier_stage_batch_ledger` 
 How to read the result:
 
 - The measured host terms (CPU overhead, pipeline-stage handoff, kernel gap) cost zero. Collective communication, pipeline transfers and KV/M2N transfers still use the selected analytical models.
-- The roofline time is an idealized estimate. It is not a guaranteed lower bound and not calibration evidence. Against the H200 kernel-only tables, with the default settings, it is 20% to 35% below the measured time for matrix products and normalizations and a factor of 2 to 5 below for the attention kernels, the rotary embedding, the gated activation and the grouped GEMM.
+- The roofline time is an idealized estimate. It is not a guaranteed lower bound and not calibration evidence. `tests/comparison/calibration/roofline_against_measured.py` compares it with measured tables and gives one verdict per operator, model, parallel setting and table. Of the 69 operators with a work model, 65 have an H200 kernel-only measurement; the four GDN scopes have none. With the default settings the dense FFN projections and the Step5 attention projections are 20% to 58% below the measured time, and most small calls are more than 80% below it: a call of a few microseconds is mostly fixed time per kernel, which the default settings do not charge.
 - Routing top-k and shuffling cost almost nothing in a roofline run. Measured, they are a visible share of the routed-expert time at small batches (at 1 token on Qwen3-235B-A22B, TP8/EP1: 36.7% and 18.5% of the grouped GEMM's time), so small MoE batches are more optimistic than large ones.
-- A kernel launch time of about 0.002 ms is the order of the smallest measured device time per kernel on H200.
-- The kernel counts are those of vLLM `v0.10.2`; `v0.28.0` and `step-5-preview` runs are taken to launch the same kernels for the shared operators. The GDN, DeepSeek-V4 and Step5 scopes count one kernel per named step or scope; no kernel trace backs these counts.
+- With a kernel launch time of 0.002 ms, 56 of those 65 operators are within 80% of the measured time in every group. This setting is not a lower bound either: some measured single kernels on H200 take less than 2 µs, so some small calls are then priced above their measured time.
+- The kernel counts are those of vLLM `v0.10.2`; `v0.28.0` and `step-5-preview` runs are taken to launch the same kernels for the shared operators. The GDN, DeepSeek-V4 and Step5 scopes count one kernel per named step or scope, except where the kernel source and the H200 tables both show another count. The tables record other counts for some scopes: routing top-k is modeled with 4 kernels and measures 1 in the Step5 build, and DeepSeek-V4 sparse attention is modeled with 1 kernel and measures 2 to 5. The counts change a result only with a kernel launch time above zero.
 - FP4 expert weights are read at their stored size and their products take the rate of the model's default precision, since no device lists an FP4 rate.
 - `system_metrics.json` records the mode under `simulation_metadata`: `execution_time_predictor_type`, and a `roofline` entry with the three settings and, per cluster role, the device, its peak arithmetic rate per precision used, and its memory bandwidth. Runs of the other predictor types do not carry these keys.
 
