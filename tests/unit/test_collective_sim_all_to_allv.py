@@ -59,9 +59,11 @@ def test_cross_server_matrix_reaches_htsim_and_cache_keeps_the_placement(tmp_pat
 
 @pytest.mark.skipif(not (SIM / 'python/collective_sim_core').is_dir(), reason='initialize collective-sim')
 @pytest.mark.parametrize('source,error', [('measured', MeasuredCCOutOfRangeError), ('htsim', ValueError)])
-def test_one_server_group_fails_without_a_matrix_measurement(tmp_path, source, error):
+@pytest.mark.parametrize('order', ['TP,CP,DP,EP', 'TP,TP,CP,DP,EP'])
+def test_one_server_group_fails_without_a_matrix_measurement(tmp_path, source, error, order):
     backend = _htsim(tmp_path, servers=2, gpus_per_server=2, attn_tp=2, attn_dp=2,
-                     table=TP_TABLE, single_server_price_source=source)
+                     table=TP_TABLE, single_server_price_source=source, placement_order=order)
+    assert backend._resolve_participants('ATTN_TP', 2)[2] == (0, 1)
     with pytest.raises(error, match='all-to-allv.*(measurement|measured)'):
         backend.predict_all_to_allv([[0, 12], [7, 0]], comm_domain='ATTN_TP')
     assert not list((tmp_path / 'runner').iterdir())

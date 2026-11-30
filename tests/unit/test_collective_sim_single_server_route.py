@@ -41,6 +41,7 @@ def htsim_calls(monkeypatch, tmp_path):
     monkeypatch.setattr(CollectiveSimCCBackend, "_resolve_collective_sim_repo_root", lambda self: tmp_path)
     # Without a scenario profile the resolved hardware sections are the explicit ones.
     collective_sim = SimpleNamespace(
+        unique_dims=tuple,  # these stand-in scenarios use distinct dimension names
         predict_collective_time=lambda scenario, repo_root: calls.append(scenario) or {"predicted_time_ms": HTSIM_MS},
         # The stand-in's launch-term estimate accepts every scenario, as its prediction does, and
         # adds the configured launch term once.

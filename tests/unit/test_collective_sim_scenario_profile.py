@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -48,7 +49,7 @@ def scenarios(monkeypatch):
 @pytest.fixture
 def without_htsim(monkeypatch, tmp_path):
     monkeypatch.setattr(CollectiveSimCCBackend, "_resolve_collective_sim_repo_root", lambda self: tmp_path)
-    monkeypatch.setattr(CollectiveSimCCBackend, "_load_collective_sim_core", lambda self: None)
+    monkeypatch.setattr(CollectiveSimCCBackend, "_load_collective_sim_core", lambda self: SimpleNamespace(unique_dims=tuple))
 
 
 def _ep16_pod(tmp_path, **config):

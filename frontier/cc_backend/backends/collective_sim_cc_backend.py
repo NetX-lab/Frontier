@@ -166,7 +166,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
                 f"placement_order contains unsupported dims: {unknown}. "
                 "Supported dims: TP,CP,DP,EP"
             )
-        return dims
+        return self._collective_sim.unique_dims(dims)
 
     def _validate_cluster_parallelism_consistency(self) -> None:
         cfg = self._config
