@@ -46,6 +46,9 @@ _ROW_INDEX_BYTES = 4
 _OPERATIONS_PER_WEIGHT_AND_ROW = 2
 # The compressor projects each token onto the pooled values and their pooling scores.
 _VALUES_AND_SCORES = 2
+# vLLM v0.28.0 ``deepseek_v4/attention.py``: the compressor projections run as
+# ``torch.mm(..., out_dtype=torch.float32)``, and ``save_partial_states`` reads that output.
+_COMPRESSOR_PROJECTION_OUTPUT_BYTES = PrecisionType.FP32.bytes_per_element
 # Per pooled value and score pair: exponential, accumulate, divide, multiply, add.
 _POOL_OPERATIONS_PER_ELEMENT_PAIR = 5
 # Per index head and compressed row: a multiply and an add per element for the
@@ -94,7 +97,9 @@ def _main_rows(dimensions: OperatorDimensions) -> _CompressedRows:
 
 def _index_rows(dimensions: OperatorDimensions) -> _CompressedRows:
     model = dimensions.model
-    return _CompressedRows(model.index_head_dim, deepseek_v4_index_cache_row_bytes(model), 0)
+    return _CompressedRows(
+        model.index_head_dim, deepseek_v4_index_cache_row_bytes(model), model.qk_rope_head_dim
+    )
 
 
 def _local_heads(dimensions: OperatorDimensions) -> int:
@@ -258,7 +263,11 @@ def _compressor_projection(
     dimensions: OperatorDimensions, work: DeepSeekV4AttentionWork, compressed: _CompressedRows
 ) -> RooflineWork:
     return linear_projection(
-        dimensions, work.rows, dimensions.hidden_size, _state_width(compressed, work)
+        dimensions,
+        work.rows,
+        dimensions.hidden_size,
+        _state_width(compressed, work),
+        output_bytes=_COMPRESSOR_PROJECTION_OUTPUT_BYTES,
     )
 
 
@@ -267,13 +276,21 @@ def _save_partial_states(
 ) -> RooflineWork:
     """Copy of each real token's projected values and scores into the compressor state.
 
-    The state has the scope's own precision in the quantization settings.
+    Each score gets the absolute position embedding of the token's place in
+    its window, from a table of one row per place; the table rows a call reads
+    are counted once. The state and the table have the scope's own precision
+    in the quantization settings.
     """
+    tokens = work.count("num_query_tokens")
+    state_width = _state_width(compressed, work)
+    score_width = state_width // _VALUES_AND_SCORES
+    state_bytes = dimensions.precision.bytes_per_element
     return RooflineWork(
-        arithmetic_operations=0,
-        bytes_moved=work.count("num_query_tokens")
-        * _state_width(compressed, work)
-        * (dimensions.activation_bytes + dimensions.precision.bytes_per_element),
+        arithmetic_operations=tokens * score_width,
+        bytes_moved=(
+            tokens * state_width * (_COMPRESSOR_PROJECTION_OUTPUT_BYTES + state_bytes)
+            + min(tokens, work.compress_ratio) * score_width * state_bytes
+        ),
         arithmetic_precision=dimensions.arithmetic_precision,
     )
 

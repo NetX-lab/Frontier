@@ -29,13 +29,17 @@ def linear_projection(
     out_features: int,
     *,
     bias: bool = False,
+    output_bytes: float | None = None,
 ) -> RooflineWork:
     """One matrix product of ``tokens`` rows with an ``in_features`` by ``out_features`` weight.
 
     The weight is read once, the input activations are read and the output
-    activations written. Quantizing the input of an FP8 product is not counted.
+    activations written, in the activation precision unless ``output_bytes``
+    gives the size of an output element. Quantizing the input of an FP8
+    product is not counted.
     """
     weight_elements = in_features * out_features + (out_features if bias else 0)
+    output_element_bytes = dimensions.activation_bytes if output_bytes is None else output_bytes
     return RooflineWork(
         arithmetic_operations=(
             _OPERATIONS_PER_WEIGHT_AND_TOKEN * tokens * in_features * out_features
@@ -43,7 +47,8 @@ def linear_projection(
         ),
         bytes_moved=(
             weight_elements * dimensions.weight_bytes
-            + tokens * (in_features + out_features) * dimensions.activation_bytes
+            + tokens * in_features * dimensions.activation_bytes
+            + tokens * out_features * output_element_bytes
         ),
         arithmetic_precision=dimensions.arithmetic_precision,
     )

@@ -872,24 +872,34 @@ def test_dsv4_cache_rows_are_counted_per_request():
     "prefix, width, cache_row, rotary_width",
     [
         ("dsv4_compressor", DSV4_HEAD, DSV4_CACHE_ROW, DSV4_ROPE),
-        ("dsv4_index_compressor", DSV4_INDEX_HEAD, DSV4_INDEX_CACHE_ROW, 0),
+        ("dsv4_index_compressor", DSV4_INDEX_HEAD, DSV4_INDEX_CACHE_ROW, DSV4_ROPE),
     ],
 )
 @pytest.mark.parametrize("ratio, overlap", [(4, 2), (128, 1)])
 def test_dsv4_compressor_scopes_follow_the_ratio_and_the_window_overlap(
     prefix, width, cache_row, rotary_width, ratio, overlap
 ):
-    """A token adds values and scores for each window it belongs to; a write pools ``ratio`` tokens."""
+    """A token adds values and scores for each window it belongs to; a write pools ``ratio`` tokens.
+
+    The projection writes FP32 values and scores, and the save adds one
+    position embedding row per token to the scores: at most ``ratio`` distinct rows.
+    """
     dsv4 = dimensions(DSV4, 8)
     counts = dataclasses.replace(A_DSV4_PREFILL_AT_RATIO_4, compress_ratio=ratio)
     state_width = 2 * overlap * width
     pooled_pairs = ratio * overlap * width
 
-    assert roofline_work(f"{prefix}_projection", dsv4, counts) == dsv4_linear(
-        DSV4_ROWS, DSV4_HIDDEN, state_width
+    assert roofline_work(f"{prefix}_projection", dsv4, counts) == work(
+        2 * DSV4_ROWS * DSV4_HIDDEN * state_width,
+        DSV4_HIDDEN * state_width * FP16_BYTES
+        + DSV4_ROWS * (DSV4_HIDDEN * FP16_BYTES + state_width * 4),
+        PrecisionType.BF16,
     )
     assert roofline_work(f"{prefix}_save_partial_states", dsv4, counts) == work(
-        0, DSV4_REAL_TOKENS * state_width * (FP16_BYTES + FP16_BYTES), PrecisionType.BF16
+        DSV4_REAL_TOKENS * state_width // 2,
+        DSV4_REAL_TOKENS * state_width * (4 + FP16_BYTES)
+        + min(DSV4_REAL_TOKENS, ratio) * state_width // 2 * FP16_BYTES,
+        PrecisionType.BF16,
     )
     assert roofline_work(f"{prefix}_fused_compress_store", dsv4, counts) == work(
         DSV4_WRITES * (5 * pooled_pairs + (4 + 3) * width + 3 * rotary_width),
