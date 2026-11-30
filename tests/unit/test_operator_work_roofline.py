@@ -889,7 +889,7 @@ def test_dsv4_cache_rows_are_counted_per_request():
     scores = roofline_work("dsv4_index_scores", dsv4, counts)
     assert scores.bytes_moved == (
         250 * DSV4_INDEX_CACHE_ROW
-        + 1002 * DSV4_INDEX_QUERY * 1
+        + 1002 * (DSV4_INDEX_QUERY * 1 + DSV4_INDEX_HEADS * 4)
         + features.values["sum_compressed_key_pairs"] * 4
     )
 
@@ -909,11 +909,13 @@ def test_dsv4_compressor_scopes_follow_the_ratio_and_the_window_overlap(
 
     The projection writes FP32 values and scores, and the save adds one
     position embedding row per token to the scores: at most ``ratio`` distinct rows.
+    vLLM stores 512-element rows without overlap in two kernels.
     """
     dsv4 = dimensions(DSV4, 8)
     counts = dataclasses.replace(A_DSV4_PREFILL_AT_RATIO_4, compress_ratio=ratio)
     state_width = 2 * overlap * width
     pooled_pairs = ratio * overlap * width
+    store_kernels = 2 if (width, overlap) == (512, 1) else 1
 
     assert roofline_work(f"{prefix}_projection", dsv4, counts) == work(
         2 * DSV4_ROWS * DSV4_HIDDEN * state_width,
@@ -931,6 +933,7 @@ def test_dsv4_compressor_scopes_follow_the_ratio_and_the_window_overlap(
         DSV4_WRITES * (5 * pooled_pairs + (4 + 3) * width + 3 * rotary_width),
         DSV4_WRITES * (2 * pooled_pairs * FP16_BYTES + cache_row),
         PrecisionType.BF16,
+        launched_kernels=store_kernels,
     )
 
 
@@ -944,15 +947,17 @@ def test_dsv4_index_scopes_match_the_tensor_shapes():
         DSV4_ROWS, DSV4_HIDDEN, DSV4_INDEX_HEADS
     )
     assert scope("dsv4_index_query_projection") == dsv4_linear(DSV4_ROWS, DSV4_RANK, DSV4_INDEX_QUERY)
+    # The preparation rotates 64 elements of each of the 64 index heads, quantizes the query
+    # and writes each head's weight in FP32 after three multiplies; the scores read that weight.
     assert scope("dsv4_index_fused_query_prepare") == work(
-        3 * DSV4_ROWS * DSV4_INDEX_QUERY,
-        DSV4_ROWS * DSV4_INDEX_QUERY * (FP16_BYTES + 1),
+        DSV4_ROWS * (3 * DSV4_INDEX_QUERY + 3 * DSV4_INDEX_HEADS * DSV4_ROPE + 3 * DSV4_INDEX_HEADS),
+        DSV4_ROWS * (DSV4_INDEX_QUERY * (FP16_BYTES + 1) + DSV4_INDEX_HEADS * (FP16_BYTES + 4)),
         PrecisionType.BF16,
     )
     assert scope("dsv4_index_scores") == work(
         DSV4_COMPRESSED_PAIRS * DSV4_INDEX_HEADS * (2 * DSV4_INDEX_HEAD + 2),
         DSV4_COMPRESSED_ROWS * DSV4_INDEX_CACHE_ROW
-        + DSV4_ROWS * DSV4_INDEX_QUERY * 1
+        + DSV4_ROWS * (DSV4_INDEX_QUERY * 1 + DSV4_INDEX_HEADS * 4)
         + DSV4_COMPRESSED_PAIRS * 4,
         PrecisionType.BF16,
     )
@@ -962,7 +967,7 @@ def test_dsv4_index_scopes_match_the_tensor_shapes():
         PrecisionType.BF16,
     )
     assert scope("dsv4_index_short_context_fill") == work(
-        0, DSV4_ROWS * DSV4_INDEX_KEPT * 4, PrecisionType.BF16
+        DSV4_REAL_TOKENS * DSV4_INDEX_KEPT, DSV4_REAL_TOKENS * DSV4_INDEX_KEPT * 4, PrecisionType.BF16
     )
     assert ROOFLINE_OPERATORS["dsv4_index_short_context_fill"].outside_quantization_settings
 

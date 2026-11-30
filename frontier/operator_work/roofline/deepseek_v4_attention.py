@@ -6,10 +6,17 @@ into one. The ``csa`` variant picks the compressed rows of each query with an
 indexer; the ``hca`` variant attends over all of them.
 
 The tensor shapes are those of the attention workload builder and the cache
-row sizes those of the memory planner. What each scope computes is this
-module's reading of its name and shapes. No kernel trace of a real run backs
-it: each scope counts as one kernel, and the tile-schedule planner and the
-read of the selected row indices are not counted.
+row sizes those of the memory planner. What each scope computes follows the
+vLLM v0.28.0 kernels of ``vllm/models/deepseek_v4``.
+
+A scope counts the kernels vLLM launches for it where the source fixes that
+number: two for an FP8 projection and for the compress-store of 512-element
+rows without window overlap, one otherwise. The H200 tables record more
+kernels than that for sparse attention (2 to 5), for the top-k selection (2)
+and for the compressor and index-weight projections of a decode step (2), so
+a per-kernel time above zero is under-counted in those scopes. The
+tile-schedule planner and the read of the selected row indices are not
+counted.
 """
 
 from __future__ import annotations
@@ -55,6 +62,12 @@ _POOL_OPERATIONS_PER_ELEMENT_PAIR = 5
 # score, then the head's weight and the sum over heads.
 _INDEX_OPERATIONS_PER_ELEMENT = 2
 _INDEX_OPERATIONS_PER_HEAD = 2
+# vLLM v0.28.0 ``deepseek_v4/common/ops/fused_indexer_q.py``: the query preparation folds three
+# scale factors into the weight of each index head.
+_INDEX_WEIGHT_FOLD_OPERATIONS = 3
+# vLLM v0.28.0 ``deepseek_v4/compressor.py``: a compressor with 512-element rows and no window
+# overlap stores the windows completed by prefill tokens and by decode tokens in two kernels.
+_TWO_KERNEL_STORE_ROW_WIDTH = 512
 
 
 @dataclass(frozen=True)
@@ -317,6 +330,12 @@ def _fused_compress_store(
             + compressed.cache_bytes
         ),
         arithmetic_precision=dimensions.arithmetic_precision,
+        launched_kernels=(
+            2
+            if compressed.width == _TWO_KERNEL_STORE_ROW_WIDTH
+            and deepseek_v4_compressor_overlap(work.compress_ratio) == 1
+            else 1
+        ),
     )
 
 
@@ -376,11 +395,20 @@ def dsv4_index_query_projection(
 def dsv4_index_fused_query_prepare(
     dimensions: OperatorDimensions, work: DeepSeekV4AttentionWork
 ) -> RooflineWork:
-    """Quantization of the index query."""
+    """Rotation and quantization of the index query, and the single-precision weight of each index head."""
+    model = dimensions.model
     elements = work.rows * _index_query_width(dimensions)
+    head_weights = work.rows * model.index_n_heads
     return RooflineWork(
-        arithmetic_operations=QUANTIZE_OPERATIONS_PER_ELEMENT * elements,
-        bytes_moved=elements * (dimensions.activation_bytes + _QUANTIZED_ACTIVATION_BYTES),
+        arithmetic_operations=(
+            QUANTIZE_OPERATIONS_PER_ELEMENT * elements
+            + ROTARY_EMBEDDING.operations * head_weights * model.qk_rope_head_dim
+            + _INDEX_WEIGHT_FOLD_OPERATIONS * head_weights
+        ),
+        bytes_moved=(
+            elements * (dimensions.activation_bytes + _QUANTIZED_ACTIVATION_BYTES)
+            + head_weights * (dimensions.activation_bytes + _SCORE_BYTES)
+        ),
         arithmetic_precision=dimensions.arithmetic_precision,
     )
 
@@ -400,6 +428,7 @@ def dsv4_index_scores(dimensions: OperatorDimensions, work: DeepSeekV4AttentionW
         bytes_moved=(
             work.count("sum_compressed_cache_rows") * deepseek_v4_index_cache_row_bytes(model)
             + work.rows * _index_query_width(dimensions) * _QUANTIZED_ACTIVATION_BYTES
+            + work.rows * model.index_n_heads * _SCORE_BYTES
             + pairs * _SCORE_BYTES
         ),
         arithmetic_precision=dimensions.arithmetic_precision,
@@ -419,9 +448,14 @@ def dsv4_index_topk(dimensions: OperatorDimensions, work: DeepSeekV4AttentionWor
 def dsv4_index_short_context_fill(
     dimensions: OperatorDimensions, work: DeepSeekV4AttentionWork
 ) -> RooflineWork:
-    """Every compressed row is selected when a request has no more of them than the indexer keeps."""
+    """Every compressed row is selected when a request has no more of them than the indexer keeps.
+
+    Each kept slot of a real token is compared with the token's number of
+    compressed rows and written. The read of the token positions is not counted.
+    """
+    slots = work.count("num_query_tokens") * dimensions.model.index_topk
     return RooflineWork(
-        arithmetic_operations=0,
-        bytes_moved=work.rows * dimensions.model.index_topk * _ROW_INDEX_BYTES,
+        arithmetic_operations=slots,
+        bytes_moved=slots * _ROW_INDEX_BYTES,
         arithmetic_precision=dimensions.arithmetic_precision,
     )
