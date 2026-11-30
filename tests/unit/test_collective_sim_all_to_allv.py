@@ -1,4 +1,6 @@
 """All-to-Allv uses source-local EP routing counts and the physically placed group."""
+from collections import UserList
+import csv
 from pathlib import Path
 
 import pytest
@@ -31,15 +33,17 @@ def test_routing_matrix_uses_each_sources_counts_and_leaves_local_assignments_ou
 
 
 @pytest.mark.skipif(not (SIM / 'sim/datacenter/htsim_ndp').is_file(), reason='build htsim_ndp')
-def test_cross_server_matrix_reaches_htsim_and_cache_keeps_the_placement(tmp_path):
+@pytest.mark.parametrize('order,ranks', [('TP,CP,DP,EP', [0, 1, 2, 3]), ('DP,TP,CP,EP', [0, 2, 1, 3])])
+def test_cross_server_matrix_reaches_htsim_and_cache_keeps_the_placement(tmp_path, order, ranks):
     backend = _htsim(tmp_path, servers=2, gpus_per_server=2, attn_tp=2, attn_dp=2,
-                     table=TP_TABLE, single_server_price_source='measured', runner_end_us=10_000)
+                     table=TP_TABLE, single_server_price_source='measured', placement_order=order, runner_end_us=10_000)
     # Same total, same group, different pairs: two parallel NICs or one NIC.
-    matrix = [[0] * 4 for _ in range(4)]
-    matrix[0][2] = matrix[1][3] = 256 * 1024
+    matrix = UserList(UserList([0] * 4) for _ in ranks)
+    src, dst = ranks.index(1), ranks.index(2)
+    matrix[0][dst] = matrix[src][3] = 256 * 1024
     parallel_ms = backend.predict_all_to_allv(matrix, comm_domain='EP')
-    matrix[0][2] *= 2
-    matrix[1][3] = 0
+    matrix[0][dst] *= 2
+    matrix[src][3] = 0
     serial_ms = backend.predict_all_to_allv(matrix, comm_domain='EP')
     assert serial_ms > parallel_ms > 0
     assert (tmp_path / 'runner/tm.cm').read_text().splitlines() == [
@@ -48,7 +52,7 @@ def test_cross_server_matrix_reaches_htsim_and_cache_keeps_the_placement(tmp_pat
     assert backend.predict_all_to_allv(matrix, comm_domain='EP') == serial_ms
     stats = backend.get_prediction_cache_stats()
     assert (stats['misses'], stats['hits']) == (2, 1)
-    matrix[1][3] = False  # False hashes like the cached zero; validate before lookup
+    matrix[src][3] = False  # False hashes like the cached zero; validate before lookup
     with pytest.raises(ValueError, match='non-negative integer'):
         backend.predict_all_to_allv(matrix, comm_domain='EP')
 
@@ -62,3 +66,76 @@ def test_one_server_group_fails_without_a_matrix_measurement(tmp_path, source, e
         backend.predict_all_to_allv([[0, 12], [7, 0]], comm_domain='ATTN_TP')
     assert not list((tmp_path / 'runner').iterdir())
     assert backend.predict_all_to_allv([[0]], comm_domain='ATTN_TP') == 0.0
+
+
+@pytest.mark.skipif(not (SIM / 'python/collective_sim_core').is_dir(), reason='initialize collective-sim')
+def test_matrix_validation_then_singleton_then_measured_then_htsim_schedule(tmp_path):
+    backend = _htsim(tmp_path, servers=2, gpus_per_server=2, attn_tp=2, attn_dp=2, table=TP_TABLE,
+                     single_server_price_source='measured', alltoall_model='pairwise_steps')
+    with pytest.raises(ValueError, match='diagonal'):
+        backend.predict_all_to_allv([[1]], comm_domain='ATTN_TP')
+    with pytest.raises(ValueError, match='square byte matrix'):
+        backend.predict_all_to_allv([[0], [7, 0]], comm_domain='ATTN_TP')
+    assert backend.predict_all_to_allv(UserList([UserList([0])]), comm_domain='ATTN_TP') == 0
+    with pytest.raises(MeasuredCCOutOfRangeError, match='all-to-allv.*measurement'):
+        backend.predict_all_to_allv([[0, 12], [7, 0]], comm_domain='ATTN_TP')
+    with pytest.raises(ValueError, match='nccl_pairwise'):
+        backend.predict_all_to_allv([[0, 12], [7, 0]], comm_domain='ATTN_DP')
+    assert not list((tmp_path / 'runner').iterdir())
+
+
+@pytest.mark.skipif(not (SIM / 'python/collective_sim_core').is_dir(), reason='initialize collective-sim')
+@pytest.mark.parametrize('order,dst', [('TP,CP,DP,EP', 2), ('DP,TP,CP,EP', 1)])
+def test_unequal_server_counts_rejected_before_htsim(tmp_path, order, dst):
+    backend = _htsim(tmp_path, servers=2, gpus_per_server=2, attn_tp=2, attn_dp=2, table=TP_TABLE,
+                     placement_order=order)
+    matrix = [[0] * 3 for _ in range(3)]
+    matrix[0][dst] = 4096  # rank 0 -> rank 2 in both [0,1,2] and [0,2,1]
+    with pytest.raises(ValueError, match='same number of participants on each server'):
+        backend.predict_all_to_allv(matrix, comm_domain='EP')
+    assert backend.get_prediction_cache_stats()['requests'] == 0
+    assert not list((tmp_path / 'runner').iterdir())
+
+
+@pytest.mark.skipif(not (SIM / 'python/collective_sim_core').is_dir(), reason='initialize collective-sim')
+@pytest.mark.parametrize('cross_bytes', [0, 32768])
+def test_legacy_fabric_cannot_include_local_matrix_entries(tmp_path, cross_bytes):
+    backend = _htsim(tmp_path, servers=2, gpus_per_server=2, attn_tp=2, attn_dp=2, table=TP_TABLE,
+                     intra_server_model='legacy_fabric', collective_exclude_intra_server=False)
+    matrix = [[0] * 4 for _ in range(4)]
+    matrix[0][1], matrix[0][2] = 65536, cross_bytes
+    with pytest.raises(ValueError, match='legacy_fabric.*exclude_intra_server=True'):
+        backend.predict_all_to_allv(matrix, comm_domain='EP')
+    assert not list((tmp_path / 'runner').iterdir())
+
+
+@pytest.mark.skipif(not (SIM / 'sim/datacenter/htsim_ndp').is_file(), reason='build htsim_ndp')
+@pytest.mark.parametrize('config', [{}, {'intra_server_model': 'ignore', 'collective_exclude_intra_server': False}])
+def test_excluded_or_ignored_local_matrix_entries_add_no_time(tmp_path, config):
+    backend = _htsim(tmp_path, servers=2, gpus_per_server=2, attn_tp=2, attn_dp=2, table=TP_TABLE,
+                     runner_end_us=10_000, **config)
+    matrix = [[0] * 4 for _ in range(4)]
+    matrix[0][1] = 65536
+    assert backend.predict_all_to_allv(matrix, comm_domain='EP') == 0
+    matrix[0][2] = 32768
+    mixed = backend.predict_all_to_allv(matrix, comm_domain='EP')
+    matrix[0][1] = 0
+    assert mixed == backend.predict_all_to_allv(matrix, comm_domain='EP') > 0
+
+
+@pytest.mark.skipif(not (SIM / 'sim/datacenter/htsim_ndp').is_file(), reason='build htsim_ndp')
+def test_largest_eager_h200_ep32_heavy_pair_completes_as_one_flow(tmp_path):
+    table = TP_TABLE.parent.parent / 'h200_dgx/summary.csv'
+    n, gpus = 32, 8
+    with table.open(newline='') as stream:
+        largest = max(int(r['max_input_bytes']) for r in csv.DictReader(stream)
+                      if r['group'] == 'ep' and int(r['group_size']) == n and r['cuda_graph'] == 'False')
+    heavy = n * (n - 1) * (largest // (n - 1))
+    assert heavy > 2**32
+    matrix = [[0] * n for _ in range(n)]
+    matrix[0][gpus] = heavy
+    backend = _htsim(tmp_path, servers=n // gpus, attn_tp=gpus, attn_dp=n // gpus, table=table,
+                     scenario_profile='h200_rail', runner_end_us=400_000)
+    assert backend.predict_all_to_allv(matrix, comm_domain='EP') > 0
+    assert (tmp_path / 'runner/tm.cm').read_text().splitlines() == [
+        f'Nodes {n}', 'Connections 1', 'Triggers 0', f'0->{gpus} id 1 start 0 size {heavy}']

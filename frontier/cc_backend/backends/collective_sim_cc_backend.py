@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib
 import os
 import sys
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from pathlib import Path
 from typing import Any, Dict, Optional, Sequence, Tuple
 
@@ -910,20 +910,23 @@ class CollectiveSimCCBackend(BaseCCBackend):
 
     def predict_all_to_allv(self, matrix: Sequence[Sequence[int]], *, comm_domain: str) -> float:
         """Price a matrix of directed bytes in participant order, in milliseconds."""
-        from collective_sim_core.schema import validate_all_to_allv
+        from collective_sim_core.schema import validate_all_to_allv, validate_all_to_allv_schedule
 
+        validate_all_to_allv(matrix)
         n = len(matrix)
-        validate_all_to_allv(matrix, n, "alltoall", self._config.alltoall_model)
         if n == 1:
             return 0.0
-        measured = self.measured_backend_for(comm_domain, n)
-        if measured is not None:
-            return measured.predict_all_to_allv(matrix, comm_domain=comm_domain)
         participants = self._resolve_participants(comm_domain, n)
         if participants is None:
             raise ValueError(f"{comm_domain} has no group for an all-to-allv with {n} participants")
-        if self._in_one_server(participants[2]):
+        counts = Counter(rank // self._config.cluster_gpus_per_server for rank in participants[2])
+        if len(counts) == 1:
+            if self._single_server_backend is not None:
+                return self._single_server_backend.predict_all_to_allv(matrix, comm_domain=comm_domain)
             raise ValueError("one-server all-to-allv requires a measured all-to-allv row; none is available")
+        if len(set(counts.values())) != 1:
+            raise ValueError(f"all-to-allv needs the same number of participants on each server, got {dict(counts)}")
+        validate_all_to_allv_schedule("alltoall", self._config.alltoall_model)
         return self._predict_for_participants("alltoall", tuple(tuple(row) for row in matrix), participants)
 
     def _predict_dp_rows(self, operation, rows, row_bytes, cuda_graph, comm_domain):
