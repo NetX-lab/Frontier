@@ -570,7 +570,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
             },
             **hardware,
             "runner": {
-                "end_us": int(cfg.runner_end_us),
+                "end_us": cfg.runner_end_us,
                 "build": bool(cfg.runner_build),
                 "progress": bool(cfg.runner_progress),
                 "print_args": bool(cfg.runner_print_args),
