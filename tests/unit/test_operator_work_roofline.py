@@ -332,23 +332,50 @@ def test_dense_model_work_matches_the_tensor_shapes(tensor_parallel_size):
         assert roofline_work(operator_name, dimensions(LLAMA, own_tp), counts) == expected, operator_name
 
 
-def test_a_quantized_operator_reads_narrower_weights_and_uses_the_rate_of_its_precision():
-    fp8 = dimensions(LLAMA, precision=PrecisionType.FP8)
+def llama_with_fp8_weights(quantization):
+    model = dataclasses.replace(
+        BaseModelConfig.create_from_name(LLAMA), quantization_config=quantization
+    )
+    return OperatorDimensions(model, 1, PrecisionType.FP8)
+
+
+@pytest.mark.parametrize(
+    "weight_block_size, quantize_kernels", [(None, 2), ((128, 128), 1)]
+)
+def test_an_fp8_projection_quantizes_its_input_and_uses_the_fp8_rate(
+    weight_block_size, quantize_kernels
+):
+    """The input is read by every quantization kernel, written as FP8 and read by the product."""
+    fp8 = llama_with_fp8_weights(
+        QuantizationConfig(
+            quant_method="fp8",
+            activation_scheme="dynamic",
+            is_checkpoint_fp8_serialized=weight_block_size is not None,
+            weight_block_size=weight_block_size,
+        )
+    )
+    input_elements = 4096 * LLAMA_FFN
+    operations = 2 * 4096 * LLAMA_FFN * LLAMA_HIDDEN + 3 * input_elements
 
     down_projection = roofline_work("mlp_down_proj", fp8, 4096)
 
     assert down_projection == work(
-        2 * 4096 * LLAMA_FFN * LLAMA_HIDDEN,
-        LLAMA_FFN * LLAMA_HIDDEN * 1 + 4096 * (LLAMA_FFN + LLAMA_HIDDEN) * FP16_BYTES,
+        operations,
+        LLAMA_FFN * LLAMA_HIDDEN * FP8_BYTES
+        + input_elements * (quantize_kernels * FP16_BYTES + FP8_BYTES + FP8_BYTES)
+        + 4096 * LLAMA_HIDDEN * FP16_BYTES,
         PrecisionType.FP8,
+        launched_kernels=1 + quantize_kernels,
     )
     assert roofline_time_ms(down_projection, H200DeviceSKUConfig()) == pytest.approx(
-        2 * 4096 * LLAMA_FFN * LLAMA_HIDDEN / H200_FP8_RATE * 1e3
+        operations / H200_FP8_RATE * 1e3
     )
-    fp16_time = roofline_time_ms(
-        roofline_work("mlp_down_proj", dimensions(LLAMA), 4096), H200DeviceSKUConfig()
-    )
-    assert fp16_time == pytest.approx(2 * roofline_time_ms(down_projection, H200DeviceSKUConfig()))
+
+
+def test_an_fp8_projection_with_static_input_scales_is_rejected():
+    fp8 = llama_with_fp8_weights(QuantizationConfig(quant_method="fp8", activation_scheme="static"))
+    with pytest.raises(ValueError, match="FP8 product with activation_scheme='static'"):
+        roofline_work("mlp_down_proj", fp8, 4096)
 
 
 def test_non_gated_ffn_layer_norm_and_bias():
@@ -539,8 +566,7 @@ def test_fp8_experts_with_block_wise_weight_scales_quantize_each_product_input_i
 
 def test_fp8_experts_with_static_input_scales_are_rejected_by_name():
     quantization = QuantizationConfig(quant_method="fp8", activation_scheme="static")
-    named = "activation_scheme='static'"
-    with pytest.raises(ValueError, match=f"no roofline work for FP8 experts with .*{named}"):
+    with pytest.raises(ValueError, match="FP8 product with activation_scheme='static'"):
         roofline_work("moe_grouped_gemm", qwen_with_fp8_experts(quantization), domain_rows(1, TOKENS))
 
 

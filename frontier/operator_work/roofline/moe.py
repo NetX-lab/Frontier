@@ -16,6 +16,7 @@ from frontier.operator_work.roofline.ffn import GATED_UP_PROJECTION_HALVES
 from frontier.operator_work.roofline.kernels import (
     QUANTIZE_OPERATIONS_PER_ELEMENT,
     SILU_AND_MUL,
+    fp8_input_quantize_kernels,
     linear_projection,
 )
 from frontier.operator_work.roofline.work import RooflineWork
@@ -43,11 +44,6 @@ _SHUFFLE_KERNELS = 2
 _EXPERT_MAP_KERNELS = 2
 # First expert product, gated activation, second expert product, sum over a token's experts.
 _GROUPED_GEMM_KERNELS = 4
-# Dynamic per-tensor FP8 quantization of one product input finds the largest magnitude, then quantizes.
-_DYNAMIC_PER_TENSOR_QUANTIZE_KERNELS = 2
-# With block-wise weight scales, one kernel finds the largest magnitude of each group of
-# input elements and quantizes the group.
-_DYNAMIC_PER_GROUP_QUANTIZE_KERNELS = 1
 # fused_experts_impl runs the shuffle and the expert computation once per chunk of this many
 # tokens, the default of VLLM_FUSED_MOE_CHUNK_SIZE. The work below is that of one chunk.
 _FUSED_MOE_CHUNK_TOKENS = 32768
@@ -77,15 +73,12 @@ def expert_input_quantize_kernels(dimensions: OperatorDimensions) -> int:
     """Kernels that quantize one expert product input; 0 when the products read the activations."""
     if dimensions.arithmetic_precision is dimensions.model.get_default_precision():
         return 0
-    quantization = dimensions.model.quantization_config
-    if dimensions.precision is PrecisionType.FP8 and quantization.activation_scheme == "dynamic":
-        if quantization.weight_block_size is None:
-            return _DYNAMIC_PER_TENSOR_QUANTIZE_KERNELS
-        return _DYNAMIC_PER_GROUP_QUANTIZE_KERNELS
+    if dimensions.precision is PrecisionType.FP8:
+        return fp8_input_quantize_kernels(dimensions)
     raise ValueError(
-        f"moe_grouped_gemm has no roofline work for {dimensions.precision.name} experts with "
-        f"activation_scheme={quantization.activation_scheme!r}: the vLLM kernels counted are "
-        "those of unquantized experts and of FP8 experts with dynamic input scales."
+        f"moe_grouped_gemm has no roofline work for {dimensions.precision.name} experts: the "
+        "vLLM kernels counted are those of unquantized experts and of FP8 experts with dynamic "
+        "input scales."
     )
 
 

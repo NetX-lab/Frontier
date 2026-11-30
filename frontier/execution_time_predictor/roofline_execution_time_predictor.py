@@ -13,6 +13,7 @@ from frontier.attention.families import (
 )
 from frontier.attention.gdn.features import GDNBatchFeatures
 from frontier.config import get_quantization_manager, global_vars
+from frontier.config.precision_type import PrecisionType
 from frontier.entities.time_components import AttentionOperatorTimes, AttentionTime
 from frontier.execution_time_predictor.dsv4_operator_predictor import OperatorPrediction
 from frontier.execution_time_predictor.dsv4_predictor import DeepSeekV4ScopeTimes
@@ -26,6 +27,7 @@ from frontier.operator_work.grouped_gemm import (
 )
 from frontier.operator_work.roofline.deepseek_v4_attention import DeepSeekV4AttentionWork
 from frontier.operator_work.roofline.dimensions import OperatorDimensions
+from frontier.operator_work.roofline.kernels import fp8_input_quantize_kernels
 from frontier.operator_work.roofline.moe import expert_input_quantize_kernels
 from frontier.operator_work.roofline.operators import (
     FAMILIES_WITHOUT_ROOFLINE_WORK, OPERATORS_WITHOUT_ROOFLINE_WORK, ROOFLINE_OPERATORS,
@@ -226,6 +228,8 @@ class RooflineOperatorCosts(OperatorCostSource):
                 rates[arithmetic_precision.name] = self._device.peak_arithmetic_rate(arithmetic_precision)
             if name == "moe_grouped_gemm":
                 expert_input_quantize_kernels(dimensions)
+            elif precision is PrecisionType.FP8:
+                fp8_input_quantize_kernels(dimensions)
         self.device_metadata = {
             "device": replica.device,
             "peak_arithmetic_operations_per_second": rates,

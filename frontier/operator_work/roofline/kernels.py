@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from frontier.config.precision_type import PrecisionType
 from frontier.operator_work.roofline.dimensions import OperatorDimensions
 from frontier.operator_work.roofline.work import RooflineWork
 
@@ -20,6 +21,25 @@ _OPERATIONS_PER_WEIGHT_AND_TOKEN = 2
 ATTENTION_OPERATIONS_PER_PAIR_AND_ELEMENT = 4
 # Track the largest magnitude, scale, round.
 QUANTIZE_OPERATIONS_PER_ELEMENT = 3
+# Dynamic per-tensor FP8 quantization of one product input finds the largest magnitude, then quantizes.
+_DYNAMIC_PER_TENSOR_QUANTIZE_KERNELS = 2
+# With block-wise weight scales, one kernel finds the largest magnitude of each group of
+# input elements and quantizes the group.
+_DYNAMIC_PER_GROUP_QUANTIZE_KERNELS = 1
+
+
+def fp8_input_quantize_kernels(dimensions: OperatorDimensions) -> int:
+    """Kernels that quantize the input of one FP8 product, by the model's quantization settings."""
+    quantization = dimensions.model.quantization_config
+    if quantization.activation_scheme != "dynamic":
+        raise ValueError(
+            "No roofline work for an FP8 product with "
+            f"activation_scheme={quantization.activation_scheme!r}: the vLLM kernels counted "
+            "quantize the product input with dynamic scales."
+        )
+    if quantization.weight_block_size is None:
+        return _DYNAMIC_PER_TENSOR_QUANTIZE_KERNELS
+    return _DYNAMIC_PER_GROUP_QUANTIZE_KERNELS
 
 
 def linear_projection(
@@ -35,22 +55,33 @@ def linear_projection(
 
     The weight is read once, the input activations are read and the output
     activations written, in the activation precision unless ``output_bytes``
-    gives the size of an output element. Quantizing the input of an FP8
-    product is not counted.
+    gives the size of an output element. An FP8 product quantizes its input
+    first, as vLLM's FP8 linear layers do, and reads the quantized input.
+    Quantization scales are not counted.
     """
     weight_elements = in_features * out_features + (out_features if bias else 0)
     output_element_bytes = dimensions.activation_bytes if output_bytes is None else output_bytes
+    input_elements = tokens * in_features
+    quantize_kernels = (
+        fp8_input_quantize_kernels(dimensions) if dimensions.precision is PrecisionType.FP8 else 0
+    )
+    product_input_bytes = dimensions.weight_bytes if quantize_kernels else dimensions.activation_bytes
+    quantized_elements = input_elements if quantize_kernels else 0
     return RooflineWork(
         arithmetic_operations=(
             _OPERATIONS_PER_WEIGHT_AND_TOKEN * tokens * in_features * out_features
             + (tokens * out_features if bias else 0)
+            + QUANTIZE_OPERATIONS_PER_ELEMENT * quantized_elements
         ),
         bytes_moved=(
             weight_elements * dimensions.weight_bytes
-            + tokens * in_features * dimensions.activation_bytes
+            + input_elements * product_input_bytes
             + tokens * out_features * output_element_bytes
+            # Every quantization kernel reads the input; the last writes it as FP8.
+            + quantized_elements * (quantize_kernels * dimensions.activation_bytes + dimensions.weight_bytes)
         ),
         arithmetic_precision=dimensions.arithmetic_precision,
+        launched_kernels=1 + quantize_kernels,
     )
 
 

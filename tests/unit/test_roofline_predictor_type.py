@@ -377,7 +377,7 @@ def test_unverified_quantized_experts_stop_predictor_construction(tmp_path, monk
     config.cluster_config.replica_config.model_config.quantization_config = QuantizationConfig(
         quant_method='fp8', activation_scheme='static',
     )
-    with pytest.raises(ValueError, match="moe_grouped_gemm.*FP8 experts with activation_scheme='static'"):
+    with pytest.raises(ValueError, match="FP8 product with activation_scheme='static'"):
         Simulator(config)
 
 
