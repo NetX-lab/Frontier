@@ -75,7 +75,7 @@ def test_an_integer_end_time_after_the_send_finishes_leaves_its_price(tmp_path, 
     assert prices[0] == prices[1] > 0
 
 
-@pytest.mark.parametrize("heartbeat_s", ["5", 5.0])
+@pytest.mark.parametrize("heartbeat_s", ["5", 5.0, "", False])
 def test_a_heartbeat_interval_htsim_cannot_take_is_rejected_before_the_run(tmp_path, monkeypatch, heartbeat_s):
     # A regression would run htsim, which writes idmap.txt into the current directory.
     monkeypatch.chdir(tmp_path)
