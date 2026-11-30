@@ -521,6 +521,14 @@ class MeasuredCCBackend(BaseCCBackend):
     def _predict_all_to_all(self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None):
         return self._predict("all_to_all", data_size_bytes, num_devices, comm_domain)
 
+    def predict_all_to_allv(self, matrix, *, comm_domain):
+        # Existing measured curves have no per-pair byte dimension; a scalar
+        # curve cannot distinguish matrices with the same largest input.
+        raise MeasuredCCOutOfRangeError(
+            ("all_to_allv", comm_domain, len(matrix), None), max(map(sum, matrix)), None,
+            reason=f"no all-to-allv matrix measurement in {self._source_path}",
+        )
+
     def _predict_broadcast(self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None):
         return self._predict("broadcast", data_size_bytes, num_devices, comm_domain)
 

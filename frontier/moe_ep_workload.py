@@ -8,7 +8,7 @@ request accounting.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import lru_cache
 import inspect
@@ -391,6 +391,29 @@ class LayerEPWorkload:
     @property
     def padding_row_count(self) -> int:
         return self.routing_token_count - self.live_routing_token_count
+
+
+def build_all_to_allv_matrix(
+    source_workloads: Sequence[LayerEPWorkload], bytes_per_token: int,
+) -> tuple[tuple[int, ...], ...]:
+    """Dispatch bytes from one source-local routing result per GPU, in EP rank order.
+
+    per_ep_routed_tokens already sums the assignments to each destination's
+    experts. A gathered workload has lost its sources and cannot supply these rows.
+    Tokens whose expert is on the sending GPU do not enter the exchange.
+    """
+    _require_int(bytes_per_token, "bytes_per_token", minimum=1)
+    if not source_workloads or len(source_workloads) != len(source_workloads[0].participant_ep_ids):
+        raise ValueError("all-to-allv needs one source-local routing result per EP rank")
+    first = source_workloads[0]
+    rows = []
+    for src, workload in enumerate(source_workloads):
+        if (workload.target_replica_id != first.target_replica_id or workload.global_layer_id != first.global_layer_id
+                or workload.expert_to_ep != first.expert_to_ep):
+            raise ValueError("all-to-allv source results must share the replica, layer and expert ownership")
+        rows.append(tuple(0 if src == dst else workload.per_ep_routed_tokens[dst] * bytes_per_token
+                          for dst in first.participant_ep_ids))
+    return tuple(rows)
 
 
 @dataclass(frozen=True)
@@ -994,6 +1017,7 @@ __all__ = [
     "ExpertTokenMap",
     "LayerEPWorkload",
     "RoutingDetails",
+    "build_all_to_allv_matrix",
     "build_contiguous_expert_ownership",
     "materialize_expert_token_counts",
     "generate_moe_routing_ratios",

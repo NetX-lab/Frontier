@@ -7,7 +7,7 @@ import os
 import sys
 from collections import OrderedDict
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Dict, Optional, Sequence, Tuple
 
 from frontier.cc_backend.backends.measured_cc_backend import MeasuredCCBackend
 from frontier.cc_backend.base_cc_backend import BaseCCBackend
@@ -21,6 +21,9 @@ from frontier.logger import init_logger
 from frontier.types import CCBackendType, ClusterType
 
 logger = init_logger(__name__)
+
+Payload = int | tuple[tuple[int, ...], ...]
+PredictionKey = tuple[str, Payload, str, tuple[int, ...], tuple[int, int, int, int]]
 
 
 class CollectiveSimCCBackend(BaseCCBackend):
@@ -68,7 +71,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
             raise ValueError(
                 f"prediction_cache_size must be > 0, got {self._cache_size}"
             )
-        self._prediction_cache: "OrderedDict[Tuple[str, int, str, Tuple[int, ...], Tuple[int, int, int, int]], float]" = OrderedDict()
+        self._prediction_cache: OrderedDict[PredictionKey, float] = OrderedDict()
         self._prediction_cache_requests = 0
         self._prediction_cache_hits = 0
         self._prediction_cache_instance_hits = 0
@@ -505,14 +508,14 @@ class CollectiveSimCCBackend(BaseCCBackend):
         self,
         *,
         kind: str,
-        tensor_bytes: int,
+        tensor_bytes: Payload,
         mapped_domain: str,
         participant_ranks: Tuple[int, ...],
     ) -> Dict[str, Any]:
         cfg = self._config
         collective_spec: Dict[str, Any] = {
             "kind": kind,
-            "tensor_bytes": int(tensor_bytes),
+            "tensor_bytes": tensor_bytes,
             "domain_dims": [mapped_domain],
             "placement_order": list(self._placement_order),
             "exclude_intra_server": bool(cfg.collective_exclude_intra_server),
@@ -543,7 +546,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
         self,
         *,
         kind: str,
-        tensor_bytes: int,
+        tensor_bytes: Payload,
         mapped_domain: str,
         participant_ranks: Tuple[int, ...],
         parallel_dim_sizes: Dict[str, int],
@@ -590,7 +593,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
             scenario["scenario_profile"] = str(cfg.scenario_profile)
         return scenario
 
-    def _get_cached_prediction(self, key: Tuple[str, int, str, Tuple[int, ...], Tuple[int, int, int, int]]) -> Optional[float]:
+    def _get_cached_prediction(self, key: PredictionKey) -> Optional[float]:
         if key not in self._prediction_cache:
             return None
 
@@ -598,7 +601,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
         self._prediction_cache[key] = value
         return value
 
-    def _set_cached_prediction(self, key: Tuple[str, int, str, Tuple[int, ...], Tuple[int, int, int, int]], value: float) -> None:
+    def _set_cached_prediction(self, key: PredictionKey, value: float) -> None:
         self._prediction_cache[key] = value
         if len(self._prediction_cache) > self._cache_size:
             self._prediction_cache.popitem(last=False)
@@ -674,6 +677,10 @@ class CollectiveSimCCBackend(BaseCCBackend):
                 f"p2p_direction={selectors[2]!r}"
             )
 
+    def _in_one_server(self, ranks: tuple[int, ...]) -> bool:
+        gpus_per_server = int(self._config.cluster_gpus_per_server)
+        return len({rank // gpus_per_server for rank in ranks}) == 1
+
     def measured_backend_for(
         self, comm_domain, num_devices, *, source_stage=None,
     ) -> Optional[MeasuredCCBackend]:
@@ -687,8 +694,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
         participants = self._resolve_participants(comm_domain, num_devices, source_stage)
         if participants is None:
             return None
-        gpus_per_server = int(self._config.cluster_gpus_per_server)
-        if len({rank // gpus_per_server for rank in participants[2]}) > 1:
+        if not self._in_one_server(participants[2]):
             return None
         return self._single_server_backend
 
@@ -706,6 +712,9 @@ class CollectiveSimCCBackend(BaseCCBackend):
         participants = self._resolve_participants(comm_domain, participant_count, source_stage)
         if participants is None:
             return 0.0
+        return self._predict_for_participants(kind, int(tensor_bytes), participants)
+
+    def _predict_for_participants(self, kind: str, tensor_bytes: Payload, participants) -> float:
         mapped_domain, parallel_dim_sizes, participant_ranks = participants
         dim_signature = (
             int(parallel_dim_sizes["TP"]),
@@ -713,7 +722,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
             int(parallel_dim_sizes["DP"]),
             int(parallel_dim_sizes["EP"]),
         )
-        key = (kind, int(tensor_bytes), mapped_domain, participant_ranks, dim_signature)
+        key = (kind, tensor_bytes, mapped_domain, participant_ranks, dim_signature)
         self._prediction_cache_requests += 1
         cached = self._get_cached_prediction(key)
         if cached is not None:
@@ -898,6 +907,24 @@ class CollectiveSimCCBackend(BaseCCBackend):
             comm_domain=comm_domain,
             participant_count=num_devices,
         )
+
+    def predict_all_to_allv(self, matrix: Sequence[Sequence[int]], *, comm_domain: str) -> float:
+        """Price a matrix of directed bytes in participant order, in milliseconds."""
+        from collective_sim_core.schema import validate_all_to_allv
+
+        n = len(matrix)
+        validate_all_to_allv(matrix, n, "alltoall", self._config.alltoall_model)
+        if n == 1:
+            return 0.0
+        measured = self.measured_backend_for(comm_domain, n)
+        if measured is not None:
+            return measured.predict_all_to_allv(matrix, comm_domain=comm_domain)
+        participants = self._resolve_participants(comm_domain, n)
+        if participants is None:
+            raise ValueError(f"{comm_domain} has no group for an all-to-allv with {n} participants")
+        if self._in_one_server(participants[2]):
+            raise ValueError("one-server all-to-allv requires a measured all-to-allv row; none is available")
+        return self._predict_for_participants("alltoall", tuple(tuple(row) for row in matrix), participants)
 
     def _predict_dp_rows(self, operation, rows, row_bytes, cuda_graph, comm_domain):
         measured = self.measured_backend_for(comm_domain, len(rows))
