@@ -131,6 +131,8 @@ class FakeRunner(CollectiveRunner):
             self.order.append(("issue", self.settings["calls_per_repeat"]))
             if self.capture is not None:
                 self.capture.calls += 1
+        # Like the native gather, reading the receipt issues the call once.
+        issue()
         issue.buffer_receipt = {"inputs": [{"shape": [16, n]} for n in call.columns]}
         issue.execution_policy = {"branches": ["pynccl_comm.all_gatherv"], "diagnostic_errors": []}
         self.owners.append(weakref.ref(issue))

@@ -450,6 +450,30 @@ def test_host_prepare_and_timing_never_use_cuda(monkeypatch):
     assert len(issues) == 1 + 3 * 2 and barriers == ["dp_cpu"] * 3
 
 
+@pytest.mark.parametrize("op,receipt", [("all_gatherv", True), ("reduce_scatterv", False)])
+def test_the_receipt_call_counts_as_a_warmup_call(op, receipt):
+    runner = _runner(_parallel())
+    runner.settings = {**runner.settings, "warmup_calls": 5}
+    runner.torch = types.SimpleNamespace(cuda=types.SimpleNamespace(synchronize=lambda: None))
+    issues = []
+
+    def build(call):
+        def issue():
+            issues.append(1)
+        if receipt:
+            issue()
+            issue.buffer_receipt = {}
+        return issue
+
+    runner._issue = build
+    runner.prepare(_call(runner.parallel, op=op))
+    assert len(issues) == 5
+    runner.settings["warmup_calls"] = 0
+    if receipt:
+        with pytest.raises(ValueError, match="warmup_calls=0 is fewer than the calls"):
+            runner.prepare(_call(runner.parallel, op=op))
+
+
 def test_graph_capture_enters_only_call_group():
     runner = _runner(_parallel(), isolated=True)
     events = []
@@ -616,7 +640,8 @@ def test_step_dry_run_reports_native_and_isolated_rails_without_cuda(monkeypatch
     monkeypatch.setattr(CollectiveRunner, "__init__", lambda *args, **kwargs: pytest.fail("CUDA initialized"))
     collective_main()
     lines = capsys.readouterr().out.splitlines()
-    assert lines[-1] == "cases 10 passes 3 measurements 30"
+    assert lines[-2:] == ["warmup_calls 1 repeats 3 calls_per_repeat 2",
+                          "cases 10 passes 3 measurements 30"]
     dispatch = next(line for line in lines if "moe_dispatch_all_gatherv_fp8" in line)
     assert "(34304, 137216) 85" in dispatch
     assert dispatch.endswith("dp_rails (0,)" if isolated else "dp_rails (0, 1, 2, 3, 4, 5, 6, 7)")

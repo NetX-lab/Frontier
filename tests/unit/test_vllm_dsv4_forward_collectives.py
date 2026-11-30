@@ -183,6 +183,14 @@ def test_dispatch_arms_enter_only_named_plans_with_the_dispatch_rows():
     assert call_bytes(by_scenario["graph_t1"][2], parallel, 0) == (8264, 132224)
 
 
+def test_packed_arm_rejects_a_row_that_does_not_fill_whole_columns():
+    model = DeepseekV4Shape.from_hf_config({**V4_CONFIG, "num_experts_per_tok": 5})
+    parallel = ServingParallelism.from_engine({**ENGINE, "dtype": "int64"})
+    assert dsv4_plan(model, parallel, {**GRID, "calls": EP_CALLS})
+    with pytest.raises(ValueError, match="32828 dispatch bytes per row do not fill whole int64"):
+        dsv4_plan(model, parallel, {**GRID, "calls": list(DISPATCH_ARM_NAMES) + EP_CALLS})
+
+
 def test_shape_config_and_vocab_padding():
     model = DeepseekV4Shape.from_hf_config({**V4_CONFIG, "hidden_size": 16,
                                           "num_hidden_layers": 2, "hc_mult": 3, "vocab_size": 65})

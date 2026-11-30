@@ -31,13 +31,15 @@ def resource_arguments(job: dict) -> dict:
                 task_specs={"default": {"is_critical": True}})
 
 
-def main(worker: str = WORKER) -> None:
+def main(worker: str = WORKER, repository: Path | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     config = args.config.resolve()
     job = json.loads(config.read_text())
+    if repository is not None:
+        job["repository"] = str(repository)
     command, resources = job_command(job, config, worker), resource_arguments(job)
     if args.dry_run:
         print(json.dumps({"resources": resources, "command": command,

@@ -1,9 +1,12 @@
 """Run one StepMind replica of the DeepSeek-V4 EP dispatch-arm measurement.
 
 Every pass starts the collective benchmark under torchrun on all replicas.
-The clean pass keeps NCCL's initialization log only. The tuning pass adds the
-per-collective tuning log, which perturbs timing, so it writes to its own
-directory and is never read as a price.
+The clean pass measures the graph sizes and the one-token eager lanes; the
+isolated pass measures the eager lane vectors with a 6144-token lane under
+the settings of the isolated stage that priced them. Both keep NCCL's
+initialization log only. The tuning pass adds the per-collective tuning log,
+which perturbs timing, so it writes to its own directory and is never read
+as a price.
 """
 
 from __future__ import annotations
@@ -14,8 +17,12 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 
 VLLM_VERSION = "v0.28.0"
+BENCHMARK = "frontier.profiling.collectives.vllm_collective_benchmark"
+# Rank 0 writes these only after every replica has joined the rendezvous.
+BENCHMARK_RESULTS = ("plan.json", "measurements.jsonl", "kernels.jsonl", "summary.csv")
 
 
 def node_identity(job: dict, env) -> dict:
@@ -31,24 +38,60 @@ def pass_command(job: dict, node: dict, run_pass: dict, benchmark: Path) -> list
             f"--nproc-per-node={job['gpus_per_node']}", f"--nnodes={node['node_count']}",
             f"--node-rank={node['node_rank']}", f"--master-addr={node['master_addr']}",
             f"--master-port={run_pass['master_port']}",
-            "-m", "frontier.profiling.collectives.vllm_collective_benchmark",
-            "--vllm_version", VLLM_VERSION, "--config", str(benchmark)]
+            "-m", BENCHMARK, "--vllm_version", VLLM_VERSION, "--config", str(benchmark)]
 
 
 def pass_benchmark(job: dict, run_pass: dict, output: Path) -> dict:
     return {**job["benchmark"], **run_pass["settings"], "output_dir": str(output)}
 
 
+def require_fresh_destination(root: Path, job: dict) -> None:
+    """Refuse a destination an earlier attempt measured into; the benchmark appends its records."""
+    used = [str(root / run_pass["name"] / name) for run_pass in job["passes"]
+            for name in BENCHMARK_RESULTS if (root / run_pass["name"] / name).exists()]
+    if used:
+        raise FileExistsError(f"An earlier attempt wrote {used}; prepare a new output_dir")
+
+
+def record_inventory(root: Path, node_rank: int) -> None:
+    """Save the node's GPU inventory; a failed inventory marks it UNVERIFIED and the run continues."""
+    inventory = root / f"node{node_rank}_nvidia_smi.txt"
+    try:
+        inventory.write_text(subprocess.run(["nvidia-smi"], capture_output=True, text=True,
+                                            check=True).stdout)
+    except (OSError, subprocess.CalledProcessError) as error:
+        inventory.write_text(f"UNVERIFIED {error!r}\n")
+        print("DISPATCH_ARMS_ADVISORY", "nvidia_smi", repr(error), flush=True)
+
+
+def list_cases(job: dict) -> None:
+    """Print each pass's cases and run settings without a GPU."""
+    with tempfile.TemporaryDirectory() as scratch:
+        for run_pass in job["passes"]:
+            benchmark = Path(scratch) / f"{run_pass['name']}.json"
+            output = Path(job["output_dir"]) / run_pass["name"]
+            benchmark.write_text(json.dumps(pass_benchmark(job, run_pass, output)))
+            print("PASS", run_pass["name"], flush=True)
+            subprocess.run([sys.executable, "-m", BENCHMARK, "--vllm_version", VLLM_VERSION,
+                            "--config", str(benchmark), "--list-cases"], check=True)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--list-cases", action="store_true",
+                        help="Print each pass's cases and run settings without a GPU")
     args = parser.parse_args()
     job = json.loads(args.config.read_text())
+    if args.list_cases:
+        list_cases(job)
+        return
     node = node_identity(job, os.environ)
     root = Path(job["output_dir"])
+    if node["node_rank"] == 0:
+        require_fresh_destination(root, job)
     root.mkdir(parents=True, exist_ok=True)
-    smi = subprocess.run(["nvidia-smi"], capture_output=True, text=True, check=True).stdout
-    (root / f"node{node['node_rank']}_nvidia_smi.txt").write_text(smi)
+    record_inventory(root, node["node_rank"])
     for run_pass in job["passes"]:
         output = root / run_pass["name"]
         output.mkdir(exist_ok=True)

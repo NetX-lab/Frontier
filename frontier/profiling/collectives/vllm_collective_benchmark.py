@@ -578,8 +578,14 @@ class CollectiveRunner:
             issue.execution_policy=policy
         if selected:
             observed_issue()
+        # Reading the buffer receipt and observing the policy each issued the call
+        # once; both count as warm-up calls, so every call has the same history.
+        warmups = self.settings["warmup_calls"] - int(hasattr(issue, "buffer_receipt")) - int(selected)
+        if warmups < 0:
+            raise ValueError(f"{call.name}: warmup_calls={self.settings['warmup_calls']} is fewer than "
+                             "the calls that read its buffer receipt and execution policy")
         per_repeat = self.settings["calls_per_repeat"]
-        for _ in range(self.settings["warmup_calls"]):
+        for _ in range(warmups):
             issue()
         if call.op != "cpu_all_reduce":
             torch.cuda.synchronize()
@@ -957,6 +963,8 @@ def main() -> None:
                   call_bytes(call, parallel, 0), call.calls_per_forward,
                   "dp_rails", active_dp_rails(parallel, call, scenario, args.dp_rail_isolation)
                   if call.group == "dp" else ())
+        print("warmup_calls", settings["warmup_calls"], "repeats", settings["repeats"],
+              "calls_per_repeat", settings["calls_per_repeat"])
         print("cases", len(plan), "passes", settings["passes"],
               "measurements", len(plan) * settings["passes"])
         for case in sequences:

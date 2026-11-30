@@ -132,10 +132,13 @@ def dsv4_forward_collectives(model: DeepseekV4Shape, parallel: ServingParallelis
 def dispatch_arms(dispatch: CollectiveCall) -> list[CollectiveCall]:
     """The hidden-states and single-tensor measurement arms of a grouped dispatch.
 
-    A served activation dtype has 1, 2 or 4 bytes, which divide the float32
-    weights and int64 ids, so the single tensor holds the dispatch bytes exactly.
+    The single tensor holds the dispatch bytes exactly, so the activation size
+    must divide a row's bytes.
     """
     activation = dispatch.dtypes[0]
+    if dispatch.row_bytes() % DTYPE_BYTES[activation]:
+        raise ValueError(f"{dispatch.row_bytes()} dispatch bytes per row do not fill whole "
+                         f"{activation} columns of the single-tensor arm")
     hidden, packed = DISPATCH_ARM_NAMES
     return [replace(dispatch, name=hidden, columns=dispatch.columns[:1], dtypes=(activation,),
                     calls_per_forward=0, source="measurement arm: dispatch hidden states alone"),
@@ -163,7 +166,7 @@ def dsv4_plan(model: DeepseekV4Shape, parallel: ServingParallelism,
         for call in dsv4_forward_collectives(model, parallel, scenario,
                                              allow_link_probe_parallelism=allow_link_probe_parallelism):
             calls.append(call)
-            if call.name == "moe_dispatch_all_gatherv":
+            if call.name == "moe_dispatch_all_gatherv" and wanted & set(DISPATCH_ARM_NAMES):
                 calls.extend(dispatch_arms(call))
         plan.extend((scenario, call) for call in calls if keep(call) and call.name in wanted)
 
