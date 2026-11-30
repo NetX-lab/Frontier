@@ -140,19 +140,19 @@ ROOFLINE_OPERATORS: dict[str, RooflineOperator] = {
     # DeepSeek-V4 hyper-connection family.
     "dsv4_embedding": RooflineOperator(memory.emb, int),
     "dsv4_mhc_first_pre": RooflineOperator(
-        deepseek_v4_mhc.dsv4_mhc_first_pre, int, deepseek_v4_mhc.STREAM_PRECISION
+        deepseek_v4_mhc.dsv4_mhc_first_pre, int, deepseek_v4_mhc.MIXING_PRECISION
     ),
     "dsv4_mhc_ffn_post_attn_pre": RooflineOperator(
-        deepseek_v4_mhc.dsv4_mhc_between_sublayers, int, deepseek_v4_mhc.STREAM_PRECISION
+        deepseek_v4_mhc.dsv4_mhc_between_sublayers, int, deepseek_v4_mhc.MIXING_PRECISION
     ),
     "dsv4_mhc_attn_post_ffn_pre": RooflineOperator(
-        deepseek_v4_mhc.dsv4_mhc_between_sublayers, int, deepseek_v4_mhc.STREAM_PRECISION
+        deepseek_v4_mhc.dsv4_mhc_between_sublayers, int, deepseek_v4_mhc.MIXING_PRECISION
     ),
     "dsv4_mhc_final_post": RooflineOperator(
-        deepseek_v4_mhc.dsv4_mhc_final_post, int, deepseek_v4_mhc.STREAM_PRECISION
+        deepseek_v4_mhc.dsv4_mhc_final_post, int, deepseek_v4_mhc.MIXING_PRECISION
     ),
     "dsv4_mhc_head": RooflineOperator(
-        deepseek_v4_mhc.dsv4_mhc_head, int, deepseek_v4_mhc.STREAM_PRECISION
+        deepseek_v4_mhc.dsv4_mhc_head, int, deepseek_v4_mhc.MIXING_PRECISION
     ),
     "dsv4_final_norm": RooflineOperator(deepseek_v4_mhc.dsv4_final_norm, int),
     "dsv4_lm_head": RooflineOperator(mtp.lm_head_linear, int),

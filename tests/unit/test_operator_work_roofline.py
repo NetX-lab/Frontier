@@ -900,80 +900,84 @@ def test_a_request_free_dsv4_forward_runs_over_its_padded_rows_and_touches_no_ca
     ) == RooflineSettings().kernel_launch_time_ms
 
 
-# Four residual streams of 4096 in FP32: 16384 joined elements per row. A sublayer's input
-# takes (2 + 4) * 4 = 24 mixing weights per row; the 4 by 4 stream matrix is normalized in 20 rounds.
+# Four residual streams of 4096 in BF16: 16384 joined elements per row. The projection gives
+# (2 + 4) * 4 = 24 mixing weights per row from FP32 weights; the 4 by 4 stream matrix is normalized
+# in 20 rounds. The kernels are those of vLLM v0.28.0 model_executor/kernels/mhc/tilelang.py.
 
 DSV4_STREAMS, DSV4_JOINED, DSV4_MIXING_WEIGHTS, DSV4_ROUNDS = 4, 16384, 24, 20
 FP32_BYTES = 4
 
 
-def dsv4_weight_projection_by_hand(rows, weights):
+def dsv4_projection_by_hand(rows, input_width, input_read=True):
+    """tf32_hc_prenorm_gemm: 24 mixing weights and one sum of squares per row, in FP32."""
     return work(
-        2 * rows * DSV4_JOINED * weights,
-        (DSV4_JOINED * weights + rows * (DSV4_JOINED + weights)) * FP32_BYTES,
+        2 * rows * input_width * (DSV4_MIXING_WEIGHTS + 1),
+        DSV4_MIXING_WEIGHTS * input_width * FP32_BYTES
+        + (rows * input_width * FP16_BYTES if input_read else 0)
+        + rows * (DSV4_MIXING_WEIGHTS + 1) * FP32_BYTES,
         PrecisionType.FP32,
+        launched_kernels=1 if input_read else 0,
     )
 
 
-def dsv4_stream_norm_by_hand(rows):
-    return work(4 * rows * DSV4_JOINED, 2 * rows * DSV4_JOINED * FP32_BYTES, PrecisionType.FP32)
+def dsv4_sublayer_input_by_hand(rows, from_embedding):
+    """mhc_pre_big_fuse_with_norm_tilelang and its broadcast form before the first layer.
 
-
-def dsv4_weighted_stream_sum_by_hand(rows):
+    Per row it reads the 25 projection outputs and the streams (before the first layer the
+    embedding row, which it writes to the 4 streams) and writes 4 output weights, the 16
+    elements of the stream matrix and the layer input. It reads the BF16 norm weight once.
+    """
+    activations = DSV4_JOINED + DSV4_HIDDEN + (DSV4_HIDDEN if from_embedding else 0)
     return work(
-        2 * rows * DSV4_JOINED,
-        rows * (DSV4_JOINED * FP32_BYTES + DSV4_HIDDEN * FP16_BYTES),
+        rows * (4 * DSV4_ROUNDS * DSV4_STREAMS**2 + 2 * DSV4_JOINED + 4 * DSV4_HIDDEN),
+        rows * (activations * FP16_BYTES + (25 + 4 + 16) * FP32_BYTES) + DSV4_HIDDEN * FP16_BYTES,
         PrecisionType.FP32,
-    )
-
-
-def dsv4_sublayer_input_by_hand(rows):
-    """Weights, stream norm, stream matrix normalization, weighted sum, norm of the input: 5 kernels."""
-    return (
-        dsv4_weight_projection_by_hand(rows, DSV4_MIXING_WEIGHTS)
-        .followed_by(dsv4_stream_norm_by_hand(rows))
-        .followed_by(
-            work(
-                4 * DSV4_ROUNDS * rows * DSV4_STREAMS**2,
-                2 * rows * DSV4_STREAMS**2 * FP32_BYTES,
-                PrecisionType.FP32,
-            )
-        )
-        .followed_by(dsv4_weighted_stream_sum_by_hand(rows))
-        .followed_by(
-            work(4 * rows * DSV4_HIDDEN, 2 * rows * DSV4_HIDDEN * FP16_BYTES, PrecisionType.BF16)
-        )
     )
 
 
 def dsv4_sublayer_output_by_hand(rows):
-    return work(
-        2 * (DSV4_STREAMS + 1) * rows * DSV4_JOINED,
-        2 * rows * DSV4_JOINED * FP32_BYTES + rows * DSV4_HIDDEN * FP16_BYTES,
-        PrecisionType.FP32,
-    )
+    """mhc_post_tilelang: reads the streams, the sublayer output, the stream matrix and the
+    output weights, and writes the streams: (2 * 16384 + 4096) * 2 + (16 + 4) * 4 = 73808 bytes per row."""
+    return work(2 * (DSV4_STREAMS + 1) * rows * DSV4_JOINED, rows * 73808, PrecisionType.FP32)
 
 
-def test_dsv4_stream_scopes_match_the_stream_shapes():
+def test_dsv4_stream_scopes_match_the_vllm_kernels():
     dsv4 = dimensions(DSV4, 8)
-    sublayer_input = dsv4_sublayer_input_by_hand(TOKENS)
     sublayer_output = dsv4_sublayer_output_by_hand(TOKENS)
 
-    assert sublayer_input.launched_kernels == 5
-    assert roofline_work("dsv4_mhc_first_pre", dsv4, TOKENS) == sublayer_input
+    first_pre = roofline_work("dsv4_mhc_first_pre", dsv4, TOKENS)
+    assert first_pre == dsv4_projection_by_hand(TOKENS, DSV4_HIDDEN).followed_by(
+        dsv4_sublayer_input_by_hand(TOKENS, from_embedding=True)
+    )
+    assert first_pre.launched_kernels == 2
     for between_sublayers in ("dsv4_mhc_ffn_post_attn_pre", "dsv4_mhc_attn_post_ffn_pre"):
-        assert roofline_work(between_sublayers, dsv4, TOKENS) == sublayer_input.followed_by(
-            sublayer_output
-        )
+        between = roofline_work(between_sublayers, dsv4, TOKENS)
+        assert between == sublayer_output.followed_by(
+            dsv4_projection_by_hand(TOKENS, DSV4_JOINED)
+        ).followed_by(dsv4_sublayer_input_by_hand(TOKENS, from_embedding=False))
+        assert between.launched_kernels == 3
     assert roofline_work("dsv4_mhc_final_post", dsv4, TOKENS) == sublayer_output
-    assert roofline_work("dsv4_mhc_head", dsv4, TOKENS) == (
-        dsv4_weight_projection_by_hand(TOKENS, DSV4_STREAMS)
-        .followed_by(dsv4_stream_norm_by_hand(TOKENS))
-        .followed_by(dsv4_weighted_stream_sum_by_hand(TOKENS))
+    assert roofline_work("dsv4_mhc_head", dsv4, TOKENS) == work(
+        2 * TOKENS * DSV4_JOINED * (DSV4_STREAMS + 2),
+        DSV4_STREAMS * DSV4_JOINED * FP32_BYTES + TOKENS * (DSV4_JOINED + DSV4_HIDDEN) * FP16_BYTES,
+        PrecisionType.FP32,
     )
     assert roofline_work("dsv4_final_norm", dsv4, TOKENS) == work(
         4 * TOKENS * DSV4_HIDDEN, 2 * TOKENS * DSV4_HIDDEN * FP16_BYTES, PrecisionType.BF16
     )
+
+
+def test_dsv4_between_sublayers_fuses_the_output_and_the_projection_up_to_16_rows():
+    """Up to 16 rows, one kernel writes the new streams and projects them without reading them back."""
+    dsv4 = dimensions(DSV4, 8)
+
+    assert roofline_work("dsv4_mhc_ffn_post_attn_pre", dsv4, 16) == dsv4_sublayer_output_by_hand(
+        16
+    ).followed_by(dsv4_projection_by_hand(16, DSV4_JOINED, input_read=False)).followed_by(
+        dsv4_sublayer_input_by_hand(16, from_embedding=False)
+    )
+    assert roofline_work("dsv4_mhc_ffn_post_attn_pre", dsv4, 16).launched_kernels == 2
+    assert roofline_work("dsv4_mhc_ffn_post_attn_pre", dsv4, 17).launched_kernels == 3
 
 
 def test_dsv4_stream_scopes_count_at_single_precision_and_are_memory_bound_on_h200():
@@ -985,7 +989,7 @@ def test_dsv4_stream_scopes_count_at_single_precision_and_are_memory_bound_on_h2
     assert first_pre.arithmetic_precision is PrecisionType.FP32
     assert arithmetic_seconds < memory_seconds
     assert roofline_time_ms(first_pre, H200DeviceSKUConfig()) == pytest.approx(
-        memory_seconds * 1e3 + 5 * RooflineSettings().kernel_launch_time_ms
+        memory_seconds * 1e3 + 2 * RooflineSettings().kernel_launch_time_ms
     )
 
 
