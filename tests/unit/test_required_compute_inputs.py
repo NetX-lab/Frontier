@@ -8,6 +8,7 @@ import pytest
 
 from frontier.config import (ClusterConfig, MetricsConfig, RandomForrestExecutionTimePredictorConfig,
                              ReplicaConfig, VllmV1SchedulerConfig, global_vars)
+from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
 from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
 from frontier.execution_time_predictor.required_compute_inputs import (
     COMPUTE_PROFILERS, required_compute_inputs, validate_predictor_compute_inputs,
@@ -240,6 +241,7 @@ def test_independent_admission_uses_existing_predictor_family_selection(tmp_path
     predictor = object.__new__(Selector)
     predictor._replica_config = item.replica_config
     predictor._model_config = item.replica_config.model_config
+    predictor._dsv4_measurement_type = dsv4_measurement_type(predictor._model_config)
     predictor._cluster_type = role
     predictor._two_stream_eager_pricing = False
     expected = tuple(measurement for measurement in (MeasurementType.CUDA_EVENT, MeasurementType.KERNEL_ONLY)

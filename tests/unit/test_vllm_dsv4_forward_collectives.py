@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from frontier.profiling.collectives.vllm_dsv4_forward_collectives import (
+    DISPATCH_ARM_NAMES,
     DeepseekV4Shape,
     dsv4_forward_collectives,
     dsv4_plan,
@@ -155,6 +156,45 @@ def test_optional_call_filter_applies_to_all_scenarios():
     assert len(plan) == 35
     assert {c.name for _, c in plan} == {"moe_dispatch_all_gatherv", "logits_all_gather"}
     assert not dsv4_plan(DeepseekV4Shape.from_hf_config(V4_CONFIG), parallel, {**GRID, "calls": []})
+
+
+def test_dispatch_arms_enter_only_named_plans_with_the_dispatch_rows():
+    parallel = ServingParallelism.from_engine(ENGINE)
+    model = DeepseekV4Shape.from_hf_config(V4_CONFIG)
+    assert not {c.name for _, c in dsv4_plan(model, parallel, GRID)} & set(DISPATCH_ARM_NAMES)
+    plan = dsv4_plan(model, parallel, {**GRID, "calls": list(DISPATCH_ARM_NAMES) + EP_CALLS})
+    by_scenario = {}
+    for scenario, call in plan:
+        by_scenario.setdefault(scenario.name, []).append(call)
+    assert list(by_scenario) == [f"graph_t{t}" for t in GRAPH] + [
+        "eager_t6144_6144", "eager_t6144_1", "eager_t1_6144", "eager_t1_1"]
+    for calls in by_scenario.values():
+        dispatch, hidden, packed, combine = calls
+        assert [c.name for c in calls] == [EP_CALLS[0], *DISPATCH_ARM_NAMES, EP_CALLS[1]]
+        assert (hidden.columns, hidden.dtypes) == ((4096,), ("bfloat16",))
+        assert (packed.columns, packed.dtypes) == ((4132,), ("bfloat16",))
+        for arm in (hidden, packed):
+            assert (arm.op, arm.group, arm.dim, arm.shard_rows, arm.captured) == (
+                dispatch.op, dispatch.group, dispatch.dim, dispatch.shard_rows, dispatch.captured)
+            assert arm.calls_per_forward == 0
+        for rank in range(parallel.world_size):
+            assert call_bytes(packed, parallel, rank) == call_bytes(dispatch, parallel, rank)
+            assert call_bytes(hidden, parallel, rank) == call_bytes(combine, parallel, rank)[::-1]
+    assert call_bytes(by_scenario["graph_t1"][2], parallel, 0) == (8264, 132224)
+
+
+def test_packed_arm_rejects_a_row_that_does_not_fill_whole_columns():
+    model = DeepseekV4Shape.from_hf_config({**V4_CONFIG, "num_experts_per_tok": 5})
+    parallel = ServingParallelism.from_engine({**ENGINE, "dtype": "int64"})
+    grid = {"graph_tokens_per_lane": [1]}
+    native = dsv4_plan(model, parallel, {**grid, "calls": EP_CALLS})
+    assert [call.name for _, call in native] == EP_CALLS
+    assert native[0][1].columns == (4096, 5, 5) and native[0][1].row_bytes() == 32828
+    hidden, packed = DISPATCH_ARM_NAMES
+    [(_, arm)] = dsv4_plan(model, parallel, {**grid, "calls": [hidden]})
+    assert (arm.name, arm.columns, arm.dtypes) == (hidden, (4096,), ("int64",))
+    with pytest.raises(ValueError, match="32828 dispatch bytes per row do not fill whole int64"):
+        dsv4_plan(model, parallel, {**grid, "calls": [packed]})
 
 
 def test_shape_config_and_vocab_padding():

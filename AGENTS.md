@@ -25,6 +25,7 @@
 | 2026-11-25 | Added the rule that key modules are organized and corrected by the `frontier-calibration` skill, and pointed the split of a large module at its placement rules. |
 | 2026-11-25 | Corrected the vLLM DP placement scope for P/D roles and Step NIXL endpoints. |
 | 2026-11-26 | Described the host and device timeline of a DP lane that runs dummy forwards, and the collective scaling factors keyed by role, domain and operation, whose default table belongs to the simulated vLLM version. |
+| 2026-11-30 | Removed the developer-host paths from the scratch-root and pinned-Reference sections. |
 
 - Current public branch supports `co-location`, sequential PDD / `pd-disaggregation`, and sequential PD-AF / `pd-af-disaggregation`.
 - The public co-location, PDD, and PD-AF examples explicitly select `--cc_backend_config_type analytical` for one-click smoke runs using the built-in analytical model.
@@ -843,7 +844,7 @@ Start with:
 
 ### Scratch root for heavyweight harnesses
 
-The wall-time scaling sweep (`tests/performance/sim_walltime_scaling/sweep.py`), the MoE-EP baseline replay (`tests/e2e/moe_ep_baseline_replay.py`), and the MoE-EP non-dummy matrix (`tests/e2e/moe_ep_non_dummy_matrix.py`) write large intermediate outputs under one shared scratch root, resolved by `tests/scratch_root.py`. The historical default is `/data/ycfeng/tmp`. On any other machine, set `FRONTIER_TMP_ROOT` to an absolute, writable directory before running those harnesses or their unit tests:
+The wall-time scaling sweep (`tests/performance/sim_walltime_scaling/sweep.py`), the MoE-EP baseline replay (`tests/e2e/moe_ep_baseline_replay.py`), and the MoE-EP non-dummy matrix (`tests/e2e/moe_ep_non_dummy_matrix.py`) write large intermediate outputs under one shared scratch root, resolved by `tests/scratch_root.py`. Its built-in default is a path of the original development host. On any other machine, set `FRONTIER_TMP_ROOT` to an absolute, writable directory before running those harnesses or their unit tests:
 
 ```bash
 export FRONTIER_TMP_ROOT=/path/to/large/scratch
@@ -853,7 +854,7 @@ export FRONTIER_TMP_ROOT=/path/to/large/scratch
 
 ### Pinned Reference checkout for PD-AF parity
 
-The PD-AF parity harness (`tests/e2e/pd_af_parity/`) and `tests/integration/test_pdaf_reference_lifecycle_observer.py` compare the current branch against a pinned, read-only Reference checkout whose git HEAD and source hashes are asserted at runtime. Its location is resolved by `tests/e2e/pd_af_parity/reference_repo_root.py`, with the historical default `/data/ycfeng/stepfun-performance-optimization/Frontier/worktrees/ref-afd-readonly`. If your checkout lives elsewhere, point `FRONTIER_PDAF_REFERENCE_REPO_ROOT` at it (absolute path). The value is canonicalized (symlinks and `..` resolved) so the sidecar, the integration driver, and the harness compare the same string. Only the location is configurable; the pinned identity checks are unchanged, so the tests still require a checkout at the pinned commit. `reference_observer_bootstrap.py` carries its own copy of the resolver because it runs under a Reference-only `PYTHONPATH`.
+The PD-AF parity harness (`tests/e2e/pd_af_parity/`) and `tests/integration/test_pdaf_reference_lifecycle_observer.py` compare the current branch against a pinned, read-only Reference checkout whose git HEAD and source hashes are asserted at runtime. Its location is resolved by `tests/e2e/pd_af_parity/reference_repo_root.py`, whose built-in default is a path of the original development host. If your checkout lives elsewhere, point `FRONTIER_PDAF_REFERENCE_REPO_ROOT` at it (absolute path). The value is canonicalized (symlinks and `..` resolved) so the sidecar, the integration driver, and the harness compare the same string. Only the location is configurable; the pinned identity checks are unchanged, so the tests still require a checkout at the pinned commit. `reference_observer_bootstrap.py` carries its own copy of the resolver because it runs under a Reference-only `PYTHONPATH`.
 
 ## Contributing
 

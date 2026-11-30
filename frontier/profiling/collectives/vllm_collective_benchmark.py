@@ -37,7 +37,7 @@ import socket
 import statistics
 import time
 from dataclasses import replace
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from functools import wraps
 from pathlib import Path
 from unittest.mock import patch
@@ -59,6 +59,8 @@ from frontier.profiling.collectives.vllm_forward_collectives import (
 )
 
 RUN_SETTINGS = ("warmup_calls", "repeats", "calls_per_repeat", "passes", "shuffle_seed")
+# An in-band NCCL log boundary, distinct from the four-byte alignment AllReduce.
+TUNING_WARMUP_END_BYTES = 8
 # The queued timing budgets this multiple of the measured CPU enqueue window.
 # The begin-event query verifies the ordering for every measured repeat.
 QUEUE_SLEEP_MARGIN = 2.0
@@ -558,6 +560,12 @@ class CollectiveRunner:
             return issue
         raise ValueError(f"Unknown op {call.op!r}")
 
+    def tuning_marker(self, call, nbytes):
+        torch = self.torch
+        marker = torch.zeros(nbytes, dtype=torch.uint8, device=self.device)
+        self.groups[call.group].device_communicator.pynccl_comm.all_reduce(marker, out_tensor=marker)
+        torch.cuda.synchronize()
+
     def prepare(self, call: CollectiveCall):
         """Warm ``call`` up; return ``(issue, run)``, ``run`` issuing ``calls_per_repeat`` calls.
 
@@ -578,11 +586,19 @@ class CollectiveRunner:
             issue.execution_policy=policy
         if selected:
             observed_issue()
+        # Reading the buffer receipt and observing the policy each issued the call
+        # once; both count as warm-up calls, so every call has the same history.
+        warmups = self.settings["warmup_calls"] - int(hasattr(issue, "buffer_receipt")) - int(selected)
+        if warmups < 0:
+            raise ValueError(f"{call.name}: warmup_calls={self.settings['warmup_calls']} is fewer than "
+                             "the calls that read its buffer receipt and execution policy")
         per_repeat = self.settings["calls_per_repeat"]
-        for _ in range(self.settings["warmup_calls"]):
+        for _ in range(warmups):
             issue()
         if call.op != "cpu_all_reduce":
             torch.cuda.synchronize()
+        if self.settings.get("record_tuning_spans"):
+            self.tuning_marker(call, TUNING_WARMUP_END_BYTES)
         if not call.captured:
             def run():
                 for _ in range(per_repeat):
@@ -912,6 +928,24 @@ def resummarize(output: Path) -> None:
         write_summaries(output, (json.loads(line) for line in log), kernels, gpus_per_node)
 
 
+@contextmanager
+def tuning_log_span(path: Path | None):
+    """Observed file offsets in rank zero's NCCL log, outside the timed region."""
+    span = {}
+    if path is not None:
+        begin = path.stat().st_size if path.is_file() else None
+    yield span
+    if path is not None:
+        end = path.stat().st_size if path.is_file() else None
+        span["tuning_log_span"] = {"file": path.name, "begin": begin, "end": end}
+
+
+def tuning_case_markers(case_index, sweep_index, case_count):
+    """Unique AllReduce byte counts in plan order; the profiler follows the measurement passes."""
+    start = TUNING_WARMUP_END_BYTES + 1 + 2 * (sweep_index * case_count + case_index)
+    return start, start + 1
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     add_vllm_version_argument(parser)
@@ -936,6 +970,7 @@ def main() -> None:
         allow_link_probe_parallelism=config.get("allow_link_probe_parallelism", False),
         dp_rail_isolation=args.dp_rail_isolation)
     settings = {key: int(config[key]) for key in RUN_SETTINGS}
+    settings["record_tuning_spans"] = config.get("record_tuning_spans", False)
     sequences = []
     if "decode_sequence" in config:
         # Decode sequences replay Step5 forwards, which ModelShape describes.
@@ -957,6 +992,8 @@ def main() -> None:
                   call_bytes(call, parallel, 0), call.calls_per_forward,
                   "dp_rails", active_dp_rails(parallel, call, scenario, args.dp_rail_isolation)
                   if call.group == "dp" else ())
+        print("warmup_calls", settings["warmup_calls"], "repeats", settings["repeats"],
+              "calls_per_repeat", settings["calls_per_repeat"])
         print("cases", len(plan), "passes", settings["passes"],
               "measurements", len(plan) * settings["passes"])
         for case in sequences:
@@ -994,13 +1031,32 @@ def main() -> None:
         from frontier.profiling.collectives.step5_decode_sequence_runner import SequenceRunner
         sequence_runner = SequenceRunner(runner, sequences, output)
         sequence_runner.preflight()
+    tuning_log = None
+    if runner.rank == 0 and settings["record_tuning_spans"]:
+        # NCCL debug.cc expands %h to the short hostname and %p to the process ID.
+        host = socket.gethostname().split(".", 1)[0].replace("%", "-").replace("/", "-")
+        tuning_log = Path(os.environ["NCCL_DEBUG_FILE"].replace("%h", host).replace("%p", str(os.getpid())))
+
+    @contextmanager
+    def case_span(index, sweep, scenario, call):
+        with tuning_log_span(tuning_log) as span:
+            if settings["record_tuning_spans"] and runner.participates(call, scenario):
+                start, end = tuning_case_markers(index, sweep, len(plan))
+                runner.tuning_marker(call, start)
+                yield span
+                runner.tuning_marker(call, end)
+            else:
+                yield span
+
+    indexed_plan = list(enumerate(plan))
     records = []
     for pass_index in range(settings["passes"]):
-        for scenario, call in pass_order(plan, settings["shuffle_seed"], pass_index):
-            record = runner.measure(scenario, call)
+        for index, (scenario, call) in pass_order(indexed_plan, settings["shuffle_seed"], pass_index):
+            with case_span(index, pass_index, scenario, call) as span:
+                record = runner.measure(scenario, call)
             if record is None:
                 continue
-            record = {"pass": pass_index, **record}
+            record = {"pass": pass_index, **record, **span}
             if native_mode:
                 record.update(evidence_kind="native_measurement",native_context=dict(
                     engine=config["engine"],native_environment=config["native_environment"],
@@ -1012,10 +1068,11 @@ def main() -> None:
     if sequence_runner is not None:
         sequence_runner.run()
     kernels, evidence = {}, {}
-    for s,c in plan:
-        kernels[s.name,c.name] = runner.kernel_names(c, s, output / "traces" / s.name / c.name)
+    for index, (s, c) in indexed_plan:
+        with case_span(index, settings["passes"], s, c) as span:
+            kernels[s.name,c.name] = runner.kernel_names(c, s, output / "traces" / s.name / c.name)
         if runner.rank == 0:
-            evidence[s.name,c.name] = runner._last_kernel_evidence
+            evidence[s.name,c.name] = {**runner._last_kernel_evidence, **span}
     local_records = []
     for definition in config["grid"].get("local_work", []):
         for p in range(settings["passes"]):

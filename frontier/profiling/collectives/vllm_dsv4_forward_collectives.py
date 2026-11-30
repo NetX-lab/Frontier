@@ -21,6 +21,7 @@ DP host synchronization is explicitly priced as zero and has no planned call.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass, replace
 from itertools import product
 
@@ -29,6 +30,7 @@ from frontier.profiling.collectives.vllm_forward_collectives import (
     CollectiveCall,
     ForwardScenario,
     ServingParallelism,
+    DTYPE_BYTES,
     TOPK_WEIGHTS_DTYPE,
     VOCAB_PADDING_SIZE,
     ceil_div,
@@ -40,6 +42,10 @@ CALL_NAMES = (
     "sp_final_mhc_all_gather", "moe_dispatch_all_gatherv",
     "moe_combine_reduce_scatterv", "logits_all_gather",
 )
+# Not native calls: they share the grouped dispatch's EP group and rows and
+# separate its cost into the hidden states alone and the same bytes per row in
+# one tensor. A forward issues neither, so they enter a plan only when named.
+DISPATCH_ARM_NAMES = ("moe_dispatch_hidden_all_gatherv", "moe_dispatch_packed_all_gatherv")
 GRID_KEYS = ("graph_tokens_per_lane", "eager_lane_tokens", "logits_rows_per_lane", "calls")
 
 
@@ -124,6 +130,23 @@ def dsv4_forward_collectives(model: DeepseekV4Shape, parallel: ServingParallelis
     return calls
 
 
+def dispatch_arms(dispatch: CollectiveCall, wanted: Collection[str] = DISPATCH_ARM_NAMES) -> list[CollectiveCall]:
+    hidden, packed = DISPATCH_ARM_NAMES
+    activation = dispatch.dtypes[0]
+    arms = []
+    if hidden in wanted:
+        arms.append(replace(dispatch, name=hidden, columns=dispatch.columns[:1], dtypes=(activation,),
+                            calls_per_forward=0, source="measurement arm: dispatch hidden states alone"))
+    if packed in wanted:
+        columns, remainder = divmod(dispatch.row_bytes(), DTYPE_BYTES[activation])
+        if remainder:
+            raise ValueError(f"{dispatch.row_bytes()} dispatch bytes per row do not fill whole "
+                             f"{activation} columns of the single-tensor arm")
+        arms.append(replace(dispatch, name=packed, columns=(columns,), dtypes=(activation,),
+                            calls_per_forward=0, source="measurement arm: dispatch bytes in one tensor"))
+    return arms
+
+
 def dsv4_plan(model: DeepseekV4Shape, parallel: ServingParallelism,
               grid: dict, *, allow_link_probe_parallelism: bool = False
               ) -> list[tuple[ForwardScenario, CollectiveCall]]:
@@ -132,16 +155,20 @@ def dsv4_plan(model: DeepseekV4Shape, parallel: ServingParallelism,
     if unknown:
         raise ValueError(f"Unknown grid keys: {sorted(unknown)}")
     selected = grid.get("calls")
-    if selected is not None and set(selected) - set(CALL_NAMES):
-        raise ValueError(f"Unknown calls: {sorted(set(selected) - set(CALL_NAMES))}")
+    if selected is not None and set(selected) - set(CALL_NAMES + DISPATCH_ARM_NAMES):
+        raise ValueError(f"Unknown calls: {sorted(set(selected) - set(CALL_NAMES + DISPATCH_ARM_NAMES))}")
+    wanted = set(CALL_NAMES if selected is None else selected)
     dp = parallel.data_parallel_size
     plan = []
 
     def append(scenario, keep):
-        plan.extend((scenario, call) for call in
-                    dsv4_forward_collectives(model, parallel, scenario,
-                                            allow_link_probe_parallelism=allow_link_probe_parallelism)
-                    if keep(call) and (selected is None or call.name in selected))
+        calls = []
+        for call in dsv4_forward_collectives(model, parallel, scenario,
+                                             allow_link_probe_parallelism=allow_link_probe_parallelism):
+            calls.append(call)
+            if call.name == "moe_dispatch_all_gatherv":
+                calls.extend(dispatch_arms(call, wanted))
+        plan.extend((scenario, call) for call in calls if keep(call) and call.name in wanted)
 
     for tokens in grid.get("graph_tokens_per_lane", []):
         append(ForwardScenario(f"graph_t{tokens}", (tokens,) * dp, (0,) * dp, True),
