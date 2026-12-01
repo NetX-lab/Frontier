@@ -2,6 +2,7 @@
 import csv
 from copy import deepcopy
 import json
+import math
 from pathlib import Path
 import subprocess
 import sys
@@ -290,6 +291,79 @@ def test_mixed_fit_prices_for_one_physical_call_block_before_held_out(campaign, 
     result = phase(campaign, monkeypatch, tmp_path / "held_mixed", "held-out", *args,
                    "--fit-report", mixed_path, code=1)
     assert result["verdict"] == "block" and "Conflicting fit prices" in result["reason"]
+
+
+def test_summary_std_us_allows_one_ulp_and_rejects_other_changes(tmp_path, monkeypatch):
+    # Direct helper checks for canonical 1-ULP std_us tolerance vs strict rejections.
+    base = 105.24242957488181
+    up_one = math.nextafter(base, math.inf)
+    down_one = math.nextafter(base, 0.0)
+    up_two = math.nextafter(up_one, math.inf)
+    subnormal = math.nextafter(0.0, 1.0)
+    assert calibration._std_us_matches(str(up_one), str(base))
+    assert calibration._std_us_matches(str(down_one), str(base))
+    assert calibration._std_us_matches("0.0", "0.0")
+    for bad_raw, bad_exp in [
+        (str(up_two), str(base)),
+        (str(subnormal), "0.0"),
+        ("0.0", str(subnormal)),
+        ("-0.0", "0.0"),
+        ("0.0", "-0.0"),
+        (f"{base:.17f}", str(base)),
+        (f"+{base}", str(base)),
+        (f" {base}", str(base)),
+        ("nan", str(base)),
+        ("inf", str(base)),
+        ("-1.0", "1.0"),
+        ("", "0.0"),
+    ]:
+        assert not calibration._std_us_matches(bad_raw, bad_exp), (bad_raw, bad_exp)
+
+    # End-to-end read_run checks on a real non-zero std_us row in EP16 summary.csv.
+    stock_job = job_for(16)
+    run_root = tmp_path / "std-ulp"
+    local_job = dict(stock_job, output_dir=str(run_root))
+    directory = synthetic_run(local_job, monkeypatch, times=lambda sc, sw: 100.0)
+    plan = directory / "plan.json"
+    receipt = calibration.load(plan)
+    receipt["config"]["output_dir"] = str(Path(stock_job["output_dir"]) / "clean")
+    dump(plan, receipt)
+    # Give row 0 non-constant samples so std_us > 0, then resummarize so summary.csv is exact.
+    mpath = directory / "measurements.jsonl"
+    records = [json.loads(line) for line in mpath.read_text().splitlines()]
+    records[0]["per_rank_call_us"] = [[100.0 + (i % 3) * 1.37 for i in range(len(s))] for s in records[0]["per_rank_call_us"]]
+    mpath.write_text("".join(json.dumps(r) + "\n" for r in records))
+    from frontier.profiling.collectives.vllm_collective_benchmark import read_kernels, summary_rows
+    rebuilt = list(summary_rows(records, read_kernels(directory)))
+    spath = directory / "summary.csv"
+    fieldnames = list(rebuilt[0])
+    def write_summary(rows):
+        with spath.open("w", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=fieldnames)
+            writer.writeheader()
+            writer.writerows(rows)
+
+    write_summary(rebuilt)
+    orig_std = float(rebuilt[0]["std_us"])
+    assert orig_std > 0.0
+    # 1 ULP on std_us passes read_run.
+    one_ulp_rows = deepcopy(rebuilt)
+    one_ulp_rows[0]["std_us"] = math.nextafter(orig_std, math.inf)
+    write_summary(one_ulp_rows)
+    assert len(calibration.read_run(stock_job, run_root)) == 45
+
+    # 2 ULPs on std_us, non-canonical std_us, and 1 ULP on last_entry_median_us or mean_us all fail.
+    for mutate in [
+        lambda r: r[0].update(std_us=math.nextafter(math.nextafter(orig_std, math.inf), math.inf)),
+        lambda r: r[0].update(std_us=f"{orig_std:.20f}"),
+        lambda r: r[0].update(last_entry_median_us=math.nextafter(float(r[0]["last_entry_median_us"]), math.inf)),
+        lambda r: r[0].update(mean_us=math.nextafter(float(r[0]["mean_us"]), math.inf)),
+    ]:
+        bad_rows = deepcopy(rebuilt)
+        mutate(bad_rows)
+        write_summary(bad_rows)
+        with pytest.raises(ValueError, match="summary conflicts with raw timing"):
+            calibration.read_run(stock_job, run_root)
 
 
 def test_fit_reconciliation_preserves_native_price_at_ten_percent_boundary():

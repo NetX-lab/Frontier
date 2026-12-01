@@ -46,6 +46,32 @@ def indexed_rows(rows):
     return index
 
 
+def _std_us_matches(raw, expected):
+    if not isinstance(raw, str) or not isinstance(expected, str) or raw.startswith("-") or expected.startswith("-"):
+        return False
+    try:
+        a, b = float(raw), float(expected)
+    except (ValueError, OverflowError):
+        return False
+    if raw != str(a) or expected != str(b) or not (math.isfinite(a) and math.isfinite(b)) or a < 0.0 or b < 0.0:
+        return False
+    return a == b or (a > 0.0 and b > 0.0 and abs(a - b) <= math.ulp(max(a, b)))
+
+
+def _summary_row_matches(row, reduced):
+    expected = {key: "" if value is None else str(value) for key, value in reduced.items()}
+    if row.keys() != expected.keys():
+        return False
+    for key, exp in expected.items():
+        raw = row[key]
+        if raw == exp:
+            continue
+        if key == "std_us" and _std_us_matches(raw, exp):
+            continue
+        return False
+    return True
+
+
 def read_run(job, root):
     prices = job["benchmark"]["prices"]
     regime = prices["regime"]
@@ -95,7 +121,7 @@ def read_run(job, root):
     rows = []
     for (scenario, call, sweep), row in sorted(measured.items()):
         reduced = raw[scenario, call, sweep]
-        if row != {key: "" if value is None else str(value) for key, value in reduced.items()}:
+        if not _summary_row_matches(row, reduced):
             raise ValueError(f"{directory}: summary conflicts with raw timing for {(scenario, call, sweep)}")
         us = Decimal(row["last_entry_median_us"])
         if not us.is_finite() or us <= 0:
