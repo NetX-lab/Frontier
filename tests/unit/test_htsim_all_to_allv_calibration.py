@@ -398,6 +398,60 @@ def test_summary_std_us_allows_one_ulp_and_rejects_other_changes(tmp_path, monke
     assert len(calibration.read_run(stock_job, run_root)) == 45
 
 
+def test_malformed_summary_csv_row_width_blocks_via_cli(campaign, tmp_path, monkeypatch):
+    spath = Path(campaign[16]["output_dir"]) / "clean/summary.csv"
+    original = spath.read_text()
+    genuine_lines = original.splitlines()
+    last_line_no = len(genuine_lines)
+    with spath.open(newline="") as stream:
+        genuine_rows = list(csv.DictReader(stream))
+    assert any(v == "" for v in genuine_rows[-1].values())
+
+    monkeypatch.setattr(calibration, "htsim", lambda *_: pytest.fail("No prediction on malformed summary CSV"))
+    last_fields = next(csv.reader([genuine_lines[-1]]))
+    from io import StringIO
+    buf = StringIO()
+    csv.writer(buf, lineterminator="").writerow(last_fields[:-1])
+    mutations = [
+        ("truncated_after_pass", last_fields[0]),
+        ("missing_last_cell", buf.getvalue()),
+        ("extra_trailing_cell", genuine_lines[-1] + ",extra"),
+    ]
+    for tag, bad_last in mutations:
+        spath.write_text("\n".join([*genuine_lines[:-1], bad_last]) + "\n")
+        res = phase(campaign, monkeypatch, tmp_path / f"fit_{tag}", "fit",
+                    "--declaration", tmp_path / "unused.json", "--profile", "candidate", code=1)
+        assert res["verdict"] == "block" and res["phase"] == "fit"
+        assert "malformed summary CSV row width" in res["reason"]
+        assert f"line {last_line_no}" in res["reason"]
+        if tag == "truncated_after_pass":
+            for phase_name, extra in [
+                ("declare", []),
+                ("fit", ["--declaration", str(tmp_path / "unused.json"), "--profile", "candidate"]),
+            ]:
+                cli_dir = tmp_path / f"cli_{tag}_{phase_name}"
+                cmd = [sys.executable, "-B", "-m", calibration.__name__, phase_name,
+                       "--ep16", campaign[16]["output_dir"], "--ep32", campaign[32]["output_dir"],
+                       "--output-dir", str(cli_dir), *extra]
+                completed = subprocess.run(cmd, capture_output=True, text=True)
+                assert completed.returncode == 1 and "Traceback" not in completed.stderr, completed.stderr
+                assert not (cli_dir / "htsim").exists()
+                report = calibration.load(cli_dir / "report.json")
+                assert report["verdict"] == "block" and report["phase"] == phase_name
+                assert "malformed summary CSV row width" in report["reason"]
+                assert f"line {last_line_no}" in report["reason"]
+
+    # Genuine control with legitimate empty-string cells passes declare via CLI.
+    spath.write_text(original)
+    ok_dir = tmp_path / "cli_genuine_declare"
+    ok_cmd = [sys.executable, "-B", "-m", calibration.__name__, "declare",
+              "--ep16", campaign[16]["output_dir"], "--ep32", campaign[32]["output_dir"],
+              "--output-dir", str(ok_dir)]
+    ok_done = subprocess.run(ok_cmd, capture_output=True, text=True)
+    assert ok_done.returncode == 0 and "Traceback" not in ok_done.stderr, ok_done.stderr
+    assert calibration.load(ok_dir / "declaration.json")["clean_rows"] == 108
+
+
 def test_fit_reconciliation_preserves_native_price_at_ten_percent_boundary():
     # Rounding the converted microseconds to a float first would put this price above the boundary.
     measured = 0.14285714285714285

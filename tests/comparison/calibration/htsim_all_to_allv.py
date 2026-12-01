@@ -114,7 +114,12 @@ def read_run(job, root):
         reader = csv.DictReader(stream)
         if not reader.fieldnames or len(reader.fieldnames) != len(set(reader.fieldnames)):
             raise ValueError(f"{directory}: duplicate or missing summary CSV headers: {reader.fieldnames}")
-        measured = indexed_rows(reader)
+        measured_rows = []
+        for row in reader:
+            if None in row or any(value is None for value in row.values()):
+                raise ValueError(f"{directory}: malformed summary CSV row width at line {reader.line_num}")
+            measured_rows.append(row)
+        measured = indexed_rows(measured_rows)
     if measured.keys() != raw.keys():
         raise ValueError(f"{directory}: missing or unexpected summary rows: {sorted(measured.keys() ^ raw.keys())}")
     sizes = defaultdict(set)
