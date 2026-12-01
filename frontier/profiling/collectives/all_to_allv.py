@@ -41,12 +41,13 @@ def routing_matrix(model, ranks, budget, width, seed):
     return build_all_to_allv_matrix(sources, width), tokens
 
 
-def all_to_allv_plan(model, parallel: ServingParallelism, grid):
+def all_to_allv_plan(model, parallel: ServingParallelism, config):
     parallel.validate_sequence_parallel_moe()
     if model["architectures"][0] != "DeepseekV4ForCausalLM":
         raise ValueError("The routing cases require the DeepSeek-V4 model config")
     n, tp = parallel.world_size, parallel.tensor_parallel_size
-    first_remote = grid["gpus_per_server"]
+    grid = config["grid"]["all_to_allv"]
+    first_remote = config["gpus_per_node"]
     if not 0 < first_remote < n:
         raise ValueError("The heavy pair needs two servers")
     seed = grid["routing_seed"]
@@ -73,8 +74,9 @@ def all_to_allv_plan(model, parallel: ServingParallelism, grid):
 def prepare_exchange(torch, group, call, device, calls_per_repeat):
     if call.captured or calls_per_repeat != 1:
         raise ValueError("All-to-Allv requires one eager call per repeat")
-    if torch.distributed.get_backend(group.device_group) != "nccl":
-        raise ValueError("All-to-Allv requires the NCCL device group")
+    backend = torch.distributed.get_backend(group.device_group)
+    if backend != "nccl" and "cuda:nccl" not in backend.split(","):
+        raise ValueError(f"All-to-Allv requires the NCCL device group, got {backend}")
     rank = group.rank_in_group
     sends = list(call.matrix[rank])
     receives = [row[rank] for row in call.matrix]
@@ -95,11 +97,12 @@ def case_manifest(config, plan, participants):
         case = dict(scenario=scenario.name, call=call.name, family=call.family,
                     nominal_bytes=call.nominal_bytes, participants=list(participants),
                     matrix=[list(row) for row in call.matrix], row_bytes=list(call.shard_rows),
-                    column_bytes=list(map(sum, zip(*call.matrix))), group_bytes=sum(call.shard_rows))
+                    column_bytes=list(map(sum, zip(*call.matrix))), group_bytes=sum(call.shard_rows),
+                    native_call=dict(dtypes=list(call.dtypes), columns=list(call.columns), source=call.source,
+                                     op=call.op, group=call.group, cuda_graph=call.captured, calls_per_repeat=1))
         if call.family == "routing":
             case.update(routing_seed=call.routing_seed, bytes_per_token=call.bytes_per_token)
         cases.append(case)
-    index_cases(cases)
     return dict(run_id=config["run_id"], timing_regime=config["timing_regime"],
                 prices=config["prices"], gpus_per_node=config["gpus_per_node"], cases=cases)
 
@@ -115,19 +118,15 @@ def index_cases(cases):
 
 
 def validate_placement(hosts, ranks, gpus_per_node):
-    if len(hosts) != len(ranks):
+    if not isinstance(hosts, list) or len(hosts) != len(ranks):
         raise ValueError("EP placement requires one hostname per group rank")
     observed = [hosts[r] for r in ranks]
+    for rank, host in zip(ranks, observed):
+        if not isinstance(host, str) or not host or host != host.strip():
+            raise ValueError(f"EP placement requires a nonempty hostname for rank {rank}, got {host!r}")
     servers = list(dict.fromkeys(observed))
     if observed != [host for host in servers for _ in range(gpus_per_node)]:
         raise ValueError(f"EP placement differs from contiguous {gpus_per_node}-GPU servers: {observed}")
-
-
-def check_price_regime(config, env):
-    if config["timing_regime"] == config["prices"]["regime"] and (
-            config["record_tuning_spans"] or config["calls_per_repeat"] != 1
-            or env.get("NCCL_DEBUG") != "INFO" or env.get("NCCL_DEBUG_SUBSYS") != "INIT,NET,GRAPH"):
-        raise ValueError("Price sweeps require one eager call and the untraced NCCL initialization regime")
 
 
 def validated_measurements(records, manifest, config):
@@ -136,26 +135,31 @@ def validated_measurements(records, manifest, config):
     for record in records:
         key = record["scenario"], record["call"]
         identity = (*key, record["pass"])
-        if key not in cases or identity in seen:
+        if type(record["pass"]) is not int or key not in cases or identity in seen:
             raise ValueError(f"Unmapped or duplicate All-to-Allv measurement {identity}")
         seen.add(identity)
         case = cases[key]
         ranks = case["participants"]
-        if (record["run_id"] != manifest["run_id"] or record["matrix_sha256"] != fingerprint(case["matrix"])
-                or record["participating_ranks"] != ranks or record["group_ranks"] != [ranks]
-                or record["group_size"] != len(ranks) or record["group"] != "ep" or record["op"] != "all_to_allv"
-                or record["cuda_graph"] or record["calls_per_repeat"] != 1 or record["shard_rows"] != case["row_bytes"]
-                or record["max_output_bytes"] != max(case["column_bytes"])
-                or record["max_input_bytes"] != max(case["row_bytes"])):
-            raise ValueError(f"Conflicting All-to-Allv measurement and matrix for {identity}")
+        planned = dict(case["native_call"], run_id=manifest["run_id"], matrix_sha256=fingerprint(case["matrix"]),
+                       participating_ranks=ranks, group_ranks=[ranks], group_size=len(ranks),
+                       shard_rows=case["row_bytes"], max_input_bytes=max(case["row_bytes"]),
+                       max_output_bytes=max(case["column_bytes"]))
+        if fingerprint({k: record.get(k) for k in planned}) != fingerprint(planned):
+            raise ValueError(f"Native call differs from the planned All-to-Allv signature for {identity}")
         for column in ("per_rank_call_us", "per_rank_launch_call_us", "per_rank_queue_held"):
             samples = record[column]
-            if (not isinstance(samples, list) or len(samples) != len(ranks)
-                    or any(not isinstance(values, list) or len(values) != config["repeats"] for values in samples)):
+            if not isinstance(samples, list) or len(samples) != len(ranks):
                 raise ValueError(f"Incomplete {column} for {identity}")
-        if any(type(t) not in (int, float) or not math.isfinite(t) or t < 0
-               for samples in record["per_rank_call_us"] for t in samples):
-            raise ValueError(f"Invalid rank timing for {identity}")
+            for rank, values in zip(ranks, samples):
+                where = f"{key}, sweep {record['pass']}, rank {rank}"
+                if not isinstance(values, list) or len(values) != config["repeats"]:
+                    raise ValueError(f"Incomplete {column} for {where}")
+                if column == "per_rank_queue_held":
+                    valid = all(type(v) is bool for v in values)
+                else:
+                    valid = all(type(v) in (int, float) and math.isfinite(v) and v >= 0 for v in values)
+                if not valid:
+                    raise ValueError(f"Invalid {column} for {where}")
         if manifest["timing_regime"] == manifest["prices"]["regime"] and "tuning_log_span" in record:
             raise ValueError(f"Tuning record in clean sweep {identity}")
         yield record

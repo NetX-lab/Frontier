@@ -45,7 +45,7 @@ from unittest.mock import patch
 from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.profiling.collectives.all_to_allv import (
-    all_to_allv_plan, case_manifest, check_price_regime, fingerprint, index_cases, prepare_exchange,
+    all_to_allv_plan, case_manifest, fingerprint, index_cases, prepare_exchange,
     validated_measurements,
 )
 from frontier.profiling.collectives.vllm_dsv4_forward_collectives import (
@@ -904,8 +904,6 @@ def plan_from_config(model_config: dict, parallel: ServingParallelism, grid: dic
                      allow_link_probe_parallelism: bool = False,
                      dp_rail_isolation: bool = False) -> list:
     """Select the shape parser and planner by the model's first architecture."""
-    if "all_to_allv" in grid:
-        return all_to_allv_plan(model_config, parallel, grid["all_to_allv"])
     architecture = model_config["architectures"][0]
     if architecture not in ARCHITECTURE_PLANNERS:
         raise ValueError(f"Unsupported architecture {architecture!r}; supported: "
@@ -950,7 +948,7 @@ def read_kernels(output):
 def read_matrix_manifest(output, config):
     parallel = ServingParallelism.from_engine(config["engine"])
     model = json.loads(Path(config["model_config"]).read_text())
-    expected = case_manifest(config, all_to_allv_plan(model, parallel, config["grid"]["all_to_allv"]),
+    expected = case_manifest(config, all_to_allv_plan(model, parallel, config),
                              range(parallel.world_size))
     manifest = json.loads((output / "case_manifest.json").read_text())
     def canonical(value):
@@ -1009,10 +1007,13 @@ def main() -> None:
     config = json.loads(args.config.read_text())
     parallel = ServingParallelism.from_engine(config["engine"])
     model_config = json.loads(Path(config["model_config"]).read_text())
-    plan = plan_from_config(
-        model_config, parallel, config["grid"],
-        allow_link_probe_parallelism=config.get("allow_link_probe_parallelism", False),
-        dp_rail_isolation=args.dp_rail_isolation)
+    if "all_to_allv" in config["grid"]:
+        plan = all_to_allv_plan(model_config, parallel, config)
+    else:
+        plan = plan_from_config(
+            model_config, parallel, config["grid"],
+            allow_link_probe_parallelism=config.get("allow_link_probe_parallelism", False),
+            dp_rail_isolation=args.dp_rail_isolation)
     settings = {key: int(config[key]) for key in RUN_SETTINGS}
     settings["record_tuning_spans"] = config.get("record_tuning_spans", False)
     sequences = []
@@ -1035,7 +1036,8 @@ def main() -> None:
             manifest = case_manifest(config, plan, range(parallel.world_size))
             print("price sweeps", json.dumps(manifest["prices"]), "run", manifest["run_id"])
             for case in manifest["cases"]:
-                print("matrix", json.dumps({k: v for k, v in case.items() if k not in ("matrix", "participants")}))
+                print("matrix", json.dumps({k: v for k, v in case.items()
+                                            if k not in ("matrix", "participants", "native_call")}))
         for scenario, call in plan:
             print(scenario.name, call.name, call.op, call.group,
                   call_bytes(call, parallel, 0), call.calls_per_forward,
@@ -1048,8 +1050,6 @@ def main() -> None:
         for case in sequences:
             print("decode_sequence", json.dumps(case.describe(), sort_keys=True))
         return
-    if "all_to_allv" in config["grid"]:
-        check_price_regime(config, os.environ)
     check_vllm_version(args.vllm_version)
     native_mode = "native_environment" in config
     if native_mode:
@@ -1068,6 +1068,7 @@ def main() -> None:
         actual_runtime = runner.gather(policy)
     if "all_to_allv" in config["grid"]:
         ep_devices = runner.gather(runner.torch.cuda.get_device_name(runner.device))
+        ep_logging = runner.gather({name: os.environ.get(name) for name in ("NCCL_DEBUG", "NCCL_DEBUG_SUBSYS")})
     log = None
     if runner.rank == 0:
         output.mkdir(parents=True, exist_ok=True)
@@ -1075,6 +1076,7 @@ def main() -> None:
         if actual_runtime is not None: runtime["per_rank_startup_runtime"]={str(r):p for r,p in enumerate(actual_runtime)}
         if "all_to_allv" in config["grid"]:
             runtime["ep_device_names"] = ep_devices
+            runtime["ep_nccl_logging"] = ep_logging
         (output / "plan.json").write_text(json.dumps(
             {"config": config, "cases": len(plan), "runtime": runtime,
               **({"evidence_kind":"native_measurement"} if native_mode else {}),

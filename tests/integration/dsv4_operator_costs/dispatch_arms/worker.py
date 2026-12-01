@@ -43,8 +43,10 @@ def pass_command(job: dict, node: dict, run_pass: dict, benchmark: Path) -> list
 
 
 def pass_benchmark(job: dict, run_pass: dict, output: Path) -> dict:
-    identity = {"run_id": job["run_id"], "timing_regime": run_pass["name"]} if "prices" in job["benchmark"] else {}
-    return {**identity, **job["benchmark"], **run_pass["settings"], "output_dir": str(output),
+    identity = {"run_id": job["run_id"], "timing_regime": run_pass["name"],
+                "gpus_per_node": job["gpus_per_node"]} if "prices" in job["benchmark"] else {}
+    return {**job["benchmark"], **run_pass["settings"], **identity,
+            "output_dir": str(output),
             "record_tuning_spans": run_pass["name"] == "tuning"}
 
 

@@ -11,10 +11,11 @@ from types import SimpleNamespace as NS
 import pytest
 
 from frontier.profiling.collectives import vllm_collective_benchmark as benchmark
-from frontier.profiling.collectives.all_to_allv import all_to_allv_plan, case_manifest
+from frontier.profiling.collectives.all_to_allv import all_to_allv_plan, case_manifest, validated_measurements
 from frontier.profiling.collectives.vllm_forward_collectives import AllToAllvCall, ServingParallelism, call_bytes
 from tests.comparison.calibration.htsim_all_to_allv import DEFINITIONS
 from tests.integration.dsv4_operator_costs.dispatch_arms.worker import pass_benchmark
+from tests.integration.step5_comm.submit import resource_arguments
 from tests.unit.test_collective_benchmark_helpers import _parallel, _runner
 from tests.unit.vllm_version_fixtures import matching_vllm
 
@@ -32,8 +33,7 @@ def test_all_payloads_and_realized_matrices(n, sizes):
     config = pass_benchmark(job, job["passes"][0], Path("clean"))
     model = json.loads(Path(config["model_config"]).read_text())
     parallel = ServingParallelism.from_engine(config["engine"])
-    grid = config["grid"]["all_to_allv"]
-    plan = all_to_allv_plan(model, parallel, grid)
+    plan = all_to_allv_plan(model, parallel, config)
     manifest = case_manifest(config, plan, range(n))
     assert manifest["prices"] == {"regime": "clean", "sweeps": [0, 1, 2]}
     assert manifest["timing_regime"] == "clean" and manifest["run_id"] == job["run_id"]
@@ -58,12 +58,38 @@ def test_all_payloads_and_realized_matrices(n, sizes):
             assert case["routing_seed"] == 28 and case["bytes_per_token"] == 8192
             assert all(v % 8192 == 0 for v in pairs)
             assert 0 < case["group_bytes"] <= n * b
-    assert plan == all_to_allv_plan(model, parallel, grid)
-    changed = all_to_allv_plan(model, parallel, {**grid, "routing_seed": 29})
+    assert plan == all_to_allv_plan(model, parallel, config)
+    config["grid"]["all_to_allv"]["routing_seed"] = 29
+    changed = all_to_allv_plan(model, parallel, config)
     assert all(a.matrix != b.matrix for (_, a), (_, b) in zip(plan, changed) if a.family == "routing")
 
 
-def test_all_ranks_time_and_profile_one_preallocated_exchange(monkeypatch):
+@pytest.mark.parametrize("n", [16, 32])
+def test_submitted_price_sweeps_use_clean_logging_and_one_eager_exchange(n):
+    job = job_for(n)
+    stage, = job["passes"]
+    config = pass_benchmark(job, stage, Path("clean"))
+    env = {**resource_arguments(job)["envs"], **stage["envs"]}
+    assert (env["NCCL_DEBUG"], env["NCCL_DEBUG_SUBSYS"]) == ("INFO", "INIT,NET,GRAPH")
+    assert config["timing_regime"] == config["prices"]["regime"] == "clean"
+    assert config["record_tuning_spans"] is False and config["calls_per_repeat"] == 1
+    assert config["prices"]["sweeps"] == list(range(config["passes"])) == [0, 1, 2]
+    assert config["gpus_per_node"] == job["gpus_per_node"] == job["resources"]["gpu"]
+
+
+def test_heavy_pair_follows_worker_allocation_even_with_a_stale_grid_value():
+    job = job_for(16)
+    job["gpus_per_node"] = job["resources"]["gpu"] = 4
+    job["resources"]["replica"] = 4
+    job["benchmark"]["grid"]["all_to_allv"]["gpus_per_server"] = 8
+    config = pass_benchmark(job, job["passes"][0], Path("clean"))
+    plan = all_to_allv_plan(json.loads(Path(config["model_config"]).read_text()),
+                           ServingParallelism.from_engine(config["engine"]), config)
+    assert all(c.matrix[0][4] == sum(c.shard_rows) > 0 for _, c in plan if c.family == "heavy_pair")
+
+
+@pytest.mark.parametrize("backend", ["nccl", "cuda:nccl", "cpu:gloo,cuda:nccl", "cpu:nccl,cuda:gloo"])
+def test_all_ranks_time_and_profile_one_preallocated_exchange(monkeypatch, backend):
     matrix = ((0, 0, 7, 0), (0, 0, 3, 0), (0, 0, 0, 0), (0, 0, 0, 0))
     call = AllToAllvCall("c", "all_to_allv", "ep", 0, (1,), ("uint8",), (7, 3, 0, 0), 1, "test",
                          matrix=matrix, family="test", nominal_bytes=10)
@@ -82,7 +108,7 @@ def test_all_ranks_time_and_profile_one_preallocated_exchange(monkeypatch):
             assert group == "ep_device"
             events.append(("exchange", id(source), id(dest)))
         runner.torch = NS(empty=allocate, uint8="uint8", cuda=NS(synchronize=lambda: None),
-            distributed=NS(barrier=lambda **kw: None, get_backend=lambda g: "nccl", all_to_all_single=exchange),
+            distributed=NS(barrier=lambda **kw: None, get_backend=lambda g: backend, all_to_all_single=exchange),
             profiler=NS(ProfilerActivity=NS(CPU="cpu", CUDA="cuda"),
                         profile=lambda **kw: nullcontext(NS(events=lambda: []))))
         with pytest.raises(ValueError, match="one eager call"):
@@ -90,6 +116,11 @@ def test_all_ranks_time_and_profile_one_preallocated_exchange(monkeypatch):
         runner.settings["calls_per_repeat"] = 1
         with pytest.raises(ValueError, match="one eager call"):
             runner.prepare(replace(call, captured=True))
+        if backend == "cpu:nccl,cuda:gloo":
+            with pytest.raises(ValueError, match="NCCL device group"):
+                runner.prepare(call)
+            assert not events
+            continue
         def time_call(call, run):
             outgoing, incoming = call_bytes(call, runner.parallel, rank)
             assert events[:2] == [("allocate", (n,), "uint8", runner.device) for n in (outgoing, incoming)]
@@ -110,7 +141,7 @@ def test_all_ranks_time_and_profile_one_preallocated_exchange(monkeypatch):
     assert benchmark.last_entry([[100, 3], [1, 170], [150, 50], [1, 1]], [[0, 1, 2, 3]], 1) == [150, 170]
 
 
-def synthetic_run(job, monkeypatch, *, times=None, regime="clean"):
+def synthetic_run(job, monkeypatch, *, times=None, regime="clean", rank_logging=None):
     """Exercise the normal plan, sweep loop, timing records, sidecar and summary writer."""
     root = Path(job["output_dir"])
     stage = dict(job["passes"][0], name=regime)
@@ -130,6 +161,9 @@ def synthetic_run(job, monkeypatch, *, times=None, regime="clean"):
             self.hosts = [f"host{r // 8}" for r in range(parallel.world_size)]
             self.sweeps = {}
         def gather(self, value):
+            if isinstance(value, dict):
+                peers = [{**value, **(rank_logging or {}).get(rank, {})} for rank in range(1, len(self.hosts))]
+                return [value, *peers]
             return [value] * len(self.hosts)
         def communicators(self):
             return dict(hosts=self.hosts, group_ranks={"ep": self.groups["ep"].ranks}, vllm="0.28.0",
@@ -147,7 +181,7 @@ def synthetic_run(job, monkeypatch, *, times=None, regime="clean"):
             samples = [[us] * config["repeats"] for _ in range(n)]
             return dict(self.runner.call_record(scenario, call, data), calls_per_repeat=1,
                         per_rank_call_us=samples, per_rank_launch_call_us=samples,
-                        per_rank_queue_held=[[True] * config["repeats"] for _ in range(n)])
+                        per_rank_queue_held=[[False] + [True] * (config["repeats"] - 1) for _ in range(n)])
         def kernel_names(self, *args):
             return ["ncclDevKernel_SendRecv"]
     with monkeypatch.context() as patch:
@@ -155,10 +189,26 @@ def synthetic_run(job, monkeypatch, *, times=None, regime="clean"):
         matching_vllm(patch, "v0.28.0")
         patch.setenv("NCCL_DEBUG", "INFO")
         patch.setenv("NCCL_DEBUG_SUBSYS", "INIT,NET,GRAPH" if regime == "clean" else "TUNING")
+        for name, value in (rank_logging or {}).get(0, {}).items():
+            patch.setenv(name, value)
         patch.setenv("NCCL_DEBUG_FILE", str(root / "unused-nccl.log"))
         patch.setattr(sys, "argv", ["benchmark", "--config", str(config_path), "--vllm_version", "v0.28.0"])
         benchmark.main()
     return root / regime
+
+
+def test_raw_records_require_every_native_call_field(tmp_path, monkeypatch):
+    directory = synthetic_run(dict(job_for(16), output_dir=str(tmp_path)), monkeypatch)
+    config = json.loads((directory / "plan.json").read_text())["config"]
+    manifest = json.loads((directory / "case_manifest.json").read_text())
+    with (directory / "measurements.jsonl").open() as stream:
+        record = json.loads(next(stream))
+    for name, wrong in dict(dtypes=["bfloat16"], columns=[True], source="other", op="all_reduce", group="tp",
+                            cuda_graph=None, calls_per_repeat=True).items():
+        with pytest.raises(ValueError, match="native|signature"):
+            next(validated_measurements([{**record, name: wrong}], manifest, config))
+        with pytest.raises(ValueError, match="signature"):
+            next(validated_measurements([{k: v for k, v in record.items() if k != name}], manifest, config))
 
 
 @pytest.mark.parametrize("defect", [None, "missing", "duplicate", "conflict"])

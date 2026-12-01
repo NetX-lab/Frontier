@@ -35,7 +35,6 @@
   "model_config": "data/config/models/deepseek-ai__DeepSeek-V4-Flash.json",
   "grid": {
    "all_to_allv": {
-    "gpus_per_server": 8,
     "routing_seed": 28,
     "payload_table": "data/profiling/vllm/v0.28.0/network/h200_dgx/summary.csv"
    }
@@ -45,7 +44,6 @@
   "calls_per_repeat": 1,
   "passes": 3,
   "shuffle_seed": 20261028,
-  "gpus_per_node": 8,
   "prices": {
    "regime": "clean",
    "sweeps": [

@@ -18,11 +18,12 @@ from collections import defaultdict
 from dataclasses import asdict
 from decimal import Decimal, InvalidOperation
 import json
+import math
 from pathlib import Path
 from statistics import median
 
 from frontier.profiling.collectives.all_to_allv import (
-    check_price_regime, fingerprint, index_cases, validate_placement, validated_measurements,
+    fingerprint, index_cases, validate_placement, validated_measurements,
 )
 from frontier.profiling.collectives.vllm_collective_benchmark import read_kernels, read_matrix_manifest, summary_rows
 from tests.integration.dsv4_operator_costs.dispatch_arms.worker import VLLM_VERSION, pass_benchmark
@@ -53,20 +54,31 @@ def read_run(job, root):
     receipt = load(directory / "plan.json")
     config, runtime = receipt["config"], receipt["runtime"]
     expected = pass_benchmark(job, stage, Path(job["output_dir"]) / regime)
-    if (config != expected or regime != "clean" or config["record_tuning_spans"]
+    if (fingerprint(config) != fingerprint(expected) or regime != "clean" or config["record_tuning_spans"]
+            or config["calls_per_repeat"] != 1
             or prices["sweeps"] != list(range(config["passes"]))):
         raise ValueError(f"{directory}: expected the run definition's clean sweep settings")
-    check_price_regime(config, runtime["nccl_environment"])
     if runtime["vllm"] != VLLM_VERSION.removeprefix("v"):
         raise ValueError(f"{directory}: not the untraced vLLM {VLLM_VERSION} timing regime")
     manifest = read_matrix_manifest(directory, expected)
     cases = index_cases(manifest["cases"])
     ranks = runtime["group_ranks"]["ep"]
     n = job["resources"]["replica"] * job["gpus_per_node"]
-    if ranks != list(range(n)):
+    if fingerprint(ranks) != fingerprint(list(range(n))):
         raise ValueError(f"{directory}: unexpected native EP ranks {ranks}")
+    logging = runtime["ep_nccl_logging"]
+    if not isinstance(logging, list) or len(logging) != n:
+        raise ValueError(f"{directory}: expected NCCL logging settings for every EP rank")
+    clean = {"NCCL_DEBUG": "INFO", "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH"}
+    for rank, env in enumerate(logging):
+        if not isinstance(env, dict) or any(env.get(k) != v for k, v in clean.items()):
+            raise ValueError(f"{directory}: EP rank {rank} does not have clean NCCL logging: {env}")
+    env = runtime["nccl_environment"]
+    if not isinstance(env, dict) or any(env.get(k) != v for k, v in clean.items()):
+        raise ValueError(f"{directory}: rank zero's NCCL environment conflicts with its logging receipt")
     devices = runtime["ep_device_names"]
-    if len(devices) != n or any("H200" not in name for name in devices):
+    if not isinstance(devices, list) or len(devices) != n or any(
+            not isinstance(name, str) or "H200" not in name for name in devices):
         raise ValueError(f"{directory}: expected an H200 on every EP rank, observed {devices}")
     validate_placement(runtime["hosts"], ranks, manifest["gpus_per_node"])
     with (directory / "measurements.jsonl").open() as log:
@@ -89,7 +101,7 @@ def read_run(job, root):
         if not us.is_finite() or us <= 0:
             raise ValueError(f"{directory}: missing positive finite timing for {(scenario, call, sweep)}")
         case = cases[scenario, call]
-        physical = fingerprint([runtime["vllm"], "h200_dgx", row["op"], row["group"], row["cuda_graph"],
+        physical = fingerprint([runtime["vllm"], "h200_dgx", case["native_call"],
                                 ranks, runtime["hosts"], devices, case["matrix"]])
         rows.append(dict(run_id=manifest["run_id"], scenario=scenario, call=call, sweep=sweep,
                          family=case["family"], nominal_bytes=case["nominal_bytes"], ep=n,
@@ -140,32 +152,75 @@ def htsim(profile, output):
     return dict(name=profile, hardware=hardware), lambda n, matrix: backends[n].predict_all_to_allv(matrix, comm_domain="EP")
 
 
+def price_result(row, declaration, predicted_ms, reason=None):
+    measured = Decimal(str(row["last_entry_median_us"]))
+    exception = declaration["median_exceptions"].get(row["physical_call"])
+    target = measured if exception is None else Decimal(str(exception["median_us"]))
+    result = {k: v for k, v in row.items() if k != "matrix"}
+    result.update(predicted_ms=predicted_ms, gate_target_us=float(target), used_median=exception is not None)
+    if predicted_ms is None:
+        if not isinstance(reason, str) or not reason.strip():
+            raise ValueError("An unpriced fit row needs a reason")
+        return dict(result, predicted_us=None, absolute_error_us=None, relative_error=None, gate_relative_error=None,
+                    verdict="block", reason=reason)
+    if type(predicted_ms) not in (float, int):
+        raise ValueError(f"Invalid predicted milliseconds: {predicted_ms!r}")
+    predicted = Decimal(str(predicted_ms)) * 1000
+    if not math.isfinite(float(predicted)) or predicted < 0:
+        raise ValueError(f"Invalid predicted microseconds: {predicted}")
+    error, gate_error = abs(predicted - measured), abs(predicted - target)
+    return dict(result, predicted_us=float(predicted), absolute_error_us=float(error), relative_error=float(error / measured),
+                gate_relative_error=float(gate_error / target), verdict="pass" if gate_error <= TARGET * target else "block")
+
+
+def split_verdict(results):
+    return "pass" if results and all(r["verdict"] == "pass" for r in results) else "block"
+
+
 def evaluate(rows, declaration, split, price_ms):
     results = []
     for row in rows:
         if row["split"] != split:
             continue
-        result = {k: v for k, v in row.items() if k != "matrix"}
-        measured = Decimal(str(row["last_entry_median_us"]))
-        exception = declaration["median_exceptions"].get(row["physical_call"])
-        target = measured if exception is None else Decimal(str(exception["median_us"]))
         try:
-            predicted = Decimal(str(price_ms(row["ep"], row["matrix"]))) * 1000
-            if not predicted.is_finite() or predicted < 0:
-                raise ValueError(f"Invalid predicted microseconds: {predicted}")
+            result = price_result(row, declaration, price_ms(row["ep"], row["matrix"]))
         except (RuntimeError, ValueError, OSError, InvalidOperation) as error:
-            result.update(predicted_us=None, absolute_error_us=None, relative_error=None,
-                          verdict="block", reason=f"unpriced: {error}")
-        else:
-            error = abs(predicted - measured)
-            gate_error = abs(predicted - target)
-            result.update(predicted_us=float(predicted), absolute_error_us=float(error),
-                          relative_error=float(error / measured), gate_target_us=float(target),
-                          gate_relative_error=float(gate_error / target), used_median=exception is not None,
-                          verdict="pass" if gate_error <= TARGET * target else "block")
+            result = price_result(row, declaration, None, f"unpriced: {error}")
         results.append(result)
-    verdict = "pass" if results and all(r["verdict"] == "pass" for r in results) else "block"
-    return dict(split=split, rows=results, operation="all_to_allv", verdict=verdict)
+    return dict(split=split, rows=results, operation="all_to_allv", verdict=split_verdict(results))
+
+
+def reconcile_fit(rows, declaration, fitted, binding):
+    if (not isinstance(fitted, dict) or fitted.get("operation") != "all_to_allv" or fitted.get("split") != "fit"
+            or fingerprint({k: fitted.get(k) for k in binding}) != fingerprint(binding)):
+        raise ValueError("Held-out evaluation requires the fit report for this evidence and frozen profile")
+    if not isinstance(fitted.get("rows"), list):
+        raise ValueError("Missing fit rows")
+
+    def key(row):
+        if not isinstance(row, dict):
+            raise ValueError("Invalid fit row")
+        names = row["run_id"], row["scenario"], row["call"]
+        if not all(isinstance(name, str) for name in names) or type(row["sweep"]) is not int:
+            raise ValueError("Invalid fit row identity")
+        return *names, row["sweep"]
+
+    remaining = {key(row): row for row in rows if row["split"] == "fit"}
+    checked = []
+    for saved in fitted["rows"]:
+        identity = key(saved)
+        if identity not in remaining:
+            raise ValueError(f"Duplicate or unexpected fit row: {identity}")
+        result = price_result(remaining.pop(identity), declaration, saved["predicted_ms"], saved.get("reason"))
+        if fingerprint(saved) != fingerprint(result):
+            raise ValueError(f"Fit row conflicts with its evidence, target or price: {identity}")
+        checked.append(result)
+    if remaining:
+        raise ValueError(f"Missing fit rows: {list(remaining)}")
+    verdict = split_verdict(checked)
+    if fitted.get("verdict") != verdict:
+        raise ValueError("Fit verdict conflicts with its rows")
+    return verdict
 
 
 def run(args):
@@ -179,13 +234,11 @@ def run(args):
     profile, price_ms = htsim(args.profile, args.output_dir / "htsim")
     binding = dict(profile=profile, declaration_sha256=fingerprint(declaration))
     if args.phase == "held-out":
-        fitted = load(args.fit_report)
-        if fitted["split"] != "fit" or any(fitted[k] != v for k, v in binding.items()):
-            raise ValueError("Held-out evaluation requires the fit report for this evidence and frozen profile")
+        fit_verdict = reconcile_fit(rows, declaration, load(args.fit_report), binding)
     report = {**binding, **evaluate(rows, declaration, args.phase, price_ms)}
     if args.phase == "held-out":
-        report.update(fit_report=str(args.fit_report.resolve()), fit_verdict=fitted["verdict"],
-                      operation_verdict="pass" if fitted["verdict"] == report["verdict"] == "pass" else "block")
+        report.update(fit_report=str(args.fit_report.resolve()), fit_verdict=fit_verdict,
+                      operation_verdict="pass" if fit_verdict == report["verdict"] == "pass" else "block")
     return "report.json", report
 
 

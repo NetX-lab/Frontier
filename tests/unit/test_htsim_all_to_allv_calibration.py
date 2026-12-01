@@ -1,7 +1,9 @@
 """D120 B: reconcile both runs before fitting, then use the frozen profile on held-out sizes."""
 import csv
+from copy import deepcopy
 import json
 from pathlib import Path
+import subprocess
 import sys
 
 import pytest
@@ -20,17 +22,19 @@ def campaign(tmp_path, monkeypatch):
     jobs = {}
     for n in (16, 32):
         job = job_for(n)
+        worker_output = Path(job["output_dir"])
         job["output_dir"] = str(tmp_path / job["run_id"])
         jobs[n] = job
-        path = tmp_path / f"h200_ep{n}/run.json"
-        path.parent.mkdir()
-        dump(path, job)
         def times(scenario, sweep):
             return {"uniform_b131072": (90, 100, 110),  # max/min exactly 1.10/0.90
-                    "heavy_pair_b131072": (100, 100, 150),
+                    "heavy_pair_b262144": (100, 100, 150),
                     "routing_b8264": (100, 100, 120)}.get(scenario, (100,) * 3)[sweep]
-        synthetic_run(job, monkeypatch, times=times)
-    monkeypatch.setattr(calibration, "DEFINITIONS", tmp_path)
+        directory = synthetic_run(job, monkeypatch, times=times)
+        # Downloaded receipts keep the worker path while the CLI reads the local copy.
+        plan = directory / "plan.json"
+        receipt = calibration.load(plan)
+        receipt["config"]["output_dir"] = str(worker_output / "clean")
+        dump(plan, receipt)
     return jobs
 
 
@@ -47,7 +51,7 @@ def test_declare_fit_freeze_and_held_out_with_traced_and_unpriced_controls(campa
     assert declaration["clean_rows"] == 108
     exception, = declaration["median_exceptions"].values()
     assert (exception["min_us"], exception["median_us"], exception["max_us"]) == (100, 100, 150)
-    assert exception["rows"] == [[campaign[16]["run_id"], "heavy_pair_b131072", "ep_all_to_allv", i] for i in range(3)]
+    assert exception["rows"] == [[campaign[32]["run_id"], "heavy_pair_b262144", "ep_all_to_allv", i] for i in range(3)]
     clean = Path(campaign[16]["output_dir"]) / "clean"
     matrices = {c["scenario"]: c["matrix"] for c in calibration.load(clean / "case_manifest.json")["cases"]}
     candidate = {"name": "candidate", "hardware": {"network": {"mtu": 4096}}}
@@ -97,9 +101,13 @@ def test_declare_fit_freeze_and_held_out_with_traced_and_unpriced_controls(campa
     blocked = phase(campaign, monkeypatch, tmp_path / "unpriced", "fit", *args, code=1)
     missing = [r for r in blocked["rows"] if r["predicted_us"] is None]
     assert len(missing) == 3 and all("missing physical price" in r["reason"] for r in missing)
+    held = phase(campaign, monkeypatch, tmp_path / "unpriced-held", "held-out", *args,
+                 "--fit-report", tmp_path / "unpriced/report.json", code=1)
+    assert held["fit_verdict"] == held["operation_verdict"] == "block" and len(held["rows"]) == 63
 
 
-@pytest.mark.parametrize("defect", ["summary row", "matrix", "clean timing", "rank timing", "placement", "wrong device", "tuning in clean"])
+@pytest.mark.parametrize("defect", ["summary row", "matrix", "clean timing", "rank timing", "placement", "null host",
+                                    "blank host", "wrong device", "tuning in clean", "mixed native calls"])
 def test_required_clean_evidence_blocks_before_any_prediction(campaign, tmp_path, monkeypatch, defect):
     job = campaign[32]
     directory = Path(job["output_dir"]) / "clean"
@@ -126,11 +134,14 @@ def test_required_clean_evidence_blocks_before_any_prediction(campaign, tmp_path
         receipt["runtime"]["ep_device_names"][8] = "NVIDIA H100"
         dump(path, receipt)
         message = "expected an H200"
-    elif defect == "placement":
+    elif defect in ("placement", "null host", "blank host"):
         path = directory / "plan.json"
         receipt = calibration.load(path)
         hosts = receipt["runtime"]["hosts"]
-        hosts[0], hosts[8] = hosts[8], hosts[0]
+        if defect == "placement":
+            hosts[0], hosts[8] = hosts[8], hosts[0]
+        else:
+            hosts[:8] = [None if defect == "null host" else "   "] * 8
         dump(path, receipt)
         message = "placement"
     else:
@@ -143,13 +154,100 @@ def test_required_clean_evidence_blocks_before_any_prediction(campaign, tmp_path
         elif defect == "rank timing":
             records[0]["per_rank_call_us"][-1].pop()
             message = "Incomplete per_rank_call_us"
+        elif defect == "mixed native calls":
+            changed, = (r for r in records if r["scenario"] == "heavy_pair_b262144" and r["pass"] == 2)
+            assert changed["per_rank_call_us"][0][0] == 150
+            changed.update(dtypes=["bfloat16"], source="other source")
+            message = "signature"
         else:
             records[0]["tuning_log_span"] = {}
             message = "Tuning record in clean sweep"
         path.write_text("".join(json.dumps(r) + "\n" for r in records))
     monkeypatch.setattr(calibration, "htsim", lambda *_: pytest.fail("Must reconcile before pricing"))
-    result = phase(campaign, monkeypatch, tmp_path / "blocked", "declare", code=1)
+    result = phase(campaign, monkeypatch, tmp_path / "blocked", "fit",
+                   "--declaration", tmp_path / "unused.json", "--profile", "candidate", code=1)
     assert result["operation"] == "all_to_allv" and result["verdict"] == "block" and message in result["reason"]
+
+
+@pytest.mark.parametrize("rank", [0, 7])
+def test_wrong_rank_logging_is_collected_then_refused_offline(tmp_path, monkeypatch, rank):
+    job = dict(job_for(32), output_dir=str(tmp_path))
+    directory = synthetic_run(job, monkeypatch, rank_logging={rank: {"NCCL_DEBUG_SUBSYS": "TUNING"}})
+    logging = calibration.load(directory / "plan.json")["runtime"]["ep_nccl_logging"]
+    assert len(logging) == 32 and logging[rank] == {"NCCL_DEBUG": "INFO", "NCCL_DEBUG_SUBSYS": "TUNING"}
+    assert len((directory / "summary.csv").read_text().splitlines()) == 64
+    with pytest.raises(ValueError, match=f"rank {rank} does not have clean NCCL logging"):
+        calibration.read_run(job, tmp_path)
+
+
+def test_auxiliary_samples_block_before_reduction_and_cli_reports_rank(campaign, tmp_path, monkeypatch):
+    path = Path(campaign[32]["output_dir"]) / "clean/measurements.jsonl"
+    first, rest = path.read_text().split("\n", 1)
+    monkeypatch.setattr(calibration, "htsim", lambda *_: pytest.fail("Must reject the cell before pricing"))
+    bad_cells = [("per_rank_launch_call_us", v) for v in (-1, float("nan"), float("inf"), None, False)]
+    bad_cells += [("per_rank_queue_held", v) for v in (None, 0, "false")]
+    for i, (column, value) in enumerate(bad_cells):
+        record = json.loads(first)
+        record[column][7][3] = value
+        path.write_text(json.dumps(record) + "\n" + rest)
+        out = tmp_path / f"blocked{i}"
+        result = phase(campaign, monkeypatch, out, "fit", "--declaration", tmp_path / "unused.json",
+                       "--profile", "candidate", code=1)
+        for field in (column, record["scenario"], f"sweep {record['pass']}", "rank 7"):
+            assert field in result["reason"]
+        if column == "per_rank_launch_call_us" and value is None:
+            command = [sys.executable, "-B", "-m", calibration.__name__, *sys.argv[1:]]
+            command[command.index("--output-dir") + 1] = str(tmp_path / "cli")
+            completed = subprocess.run(command, capture_output=True, text=True)
+            assert completed.returncode == 1, completed.stderr
+            assert calibration.load(tmp_path / "cli/report.json") == result
+
+
+def test_held_out_reconciles_stored_fit_rows_before_first_price(campaign, tmp_path, monkeypatch):
+    phase(campaign, monkeypatch, tmp_path / "decl", "declare")
+    args = ("--declaration", tmp_path / "decl/declaration.json", "--profile", "candidate")
+    cases = calibration.load(Path(campaign[16]["output_dir"]) / "clean/case_manifest.json")["cases"]
+    uniform = next(c["matrix"] for c in cases if c["scenario"] == "uniform_b131072")
+    monkeypatch.setattr(calibration, "htsim", lambda *_: (
+        {"name": "candidate"}, lambda n, matrix: .099 if matrix == uniform else .110))
+    fit = phase(campaign, monkeypatch, tmp_path / "fit", "fit", *args)
+    assert fit["verdict"] == "pass"
+    held = phase(campaign, monkeypatch, tmp_path / "held", "held-out", *args, "--fit-report", tmp_path / "fit/report.json")
+    assert held["fit_verdict"] == held["operation_verdict"] == "pass" and len(held["rows"]) == 63
+    monkeypatch.setattr(calibration, "htsim", lambda *_: (
+        {"name": "candidate"}, lambda *_: pytest.fail("No held-out price before fit reconciliation")))
+    for i, (alter, reason) in enumerate([
+        (lambda f: f.pop("rows"), "Missing fit rows"),
+        (lambda f: f["rows"].pop(), "Missing fit rows"),
+        (lambda f: f["rows"].append(f["rows"][0]), "Duplicate or unexpected fit row"),
+        (lambda f: f["rows"][0].update(last_entry_median_us=42), "Fit row conflicts"),
+        (lambda f: f["rows"][0].update(gate_target_us=42), "Fit row conflicts"),
+        (lambda f: f["rows"][0].update(verdict="block"), "Fit row conflicts"),
+        (lambda f: f["rows"][0].update(predicted_us=0.1), "Fit row conflicts"),
+        (lambda f: f["rows"][0].update(predicted_ms=False), "Invalid predicted"),
+        (lambda f: f["rows"][0].update(predicted_ms=float("nan")), "Invalid predicted"),
+        (lambda f: f["rows"][0].update(predicted_ms=None), "needs a reason"),
+        (lambda f: f["rows"][0].update(predicted_ms=None, predicted_us=None, reason="unpriced: lost", absolute_error_us=None,
+                                        relative_error=None, gate_relative_error=None, verdict="block"),
+         "Fit verdict conflicts with its rows"),
+    ]):
+        changed = deepcopy(fit)
+        alter(changed)
+        path = tmp_path / "saved-fit.json"
+        dump(path, changed)
+        result = phase(campaign, monkeypatch, tmp_path / f"held{i}", "held-out", *args, "--fit-report", path, code=1)
+        assert result["verdict"] == "block" and reason in result["reason"]
+
+
+def test_fit_reconciliation_preserves_native_price_at_ten_percent_boundary():
+    # Rounding the converted microseconds to a float first would put this price above the boundary.
+    measured = 0.14285714285714285
+    row = dict(run_id="r", scenario="s", call="c", sweep=0, ep=16, split="fit", matrix=[[0]],
+               physical_call="p", last_entry_median_us=measured)
+    declaration = {"median_exceptions": {}}
+    report = calibration.evaluate([row], declaration, "fit", lambda *_: 0.00015714285714285713)
+    assert report["verdict"] == "pass"
+    assert calibration.reconcile_fit([row], declaration, json.loads(json.dumps(report)), {}) == "pass"
 
 
 @pytest.mark.skipif(not (Path(__file__).resolve().parents[2] /
