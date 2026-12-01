@@ -301,6 +301,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             cluster_type=cluster_type,
             training_file_paths=training_file_paths,
         )
+        # Resolving it validates the model config, so it is done once here and not per batch.
+        self._dsv4_measurement_type = dsv4_measurement_type(self._model_config)
 
         self._model_manager = model_manager
         self._gdn_predictor = (
@@ -707,7 +709,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         )
 
     def _is_kernel_only_measurement_enabled_for_cluster(self) -> bool:
-        if dsv4_measurement_type(self._model_config) is not None:
+        if self._dsv4_measurement_type is not None:
             return True
         decode_cuda_graph_mode = str(global_vars.get_decode_cuda_graph_mode()).lower()
         use_cuda_graph = bool(global_vars.get_use_cuda_graph())
@@ -723,8 +725,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         raise ValueError(f"Unsupported cluster_type={self._cluster_type!r}")
 
     def _get_default_measurement_type_for_cluster(self) -> MeasurementType:
-        if dsv4_measurement_type(self._model_config) is not None:
-            return dsv4_measurement_type(self._model_config)
+        if self._dsv4_measurement_type is not None:
+            return self._dsv4_measurement_type
         event_measurement_type = self._event_measurement_type_for_replica()
         if global_vars.get_sys_arch() == "pd-af-disaggregation":
             if self._cluster_type in (
@@ -746,8 +748,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
     def _should_enable_measurement_family(
         self, measurement_type: MeasurementType
     ) -> bool:
-        if dsv4_measurement_type(self._model_config) is not None:
-            return measurement_type is dsv4_measurement_type(self._model_config)
+        if self._dsv4_measurement_type is not None:
+            return measurement_type is self._dsv4_measurement_type
         if getattr(self, "requires_forward_start_agreement", False):
             from frontier.execution_time_predictor.step5_cost import step5_measurements_for_role
 
@@ -805,8 +807,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         raise ValueError(f"Unsupported measurement_type={measurement_type!r}")
 
     def _select_measurement_type_for_batch(self, batch: Batch) -> MeasurementType:
-        if dsv4_measurement_type(self._model_config) is not None:
-            return dsv4_measurement_type(self._model_config)
+        if self._dsv4_measurement_type is not None:
+            return self._dsv4_measurement_type
         event_measurement_type = self._event_measurement_type_for_replica()
         from frontier.entities import DummyForwardBatch
 
@@ -3134,7 +3136,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         }
 
     def _train_models(self) -> Dict[str, BaseEstimator]:
-        if dsv4_measurement_type(self._model_config) is not None:
+        if self._dsv4_measurement_type is not None:
             return train_dsv4_for_predictor(self)
         models = self._train_compute_models()
         models.update(self._train_cpu_overhead_models())
@@ -3447,7 +3449,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         return predictions
 
     def _predict_from_models(self) -> Dict[str, Any]:
-        if dsv4_measurement_type(self._model_config) is not None:
+        if self._dsv4_measurement_type is not None:
             return dsv4_predictions(self._models)
         predictions = {}
 

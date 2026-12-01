@@ -10,6 +10,7 @@ from frontier.config import global_vars
 from frontier.config.model_config import BaseModelConfig
 from frontier.entities import Batch, DummyForwardBatch, Request
 from frontier.entities.batch import DecodeCudaGraphMetadata
+from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
 )
@@ -49,6 +50,7 @@ def predictor(role=ClusterType.MONOLITHIC, model_name="deepseek-v3"):
     owner = object.__new__(PricingPredictor)
     owner._cluster_type = role
     owner._model_config = BaseModelConfig.create_from_name(model_name)
+    owner._dsv4_measurement_type = dsv4_measurement_type(owner._model_config)
     owner._event_measurement_type_for_replica = lambda: MeasurementType.CUDA_EVENT
     return owner
 

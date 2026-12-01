@@ -15,6 +15,7 @@ from frontier.config.model_config import BaseModelConfig
 from frontier.config.device_sku_config import H800DeviceSKUConfig
 from frontier.entities import EPBatchGroup
 from frontier.entities.batch import Batch
+from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
 from frontier.execution_time_predictor.measurement_input_paths import (
     uses_two_stream_eager_pricing,
 )
@@ -40,6 +41,7 @@ def _make_predictor(
         def __init__(self):
             self._cluster_type = cluster_type
             self._model_config = BaseModelConfig.create_from_name("meta-llama/Llama-2-7b-hf")
+            self._dsv4_measurement_type = dsv4_measurement_type(self._model_config)
             self._replica_config = SimpleNamespace(device_config=H800DeviceSKUConfig())
             self._two_stream_eager_pricing = two_stream_eager_pricing
             if runtime_mode is not None:
@@ -561,6 +563,7 @@ def test_independent_predictor_uses_active_family_cpu_overhead_path() -> None:
         **vars(cluster_config.replica_config), device_config=H800DeviceSKUConfig()
     )
     predictor._model_config = cluster_config.replica_config.model_config
+    predictor._dsv4_measurement_type = dsv4_measurement_type(predictor._model_config)
     predictor._models_eager = predictor._models_kernel_only = {}
     predictor._operator_costs = trained_costs(predictor, {})
     predictor._initialize_file_paths()
@@ -1071,3 +1074,27 @@ def test_two_stream_eager_pricing_selects_layout_before_stage_check(tmp_path):
     assert str(path) in str(error.value)
     assert "Available (model_name, tensor_parallel_degree, sys_arch) groups" in str(error.value)
     assert "--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling" in str(error.value)
+
+
+@pytest.mark.parametrize(("model_name", "bound"), [
+    ("deepseek-ai/DeepSeek-V4-Flash", MeasurementType.KERNEL_ONLY),
+    ("meta-llama/Llama-2-7b-hf", None),
+])
+def test_selection_reads_the_measurement_type_bound_at_construction(monkeypatch, model_name, bound) -> None:
+    from frontier.execution_time_predictor import sklearn_execution_time_predictor
+
+    predictor = _make_predictor(ClusterType.MONOLITHIC)
+    predictor._model_config = BaseModelConfig.create_from_name(model_name)
+    predictor._dsv4_measurement_type = dsv4_measurement_type(predictor._model_config)
+    assert predictor._dsv4_measurement_type is bound
+    resolved = []
+    monkeypatch.setattr(sklearn_execution_time_predictor, "dsv4_measurement_type", resolved.append)
+    selected = bound or MeasurementType.CUDA_EVENT
+
+    for _ in range(3):
+        batch = SimpleNamespace(num_prefill_tokens=16, num_decode_tokens=0)
+        assert predictor._select_measurement_type_for_batch(batch) is selected
+    assert predictor._get_default_measurement_type_for_cluster() is selected
+    assert predictor._is_kernel_only_measurement_enabled_for_cluster() is (bound is not None)
+    assert predictor._should_enable_measurement_family(MeasurementType.KERNEL_ONLY) is (bound is not None)
+    assert resolved == []

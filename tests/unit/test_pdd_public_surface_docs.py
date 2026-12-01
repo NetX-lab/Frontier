@@ -55,7 +55,6 @@ def test_top_level_docs_advertise_supported_pdd_without_upcoming_claims() -> Non
 
     top_level_readme = _read("README.md")
     assert "Prefill-Decode Disaggregation (PDD)" in top_level_readme
-    assert "sequential Attention-FFN Disaggregation (PD-AF)" in top_level_readme
     assert "PDD serving" in top_level_readme
     assert "examples/architecture/pdd/offline/dense_model_basic.sh" in top_level_readme
     assert "examples/architecture/pdd/online/dense_model_basic_online.sh" in top_level_readme
@@ -72,7 +71,7 @@ def test_top_level_docs_advertise_supported_pdd_without_upcoming_claims() -> Non
     for claim in stale_claims:
         assert claim not in combined_docs, f"Stale PDD release claim leaked: {claim}"
 
-    assert "pd-af-disaggregation" in _read("AGENTS.md")
+    assert "sequential PD-AF / `pd-af-disaggregation`" in _read("AGENTS.md")
     assert "AFD (i.e., pd-af)" in _read("README.md")
     assert "pd-af-disaggregation" in _read("examples/README.md")
     assert "pd-af-disaggregation" in _read("examples/architecture/README.md")

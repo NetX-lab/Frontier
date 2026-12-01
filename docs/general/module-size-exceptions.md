@@ -491,3 +491,12 @@ module. On this branch the module is already 2,022 lines shorter than at
 `integrate/vllm-versions` `8195f99a` (8,626 lines): dense attention priced from
 work counts (`8b8e9aae`) and the operator cost source (`e5d62a86`, `5ba9d66b`)
 removed most of that code. The planned splits above are unchanged.
+
+## Measurement type bound at construction (ticket 30, 2026-11-30)
+
+The main sklearn predictor goes from 8,626 to 8,628 lines: its constructor
+resolves the DeepSeek-V4 measurement type once, and the six functions that
+resolved it for every call read the stored value. The planned splits above are
+unchanged.
+
+With both changes merged on `operator-cost-models` the module has 6,606 lines.
