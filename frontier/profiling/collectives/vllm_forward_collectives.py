@@ -316,6 +316,20 @@ class CollectiveCall:
         return bytes_per_row(self.columns, self.dtypes)
 
 
+@dataclass(frozen=True, kw_only=True)
+class AllToAllvCall(CollectiveCall):
+    """An eager byte exchange in EP group order. Even empty ranks participate."""
+
+    matrix: tuple[tuple[int, ...], ...]
+    family: str
+    nominal_bytes: int
+    routing_seed: int | None = None
+    bytes_per_token: int | None = None
+
+    def row_bytes(self) -> int:
+        return 1  # each row of the flat buffer is one uint8
+
+
 def group_members(parallel: ServingParallelism, group: str, rank: int) -> list[int]:
     tp = parallel.tensor_parallel_size
     if group == "tp":
@@ -331,6 +345,8 @@ def group_members(parallel: ServingParallelism, group: str, rank: int) -> list[i
 def call_bytes(call: CollectiveCall, parallel: ServingParallelism,
                rank: int) -> tuple[int, int]:
     """Return (input_bytes, output_bytes) of ``call`` on ``rank``."""
+    if isinstance(call, AllToAllvCall):
+        return sum(call.matrix[rank]), sum(row[rank] for row in call.matrix)
     members = group_members(parallel, call.group, rank)
     own = call.shard_rows[rank] * call.row_bytes()
     total = sum(call.shard_rows[m] for m in members) * call.row_bytes()

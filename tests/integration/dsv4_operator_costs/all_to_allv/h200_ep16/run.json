@@ -1,0 +1,66 @@
+{
+ "description": "Ticket 28: three clean eager NCCL All-to-Allv sweeps on H200 EP16.",
+ "run_id": "t28-all-to-allv-h200-ep16-01",
+ "image": "hub.i.basemind.com/vllm-openai/vllm-openai@sha256:2286e8533ca8b6bc777594bae30524f1426ba46ca21797524e06df6a94b06635",
+ "resources": {
+  "gpu": 8,
+  "replica": 2,
+  "cpu": 64,
+  "mem_gb": 512,
+  "positive_tags": [
+   "H200"
+  ],
+  "charged_group": "step_main",
+  "cloud_mount": "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp",
+  "timeout_seconds": 3600
+ },
+ "gpus_per_node": 8,
+ "rendezvous": {
+  "master_port": 29654
+ },
+ "output_dir": "/mnt/codesign-exp/ycfeng/frontier_t28_all_to_allv/t28-all-to-allv-h200-ep16-01",
+ "expected": {
+  "wall_minutes": 30,
+  "gpu_hours": 8.0
+ },
+ "benchmark": {
+  "engine": {
+   "tensor_parallel_size": 8,
+   "data_parallel_size": 2,
+   "pipeline_parallel_size": 1,
+   "enable_expert_parallel": true,
+   "dtype": "bfloat16",
+   "async_scheduling": true
+  },
+  "model_config": "data/config/models/deepseek-ai__DeepSeek-V4-Flash.json",
+  "grid": {
+   "all_to_allv": {
+    "gpus_per_server": 8,
+    "routing_seed": 28,
+    "payload_table": "data/profiling/vllm/v0.28.0/network/h200_dgx/summary.csv"
+   }
+  },
+  "warmup_calls": 5,
+  "repeats": 30,
+  "calls_per_repeat": 1,
+  "passes": 3,
+  "shuffle_seed": 20261028,
+  "gpus_per_node": 8,
+  "prices": {
+   "regime": "clean",
+   "sweeps": [
+    0,
+    1,
+    2
+   ]
+  }
+ },
+ "passes": [
+  {
+   "name": "clean",
+   "master_port": 29654,
+   "envs": {},
+   "settings": {}
+  }
+ ]
+}

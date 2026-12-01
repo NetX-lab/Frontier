@@ -44,11 +44,16 @@ from unittest.mock import patch
 
 from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.common.vllm_compat import check_vllm_version
+from frontier.profiling.collectives.all_to_allv import (
+    all_to_allv_plan, case_manifest, check_price_regime, fingerprint, index_cases, prepare_exchange,
+    validate_placement, validated_measurements,
+)
 from frontier.profiling.collectives.vllm_dsv4_forward_collectives import (
     DeepseekV4Shape,
     dsv4_plan,
 )
 from frontier.profiling.collectives.vllm_forward_collectives import (
+    AllToAllvCall,
     CollectiveCall,
     ModelShape,
     ServingParallelism,
@@ -466,6 +471,8 @@ class CollectiveRunner:
         """Return a zero-argument function that issues ``call`` once on this rank."""
         torch = self.torch
         group = self.groups[call.group]
+        if isinstance(call, AllToAllvCall):
+            return prepare_exchange(torch, group, call, self.device, self.settings["calls_per_repeat"])
         rows = call.shard_rows[self.instance_rank]
         offset = self.instance * self.parallel.world_size
         sizes = [call.shard_rows[m - offset] for m in group.ranks]
@@ -683,6 +690,8 @@ class CollectiveRunner:
     def participates(self, call: CollectiveCall, scenario=None) -> bool:
         """Whether this rank issues ``call``; ranks without rows, such as idle DP ranks
         for logits, skip it."""
+        if isinstance(call, AllToAllvCall):
+            return True
         if call.shard_rows[self.instance_rank] == 0:
             return False
         if call.group == "dp":
@@ -721,18 +730,25 @@ class CollectiveRunner:
             "max_output_bytes": max(g["bytes"][1] for g in present),
         }
 
+    def prepared_call(self, scenario, call):
+        # The largest sparse exchange needs GiBs on a single rank. Release its
+        # buffers between cases and warm fresh ones before the next sweep.
+        if isinstance(call, AllToAllvCall):
+            return self.prepare(call)
+        prepared = getattr(self, "_prepared_calls", None)
+        if prepared is None:
+            prepared = self._prepared_calls = {}
+        key = scenario.name, call.name
+        if key not in prepared:
+            prepared[key] = self.prepare(call)
+        return prepared[key]
+
     def measure(self, scenario, call: CollectiveCall) -> dict | None:
         """Time one call; return the merged record on the instance's first rank."""
         self.torch.distributed.barrier(group=self.instance_cpu)
         local = None
         if self.participates(call, scenario):
-            prepared = getattr(self, "_prepared_calls", None)
-            if prepared is None:
-                prepared = self._prepared_calls = {}
-            key = scenario.name, call.name
-            if key not in prepared:
-                prepared[key] = self.prepare(call)
-            issue, run = prepared[key]
+            issue, run = self.prepared_call(scenario, call)
             local = {**self.time_call(call, run),
                       "bytes": call_bytes(call, self.parallel, self.instance_rank)}
             if hasattr(issue,"buffer_receipt"):
@@ -888,6 +904,8 @@ def plan_from_config(model_config: dict, parallel: ServingParallelism, grid: dic
                      allow_link_probe_parallelism: bool = False,
                      dp_rail_isolation: bool = False) -> list:
     """Select the shape parser and planner by the model's first architecture."""
+    if "all_to_allv" in grid:
+        return all_to_allv_plan(model_config, parallel, grid["all_to_allv"])
     architecture = model_config["architectures"][0]
     if architecture not in ARCHITECTURE_PLANNERS:
         raise ValueError(f"Unsupported architecture {architecture!r}; supported: "
@@ -905,18 +923,20 @@ def plan_from_config(model_config: dict, parallel: ServingParallelism, grid: dic
     return plan_builder(shape_parser(model_config), parallel, grid, **options)
 
 
+def summary_rows(records, kernels):
+    return [row for r in records
+            for row in summarize({**r, "kernels": kernels[(r["scenario"], r["call"])]})]
+
+
 def write_summaries(output: Path, records, kernels: dict, gpus_per_node: int) -> None:
     """Write ``summary.csv``, ``forward_totals.csv`` and ``all_reduce.csv`` from raw records."""
-    summary = [row for r in records
-               for row in summarize({**r, "kernels": kernels[(r["scenario"], r["call"])]})]
+    summary = summary_rows(records, kernels)
     write_csv(output / "summary.csv", summary)
     write_csv(output / "forward_totals.csv", forward_totals(summary))
     write_csv(output / "all_reduce.csv", network_all_reduce_rows(summary, gpus_per_node))
 
 
-def resummarize(output: Path) -> None:
-    """Rewrite the summaries of a finished run from its raw logs, without GPUs."""
-    gpus_per_node = int(json.loads((output / "plan.json").read_text())["config"]["gpus_per_node"])
+def read_kernels(output):
     kernels = {}
     for line in (output / "kernels.jsonl").read_text().splitlines():
         entry = json.loads(line)
@@ -924,8 +944,32 @@ def resummarize(output: Path) -> None:
         if key in kernels:
             raise ValueError(f"{output / 'kernels.jsonl'} repeats case {key}")
         kernels[key] = entry["kernels"]
+    return kernels
+
+
+def read_matrix_manifest(output, config):
+    parallel = ServingParallelism.from_engine(config["engine"])
+    model = json.loads(Path(config["model_config"]).read_text())
+    expected = case_manifest(config, all_to_allv_plan(model, parallel, config["grid"]["all_to_allv"]),
+                             range(parallel.world_size))
+    manifest = json.loads((output / "case_manifest.json").read_text())
+    def canonical(value):
+        cases = index_cases(value["cases"])
+        return {**value, "cases": [cases[key] for key in sorted(cases)]}
+
+    if fingerprint(canonical(manifest)) != fingerprint(canonical(expected)):
+        raise ValueError(f"{output}: case manifest does not match the expected matrices and placement")
+    return manifest
+
+
+def resummarize(output: Path) -> None:
+    """Rewrite the summaries of a finished run from its raw logs, without GPUs."""
+    config = json.loads((output / "plan.json").read_text())["config"]
     with (output / "measurements.jsonl").open() as log:
-        write_summaries(output, (json.loads(line) for line in log), kernels, gpus_per_node)
+        records = (json.loads(line) for line in log)
+        if "all_to_allv" in config.get("grid", {}):
+            records = validated_measurements(records, read_matrix_manifest(output, config), config)
+        write_summaries(output, records, read_kernels(output), int(config["gpus_per_node"]))
 
 
 @contextmanager
@@ -987,6 +1031,11 @@ def main() -> None:
             model_config_sha256=sha256(Path(config["model_config"]).read_bytes()).hexdigest(),
             cases=[case.describe() for case in sequences])
     if args.list_cases:
+        if "all_to_allv" in config["grid"]:
+            manifest = case_manifest(config, plan, range(parallel.world_size))
+            print("price sweeps", json.dumps(manifest["prices"]), "run", manifest["run_id"])
+            for case in manifest["cases"]:
+                print("matrix", json.dumps({k: v for k, v in case.items() if k not in ("matrix", "participants")}))
         for scenario, call in plan:
             print(scenario.name, call.name, call.op, call.group,
                   call_bytes(call, parallel, 0), call.calls_per_forward,
@@ -999,6 +1048,8 @@ def main() -> None:
         for case in sequences:
             print("decode_sequence", json.dumps(case.describe(), sort_keys=True))
         return
+    if "all_to_allv" in config["grid"]:
+        check_price_regime(config, os.environ)
     check_vllm_version(args.vllm_version)
     native_mode = "native_environment" in config
     if native_mode:
@@ -1015,16 +1066,26 @@ def main() -> None:
         runtime = runner.communicators()
         policy = collective_runtime_policy(runtime)
         actual_runtime = runner.gather(policy)
+    if "all_to_allv" in config["grid"]:
+        # Every rank holds the gathered hostnames, so a wrong placement stops all ranks before any output.
+        validate_placement(runner.hosts, runner.groups["ep"].ranks, config["gpus_per_node"])
+        ep_devices = runner.gather(runner.torch.cuda.get_device_name(runner.device))
     log = None
     if runner.rank == 0:
         output.mkdir(parents=True, exist_ok=True)
         if actual_runtime is None: runtime=runner.communicators()
         if actual_runtime is not None: runtime["per_rank_startup_runtime"]={str(r):p for r,p in enumerate(actual_runtime)}
+        if "all_to_allv" in config["grid"]:
+            runtime["ep_device_names"] = ep_devices
         (output / "plan.json").write_text(json.dumps(
             {"config": config, "cases": len(plan), "runtime": runtime,
               **({"evidence_kind":"native_measurement"} if native_mode else {}),
               **({"decode_sequence_inputs": sequence_inputs} if sequences else {})},
             indent=2))
+        if "all_to_allv" in config["grid"]:
+            manifest = case_manifest(config, plan, runner.groups["ep"].ranks)
+            with (output / "case_manifest.json").open("x") as sidecar:
+                sidecar.write(json.dumps(manifest) + "\n")
         log = (output / "measurements.jsonl").open("a")
     sequence_runner = None
     if sequences:
@@ -1057,6 +1118,8 @@ def main() -> None:
             if record is None:
                 continue
             record = {"pass": pass_index, **record, **span}
+            if isinstance(call, AllToAllvCall):
+                record.update(run_id=config["run_id"], matrix_sha256=fingerprint(call.matrix))
             if native_mode:
                 record.update(evidence_kind="native_measurement",native_context=dict(
                     engine=config["engine"],native_environment=config["native_environment"],

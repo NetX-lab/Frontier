@@ -23,7 +23,7 @@ import tempfile
 VLLM_VERSION = "v0.28.0"
 BENCHMARK = "frontier.profiling.collectives.vllm_collective_benchmark"
 # Rank 0 writes these only after every replica has joined the rendezvous.
-BENCHMARK_RESULTS = ("plan.json", "measurements.jsonl", "kernels.jsonl", "summary.csv")
+BENCHMARK_RESULTS = ("plan.json", "measurements.jsonl", "kernels.jsonl", "summary.csv", "case_manifest.json")
 
 
 def node_identity(job: dict, env) -> dict:
@@ -43,7 +43,8 @@ def pass_command(job: dict, node: dict, run_pass: dict, benchmark: Path) -> list
 
 
 def pass_benchmark(job: dict, run_pass: dict, output: Path) -> dict:
-    return {**job["benchmark"], **run_pass["settings"], "output_dir": str(output),
+    identity = {"run_id": job["run_id"], "timing_regime": run_pass["name"]} if "prices" in job["benchmark"] else {}
+    return {**identity, **job["benchmark"], **run_pass["settings"], "output_dir": str(output),
             "record_tuning_spans": run_pass["name"] == "tuning"}
 
 
