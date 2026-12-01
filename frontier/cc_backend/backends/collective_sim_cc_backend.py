@@ -409,16 +409,6 @@ class CollectiveSimCCBackend(BaseCCBackend):
         participant_count: int,
         parallel_dim_sizes: Dict[str, int],
     ) -> Tuple[int, ...]:
-        if participant_count <= 1:
-            return tuple()
-
-        domain_size = int(parallel_dim_sizes["TP"]) * int(parallel_dim_sizes["DP"])
-        if participant_count > domain_size:
-            raise ValueError(
-                f"Requested participant_count={participant_count} exceeds shared-domain "
-                f"MoE group size={domain_size}"
-            )
-
         coords = {"TP": 0, "CP": 0, "DP": 0, "EP": 0}
         participant_ranks = []
         for dp_index in range(int(parallel_dim_sizes["DP"])):
@@ -467,26 +457,12 @@ class CollectiveSimCCBackend(BaseCCBackend):
         parallel_dim_sizes: Dict[str, int],
         first_coordinate: int = 0,
     ) -> Tuple[int, ...]:
-        if participant_count <= 1:
-            return tuple()
-
         if self._uses_shared_domain_moe_execution_world(
             normalized_domain=normalized_domain,
         ):
             return self._build_shared_domain_moe_participant_ranks(
                 participant_count=participant_count,
                 parallel_dim_sizes=parallel_dim_sizes,
-            )
-
-        domain_size = self._get_effective_domain_size(
-            normalized_domain=normalized_domain,
-            mapped_domain=mapped_domain,
-            parallel_dim_sizes=parallel_dim_sizes,
-        )
-        if first_coordinate + participant_count > domain_size:
-            raise ValueError(
-                f"Requested participant_count={participant_count} from coordinate {first_coordinate} "
-                f"exceeds domain_size={domain_size} for mapped_domain={mapped_domain}"
             )
 
         coords = {"TP": 0, "CP": 0, "DP": 0, "EP": 0}
@@ -623,8 +599,8 @@ class CollectiveSimCCBackend(BaseCCBackend):
 
     def _resolve_participants(
         self, comm_domain: Optional[str], participant_count: int, source_stage: Optional[int] = None,
-    ) -> Optional[Tuple[str, Dict[str, int], Tuple[int, ...]]]:
-        """Place a group on the pod: its mapped domain, dimension sizes and ranks; None for no peers.
+    ) -> Tuple[str, Dict[str, int], Tuple[int, ...]]:
+        """Place a group on the pod: its mapped domain, dimension sizes and ranks.
 
         A pipeline send starts at its source stage; every other group starts at the pod's first rank.
         """
@@ -643,14 +619,18 @@ class CollectiveSimCCBackend(BaseCCBackend):
         pipeline_send = normalized_domain == "PP" and source_stage is not None
         if pipeline_send:
             self._validate_pipeline_send(source_stage, domain_size)
-        if domain_size <= 1 or participant_count <= 1:
-            return None
+        first_coordinate = source_stage if pipeline_send else 0
+        if first_coordinate + participant_count > domain_size:
+            raise ValueError(
+                f"{normalized_domain} has effective size {domain_size}; requested {participant_count} "
+                f"participants from coordinate {first_coordinate}"
+            )
         participant_ranks = self._build_participant_ranks(
             normalized_domain=normalized_domain,
             mapped_domain=mapped_domain,
             participant_count=participant_count,
             parallel_dim_sizes=parallel_dim_sizes,
-            first_coordinate=source_stage if pipeline_send else 0,
+            first_coordinate=first_coordinate,
         )
         return mapped_domain, parallel_dim_sizes, participant_ranks
 
@@ -687,9 +667,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
         if self._single_server_backend is None:
             return None
         participants = self._resolve_participants(comm_domain, num_devices, source_stage)
-        if participants is None:
-            return None
-        if not self._in_one_server(participants[2]):
+        if num_devices <= 1 or not self._in_one_server(participants[2]):
             return None
         return self._single_server_backend
 
@@ -705,8 +683,6 @@ class CollectiveSimCCBackend(BaseCCBackend):
         self._validate_data_size(tensor_bytes)
 
         participants = self._resolve_participants(comm_domain, participant_count, source_stage)
-        if participants is None:
-            return 0.0
         return self._predict_for_participants(kind, int(tensor_bytes), participants)
 
     def _predict_for_participants(self, kind: str, tensor_bytes: Payload, participants) -> float:
@@ -747,8 +723,6 @@ class CollectiveSimCCBackend(BaseCCBackend):
         if num_devices <= 1:
             return 0.0
         participants = self._resolve_participants(comm_domain, num_devices)
-        if participants is None:
-            return 0.0
         mapped_domain, parallel_dim_sizes, participant_ranks = participants
         if self._single_server_backend is not None and self._in_one_server(participant_ranks):
             return 0.0
@@ -893,8 +867,6 @@ class CollectiveSimCCBackend(BaseCCBackend):
         if n == 1:
             return 0.0
         participants = self._resolve_participants(comm_domain, n)
-        if participants is None:
-            raise ValueError(f"{comm_domain} has no group for an all-to-allv with {n} participants")
         counts = Counter(rank // self._config.cluster_gpus_per_server for rank in participants[2])
         if len(counts) == 1:
             if self._single_server_backend is not None:
