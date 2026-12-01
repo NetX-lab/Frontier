@@ -118,11 +118,19 @@ def test_rows_report_the_same_profile_after_a_cache_hit(tmp_path, monkeypatch):
     assert (stats['requests'], stats['hits'], stats['misses']) == (3, 1, 2)
     assert [r['method'] for r in results] == [GROUP, 'predict_allgather', GROUP]
     assert [r['protocol_source'] for r in results] == ['tuning_record', '', 'tuning_record']
-    assert [r['overridden_hardware_fields'] for r in results] == ['network.linkspeed_mbps', '', 'network.linkspeed_mbps']
+    assert [r['overridden_hardware_fields'] for r in results] == [
+        'network.cwnd,network.linkspeed_mbps', '', 'network.cwnd,network.linkspeed_mbps',
+    ]
     assert results[0]['predicted_us'] == results[2]['predicted_us']
     for i in (0, 2):
         assert results[i]['call'] == CALL and json.loads(results[i]['tensor_bytes']) == [8192, 24, 48]
     assert results[1]['tensor_bytes'] == ''
+
+    pinned_cwnd = price(path, tmp_path / 'pinned', scenario_profile='h200_rail', nchannels=16,
+                        network_linkspeed_mbps=200000, network_cwnd=64)
+    assert [r['overridden_hardware_fields'] for r in pinned_cwnd] == [
+        'network.linkspeed_mbps', '', 'network.linkspeed_mbps',
+    ]
 
 
 def test_measured_group_rows_have_no_protocol_source(tmp_path):
