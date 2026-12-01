@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-12-01 | Roofline predictor type: stated that the FP4 rate is a convention and that the GDN prefill core is priced as a stand-in. |
 | 2026-11-30 | Roofline predictor type: how its times compare with the H200 kernel-only tables per operator, what a kernel launch time of 0.002 ms changes, and where measured kernel counts differ from the modeled ones. |
 | 2026-11-30 | Roofline predictor type: the model families it now prices (GDN, DeepSeek-V4, Step5, FP4 and FP8 block-wise experts), the start-up rules that changed, the DeepSeek-V4 ledger flags and the model-config run. |
 | 2026-11-28 | Documented the `roofline` execution-time predictor type. |
@@ -499,7 +500,8 @@ How to read the result:
 - Routing top-k and shuffling cost almost nothing in a roofline run. Measured, they are a visible share of the routed-expert time at small batches (at 1 token on Qwen3-235B-A22B, TP8/EP1: 36.7% and 18.5% of the grouped GEMM's time), so small MoE batches are more optimistic than large ones.
 - With a kernel launch time of 0.002 ms, 56 of those 65 operators are within 80% of the measured time in every group. This setting is not a lower bound either: some measured single kernels on H200 take less than 2 µs, so some small calls are then priced above their measured time.
 - The kernel counts are those of vLLM `v0.10.2`; `v0.28.0` and `step-5-preview` runs are taken to launch the same kernels for the shared operators. The GDN, DeepSeek-V4 and Step5 scopes count one kernel per named step or scope, except where the kernel source and the H200 tables both show another count. The tables record other counts for some scopes: routing top-k is modeled with 4 kernels and measures 1 in the Step5 build, and DeepSeek-V4 sparse attention is modeled with 1 kernel and measures 2 to 5. The counts change a result only with a kernel launch time above zero.
-- FP4 expert weights are read at their stored size and their products take the rate of the model's default precision, since no device lists an FP4 rate.
+- FP4 expert weights are read at their stored size and their products take the rate of the model's default precision, since no device lists an FP4 rate. This is a convention of the estimate, not a measured rate.
+- The core of a GDN prefill call is a stand-in: it is priced as the convolution and the recurrence of a decode step at the call's token and request counts. vLLM runs a chunked recurrence with separate normalization and gate passes for prefill, which the estimate does not follow, and no H200 table measures the GDN scopes.
 - `system_metrics.json` records the mode under `simulation_metadata`: `execution_time_predictor_type`, and a `roofline` entry with the three settings and, per cluster role, the device, its peak arithmetic rate per precision used, and its memory bandwidth. Runs of the other predictor types do not carry these keys.
 
 ### KV cache transfer

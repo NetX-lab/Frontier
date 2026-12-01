@@ -125,7 +125,9 @@ Submit on one H200 as above, with `"bash $PWD/$suite/worker.sh $run_tag grouped_
 
 ## Linear operators without an H200 table
 
-`linear_operator_plans/job.json` measures the kernel-only linear-operator table of `Step2Mini-tiny` and `Phi-tiny-MoE-instruct` on one H200: TP 1, 2, 4 and 8 at 21 token counts from 1 to 4,096, 84 rows per model. These two models hold the operators that no checked-in H200 table measures (`attn_inter_norm`, `attn_wq_proj`, `mtp_fusion_proj`, `lm_head_linear` and `add`). `tests/comparison/calibration/roofline_against_measured.py` compares the roofline work model with these rows. Submit it like the registered job, with the plan directory as the worker's second argument: `"bash $PWD/$suite/worker.sh $run_tag linear_operator_plans"`. The tables are not read by any default input.
+`linear_operator_plans/job.json` measures the kernel-only linear-operator table of `Step2Mini-tiny` and `Phi-tiny-MoE-instruct` on one H200: TP 1, 2, 4 and 8 at 21 token counts from 1 to 4,096, 84 rows per model. These two models hold the operators that no checked-in H200 table measures (`attn_inter_norm`, `attn_wq_proj`, `mtp_fusion_proj`, `lm_head_linear` and `add`). `tests/comparison/calibration/roofline_against_measured.py` compares the roofline work model with these rows. Submit it like the registered job, with the plan directory as the worker's second argument: `"bash $PWD/$suite/worker.sh $run_tag linear_operator_plans"`.
+
+The run `operator-linear-h200-d44-v1` measured this job. Its two tables are kept as `data/profiling/vllm/v0.10.2/compute/h200/<model>/linear_op_kernel_only_v3_l2_evicted.csv`, 84 rows each; the name records that the linear profiler ran its untimed L2 eviction read before each observation. No default input reads them.
 
 ## Compare the published tables
 

@@ -38,6 +38,8 @@ The three H200 model directories also hold tables whose file names end in `_v2`:
 
 The two H200 MoE model directories also hold `moe_v3_l2_evicted.csv`, `moe_v3_l2_kept.csv`, `moe_kernel_only_v3_l2_evicted.csv` and `moe_kernel_only_v3_l2_kept.csv`: 3,840 rows each for `Qwen3-235B-A22B` (TP 1, 8; EP 1, 2, 4) and 1,650 rows each for `Qwen3-30B-A3B-tiny` (TP 1; EP 1, 2, 4). One H200 run measured the same calls in two L2 cache states: the profiler ran an untimed eviction read before each `_l2_evicted` observation and skipped that read for `_l2_kept`. For these routes the profiler now evicts for `cuda_event` and keeps the cache for `record_function`. No default input reads these comparison tables.
 
+`compute/h200/Step2Mini-tiny/` and `compute/h200/Phi-tiny-MoE-instruct/` hold one table each, `linear_op_kernel_only_v3_l2_evicted.csv`: 84 rows, TP 1, 2, 4 and 8 at 21 token counts from 1 to 4,096, measured kernel-only on one H200 with the linear profiler's untimed eviction read before each observation. They measure the linear operators that no other H200 table holds (`attn_inter_norm`, `attn_wq_proj`, `mtp_fusion_proj`, `lm_head_linear` and `add`), and `tests/comparison/calibration/roofline_against_measured.py` compares the roofline work model with them. The two directories hold no table that a default input reads.
+
 The `h800` and `rtx_pro_6000` directories also hold the profiler configurations `attention_config.yaml`, `linear_op_config.yaml` and `moe_config.yaml`.
 
 CPU-overhead tables, `cpu_overhead/h200_dgx/<model>/`. Each table has a provenance JSON beside it:
