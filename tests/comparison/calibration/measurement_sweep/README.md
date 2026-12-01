@@ -121,7 +121,9 @@ Each file is the row-wise concatenation of that model's per-setting tables of th
 diff -qr "$suite/grouped_gemm_lane_plans" "$TMPDIR/grouped_gemm_lanes"
 ```
 
-Submit on one H200 as above, with `"bash $PWD/$suite/worker.sh $run_tag grouped_gemm_lane_plans"`. The job estimates 679 s for two small checks (8 rows) and twelve full settings (576 rows), before setup and publication. No table measured from this plan exists yet.
+Submit on one H200 as above, with `"bash $PWD/$suite/worker.sh $run_tag grouped_gemm_lane_plans"`. The job estimates 679 s for two small checks (8 rows) and twelve full settings (576 rows), before setup and publication.
+
+The run `operator-lanes-h200-d56-v1` measured this job. Its twelve full settings are kept under `data/profiling/vllm/v0.10.2/compute/h200/<model>/` as `moe_v3_lanes_l2_evicted.csv` (`cuda_event`) and `moe_kernel_only_v3_lanes_l2_kept.csv` (`record_function`): 192 rows each for `Qwen3-235B-A22B` and 96 rows each for `Qwen3-30B-A3B-tiny`. Each file is the row-wise concatenation of that model's per-setting tables of the same kind, in plan order, without the 8 rows of the two small checks. No default input reads them. Trained only on the `_v3` table of the same setting and cache state, the grouped GEMM fit misses the 584 measured rows by a median 5.5%, and by 27.7% on lanes with one active expert. With the rest of the run's rows added to its training, it misses each held-out half by a median 0.7%.
 
 ## Linear operators without an H200 table
 
