@@ -294,17 +294,33 @@ def test_mixed_fit_prices_for_one_physical_call_block_before_held_out(campaign, 
 
 
 def test_summary_std_us_allows_one_ulp_and_rejects_other_changes(tmp_path, monkeypatch):
-    # Direct helper checks for canonical 1-ULP std_us tolerance vs strict rejections.
+    # Direct helper checks for strict adjacent-float std_us tolerance vs rejections, including at a power of two.
     base = 105.24242957488181
     up_one = math.nextafter(base, math.inf)
     down_one = math.nextafter(base, 0.0)
     up_two = math.nextafter(up_one, math.inf)
+    pow2 = 1.0
+    pow2_pred1 = math.nextafter(pow2, 0.0)
+    pow2_pred2 = math.nextafter(pow2_pred1, 0.0)
+    pow2_succ1 = math.nextafter(pow2, math.inf)
+    pow2_succ2 = math.nextafter(pow2_succ1, math.inf)
     subnormal = math.nextafter(0.0, 1.0)
-    assert calibration._std_us_matches(str(up_one), str(base))
-    assert calibration._std_us_matches(str(down_one), str(base))
-    assert calibration._std_us_matches("0.0", "0.0")
+    for ok_a, ok_b in [
+        (str(up_one), str(base)),
+        (str(down_one), str(base)),
+        (str(pow2_pred1), str(pow2)),
+        (str(pow2), str(pow2_pred1)),
+        (str(pow2_succ1), str(pow2)),
+        (str(pow2), str(pow2_succ1)),
+        ("0.0", "0.0"),
+    ]:
+        assert calibration._std_us_matches(ok_a, ok_b), (ok_a, ok_b)
     for bad_raw, bad_exp in [
         (str(up_two), str(base)),
+        (str(pow2_pred2), str(pow2)),
+        (str(pow2), str(pow2_pred2)),
+        (str(pow2_succ2), str(pow2)),
+        (str(pow2), str(pow2_succ2)),
         (str(subnormal), "0.0"),
         ("0.0", str(subnormal)),
         ("-0.0", "0.0"),
@@ -319,7 +335,7 @@ def test_summary_std_us_allows_one_ulp_and_rejects_other_changes(tmp_path, monke
     ]:
         assert not calibration._std_us_matches(bad_raw, bad_exp), (bad_raw, bad_exp)
 
-    # End-to-end read_run checks on a real non-zero std_us row in EP16 summary.csv.
+    # End-to-end read_run checks at exact power-of-two std_us=1.0 and duplicate CSV headers.
     stock_job = job_for(16)
     run_root = tmp_path / "std-ulp"
     local_job = dict(stock_job, output_dir=str(run_root))
@@ -328,10 +344,11 @@ def test_summary_std_us_allows_one_ulp_and_rejects_other_changes(tmp_path, monke
     receipt = calibration.load(plan)
     receipt["config"]["output_dir"] = str(Path(stock_job["output_dir"]) / "clean")
     dump(plan, receipt)
-    # Give row 0 non-constant samples so std_us > 0, then resummarize so summary.csv is exact.
+    # Give row 0 alternating 99.0/101.0 us samples so std_us == 1.0 exactly, then rebuild summary.csv.
     mpath = directory / "measurements.jsonl"
     records = [json.loads(line) for line in mpath.read_text().splitlines()]
-    records[0]["per_rank_call_us"] = [[100.0 + (i % 3) * 1.37 for i in range(len(s))] for s in records[0]["per_rank_call_us"]]
+    records[0]["per_rank_call_us"] = [[99.0 if i % 2 == 0 else 101.0 for i in range(len(s))]
+                                      for s in records[0]["per_rank_call_us"]]
     mpath.write_text("".join(json.dumps(r) + "\n" for r in records))
     from frontier.profiling.collectives.vllm_collective_benchmark import read_kernels, summary_rows
     rebuilt = list(summary_rows(records, read_kernels(directory)))
@@ -345,15 +362,17 @@ def test_summary_std_us_allows_one_ulp_and_rejects_other_changes(tmp_path, monke
 
     write_summary(rebuilt)
     orig_std = float(rebuilt[0]["std_us"])
-    assert orig_std > 0.0
-    # 1 ULP on std_us passes read_run.
-    one_ulp_rows = deepcopy(rebuilt)
-    one_ulp_rows[0]["std_us"] = math.nextafter(orig_std, math.inf)
-    write_summary(one_ulp_rows)
-    assert len(calibration.read_run(stock_job, run_root)) == 45
+    assert orig_std == 1.0
+    # 1st predecessor and 1st successor at power of two pass read_run.
+    for adj in (math.nextafter(orig_std, 0.0), math.nextafter(orig_std, math.inf)):
+        one_ulp_rows = deepcopy(rebuilt)
+        one_ulp_rows[0]["std_us"] = adj
+        write_summary(one_ulp_rows)
+        assert len(calibration.read_run(stock_job, run_root)) == 45
 
-    # 2 ULPs on std_us, non-canonical std_us, and 1 ULP on last_entry_median_us or mean_us all fail.
+    # 2nd predecessor/successor at power of two, non-canonical std_us, and 1 ULP on non-std_us columns fail.
     for mutate in [
+        lambda r: r[0].update(std_us=math.nextafter(math.nextafter(orig_std, 0.0), 0.0)),
         lambda r: r[0].update(std_us=math.nextafter(math.nextafter(orig_std, math.inf), math.inf)),
         lambda r: r[0].update(std_us=f"{orig_std:.20f}"),
         lambda r: r[0].update(last_entry_median_us=math.nextafter(float(r[0]["last_entry_median_us"]), math.inf)),
@@ -364,6 +383,19 @@ def test_summary_std_us_allows_one_ulp_and_rejects_other_changes(tmp_path, monke
         write_summary(bad_rows)
         with pytest.raises(ValueError, match="summary conflicts with raw timing"):
             calibration.read_run(stock_job, run_root)
+
+    # Duplicate price headers (prepended or appended) fail before pricing; genuine 32-header CSV passes.
+    write_summary(rebuilt)
+    genuine_lines = spath.read_text().splitlines()
+    for dup_lines in [
+        ["last_entry_median_us," + genuine_lines[0], *("999999.0," + line for line in genuine_lines[1:])],
+        [genuine_lines[0] + ",last_entry_median_us", *(line + ",999999.0" for line in genuine_lines[1:])],
+    ]:
+        spath.write_text("\n".join(dup_lines) + "\n")
+        with pytest.raises(ValueError, match="duplicate or missing summary CSV headers"):
+            calibration.read_run(stock_job, run_root)
+    write_summary(rebuilt)
+    assert len(calibration.read_run(stock_job, run_root)) == 45
 
 
 def test_fit_reconciliation_preserves_native_price_at_ten_percent_boundary():

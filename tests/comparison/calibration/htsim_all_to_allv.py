@@ -55,7 +55,7 @@ def _std_us_matches(raw, expected):
         return False
     if raw != str(a) or expected != str(b) or not (math.isfinite(a) and math.isfinite(b)) or a < 0.0 or b < 0.0:
         return False
-    return a == b or (a > 0.0 and b > 0.0 and abs(a - b) <= math.ulp(max(a, b)))
+    return a == b or (a > 0.0 and b > 0.0 and math.nextafter(a, b) == b)
 
 
 def _summary_row_matches(row, reduced):
@@ -111,7 +111,10 @@ def read_run(job, root):
         records = validated_measurements((json.loads(line) for line in log), manifest, config)
         raw = indexed_rows(summary_rows(records, read_kernels(directory)))
     with (directory / "summary.csv").open(newline="") as stream:
-        measured = indexed_rows(csv.DictReader(stream))
+        reader = csv.DictReader(stream)
+        if not reader.fieldnames or len(reader.fieldnames) != len(set(reader.fieldnames)):
+            raise ValueError(f"{directory}: duplicate or missing summary CSV headers: {reader.fieldnames}")
+        measured = indexed_rows(reader)
     if measured.keys() != raw.keys():
         raise ValueError(f"{directory}: missing or unexpected summary rows: {sorted(measured.keys() ^ raw.keys())}")
     sizes = defaultdict(set)
