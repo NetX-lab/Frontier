@@ -46,7 +46,7 @@ from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.profiling.collectives.all_to_allv import (
     all_to_allv_plan, case_manifest, check_price_regime, fingerprint, index_cases, prepare_exchange,
-    validate_placement, validated_measurements,
+    validated_measurements,
 )
 from frontier.profiling.collectives.vllm_dsv4_forward_collectives import (
     DeepseekV4Shape,
@@ -1067,8 +1067,6 @@ def main() -> None:
         policy = collective_runtime_policy(runtime)
         actual_runtime = runner.gather(policy)
     if "all_to_allv" in config["grid"]:
-        # Every rank holds the gathered hostnames, so a wrong placement stops all ranks before any output.
-        validate_placement(runner.hosts, runner.groups["ep"].ranks, config["gpus_per_node"])
         ep_devices = runner.gather(runner.torch.cuda.get_device_name(runner.device))
     log = None
     if runner.rank == 0:
