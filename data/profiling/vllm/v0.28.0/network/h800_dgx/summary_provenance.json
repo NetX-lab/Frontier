@@ -39,5 +39,17 @@
    }
   }
  ],
- "sha256": "367ca93c4bec19b003c6ea3555ad47ab524807abc6a53a46b0cbca84fea5301e"
+ "sha256": "367ca93c4bec19b003c6ea3555ad47ab524807abc6a53a46b0cbca84fea5301e",
+ "dispatch_call": {
+  "call": "moe_dispatch_all_gatherv",
+  "columns": "6144/8/8",
+  "dtypes": "bfloat16;float32;int32",
+  "model_family": "glm_moe_dsa",
+  "source_plan_sha256": {
+   "K5 TP8 DP4 EP32 _01": "452291690e16625d77f355ceb501feafb3434b1cb24d63dc93779e253f7ee1ad"
+  },
+  "model_config_path": "/data/ycfeng/Frontier/.worktrees/glm53-dsv4-vllm028/task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/runtime_lock/model_metadata/zai-org__GLM-5.3/082a2aa294ad5f4056895c42b297b4af24703384/model/config.json",
+  "model_config_sha256": "3ac72612095574542f7fff847ada8e59d9199dd8af44bdf625d7e02615572e69",
+  "model_config_evidence": "The historical source plans name this model config path. The SHA-256 is of the file currently checked at that path; the plans do not attest a historical config digest."
+ }
 }

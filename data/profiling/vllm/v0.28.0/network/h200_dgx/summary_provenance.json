@@ -205,5 +205,20 @@
   "path": "data/profiling/network/h200_dgx/summary.csv",
   "columns": 21,
   "sha256": "1a7c701f2701aa94440f091fb6c5d03477b61f81ad7d43924f0a51008f3d4c65"
+ },
+ "dispatch_call": {
+  "call": "moe_dispatch_all_gatherv",
+  "columns": "4096/6/6",
+  "dtypes": "bfloat16;float32;int64",
+  "model_family": "deepseek_v4",
+  "source_plan_sha256": {
+   "G5h-16 _02": "b9c6d29dc09997032ecd0d161666ce686d24bedafc87b60c14853818ce23d7c0",
+   "G5h-32 _01": "a7a441b8e6645bc0231df97a4502d54caa2b6c22ee64ee4af1b4012c394b2539",
+   "G5h-16 isolated _01": "6d3435fcdf659665678d3d9046e922c3f3113048311aed0f4060d6214345d48c",
+   "G5h-32 isolated _01": "fd4ece69802388162b446ff8a7d19d2ca591c8abb8d0d688d75018e9e1e2154c"
+  },
+  "model_config_path": "/data/ycfeng/Frontier/.worktrees/glm53-dsv4-vllm028/task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/h200_mainline/p2_32_profile/package_02/model/config.json",
+  "model_config_sha256": "b628e63398a645abc711d92207f8737dd8140f7a4ef1e0a5b3616019e0ddd818",
+  "model_config_evidence": "The historical source plans name this model config path. The SHA-256 is of the file currently checked at that path; the plans do not attest a historical config digest."
  }
 }

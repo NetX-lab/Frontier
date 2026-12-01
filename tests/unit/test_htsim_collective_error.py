@@ -1,6 +1,7 @@
 """Row-to-call mapping of the htsim collective error tool; needs no htsim binary."""
 
 import csv
+import hashlib
 from collections import Counter
 from pathlib import Path
 
@@ -10,7 +11,7 @@ from frontier.cc_backend.backends.measured_cc_backend import _COLLECTIVE_CURVES
 from frontier.cc_backend.cc_backend_config import CollectiveSimCCBackendConfig
 from tests.comparison.calibration.htsim_collective_error import (
     CALL_SITE, CPU_ROW, FEWER_RAILS_ROW, SINGLE_ACTIVE_ROW, UNEQUAL_EP_ROW,
-    map_row, parse_settings, pod_config, serving_rails,
+    DispatchShapeSource, map_row, parse_settings, pod_config, serving_rails,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -62,7 +63,7 @@ def test_call_site_selects_the_curves_the_measured_backend_prices():
           comm_domain="ATTN_DP"), (8, 4), ""),
 ])
 def test_row_maps_to_the_predictor_call(row, method, arguments, pod, note):
-    call = map_row(2, row, {"dp": 8})
+    call = map_row(2, row, {"dp": 8}, DispatchShapeSource(Path("synthetic.csv"), ""))
     assert (call.method, call.arguments, call.pod, call.note) == (method, arguments, pod, note)
 
 
@@ -71,13 +72,13 @@ def test_row_maps_to_the_predictor_call(row, method, arguments, pod, note):
     (_row("all_gatherv", "dp", 2, "64/64", 64 * 100, rails="1", ranks="0/8"), FEWER_RAILS_ROW),
 ])
 def test_rows_the_measured_backend_never_reads_are_listed(row, note):
-    call = map_row(2, row, {"dp": 8})
+    call = map_row(2, row, {"dp": 8}, DispatchShapeSource(Path("synthetic.csv"), ""))
     assert (call.method, call.pod, call.note) == (None, None, note)
 
 
 @pytest.mark.parametrize(("version", "network_device", "expected"), [
-    ("v0.28.0", "h200_dgx", {"uniform": 384}),
-    ("v0.28.0", "h800_dgx", {"uniform": 863, CPU_ROW: 108}),
+    ("v0.28.0", "h200_dgx", {"uniform": 330, "predict_allgather_group": 54}),
+    ("v0.28.0", "h800_dgx", {"uniform": 785, "predict_allgather_group": 78, CPU_ROW: 108}),
     ("step-5-preview", "h200_dgx",
      {"uniform": 2580, "predict_dp_rows": 828, CPU_ROW: 306, FEWER_RAILS_ROW: 90}),
     ("step-5-preview", "h800_dgx",
@@ -89,10 +90,11 @@ def test_every_checked_in_row_is_priced_or_listed(version, network_device, expec
         rows = list(csv.DictReader(stream))
     rails = serving_rails(rows)
     kinds = Counter()
+    source = DispatchShapeSource(path, hashlib.sha256(path.read_bytes()).hexdigest())
     for line, row in enumerate(rows, 2):
-        call = map_row(line, row, rails)
+        call = map_row(line, row, rails, source)
         kinds[call.note if call.method is None else
-              call.method if call.method == "predict_dp_rows" else "uniform"] += 1
+              call.method if call.method in {"predict_dp_rows", "predict_allgather_group"} else "uniform"] += 1
     assert dict(kinds) == expected
 
 

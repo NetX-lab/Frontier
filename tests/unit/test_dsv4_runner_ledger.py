@@ -71,6 +71,7 @@ def test_forward_ledger_and_phase_ownership(predictor, kind):
     p._replica_config.total_expert_num = 256
     p._cc_backend = SimpleNamespace(predict_allreduce=lambda **kw: 2.0,
                                     predict_allgather=lambda **kw: 2.0,
+                                    predict_allgather_group=lambda **kw: 2.0,
                                     predict_reduce_scatter=lambda **kw: 2.0,
                                     measured_backend_for=lambda comm_domain, num_devices: None)
     dummy = kind.startswith('dummy_')

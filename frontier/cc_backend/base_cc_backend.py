@@ -232,6 +232,22 @@ class BaseCCBackend(ABC):
         return self._scaled("allgather", comm_domain, self._predict_allgather(
             data_size_bytes, num_devices, cluster_type, comm_domain))
 
+    @staticmethod
+    def _allgather_sizes(tensor_bytes) -> tuple[int, ...]:
+        if not isinstance(tensor_bytes, (list, tuple)) or not tensor_bytes or any(
+            type(size) is not int or size <= 0 for size in tensor_bytes
+        ):
+            raise ValueError("tensor_bytes must be a nonempty list or tuple of positive exact integers")
+        return tuple(tensor_bytes)
+
+    def predict_allgather_group(self, tensor_bytes, num_devices, cluster_type=None, comm_domain=None) -> float:
+        """Price a group of ordered all-gathers; each size is one rank's contribution."""
+        return self._scaled("allgather", comm_domain, self._predict_allgather_group(
+            tensor_bytes, num_devices, cluster_type, comm_domain))
+
+    def _predict_allgather_group(self, tensor_bytes, num_devices, cluster_type=None, comm_domain=None) -> float:
+        return self._predict_allgather(sum(self._allgather_sizes(tensor_bytes)), num_devices, cluster_type, comm_domain)
+
     def predict_broadcast(
         self, data_size_bytes, num_devices, cluster_type=None, comm_domain=None,
     ) -> float:

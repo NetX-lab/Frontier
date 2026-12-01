@@ -118,21 +118,41 @@ def ep_widths(ctx):
     return widths
 
 
+_EP_DISPATCH = ("expert_parallel_alltoall_dispatch", "dsv4_ep_dispatch_allgather")
+
+
+def _dispatch_tensor_bytes(model, topk, rows, ids_dtype):
+    """Per-rank hidden states, top-k weights and top-k IDs in vLLM issue order."""
+    import numpy as np
+    from frontier.config.precision_type import PrecisionType
+
+    return (rows * model.embedding_dim * int(PrecisionType.BF16.bytes_per_element),
+            rows * topk * int(PrecisionType.FP32.bytes_per_element),
+            rows * topk * np.dtype(ids_dtype).itemsize)
+
+
+def ep_dispatch_group_bytes(name, collective_alias, ctx):
+    if name not in _EP_DISPATCH or collective_alias != "allgather":
+        return None
+    rows = ep_widths(ctx).local_tokens
+    if rows[0] <= 0 or min(rows) != max(rows):
+        return None
+    model = ctx.model_config
+    return _dispatch_tensor_bytes(model, ctx.replica_config.router_topk, rows[0],
+                                  model.get_model_architecture_profile().require_gathered_topk_ids_dtype())
+
+
 def ep_workload(name, model, topk, widths):
     from frontier.config.precision_type import PrecisionType
 
     bf16_bytes = int(PrecisionType.BF16.bytes_per_element)
-    if name in ("expert_parallel_alltoall_dispatch", "dsv4_ep_dispatch_allgather"):
-        import numpy as np
-
+    if name in _EP_DISPATCH:
         ids_dtype = model.get_model_architecture_profile().require_gathered_topk_ids_dtype()
-        ids_bytes = np.dtype(ids_dtype).itemsize
         rows = max(widths.local_tokens)
         shapes = {"hidden": [rows, model.embedding_dim],
                   "topk_weights": [rows, topk], "topk_ids": [rows, topk]}
         dtypes = {"hidden": "BF16", "topk_weights": "FP32", "topk_ids": ids_dtype.upper()}
-        size = rows * (model.embedding_dim * bf16_bytes
-                       + topk * int(PrecisionType.FP32.bytes_per_element) + topk * ids_bytes)
+        size = sum(_dispatch_tensor_bytes(model, topk, rows, ids_dtype))
         collective = "all_gatherv"
     elif name in ("expert_parallel_alltoall_combine", "dsv4_ep_output_reduce_scatter"):
         shapes = {"hidden": [widths.gathered_tokens, model.embedding_dim]}

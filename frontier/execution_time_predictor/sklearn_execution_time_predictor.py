@@ -6254,7 +6254,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 comm_domain=comm_domain,
                 source_stage=ctx.pipeline_stage,
             )
-        from frontier.operators.sequence_parallel_moe import measured_collective_time
+        from frontier.operators.sequence_parallel_moe import ep_dispatch_group_bytes, measured_collective_time
 
         measured_ms = measured_collective_time(
             operator, ctx, self._cc_backend, data_size_bytes,
@@ -6296,6 +6296,11 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 raise ValueError(
                     f"CommOperator {operator.name} requires num_devices for allgather"
                 )
+            if self._cc_backend is not None:
+                sizes = ep_dispatch_group_bytes(operator.name, collective_alias, ctx)
+                if sizes is not None:
+                    return self._cc_backend.predict_allgather_group(
+                        tensor_bytes=sizes, num_devices=num_devices, cluster_type=ctx.cluster_type, comm_domain=comm_domain)
             return self.predict_allgather_time(
                 data_size_bytes=data_size_bytes,
                 num_devices=num_devices,

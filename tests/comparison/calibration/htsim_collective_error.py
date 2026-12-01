@@ -1,9 +1,9 @@
 """Price every measured collective row through the htsim backend and report its error.
 
 Each row of a measured network summary is priced the way the predictor prices
-that collective with the `collective_sim` backend: the payload is the row's
-largest rank input (`max_input_bytes`), the group size is the row's group
-size, and the communication domain is the one the runtime operator passes.
+that collective with the `collective_sim` backend. Equal positive EP dispatch
+shards carry the three per-rank tensor sizes; scalar calls carry the largest
+rank input (`max_input_bytes`). The group and domain match the runtime call.
 DP-group rows go through `predict_dp_rows`, as `moe_operator_times.py` calls
 it. The measured value is `last_entry_median_us`, the column the measured
 backend prices from. Rows the measured backend never reads (CPU
@@ -22,12 +22,14 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import io
 import json
 import subprocess
 import time
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field, fields
+from functools import cached_property
 from pathlib import Path
 from statistics import median
 from types import SimpleNamespace
@@ -37,7 +39,9 @@ from frontier.cc_backend.backends.collective_sim_cc_backend import CollectiveSim
 from frontier.cc_backend.backends.measured_cc_backend import _ROW_CURVES
 from frontier.cc_backend.cc_backend_config import COLLECTIVE_SIM_HARDWARE_FIELDS, CollectiveSimCCBackendConfig
 from frontier.config.node_sku_config import BaseNodeSKUConfig
+from frontier.config.parallel_semantics import sequence_parallel_moe_token_widths
 from frontier.entities.cluster import Cluster
+from frontier.profiling.collectives.vllm_forward_collectives import DTYPE_BYTES
 from frontier.types import ClusterType
 
 # Collective-sim settings recorded with each run.
@@ -67,7 +71,7 @@ UNIFORM_METHODS = {
 
 CPU_ROW = "CPU synchronization, not device time"
 FEWER_RAILS_ROW = "measured on fewer DP rails than serving runs; the measured backend skips it"
-UNEQUAL_EP_ROW = "unequal lanes priced as uniform at the largest input; the measured backend prices exact rows"
+UNEQUAL_EP_ROW = "scalar approximation: unequal lanes priced as uniform at the largest input; the measured backend prices exact rows"
 SINGLE_ACTIVE_ROW = "single active prompt; the measured backend holds this row out"
 
 
@@ -99,7 +103,42 @@ def serving_rails(rows) -> dict:
     return rails
 
 
-def map_row(line: int, row: dict, rails: dict) -> RowCall:
+@dataclass(frozen=True)
+class DispatchShapeSource:
+    path: Path
+    table_sha256: str
+
+    @cached_property
+    def provenance(self):
+        path = self.path.with_name("summary_provenance.json")
+        if not path.is_file():
+            raise ValueError("dispatch needs columns/dtypes or a digest-bound dispatch_call in summary_provenance.json")
+        provenance = json.loads(path.read_bytes())
+        if provenance["sha256"] != self.table_sha256:
+            raise ValueError("summary_provenance.json sha256 does not match the table")
+        return provenance["dispatch_call"]
+
+    def tensor_bytes(self, row, tokens, tensor_parallel, group_size, size):
+        shape = row
+        if "columns" not in row and "dtypes" not in row:
+            shape = self.provenance
+            if shape["call"] != row["call"]:
+                raise ValueError("dispatch_call does not match the CSV call")
+        columns = tuple(map(int, shape["columns"].split("/")))
+        dtypes = shape["dtypes"].split(";")
+        if (len(columns) != 3 or len(dtypes) != 3 or min(columns) <= 0 or columns[1] != columns[2]
+                or dtypes[1] != "float32" or dtypes[2] not in ("int32", "int64")):
+            raise ValueError("expected three positive columns and ordered hidden, top-k weights and IDs dtypes")
+        if group_size != len(tokens) * tensor_parallel:
+            raise ValueError("EP group size does not match TP times the number of lanes")
+        rows = sequence_parallel_moe_token_widths(tokens, tensor_parallel).local_tokens
+        sizes = tuple(max(rows) * width * DTYPE_BYTES[dtype] for width, dtype in zip(columns, dtypes))
+        if size != sum(sizes):
+            raise ValueError(f"max_input_bytes={size} disagrees with dispatch tensors {sizes} at shard rows {rows}")
+        return sizes if rows[0] > 0 and min(rows) == max(rows) else None
+
+
+def map_row(line: int, row: dict, rails: dict, source: DispatchShapeSource) -> RowCall:
     tokens = tuple(int(value) for value in row["tokens_per_dp_rank"].split("/"))
     group_size, cuda_graph = int(row["group_size"]), row["cuda_graph"] == "True"
     size = int(row["max_input_bytes"])
@@ -135,8 +174,17 @@ def map_row(line: int, row: dict, rails: dict) -> RowCall:
         note = SINGLE_ACTIVE_ROW
     elif curve[1] == "ep" and min(tokens) != max(tokens):
         note = UNEQUAL_EP_ROW
+    method = UNIFORM_METHODS[alias]
+    if row["call"] == "moe_dispatch_all_gatherv" and curve[1] == "ep" and alias == "allgather":
+        sizes = source.tensor_bytes(row, tokens, tensor_parallel, group_size, size)
+        if sizes is not None:
+            arguments = dict(tensor_bytes=sizes, num_devices=group_size, comm_domain=domain)
+            method = "predict_allgather_group"
+            note = SINGLE_ACTIVE_ROW if "single_active" in row["scenario"] else ""
+        elif min(tokens) != max(tokens):
+            note = "; ".join(filter(None, (note if note == SINGLE_ACTIVE_ROW else "", UNEQUAL_EP_ROW)))
     return RowCall(curve=curve, pod=(tensor_parallel, len(tokens)),
-                   method=UNIFORM_METHODS[alias], arguments=arguments, note=note, **common)
+                   method=method, arguments=arguments, note=note, **common)
 
 
 def pod_config(config: CollectiveSimCCBackendConfig, pod, network_device: str):
@@ -194,16 +242,22 @@ def price_table(path: str, device: str, early_stop: bool,
                 runner_dir: str, lines: Optional[Tuple[int, ...]], settings: dict):
     path = Path(path)
     version, network_device = table_identity(path)
-    with open(path, newline="") as stream:
-        rows = list(csv.DictReader(stream))
-    rails = serving_rails(rows)
+    raw = path.read_bytes()
+    source = DispatchShapeSource(path, hashlib.sha256(raw).hexdigest())
+    reader = csv.DictReader(io.StringIO(raw.decode(), newline=""))
+    rows = [(reader.line_num, row) for row in reader]
+    rails = serving_rails(row for _, row in rows)
     config = CollectiveSimCCBackendConfig(
         runner_stop_on_finished=early_stop, runner_out_dir=runner_dir, **settings)
     backends, results = {}, []
-    for line, row in enumerate(rows, 2):
+    for line, row in rows:
         if lines is not None and line not in lines:
             continue
-        call = map_row(line, row, rails)
+        try:
+            call = map_row(line, row, rails, source)
+        except (ValueError, KeyError, AttributeError, TypeError) as error:
+            raise ValueError(f"{path}: line {line}: {error}") from error
+        diagnostics = {}
         predicted_us, wall_s, note = None, 0.0, call.note
         if call.method is not None:
             if call.pod not in backends:
@@ -217,6 +271,8 @@ def price_table(path: str, device: str, early_stop: bool,
             except NotImplementedError as error:
                 note = f"the backend refuses it: {error}"
             wall_s = time.perf_counter() - start
+            if predicted_us is not None and call.method == "predict_allgather_group":
+                diagnostics = backend.allgather_group_diagnostics(**call.arguments)
             if call.method == "predict_allreduce" and call.cuda_graph:
                 strip_ms = backend.estimate_intra_server_allreduce_launch_overhead_ms(
                     num_devices=call.group_size, comm_domain=call.arguments["comm_domain"])
@@ -231,12 +287,15 @@ def price_table(path: str, device: str, early_stop: bool,
             lanes="equal" if min(call.tokens_per_dp_rank) == max(call.tokens_per_dp_rank) else "unequal",
             tokens_per_dp_rank="/".join(map(str, call.tokens_per_dp_rank)),
             max_input_bytes=call.max_input_bytes, method=call.method or "",
+            call=row["call"], tensor_bytes=json.dumps(call.arguments["tensor_bytes"]) if "tensor_bytes" in call.arguments else "",
+            protocol_source=diagnostics.get("protocol_source", ""),
+            overridden_hardware_fields=",".join(diagnostics.get("overridden_hardware_fields", ())),
             measured_us=call.measured_us,
             predicted_us="" if predicted_us is None else predicted_us,
             relative_error="" if predicted_us is None else predicted_us / call.measured_us - 1.0,
             wall_s=wall_s, priced=predicted_us is not None, note=note,
         ))
-    return dict(path=str(path), sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+    return dict(path=str(path), sha256=source.table_sha256,
                 rows=len(rows), results=results)
 
 

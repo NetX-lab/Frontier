@@ -293,7 +293,11 @@ def test_non_measured_backend_uses_alias_calls(predictor, name):
     result = predictor._predict_comm_operator_with_context(operator, ctx)
     alias, kwargs = predictor._cc_backend.calls[-1]
     assert alias == operator.resolve_collective_alias(ctx)
-    assert kwargs["data_size_bytes"] == operator.build_payload_bytes(ctx)
+    if name == "dsv4_ep_dispatch_allgather":
+        assert kwargs["tensor_bytes"] == (8192, 24, 48)
+        assert sum(kwargs["tensor_bytes"]) == operator.build_payload_bytes(ctx)
+    else:
+        assert kwargs["data_size_bytes"] == operator.build_payload_bytes(ctx)
     assert result == {"allreduce": 7, "allgather": 3, "reduce_scatter": 5}[alias]
 
 
