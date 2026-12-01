@@ -101,9 +101,21 @@ def test_declare_fit_freeze_and_held_out_with_traced_and_unpriced_controls(campa
     blocked = phase(campaign, monkeypatch, tmp_path / "unpriced", "fit", *args, code=1)
     missing = [r for r in blocked["rows"] if r["predicted_us"] is None]
     assert len(missing) == 3 and all("missing physical price" in r["reason"] for r in missing)
+    before_unpriced_held = len(calls)
     held = phase(campaign, monkeypatch, tmp_path / "unpriced-held", "held-out", *args,
                  "--fit-report", tmp_path / "unpriced/report.json", code=1)
-    assert held["fit_verdict"] == held["operation_verdict"] == "block" and len(held["rows"]) == 63
+    assert len(calls) == before_unpriced_held
+    assert held["verdict"] == "block" and "Unpriced fit row" in held["reason"]
+    assert "uniform_b131072" in held["reason"] and "missing physical price" in held["reason"]
+    assert "rows" not in held
+
+    monkeypatch.setattr(calibration, "htsim", lambda *_: (
+        candidate, lambda n, matrix: 0.095 if matrix == matrices["uniform_b131072"] else price(n, matrix)))
+    priced_block = phase(campaign, monkeypatch, tmp_path / "priced-block", "fit", *args, code=1)
+    assert priced_block["verdict"] == "block" and all(r["predicted_ms"] is not None for r in priced_block["rows"])
+    held_diag = phase(campaign, monkeypatch, tmp_path / "priced-block-held", "held-out", *args,
+                      "--fit-report", tmp_path / "priced-block/report.json", code=1)
+    assert held_diag["fit_verdict"] == held_diag["operation_verdict"] == "block" and len(held_diag["rows"]) == 63
 
 
 @pytest.mark.parametrize("defect", ["summary row", "matrix", "clean timing", "rank timing", "placement", "null host",
@@ -184,7 +196,8 @@ def test_auxiliary_samples_block_before_reduction_and_cli_reports_rank(campaign,
     path = Path(campaign[32]["output_dir"]) / "clean/measurements.jsonl"
     first, rest = path.read_text().split("\n", 1)
     monkeypatch.setattr(calibration, "htsim", lambda *_: pytest.fail("Must reject the cell before pricing"))
-    bad_cells = [("per_rank_launch_call_us", v) for v in (-1, float("nan"), float("inf"), None, False)]
+    bad_cells = [("per_rank_launch_call_us", v) for v in (-1, float("nan"), float("inf"), None, False, -10**400, 10**400)]
+    bad_cells += [("per_rank_call_us", v) for v in (-10**400, 10**400)]
     bad_cells += [("per_rank_queue_held", v) for v in (None, 0, "false")]
     for i, (column, value) in enumerate(bad_cells):
         record = json.loads(first)
@@ -195,12 +208,23 @@ def test_auxiliary_samples_block_before_reduction_and_cli_reports_rank(campaign,
                        "--profile", "candidate", code=1)
         for field in (column, record["scenario"], f"sweep {record['pass']}", "rank 7"):
             assert field in result["reason"]
-        if column == "per_rank_launch_call_us" and value is None:
+        if column == "per_rank_launch_call_us" and value in (None, -10**400, 10**400):
+            cli_dir = tmp_path / f"cli_{i}"
             command = [sys.executable, "-B", "-m", calibration.__name__, *sys.argv[1:]]
-            command[command.index("--output-dir") + 1] = str(tmp_path / "cli")
+            command[command.index("--output-dir") + 1] = str(cli_dir)
             completed = subprocess.run(command, capture_output=True, text=True)
-            assert completed.returncode == 1, completed.stderr
-            assert calibration.load(tmp_path / "cli/report.json") == result
+            assert completed.returncode == 1 and "Traceback" not in completed.stderr, completed.stderr
+            assert calibration.load(cli_dir / "report.json") == result
+            decl_dir = tmp_path / f"cli_decl_{i}"
+            decl_cmd = [sys.executable, "-B", "-m", calibration.__name__, "declare",
+                        "--ep16", campaign[16]["output_dir"], "--ep32", campaign[32]["output_dir"],
+                        "--output-dir", str(decl_dir)]
+            decl_done = subprocess.run(decl_cmd, capture_output=True, text=True)
+            assert decl_done.returncode == 1 and "Traceback" not in decl_done.stderr, decl_done.stderr
+            decl_report = calibration.load(decl_dir / "report.json")
+            assert decl_report["verdict"] == "block" and decl_report["phase"] == "declare"
+            for field in (column, record["scenario"], f"sweep {record['pass']}", "rank 7"):
+                assert field in decl_report["reason"]
 
 
 def test_held_out_reconciles_stored_fit_rows_before_first_price(campaign, tmp_path, monkeypatch):
@@ -237,6 +261,35 @@ def test_held_out_reconciles_stored_fit_rows_before_first_price(campaign, tmp_pa
         dump(path, changed)
         result = phase(campaign, monkeypatch, tmp_path / f"held{i}", "held-out", *args, "--fit-report", path, code=1)
         assert result["verdict"] == "block" and reason in result["reason"]
+
+
+def test_mixed_fit_prices_for_one_physical_call_block_before_held_out(campaign, tmp_path, monkeypatch):
+    phase(campaign, monkeypatch, tmp_path / "decl", "declare")
+    args = ("--declaration", tmp_path / "decl/declaration.json", "--profile", "candidate")
+    cases = calibration.load(Path(campaign[16]["output_dir"]) / "clean/case_manifest.json")["cases"]
+    uniform = next(c["matrix"] for c in cases if c["scenario"] == "uniform_b131072")
+    # uniform_b131072 measures 90/100/110 us; 95 us and 105 us each fail fit on their own.
+    monkeypatch.setattr(calibration, "htsim", lambda *_: (
+        {"name": "candidate"}, lambda n, matrix: 0.095 if matrix == uniform else 0.110))
+    fit_a = phase(campaign, monkeypatch, tmp_path / "fit_a", "fit", *args, code=1)
+    assert fit_a["verdict"] == "block"
+    monkeypatch.setattr(calibration, "htsim", lambda *_: (
+        {"name": "candidate"}, lambda n, matrix: 0.105 if matrix == uniform else 0.110))
+    fit_b = phase(campaign, monkeypatch, tmp_path / "fit_b", "fit", *args, code=1)
+    assert fit_b["verdict"] == "block"
+    mixed = deepcopy(fit_a)
+    sweep2_b, = (r for r in fit_b["rows"] if r["scenario"] == "uniform_b131072" and r["sweep"] == 2)
+    idx = next(i for i, r in enumerate(mixed["rows"]) if r["scenario"] == "uniform_b131072" and r["sweep"] == 2)
+    mixed["rows"][idx] = deepcopy(sweep2_b)
+    mixed["verdict"] = "pass"
+    assert all(r["verdict"] == "pass" for r in mixed["rows"])
+    mixed_path = tmp_path / "mixed-fit.json"
+    dump(mixed_path, mixed)
+    monkeypatch.setattr(calibration, "htsim", lambda *_: (
+        {"name": "candidate"}, lambda *_: pytest.fail("No held-out price before fit reconciliation")))
+    result = phase(campaign, monkeypatch, tmp_path / "held_mixed", "held-out", *args,
+                   "--fit-report", mixed_path, code=1)
+    assert result["verdict"] == "block" and "Conflicting fit prices" in result["reason"]
 
 
 def test_fit_reconciliation_preserves_native_price_at_ten_percent_boundary():

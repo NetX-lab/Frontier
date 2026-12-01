@@ -220,6 +220,16 @@ def reconcile_fit(rows, declaration, fitted, binding):
     verdict = split_verdict(checked)
     if fitted.get("verdict") != verdict:
         raise ValueError("Fit verdict conflicts with its rows")
+    prices = {}
+    for row in checked:
+        physical = row["physical_call"]
+        price = None if row["predicted_ms"] is None else Decimal(str(row["predicted_ms"]))
+        if physical in prices and prices[physical] != price:
+            raise ValueError(f"Conflicting fit prices for physical call {physical}: {prices[physical]} vs {price}")
+        prices[physical] = price
+    for row in checked:
+        if row["predicted_ms"] is None:
+            raise ValueError(f"Unpriced fit row blocks held-out evaluation: {key(row)} ({row['reason']})")
     return verdict
 
 

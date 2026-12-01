@@ -129,6 +129,15 @@ def validate_placement(hosts, ranks, gpus_per_node):
         raise ValueError(f"EP placement differs from contiguous {gpus_per_node}-GPU servers: {observed}")
 
 
+def _valid_timing(value):
+    if type(value) not in (int, float):
+        return False
+    try:
+        return math.isfinite(value) and value >= 0
+    except OverflowError:
+        return False
+
+
 def validated_measurements(records, manifest, config):
     cases = index_cases(manifest["cases"])
     seen = set()
@@ -157,7 +166,7 @@ def validated_measurements(records, manifest, config):
                 if column == "per_rank_queue_held":
                     valid = all(type(v) is bool for v in values)
                 else:
-                    valid = all(type(v) in (int, float) and math.isfinite(v) and v >= 0 for v in values)
+                    valid = all(_valid_timing(v) for v in values)
                 if not valid:
                     raise ValueError(f"Invalid {column} for {where}")
         if manifest["timing_regime"] == manifest["prices"]["regime"] and "tuning_log_span" in record:
