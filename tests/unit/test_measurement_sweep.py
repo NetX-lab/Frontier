@@ -1,8 +1,9 @@
 """CPU contracts of the H200 sweep. Timings in these examples are synthetic."""
 
-from collections import Counter
+from collections import Counter, defaultdict
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -16,6 +17,7 @@ from frontier.profiling.moe.route_sweep import RouteSweep, expert_ids, local_blo
 from tests.comparison.calibration.measurement_sweep import (
     compare,
     generate,
+    grouped_gemm_lanes,
     l2_cache_states,
     limit_plans,
     measured,
@@ -352,3 +354,60 @@ def test_l2_cache_state_plans_pair_every_routed_expert_setting(tmp_path, monkeyp
             continue
         rows_per_count = Counter(case["num_tokens"] for case in cases)
         assert min(rows_per_count[n] for n in l2_cache_states.SMALL_TOKEN_COUNTS) >= 7 * len(cases[0]["route"]["ranks"])
+
+
+def test_grouped_gemm_lane_registration(tmp_path):
+    grouped_gemm_lanes.write_plans(tmp_path)
+    registered = grouped_gemm_lanes.PLANS
+    assert sorted(p.name for p in tmp_path.iterdir()) == sorted(p.name for p in registered.iterdir())
+    for path in registered.iterdir():
+        assert (tmp_path / path.name).read_bytes() == path.read_bytes()
+
+
+def test_grouped_gemm_lanes_measured_by_the_profiler():
+    job = json.loads((grouped_gemm_lanes.PLANS / "job.json").read_text())
+    assert job["environment"]["devices"] == ["NVIDIA H200"]
+    assert job["common_args"][job["common_args"].index("--num_gpus") + 1] == "1"
+    settings = Counter()
+    assert job["invocations"][0]["name"].startswith("smoke-")
+    for call in job["invocations"]:
+        args = dict(zip(call["args"][::2], call["args"][1::2], strict=True))
+        assert call["module"] == "frontier.profiling.moe.main" and args["--profiled_ep_rank"] == "extremes"
+        assert 0 < call["expected_seconds"] < call["timeout_s"]
+        model, method = args["--models"], args["--profile_method"]
+        tp, ep = int(args["--num_tensor_parallel_workers"]), int(args["--expert_parallel_sizes"])
+        config = SimpleNamespace(**json.loads(Path(f"data/config/models/{model}.json").read_text()))
+        sweep = RouteSweep.read(Path(args["--routing_input_file"]), config)
+        cases = list(sweep.cases(ep))  # Validates listed ranks against rank_extremes for every assignment.
+        assert len(cases) == call["expected_rows"] == 2 * len(sweep.rows)
+        routes_by_cell, rows_by_cell = defaultdict(set), defaultdict(set)
+        for case in cases:
+            tokens, rank = case["num_tokens"], case["ep_rank"]
+            ids = expert_ids(case["route"], sweep.experts, sweep.top_k)
+            assert tokens in (1, 2) and ids.shape == (tokens, sweep.top_k)
+            assert ids.min() >= 0 and ids.max() < sweep.experts
+            choices = np.sort(ids, axis=1)
+            assert (np.diff(choices, axis=1) > 0).all()
+            counts = np.bincount(ids.ravel(), minlength=sweep.experts).reshape(ep, -1)[rank]
+            lane = MoELoadImbalanceInput(
+                tokens, len(counts), config.hidden_size, config.moe_intermediate_size, sweep.top_k,
+                expert_token_counts=counts.tolist(), tensor_parallel_size=tp,
+            )
+            cell = (tokens, round(lane.expert_utilization * len(counts)))
+            # Renaming a route or permuting slots of a token is not another assignment.
+            routes_by_cell[cell].add(tuple(map(tuple, choices)))
+            rows_by_cell[cell].add(lane.total_routed_tokens)
+        if call["name"].startswith("smoke-"):
+            assert not settings and call["stop_on_failure"] and 0 < len(sweep.rows) < 4
+            continue
+        settings[model, tp, ep, method] += 1
+        for tokens in (1, 2):
+            for active in (1, 2, 3):
+                cell = (tokens, active)
+                assert len(routes_by_cell[cell]) >= 4, (call["name"], cell)
+                assert rows_by_cell[cell] == set(range(active, tokens * active + 1)), (call["name"], cell)
+    assert settings == {
+        (model, tp, ep, method): 1
+        for model, tp in (("Qwen3-235B-A22B", 1), ("Qwen3-235B-A22B", 8), ("Qwen3-30B-A3B-tiny", 1))
+        for ep in (2, 4) for method in ("cuda_event", "record_function")
+    }

@@ -112,6 +112,17 @@ The run `operator-sweep-h200-d38-v1` measured this job in 40 invocations. Its ro
 
 Each file is the row-wise concatenation of that model's per-setting tables of the same kind and state, in plan order. The 24 rows of the four small checks are not included. Like the `_v2` files, these files are not read by `generate.py`, `learning_curves.py`, `compare.py` or any default input.
 
+## Grouped GEMM on lanes with one to three active experts
+
+`grouped_gemm_lane_plans/job.json` measures one- and two-token routes for `Qwen3-235B-A22B` (TP 1 and 8) and `Qwen3-30B-A3B-tiny` (TP 1), each at EP 2 and 4. Every active-expert count from one to three occurs on a measured hottest or coldest rank in at least four distinct routes per token count. At two tokens, a lane with `a` active experts receives every row count from `a` to `2a`: for example, two rows can hit the same expert twice or two different experts. The ordinary MoE profiler runs the same routes with `cuda_event` (evicts L2) and `record_function` (keeps L2).
+
+```bash
+"$py" "$suite/grouped_gemm_lanes.py" --output "$TMPDIR/grouped_gemm_lanes"
+diff -qr "$suite/grouped_gemm_lane_plans" "$TMPDIR/grouped_gemm_lanes"
+```
+
+Submit on one H200 as above, with `"bash $PWD/$suite/worker.sh $run_tag grouped_gemm_lane_plans"`. The job estimates 679 s for two small checks (8 rows) and twelve full settings (576 rows), before setup and publication. No table measured from this plan exists yet.
+
 ## Linear operators without an H200 table
 
 `linear_operator_plans/job.json` measures the kernel-only linear-operator table of `Step2Mini-tiny` and `Phi-tiny-MoE-instruct` on one H200: TP 1, 2, 4 and 8 at 21 token counts from 1 to 4,096, 84 rows per model. These two models hold the operators that no checked-in H200 table measures (`attn_inter_norm`, `attn_wq_proj`, `mtp_fusion_proj`, `lm_head_linear` and `add`). `tests/comparison/calibration/roofline_against_measured.py` compares the roofline work model with these rows. Submit it like the registered job, with the plan directory as the worker's second argument: `"bash $PWD/$suite/worker.sh $run_tag linear_operator_plans"`. The tables are not read by any default input.

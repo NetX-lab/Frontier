@@ -1,0 +1,121 @@
+{
+ "routes": [
+  {
+   "route_id": "lane-a1-r1-offset0",
+   "num_tokens": 1,
+   "distribution": "split",
+   "active_experts": 128,
+   "local_choices": 8,
+   "remote_start": 128,
+   "hot_tokens": 0,
+   "stride": 0,
+   "reassignments": [
+    [
+     0,
+     2,
+     32
+    ],
+    [
+     0,
+     3,
+     33
+    ],
+    [
+     0,
+     4,
+     64
+    ],
+    [
+     0,
+     5,
+     65
+    ],
+    [
+     0,
+     6,
+     66
+    ],
+    [
+     0,
+     7,
+     96
+    ]
+   ],
+   "ranks": {
+    "hottest": 2,
+    "coldest": 3
+   }
+  },
+  {
+   "route_id": "lane-a1-r1-offset0",
+   "num_tokens": 2,
+   "distribution": "split",
+   "active_experts": 128,
+   "local_choices": 8,
+   "remote_start": 128,
+   "hot_tokens": 0,
+   "stride": 0,
+   "reassignments": [
+    [
+     0,
+     2,
+     32
+    ],
+    [
+     0,
+     3,
+     33
+    ],
+    [
+     0,
+     4,
+     64
+    ],
+    [
+     0,
+     5,
+     65
+    ],
+    [
+     0,
+     6,
+     66
+    ],
+    [
+     0,
+     7,
+     96
+    ],
+    [
+     1,
+     0,
+     34
+    ],
+    [
+     1,
+     1,
+     35
+    ],
+    [
+     1,
+     5,
+     36
+    ],
+    [
+     1,
+     6,
+     67
+    ],
+    [
+     1,
+     7,
+     68
+    ]
+   ],
+   "ranks": {
+    "hottest": 0,
+    "coldest": 3
+   }
+  }
+ ]
+}
