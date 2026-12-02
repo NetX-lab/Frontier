@@ -10,10 +10,13 @@ from collections import deque
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
+from frontier.attention.dsv4_features import dsv4_request_is_decoding
 from frontier.config import global_vars
+from frontier.config.graph_policy import graph_policy, resolve_capture_size
 from frontier.entities.batch import (
     Batch,
     DecodeCudaGraphMetadata,
+    DummyForwardBatch,
     Request,
     SpecDecodeBatchMetadata,
 )
@@ -43,7 +46,18 @@ class IterationSchedulingPolicy:
     def _build_decode_cuda_graph_metadata(
         self, batch: Batch
     ) -> Optional[DecodeCudaGraphMetadata]:
-        if self._cluster_type not in (ClusterType.MONOLITHIC, ClusterType.DECODE):
+        config_mode = global_vars.get_decode_cuda_graph_mode()
+        # DeepSeek V4 is served by the vLLM V2 runner.
+        v4_full_and_piecewise = (
+            config_mode == "full_and_piecewise"
+            and self._replica_config.model_config.get_model_architecture_profile().profile_id
+            == "deepseek_v4"
+        )
+        graph_roles = (ClusterType.MONOLITHIC, ClusterType.DECODE)
+        if v4_full_and_piecewise:
+            # The V2 runner dispatches every forward, a prefill engine's included.
+            graph_roles += (ClusterType.PREFILL,)
+        if self._cluster_type not in graph_roles:
             return None
         if (
             getattr(self, "_spec_decode_enabled", False)
@@ -55,17 +69,26 @@ class IterationSchedulingPolicy:
             # can reintroduce method-specific CUDA graph semantics.
             return None
 
-        config_mode = global_vars.get_decode_cuda_graph_mode()
         if config_mode == "none":
             return None
 
         capture_hit, capture_size = self._resolve_decode_cuda_graph_capture_size(
             batch.total_num_tokens
         )
-        decode_query_lens = [
+        # V2 classifies runner rows, including the NIXL prompt's last token,
+        # independently of the request's semantic prefill completion
+        # (gpu/model_runner.py:1077-1099; worker/utils.py:601-607).
+        decoding_rows = (
+            dsv4_request_is_decoding(batch)
+            if v4_full_and_piecewise
+            else [request.is_decoding for request in batch.requests]
+        )
+        # vLLM's `execute_dummy_batch` runs `_dummy_run(1, uniform_decode=True)`.
+        is_dummy_forward = isinstance(batch, DummyForwardBatch)
+        decode_query_lens = [1] if is_dummy_forward else [
             int(num_tokens)
-            for request, num_tokens in zip(batch.requests, batch.num_tokens)
-            if request.is_decoding
+            for decoding, num_tokens in zip(decoding_rows, batch.num_tokens)
+            if decoding
         ]
         original_decode_batch_size = len(decode_query_lens)
 
@@ -81,9 +104,9 @@ class IterationSchedulingPolicy:
                 raise ValueError("Speculative decoding config is not initialized")
             uniform_decode_query_len += int(spec_decode_config.num_speculative_tokens)
 
-        is_uniform_decode_batch = (
+        is_uniform_decode_batch = is_dummy_forward or (
             bool(decode_query_lens)
-            and len(decode_query_lens) == len(batch.requests)
+            and len(decode_query_lens) == batch.size
             and all(
                 query_len == uniform_decode_query_len
                 for query_len in decode_query_lens
@@ -91,12 +114,31 @@ class IterationSchedulingPolicy:
         )
         is_mixed_batch = not is_uniform_decode_batch
 
-        runtime_mode = "NONE"
-        if config_mode == "full_decode_only":
-            if is_uniform_decode_batch and capture_hit:
-                runtime_mode = "FULL"
-        elif config_mode == "piecewise" and capture_hit:
-            runtime_mode = "PIECEWISE"
+        if v4_full_and_piecewise:
+            runtime_mode, padded_total_tokens, padded_num_reqs = (
+                self.dispatch_full_and_piecewise(
+                    batch.size,
+                    batch.total_num_tokens,
+                    uniform_decode_query_len if is_uniform_decode_batch else None,
+                )
+            )
+            return DecodeCudaGraphMetadata(
+                config_mode=config_mode,
+                runtime_mode=runtime_mode,
+                is_mixed_batch=is_mixed_batch,
+                original_total_tokens=batch.total_num_tokens,
+                padded_total_tokens=padded_total_tokens,
+                original_decode_batch_size=original_decode_batch_size,
+                # FULL pads requests with one-token decode rows.
+                padded_decode_batch_size=(
+                    original_decode_batch_size + padded_num_reqs - batch.size
+                ),
+            )
+
+        policy = graph_policy(config_mode)
+        runtime_mode = (
+            policy.uniform_decode if is_uniform_decode_batch else policy.other
+        ) if capture_hit else "NONE"
 
         if runtime_mode == "NONE":
             capture_hit = False
@@ -110,7 +152,6 @@ class IterationSchedulingPolicy:
         return DecodeCudaGraphMetadata(
             config_mode=config_mode,
             runtime_mode=runtime_mode,
-            capture_hit=capture_hit,
             is_mixed_batch=is_mixed_batch,
             original_total_tokens=batch.total_num_tokens,
             padded_total_tokens=padded_total_tokens,
@@ -118,9 +159,33 @@ class IterationSchedulingPolicy:
             padded_decode_batch_size=padded_decode_batch_size,
         )
 
+    def dispatch_full_and_piecewise(
+        self, num_reqs: int, num_tokens: int, uniform_token_count: Optional[int]
+    ) -> Tuple[str, int, int]:
+        """Dispatch like the vLLM V2 runner's FULL_AND_PIECEWISE graph manager.
+
+        Returns the runtime mode, padded tokens and padded requests. A batch
+        runs the graph of the smallest capture size holding its tokens: FULL,
+        with requests padded to that size, when every request decodes one
+        token and the size is within max_num_seqs; PIECEWISE, with tokens
+        padded only, otherwise; eager above the largest capture size
+        (v1/worker/gpu/cudagraph_utils.py, _init_candidates and dispatch).
+        No captured descriptor bounds the max query length, so it is not an
+        input.
+        """
+        capture_hit, capture_size = self._resolve_decode_cuda_graph_capture_size(
+            num_tokens
+        )
+        if not capture_hit:
+            return "NONE", num_tokens, num_reqs
+        if uniform_token_count == 1 and capture_size <= self._max_num_running_reqs:
+            return "FULL", capture_size, capture_size
+        return "PIECEWISE", capture_size, num_reqs
+
     def _resolve_decode_cuda_graph_capture_size(self, total_tokens: int) -> Tuple[bool, int]:
-        cudagraph_capture_sizes = global_vars.get_cudagraph_capture_sizes()
+        cudagraph_capture_sizes = self._cudagraph_capture_sizes
         if cudagraph_capture_sizes is None:
+            # vLLM v0.10.2 without an explicit list.
             max_num_seqs = getattr(
                 self,
                 "_max_num_running_reqs",
@@ -131,10 +196,7 @@ class IterationSchedulingPolicy:
                 8 * i for i in range(1, max_num_seqs // 8 + 1)
             ]
 
-        for capture_size in sorted(cudagraph_capture_sizes):
-            if total_tokens <= capture_size:
-                return True, int(capture_size)
-        return False, int(total_tokens)
+        return resolve_capture_size(total_tokens, cudagraph_capture_sizes)
 
     def _build_spec_decode_batch_metadata(
         self, batch: Batch
@@ -549,7 +611,14 @@ class IterationSchedulingPolicy:
         return reclaimed_requests
 
     def _get_num_waiting_reqs_for_decision_log(self) -> int:
-        if self._cluster_type in (ClusterType.DECODE, ClusterType.DECODE_ATTN):
+        if self._cluster_type == ClusterType.DECODE:
+            # Remote-KV requests are waiting, not running, before D readiness.
+            return (
+                len(self._waiting_requests)
+                + len(self._pending_kv_transfer_start_events)
+                + len(self._kv_transfer_receiving_request_ids)
+            )
+        if self._cluster_type == ClusterType.DECODE_ATTN:
             return len(self._waiting_requests)
         return len(self._request_queue) + len(self._preempted_requests)
 
@@ -559,12 +628,19 @@ class IterationSchedulingPolicy:
         Running counts every admitted request, including one that is admitted
         but not scheduled in the current iteration. Waiting reuses the
         decision-log accessor above so a load balancer and the decision log can
-        never disagree about what is waiting.
+        never disagree about what is waiting. The ordinary capacity is already
+        allocatable blocks; grouped managers exclude their reserved null block
+        when calculating usage. Neither path subtracts a second null block.
         """
 
         return RequestLoad(
             self._get_num_waiting_reqs_for_decision_log(),
             len(self._running_requests),
+            (
+                self._kv_cache_manager.usage
+                if self._kv_cache_manager is not None
+                else self._num_allocated_blocks / self._config.num_blocks
+            ),
         )
 
     def _apply_long_prefill_token_threshold(
@@ -588,12 +664,14 @@ class IterationSchedulingPolicy:
         request_num_tokens: Optional[List[int]] = None,
         batch_size: int = 0,
         batch_num_tokens: int = 0,
+        extra_fields: Optional[Dict[str, Any]] = None,
+        event_time: Optional[float] = None,
     ) -> None:
         if not schedule_decision_logging_enabled():
             return
 
         if available_blocks is None:
-            available_blocks = int(self._config.num_blocks - self._num_allocated_blocks)
+            available_blocks = self._get_available_kv_blocks()
 
         cluster_name = self._cluster_type.name if self._cluster_type else "MONOLITHIC"
         request_load = self.get_request_load()
@@ -618,10 +696,10 @@ class IterationSchedulingPolicy:
             "batch_num_tokens": int(batch_num_tokens),
             "timestamp": time.time(),
             "timestamp_semantics": "wall_clock_epoch_seconds",
-            "simulation_time": float(self._current_schedule_time),
+            "simulation_time": float(self._current_schedule_time if event_time is None else event_time),
             "simulation_time_semantics": "frontier_event_time_seconds",
         }
-        if self._kv_cache_manager is not None:
+        if self._is_prefix_caching_enabled():
             prefix_cache_stats = self._kv_cache_manager.prefix_cache_stats
             payload.update(
                 {
@@ -633,4 +711,12 @@ class IterationSchedulingPolicy:
                     "prefix_cache_hits": int(prefix_cache_stats.hits),
                 }
             )
+        if extra_fields:
+            duplicate_fields = set(payload).intersection(extra_fields)
+            if duplicate_fields:
+                raise ValueError(
+                    "Schedule decision extra_fields cannot replace canonical fields: "
+                    f"{sorted(duplicate_fields)}"
+                )
+            payload.update(extra_fields)
         _log_frontier_vllm_v1_schedule_decision(payload)

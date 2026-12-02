@@ -55,6 +55,9 @@ class _ModelConfig:
     def is_moe_layer(self, layer_id: int) -> bool:
         return layer_id not in self._dense_layers
 
+    def get_model_architecture_profile(self):
+        return SimpleNamespace(profile_id="generic")
+
 
 class _ExecutionTime:
     """A single-layer prediction whose value is a function of its own batch.
@@ -72,6 +75,10 @@ class _ExecutionTime:
         self.decode_draft_proposer_time = 0.0
         self.expert_parallel_communication_time = 0.0
         self.forward_launch_time = 0.0
+        self.forward_preparation_time = 0.0
+
+    def get_single_layer_pre_dp_time(self) -> float:
+        return 0.0
 
     def get_single_layer_attention_scope_time(self) -> float:
         return float(self.tokens)
@@ -98,6 +105,7 @@ class _ExecutionTime:
 
 
 class _LanePredictor:
+    requires_forward_start_agreement = False
     _num_layers_per_pipeline_stage = STAGE_LAYERS
 
     def __init__(self) -> None:

@@ -29,7 +29,7 @@ from frontier.attention.profiling_mapping import (
 from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
 )
-from frontier.profiling.attention.vllm_mla_profile_importer import (
+from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
     build_frontier_mla_profile_dataframe,
 )
 from frontier.types import ClusterType, MeasurementType

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.comparison.calibration.forward_device_timeline import main
+from tests.comparison.calibration.forward_device_timeline import main, step_forwards
 
 BASE_NS = 1_790_000_000_000_000_000
 
@@ -116,3 +116,55 @@ def test_the_reduction_needs_one_trace_per_rank(tmp_path: Path) -> None:
     write_trace(tmp_path / "worker_rank0.pt.trace.json.gz", rank0_events(), rank=0)
     with pytest.raises(SystemExit, match="expected one trace per rank"):
         main(["--trace-dir", str(tmp_path), "--output", str(tmp_path / "out.json")])
+
+
+def step_events() -> list[dict]:
+    # Probe step 1: forward launch stamp at 1000, exit at 1100, next entry at 1300 (trace-relative us).
+    return [
+        complete("cuda_runtime", "cudaMemcpyAsync", 1005, 3, correlation=1),
+        complete("gpu_memcpy", "Memcpy HtoD (Pinned -> Device)", 1010, 2, pid=0, tid=7, correlation=1),
+        complete("cuda_runtime", "cudaGraphLaunch", 1010, 20, correlation=2),
+        complete("kernel", "rms_norm", 1040, 5, pid=0, tid=7, correlation=2),
+        complete("kernel", "ncclDevKernel_AllGather_RING_LL(args)", 1046, 10, pid=0, tid=7, correlation=2),
+        complete("kernel", "fp8_gemm", 1057, 8, pid=0, tid=7, correlation=2),
+        complete("kernel", "ep_gather", 1065, 2, pid=0, tid=7, correlation=2),
+        complete("kernel", "ncclDevKernel_ReduceScatter_Sum_bf16_RING_LL(args)", 1068, 6, pid=0, tid=7, correlation=2),
+        complete("kernel", "ncclDevKernel_AllGather_RING_LL(args)", 1075, 4, pid=0, tid=7, correlation=2),
+        complete("kernel", "fused_moe_kernel", 1080, 5, pid=0, tid=7, correlation=2),
+        complete("kernel", "ncclDevKernel_ReduceScatter_Sum_bf16_RING_LL(args)", 1086, 3, pid=0, tid=7, correlation=2),
+        # The output-copy thread launches inside the forward's range: not the step's work.
+        complete("cuda_runtime", "cudaMemcpyAsync", 1050, 1, tid=9, correlation=3),
+        complete("gpu_memcpy", "Memcpy DtoH (Device -> Pinned)", 1090, 1, pid=0, tid=7, correlation=3),
+        # The tail after the exit, and the next step's work after its entry.
+        complete("cuda_runtime", "cudaLaunchKernel", 1120, 2, correlation=4),
+        complete("kernel", "tail_copy", 1125, 5, pid=0, tid=7, correlation=4),
+        complete("cuda_runtime", "cudaLaunchKernel", 1310, 2, correlation=5),
+        complete("kernel", "next_step_kernel", 1315, 5, pid=0, tid=7, correlation=5),
+        # Probe step 2 (2000 to 2050) runs eagerly: no CUDA graph launch.
+        complete("cuda_runtime", "cudaLaunchKernel", 2010, 2, correlation=6),
+        complete("kernel", "eager_kernel", 2015, 5, pid=0, tid=7, correlation=6),
+    ]
+
+
+def test_step_forwards_split_each_graph_forward_by_its_probe_stamps() -> None:
+    base_us = BASE_NS / 1000
+    trace = {"baseTimeNanoseconds": BASE_NS, "traceEvents": step_events()}
+    forward, eager = step_forwards(trace, [(base_us + 1000, base_us + 1100, base_us + 1300),
+                                           (base_us + 2000, base_us + 2050, float("inf"))])
+    assert eager is None
+    assert (forward["graph_launches"], forward["launch_calls"], forward["device_activities"]) == (1, 2, 9)
+    assert forward["device_start_us"] == base_us + 1010 and forward["device_end_us"] == base_us + 1089
+    assert forward["busy_ms"] == pytest.approx(0.045) and forward["idle_ms"] == pytest.approx(0.034)
+    # The graph launch returned at 1030, 18 us into the 28 us gap after the copy.
+    assert forward["idle_host_wait_ms"] == pytest.approx(0.018)
+    assert forward["gap_per_kernel_ms"] == pytest.approx(0.034 / 8)
+    assert forward["all_gather_us"] == [10, 4] and forward["reduce_scatter_us"] == [6, 3]
+    assert forward["routed_segments"] == [
+        {"kernels": ["ep_gather", "fp8_gemm"], "segments": 1, "span_ms": pytest.approx(0.012),
+         "device_ms_by_name": {"fp8_gemm": pytest.approx(0.008), "ep_gather": pytest.approx(0.002)}},
+        {"kernels": ["fused_moe_kernel"], "segments": 1, "span_ms": pytest.approx(0.007),
+         "device_ms_by_name": {"fused_moe_kernel": pytest.approx(0.005)}},
+    ]
+    assert forward["tail"] == {"launch_calls": 1, "device_activities": 1, "device_sum_ms": pytest.approx(0.005),
+                               "device_ms_by_name": {"tail_copy": pytest.approx(0.005)}}
+    assert forward["span_with_tail_ms"] == pytest.approx(0.120)

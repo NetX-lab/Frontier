@@ -11,7 +11,6 @@ PUBLIC_DOCS = (
     "examples/architecture/README.md",
 )
 PDD_PARALLEL_CONTRACT_DOCS = (
-    "README.md",
     "AGENTS.md",
     "docs/cli/README.md",
     "examples/README.md",
@@ -56,7 +55,6 @@ def test_top_level_docs_advertise_supported_pdd_without_upcoming_claims() -> Non
 
     top_level_readme = _read("README.md")
     assert "Prefill-Decode Disaggregation (PDD)" in top_level_readme
-    assert "sequential Attention-FFN Disaggregation (PD-AF)" in top_level_readme
     assert "PDD serving" in top_level_readme
     assert "examples/architecture/pdd/offline/dense_model_basic.sh" in top_level_readme
     assert "examples/architecture/pdd/online/dense_model_basic_online.sh" in top_level_readme
@@ -73,8 +71,8 @@ def test_top_level_docs_advertise_supported_pdd_without_upcoming_claims() -> Non
     for claim in stale_claims:
         assert claim not in combined_docs, f"Stale PDD release claim leaked: {claim}"
 
-    assert "pd-af-disaggregation" in _read("AGENTS.md")
-    assert "pd-af-disaggregation" in _read("README.md")
+    assert "sequential PD-AF / `pd-af-disaggregation`" in _read("AGENTS.md")
+    assert "AFD (i.e., pd-af)" in _read("README.md")
     assert "pd-af-disaggregation" in _read("examples/README.md")
     assert "pd-af-disaggregation" in _read("examples/architecture/README.md")
 
@@ -95,7 +93,7 @@ def test_public_docs_require_sequential_pdd_release_mode() -> None:
         ), relative_path
 
     combined_docs = "\n".join(
-        _read(relative_path) for relative_path in PDD_PARALLEL_CONTRACT_DOCS
+        _read(relative_path) for relative_path in ("README.md", *PDD_PARALLEL_CONTRACT_DOCS)
     )
     unsupported_claims = (
         "PDD runtime supports both sequential and parallel cluster processing",

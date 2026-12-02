@@ -65,7 +65,7 @@ require_kernel_only_profiles_when_needed() {
     return
   fi
 
-  local profile_dir="$REPO_ROOT/data/profiling/compute/$DEVICE/$MODEL_NAME"
+  local profile_dir="$REPO_ROOT/data/profiling/vllm/v0.10.2/compute/$DEVICE/$MODEL_NAME"
   local missing=()
 
   if [ ! -f "$profile_dir/linear_op_kernel_only.csv" ]; then

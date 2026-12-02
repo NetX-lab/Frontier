@@ -8,8 +8,8 @@ import pytest
 from frontier.attention.gdn.features import GDNBatchFeatures
 from frontier.entities import Batch, Request
 from frontier.execution_time_predictor.gdn_predictor import GDNPredictor
-from frontier.profiling.gdn.inputs import GDNProfileInput
-from frontier.profiling.gdn.vllm_wrapper import VllmQwen35GDNWrapper
+from frontier.profiling.attention.gdn.inputs import GDNProfileInput
+from frontier.profiling.attention.gdn.vllm_wrapper import VllmQwen35GDNWrapper
 from tests.unit.test_gdn_artifact_boundary import _trainer
 from tests.unit.test_gdn_hybrid_e2e_increment14ab import _qwen35_fixture_config
 

@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from frontier.profiling.linear_op import main as linear_op_main
-from frontier.profiling.utils import build_profile_position_indices
+from frontier.profiling.common.token_grids import build_profile_position_indices
 
 
 def test_profile_position_indices_wrap_for_flattened_prefill_tokens() -> None:

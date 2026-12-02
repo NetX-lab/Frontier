@@ -7,6 +7,7 @@ from typing import Any, List
 
 import pandas as pd
 
+from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
 from frontier.config.precision_type import PrecisionType
 from frontier.logger import init_logger
 from frontier.profiling.cpu_overhead.analytical import (
@@ -19,7 +20,10 @@ from frontier.profiling.cpu_overhead.backends.factory import (
 from frontier.profiling.cpu_overhead.backends.base_backend import (
     BaseCpuOverheadProfilerBackend,
 )
-from frontier.profiling.cpu_overhead.planning import resolve_single_node_tp_plan
+from frontier.profiling.cpu_overhead.planning import (
+    get_cpu_overhead_batch_sizes_to_profile,
+    resolve_single_node_tp_plan,
+)
 from frontier.profiling.cpu_overhead.validation import validate_cpu_overhead_dataframe
 
 logger = init_logger(__name__)
@@ -35,25 +39,13 @@ def _require_tqdm():
     return tqdm
 
 
-def _get_cpu_overhead_batch_sizes(max_batch_size: int) -> list[int]:
-    try:
-        from frontier.profiling.utils import (  # pylint: disable=import-outside-toplevel
-            get_cpu_overhead_batch_sizes_to_profile,
-        )
-    except ModuleNotFoundError as exc:
-        raise RuntimeError(
-            "CPU overhead profiling requires profiling utility dependencies "
-            "(including torch). Install them before profiling."
-        ) from exc
-    return get_cpu_overhead_batch_sizes_to_profile(max_batch_size)
-
-
 def parse_args():
     parser = argparse.ArgumentParser(description="CPU Overhead Profiling")
+    add_vllm_version_argument(parser)
     parser.add_argument(
         "--output_dir",
         type=str,
-        default="profiling_outputs",
+        default=None,
         help="Output directory for profiling results",
     )
     parser.add_argument(
@@ -141,8 +133,11 @@ def parse_args():
     )
     args = parser.parse_args()
 
-    args.output_dir = f"{args.output_dir}/cpu_overhead/{datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}"
-    os.makedirs(args.output_dir, exist_ok=True)
+    args.default_output = args.output_dir is None
+    args.output_dir = (
+        f"{resolve_output_root(args)}/cpu_overhead/"
+        f"{datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}"
+    )
 
     return args
 
@@ -230,6 +225,7 @@ def profile_model(
 
 def main():
     args = parse_args()
+    os.makedirs(args.output_dir, exist_ok=not args.default_output)
     backend = create_cpu_overhead_backend(
         args.backend,
         vllm_cpu_overhead_input_file=args.vllm_cpu_overhead_input_file,
@@ -265,7 +261,7 @@ def main():
                     f"got {batch_sizes_to_profile}"
                 )
         else:
-            batch_sizes_to_profile = _get_cpu_overhead_batch_sizes(args.max_batch_size)
+            batch_sizes_to_profile = get_cpu_overhead_batch_sizes_to_profile(args.max_batch_size)
 
         input_combos = product(
             args.models, args.num_tensor_parallel_workers, batch_sizes_to_profile

@@ -260,9 +260,12 @@ def test_structured_attention_legacy_coverage_uses_family_execution_time_attrs(
     monkeypatch.setattr(
         time_components,
         "iter_execution_enabled_families",
-        lambda: (custom_family,),
+        lambda **_: (custom_family,),
         raising=False,
     )
+    # The operator attribute map is cached, so the patched family iterator only
+    # takes effect once the cached map is dropped.
+    time_components._attention_operator_execution_time_attrs.cache_clear()
     attention_time = time_components.AttentionTime(
         attn_norm_time=1.7,
         operator_times=time_components.AttentionOperatorTimes(
@@ -270,11 +273,14 @@ def test_structured_attention_legacy_coverage_uses_family_execution_time_attrs(
         ),
     )
 
-    assert attention_time.operator_times is not None
-    assert attention_time.operator_times.legacy_covered_time(attention_time) == (
-        pytest.approx(1.7)
-    )
-    assert attention_time.total_time() == pytest.approx(0.2)
+    try:
+        assert attention_time.operator_times is not None
+        assert attention_time.operator_times.legacy_covered_time(attention_time) == (
+            pytest.approx(1.7)
+        )
+        assert attention_time.total_time() == pytest.approx(0.2)
+    finally:
+        time_components._attention_operator_execution_time_attrs.cache_clear()
 
 
 def test_partial_structured_legacy_coverage_keeps_total_time_but_fails_trace() -> None:
@@ -521,8 +527,12 @@ def test_trace_mapper_rejects_negative_timings() -> None:
         )
 
 
-def test_trace_mapper_rejects_frozen_dsa_execution() -> None:
-    execution_time = _build_execution_time()
-
-    with pytest.raises(NotImplementedError, match="DSA attention is frozen"):
-        get_attention_trace_op_times(execution_time, DSA_ATTENTION_FAMILY)
+def test_trace_mapper_uses_measured_dsa_scopes() -> None:
+    execution_time = _build_execution_time(num_layers=1, family=DSA_ATTENTION_FAMILY,
+                                         dense_kernel_times=(0.0, 0.0, 0.0), mla_times=(0.0,) * 6,
+                                         operator_times=AttentionOperatorTimes({
+        "attn_dsa_indexer": 0.2, "attn_dsa_mla": 0.3,
+    }))
+    times = {operator.name: value for operator, value in get_attention_trace_op_times(execution_time, DSA_ATTENTION_FAMILY)}
+    assert times["attn_dsa_indexer"] == 0.2
+    assert times["attn_dsa_mla"] == 0.3

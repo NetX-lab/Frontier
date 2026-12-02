@@ -1,4 +1,5 @@
 import os
+import json
 from typing import Dict, Set, List, Any, Tuple
 
 import numpy as np
@@ -6,6 +7,8 @@ from sklearn.base import BaseEstimator
 from sklearn.metrics import make_scorer
 
 from frontier.config import MetricsConfig, ClusterConfig, global_vars
+from frontier.attention.model_binding import resolve_runtime_attention_family
+from frontier.attention.families import STEP5_ATTENTION_FAMILY
 from frontier.types import ClusterType, CCBackendType, MeasurementType
 from frontier.execution_time_predictor.measurement_input_paths import (
     substitute_input_path,
@@ -15,6 +18,9 @@ from frontier.execution_time_predictor.measurement_input_paths import (
     uses_two_stream_eager_pricing,
 )
 from frontier.execution_time_predictor.kernel_gap import load_kernel_gap_ms
+from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
+from frontier.execution_time_predictor.dsv4_training import train_dsv4_for_manager
+from frontier.execution_time_predictor.cache_io import dataset_fingerprint
 from frontier.logger import init_logger
 
 
@@ -61,13 +67,15 @@ class ExecutionTimePredictionModelManager(
         os.makedirs(self._cache_dir, exist_ok=True)
         self._attention_tp_warning_cache: Set[str] = set()
         self._gdn_predictors: Dict[ClusterType, Any] = {}
+        # Step role -> (absolute path, SHA-256) of the kernel-gap file its models were trained with.
+        self._step5_kernel_gap_file_sha256: Dict[ClusterType, Tuple[str, str]] = {}
 
         # Check if all clusters are in dummy mode
         self._all_dummy_mode = self._check_all_dummy_mode()
         self._two_stream_eager_clusters = frozenset(
             cluster_type
             for cluster_type, cluster_config in cluster_configs.items()
-            if self._uses_two_stream_eager_pricing(cluster_config)
+            if self._uses_two_stream_eager_pricing(cluster_config, cluster_type=cluster_type)
         )
 
         self._active_measurement_type = MeasurementType.CUDA_EVENT
@@ -97,6 +105,9 @@ class ExecutionTimePredictionModelManager(
             self._models_by_precision = {}
             self._model_profiling_precision = {}
         else:
+            from frontier.execution_time_predictor.required_compute_inputs import validate_manager_compute_inputs
+
+            validate_manager_compute_inputs(self)
             # Analyze all cluster configurations to determine required prediction model capabilities
             # Required capabilities are retained for diagnostics; trained_model_signatures is the active cache key.
             self._required_capabilities = self._analyze_cluster_requirements()
@@ -104,9 +115,33 @@ class ExecutionTimePredictionModelManager(
             # Train all required prediction models once based on capabilities per cluster
             self._models_by_precision = {}
             self._model_profiling_precision = {}
-            self._trained_models = self._train_all_required_models()
+            try:
+                self._trained_models = self._train_all_required_models()
+                self._check_step5_measurements()
+            finally:
+                # Validated Step frames are initialization-only, including failed initialization.
+                self.__dict__.pop("_step5_attention_inputs", None)
 
             logger.info(f"ExecutionTimePredictionModelManager initialized with capabilities: {self._required_capabilities}")
+
+    def _check_step5_measurements(self) -> None:
+        """Record each Step role's kernel-gap file checksum and require one evidence kind per measurement family."""
+        for role, cluster in self._cluster_configs.items():
+            replica = cluster.replica_config
+            if resolve_runtime_attention_family(replica.model_config).family_id != STEP5_ATTENTION_FAMILY.family_id:
+                continue
+            path = self.get_training_file_paths(role)["kernel_gap_input_file"]
+            if os.path.exists(path):
+                path = os.path.abspath(path)
+                self._step5_kernel_gap_file_sha256[role] = (path, dataset_fingerprint(path))
+            for method in self._get_measurement_types_for_cluster(role, replica):
+                family = self._measurement_family_name(method)
+                kinds = {
+                    json.loads(model._frontier_measurement_identity)["evidence_kind"]
+                    for model in self._models_view_for_family(family, role).values()
+                }
+                if len(kinds) != 1:
+                    raise ValueError(f"Step {role}/{family} mixes evidence kinds: {sorted(kinds)}")
 
     def _check_all_dummy_mode(self) -> bool:
         """Check if all clusters are configured for dummy mode."""
@@ -115,7 +150,9 @@ class ExecutionTimePredictionModelManager(
             for cluster_config in self._cluster_configs.values()
         )
 
-    def _uses_two_stream_eager_pricing(self, cluster_config: ClusterConfig) -> bool:
+    def _uses_two_stream_eager_pricing(
+        self, cluster_config: ClusterConfig, *, cluster_type: ClusterType | None = None,
+    ) -> bool:
         """Whether the cluster's predictor prices eager steps in two streams."""
         replica_config = cluster_config.replica_config
         execution_time_predictor_config = cluster_config.execution_time_predictor_config
@@ -123,6 +160,7 @@ class ExecutionTimePredictionModelManager(
             replica_config,
             execution_time_predictor_config,
             self._event_measurement_type_for_replica(replica_config),
+            cluster_type=cluster_type,
         )
         return uses_two_stream_eager_pricing(
             execution_time_predictor_config,
@@ -245,6 +283,29 @@ class ExecutionTimePredictionModelManager(
     def _get_measurement_types_for_cluster(
         self, cluster_type: ClusterType, replica_config
     ) -> List[MeasurementType]:
+        compute, attention = self.get_training_measurement_types_for_cluster(cluster_type, replica_config)
+        return list(dict.fromkeys((*compute, *attention)))
+
+    def get_training_measurement_types_for_cluster(
+        self, cluster_type: ClusterType, replica_config,
+    ) -> Tuple[List[MeasurementType], List[MeasurementType]]:
+        """Compute and attention families consumed by this cluster's trainers."""
+        special = dsv4_measurement_type(replica_config.model_config)
+        if special is not None:
+            return [special], [special]
+        compute = self._get_compute_measurement_types_for_cluster(cluster_type, replica_config)
+        if resolve_runtime_attention_family(replica_config.model_config).family_id != STEP5_ATTENTION_FAMILY.family_id:
+            return compute, compute
+        from frontier.execution_time_predictor.step5_cost import step5_measurements_for_role
+
+        attention = step5_measurements_for_role(
+            cluster_type, str(global_vars.get_decode_cuda_graph_mode()).lower(),
+        )
+        return compute, attention
+
+    def _get_compute_measurement_types_for_cluster(
+        self, cluster_type: ClusterType, replica_config,
+    ) -> List[MeasurementType]:
         event_measurement = self._event_measurement_type_for_replica(replica_config)
         if global_vars.get_sys_arch() == "pd-af-disaggregation":
             if cluster_type == ClusterType.PREFILL:
@@ -263,6 +324,14 @@ class ExecutionTimePredictionModelManager(
             # kernel-only operator tables.
             eager_step_families.append(MeasurementType.KERNEL_ONLY)
         if cluster_type == ClusterType.PREFILL:
+            if (
+                resolve_runtime_attention_family(replica_config.model_config).family_id
+                == STEP5_ATTENTION_FAMILY.family_id
+                and not self._cluster_configs[cluster_type].execution_time_predictor_config.enable_dummy_mode
+                and str(global_vars.get_decode_cuda_graph_mode()).lower() != "none"
+                and MeasurementType.KERNEL_ONLY not in eager_step_families
+            ):
+                eager_step_families.append(MeasurementType.KERNEL_ONLY)
             return eager_step_families
         if cluster_type in (
             ClusterType.DECODE,
@@ -279,7 +348,8 @@ class ExecutionTimePredictionModelManager(
         raise ValueError(f"Unsupported cluster_type={cluster_type!r}")
 
     def _resolve_measurement_input_files_for_config(
-        self, replica_config, execution_time_predictor_config, measurement_type: MeasurementType
+        self, replica_config, execution_time_predictor_config, measurement_type: MeasurementType,
+        *, cluster_type: ClusterType | None = None,
     ) -> Tuple[str, str, str, str, str, str]:
         paths = resolve_measurement_input_paths(
             execution_time_predictor_config,
@@ -287,6 +357,7 @@ class ExecutionTimePredictionModelManager(
             device=replica_config.device,
             model=replica_config.model_config.get_name(),
             network_device=replica_config.network_device,
+            cluster_type=cluster_type,
         )
         return (
             paths.compute,
@@ -297,7 +368,9 @@ class ExecutionTimePredictionModelManager(
             paths.moe,
         )
 
-    def _get_input_files_for_config(self, replica_config, execution_time_predictor_config) -> Tuple[str, str, str, str, str, str]:
+    def _get_input_files_for_config(
+        self, replica_config, execution_time_predictor_config, *, cluster_type: ClusterType | None = None,
+    ) -> Tuple[str, str, str, str, str, str]:
         """
         Get input file paths for a given configuration.
 
@@ -310,6 +383,7 @@ class ExecutionTimePredictionModelManager(
             replica_config,
             execution_time_predictor_config,
             measurement_type,
+            cluster_type=cluster_type,
         )
 
     def _create_estimator_and_params(self, execution_time_predictor_config):
@@ -395,6 +469,10 @@ class ExecutionTimePredictionModelManager(
                 replica_config,
                 sys_arch=global_vars.get_sys_arch(),
             )
+            generic_types, attention_types = self.get_training_measurement_types_for_cluster(
+                cluster_type, replica_config,
+            )
+            is_step5 = resolve_runtime_attention_family(model_config).family_id == STEP5_ATTENTION_FAMILY.family_id
 
             for measurement_type in self._get_measurement_types_for_cluster(
                 cluster_type, replica_config
@@ -408,7 +486,8 @@ class ExecutionTimePredictionModelManager(
                 )
                 family_name = self._measurement_family_name(measurement_type)
                 input_files = self._resolve_measurement_input_files_for_config(
-                    replica_config, execution_time_predictor_config, measurement_type
+                    replica_config, execution_time_predictor_config, measurement_type,
+                    cluster_type=cluster_type,
                 )
                 linear_ops_file, attn_file, all_reduce_file, send_recv_file, cpu_overhead_file, moe_file = input_files
 
@@ -420,10 +499,24 @@ class ExecutionTimePredictionModelManager(
                 logger.info(f"  - Send-Recv: {send_recv_file} {'OK' if os.path.exists(send_recv_file) else 'MISSING'}")
                 logger.info(f"  - CPU Overhead: {cpu_overhead_file} {'OK' if os.path.exists(cpu_overhead_file) else 'MISSING'}")
 
+                if dsv4_measurement_type(model_config) is not None:
+                    family_models = train_dsv4_for_manager(
+                        self, cluster_type, cluster_config, linear_ops_file, attn_file, moe_file,
+                    )
+                    for model_name, model in family_models.items():
+                        combined_models[f"{family_name}:{model_name}"] = model
+                    continue
+
                 family_models: Dict[str, BaseEstimator] = {}
+                train_generic = measurement_type in generic_types
+                if train_generic and is_step5 and cluster_type != ClusterType.DECODE_FFN:
+                    family_models.update(self._train_step5_input_layernorm_for_cluster(
+                        cluster_type, replica_config, execution_time_predictor_config,
+                        linear_ops_file, trained_model_signatures,
+                    ))
 
                 if (
-                    cluster_type
+                    measurement_type in attention_types and cluster_type
                     in [
                         ClusterType.PREFILL,
                         ClusterType.DECODE_ATTN,
@@ -442,7 +535,7 @@ class ExecutionTimePredictionModelManager(
                     )
                     family_models.update(attention_models)
 
-                if cluster_type in [ClusterType.PREFILL, ClusterType.DECODE_FFN, ClusterType.DECODE, ClusterType.MONOLITHIC]:
+                if train_generic and cluster_type in [ClusterType.PREFILL, ClusterType.DECODE_FFN, ClusterType.DECODE, ClusterType.MONOLITHIC]:
                     ffn_models = self._train_ffn_models_for_cluster(
                         cluster_type,
                         replica_config,
@@ -454,16 +547,17 @@ class ExecutionTimePredictionModelManager(
                     )
                     family_models.update(ffn_models)
 
-                residual_models = self._train_residual_models_for_cluster(
-                    cluster_type,
-                    replica_config,
-                    execution_time_predictor_config,
-                    linear_ops_file,
-                    trained_model_signatures=trained_model_signatures,
-                )
-                family_models.update(residual_models)
+                if train_generic:
+                    residual_models = self._train_residual_models_for_cluster(
+                        cluster_type,
+                        replica_config,
+                        execution_time_predictor_config,
+                        linear_ops_file,
+                        trained_model_signatures=trained_model_signatures,
+                    )
+                    family_models.update(residual_models)
 
-                should_train_comm_models = self._should_train_communication_models(cluster_config)
+                should_train_comm_models = train_generic and self._should_train_communication_models(cluster_config)
                 if should_train_comm_models:
                     if replica_config.num_pipeline_stages > 1:
                         pipeline_models = self._train_pipeline_parallel_models_for_cluster(
@@ -492,20 +586,21 @@ class ExecutionTimePredictionModelManager(
                             trained_model_signatures=trained_model_signatures,
                         )
                         family_models.update(tensor_parallel_models)
-                else:
+                elif train_generic:
                     logger.info(
                         "Skipping shared-manager communication model training for %s because cc_backend=%s provides runtime communication prediction.",
                         cluster_type,
                         cluster_config.cc_backend_config.get_name(),
                     )
 
-                cpu_overhead_models = self._train_cpu_overhead_models_for_cluster(
-                    cluster_type,
-                    replica_config,
-                    execution_time_predictor_config,
-                    trained_model_signatures=trained_model_signatures,
-                )
-                family_models.update(cpu_overhead_models)
+                if train_generic:
+                    cpu_overhead_models = self._train_cpu_overhead_models_for_cluster(
+                        cluster_type,
+                        replica_config,
+                        execution_time_predictor_config,
+                        trained_model_signatures=trained_model_signatures,
+                    )
+                    family_models.update(cpu_overhead_models)
 
                 for model_name, model in family_models.items():
                     combined_models[f"{family_name}:{model_name}"] = model
@@ -537,6 +632,7 @@ class ExecutionTimePredictionModelManager(
             execution_time_predictor_config.gdn_input_file,
             device=replica_config.device,
             model=model_config.get_name(),
+            cluster_type=cluster_type,
         )
         if not os.path.isfile(gdn_file):
             raise FileNotFoundError(
@@ -584,13 +680,18 @@ class ExecutionTimePredictionModelManager(
         if self._all_dummy_mode:
             return {"eager": {}, "kernel_only": {}}
 
+        if cluster_type in self._step5_kernel_gap_file_sha256:
+            path, sha256 = self._step5_kernel_gap_file_sha256[cluster_type]
+            if dataset_fingerprint(path) != sha256:
+                raise ValueError(f"Step {cluster_type} kernel-gap file changed after its models were trained: {path}")
         replica_config = self._cluster_configs[cluster_type].replica_config
         measurement_types = self._get_measurement_types_for_cluster(cluster_type, replica_config)
         models = {}
-        for measurement_type in (
+        for measurement_type in dict.fromkeys((
             self._event_measurement_type_for_replica(replica_config),
             MeasurementType.KERNEL_ONLY,
-        ):
+            *measurement_types,
+        )):
             family_name = self._measurement_family_name(measurement_type)
             models[family_name] = (
                 self._models_view_for_family(family_name, cluster_type)
@@ -613,4 +714,5 @@ class ExecutionTimePredictionModelManager(
             device=replica_config.device,
             model=replica_config.model_config.get_name(),
             network_device=replica_config.network_device,
+            cluster_type=cluster_type,
         )

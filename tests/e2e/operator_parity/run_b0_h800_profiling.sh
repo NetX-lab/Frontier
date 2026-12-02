@@ -5,7 +5,7 @@ set -euo pipefail
 
 REPO_ROOT="${REPO_ROOT:-/data/ycfeng/Frontier/worktrees/op-wide-refactor}"
 TASK_DIR="${TASK_DIR:-/data/ycfeng/Frontier/task_memory/task_2026-07-01_op_wide_refactor}"
-OUTPUT_ROOT="${OUTPUT_ROOT:-$REPO_ROOT/data/profiling}"
+OUTPUT_ROOT="${OUTPUT_ROOT:-$REPO_ROOT/data/profiling/vllm/v0.10.2}"
 DEVICE="${DEVICE:-h800}"
 NUM_GPUS="${NUM_GPUS:-8}"
 CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}"
@@ -259,7 +259,7 @@ import math
 from pathlib import Path
 
 repo = Path("/data/ycfeng/Frontier/worktrees/op-wide-refactor")
-root = repo / "data/profiling/compute/h800"
+root = repo / "data/profiling/vllm/v0.10.2/compute/h800"
 models = {
     "llama2_7b_dense_example": ["attention.csv", "attention_kernel_only.csv", "linear_op.csv", "linear_op_kernel_only.csv"],
     "Phi-tiny-MoE-instruct": ["attention.csv", "attention_kernel_only.csv", "linear_op.csv", "linear_op_kernel_only.csv", "moe.csv", "moe_kernel_only.csv"],

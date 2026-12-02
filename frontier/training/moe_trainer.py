@@ -199,6 +199,10 @@ class MoETrainer(BaseTrainer):
         
         # Load CSV
         df = pd.read_csv(self.dataset_path)
+        from frontier.moe_routing_runtime import validate_moe_prediction_coverage_rows
+        validate_moe_prediction_coverage_rows(df)
+        if "moe_prediction_coverage" in df:
+            raise ValueError("MoE operator_curves require the shared ExecutionTimePredictionModelManager")
         if TYPED_OPERATOR_CONTRACTS_COLUMN in df.columns:
             # Validate every row before scalar configuration filtering.
             df[TYPED_OPERATOR_CONTRACTS_COLUMN].map(

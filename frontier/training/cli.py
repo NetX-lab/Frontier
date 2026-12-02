@@ -41,7 +41,7 @@ def parse_args():
 Examples:
   # Train MoE models using model configuration
   python -m frontier.training.cli moe \\
-    --dataset_path data/profiling/compute/a100/mixtral_8x7b_moe/moe.csv \\
+    --dataset_path data/profiling/vllm/v0.10.2/compute/a100/mixtral_8x7b_moe/moe.csv \\
     --output_dir cache \\
     --model_name mixtral_8x7b_moe \\
     --device a100 \\
@@ -50,7 +50,7 @@ Examples:
 
   # Train Linear Operation models using model configuration
   python -m frontier.training.cli linear_op \\
-    --dataset_path data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/linear_op.csv \\
+    --dataset_path data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/linear_op.csv \\
     --output_dir cache \\
     --model_name meta-llama/Llama-2-7b-hf \\
     --device a100 \\
@@ -58,7 +58,7 @@ Examples:
 
   # Train Attention models (layer models only, without compute models)
   python -m frontier.training.cli attention \\
-    --layer_dataset_path data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/attention.csv \\
+    --layer_dataset_path data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/attention.csv \\
     --output_dir cache \\
     --model_name meta-llama/Llama-2-7b-hf \\
     --device a100 \\
@@ -66,8 +66,8 @@ Examples:
 
   # Train ALL Attention models (including compute-dependent models)
   python -m frontier.training.cli attention \\
-    --layer_dataset_path data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/attention.csv \\
-    --compute_dataset_path data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/linear_op.csv \\
+    --layer_dataset_path data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/attention.csv \\
+    --compute_dataset_path data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/linear_op.csv \\
     --output_dir cache \\
     --model_name meta-llama/Llama-2-7b-hf \\
     --device a100 \\

@@ -37,7 +37,7 @@ from frontier.entities.time_components import (
     MoEOperatorTimes,
 )
 from frontier.execution_time_predictor.gdn_predictor import GDNPredictor
-from frontier.execution_time_predictor import ExecutionTimePredictorRegistry
+from frontier.execution_time_predictor.execution_time_predictor_registry import ExecutionTimePredictorRegistry
 from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
 )
@@ -297,6 +297,7 @@ def _build_predictor(config: BaseModelConfig, gdn: GDNPredictor):
     predictor._enable_dummy_mode = False
     predictor._dummy_execution_time = 0.0
     predictor._cluster_type = ClusterType.MONOLITHIC
+    predictor._active_measurement_type = MeasurementType.CUDA_EVENT
     predictor._two_stream_eager_pricing = False
     predictor._replica_config = SimpleNamespace(
         num_pipeline_stages=1,

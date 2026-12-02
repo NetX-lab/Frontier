@@ -627,12 +627,14 @@ class AstraSimAnalyticalCCBackend(BaseCCBackend):
         self._set_cached_prediction(key, predicted)
         return predicted
 
-    def predict_allreduce(
+    def _predict_allreduce(
         self,
         data_size_bytes: int,
         num_devices: int,
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
+        *,
+        cuda_graph: bool,
     ) -> float:
         self._validate_data_size(data_size_bytes)
         self._validate_num_devices(num_devices, "allreduce")
@@ -645,7 +647,7 @@ class AstraSimAnalyticalCCBackend(BaseCCBackend):
             comm_domain=comm_domain,
         )
 
-    def predict_allgather(
+    def _predict_allgather(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -663,7 +665,7 @@ class AstraSimAnalyticalCCBackend(BaseCCBackend):
             comm_domain=comm_domain,
         )
 
-    def predict_broadcast(
+    def _predict_broadcast(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -676,11 +678,13 @@ class AstraSimAnalyticalCCBackend(BaseCCBackend):
             "broadcast is not implemented in ASTRA-Sim analytical path for Frontier v0.4"
         )
 
-    def predict_send_recv(
+    def _predict_send_recv(
         self,
         data_size_bytes: int,
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
+        *,
+        source_stage: Optional[int],
     ) -> float:
         self._validate_data_size(data_size_bytes)
         participants = self._resolve_send_recv_participants(comm_domain=comm_domain)
@@ -709,7 +713,7 @@ class AstraSimAnalyticalCCBackend(BaseCCBackend):
             chunk_bytes=float(data_size_bytes),
         )
 
-    def predict_reduce_scatter(
+    def _predict_reduce_scatter(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -727,7 +731,7 @@ class AstraSimAnalyticalCCBackend(BaseCCBackend):
             comm_domain=comm_domain,
         )
 
-    def predict_all_to_all(
+    def _predict_all_to_all(
         self,
         data_size_bytes: int,
         num_devices: int,

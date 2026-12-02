@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 from frontier.config.base_fixed_config import BaseFixedConfig
 from frontier.logger import init_logger
@@ -12,6 +13,10 @@ class BaseDeviceSKUConfig(BaseFixedConfig):
     fp16_tflops: int
     total_memory_gb: int
     gpu_platform: str = "cuda"
+    #: vLLM's default_max_graph_size: the largest CUDA graph capture size vLLM
+    #: builds by default on this device. vLLM uses 1024 on compute capability
+    #: family 100 and 512 elsewhere; a SKU of that family overrides it.
+    default_max_cudagraph_capture_size: ClassVar[int] = 512
 
 
 @dataclass
