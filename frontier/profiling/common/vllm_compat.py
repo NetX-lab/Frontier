@@ -29,6 +29,40 @@ def check_vllm_version(label: str, vllm_module=None) -> None:
         )
 
 
+_VLLM_NETWORK_UTILS_MODULES = frozenset({"vllm", "vllm.utils", "vllm.utils.network_utils"})
+_VLLM_UTILS_MODULES = frozenset({"vllm", "vllm.utils"})
+
+
+def _resolve_vllm_get_open_port():
+    """Resolve vLLM's ``get_open_port`` helper without masking transitive import failures."""
+    try:
+        # vLLM 0.11 and later moved the network helpers out of vllm.utils.
+        from vllm.utils.network_utils import get_open_port as vllm_get_open_port
+    except ImportError as primary_exc:
+        if getattr(primary_exc, "name", None) not in _VLLM_NETWORK_UTILS_MODULES:
+            raise
+        try:
+            # vLLM 0.10.x defines them in the package root.
+            from vllm.utils import get_open_port as vllm_get_open_port
+        except ImportError as fallback_exc:
+            if getattr(fallback_exc, "name", None) not in _VLLM_UTILS_MODULES:
+                raise
+            raise ImportError(
+                "vLLM get_open_port is required (checked "
+                "vllm.utils.network_utils.get_open_port and vllm.utils.get_open_port)."
+            ) from fallback_exc
+    if not callable(vllm_get_open_port):
+        raise RuntimeError(
+            "Resolved vLLM get_open_port symbol is not callable."
+        )
+    return vllm_get_open_port
+
+
+def get_open_port() -> int:
+    """Return an open TCP port using vLLM's network utility."""
+    return _resolve_vllm_get_open_port()()
+
+
 @contextmanager
 def vllm_config_context(*, model_config: Optional[Any] = None):
     """Provide a standalone vLLM config only when none is active."""
@@ -39,9 +73,22 @@ def vllm_config_context(*, model_config: Optional[Any] = None):
             get_current_vllm_config_or_none,
             set_current_vllm_config,
         )
-    except ImportError:
-        yield
-        return
+    except ImportError as exc:
+        raise ImportError(
+            "vLLM config utilities (vllm.config.VllmConfig, "
+            "get_current_vllm_config_or_none, set_current_vllm_config) are "
+            "required for vllm_config_context()."
+        ) from exc
+
+    if (
+        VllmConfig is None
+        or not callable(get_current_vllm_config_or_none)
+        or not callable(set_current_vllm_config)
+    ):
+        raise ImportError(
+            "vllm.config is missing required symbols (VllmConfig, "
+            "get_current_vllm_config_or_none, set_current_vllm_config)."
+        )
 
     if get_current_vllm_config_or_none() is not None:
         yield
@@ -76,19 +123,14 @@ def ensure_vllm_single_rank_parallel_state() -> None:
     )
     from vllm.platforms import current_platform
 
-    try:
-        # vLLM 0.11 and later moved the network helpers out of vllm.utils.
-        from vllm.utils.network_utils import get_open_port
-    except ImportError:
-        # vLLM 0.10.x defines them in the package root.
-        from vllm.utils import get_open_port
+    open_port = get_open_port()
 
     with set_current_vllm_config(VllmConfig()):
         if not torch.distributed.is_initialized():
             init_distributed_environment(
                 world_size=1,
                 rank=0,
-                distributed_init_method=f"tcp://127.0.0.1:{get_open_port()}",
+                distributed_init_method=f"tcp://127.0.0.1:{open_port}",
                 local_rank=(
                     torch.cuda.current_device()
                     if current_platform.is_cuda_alike()
@@ -99,4 +141,9 @@ def ensure_vllm_single_rank_parallel_state() -> None:
         ensure_model_parallel_initialized(1, 1)
 
 
-__all__ = ["check_vllm_version", "ensure_vllm_single_rank_parallel_state", "vllm_config_context"]
+__all__ = [
+    "check_vllm_version",
+    "ensure_vllm_single_rank_parallel_state",
+    "get_open_port",
+    "vllm_config_context",
+]

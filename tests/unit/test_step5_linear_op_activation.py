@@ -122,10 +122,14 @@ def test_mlp_uses_profile_activation_and_native_tp8_widths(config, shared, width
 def test_actual_step_precision_dispatch_never_constructs_fp8_for_dense_shared_tp8(config, monkeypatch):
     """Exercise the same layer filter as the failed native wrapper construction."""
     import frontier.profiling.common.vllm_compat as compat
+    from frontier.profiling.common.fp8_execution_mode import (
+        Fp8GemmExecutionMode,
+        fp8_gemm_execution_mode,
+        get_fp8_gemm_execution_mode,
+    )
 
     configure_quantization_manager_for_model_name(STEP5)
     monkeypatch.setattr(torch.cuda, "current_device", lambda: "meta")
-    monkeypatch.setattr(tensor_parallel_layers, "_use_fp8_gemm_surrogate", lambda: False)
     monkeypatch.setattr(tensor_parallel_layers, "has_legacy_block_fp8_op", lambda: False)
     monkeypatch.setattr(compat, "ensure_vllm_single_rank_parallel_state", lambda: None)
     monkeypatch.setattr(compat, "vllm_config_context", lambda **kwargs: nullcontext())
@@ -146,8 +150,10 @@ def test_actual_step_precision_dispatch_never_constructs_fp8_for_dense_shared_tp
         linear.MLP(config, 8, mlp_hidden_dim=config.dense_mlp_hidden_dim),
         linear.ShareExpertMLP(config, 8),
     ])
-    tensor_parallel_layers.build_fp8_linear_method_kernels(
-        model, model_dtype=config.dtype, model_type=config.model_type)
+    assert get_fp8_gemm_execution_mode() is Fp8GemmExecutionMode.NATIVE
+    with fp8_gemm_execution_mode(Fp8GemmExecutionMode.NATIVE):
+        tensor_parallel_layers.build_fp8_linear_method_kernels(
+            model, model_config=config)
     assert constructed == []
     assert model[0].down_proj.weight.shape == (4096, 1728)
     assert model[1].down_proj.weight.shape == (4096, 192)
