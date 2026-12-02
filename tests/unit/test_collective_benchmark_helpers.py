@@ -665,7 +665,7 @@ def test_step_dry_run_reports_native_and_isolated_rails_without_cuda(monkeypatch
     }
     path = tmp_path / "config.json"
     path.write_text(json.dumps(config))
-    args = ["benchmark", "--config", str(path), "--list-cases"]
+    args = ["benchmark", "--vllm_version", "step-5-preview", "--config", str(path), "--list-cases"]
     if isolated:
         args.append("--dp-rail-isolation")
     monkeypatch.setattr(sys, "argv", args)
@@ -731,7 +731,7 @@ def test_native_run_labels_native_measurements_and_keeps_collective_errors_origi
     error=RuntimeError("native_collective_failed") if native_error else None
     calls=[]
     _cpu_runner(monkeypatch,benchmark,calls,error)
-    monkeypatch.setattr(sys,"argv",["benchmark","--config",str(config)])
+    monkeypatch.setattr(sys,"argv",["benchmark","--vllm_version","v0.10.2","--config",str(config)])
     if native_error:
         with pytest.raises(RuntimeError) as caught: benchmark.main()
         assert caught.value is error
@@ -755,7 +755,7 @@ def test_native_run_stops_when_the_process_environment_differs(tmp_path,monkeypa
     monkeypatch.setenv(name,value+"_changed")
     calls=[]
     _cpu_runner(monkeypatch,benchmark,calls)
-    monkeypatch.setattr(sys,"argv",["benchmark","--config",str(config)])
+    monkeypatch.setattr(sys,"argv",["benchmark","--vllm_version","v0.10.2","--config",str(config)])
     with pytest.raises(RuntimeError,match="native environment"): benchmark.main()
     assert calls == []
 
@@ -964,7 +964,7 @@ def test_main_selects_architecture(monkeypatch, tmp_path, capsys,
     path.write_text(json.dumps({"engine": engine, "model_config": str(model), "grid": grid,
                                "warmup_calls": 5, "repeats": 30, "calls_per_repeat": 10,
                                "passes": 3, "shuffle_seed": 20261028}))
-    monkeypatch.setattr(sys, "argv", ["benchmark", "--config", str(path), "--list-cases"])
+    monkeypatch.setattr(sys, "argv", ["benchmark", "--vllm_version", "v0.28.0", "--config", str(path), "--list-cases"])
     collective_main()
     output = capsys.readouterr().out
     assert expected in output

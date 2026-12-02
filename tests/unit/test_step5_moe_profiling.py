@@ -65,7 +65,7 @@ def test_dry_run_counts_each_step5_layer_group(monkeypatch, capsys):
         sys,
         "argv",
         [
-            "moe.main", "--dry_run", "--device", "h800", "--models", STEP5,
+            "moe.main", "--dry_run", "--vllm_version", "step-5-preview", "--device", "h800", "--models", STEP5,
             "--num_tensor_parallel_workers", "1", "--expert_parallel_sizes", "32",
             "--num_tokens_list", "1", "16", "256",
         ],

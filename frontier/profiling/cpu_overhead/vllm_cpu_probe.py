@@ -453,7 +453,7 @@ def cpu_overhead_tables(
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    add_vllm_version_argument(parser, default=None)
+    add_vllm_version_argument(parser)
     parser.add_argument("--cpu_probe_logs", type=Path, nargs="+", action="append", required=True,
                         help="the engine logs of one serving instance, one per DP engine in DP rank order; repeat "
                              "the flag for each instance of the engine configuration, e.g. a PD prefill and a PD "

@@ -178,7 +178,7 @@ def reduce_replay_rows(raw_dir, attention_path, run_tag, needs_logits_processing
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    add_vllm_version_argument(parser, default=None)
+    add_vllm_version_argument(parser)
     commands = parser.add_subparsers(dest="command", required=True)
     block = commands.add_parser("block", help="reduce one block-operator run into the block table")
     block.add_argument("--block_dir", type=Path, required=True)

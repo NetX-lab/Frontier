@@ -59,6 +59,7 @@ def campaign_boundary(monkeypatch, tmp_path: Path, model_config: ModelConfig):
     original_files = {path.relative_to(tmp_path) for path in tmp_path.rglob("*")}
     arguments = [
         "gdn-profile",
+        "--vllm_version", "v0.10.2",
         "--model", MODEL_NAME,
         "--model-path", str(tmp_path / "checkpoint"),
         "--output-dir", str(tmp_path),

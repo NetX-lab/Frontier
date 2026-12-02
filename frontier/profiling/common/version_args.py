@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 import sys
 
-from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, VLLM_VERSIONS, profiling_data_dir
+from frontier.config.vllm_versions import VLLM_VERSIONS, profiling_data_dir
 
 
 def _validate_parsed_version(
@@ -25,8 +25,8 @@ def _validate_parsed_version(
         parser.error("--vllm_version is required; valid labels: " + ", ".join(labels))
 
 
-def add_vllm_version_argument(parser, *, required=False, default=DEFAULT_VLLM_VERSION):
-    """Select a runtime, requiring an explicit label for specialized producers.
+def add_vllm_version_argument(parser, *, required=True, default=None):
+    """Select a runtime, requiring an explicit label unless overridden.
 
     Validate after parsing the whole command so a subparser can accept the flag
     too. Subparsers use SUPPRESS to preserve a label given before the command.
@@ -34,12 +34,13 @@ def add_vllm_version_argument(parser, *, required=False, default=DEFAULT_VLLM_VE
     labels = tuple(VLLM_VERSIONS)
     if isinstance(default, str) and not default.strip():
         raise ValueError("--vllm_version default must not be empty")
+    effective_required = False if default is argparse.SUPPRESS else required
     effective_default = (
         argparse.SUPPRESS
         if default is argparse.SUPPRESS
-        else (None if required else default)
+        else (None if effective_required else default)
     )
-    if required:
+    if effective_required:
         help_text = "Required vLLM version being measured"
     elif effective_default in (argparse.SUPPRESS, None):
         help_text = "vLLM version being measured"
@@ -57,7 +58,7 @@ def add_vllm_version_argument(parser, *, required=False, default=DEFAULT_VLLM_VE
 
     def parse_known_with_version(args=None, namespace=None):
         parsed, extras = orig_parse_known_args(args, namespace)
-        _validate_parsed_version(parser, parsed, required=required, labels=labels)
+        _validate_parsed_version(parser, parsed, required=effective_required, labels=labels)
         return parsed, extras
 
     parser.parse_known_args = parse_known_with_version
@@ -76,7 +77,13 @@ def resolve_output_root(args, field="output_dir"):
 
 def main():
     """Print the selected label and repository-relative data root for wrappers."""
-    label = sys.argv[1] or DEFAULT_VLLM_VERSION
+    if len(sys.argv) < 3:
+        raise SystemExit(
+            "Usage: python -m frontier.profiling.common.version_args <vllm_version> <repo_root>"
+        )
+    label = sys.argv[1]
+    if not label.strip():
+        raise SystemExit("Missing vLLM version; valid labels: " + ", ".join(VLLM_VERSIONS))
     if label not in VLLM_VERSIONS:
         raise SystemExit("Unknown vLLM version: " + label)
     print(label)

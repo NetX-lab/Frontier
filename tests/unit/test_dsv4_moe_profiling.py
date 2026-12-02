@@ -118,7 +118,7 @@ def test_dry_run_reports_the_mxfp4_expert_parallel_grid(monkeypatch, capsys):
         sys,
         "argv",
         [
-            "moe.main", "--dry_run", "--device", "h800", "--models", DSV4,
+            "moe.main", "--dry_run", "--vllm_version", "v0.28.0", "--device", "h800", "--models", DSV4,
             "--num_tensor_parallel_workers", "1",
             "--expert_parallel_sizes", "8", "16", "32",
             "--max_tokens", "32768", "--num_tokens_list", "1", "256", "32768",

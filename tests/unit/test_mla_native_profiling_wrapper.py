@@ -136,6 +136,7 @@ def _construct_attention_wrapper(
         dtype="bfloat16",
         profile_method=profile_method,
         output_dir="unused",
+        vllm_version="v0.10.2",
     )
     return wrapper, fake_backend
 
@@ -183,6 +184,7 @@ def test_attention_wrapper_rejects_mla_for_current_real_backends(
             dtype="bfloat16",
             profile_method="cuda_event",
             output_dir=str(tmp_path),
+            vllm_version="v0.10.2",
         )
 
 

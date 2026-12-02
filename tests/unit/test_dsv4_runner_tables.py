@@ -105,7 +105,7 @@ def test_replay_command_joins_the_sampling_run_of_the_other_branch(tmp_path, cap
     off.mkdir()
     attention = fixture(on, branch=LOGITS_PROCESSING_ON)
     fixture(off, branch=LOGITS_PROCESSING_OFF)
-    argv = ['replay', '--raw_dir', str(on), '--run_tag', 'on', '--needs_logits_processing', '1',
+    argv = ['replay', '--vllm_version', 'v0.28.0', '--raw_dir', str(on), '--run_tag', 'on', '--needs_logits_processing', '1',
             '--sampling_raw_dir', str(off), '--sampling_run_tag', 'off', '--sampling_needs_logits_processing', '0',
             '--attention_table', str(attention), '--output_dir', str(tmp_path / 'tables')]
     assert main(argv) == 0

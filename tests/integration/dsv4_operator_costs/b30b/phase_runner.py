@@ -53,6 +53,7 @@ def phase_command(config, phase, peers, node_rank, phase_path):
     target = ["-m", program] if key == "benchmark_module" else [str(Path(config["workspace"]) / program)]
     version_args = (["--vllm_version", VLLM_VERSION] if program in (
         "frontier.profiling.collectives.vllm_collective_benchmark",
+        "frontier.profiling.collectives.nixl_kv_read_benchmark",
         "tests/comparison/calibration/ep_kv_read_overlap_benchmark.py") else [])
     return [sys.executable, "-m", "torch.distributed.run", "--nnodes", str(count),
             "--nproc-per-node", str(len(phase["gpu_indices"][node_rank])),

@@ -156,7 +156,7 @@ def test_runtime_scheduler_uses_the_same_rank_tasks_as_the_plan(monkeypatch, ray
     import sys
     from frontier.profiling.moe import main as moe_main
     from test_moe_rank_plan import SPEC
-    monkeypatch.setattr(sys, "argv", ["moe.main", *SPEC["common_args"],
+    monkeypatch.setattr(sys, "argv", ["moe.main", "--vllm_version", "v0.28.0", *SPEC["common_args"],
         "--expert_parallel_sizes", "16", "--dp_lane_local_rows", "768,1"])
     args, _ = moe_main.parse_args()
     args.disable_ray = not ray_mode

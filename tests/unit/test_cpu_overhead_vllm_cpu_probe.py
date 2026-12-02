@@ -457,6 +457,7 @@ def test_cli_reads_each_serving_instance_and_writes_one_csv_per_family(tmp_path)
     eager_file, kernel_file = tmp_path / "out/cpu_overheads.csv", tmp_path / "out/cpu_overheads_kernel_only.csv"
 
     main([
+        "--vllm_version", "v0.10.2",
         "--cpu_probe_logs", str(tmp_path / "prefill/cpu_probe.jsonl"),
         "--cpu_probe_logs", str(tmp_path / "decode/cpu_probe.jsonl"),
         "--model_name", "tiny", "--tensor_parallel_degree", "1",
@@ -487,6 +488,7 @@ def test_cli_reads_dp_engines_with_their_stage_logs(tmp_path) -> None:
     kernel_file = tmp_path / "cpu_overheads_kernel_only.csv"
 
     main([
+        "--vllm_version", "v0.10.2",
         "--cpu_probe_logs", str(tmp_path / "cpu_probe_dp0.jsonl"), str(tmp_path / "cpu_probe_dp1.jsonl"),
         "--num_pipeline_stages", "2",
         "--model_name", "tiny", "--tensor_parallel_degree", "1",
@@ -509,6 +511,7 @@ def test_dp_forwards_beside_another_engine_prompt_are_left_out(tmp_path) -> None
         _write_engine(tmp_path / f"cpu_probe_dp{dp}.jsonl", [r for r, _ in steps], [[f for _, f in steps]])
 
     main([
+        "--vllm_version", "v0.10.2",
         "--cpu_probe_logs", str(tmp_path / "cpu_probe_dp0.jsonl"), str(tmp_path / "cpu_probe_dp1.jsonl"),
         "--model_name", "tiny", "--tensor_parallel_degree", "1",
         "--profiling_precision", "BF16", "--scheduling_mode", "sync",
@@ -648,6 +651,7 @@ def _write_dp_engines(tmp_path, dummy_pass_ends: list[float]) -> list[str]:
 
 def _cli_args(tmp_path, logs: list[str], edges: list[str]) -> list[str]:
     return [
+        "--vllm_version", "v0.10.2",
         "--cpu_probe_logs", *logs, "--engine_idle_edges_ms", *edges,
         "--model_name", "tiny", "--tensor_parallel_degree", "1",
         "--profiling_precision", "BF16", "--scheduling_mode", "sync",

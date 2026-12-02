@@ -250,6 +250,7 @@ def _worker_profile_attention_task(
         dtype=wrapper_args["dtype"],
         profile_method=wrapper_args.get("profile_method", "record_function"),
         output_dir=wrapper_args["output_dir"],
+        vllm_version=wrapper_args["vllm_version"],
     )
 
     result = wrapper.profile(attention_input)
@@ -317,6 +318,7 @@ def _worker_profile_mixed_attention_task(
         dtype=wrapper_args["dtype"],
         profile_method=wrapper_args.get("profile_method", "record_function"),
         output_dir=wrapper_args["output_dir"],
+        vllm_version=wrapper_args["vllm_version"],
     )
 
     result = wrapper.profile_mixed(mixed_input)
@@ -369,6 +371,7 @@ def _worker_profile_true_mixed_attention_task(
         dtype=wrapper_args["dtype"],
         profile_method=wrapper_args.get("profile_method", "record_function"),
         output_dir=wrapper_args["output_dir"],
+        vllm_version=wrapper_args["vllm_version"],
     )
 
     return wrapper.profile_true_mixed(true_mixed_input)
@@ -849,6 +852,7 @@ def profile_model(
         "dtype": dtype,
         "profile_method": args.profile_method,
         "output_dir": args.output_dir,
+        "vllm_version": args.vllm_version,
     }
 
     # Convert model_config to dict for multiprocessing serialization
@@ -878,6 +882,7 @@ def profile_model(
                 dtype,
                 args.profile_method,
                 args.output_dir,
+                args.vllm_version,
             )
             for _ in range(args.num_gpus)
         ]
@@ -976,6 +981,7 @@ def profile_model(
             dtype=dtype,
             profile_method=args.profile_method,
             output_dir=args.output_dir,
+            vllm_version=args.vllm_version,
         )
 
         for attention_input in input_combinations:
@@ -1058,6 +1064,7 @@ def profile_mixed_prefill(
         "dtype": dtype,
         "profile_method": args.profile_method,
         "output_dir": args.output_dir,
+        "vllm_version": args.vllm_version,
     }
 
     # Convert model_config to dict for multiprocessing serialization
@@ -1087,6 +1094,7 @@ def profile_mixed_prefill(
                 dtype,
                 args.profile_method,
                 args.output_dir,
+                args.vllm_version,
             )
             for _ in range(args.num_gpus)
         ]
@@ -1183,6 +1191,7 @@ def profile_mixed_prefill(
             dtype=dtype,
             profile_method=args.profile_method,
             output_dir=args.output_dir,
+            vllm_version=args.vllm_version,
         )
 
         for mixed_input in mixed_input_combinations:
@@ -1241,6 +1250,7 @@ def profile_true_mixed_batches(
         "dtype": dtype,
         "profile_method": args.profile_method,
         "output_dir": args.output_dir,
+        "vllm_version": args.vllm_version,
     }
     model_config_dict = model_config.to_dict()
 
@@ -1262,6 +1272,7 @@ def profile_true_mixed_batches(
                 dtype,
                 args.profile_method,
                 args.output_dir,
+                args.vllm_version,
             )
             for _ in range(args.num_gpus)
         ]
@@ -1351,6 +1362,7 @@ def profile_true_mixed_batches(
             dtype=dtype,
             profile_method=args.profile_method,
             output_dir=args.output_dir,
+            vllm_version=args.vllm_version,
         )
         for true_mixed_input in true_mixed_input_combinations:
             all_results.append(wrapper.profile_true_mixed(true_mixed_input))

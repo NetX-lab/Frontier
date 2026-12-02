@@ -27,7 +27,7 @@ def _run_dry_run(monkeypatch, *extra: str) -> None:
         sys,
         "argv",
         [
-            "linear_op.main", "--dry_run", "--models", DSV4,
+            "linear_op.main", "--dry_run", "--vllm_version", "v0.28.0", "--models", DSV4,
             "--num_tensor_parallel_workers", "1", "8",
             "--max_tokens", "8192", "--num_tokens_list", "1", "256", "8192",
             *extra,

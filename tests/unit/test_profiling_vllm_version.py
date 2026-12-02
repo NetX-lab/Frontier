@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, VLLM_VERSIONS, profiling_data_dir
+from frontier.config.vllm_versions import VLLM_VERSIONS, profiling_data_dir
 from frontier.profiling.common.vllm_compat import check_vllm_version
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -62,6 +62,18 @@ def test_entrypoint_output_defaults_and_explicit_roots(monkeypatch, tmp_path, la
     else:
         assert str(args.output_dir) == explicit
     assert not (tmp_path / "explicit").exists(), "parsing must not start a measurement or write output"
+
+
+@pytest.mark.parametrize("module,parse,argv,_output_flag", PARSERS)
+def test_all_standard_parsers_require_explicit_vllm_version(monkeypatch, capsys, module, parse, argv, _output_flag):
+    entry = importlib.import_module("frontier.profiling." + module)
+    monkeypatch.setattr(sys, "argv", ["profiler", *argv])
+    with pytest.raises(SystemExit) as raised:
+        getattr(entry, parse)()
+    assert raised.value.code == 2
+    err = capsys.readouterr().err
+    assert "--vllm_version is required" in err
+    assert all(valid in err for valid in VLLM_VERSIONS)
 
 
 @pytest.mark.parametrize("label", tuple(VLLM_VERSIONS))
@@ -265,6 +277,10 @@ def test_attention_wrapper_direct_output_defaults(monkeypatch, tmp_path):
         captured.append(path)
         raise _BoundaryReached()
     monkeypatch.setattr(attention_wrapper.os, "makedirs", mkdir)
+    with pytest.raises(ValueError, match="Either output_dir or vllm_version must be set"):
+        attention_wrapper.AttentionWrapper(None, None, 1, 1, 1, None, None)
+    with pytest.raises(ValueError, match="Unknown vLLM version"):
+        attention_wrapper.AttentionWrapper(None, None, 1, 1, 1, None, None, output_dir=str(tmp_path), vllm_version="unknown")
     for label in ("v0.10.2", "v0.28.0"):
         with pytest.raises(_BoundaryReached):
             attention_wrapper.AttentionWrapper(None, None, 1, 1, 1, None, None, vllm_version=label)
@@ -272,6 +288,81 @@ def test_attention_wrapper_direct_output_defaults(monkeypatch, tmp_path):
     with pytest.raises(_BoundaryReached):
         attention_wrapper.AttentionWrapper(None, None, 1, 1, 1, None, None, output_dir=str(tmp_path))
     assert captured.pop() == f"{tmp_path}/profiler_traces/"
+
+
+def test_attention_wrapper_requires_version_or_output_dir_without_gpu(tmp_path):
+    import os
+    script = f"""
+import json, sys, types
+sys.modules["torch"] = types.SimpleNamespace(
+    dtype=object, float16="float16", bfloat16="bfloat16",
+    device=lambda *a, **k: "cuda",
+    inference_mode=lambda: (lambda fn: fn),
+    nn=types.SimpleNamespace(Module=object, Parameter=object),
+)
+from frontier.profiling.attention.standalone import attention_wrapper as aw
+aw.configure_quantization_manager_for_model_name = lambda *_: None
+aw.set_attention_backend = lambda *_: None
+aw.get_attention_wrapper = lambda: types.SimpleNamespace(
+    supports_attention_family=lambda *_: True,
+    init=lambda *a: None,
+    get_cache_block=lambda *a, **k: None,
+)
+model = aw.ModelConfig.from_model_name("qwen2_dense_test")
+parallel = aw.ParallelConfig(pipeline_parallel_size=1, tensor_parallel_size=1)
+
+errors = {{}}
+try:
+    aw.AttentionWrapper(model, parallel, 1, 128, 16, None, "bfloat16", profile_method="cuda_event")
+except ValueError as exc:
+    errors["missing_both"] = str(exc)
+
+for bad in ("unknown-version", "", "   "):
+    try:
+        aw.AttentionWrapper(
+            model, parallel, 1, 128, 16, None, "bfloat16",
+            profile_method="cuda_event", output_dir={str(tmp_path)!r}, vllm_version=bad,
+        )
+    except ValueError as exc:
+        errors[f"invalid_{{bad!r}}"] = str(exc)
+
+created = []
+orig_makedirs = aw.os.makedirs
+aw.os.makedirs = lambda path, **kw: created.append(path) or orig_makedirs({str(tmp_path / "scratch")!r}, **kw)
+w_ver = aw.AttentionWrapper(
+    model, parallel, 1, 128, 16, None, "bfloat16",
+    profile_method="cuda_event", vllm_version="v0.28.0",
+)
+w_dir = aw.AttentionWrapper(
+    model, parallel, 1, 128, 16, None, "bfloat16",
+    profile_method="cuda_event", output_dir={str(tmp_path / "explicit")!r},
+)
+print(json.dumps({{
+    "errors": errors,
+    "w_ver": [w_ver.vllm_version, w_ver.output_dir],
+    "w_dir": [w_dir.vllm_version, w_dir.output_dir],
+    "created": created,
+}}))
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=ROOT,
+        env={**os.environ, "PYTHONPATH": str(ROOT)},
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stderr
+    payload = _parse_json_stdout(result.stdout)
+    assert "Either output_dir or vllm_version must be set" in payload["errors"]["missing_both"]
+    for bad in ("unknown-version", "", "   "):
+        assert "Unknown vLLM version" in payload["errors"][f"invalid_{bad!r}"]
+    assert payload["w_ver"] == ["v0.28.0", profiling_data_dir("v0.28.0")]
+    assert payload["w_dir"] == [None, str(tmp_path / "explicit")]
+    assert payload["created"] == [
+        f"{profiling_data_dir('v0.28.0')}/profiler_traces/",
+        f"{tmp_path / 'explicit'}/profiler_traces/",
+    ]
 
 
 @pytest.mark.parametrize("script", ["profile_linear_op.sh", "profile_moe.sh", "profile_attention_chunked_prefill.sh",
@@ -307,7 +398,7 @@ def test_wrapper_unknown_version_fails(script):
 ])
 def test_explicit_artifact_paths_stay_required(monkeypatch, tmp_path, module, argv, required):
     entry = import_entry(module)
-    captured = _capture_parser(monkeypatch, argv)
+    captured = _capture_parser(monkeypatch, ["--vllm_version", "v0.28.0", *argv])
     parse = getattr(entry, "parse_args", entry.main)
     with pytest.raises(SystemExit) as raised:
         parse()
@@ -532,21 +623,32 @@ def _run_blocked_module(module: str, argv: list[str]) -> subprocess.CompletedPro
 def test_version_args_alias_empty_rejection_and_parse_known_args(flag, label):
     from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
 
-    optional_parser = argparse.ArgumentParser()
-    add_vllm_version_argument(optional_parser, default=None)
-    assert optional_parser.parse_args([]).vllm_version is None
-    assert optional_parser.parse_args([flag, label]).vllm_version == label
-    parsed_known, extras = optional_parser.parse_known_args([flag, label, "--extra", "1"])
+    required_parser = argparse.ArgumentParser()
+    add_vllm_version_argument(required_parser)
+    assert required_parser.parse_args([flag, label]).vllm_version == label
+    parsed_known, extras = required_parser.parse_known_args([flag, label, "--extra", "1"])
     assert parsed_known.vllm_version == label
     assert extras == ["--extra", "1"]
+    for missing_argv in ([], ["--extra", "1"]):
+        with pytest.raises(SystemExit) as missing:
+            required_parser.parse_known_args(missing_argv)
+        assert missing.value.code == 2
 
-    required_parser = argparse.ArgumentParser()
-    add_vllm_version_argument(required_parser, required=True)
-    assert required_parser.parse_args([flag, label]).vllm_version == label
-    assert required_parser.parse_known_args([flag, label, "--extra", "1"])[0].vllm_version == label
-    with pytest.raises(SystemExit) as missing:
-        required_parser.parse_known_args(["--extra", "1"])
-    assert missing.value.code == 2
+    optional_parser = argparse.ArgumentParser()
+    add_vllm_version_argument(optional_parser, required=False)
+    assert optional_parser.parse_args([]).vllm_version is None
+    assert optional_parser.parse_args([flag, label]).vllm_version == label
+    assert optional_parser.parse_known_args([flag, label, "--extra", "1"])[0].vllm_version == label
+
+    parent = argparse.ArgumentParser()
+    add_vllm_version_argument(parent)
+    sub = parent.add_subparsers(dest="cmd", required=True).add_parser("run")
+    add_vllm_version_argument(sub, default=argparse.SUPPRESS)
+    assert parent.parse_args([flag, label, "run"]).vllm_version == label
+    assert parent.parse_args(["run", flag, label]).vllm_version == label
+    with pytest.raises(SystemExit) as sub_missing:
+        parent.parse_args(["run"])
+    assert sub_missing.value.code == 2
 
     for bad_parser in (optional_parser, required_parser):
         for empty in ("", "   "):
@@ -561,20 +663,23 @@ def test_version_args_alias_empty_rejection_and_parse_known_args(flag, label):
         resolve_output_root(SimpleNamespace(output_dir=None, vllm_version=None))
 
 
-def test_version_args_wrapper_preserves_omitted_default_and_rejects_unknown():
+def test_version_args_wrapper_requires_explicit_version_and_rejects_bad_inputs():
     import os
-    omitted = subprocess.run(
-        [sys.executable, "-m", "frontier.profiling.common.version_args", "", str(ROOT)],
-        cwd=ROOT, env={**os.environ, "PYTHONPATH": str(ROOT)}, capture_output=True, text=True,
-    )
-    assert omitted.returncode == 0
-    assert omitted.stdout.splitlines() == [DEFAULT_VLLM_VERSION, str(ROOT / profiling_data_dir(DEFAULT_VLLM_VERSION))]
+    for label in VLLM_VERSIONS:
+        ok = subprocess.run(
+            [sys.executable, "-m", "frontier.profiling.common.version_args", label, str(ROOT)],
+            cwd=ROOT, env={**os.environ, "PYTHONPATH": str(ROOT)}, capture_output=True, text=True,
+        )
+        assert ok.returncode == 0, ok.stderr
+        assert ok.stdout.splitlines() == [label, str(ROOT / profiling_data_dir(label))]
 
-    unknown = subprocess.run(
-        [sys.executable, "-m", "frontier.profiling.common.version_args", "   ", str(ROOT)],
-        cwd=ROOT, env={**os.environ, "PYTHONPATH": str(ROOT)}, capture_output=True, text=True,
-    )
-    assert unknown.returncode != 0
+    for bad_argv in ([], ["v0.10.2"], ["", str(ROOT)], ["   ", str(ROOT)], ["unknown-version", str(ROOT)]):
+        bad = subprocess.run(
+            [sys.executable, "-m", "frontier.profiling.common.version_args", *bad_argv],
+            cwd=ROOT, env={**os.environ, "PYTHONPATH": str(ROOT)}, capture_output=True, text=True,
+        )
+        assert bad.returncode != 0
+        assert bad.stdout == ""
 
 
 @pytest.mark.parametrize("module,command,base_args", [
@@ -608,6 +713,10 @@ def test_subcommand_suppress_propagation_help_and_empty_rejection(
     argv = [flag, label, *sub_args] if position == "before" else [*sub_args, flag, label]
     assert parser.parse_args(argv).vllm_version == label
 
+    with pytest.raises(SystemExit) as omitted_err:
+        parser.parse_args(sub_args)
+    assert omitted_err.value.code == 2
+
     empty_argv = [flag, "", *sub_args] if position == "before" else [*sub_args, flag, ""]
     with pytest.raises(SystemExit) as empty_err:
         parser.parse_args(empty_argv)
@@ -618,7 +727,7 @@ def test_subcommand_suppress_propagation_help_and_empty_rejection(
 
 
 @pytest.mark.parametrize("flag", ["--vllm_version", "--vllm-version"])
-def test_expanded_optional_cli_receivers_default_none_alias_and_empty_rejection(tmp_path, flag):
+def test_expanded_cli_receivers_require_version_and_reject_empty(tmp_path, capsys, flag):
     from frontier.profiling.attention import cli as attention_cli
     from frontier.profiling.collectives import nixl_kv_read_benchmark as nixl_bench
     from frontier.profiling.cpu_overhead import vllm_cpu_probe
@@ -636,6 +745,10 @@ def test_expanded_optional_cli_receivers_default_none_alias_and_empty_rejection(
         (dsv4_tables.build_parser(), [
             "block", "--block_dir", "b", "--grid", "g", "--run_tag", "r", "--output_dir", "o",
         ]),
+        (dsv4_tables.build_parser(), [
+            "replay", "--raw_dir", "r", "--attention_table", "a", "--needs_logits_processing", "0",
+            "--run_tag", "t", "--output_dir", "o",
+        ]),
         (dsv4_replay_gaps.build_parser(), [
             "--raw_files", "r.jsonl", "--output_dir", str(tmp_path), "--device", "h200",
             "--model", "m", "--diagnostics_path", str(tmp_path / "diag.json"),
@@ -646,15 +759,19 @@ def test_expanded_optional_cli_receivers_default_none_alias_and_empty_rejection(
         ]),
     ]
     for parser, argv in cases:
-        assert parser.parse_args(argv).vllm_version is None
+        with pytest.raises(SystemExit) as missing_err:
+            parser.parse_args(argv)
+        assert missing_err.value.code == 2
+        assert "--vllm_version is required" in capsys.readouterr().err
         assert parser.parse_args([*argv, flag, "step-5-preview"]).vllm_version == "step-5-preview"
         with pytest.raises(SystemExit) as empty_err:
             parser.parse_args([*argv, flag, ""])
         assert empty_err.value.code == 2
 
-    # attention/cli.py also defaults to None when omitted without crashing parse_args().
-    assert attention_cli.parse_args([]).vllm_version is None
-    assert attention_cli.parse_args([]).output_dir is None
+    with pytest.raises(SystemExit) as attn_missing:
+        attention_cli.parse_args([])
+    assert attn_missing.value.code == 2
+    assert "--vllm_version is required" in capsys.readouterr().err
     parsed_attn = attention_cli.parse_args([flag, "v0.28.0"])
     assert parsed_attn.vllm_version == "v0.28.0"
     assert Path(parsed_attn.output_dir) == Path(profiling_data_dir("v0.28.0"))
@@ -681,7 +798,14 @@ def test_nixl_kv_read_benchmark_list_cases_runs_pure_cpu_with_blocked_torch_vllm
     }
     cfg_path = tmp_path / "nixl.json"
     cfg_path.write_text(json.dumps(config))
-    for extra in ([], ["--vllm_version", "v0.28.0"], ["--vllm-version", "step-5-preview"]):
+    omitted = _run_blocked_module(
+        "frontier.profiling.collectives.nixl_kv_read_benchmark",
+        ["--config", str(cfg_path), "--list-cases"],
+    )
+    assert omitted.returncode == 2
+    assert "--vllm_version is required" in omitted.stderr
+
+    for extra in (["--vllm_version", "v0.28.0"], ["--vllm-version", "step-5-preview"]):
         result = _run_blocked_module(
             "frontier.profiling.collectives.nixl_kv_read_benchmark",
             ["--config", str(cfg_path), "--list-cases", *extra],
@@ -701,15 +825,15 @@ def test_cpu_overhead_vllm_replay_parent_evidence_cli_and_roundtrip(tmp_path, mo
 
     # Parent evidence flags require --backend vllm.
     with pytest.raises(SystemExit) as wrong_backend:
-        cpu_main.parse_args(["--backend", "sarathi", "--parent_evidence", "parent.json"])
+        cpu_main.parse_args(["--vllm_version", "v0.10.2", "--backend", "sarathi", "--parent_evidence", "parent.json"])
     assert wrong_backend.value.code == 2
 
     with pytest.raises(SystemExit) as bad_sha:
-        cpu_main.parse_args(["--backend", "vllm", "--parent_input_sha256", "not-hex"])
+        cpu_main.parse_args(["--vllm_version", "v0.10.2", "--backend", "vllm", "--parent_input_sha256", "not-hex"])
     assert bad_sha.value.code == 2
 
     with pytest.raises(SystemExit) as empty_parent:
-        cpu_main.parse_args(["--backend", "vllm", "--parent_evidence", "  "])
+        cpu_main.parse_args(["--vllm_version", "v0.10.2", "--backend", "vllm", "--parent_evidence", "  "])
     assert empty_parent.value.code == 2
 
     replay_file = tmp_path / "replay.jsonl"
@@ -830,6 +954,7 @@ def test_nixl_read_profile_parent_evidence_and_expected_nodes(tmp_path):
 
     with pytest.raises(ValueError, match="Expected 4 node server.log"):
         nixl_read_profile.main([
+            "--vllm-version", "step-5-preview",
             "--case", "h200_32", "--server-logs", str(logs_dir),
             "--prompt-tokens", str(prompt_tokens), "--profile-identity", "fixture-id",
             "--expected-nodes", "4", "--output", str(tmp_path / "missing_nodes.json"),
@@ -837,6 +962,7 @@ def test_nixl_read_profile_parent_evidence_and_expected_nodes(tmp_path):
 
     with pytest.raises(SystemExit) as bad_nodes:
         nixl_read_profile.main([
+            "--vllm-version", "step-5-preview",
             "--case", "h200_32", "--server-logs", str(logs_dir),
             "--prompt-tokens", str(prompt_tokens), "--profile-identity", "fixture-id",
             "--expected-nodes", "0", "--output", str(tmp_path / "bad_nodes.json"),
@@ -851,22 +977,26 @@ def _parse_json_stdout(stdout: str) -> dict:
     return json.loads(stdout[match.start():])
 
 
-@pytest.mark.parametrize("module,base_argv,absent_version", [
-    ("frontier.profiling.linear_op.main", ["--models", "qwen2_dense_test", "--num_tensor_parallel_workers", "1", "--num_tokens_list", "16"], DEFAULT_VLLM_VERSION),
-    ("frontier.profiling.moe.main", ["--device", "h200", "--models", "Qwen3-30B-A3B-tiny", "--num_tensor_parallel_workers", "1", "--num_tokens_list", "16"], DEFAULT_VLLM_VERSION),
-    ("frontier.profiling.attention.main", ["--models", "qwen2_dense_test", "--num_tensor_parallel_workers", "1", "--max_seq_len", "64", "--max_model_len", "64", "--precision", "BF16"], None),
-    ("frontier.profiling.collectives.main", ["--num_gpus", "4", "--num_workers_per_node_combinations", "2", "4"], DEFAULT_VLLM_VERSION),
+@pytest.mark.parametrize("module,base_argv", [
+    ("frontier.profiling.linear_op.main", ["--models", "qwen2_dense_test", "--num_tensor_parallel_workers", "1", "--num_tokens_list", "16"]),
+    ("frontier.profiling.moe.main", ["--device", "h200", "--models", "Qwen3-30B-A3B-tiny", "--num_tensor_parallel_workers", "1", "--num_tokens_list", "16"]),
+    ("frontier.profiling.attention.main", ["--models", "qwen2_dense_test", "--num_tensor_parallel_workers", "1", "--max_seq_len", "64", "--max_model_len", "64", "--precision", "BF16"]),
+    ("frontier.profiling.collectives.main", ["--num_gpus", "4", "--num_workers_per_node_combinations", "2", "4"]),
 ])
 def test_all_four_families_dry_run_pure_cpu_with_blocked_torch_and_vllm(
-    tmp_path, module, base_argv, absent_version
+    tmp_path, module, base_argv
 ):
     dry_root = tmp_path / "unused_output"
-    for extra, expected_version in (
-        ([], absent_version),
-        (["--vllm_version", "v0.28.0"], "v0.28.0"),
-        (["--vllm-version", "step-5-preview"], "step-5-preview"),
+    for extra in ([], ["--output_dir", str(dry_root)]):
+        omitted = _run_blocked_module(module, [*base_argv, "--dry_run", *extra])
+        assert omitted.returncode == 2
+        assert "--vllm_version is required" in omitted.stderr
+
+    for flag, expected_version in (
+        ("--vllm_version", "v0.28.0"),
+        ("--vllm-version", "step-5-preview"),
     ):
-        result = _run_blocked_module(module, [*base_argv, "--output_dir", str(dry_root), "--dry_run", *extra])
+        result = _run_blocked_module(module, [*base_argv, "--output_dir", str(dry_root), "--dry_run", flag, expected_version])
         assert result.returncode == 0, result.stderr
         payload = _parse_json_stdout(result.stdout)
         steps = payload["profiled_steps"] if "profiled_steps" in payload else sum(
@@ -877,13 +1007,26 @@ def test_all_four_families_dry_run_pure_cpu_with_blocked_torch_and_vllm(
             assert payload["vllm_version"] == expected_version
         assert not dry_root.exists()
 
-    if absent_version is None:
-        omitted = _run_blocked_module(module, [*base_argv, "--dry_run"])
-        assert omitted.returncode == 0, omitted.stderr
-        omitted_payload = _parse_json_stdout(omitted.stdout)
-        assert omitted_payload["vllm_version"] is None
-        assert omitted_payload["output_dir"] is None
-
     empty = _run_blocked_module(module, [*base_argv, "--dry_run", "--vllm-version", ""])
     assert empty.returncode == 2
+
+
+def test_no_default_vllm_version_references_under_profiling():
+    offenders = []
+    for path in sorted((ROOT / "frontier/profiling").rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                for alias in node.names:
+                    if alias.name == "DEFAULT_VLLM_VERSION" or alias.asname == "DEFAULT_VLLM_VERSION":
+                        offenders.append(f"{path.relative_to(ROOT)}:{node.lineno} import {alias.name}")
+            elif isinstance(node, ast.Import):
+                for alias in node.names:
+                    if alias.name == "DEFAULT_VLLM_VERSION" or alias.asname == "DEFAULT_VLLM_VERSION":
+                        offenders.append(f"{path.relative_to(ROOT)}:{node.lineno} import {alias.name}")
+            elif isinstance(node, ast.Name) and node.id == "DEFAULT_VLLM_VERSION":
+                offenders.append(f"{path.relative_to(ROOT)}:{node.lineno} name DEFAULT_VLLM_VERSION")
+            elif isinstance(node, ast.Attribute) and node.attr == "DEFAULT_VLLM_VERSION":
+                offenders.append(f"{path.relative_to(ROOT)}:{node.lineno} attr DEFAULT_VLLM_VERSION")
+    assert offenders == [], "Unexpected DEFAULT_VLLM_VERSION references:\n" + "\n".join(offenders)
 

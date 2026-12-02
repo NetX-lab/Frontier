@@ -462,7 +462,7 @@ def test_benchmark_records_rank_zero_case_boundaries_for_both_sweeps(tmp_path, m
     plan_keys = [(s.name, c.name) for s, c in plan]
     path = tmp_path / 'benchmark.json'
     path.write_text(json.dumps(config))
-    monkeypatch.setattr(sys, 'argv', ['benchmark', '--config', str(path)])
+    monkeypatch.setattr(sys, 'argv', ['benchmark', '--vllm_version', 'step-5-preview', '--config', str(path)])
     monkeypatch.setenv('NCCL_DEBUG_FILE', str(tmp_path / 'nccl.%h.%p.log'))
     monkeypatch.setattr(bench.socket, 'gethostname', lambda: 'node0.example')
     log = tmp_path / f'nccl.node0.{bench.os.getpid()}.log'

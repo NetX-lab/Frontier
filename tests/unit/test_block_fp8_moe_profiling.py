@@ -32,7 +32,7 @@ def test_dry_run_lists_block_fp8_expert_parallel_grid(monkeypatch, capsys):
         sys,
         "argv",
         [
-            "moe.main", "--dry_run", "--device", "h800", "--models", DEEPSEEK_V3,
+            "moe.main", "--dry_run", "--vllm_version", "v0.28.0", "--device", "h800", "--models", DEEPSEEK_V3,
             "--num_tensor_parallel_workers", "1",
             "--expert_parallel_sizes", "8", "16", "32",
             "--max_tokens", "8192", "--num_tokens_list", "1", "256", "8192",
@@ -54,7 +54,7 @@ def test_dry_run_lists_block_fp8_expert_parallel_grid(monkeypatch, capsys):
 def test_revisions_must_be_given_together(monkeypatch):
     with pytest.raises(SystemExit):
         _parse_args(
-            monkeypatch, "--dry_run", "--device", "h800", "--model_config_revision", "abc"
+            monkeypatch, "--dry_run", "--vllm_version", "v0.28.0", "--device", "h800", "--model_config_revision", "abc"
         )
 
 
@@ -64,7 +64,7 @@ def test_runtime_identity_columns_record_the_measured_table(monkeypatch):
         runtime_identity, "collect_runtime_versions", lambda: {"vllm": "0.28.0"}
     )
     args = _parse_args(
-        monkeypatch, "--device", "h800", "--models", DEEPSEEK_V3, "--source_revision", "src",
+        monkeypatch, "--vllm_version", "v0.28.0", "--device", "h800", "--models", DEEPSEEK_V3, "--source_revision", "src",
         "--model_config_revision", "cfg",
     )
     quant_signature = ModelConfig.from_model_name(DEEPSEEK_V3).get_quant_signature()
