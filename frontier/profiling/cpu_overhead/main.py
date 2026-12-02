@@ -1,7 +1,7 @@
 import argparse
+from dataclasses import replace
 import datetime
 import gc
-import hashlib
 import json
 import os
 from itertools import product
@@ -10,6 +10,15 @@ from typing import Any, List, Sequence
 
 import pandas as pd
 
+from frontier.profiling.common.offline_provenance import (
+    RawInputSpec,
+    ValidatedOfflineLineage,
+    add_parent_evidence_arguments,
+    extract_probe_log_metadata,
+    quarantine_or_raise,
+    validate_offline_lineage,
+    write_offline_provenance_sidecar,
+)
 from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
 from frontier.profiling.common.worker_attestation import (
     ensure_unverified_runtime_output_allowed,
@@ -19,6 +28,7 @@ from frontier.profiling.common.worker_attestation import (
     write_verified_provenance_sidecar,
 )
 from frontier.provenance.contract import LaunchTopology
+from frontier.provenance.envelope import ExtrapolationMetadata, least_trusted_status
 from frontier.config.precision_type import PrecisionType
 from frontier.logger import init_logger
 from frontier.profiling.cpu_overhead.analytical import (
@@ -161,6 +171,11 @@ def parse_args(argv: Sequence[str] | None = None):
             "for offline --backend vllm replay verification."
         ),
     )
+    add_parent_evidence_arguments(
+        parser,
+        include_expected_nodes=True,
+        include_expected_cells=True,
+    )
     args = parser.parse_args(argv)
     if args.vllm_cpu_overhead_input_file is not None and not args.vllm_cpu_overhead_input_file.strip():
         parser.error("--vllm_cpu_overhead_input_file must not be empty")
@@ -203,6 +218,7 @@ def profile_model(
     vllm_version: str | None = None,
     allow_unverified_runtime: bool = False,
     suppressed_paths: tuple[Path, ...] = (),
+    offline_lineage: ValidatedOfflineLineage | None = None,
 ) -> dict:
     measurable_tp_degrees, missing_tp_degrees = resolve_single_node_tp_plan(
         requested_tp_degrees=tensor_parallel_degrees,
@@ -327,6 +343,47 @@ def profile_model(
             target_tp_degrees=tensor_parallel_degrees,
         )
     df = validate_cpu_overhead_dataframe(df, expected_precision=precision)
+    if backend.name == "vllm" and offline_lineage is not None:
+        extrap_rows = df[df["cpu_overhead_source"] == "analytical_tp_scaling"]
+        extrap_count = int(len(extrap_rows))
+        if extrap_count > 0:
+            extrap_meta = ExtrapolationMetadata(
+                has_extrapolated_rows=True,
+                extrapolated_row_count=extrap_count,
+                extrapolation_method="analytical_tp_scaling",
+                extrapolated_keys=tuple(f"tp={int(tp)}" for tp in sorted(missing_tp_degrees)),
+            )
+            effective_status = least_trusted_status(
+                (offline_lineage.verification_status, "extrapolated")
+            )
+        else:
+            extrap_meta = ExtrapolationMetadata()
+            effective_status = offline_lineage.verification_status
+        final_lineage = replace(
+            offline_lineage,
+            verification_status=effective_status,
+            extrapolation=extrap_meta,
+        )
+        df.to_csv(csv_path)
+        write_offline_provenance_sidecar(
+            primary_artifact_path=csv_path,
+            artifact_paths=(csv_path,),
+            lineage=final_lineage,
+            producer_family="cpu_overhead",
+            op_family="cpu_overhead",
+            executed_provider="vllm_cpu_replay",
+            measurement_family="VLLM_CPU_OVERHEAD_REPLAY",
+            model_name=model_name,
+            v1_sidecar={
+                "model_name": model_name,
+                "precision": precision,
+                "backend": backend.name,
+                "extrapolated_row_count": extrap_count,
+                "engine_fingerprint": final_lineage.declared_instrumentation.engine_fingerprint,
+            },
+        )
+        return
+
     df.to_csv(csv_path)
     if backend.name != "vllm" and vllm_version is not None and last_validated_receipts and last_topology is not None:
         write_verified_provenance_sidecar(
@@ -351,27 +408,102 @@ def profile_model(
         )
 
 
-def _validate_vllm_replay_parent_evidence(args: argparse.Namespace) -> None:
+def _extract_vllm_replay_inline_metadata(input_path: Path) -> list[dict[str, Any]]:
+    if not input_path.is_file():
+        return []
+    if input_path.suffix == ".jsonl":
+        _, meta = extract_probe_log_metadata(input_path)
+        return meta
+    if input_path.suffix == ".json":
+        payload = json.loads(input_path.read_text(encoding="utf-8"))
+        out: list[dict[str, Any]] = []
+        if isinstance(payload, dict):
+            if any(
+                k in payload
+                for k in (
+                    "engine_fingerprint",
+                    "declared_instrumentation",
+                    "vllm_version_label",
+                    "vllm_version",
+                    "installed_vllm_version",
+                    "runtime_versions",
+                    "worker_receipts",
+                )
+            ):
+                out.append(dict(payload, _source_path=str(input_path)))
+            records = payload.get("records")
+            if isinstance(records, list):
+                for rec in records:
+                    if isinstance(rec, dict) and any(
+                        k in rec for k in ("engine_fingerprint", "vllm_version_label", "runtime_versions")
+                    ):
+                        out.append(dict(rec, _source_path=str(input_path)))
+        elif isinstance(payload, list):
+            for rec in payload:
+                if isinstance(rec, dict) and any(
+                    k in rec for k in ("engine_fingerprint", "vllm_version_label", "runtime_versions")
+                ):
+                    out.append(dict(rec, _source_path=str(input_path)))
+        return out
+    return []
+
+
+def _validate_vllm_replay_parent_evidence(
+    args: argparse.Namespace,
+    *,
+    suppressed_paths: tuple[Path, ...],
+) -> ValidatedOfflineLineage | None:
     if args.backend != "vllm":
-        return
-    for raw_path in args.parent_evidence or ():
-        evidence_path = Path(raw_path)
-        if not evidence_path.is_file():
-            raise FileNotFoundError(f"Parent evidence file does not exist: {evidence_path}")
-        payload = json.loads(evidence_path.read_text(encoding="utf-8"))
-        if not isinstance(payload, dict):
-            raise ValueError(f"Parent evidence file must contain a JSON object: {evidence_path}")
-    if args.parent_input_sha256 is not None:
+        return None
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    target_path = Path(args.output_dir) / args.models[0] / "cpu_overhead.csv"
+    try:
+        for raw_path in args.parent_evidence or ():
+            evidence_path = Path(raw_path)
+            if not evidence_path.is_file():
+                raise FileNotFoundError(f"Parent evidence file does not exist: {evidence_path}")
         if not args.vllm_cpu_overhead_input_file:
-            raise ValueError("--parent_input_sha256 requires --vllm_cpu_overhead_input_file")
+            raise ValueError(
+                "CPU overhead backend 'vllm' requires --vllm_cpu_overhead_input_file."
+            )
         input_path = Path(args.vllm_cpu_overhead_input_file)
         if not input_path.is_file():
-            raise FileNotFoundError(f"vLLM CPU overhead input file does not exist: {input_path}")
-        actual = hashlib.sha256(input_path.read_bytes()).hexdigest().lower()
-        if actual != args.parent_input_sha256:
-            raise ValueError(
-                f"--vllm_cpu_overhead_input_file SHA-256 mismatch: expected {args.parent_input_sha256}, got {actual}"
+            raise FileNotFoundError(
+                f"vLLM CPU overhead input file does not exist: {input_path}"
             )
+        expected_map = (
+            {input_path: args.parent_input_sha256}
+            if args.parent_input_sha256 is not None
+            else None
+        )
+        inline_meta = _extract_vllm_replay_inline_metadata(input_path)
+        return validate_offline_lineage(
+            vllm_version_label=args.vllm_version,
+            op_family="cpu_overhead",
+            producer_family="cpu_overhead",
+            executed_provider="vllm_cpu_replay",
+            raw_inputs=(RawInputSpec(role="vllm_replay_input", path=input_path),),
+            explicit_parent_evidence=args.parent_evidence,
+            expected_input_sha256=expected_map,
+            inline_engine_records=inline_meta,
+            expected_nodes=getattr(args, "expected_nodes", None) or (),
+            expected_cells=getattr(args, "expected_cells", None) or (),
+            tp_size=max(int(tp) for tp in args.num_tensor_parallel_workers),
+            require_cpu_probe=True,
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        qpath = quarantine_or_raise(
+            allow_unverified_runtime=allow_unverified,
+            error=exc,
+            target_path=target_path,
+            default_stem="cpu_overhead",
+            vllm_version_label=args.vllm_version,
+            producer_family="cpu_overhead",
+            op_family="cpu_overhead",
+            executed_provider="vllm_cpu_replay",
+            suppressed_production_paths=suppressed_paths,
+        )
+        raise _CpuOverheadQuarantined(qpath) from exc
 
 
 def main():
@@ -390,9 +522,14 @@ def main():
     ensure_unverified_runtime_output_allowed(
         [args.output_dir, *suppressed_paths], allow_unverified_runtime=allow_unverified
     )
+    try:
+        offline_lineage = _validate_vllm_replay_parent_evidence(
+            args, suppressed_paths=suppressed_paths
+        )
+    except _CpuOverheadQuarantined:
+        return
     if args.backend == "vllm":
         os.makedirs(args.output_dir, exist_ok=True)
-    _validate_vllm_replay_parent_evidence(args)
     backend = create_cpu_overhead_backend(
         args.backend,
         vllm_cpu_overhead_input_file=args.vllm_cpu_overhead_input_file,
@@ -452,6 +589,7 @@ def main():
                     vllm_version=args.vllm_version,
                     allow_unverified_runtime=allow_unverified,
                     suppressed_paths=suppressed_paths,
+                    offline_lineage=offline_lineage,
                 )
         except _CpuOverheadQuarantined:
             return

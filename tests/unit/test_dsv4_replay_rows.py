@@ -245,10 +245,45 @@ def test_mixed_kernel_counts_in_same_key_are_rejected(plan):
 
 
 def test_aggregate_writes_replay_filename_schema_and_graph_identity(plan, tmp_path):
+    from frontier.profiling.common.worker_attestation import (
+        attest_worker_runtime,
+        build_single_process_topology,
+        write_verified_provenance_sidecar,
+    )
+    from frontier.provenance.contract import DeclaredInstrumentation
+
     record = saved_records(plan)
     raw = tmp_path / "raw"
     raw.mkdir()
-    (raw / "dsv4_raw_e0.jsonl").write_text("".join(json.dumps(r) + "\n" for r in (record.engine, *record.steps, *record.calls, *record.intervals)))
+    raw_file = raw / "dsv4_raw_e0.jsonl"
+    raw_file.write_text("".join(json.dumps(r) + "\n" for r in (record.engine, *record.steps, *record.calls, *record.intervals)))
+    receipt = attest_worker_runtime(
+        vllm_version_label="v0.28.0",
+        op_family="dsv4_attention",
+        mode="graph_replay",
+        executed_provider="vllm_dsv4_graph_replay",
+        declared_instrumentation=DeclaredInstrumentation(kind="graph_replay_hooks", hooks=("cuda_graph",)),
+        platform="cuda",
+        device_name=record.engine["device_name"],
+        device_capability=record.engine["device_capability"],
+        runtime_versions={"vllm": "0.28.0", "torch": "2.9.0", "torch_cuda": "12.8", "triton": "3.5.0", "flashinfer-python": "0.6.0"},
+        global_rank=0,
+        local_rank=0,
+    )
+    write_verified_provenance_sidecar(
+        primary_artifact_path=raw_file,
+        artifact_paths=(raw_file,),
+        vllm_version_label="v0.28.0",
+        platform="cuda",
+        op_family="dsv4_attention",
+        producer_family="dsv4_attention",
+        execution_mode="graph_replay",
+        measurement_family="RAW_REPLAY_RECORDS",
+        launch_topology=build_single_process_topology(),
+        participant_receipts=(receipt,),
+        device_sku="h200",
+        allow_shared_device_uuid=True,
+    )
     main.main(["aggregate", *PLAN_ARGS, *bridge.graph_mode_flags(MODE, (1, 2, 4, 8)),
                "--raw_dir", str(raw), "--output_root", str(tmp_path / "output"), "--device", "h200",
                "--source_revision", "source", "--model_config_revision", "config", "--allow_partial_engines"])

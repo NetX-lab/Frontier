@@ -188,6 +188,21 @@ def validate_identities(records: Sequence[ReplayRecords]) -> Mapping[str, Any]:
         for field in expected:
             if actual[field] != expected[field]:
                 raise ValueError(f"Replay identity differs in {record.source}: {field}={actual[field]!r}, expected {expected[field]!r}")
+        for extra_key in ("vllm_version_label", "runtime_fingerprint"):
+            first_val = records[0].engine.get(extra_key)
+            cur_val = record.engine.get(extra_key)
+            if first_val != cur_val and (first_val is not None or cur_val is not None):
+                raise ValueError(
+                    f"Replay identity differs in {record.source}: {extra_key}={cur_val!r}, expected {first_val!r}"
+                )
+        first_versions = records[0].engine.get(RUNTIME_VERSIONS) or {}
+        cur_versions = record.engine.get(RUNTIME_VERSIONS) or {}
+        for ver_key in set(first_versions) | set(cur_versions):
+            if first_versions.get(ver_key) != cur_versions.get(ver_key):
+                raise ValueError(
+                    f"Replay identity differs in {record.source}: {ver_key}={cur_versions.get(ver_key)!r}, "
+                    f"expected {first_versions.get(ver_key)!r}"
+                )
     return expected
 
 

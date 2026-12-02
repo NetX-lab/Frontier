@@ -44,21 +44,26 @@ from frontier.profiling.attention.dsa.rows import (
     read_records,
     write_rows_csv,
 )
+from frontier.profiling.common.offline_provenance import (
+    OfflineProvenanceError,
+    RawInputSpec,
+    ValidatedOfflineLineage,
+    add_parent_evidence_arguments,
+    quarantine_or_raise,
+    validate_offline_lineage,
+    write_offline_provenance_sidecar,
+)
 from frontier.profiling.common.runtime_identity import (
     RuntimeIdentity,
     file_sha256,
     validate_source_revision_token,
 )
 from frontier.profiling.common.worker_attestation import (
-    attest_worker_runtime,
-    build_single_process_topology,
     ensure_unverified_runtime_output_allowed,
     parse_source_revision_arg,
     run_preflight_version_and_dependency_checks,
     sidecar_path_for,
-    write_verified_provenance_sidecar,
 )
-from frontier.provenance.contract import DeclaredInstrumentation, ParticipantReceipt, validate_participant_receipts
 
 GRAPH_MODE_EAGER = "eager"
 _PROFILE_METHOD_BY_MEASUREMENT = {CUDA_EVENT: "cuda_event", KERNEL_ONLY: "record_function"}
@@ -229,6 +234,68 @@ def _engine_identity_fields(records: list[dict]) -> dict:
     return fields
 
 
+def _validate_aggregate_lineage(
+    *,
+    args: argparse.Namespace,
+    plan: Any,
+    engines: list[dict],
+    raw_paths: Sequence[Path],
+    op_family: str,
+    executed_provider: str,
+    missing_engines: Sequence[int] = (),
+) -> ValidatedOfflineLineage:
+    """Validate raw trace provenance, worker receipts, completeness, and build uniformity."""
+    per_file_records: list[RawInputSpec] = []
+    for raw_path in raw_paths:
+        engine_rec = next(
+            (rec for rec in read_records([raw_path]) if rec.get("kind") == "engine"),
+            None,
+        )
+        node_id = None
+        rank = None
+        if engine_rec and engine_rec.get("worker_receipts"):
+            first_receipt = engine_rec["worker_receipts"][0]
+            node_id = first_receipt.get("node_id")
+            rank = first_receipt.get("global_rank")
+        cell_id = f"engine:{engine_rec['engine_index']}" if engine_rec and "engine_index" in engine_rec else None
+        per_file_records.append(
+            RawInputSpec(
+                role="raw_trace",
+                path=Path(raw_path),
+                node_id=node_id,
+                global_rank=rank,
+                cell_id=cell_id,
+            )
+        )
+    if missing_engines and not bool(getattr(args, "allow_partial_engines", False)):
+        raise OfflineProvenanceError(f"Raw records lack engines {sorted(missing_engines)}")
+
+    planned_cells = [f"engine:{engine.engine_index}" for engine in plan.engines]
+    explicit_cells = list(getattr(args, "expected_cells", None) or ())
+    expected_cells = tuple(dict.fromkeys([*planned_cells, *explicit_cells]))
+    observed_cells = tuple(
+        dict.fromkeys(
+            [f"engine:{engine['engine_index']}" for engine in engines if "engine_index" in engine]
+        )
+    )
+    return validate_offline_lineage(
+        vllm_version_label=args.vllm_version,
+        op_family=op_family,
+        producer_family=op_family,
+        executed_provider=executed_provider,
+        raw_inputs=per_file_records,
+        device_sku=args.device,
+        explicit_parent_evidence=getattr(args, "parent_evidence", None),
+        inline_engine_records=engines,
+        expected_nodes=getattr(args, "expected_nodes", None) or (),
+        expected_cells=expected_cells,
+        observed_cells=observed_cells,
+        allow_partial_engines=bool(getattr(args, "allow_partial_engines", False)),
+        tp_size=plan.shape.target_tensor_parallel_size,
+        source_revision=args.source_revision,
+    )
+
+
 def _write_aggregate_provenance(
     *,
     args: argparse.Namespace,
@@ -240,120 +307,41 @@ def _write_aggregate_provenance(
     executed_provider: str,
     model_config: Any,
     raw_paths: list[Path] | tuple[Path, ...] = (),
+    lineage: ValidatedOfflineLineage | None = None,
 ) -> None:
-    """Validate any raw engine worker receipts and emit sidecars for aggregated CSVs."""
-    from frontier.provenance.envelope import ReplayParentRef
-
-    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
-    target_paths = [path for _, path in written_paths]
-    ensure_unverified_runtime_output_allowed(
-        target_paths, allow_unverified_runtime=allow_unverified
-    )
+    """Emit validated ``ProvenanceEnvelopeV2`` sidecars for aggregated CSVs."""
     resolved_raw_paths = tuple(
         Path(p) for p in (raw_paths or sorted(Path(args.raw_dir).glob(_RAW_FILE_PATTERN)))
     )
-    raw_receipts = []
-    engines_with_receipts = [engine for engine in engines if "worker_receipts" in engine]
-    shared_installed_vllm: str | None = None
-    if engines_with_receipts:
-        if len(engines_with_receipts) != len(engines):
-            raise ValueError(
-                "Inconsistent raw engine records: some engines lack worker_receipts"
-            )
-        for engine in engines_with_receipts:
-            parsed = tuple(
-                ParticipantReceipt.from_dict(item) for item in engine["worker_receipts"]
-            )
-            topo_raw = engine.get("launch_topology")
-            if topo_raw:
-                from frontier.provenance.contract import LaunchTopology
-
-                topo = LaunchTopology.from_dict(topo_raw)
-                validate_participant_receipts(
-                    parsed,
-                    topology=topo,
-                    allow_shared_device_uuid=(topo.world_size == 1),
-                )
-            raw_receipts.append([r.to_dict() for r in parsed])
-        if raw_receipts and raw_receipts[0]:
-            shared_installed_vllm = raw_receipts[0][0]["installed_vllm_version"]
-    offline_versions = {"vllm": shared_installed_vllm} if shared_installed_vllm else None
-    offline_receipt = attest_worker_runtime(
-        vllm_version_label=args.vllm_version,
-        op_family=op_family,
-        mode="offline_replay",
-        executed_provider=executed_provider,
-        declared_instrumentation=DeclaredInstrumentation(kind="none"),
-        worker_kind="cpu_offline",
-        global_rank=0,
-        local_rank=0,
-        platform="cpu",
-        runtime_versions=offline_versions,
-    )
-    replay_parents: list[ReplayParentRef] = []
-    for raw_path in resolved_raw_paths:
-        raw_engines = [
-            rec
-            for rec in read_records([raw_path])
-            if rec.get("kind") == "engine" and rec.get("worker_receipts")
-        ]
-        if raw_engines:
-            parent_receipt = ParticipantReceipt.from_dict(raw_engines[0]["worker_receipts"][0])
-            replay_parents.append(
-                ReplayParentRef(
-                    role="raw_trace",
-                    path=str(raw_path),
-                    sha256=file_sha256(raw_path),
-                    vllm_version_label=parent_receipt.vllm_version_label,
-                    installed_vllm_version=parent_receipt.installed_vllm_version,
-                    verification_status="verified",
-                    runtime_fingerprint=parent_receipt.runtime_fingerprint,
-                    node_id=parent_receipt.node_id,
-                    global_rank=parent_receipt.global_rank,
-                )
-            )
-        else:
-            replay_parents.append(
-                ReplayParentRef(
-                    role="raw_trace",
-                    path=str(raw_path),
-                    sha256=file_sha256(raw_path),
-                    vllm_version_label=offline_receipt.vllm_version_label,
-                    installed_vllm_version=offline_receipt.installed_vllm_version,
-                    verification_status="verified",
-                )
-            )
-    topology = build_single_process_topology(
-        tp_size=plan.shape.target_tensor_parallel_size,
-        launcher="cpu_offline",
-    )
+    if lineage is None:
+        lineage = _validate_aggregate_lineage(
+            args=args,
+            plan=plan,
+            engines=engines,
+            raw_paths=resolved_raw_paths,
+            op_family=op_family,
+            executed_provider=executed_provider,
+        )
     quant_sig = model_config.get_quant_signature()
     config_sha = file_sha256(args.model_config_path)
     all_paths = tuple(path for _, path in written_paths)
     for measurement, path in written_paths:
-        write_verified_provenance_sidecar(
+        write_offline_provenance_sidecar(
             primary_artifact_path=path,
             artifact_paths=all_paths,
-            vllm_version_label=args.vllm_version,
-            platform="cpu",
-            op_family=op_family,
+            lineage=lineage,
             producer_family=op_family,
-            execution_mode="offline_replay",
+            op_family=op_family,
+            executed_provider=executed_provider,
             measurement_family=measurement,
-            launch_topology=topology,
-            participant_receipts=(offline_receipt,),
-            device_sku=args.device,
             model_name=args.model_name,
             quant_signature=quant_sig,
             model_config_sha256=config_sha,
             source_revision=args.source_revision,
-            is_offline_reduced=True,
-            replay_parents=tuple(replay_parents),
-            allow_shared_device_uuid=True,
             v1_sidecar={
                 "identity": identity.to_json(),
                 "measurement": measurement,
-                "raw_engine_worker_receipts": raw_receipts,
+                "raw_engine_worker_receipts": list(lineage.raw_engine_receipts),
             },
         )
 
@@ -367,30 +355,75 @@ def _aggregate_command(args: argparse.Namespace) -> None:
     raw_paths = sorted(Path(args.raw_dir).glob(_RAW_FILE_PATTERN))
     if not raw_paths:
         raise ValueError(f"No {_RAW_FILE_PATTERN} files under {args.raw_dir}")
-    records = read_records(raw_paths)
-    engines = [record for record in records if record["kind"] == "engine"]
-    engine_indices = {r["engine_index"] for r in engines}
-    missing = {engine.engine_index for engine in plan.engines} - engine_indices
-    if missing and not args.allow_partial_engines:
-        raise ValueError(f"Raw records lack engines {sorted(missing)}")
-    model_config = ModelConfig.from_model_name(args.model_name)
-    identity = RuntimeIdentity(
-        **_engine_identity_fields(records),
-        source_revision=args.source_revision,
-        model_config_revision=args.model_config_revision,
-        model_config_sha256=file_sha256(args.model_config_path),
-        schema_version=DSA_ROW_SCHEMA_VERSION,
-        quant_signature=model_config.get_quant_signature(),
-        parallel_groups={
-            "target_tensor_parallel": plan.shape.target_tensor_parallel_size,
-            "engine_tensor_parallel": 1,
-        },
-        graph_mode=GRAPH_MODE_EAGER,
+    summary_path = Path(args.raw_dir) / "dsa_aggregate_summary.json"
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    candidate_targets = [
+        build_profile_method_output_path(
+            output_root=args.output_root,
+            profiling_type="compute",
+            hardware=args.device,
+            model_name=args.model_name,
+            op_name="attention",
+            profile_method=_PROFILE_METHOD_BY_MEASUREMENT[measurement],
+        )
+        for measurement in _PROFILE_METHOD_BY_MEASUREMENT
+    ]
+    suppressed = [
+        item
+        for path in candidate_targets
+        for item in (path, sidecar_path_for(path))
+    ] + [summary_path]
+    ensure_unverified_runtime_output_allowed(
+        [args.output_root, *suppressed],
+        allow_unverified_runtime=allow_unverified,
     )
-    rows = build_dsa_rows(plan, records)
+
+    try:
+        records = read_records(raw_paths)
+        engines = [record for record in records if record["kind"] == "engine"]
+        engine_indices = {r["engine_index"] for r in engines}
+        missing = {engine.engine_index for engine in plan.engines} - engine_indices
+        lineage = _validate_aggregate_lineage(
+            args=args,
+            plan=plan,
+            engines=engines,
+            raw_paths=raw_paths,
+            op_family="dsa_attention",
+            executed_provider="dsa_aggregate",
+            missing_engines=sorted(missing),
+        )
+        model_config = ModelConfig.from_model_name(args.model_name)
+        identity = RuntimeIdentity(
+            **_engine_identity_fields(records),
+            source_revision=args.source_revision,
+            model_config_revision=args.model_config_revision,
+            model_config_sha256=file_sha256(args.model_config_path),
+            schema_version=DSA_ROW_SCHEMA_VERSION,
+            quant_signature=model_config.get_quant_signature(),
+            parallel_groups={
+                "target_tensor_parallel": plan.shape.target_tensor_parallel_size,
+                "engine_tensor_parallel": 1,
+            },
+            graph_mode=GRAPH_MODE_EAGER,
+        )
+        rows = build_dsa_rows(plan, records)
+    except (ValueError, FileNotFoundError) as exc:
+        quarantine_or_raise(
+            allow_unverified_runtime=allow_unverified,
+            error=exc,
+            target_path=candidate_targets[0],
+            default_stem="dsa_attention",
+            vllm_version_label=args.vllm_version,
+            producer_family="dsa_attention",
+            op_family="dsa_attention",
+            executed_provider="dsa_aggregate",
+            suppressed_production_paths=suppressed,
+        )
+        return
+
     written = {}
     written_paths: list[tuple[str, Path]] = []
-    for measurement, measurement_rows in rows.items():
+    for measurement in rows:
         path = build_profile_method_output_path(
             output_root=args.output_root,
             profiling_type="compute",
@@ -400,11 +433,6 @@ def _aggregate_command(args: argparse.Namespace) -> None:
             profile_method=_PROFILE_METHOD_BY_MEASUREMENT[measurement],
         )
         written_paths.append((measurement, path))
-    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
-    ensure_unverified_runtime_output_allowed(
-        [path for _, path in written_paths] + [Path(args.raw_dir) / "dsa_aggregate_summary.json"],
-        allow_unverified_runtime=allow_unverified,
-    )
     for measurement, path in written_paths:
         measurement_rows = rows[measurement]
         write_rows_csv(measurement_rows, identity, path)
@@ -420,8 +448,8 @@ def _aggregate_command(args: argparse.Namespace) -> None:
         executed_provider="dsa_aggregate",
         model_config=model_config,
         raw_paths=raw_paths,
+        lineage=lineage,
     )
-    summary_path = Path(args.raw_dir) / "dsa_aggregate_summary.json"
     summary_path.write_text(
         json.dumps(
             {
@@ -477,6 +505,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--allow_partial_engines",
         action="store_true",
         help="Aggregate a smoke run that measured only some engines.",
+    )
+    add_parent_evidence_arguments(
+        aggregate,
+        include_expected_nodes=True,
+        include_expected_cells=True,
     )
     aggregate.set_defaults(handler=_aggregate_command)
     return parser

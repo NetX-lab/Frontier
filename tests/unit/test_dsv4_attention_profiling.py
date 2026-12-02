@@ -752,12 +752,47 @@ def test_decode_rows_keep_one_row_per_step(plan):
 
 
 def test_aggregate_cli_writes_canonical_tables(plan, tmp_path):
+    from frontier.profiling.common.worker_attestation import (
+        attest_worker_runtime,
+        build_single_process_topology,
+        write_verified_provenance_sidecar,
+    )
+    from frontier.provenance.contract import DeclaredInstrumentation
+
     raw_dir = tmp_path / "raw"
     raw_dir.mkdir()
     records = [_engine_record()]
     records += _step_records(plan, CUDA_EVENT, 0, _prefill_request(1024, 0), "e1-prefill-p4159", PHASE_PREFILL, 1.0)
     records += _step_records(plan, KERNEL_ONLY, 0, _prefill_request(1024, 0), "e1-prefill-p4159", PHASE_PREFILL, 0.5)
-    (raw_dir / "dsv4_raw_e1.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records))
+    raw_file = raw_dir / "dsv4_raw_e1.jsonl"
+    raw_file.write_text("".join(json.dumps(r) + "\n" for r in records))
+    receipt = attest_worker_runtime(
+        vllm_version_label="v0.28.0",
+        op_family="dsv4_attention",
+        mode="native",
+        executed_provider="vllm_dsv4_eager",
+        declared_instrumentation=DeclaredInstrumentation(kind="module_hooks", hooks=("scope",)),
+        platform="cuda",
+        device_name="NVIDIA H800",
+        device_capability="sm90",
+        runtime_versions={"vllm": "0.28.0", "torch": "2.9.0", "triton": "3.5.0", "flashinfer-python": "0.6.0"},
+        global_rank=0,
+        local_rank=0,
+    )
+    write_verified_provenance_sidecar(
+        primary_artifact_path=raw_file,
+        artifact_paths=(raw_file,),
+        vllm_version_label="v0.28.0",
+        platform="cuda",
+        op_family="dsv4_attention",
+        producer_family="dsv4_attention",
+        execution_mode="native",
+        measurement_family="RAW_RECORDS",
+        launch_topology=build_single_process_topology(),
+        participant_receipts=(receipt,),
+        device_sku="h800",
+        allow_shared_device_uuid=True,
+    )
     common = ["--raw_dir", str(raw_dir), "--output_root", str(tmp_path / "out"), "--device", "h800",
               "--source_revision", "abc", "--model_config_revision", "rev"]
     with pytest.raises(ValueError, match="lack engines"):

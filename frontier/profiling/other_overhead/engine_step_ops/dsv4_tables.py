@@ -18,7 +18,16 @@ from frontier.profiling.other_overhead.engine_step_ops.schema import (
     ACTIVITY_COLUMNS, NEW_ROW_ENTRIES, SAMPLING_COLUMNS, LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON,
     KV_CACHE_BLOCKS_TABLE, INPUT_PREPARATION_TABLE, SAMPLING_TABLE,
 )
+from frontier.profiling.common.offline_provenance import (
+    RawInputSpec,
+    add_parent_evidence_arguments,
+    quarantine_or_raise,
+    sidecar_path_for,
+    validate_offline_lineage,
+    write_offline_provenance_sidecar,
+)
 from frontier.profiling.common.version_args import add_vllm_version_argument
+from frontier.profiling.common.worker_attestation import ensure_unverified_runtime_output_allowed
 from frontier.profiling.other_overhead.engine_step_ops.dsv4_kv_cache_blocks import BlockGrid
 from frontier.profiling.other_overhead.engine_step_ops.dsv4_rows import COST, write_replay_report
 
@@ -196,18 +205,88 @@ def build_parser() -> argparse.ArgumentParser:
         add_vllm_version_argument(command, default=argparse.SUPPRESS)
         command.add_argument("--run_tag", required=True)
         command.add_argument("--output_dir", type=Path, required=True)
+        add_parent_evidence_arguments(
+            command,
+            include_expected_nodes=True,
+            include_expected_cells=True,
+        )
     return parser
+
+
+def _inline_replay_engines(raw_paths: list[Path]) -> list[dict]:
+    engines: list[dict] = []
+    for path in raw_paths:
+        with path.open(encoding="utf-8") as handle:
+            for line in handle:
+                if not line.strip():
+                    continue
+                rec = json.loads(line)
+                if rec.get("kind") == "engine":
+                    engines.append(dict(rec, _source_path=str(path)))
+    return engines
+
+
+def _raw_specs_for_replay(raw_dir: Path, role: str) -> tuple[list[Path], list[RawInputSpec]]:
+    raw_paths = sorted(Path(raw_dir).glob("dsv4_raw_e*.jsonl"))
+    specs: list[RawInputSpec] = []
+    for raw in raw_paths:
+        specs.append(RawInputSpec(role=role, path=raw))
+        runner_csv = raw.with_suffix(".runner.csv")
+        specs.append(RawInputSpec(role=f"{role}_runner", path=runner_csv, required=False))
+    return raw_paths, specs
 
 
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
     if args.command == "block":
-        rows, _ = reduce_block_rows(args.block_dir, args.grid, args.run_tag)
-        write_table(args.output_dir / KV_CACHE_BLOCKS_TABLE, rows)
+        out_csv = args.output_dir / KV_CACHE_BLOCKS_TABLE
+        suppressed = (out_csv, sidecar_path_for(out_csv))
+        ensure_unverified_runtime_output_allowed(
+            (args.output_dir, *suppressed),
+            allow_unverified_runtime=allow_unverified,
+        )
+        try:
+            rows, inputs = reduce_block_rows(args.block_dir, args.grid, args.run_tag)
+            raw_specs = [RawInputSpec(role="block_input", path=Path(p)) for p in inputs]
+            lineage = validate_offline_lineage(
+                vllm_version_label=args.vllm_version,
+                op_family="engine_step_ops",
+                producer_family="engine_step_ops",
+                executed_provider="dsv4_tables_reduction",
+                raw_inputs=raw_specs,
+                explicit_parent_evidence=args.parent_evidence,
+                expected_nodes=args.expected_nodes or (),
+                expected_cells=args.expected_cells or (),
+            )
+        except (ValueError, FileNotFoundError) as exc:
+            quarantine_or_raise(
+                allow_unverified_runtime=allow_unverified,
+                error=exc,
+                target_path=out_csv,
+                default_stem="kv_cache_blocks",
+                vllm_version_label=args.vllm_version,
+                producer_family="engine_step_ops",
+                op_family="engine_step_ops",
+                executed_provider="dsv4_tables_reduction",
+                suppressed_production_paths=suppressed,
+            )
+            return 0
+        write_table(out_csv, rows)
+        write_offline_provenance_sidecar(
+            primary_artifact_path=out_csv,
+            artifact_paths=(out_csv,),
+            lineage=lineage,
+            producer_family="engine_step_ops",
+            op_family="engine_step_ops",
+            executed_provider="dsv4_tables_reduction",
+            measurement_family="RECORD_FUNCTION",
+            v1_sidecar={"command": "block", "run_tag": args.run_tag, "rows": len(rows)},
+        )
         return 0
+
     branch = getattr(args, SAMPLING_COLUMNS[0])
-    rows, _, _ = reduce_replay_rows(args.raw_dir, args.attention_table, args.run_tag, branch)
     sampling_branch = getattr(args, f"sampling_{SAMPLING_COLUMNS[0]}")
     sampling = (args.sampling_raw_dir, args.sampling_run_tag, sampling_branch)
     if any(value is not None for value in sampling):
@@ -215,14 +294,81 @@ def main(argv=None):
             parser.error("a sampling run needs its raw directory, run tag and logits-processing branch")
         if sampling_branch == branch:
             parser.error("the replay run and the sampling run must declare different logits-processing branches")
-        rows += reduce_replay_rows(args.sampling_raw_dir, args.attention_table, args.sampling_run_tag,
-                                   sampling_branch, include_preparation=False)[0]
+
+    prep_csv = args.output_dir / INPUT_PREPARATION_TABLE
+    samp_csv = args.output_dir / SAMPLING_TABLE
+    suppressed = (prep_csv, sidecar_path_for(prep_csv), samp_csv, sidecar_path_for(samp_csv))
+    ensure_unverified_runtime_output_allowed(
+        (args.output_dir, *suppressed),
+        allow_unverified_runtime=allow_unverified,
+    )
+    primary_raws, raw_specs = _raw_specs_for_replay(args.raw_dir, "raw_trace")
+    raw_specs.append(RawInputSpec(role="attention_table", path=Path(args.attention_table)))
+    sampling_raws: list[Path] = []
+    if args.sampling_raw_dir is not None:
+        sampling_raws, samp_specs = _raw_specs_for_replay(args.sampling_raw_dir, "sampling_raw_trace")
+        raw_specs.extend(samp_specs)
+    inline_engines = _inline_replay_engines([*primary_raws, *sampling_raws])
+    tp_sizes = [e.get("target_tensor_parallel_size") for e in inline_engines if e.get("target_tensor_parallel_size")]
+    tp_size = int(tp_sizes[0]) if tp_sizes else 1
+
+    try:
+        lineage = validate_offline_lineage(
+            vllm_version_label=args.vllm_version,
+            op_family="engine_step_ops",
+            producer_family="engine_step_ops",
+            executed_provider="dsv4_tables_reduction",
+            raw_inputs=raw_specs,
+            explicit_parent_evidence=args.parent_evidence,
+            inline_engine_records=inline_engines,
+            expected_nodes=args.expected_nodes or (),
+            expected_cells=args.expected_cells or (),
+            tp_size=tp_size,
+        )
+        rows, _, _ = reduce_replay_rows(args.raw_dir, args.attention_table, args.run_tag, branch)
+        if any(value is not None for value in sampling):
+            rows += reduce_replay_rows(
+                args.sampling_raw_dir,
+                args.attention_table,
+                args.sampling_run_tag,
+                sampling_branch,
+                include_preparation=False,
+            )[0]
+    except (ValueError, FileNotFoundError) as exc:
+        quarantine_or_raise(
+            allow_unverified_runtime=allow_unverified,
+            error=exc,
+            target_path=prep_csv,
+            default_stem="dsv4_tables_replay",
+            vllm_version_label=args.vllm_version,
+            producer_family="engine_step_ops",
+            op_family="engine_step_ops",
+            executed_provider="dsv4_tables_reduction",
+            suppressed_production_paths=suppressed,
+        )
+        return 0
+
+    written_paths: list[tuple[str, Path, list[dict]]] = []
     for scope, filename in ((INPUT_SCOPE, INPUT_PREPARATION_TABLE), (SAMPLING_SCOPE, SAMPLING_TABLE)):
         # Raw reports have one union header for all scopes, including diagnostic scopes.
         stage_rows = [{k: v for k, v in row.items() if not k.startswith(("time_stats.", "kernel_stats.", "memcpy_stats."))
                        or k.split(".")[1] == scope}
                       for row in rows if row["operator"] == scope]
-        write_table(args.output_dir / filename, stage_rows)
+        out_path = args.output_dir / filename
+        write_table(out_path, stage_rows)
+        written_paths.append((scope, out_path, stage_rows))
+    all_out = tuple(p for _, p, _ in written_paths)
+    for scope, out_path, stage_rows in written_paths:
+        write_offline_provenance_sidecar(
+            primary_artifact_path=out_path,
+            artifact_paths=all_out,
+            lineage=lineage,
+            producer_family="engine_step_ops",
+            op_family="engine_step_ops",
+            executed_provider="dsv4_tables_reduction",
+            measurement_family="RECORD_FUNCTION",
+            v1_sidecar={"command": "replay", "scope": scope, "run_tag": args.run_tag, "rows": len(stage_rows)},
+        )
     return 0
 
 

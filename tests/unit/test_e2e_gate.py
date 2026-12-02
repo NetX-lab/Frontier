@@ -227,10 +227,30 @@ def test_window_modes_and_request_modes():
 
 
 def test_cpu_probe_producer_replays_the_shipped_probe_slice(tmp_path):
+    import hashlib
+
     fixture = FIXTURES / "cpu_probe_c1"
     source = json.loads((fixture / "source.json").read_text())
+    parent_evidence = tmp_path / "parent_evidence.json"
+    probe_digest = hashlib.sha256((fixture / "cpu_probe.jsonl").read_bytes()).hexdigest()
+    stage_digest = hashlib.sha256((fixture / "cpu_probe_pp0.jsonl").read_bytes()).hexdigest()
+    parent_evidence.write_text(json.dumps({
+        "vllm_version_label": "v0.10.2",
+        "installed_vllm_version": "0.10.2",
+        "runtime_versions": {"vllm": "0.10.2"},
+        "declared_instrumentation": {
+            "kind": "cpu_probe",
+            "probe_schema": "vllm_cpu_probe.v1",
+            "engine_fingerprint": probe_digest[:16],
+        },
+        "source_sha256": {
+            "cpu_probe.jsonl": probe_digest,
+            "cpu_probe_pp0.jsonl": stage_digest,
+        },
+    }))
     outputs = {"eager": tmp_path / "cpu_overheads.csv", "kernel_only": tmp_path / "cpu_overheads_kernel_only.csv"}
     vllm_cpu_probe.main(["--vllm_version", "v0.10.2", "--cpu_probe_logs", str(fixture / "cpu_probe.jsonl"), *source["producer_arguments"],
+                         "--parent_evidence", str(parent_evidence),
                          "--eager_output_file", str(outputs["eager"]),
                          "--kernel_only_output_file", str(outputs["kernel_only"])])
     for path in outputs.values():

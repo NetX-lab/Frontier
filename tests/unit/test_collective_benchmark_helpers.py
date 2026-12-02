@@ -824,11 +824,27 @@ def test_summary_prices_each_group_payload_from_its_own_groups():
 
 
 def test_resummarize_rewrites_summaries_from_raw_logs(tmp_path):
+    import hashlib
+
     records = [_record(), _record(call="d", graph=True)]
-    (tmp_path / "plan.json").write_text(json.dumps({"config": {"gpus_per_node": 8}}))
-    (tmp_path / "measurements.jsonl").write_text("".join(json.dumps(r) + "\n" for r in records))
+    plan_path = tmp_path / "plan.json"
+    meas_path = tmp_path / "measurements.jsonl"
+    kernels_path = tmp_path / "kernels.jsonl"
+    plan_path.write_text(json.dumps({"config": {"gpus_per_node": 8}}))
+    meas_path.write_text("".join(json.dumps(r) + "\n" for r in records))
     kernels = "".join(json.dumps({"scenario": "s", "call": c, "kernels": ["k"]}) + "\n" for c in "cd")
-    (tmp_path / "kernels.jsonl").write_text(kernels)
+    kernels_path.write_text(kernels)
+    (tmp_path / "summary_provenance.json").write_text(json.dumps({
+        "vllm_version_label": "v0.28.0",
+        "installed_vllm_version": "0.28.0",
+        "runtime_versions": {"vllm": "0.28.0"},
+        "declared_instrumentation": {"kind": "collective_observer", "hooks": ["nccl"]},
+        "source_sha256": {
+            "plan.json": hashlib.sha256(plan_path.read_bytes()).hexdigest(),
+            "measurements.jsonl": hashlib.sha256(meas_path.read_bytes()).hexdigest(),
+            "kernels.jsonl": hashlib.sha256(kernels_path.read_bytes()).hexdigest(),
+        },
+    }))
     resummarize(tmp_path)
     with (tmp_path / "summary.csv").open() as handle:
         rows = list(csv.DictReader(handle))

@@ -27,7 +27,15 @@ from frontier.attention.memory import AttentionKVCacheSelection, get_attention_k
 from frontier.attention.step5_memory import resolve_step5_kv_cache_capacity
 from frontier.config import ReplicaConfig
 from frontier.entities.kv_cache_transfer_info import ReplicaTopology
+from frontier.profiling.common.offline_provenance import (
+    RawInputSpec,
+    quarantine_or_raise,
+    sidecar_path_for,
+    validate_offline_lineage,
+    write_offline_provenance_sidecar,
+)
 from frontier.profiling.common.version_args import add_vllm_version_argument
+from frontier.profiling.common.worker_attestation import ensure_unverified_runtime_output_allowed
 from tests.integration.step5_pd.frontier_workload import CASES, DEVICES, MODEL
 
 ENGINE = json.loads((Path(__file__).with_name("canonical_run_h200.json")).read_text())["engine"]
@@ -99,6 +107,13 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional deployment engine.json record from the native run.",
     )
+    parser.add_argument(
+        "--expected-node-ids", "--expected_node_ids",
+        dest="expected_node_ids",
+        nargs="+",
+        default=None,
+        help="Optional explicit node IDs expected in --server-logs.",
+    )
     return parser
 
 
@@ -108,9 +123,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.expected_nodes is not None and args.expected_nodes <= 0:
         parser.error("--expected-nodes must be positive")
 
-    topology = CASES[args.case]
-    device, network_device = DEVICES[topology["gpu_type"]]
-    tp, dp, block = ENGINE["tensor_parallel_size"], topology["data_parallel_size"], ENGINE["block_size"]
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    suppressed = (args.output, sidecar_path_for(args.output))
+    ensure_unverified_runtime_output_allowed(suppressed, allow_unverified_runtime=allow_unverified)
+
+    case_cfg = CASES[args.case]
+    device, network_device = DEVICES[case_cfg["gpu_type"]]
+    tp, dp, block = ENGINE["tensor_parallel_size"], case_cfg["data_parallel_size"], ENGINE["block_size"]
     replica = ReplicaConfig(model_name=MODEL, device=device, network_device=network_device,
                             attn_tensor_parallel_size=tp, attn_dp=dp, moe_tensor_parallel_size=1,
                             moe_expert_parallel_size=tp * dp, attention_backend="STEP5_DSA",
@@ -123,15 +142,67 @@ def main(argv: Sequence[str] | None = None) -> int:
         replica.model_config, capacity, prompt_tokens=prefix, tensor_parallel_size=tp,
         target_reserved_blocks=len(capacity.groups) * (prefix // block))
 
-    log_paths = find_server_logs(args.server_logs, expected_nodes=args.expected_nodes)
-    intervals = read_intervals(args.server_logs)
-    if any(row["Num failed transfers"] for row in intervals):
-        raise ValueError("The native run logged failed NIXL transfers")
-    logged_mib = {row["Avg MB per transfer"] for row in intervals}
-    # vLLM reports the payload in MiB, rounded to three decimals.
-    if logged_mib != {round(payload.transfer_bytes_per_rank / 2**20, 3)}:
-        raise ValueError(f"Logged payloads {sorted(logged_mib)} MiB differ from the reserved "
-                         f"{payload.transfer_bytes_per_rank} B per rank")
+    try:
+        log_paths = find_server_logs(args.server_logs, expected_nodes=args.expected_nodes)
+        intervals = read_intervals(args.server_logs)
+        if any(row["Num failed transfers"] for row in intervals):
+            raise ValueError("The native run logged failed NIXL transfers")
+        logged_mib = {row["Avg MB per transfer"] for row in intervals}
+        # vLLM reports the payload in MiB, rounded to three decimals.
+        if logged_mib != {round(payload.transfer_bytes_per_rank / 2**20, 3)}:
+            raise ValueError(f"Logged payloads {sorted(logged_mib)} MiB differ from the reserved "
+                             f"{payload.transfer_bytes_per_rank} B per rank")
+
+        raw_specs = [
+            RawInputSpec(role="server_log", path=log, node_id=log.parent.name, cell_id=log.parent.name)
+            for log in log_paths
+        ]
+        if args.deployment_record is not None:
+            raw_specs.append(RawInputSpec(role="deployment_record", path=args.deployment_record))
+        deployment_evidence = (
+            _load_json_evidence(args.deployment_record, "Deployment record")
+            if args.deployment_record is not None
+            else None
+        )
+        parent_records = [
+            _load_json_evidence(path, "Parent evidence")
+            for path in (args.parent_evidence or ())
+        ]
+        inline_records: list[dict] = []
+        if args.deployment_record is not None:
+            dep_payload = json.loads(args.deployment_record.read_text(encoding="utf-8"))
+            if isinstance(dep_payload, dict):
+                inline_records.append(dict(dep_payload, _source_path=str(args.deployment_record)))
+
+        lineage = validate_offline_lineage(
+            vllm_version_label=args.vllm_version,
+            op_family="nixl_kv_read",
+            producer_family="nixl_kv_read",
+            executed_provider="nixl_read_profile_log_reduction",
+            raw_inputs=raw_specs,
+            device_sku=device,
+            explicit_parent_evidence=args.parent_evidence,
+            inline_engine_records=inline_records,
+            expected_nodes=args.expected_node_ids or (),
+            observed_nodes=[log.parent.name for log in log_paths],
+            tp_size=tp,
+            dp_size=dp,
+            ep_size=tp * dp,
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        quarantine_or_raise(
+            allow_unverified_runtime=allow_unverified,
+            error=exc,
+            target_path=args.output,
+            default_stem=args.output.stem,
+            vllm_version_label=args.vllm_version,
+            producer_family="nixl_kv_read",
+            op_family="nixl_kv_read",
+            executed_provider="nixl_read_profile_log_reduction",
+            suppressed_production_paths=suppressed,
+        )
+        return 0
+
     reads = sum(row["Num successful transfers"] for row in intervals)
     time_ms = sum(row["Num successful transfers"] * row["Avg xfer time (ms)"] for row in intervals) / reads
     # The native P and D instances share one layout.
@@ -145,28 +216,36 @@ def main(argv: Sequence[str] | None = None) -> int:
                            transfer_bytes_per_rank=payload.transfer_bytes_per_rank, time_ms=time_ms)],
     )
     document = dict(schema="nixl_read_cost.v2", entries=[entry])
-    if any(value is not None for value in (
-        args.vllm_version, args.parent_evidence, args.expected_nodes, args.deployment_record
-    )):
-        document["parent_provenance"] = {
-            "vllm_version": args.vllm_version,
-            "expected_nodes": args.expected_nodes,
-            "observed_nodes": len(log_paths),
-            "server_logs": [
-                {"node": log.parent.name, "sha256": hashlib.sha256(log.read_bytes()).hexdigest()}
-                for log in log_paths
-            ],
-            "parent_evidence": [
-                _load_json_evidence(path, "Parent evidence")
-                for path in (args.parent_evidence or ())
-            ],
-            "deployment_record": (
-                _load_json_evidence(args.deployment_record, "Deployment record")
-                if args.deployment_record is not None else None
-            ),
-        }
+    document["parent_provenance"] = {
+        "vllm_version": args.vllm_version,
+        "expected_nodes": args.expected_nodes,
+        "observed_nodes": len(log_paths),
+        "verification_status": lineage.verification_status,
+        "server_logs": [
+            {"node": log.parent.name, "sha256": hashlib.sha256(log.read_bytes()).hexdigest()}
+            for log in log_paths
+        ],
+        "parent_evidence": parent_records,
+        "deployment_record": deployment_evidence,
+    }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(document, indent=2) + "\n")
+    write_offline_provenance_sidecar(
+        primary_artifact_path=args.output,
+        artifact_paths=(args.output,),
+        lineage=lineage,
+        producer_family="nixl_kv_read",
+        op_family="nixl_kv_read",
+        executed_provider="nixl_read_profile_log_reduction",
+        measurement_family="NIXL_KV_READ",
+        model_name=MODEL,
+        v1_sidecar={
+            "case": args.case,
+            "profile_identity": args.profile_identity,
+            "expected_nodes": args.expected_nodes,
+            "observed_nodes": len(log_paths),
+        },
+    )
     print(json.dumps(dict(intervals=len(intervals), reads=int(reads), time_ms=time_ms,
                           transfer_bytes_per_rank=payload.transfer_bytes_per_rank,
                           num_computed_tokens=prefix)))
