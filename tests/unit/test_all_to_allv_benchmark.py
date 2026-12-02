@@ -153,14 +153,59 @@ def synthetic_run(job, monkeypatch, *, times=None, regime="clean", rank_logging=
         rank = 0
         instance_cpu = None
         device = "cuda:0"
-        torch = NS(distributed=NS(barrier=lambda **kw: None), cuda=NS(get_device_name=lambda _: "NVIDIA H200"))
+        torch = NS(
+            __version__="2.9.0",
+            version=NS(cuda="12.8", hip=None),
+            distributed=NS(barrier=lambda **kw: None),
+            cuda=NS(
+                is_available=lambda: True,
+                get_device_name=lambda *_: "NVIDIA H200",
+                get_device_capability=lambda *_: (9, 0),
+            ),
+        )
         _last_kernel_evidence = {}
         def __init__(self, parallel, settings, **kw):
             self.runner = _runner(parallel)
             self.groups = self.runner.groups
             self.hosts = [f"host{r // 8}" for r in range(parallel.world_size)]
             self.sweeps = {}
+        def attest_runtime(self, *, vllm_version, **kw):
+            return {"_mock_vllm_version": vllm_version}
         def gather(self, value):
+            if isinstance(value, tuple) and len(value) == 2 and isinstance(value[0], dict) and "_mock_vllm_version" in value[0]:
+                from frontier.config.vllm_versions import VLLM_VERSIONS
+                from frontier.profiling.common.worker_attestation import attest_worker_runtime
+                from frontier.provenance.contract import DeclaredInstrumentation
+                vver = value[0]["_mock_vllm_version"]
+                spec = VLLM_VERSIONS[vver]
+                versions = {
+                    "vllm": spec.installed_version,
+                    "torch": "2.7.0" if vver == "v0.10.2" else "2.9.0",
+                    "torch_cuda": "12.6" if vver == "v0.10.2" else "12.8",
+                    "torch_hip": None,
+                    "triton": "3.0.0" if vver == "v0.10.2" else "3.5.1",
+                    "flashinfer_python": "0.3.0" if vver == "v0.10.2" else "0.6.4",
+                    "flashinfer": "0.3.0" if vver == "v0.10.2" else "0.6.4",
+                    "deep_gemm": None if vver == "v0.10.2" else "2.1.0",
+                    "amd_aiter": None,
+                    "aiter": None,
+                }
+                return [
+                    (
+                        attest_worker_runtime(
+                            vllm_version_label=vver, op_family="collectives", mode="native",
+                            executed_provider="vllm_group_coordinator",
+                            declared_instrumentation=DeclaredInstrumentation(kind="collective_observer", hooks=("CollectiveRunner",)),
+                            worker_kind="torchrun_rank", global_rank=r, local_rank=r % 8,
+                            node_rank=r // 8, node_id=self.hosts[r], platform="cuda",
+                            torch_module=self.torch, runtime_versions=versions,
+                            device_name="NVIDIA H200", device_capability="9.0",
+                            device_uuid=f"GPU-mock-{r}",
+                        ).to_dict(),
+                        None,
+                    )
+                    for r in range(len(self.hosts))
+                ]
             if isinstance(value, dict):
                 peers = [{**value, **(rank_logging or {}).get(rank, {})} for rank in range(1, len(self.hosts))]
                 return [value, *peers]

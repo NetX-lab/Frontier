@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+import os
 
 import pandas as pd
 
@@ -15,6 +16,14 @@ from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.attention.gdn.inputs import GDNProfileInput, validate_profile_iterations
 from frontier.profiling.common.output_paths import build_profiling_output_path
 from frontier.profiling.common.profile_method import profile_method_to_measurement_type
+from frontier.profiling.common.worker_attestation import (
+    ensure_unverified_runtime_output_allowed,
+    sidecar_path_for,
+    validate_worker_payloads_or_quarantine,
+    write_unverified_debug_quarantine,
+    write_verified_provenance_sidecar,
+)
+from frontier.provenance.contract import LaunchTopology
 
 
 def _parse_args() -> argparse.Namespace:
@@ -98,10 +107,48 @@ def main() -> None:
         )
     # Keep vLLM imports behind the actual producer construction.  This module
     # remains importable for CPU-side CLI planning and schema tests.
-    check_vllm_version(args.vllm_version)
+    output_path = Path(build_profiling_output_path(
+        output_root=args.output_dir,
+        profiling_type="compute",
+        hardware=args.device,
+        model_name=args.model,
+        op_name="gdn",
+    ))
+    suppressed_paths = (output_path, sidecar_path_for(output_path))
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    ensure_unverified_runtime_output_allowed(
+        suppressed_paths, allow_unverified_runtime=allow_unverified
+    )
+    physical_rank = int(os.environ.get("RANK", "0"))
+    try:
+        check_vllm_version(args.vllm_version)
+    except Exception as exc:
+        if allow_unverified:
+            if physical_rank == 0:
+                write_unverified_debug_quarantine(
+                    target_path=output_path,
+                    default_stem=output_path.stem,
+                    vllm_version_label=args.vllm_version,
+                    producer_family="gdn_attention",
+                    op_family="gdn_attention",
+                    execution_mode="native",
+                    executed_provider="vllm_rocm_aiter_triton_dispatch",
+                    errors=(str(exc),),
+                    suppressed_production_paths=suppressed_paths,
+                )
+            return
+        raise
     from frontier.profiling.attention.gdn.vllm_wrapper import VllmQwen35GDNWrapper
 
     rows = []
+    topology = LaunchTopology(
+        launcher="torchrun" if args.tensor_parallel_size > 1 else "single_process",
+        world_size=max(1, int(args.tensor_parallel_size)),
+        nnodes=1,
+        nproc_per_node=max(1, int(args.tensor_parallel_size)),
+        tp_size=max(1, int(args.tensor_parallel_size)),
+    )
+    validated_receipts = ()
     with VllmQwen35GDNWrapper(
         frontier_model_config=model_config,
         model_path=args.model_path,
@@ -111,6 +158,94 @@ def main() -> None:
         max_batch_size=args.max_batch_size,
         tensor_parallel_size=args.tensor_parallel_size,
     ) as wrapper:
+        writer_rank = wrapper.rank == 0
+        try:
+            gathered = wrapper.attest_runtime(
+                vllm_version=args.vllm_version,
+                allow_unverified_runtime=allow_unverified,
+            )
+        except Exception as exc:
+            if allow_unverified:
+                if writer_rank:
+                    write_unverified_debug_quarantine(
+                        target_path=output_path,
+                        default_stem=output_path.stem,
+                        vllm_version_label=args.vllm_version,
+                        producer_family="gdn_attention",
+                        op_family="gdn_attention",
+                        execution_mode="native",
+                        executed_provider=(
+                            "vllm_rocm_aiter_triton_dispatch"
+                            if getattr(wrapper, "use_aiter_dispatch", False)
+                            else "vllm_rocm_standard_dispatch"
+                        ),
+                        errors=(str(exc),),
+                        suppressed_production_paths=suppressed_paths,
+                        launch_topology=topology,
+                    )
+                return
+            raise
+        errors = [err for _, err in gathered if err is not None]
+        if errors or any(receipt is None for receipt, _ in gathered):
+            if allow_unverified:
+                if writer_rank:
+                    write_unverified_debug_quarantine(
+                        target_path=output_path,
+                        default_stem=output_path.stem,
+                        vllm_version_label=args.vllm_version,
+                        producer_family="gdn_attention",
+                        op_family="gdn_attention",
+                        execution_mode="native",
+                        executed_provider=(
+                            "vllm_rocm_aiter_triton_dispatch"
+                            if getattr(wrapper, "use_aiter_dispatch", False)
+                            else "vllm_rocm_standard_dispatch"
+                        ),
+                        errors=tuple(errors) or ("Missing worker attestation receipt",),
+                        suppressed_production_paths=suppressed_paths,
+                        launch_topology=topology,
+                    )
+                return
+            raise RuntimeError(f"GDN worker attestation failed: {errors}")
+
+        payloads = [receipt for receipt, _ in gathered if receipt is not None]
+        if writer_rank:
+            validated_receipts, qpath = validate_worker_payloads_or_quarantine(
+                payloads,
+                allow_unverified_runtime=allow_unverified,
+                target_path=output_path,
+                default_stem=output_path.stem,
+                vllm_version_label=args.vllm_version,
+                platform="rocm",
+                producer_family="gdn_attention",
+                op_family="gdn_attention",
+                execution_mode="native",
+                launch_topology=topology,
+                suppressed_production_paths=suppressed_paths,
+                allow_shared_device_uuid=(int(args.tensor_parallel_size) == 1),
+            )
+            if qpath is not None:
+                return
+        else:
+            try:
+                validate_worker_payloads_or_quarantine(
+                    payloads,
+                    allow_unverified_runtime=False,
+                    target_path=output_path,
+                    default_stem=output_path.stem,
+                    vllm_version_label=args.vllm_version,
+                    platform="rocm",
+                    producer_family="gdn_attention",
+                    op_family="gdn_attention",
+                    execution_mode="native",
+                    launch_topology=topology,
+                    allow_shared_device_uuid=(int(args.tensor_parallel_size) == 1),
+                )
+            except Exception:
+                if allow_unverified:
+                    return
+                raise
+
         for profile_input in profile_inputs:
             rows.append(
                 wrapper.profile(
@@ -119,7 +254,6 @@ def main() -> None:
                     profile_iterations=args.profile_iterations,
                 )
             )
-        writer_rank = wrapper.rank == 0
 
     if not writer_rank:
         return
@@ -135,15 +269,30 @@ def main() -> None:
         GATED_DELTA_NET_ATTENTION_FAMILY,
         measurement_type=dataframe["measurement_type"].iloc[0],
     )
-    output_path = build_profiling_output_path(
-        output_root=args.output_dir,
-        profiling_type="compute",
-        hardware=args.device,
-        model_name=args.model,
-        op_name="gdn",
-    )
     Path(output_path).parent.mkdir(parents=True, exist_ok=True)
     dataframe.to_csv(output_path, index=False)
+    write_verified_provenance_sidecar(
+        primary_artifact_path=output_path,
+        artifact_paths=(output_path,),
+        vllm_version_label=args.vllm_version,
+        platform="rocm",
+        op_family="gdn_attention",
+        producer_family="gdn_attention",
+        execution_mode="native",
+        measurement_family=measurement_type.value,
+        launch_topology=topology,
+        participant_receipts=validated_receipts,
+        device_sku=args.device,
+        model_name=args.model,
+        quant_signature=model_config.get_quant_signature(),
+        allow_shared_device_uuid=(int(args.tensor_parallel_size) == 1),
+        v1_sidecar={
+            "model_name": args.model,
+            "device": args.device,
+            "tensor_parallel_size": int(args.tensor_parallel_size),
+            "measurement_type": measurement_type.value,
+        },
+    )
     print(f"Wrote {len(dataframe)} GDN profiling rows to {output_path}")
 
 

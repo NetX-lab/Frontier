@@ -344,7 +344,7 @@ class SequenceRunner:
                 write_csv(self.output / "sequence_summary.csv", self.summary)
                 write_csv(self.output / "sequence_totals.csv", self.totals)
         finally:
-            if runner.rank == 0:
+            if runner.rank == 0 and not getattr(self, "_quarantined", False):
                 if self.measurements:
                     self.measurements.close()
                 if self.profiled:

@@ -40,6 +40,16 @@ from typing import Sequence
 
 from frontier.profiling.collectives.vllm_collective_benchmark import pass_order, write_csv
 from frontier.profiling.common.version_args import add_vllm_version_argument
+from frontier.profiling.common.vllm_compat import check_vllm_version
+from frontier.profiling.common.worker_attestation import (
+    attest_worker_runtime,
+    detect_platform,
+    ensure_unverified_runtime_output_allowed,
+    validate_worker_payloads_or_quarantine,
+    write_unverified_debug_quarantine,
+    write_verified_provenance_sidecar,
+)
+from frontier.provenance.contract import DeclaredInstrumentation, LaunchTopology
 
 NIXL_MEMORY_TYPE = "VRAM"
 LOCAL_AGENT = "NIXL_INIT_AGENT"
@@ -333,6 +343,36 @@ class KVReadPeer:
             * (settings["warmup"] + settings["repeats"]),
         }
 
+    def attest_runtime(
+        self,
+        *,
+        vllm_version: str,
+        allow_unverified_runtime: bool = False,
+    ) -> list[tuple[dict | None, str | None]]:
+        """Attest all torchrun NIXL ranks and gather across the world."""
+        platform = detect_platform(self.torch)
+        try:
+            receipt = attest_worker_runtime(
+                vllm_version_label=vllm_version,
+                op_family="nixl_kv_read",
+                mode="native",
+                executed_provider="vllm_nixl_kv_read",
+                declared_instrumentation=DeclaredInstrumentation(kind="none"),
+                worker_kind="torchrun_rank",
+                global_rank=self.rank,
+                local_rank=self.local_rank,
+                platform=platform,
+                torch_module=self.torch,
+            )
+            local_item: tuple[dict | None, str | None] = (receipt.to_dict(), None)
+        except Exception as exc:
+            if not allow_unverified_runtime:
+                raise
+            local_item = (None, f"rank {self.rank}: {exc}")
+        gathered: list[tuple[dict | None, str | None]] = [None] * self.dist.get_world_size()  # type: ignore[list-item]
+        self.dist.all_gather_object(gathered, local_item)
+        return gathered
+
     def close(self):
         if self.is_reader:
             self.agent.release_dlist_handle(self.local_dlist)
@@ -372,9 +412,100 @@ def main(argv: Sequence[str] | None = None) -> None:
         print("cases", len(cases), "passes", settings["passes"],
               "measurements", len(cases) * settings["passes"])
         return
+    output = Path(config["output_dir"])
+    suppressed_paths = (
+        output / "nixl_plan.json",
+        output / "nixl_reads.jsonl",
+        output / "nixl_summary.csv",
+        output / "nixl_summary_provenance.json",
+    )
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    ensure_unverified_runtime_output_allowed(
+        [output, *suppressed_paths], allow_unverified_runtime=allow_unverified
+    )
+    pre_rank = int(os.environ.get("RANK", "0"))
+    try:
+        check_vllm_version(args.vllm_version)
+    except Exception as exc:
+        if allow_unverified:
+            if pre_rank == 0:
+                write_unverified_debug_quarantine(
+                    target_path=output / "nixl_summary.csv",
+                    default_stem="nixl_summary",
+                    vllm_version_label=args.vllm_version,
+                    producer_family="nixl_kv_read",
+                    op_family="nixl_kv_read",
+                    execution_mode="native",
+                    executed_provider="vllm_nixl_kv_read",
+                    errors=(str(exc),),
+                    suppressed_production_paths=suppressed_paths,
+                )
+            return
+        raise
     init_process_group(config)
     peer = KVReadPeer(config, layout, pairs)
-    output = Path(config["output_dir"])
+    world_size = int(peer.dist.get_world_size())
+    nnodes = max(1, len({peer.rank < pairs})) if world_size == 2 * pairs else 1
+    if world_size % nnodes != 0:
+        nnodes = 1
+    topology = LaunchTopology(
+        launcher="torchrun",
+        world_size=world_size,
+        nnodes=nnodes,
+        nproc_per_node=max(1, world_size // nnodes),
+        tp_size=pairs,
+    )
+    platform = detect_platform(peer.torch)
+    gathered = peer.attest_runtime(
+        vllm_version=args.vllm_version,
+        allow_unverified_runtime=allow_unverified,
+    )
+    errors = [err for _, err in gathered if err is not None]
+    if errors or any(r is None for r, _ in gathered):
+        if allow_unverified:
+            if peer.rank == 0:
+                write_unverified_debug_quarantine(
+                    target_path=output / "nixl_summary.csv",
+                    default_stem="nixl_summary",
+                    vllm_version_label=args.vllm_version,
+                    producer_family="nixl_kv_read",
+                    op_family="nixl_kv_read",
+                    execution_mode="native",
+                    executed_provider="vllm_nixl_kv_read",
+                    errors=tuple(errors) or ("Missing worker attestation receipt",),
+                    suppressed_production_paths=suppressed_paths,
+                    launch_topology=topology,
+                )
+            peer.close()
+            return
+        raise RuntimeError(f"NIXL worker attestation failed: {errors}")
+
+    payloads = [r for r, _ in gathered if r is not None]
+    validated_receipts = ()
+    if peer.rank == 0:
+        validated_receipts, qpath = validate_worker_payloads_or_quarantine(
+            payloads,
+            allow_unverified_runtime=allow_unverified,
+            target_path=output / "nixl_summary.csv",
+            default_stem="nixl_summary",
+            vllm_version_label=args.vllm_version,
+            platform=platform,
+            producer_family="nixl_kv_read",
+            op_family="nixl_kv_read",
+            execution_mode="native",
+            launch_topology=topology,
+            suppressed_production_paths=suppressed_paths,
+            allow_shared_device_uuid=(world_size == 1),
+        )
+        quarantined = qpath is not None
+    else:
+        quarantined = False
+    flag = [quarantined]
+    peer.dist.broadcast_object_list(flag, src=0)
+    if flag[0]:
+        peer.close()
+        return
+
     rows = []
     if peer.rank == 0:
         output.mkdir(parents=True, exist_ok=True)
@@ -389,7 +520,32 @@ def main(argv: Sequence[str] | None = None) -> None:
                     log.write(json.dumps(record) + "\n")
                 rows.append(summarize_case(record))
     if peer.rank == 0:
-        write_csv(output / "nixl_summary.csv", rows)
+        summary_csv = output / "nixl_summary.csv"
+        write_csv(summary_csv, rows)
+        primary = summary_csv if summary_csv.is_file() else (output / "nixl_plan.json")
+        artifacts = tuple(
+            p for p in (summary_csv, output / "nixl_plan.json") if p.is_file()
+        )
+        write_verified_provenance_sidecar(
+            primary_artifact_path=primary,
+            artifact_paths=artifacts,
+            vllm_version_label=args.vllm_version,
+            platform=platform,
+            op_family="nixl_kv_read",
+            producer_family="nixl_kv_read",
+            execution_mode="native",
+            measurement_family="NIXL_READ",
+            launch_topology=topology,
+            participant_receipts=validated_receipts,
+            device_sku=validated_receipts[0].device_name,
+            allow_shared_device_uuid=(world_size == 1),
+            sidecar_output_path=output / "nixl_summary_provenance.json",
+            v1_sidecar={
+                "cases": len(cases),
+                "pairs": pairs,
+                "environment": peer.environment,
+            },
+        )
     peer.close()
 
 

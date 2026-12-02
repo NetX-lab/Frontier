@@ -501,6 +501,39 @@ def fake_native_wrapper(config, monkeypatch):
     matching_vllm(monkeypatch, VLLM_VERSION)
     constructed = []
 
+    from frontier.config.vllm_versions import VLLM_VERSIONS
+    from frontier.profiling.common.worker_attestation import attest_worker_runtime
+    from frontier.provenance.contract import DeclaredInstrumentation
+    import sys
+
+    v_spec = VLLM_VERSIONS[VLLM_VERSION]
+    torch_stub = SimpleNamespace(
+        __version__="2.9.0",
+        float16="float16",
+        bfloat16="bfloat16",
+        float32="float32",
+        version=SimpleNamespace(cuda="12.8", hip=None),
+        cuda=SimpleNamespace(
+            is_available=lambda: True,
+            current_device=lambda: 0,
+            get_device_name=lambda *_: "NVIDIA H800",
+            get_device_capability=lambda *_: (9, 0),
+        ),
+    )
+    monkeypatch.setitem(sys.modules, "torch", torch_stub)
+    fake_runtime_versions = {
+        "vllm": v_spec.installed_version,
+        "torch": "2.9.0",
+        "torch_cuda": "12.8",
+        "torch_hip": None,
+        "triton": "3.5.1",
+        "flashinfer_python": "0.6.4",
+        "flashinfer": "0.6.4",
+        "deep_gemm": "2.1.0",
+        "amd_aiter": None,
+        "aiter": None,
+    }
+
     class Wrapper:
         def __init__(self, **kwargs):
             self.args = kwargs
@@ -511,6 +544,27 @@ def fake_native_wrapper(config, monkeypatch):
 
         def __exit__(self, *_):
             pass
+
+        def attest_runtime(self, *, vllm_version: str, worker_kind: str = "driver"):
+            return attest_worker_runtime(
+                vllm_version_label=vllm_version,
+                op_family="step5_attention",
+                mode="native",
+                executed_provider="vllm_step5_attention",
+                declared_instrumentation=DeclaredInstrumentation(
+                    kind="cuda_event_hooks",
+                    hooks=("step5_layer_scope",),
+                ),
+                worker_kind=worker_kind,
+                global_rank=0,
+                local_rank=0,
+                platform="cuda",
+                torch_module=torch_stub,
+                runtime_versions=fake_runtime_versions,
+                device_name="NVIDIA H800",
+                device_capability="9.0",
+                device_uuid="GPU-step5-fixture-0",
+            ).to_dict()
 
         def profile(self, cell, **kwargs):
             assert cell.graph_mode == self.args["graph_mode"]

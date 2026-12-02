@@ -13,6 +13,16 @@ from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.attention.step5_attn.inputs import build_profile_inputs, read_profile_inputs
 from frontier.profiling.attention.step5_attn.rows import rows_to_dataframe
 from frontier.profiling.common.output_paths import build_profile_method_output_path
+from frontier.profiling.common.worker_attestation import (
+    detect_platform,
+    ensure_unverified_runtime_output_allowed,
+    run_preflight_version_and_dependency_checks,
+    sidecar_path_for,
+    validate_worker_payloads_or_quarantine,
+    write_unverified_debug_quarantine,
+    write_verified_provenance_sidecar,
+)
+from frontier.provenance.contract import LaunchTopology
 
 
 def parse_args(argv=None):
@@ -91,21 +101,57 @@ def main(argv=None):
                            "role": args.role,
                           "cells": [asdict(c) for c in cells]}, indent=2))
         return
-    check_vllm_version(args.vllm_version)
-    from frontier.profiling.attention.step5_attn.vllm_wrapper import VllmStep5AttentionWrapper
-
-    rows = []
-    gpu_active_rows = []
     output = Path(build_profile_method_output_path(
         output_root=args.output_dir, profiling_type="compute", hardware=args.device,
         model_name=args.model, op_name="step5_attention", profile_method="cuda_event"))
     gpu_active_output = Path(build_profile_method_output_path(
         output_root=args.output_dir, profiling_type="compute", hardware=args.device,
         model_name=args.model, op_name="step5_attention", profile_method="record_function"))
-    output.parent.mkdir(parents=True, exist_ok=True)
+    summary_path = Path(args.output_dir) / "summary.json"
+    suppressed_paths = (
+        output,
+        sidecar_path_for(output),
+        gpu_active_output,
+        sidecar_path_for(gpu_active_output),
+        summary_path,
+    )
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    ensure_unverified_runtime_output_allowed(
+        suppressed_paths, allow_unverified_runtime=allow_unverified
+    )
+    quarantine_path = run_preflight_version_and_dependency_checks(
+        allow_unverified_runtime=allow_unverified,
+        target_path=output,
+        default_stem=output.stem,
+        vllm_version_label=args.vllm_version,
+        producer_family="step5_attention",
+        op_family="step5_attention",
+        execution_mode="native",
+        check_fn=lambda: check_vllm_version(args.vllm_version),
+        executed_provider="vllm_step5_attention",
+        suppressed_production_paths=suppressed_paths,
+    )
+    if quarantine_path is not None:
+        return
+
+    from frontier.profiling.attention.step5_attn.vllm_wrapper import VllmStep5AttentionWrapper
+
+    rows = []
+    gpu_active_rows = []
     written_rows = 0
     written_gpu_active_rows = 0
     complete = False
+    quarantined = False
+    validated_receipts = ()
+    topology = LaunchTopology(
+        launcher="single_process",
+        world_size=1,
+        nnodes=1,
+        nproc_per_node=1,
+        tp_size=max(1, int(args.tensor_parallel_size)),
+        logical_tp_emulation=(int(args.tensor_parallel_size) > 1),
+    )
+    platform = "cuda"
     try:
         for layer_id, graph_mode in sorted({(c.global_layer_id, c.graph_mode) for c in cells}):
             with VllmStep5AttentionWrapper(
@@ -120,6 +166,47 @@ def main(argv=None):
                 cudagraph_capture_sizes=tuple(args.cudagraph_capture_sizes),
                 enable_chunked_prefill=not args.disable_chunked_prefill,
             ) as wrapper:
+                import sys
+
+                platform = detect_platform(sys.modules.get("torch"))
+                try:
+                    receipt_payload = wrapper.attest_runtime(vllm_version=args.vllm_version)
+                except Exception as exc:
+                    if allow_unverified:
+                        write_unverified_debug_quarantine(
+                            target_path=output,
+                            default_stem=output.stem,
+                            vllm_version_label=args.vllm_version,
+                            producer_family="step5_attention",
+                            op_family="step5_attention",
+                            execution_mode="native",
+                            executed_provider="vllm_step5_attention",
+                            errors=(str(exc),),
+                            suppressed_production_paths=suppressed_paths,
+                            launch_topology=topology,
+                        )
+                        quarantined = True
+                        return
+                    raise
+                validated_receipts, qpath = validate_worker_payloads_or_quarantine(
+                    [receipt_payload],
+                    allow_unverified_runtime=allow_unverified,
+                    target_path=output,
+                    default_stem=output.stem,
+                    vllm_version_label=args.vllm_version,
+                    platform=platform,
+                    producer_family="step5_attention",
+                    op_family="step5_attention",
+                    execution_mode="native",
+                    launch_topology=topology,
+                    executed_provider="vllm_step5_attention",
+                    suppressed_production_paths=suppressed_paths,
+                    allow_shared_device_uuid=True,
+                )
+                if qpath is not None:
+                    quarantined = True
+                    return
+                output.parent.mkdir(parents=True, exist_ok=True)
                 for cell in (c for c in cells if c.global_layer_id == layer_id and c.graph_mode == graph_mode):
                     result = wrapper.profile(
                         cell, warmup_iterations=args.warmup_iterations,
@@ -145,18 +232,50 @@ def main(argv=None):
                     print("STEP5_CELL_DONE", len(rows), cell, flush=True)
         complete = True
     finally:
-        summary = {"expected_rows": len(cells), "actual_rows": written_rows,
-                   "complete": complete, "csv": str(output),
-                    "gpu_active_csv": str(gpu_active_output),
-                    "gpu_active_rows": written_gpu_active_rows,
-                    "expected_gpu_active_rows": sum(c.graph_mode == "none" for c in cells),
-                    "stable_rows": sum(bool(row["stability_pass"]) for row in rows[:written_rows]
-                                       if row["graph_mode"] != "none")
-                                   + sum(bool(row["stability_pass"]) for row in gpu_active_rows[:written_gpu_active_rows]),
-                   "admitted": False,
-                   "limits": "Development measurements; full-grid qualification and typed admission remain open."}
-        (Path(args.output_dir) / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
-        print("STEP5_SUMMARY", json.dumps(summary), flush=True)
+        if not quarantined:
+            summary = {"expected_rows": len(cells), "actual_rows": written_rows,
+                       "complete": complete, "csv": str(output),
+                        "gpu_active_csv": str(gpu_active_output),
+                        "gpu_active_rows": written_gpu_active_rows,
+                        "expected_gpu_active_rows": sum(c.graph_mode == "none" for c in cells),
+                        "stable_rows": sum(bool(row["stability_pass"]) for row in rows[:written_rows]
+                                           if row["graph_mode"] != "none")
+                                       + sum(bool(row["stability_pass"]) for row in gpu_active_rows[:written_gpu_active_rows]),
+                       "admitted": False,
+                       "limits": "Development measurements; full-grid qualification and typed admission remain open."}
+            summary_path.parent.mkdir(parents=True, exist_ok=True)
+            summary_path.write_text(json.dumps(summary, indent=2) + "\n")
+            print("STEP5_SUMMARY", json.dumps(summary), flush=True)
+    if complete and not quarantined and validated_receipts:
+        emitted: list[tuple[Path, str]] = []
+        if output.is_file():
+            emitted.append((output, "CUDA_EVENT"))
+        if gpu_active_output.is_file():
+            emitted.append((gpu_active_output, "KERNEL_ONLY"))
+        all_paths = tuple(p for p, _ in emitted)
+        for path, measurement_family in emitted:
+            write_verified_provenance_sidecar(
+                primary_artifact_path=path,
+                artifact_paths=all_paths,
+                vllm_version_label=args.vllm_version,
+                platform=platform,
+                op_family="step5_attention",
+                producer_family="step5_attention",
+                execution_mode="native",
+                measurement_family=measurement_family,
+                launch_topology=topology,
+                participant_receipts=validated_receipts,
+                device_sku=args.device,
+                model_name=args.model,
+                verification_status="development_only",
+                allow_shared_device_uuid=True,
+                v1_sidecar={
+                    "model_name": args.model,
+                    "device": args.device,
+                    "admitted": False,
+                    "measurement_type": measurement_family,
+                },
+            )
 
 
 if __name__ == "__main__":

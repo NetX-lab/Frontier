@@ -303,8 +303,15 @@ def test_replay_report_keeps_step_rows_separate_from_attention(tmp_path):
 
 @pytest.mark.parametrize("label", ["v0.10.2", "v0.28.0"])
 def test_block_operator_main_forwards_selected_version_to_attention_plan(monkeypatch, tmp_path, grid, label):
+    from frontier.config.vllm_versions import VLLM_VERSIONS
     from frontier.profiling.attention.dsv4_attn import main as attention
     from frontier.profiling.attention.dsv4_attn import runner as builder
+    from frontier.provenance.contract import (
+        DeclaredInstrumentation,
+        ParticipantReceipt,
+        ProvenanceContractError,
+    )
+
     spec = json.loads((PACKAGE / "package_plan.json").read_text())
     plan_args = tmp_path / "plan_args.json"
     plan_args.write_text(json.dumps([
@@ -320,17 +327,66 @@ def test_block_operator_main_forwards_selected_version_to_attention_plan(monkeyp
         observed.append(args.vllm_version)
         return build_plan(args)
 
+    receipt = ParticipantReceipt(
+        global_rank=0,
+        local_rank=0,
+        node_rank=0,
+        node_id="node-0",
+        pid=1234,
+        worker_kind="driver",
+        device_name="NVIDIA H200",
+        vllm_version_label=label,
+        installed_vllm_version=VLLM_VERSIONS[label].installed_version,
+        runtime_versions={
+            "vllm": VLLM_VERSIONS[label].installed_version,
+            "torch": "2.7.0" if label == "v0.10.2" else "2.9.0",
+            "torch_cuda": "12.6" if label == "v0.10.2" else "12.8",
+            "torch_hip": None,
+            "triton": "3.0.0" if label == "v0.10.2" else "3.5.1",
+            "flashinfer-python": "0.3.0" if label == "v0.10.2" else "0.6.4",
+            "flashinfer": "0.3.0" if label == "v0.10.2" else "0.6.4",
+            "deep_gemm": None if label == "v0.10.2" else "2.1.0",
+            "amd-aiter": None,
+            "aiter": None,
+        },
+        executed_provider="vllm_dsv4_kv_cache_blocks",
+        declared_instrumentation=DeclaredInstrumentation(
+            kind="cuda_event_hooks",
+            hooks=("step_annotation_name", "attribute_replay_trace"),
+        ),
+        device_capability="9.0",
+        device_uuid="GPU-test-0",
+        instance_id="instance-0",
+    ).to_dict()
+
+    def fake_collective_rpc(fn, args=(), **kwargs):
+        if fn is direct.attest_worker:
+            return [{"worker_receipt": receipt}]
+        if fn is direct.measure_worker:
+            out_dir = Path(args[2])
+            out_dir.mkdir(parents=True, exist_ok=True)
+            (out_dir / "layout.json").write_text('{"block_sizes": [16]}\n')
+            (out_dir / "block_operators.csv").write_text("operator,time_ms\n")
+            return [{"row_count": 0}]
+        raise AssertionError(f"Unexpected collective_rpc callback: {fn!r}")
+
     monkeypatch.setattr(attention, "build_plan", capture_plan)
     monkeypatch.setattr(direct, "check_vllm_version", lambda selected: observed.append(selected))
-    llm = SimpleNamespace(collective_rpc=lambda *args, **kwargs: [{"row_count": 0}])
+    llm = SimpleNamespace(collective_rpc=fake_collective_rpc)
     monkeypatch.setattr(builder, "build_dsv4_engine", lambda *args, **kwargs: llm)
-    assert direct.main([
+    argv = [
         "--vllm_version", label, "--grid", str(PACKAGE / "block_operator_grid.json"),
         "--model_config_path", str(CONFIG), "--plan_args", str(plan_args),
         "--model_dir", "dummy", "--output_dir", str(tmp_path / "output"),
         "--seed", "0", "--gpu_memory_utilization", ".85",
-    ]) == 0
-    assert observed == [label, label]
+    ]
+    if label == "v0.10.2":
+        with pytest.raises(ProvenanceContractError):
+            direct.main(argv)
+        assert observed == ["v0.10.2", "v0.10.2"]
+    else:
+        assert direct.main(argv) == 0
+        assert observed == ["v0.28.0", "v0.28.0"]
 
 
 def test_engine_builder_forwards_expert_override_without_other_changes(monkeypatch, grid):

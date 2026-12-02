@@ -72,7 +72,18 @@ from frontier.profiling.common.accelerator import (
     get_available_gpu_ids,
     set_process_visible_device,
 )
-from frontier.profiling.common.runtime_identity import step5_measurement_columns
+from frontier.profiling.common.runtime_identity import (
+    step5_measurement_columns,
+    validate_source_revision_token,
+)
+from frontier.profiling.common.worker_attestation import (
+    detect_platform,
+    ensure_unverified_runtime_output_allowed,
+    run_preflight_version_and_dependency_checks,
+    validate_worker_payloads_or_quarantine,
+    write_verified_provenance_sidecar,
+)
+from frontier.provenance.contract import LaunchTopology
 from frontier.profiling.linear_op.ray_setup_hook import (
     disable_ray_datasets_serializers,
 )
@@ -109,10 +120,53 @@ def _get_available_gpus(num_gpus: int) -> List[int]:
     return get_available_gpu_ids(num_gpus)
 
 
-# Global variable to track CUDA initialization in worker process
+# Global variable to track CUDA initialization and process-local attestation
 _CUDA_INITIALIZED = False
 _CUDA_GPU_ID = None
 _CUDA_GPU_LOCAL_IDX = None
+_PROCESS_ATTESTED_KEYS: set[tuple[Any, ...]] = set()
+
+
+def _worker_attest_linear_op_task(
+    task_args: Tuple[Dict[str, Any], int, int, str, bool]
+) -> Dict[str, Any]:
+    """Attest one ProcessPoolExecutor GPU worker process once outside timed spans."""
+    global _CUDA_INITIALIZED, _CUDA_GPU_ID, _CUDA_GPU_LOCAL_IDX
+    torch_module = _ensure_torch_available()
+    from frontier.profiling.linear_op.linear_op_wrapper import linear_op_wrapper_class
+
+    wrapper_args, gpu_id, gpu_local_idx, vllm_version, allow_unverified_runtime = task_args
+    if not _CUDA_INITIALIZED:
+        raise RuntimeError(
+            f"Worker received linear-op attestation for GPU {gpu_id} before GPU initializer ran."
+        )
+    if _CUDA_GPU_ID != gpu_id or _CUDA_GPU_LOCAL_IDX != gpu_local_idx:
+        raise RuntimeError(
+            f"Worker initialized with GPU {_CUDA_GPU_ID}/{_CUDA_GPU_LOCAL_IDX}, got {gpu_id}/{gpu_local_idx}."
+        )
+    if torch_module.cuda.current_device() != gpu_local_idx:
+        raise RuntimeError(
+            f"Worker current device {torch_module.cuda.current_device()} does not match expected {gpu_local_idx}."
+        )
+
+    model_config = ModelConfig(**wrapper_args["model_config_dict"])
+    wrapper = linear_op_wrapper_class(wrapper_args.get("profiling_plan"))(
+        model_config=model_config,
+        num_tensor_parallel_workers=wrapper_args["num_tensor_parallel_workers"],
+        profile_method=wrapper_args["profile_method"],
+        rank=0,
+        output_dir=wrapper_args["output_dir"],
+        profiling_plan=wrapper_args.get("profiling_plan"),
+        vllm_version=vllm_version,
+        worker_kind="process_pool_worker",
+        worker_global_rank=gpu_local_idx,
+        worker_local_rank=gpu_local_idx,
+        allow_unverified_runtime=allow_unverified_runtime,
+    )
+    _PROCESS_ATTESTED_KEYS.add(
+        (os.getpid(), gpu_id, wrapper_args["num_tensor_parallel_workers"], vllm_version)
+    )
+    return wrapper.get_worker_receipt() or {}
 
 
 def _worker_init(gpu_id: int, gpu_local_idx: int):
@@ -393,9 +447,12 @@ def parse_args():
     resolve_output_root(args)
     if (args.source_revision is None) != (args.model_config_revision is None):
         parser.error("--source_revision and --model_config_revision must be given together")
+    if args.source_revision is not None:
+        try:
+            args.source_revision = validate_source_revision_token(args.source_revision)
+        except ValueError as exc:
+            parser.error(str(exc))
     args.profile_method = normalize_profile_method(args.profile_method)
-    if not args.dry_run:
-        os.makedirs(args.output_dir, exist_ok=True)
 
     return args
 
@@ -753,8 +810,57 @@ def _resolve_fp8_settings(
     return config_use_fp8, config_block_shape
 
 
+def _validate_linear_op_worker_payloads(
+    payloads: list[dict],
+    *,
+    attestation_state: Dict[str, Any] | None,
+    launcher: str,
+    world_size: int,
+    tp_size: int,
+    platform: str,
+    output_dir: str | Path,
+) -> bool:
+    """Validate worker receipt payloads; return False if quarantined under --allow_unverified_runtime."""
+    if attestation_state is None:
+        return True
+    topology = LaunchTopology(
+        launcher=launcher,
+        world_size=world_size,
+        nnodes=1,
+        nproc_per_node=world_size,
+        tp_size=max(1, int(tp_size)),
+        logical_tp_emulation=(int(tp_size) > 1),
+    )
+    validated_receipts, quarantine_path = validate_worker_payloads_or_quarantine(
+        payloads,
+        allow_unverified_runtime=bool(attestation_state.get("allow_unverified_runtime", False)),
+        target_path=output_dir,
+        default_stem="linear_op",
+        vllm_version_label=attestation_state["vllm_version"],
+        platform=platform,
+        producer_family="linear_op",
+        op_family="linear_op",
+        execution_mode="native",
+        launch_topology=topology,
+        suppressed_production_paths=(Path(output_dir) / "linear_op_config.yaml",),
+        allow_shared_device_uuid=(world_size == 1),
+    )
+    if quarantine_path is not None:
+        attestation_state["quarantine_path"] = quarantine_path
+        return False
+    attestation_state["last_receipts"] = validated_receipts
+    attestation_state["last_topology"] = topology
+    attestation_state["last_platform"] = platform
+    return True
+
+
 def profile_model(
-    args: argparse.Namespace, model: str, num_tokens_to_profile: List[int], pbar: Any
+    args: argparse.Namespace,
+    model: str,
+    num_tokens_to_profile: List[int],
+    pbar: Any,
+    *,
+    attestation_state: Dict[str, Any] | None = None,
 ):
     """
     Profile linear operations for a given model.
@@ -876,6 +982,15 @@ def profile_model(
                 linear_op_wrapper_class(profiling_plan),
             ).options(runtime_env=runtime_env)
 
+            actor_kwargs = (
+                {
+                    "vllm_version": attestation_state["vllm_version"],
+                    "worker_kind": "ray_actor",
+                    "allow_unverified_runtime": attestation_state.get("allow_unverified_runtime", False),
+                }
+                if attestation_state is not None
+                else {}
+            )
             model_wrappers = [
                 model_wrapper_actor.remote(
                     model_config,
@@ -884,9 +999,30 @@ def profile_model(
                     rank,
                     str(model_output_dir),
                     profiling_plan,
+                    **(
+                        {
+                            **actor_kwargs,
+                            "worker_global_rank": rank,
+                            "worker_local_rank": rank,
+                        }
+                        if actor_kwargs
+                        else {}
+                    ),
                 )
                 for rank in range(args.num_gpus)
             ]
+            if attestation_state is not None:
+                receipt_payloads = ray.get([w.get_worker_receipt.remote() for w in model_wrappers])
+                if not _validate_linear_op_worker_payloads(
+                    receipt_payloads,
+                    attestation_state=attestation_state,
+                    launcher="ray",
+                    world_size=args.num_gpus,
+                    tp_size=num_tensor_parallel_workers,
+                    platform=detect_platform(torch),
+                    output_dir=args.output_dir,
+                ):
+                    return pd.DataFrame()
             for num_tokens in plan_num_tokens:
                 worker_id = len(promises)
                 promise = model_wrappers[worker_id].profile.remote(
@@ -929,7 +1065,8 @@ def profile_model(
             all_futures = []
             future_to_task = {}
             try:
-                for gpu_id in available_gpus:
+                attest_futures = []
+                for local_idx, gpu_id in enumerate(available_gpus):
                     executor = ProcessPoolExecutor(
                         max_workers=1,
                         mp_context=ctx,
@@ -937,7 +1074,33 @@ def profile_model(
                         initargs=(gpu_id, gpu_local_idx_map[gpu_id]),
                     )
                     executors.append(executor)
-                    
+                    if attestation_state is not None:
+                        attest_futures.append(
+                            executor.submit(
+                                _worker_attest_linear_op_task,
+                                (
+                                    wrapper_args,
+                                    gpu_id,
+                                    local_idx,
+                                    attestation_state["vllm_version"],
+                                    attestation_state.get("allow_unverified_runtime", False),
+                                ),
+                            )
+                        )
+                if attestation_state is not None:
+                    receipt_payloads = [future.result() for future in attest_futures]
+                    if not _validate_linear_op_worker_payloads(
+                        receipt_payloads,
+                        attestation_state=attestation_state,
+                        launcher="process_pool",
+                        world_size=actual_num_gpus,
+                        tp_size=num_tensor_parallel_workers,
+                        platform=detect_platform(torch),
+                        output_dir=args.output_dir,
+                    ):
+                        return pd.DataFrame()
+
+                for executor, gpu_id in zip(executors, available_gpus):
                     # Submit all tasks for this GPU to its dedicated executor
                     for task in tasks_by_gpu[gpu_id]:
                         future = executor.submit(_worker_profile_linear_op_task, task)
@@ -970,6 +1133,17 @@ def profile_model(
             set_process_visible_device(available_gpus[0], torch_module=torch_module)
             torch_module.cuda.set_device(0)
 
+            wrapper_kwargs = (
+                {
+                    "vllm_version": attestation_state["vllm_version"],
+                    "worker_kind": "driver",
+                    "worker_global_rank": 0,
+                    "worker_local_rank": 0,
+                    "allow_unverified_runtime": attestation_state.get("allow_unverified_runtime", False),
+                }
+                if attestation_state is not None
+                else {}
+            )
             wrapper = linear_op_wrapper_class(profiling_plan)(
                 model_config=model_config,
                 num_tensor_parallel_workers=num_tensor_parallel_workers,
@@ -977,7 +1151,20 @@ def profile_model(
                 rank=0,
                 output_dir=str(model_output_dir),
                 profiling_plan=profiling_plan,
+                **wrapper_kwargs,
             )
+            if attestation_state is not None:
+                receipt_payload = wrapper.get_worker_receipt() or {}
+                if not _validate_linear_op_worker_payloads(
+                    [receipt_payload],
+                    attestation_state=attestation_state,
+                    launcher="single_process",
+                    world_size=1,
+                    tp_size=num_tensor_parallel_workers,
+                    platform=detect_platform(torch_module),
+                    output_dir=args.output_dir,
+                ):
+                    return pd.DataFrame()
 
             for num_tokens in plan_num_tokens:
                 result = wrapper.profile(num_tokens)
@@ -1049,8 +1236,27 @@ def main():
         )
         print(json.dumps(_dry_run(args, num_tokens_to_profile), indent=2))
         return
-    require_profiling_dependencies("linear-op", ("torch", "vllm"))
-    check_vllm_version(args.vllm_version)
+    ensure_unverified_runtime_output_allowed(
+        args.output_dir,
+        allow_unverified_runtime=args.allow_unverified_runtime,
+    )
+    quarantine_path = run_preflight_version_and_dependency_checks(
+        allow_unverified_runtime=args.allow_unverified_runtime,
+        target_path=args.output_dir,
+        default_stem="linear_op",
+        vllm_version_label=args.vllm_version,
+        producer_family="linear_op",
+        op_family="linear_op",
+        execution_mode="native",
+        check_fn=lambda: (
+            require_profiling_dependencies("linear-op", ("torch", "vllm")),
+            check_vllm_version(args.vllm_version),
+        ),
+        suppressed_production_paths=(Path(args.output_dir) / "compute" / args.device / "linear_op_config.yaml",),
+    )
+    if quarantine_path is not None:
+        print(f"Quarantined unverified linear-op runtime check to: {quarantine_path}")
+        return
 
     # Display execution mode
     if args.disable_ray:
@@ -1075,11 +1281,6 @@ def main():
         print("Skipping dense MLP ops (mlp_up_proj, mlp_down_proj, mlp_act).")
         print("MoE expert layers are profiled separately by the MoE module.")
         print("=" * 60)
-
-    config_dir = Path(args.output_dir) / "compute" / args.device
-    config_dir.mkdir(parents=True, exist_ok=True)
-    with (config_dir / "linear_op_config.yaml").open("w", encoding="utf-8") as config_file:
-        yaml.dump(vars(args), config_file)
 
     num_tokens_to_profile = get_num_tokens_to_profile(
         args.max_tokens,
@@ -1122,13 +1323,32 @@ def main():
     )
     pbar = tqdm(total=total_steps)
 
+    config_written = False
     for model in args.models:
+        attestation_state: Dict[str, Any] = {
+            "vllm_version": args.vllm_version,
+            "allow_unverified_runtime": args.allow_unverified_runtime,
+            "quarantine_path": None,
+            "last_receipts": None,
+            "last_topology": None,
+            "last_platform": None,
+        }
         result_df = profile_model(
             args,
             model,
             num_tokens_to_profile,
             pbar,
+            attestation_state=attestation_state,
         )
+        if attestation_state["quarantine_path"] is not None:
+            print(f"Quarantined unverified linear-op run to: {attestation_state['quarantine_path']}")
+            return
+        if not config_written:
+            config_dir = Path(args.output_dir) / "compute" / args.device
+            config_dir.mkdir(parents=True, exist_ok=True)
+            with (config_dir / "linear_op_config.yaml").open("w", encoding="utf-8") as config_file:
+                yaml.dump(vars(args), config_file)
+            config_written = True
 
         # Filter out MLP columns if is_moe is set
         if args.is_moe:
@@ -1137,6 +1357,7 @@ def main():
         model_config = ModelConfig.from_model_name(model)
         _, precision_str = _resolve_precision_for_model(model_config, args.precision, model)
         model_arch = _resolve_model_arch_for_metadata(model_config)
+        measurement_type = profile_method_to_measurement_type(args.profile_method).value
         result_df = _attach_linear_op_output_metadata(
             result_df,
             precision_str=precision_str,
@@ -1145,7 +1366,7 @@ def main():
                 model_config.get_model_architecture_profile().profile_id
             ),
             quant_signature=model_config.get_quant_signature(),
-            measurement_type=profile_method_to_measurement_type(args.profile_method).value,
+            measurement_type=measurement_type,
         )
         if resolve_runtime_attention_family(model_config).family_id == STEP5_ATTENTION_FAMILY.family_id:
             result_df = result_df.assign(**step5_measurement_columns())
@@ -1162,6 +1383,25 @@ def main():
         output_file.parent.mkdir(parents=True, exist_ok=True)
         result_df = _serialize_linear_op_output(result_df)
         result_df.to_csv(output_file, index=False)
+        if attestation_state["last_receipts"] is None:
+            raise RuntimeError("Linear-op worker attestation did not produce participant receipts")
+        write_verified_provenance_sidecar(
+            primary_artifact_path=output_file,
+            artifact_paths=(output_file,),
+            vllm_version_label=args.vllm_version,
+            platform=attestation_state["last_platform"],
+            op_family="linear_op",
+            producer_family="linear_op",
+            execution_mode="native",
+            measurement_family=measurement_type,
+            launch_topology=attestation_state["last_topology"],
+            participant_receipts=attestation_state["last_receipts"],
+            device_sku=args.device,
+            model_name=model,
+            model_architecture_profile=model_config.get_model_architecture_profile().profile_id,
+            quant_signature=model_config.get_quant_signature(),
+            source_revision=args.source_revision,
+        )
         print(f"✓ Saved linear-op profiling data to: {output_file}")
 
 

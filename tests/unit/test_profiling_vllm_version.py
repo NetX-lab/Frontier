@@ -249,6 +249,12 @@ def test_campaign_output_paths_and_existing_directory_policy(
     if module == "cpu_overhead.main":
         monkeypatch.setattr(entry, "create_cpu_overhead_backend", reached_backend)
     else:
+        if explicit_root:
+            monkeypatch.setitem(
+                sys.modules,
+                "vllm",
+                SimpleNamespace(__version__=VLLM_VERSIONS[label].installed_version),
+            )
         monkeypatch.setattr(entry, "get_available_gpu_ids", reached_backend)
     # An explicit root keeps reusable campaign creation; the default is exclusive.
     with pytest.raises(_BoundaryReached if explicit_root else FileExistsError):

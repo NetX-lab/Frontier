@@ -56,6 +56,11 @@ from frontier.profiling.moe.routed_layer_groups import (
 )
 from frontier.profiling.common.profile_method import ProfileMethod, normalize_profile_method
 from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
+from frontier.profiling.common.worker_attestation import (
+    attest_worker_runtime,
+    detect_platform,
+    resolve_worker_instrumentation,
+)
 from frontier.moe_gating_runtime import (
     DEFAULT_MOE_GATING_RUNTIME_CONTEXT,
     PREFILL_HOT_MOE_GATING_RUNTIME_CONTEXT,
@@ -118,6 +123,11 @@ class MoEWrapper:
         routing_runtime_path: str = "standard_fused_topk",
         gating_runtime_context: str = DEFAULT_MOE_GATING_RUNTIME_CONTEXT,
         routed_layer_group: Optional[RoutedLayerGroup] = None,
+        vllm_version: Optional[str] = None,
+        worker_kind: str = "driver",
+        worker_global_rank: Optional[int] = None,
+        worker_local_rank: Optional[int] = None,
+        allow_unverified_runtime: bool = False,
     ):
         """``routed_layer_group`` selects the expert precision, activation and
         router of one group of routed layers; without it every routed layer
@@ -281,6 +291,15 @@ class MoEWrapper:
             or self.profile_method != ProfileMethod.RECORD_FUNCTION.value
         ):
             self._evict_l2 = l2_cache_eviction()
+        self._worker_receipt_payload: Optional[dict] = None
+        if vllm_version is not None:
+            self.attest_runtime(
+                vllm_version=vllm_version,
+                worker_kind=worker_kind,
+                global_rank=rank if worker_global_rank is None else worker_global_rank,
+                local_rank=rank if worker_local_rank is None else worker_local_rank,
+                allow_unverified_runtime=allow_unverified_runtime,
+            )
         if routing_runtime_path == "position_cyclic":
             for param in self.gating.parameters():
                 torch.nn.init.xavier_uniform_(param) if param.dim() >= 2 else torch.nn.init.zeros_(param)
@@ -309,6 +328,59 @@ class MoEWrapper:
         # Initialize dummy weights
         self._initialize_weights()
         self._init_gating_runtime_context_state()
+
+    def attest_runtime(
+        self,
+        *,
+        vllm_version: str,
+        worker_kind: str = "driver",
+        global_rank: int = 0,
+        local_rank: int = 0,
+        allow_unverified_runtime: bool = False,
+    ) -> dict:
+        """Attest this MoE worker process once outside timed measurement spans."""
+        if self._worker_receipt_payload is not None:
+            return self._worker_receipt_payload
+        platform = detect_platform(torch)
+        if (
+            vllm_version == "step-5-preview"
+            and self.use_vllm_kernel
+            and self.routed_layer_group is not None
+            and self.model_config.get_model_architecture_profile().profile_id == "step5"
+        ):
+            executed_provider = "vllm_step5_native_routed_experts"
+        else:
+            executed_provider = resolve_grouped_gemm_backend(
+                use_vllm_kernel=self.use_vllm_kernel,
+                mxfp4_weight_source=self.mxfp4_weight_source,
+            )
+        declared = resolve_worker_instrumentation(self.profile_method)
+        try:
+            receipt = attest_worker_runtime(
+                vllm_version_label=vllm_version,
+                op_family="moe",
+                mode="native",
+                executed_provider=executed_provider,
+                declared_instrumentation=declared,
+                worker_kind=worker_kind,
+                global_rank=global_rank,
+                local_rank=local_rank,
+                platform=platform,
+                torch_module=torch,
+            )
+            self._worker_receipt_payload = {"worker_receipt": receipt.to_dict()}
+        except Exception as exc:
+            if not allow_unverified_runtime:
+                raise
+            self._worker_receipt_payload = {
+                "worker_receipt": None,
+                "error": str(exc),
+                "executed_provider": executed_provider,
+            }
+        return self._worker_receipt_payload
+
+    def get_worker_receipt(self) -> Optional[dict]:
+        return self._worker_receipt_payload
 
     def _initialize_weights(self):
         """Initialize dummy weights for profiling."""

@@ -7,6 +7,7 @@ import datetime
 import json
 import os
 import socket
+from pathlib import Path
 from typing import Any, Sequence
 
 import pandas as pd
@@ -29,7 +30,19 @@ from frontier.profiling.collectives.collectives_input import (
     precision_to_dtype as _precision_to_dtype,
 )
 from frontier.profiling.common.accelerator import get_available_gpu_ids
+from frontier.profiling.common.vllm_compat import check_vllm_version
+from frontier.profiling.common.worker_attestation import (
+    attest_worker_runtime,
+    detect_platform,
+    ensure_unverified_runtime_output_allowed,
+    run_preflight_version_and_dependency_checks,
+    sidecar_path_for,
+    validate_worker_payloads_or_quarantine,
+    write_unverified_debug_quarantine,
+    write_verified_provenance_sidecar,
+)
 from frontier.profiling.collectives.collectives_input import get_collectives_inputs
+from frontier.provenance.contract import DeclaredInstrumentation, LaunchTopology
 
 logger = init_logger(__name__)
 
@@ -130,6 +143,7 @@ def _local_collective_worker(
     max_devices_per_node: int,
     master_port: int,
     result_queue: Any,
+    vllm_version: str | None = None,
 ) -> None:
     import torch
 
@@ -144,6 +158,38 @@ def _local_collective_worker(
             world_size=collectives_input.num_workers,
             init_method=f"tcp://127.0.0.1:{master_port}",
         )
+        worker_receipt: dict[str, Any] | None = None
+        if vllm_version is not None:
+            platform = detect_platform(torch)
+            executed_provider = "rccl" if platform == "rocm" else "nccl"
+            try:
+                receipt = attest_worker_runtime(
+                    vllm_version_label=vllm_version,
+                    op_family="collectives",
+                    mode="native",
+                    executed_provider=executed_provider,
+                    declared_instrumentation=DeclaredInstrumentation(
+                        kind="collective_observer",
+                        hooks=("CudaTimer",),
+                    ),
+                    worker_kind="process_pool_worker",
+                    global_rank=rank,
+                    local_rank=rank,
+                    platform=platform,
+                    torch_module=torch,
+                )
+                worker_receipt = receipt.to_dict()
+                local_attest: tuple[dict[str, Any] | None, str | None] = (worker_receipt, None)
+            except Exception as exc:
+                local_attest = (None, f"rank {rank}: {exc}")
+            gathered_attest: list[Any] = [None] * collectives_input.num_workers
+            torch.distributed.all_gather_object(gathered_attest, local_attest)
+            attest_errors = [err for _, err in gathered_attest if err is not None]
+            if attest_errors:
+                result_queue.put(
+                    {"rank": rank, "error": "; ".join(attest_errors), "receipt": None, "result": None}
+                )
+                return
         wrapper = CollectiveWrapper(
             rank=rank,
             num_workers=collectives_input.num_workers,
@@ -155,13 +201,19 @@ def _local_collective_worker(
             dtype=_precision_to_dtype(collectives_input.precision),
         )
         result = wrapper.profile()
-        if rank == 0:
-            if not result["time_stats"]:
-                raise RuntimeError(
-                    "The GPU profiler did not capture a collective kernel. "
-                    "Check Kineto NCCL/RCCL tracing support in this PyTorch build."
-                )
-            result_queue.put(result)
+        if rank == 0 and not result["time_stats"]:
+            raise RuntimeError(
+                "The GPU profiler did not capture a collective kernel. "
+                "Check Kineto NCCL/RCCL tracing support in this PyTorch build."
+            )
+        result_queue.put(
+            {
+                "rank": rank,
+                "error": None,
+                "receipt": worker_receipt,
+                "result": result if rank == 0 else None,
+            }
+        )
         torch.distributed.barrier()
     finally:
         if torch.distributed.is_initialized():
@@ -171,7 +223,13 @@ def _local_collective_worker(
 def _run_local_collective(
     collectives_input: CollectivesInput,
     max_devices_per_node: int,
-) -> dict:
+    *,
+    vllm_version: str | None = None,
+    allow_unverified_runtime: bool = False,
+    target_path: Path | None = None,
+    suppressed_paths: tuple[Path, ...] = (),
+) -> tuple[dict | None, tuple[Any, ...], LaunchTopology | None, Path | None]:
+    import torch
     import torch.multiprocessing as mp
 
     context = mp.get_context("spawn")
@@ -183,11 +241,65 @@ def _run_local_collective(
             max_devices_per_node,
             _find_free_local_port(),
             result_queue,
+            vllm_version,
         ),
         nprocs=collectives_input.num_workers,
         join=True,
     )
-    return result_queue.get()
+    rank_messages = [result_queue.get() for _ in range(collectives_input.num_workers)]
+    errors = sorted({msg["error"] for msg in rank_messages if msg.get("error")})
+    if errors:
+        if allow_unverified_runtime and target_path is not None:
+            qpath = write_unverified_debug_quarantine(
+                target_path=target_path,
+                default_stem=target_path.stem,
+                vllm_version_label=vllm_version or "",
+                producer_family="collectives",
+                op_family="collectives",
+                execution_mode="native",
+                executed_provider="nccl",
+                errors=tuple(errors),
+                suppressed_production_paths=suppressed_paths,
+            )
+            return None, (), None, qpath
+        raise RuntimeError("; ".join(errors))
+
+    receipts = [msg["receipt"] for msg in sorted(rank_messages, key=lambda m: int(m["rank"]))]
+    topology = LaunchTopology(
+        launcher="process_pool",
+        world_size=collectives_input.num_workers,
+        nnodes=1,
+        nproc_per_node=collectives_input.num_workers,
+        tp_size=1,
+    )
+    validated_receipts = ()
+    if vllm_version is not None and target_path is not None:
+        if any(r is None for r in receipts):
+            raise RuntimeError("Missing worker receipt from local collective worker rank")
+        validated_receipts, qpath = validate_worker_payloads_or_quarantine(
+            receipts,
+            allow_unverified_runtime=allow_unverified_runtime,
+            target_path=target_path,
+            default_stem=target_path.stem,
+            vllm_version_label=vllm_version,
+            platform=detect_platform(torch),
+            producer_family="collectives",
+            op_family="collectives",
+            execution_mode="native",
+            launch_topology=topology,
+            suppressed_production_paths=suppressed_paths,
+            allow_shared_device_uuid=(collectives_input.num_workers == 1),
+        )
+        if qpath is not None:
+            return None, (), None, qpath
+
+    rank0_result = next(
+        (msg["result"] for msg in rank_messages if int(msg["rank"]) == 0 and msg.get("result") is not None),
+        None,
+    )
+    if rank0_result is None:
+        raise RuntimeError("Rank 0 did not emit collective profiling stats")
+    return rank0_result, validated_receipts, topology, None
 
 
 def _create_ray_runner_pool():
@@ -224,16 +336,42 @@ def _profile_with_ray(collectives_inputs, runner_pool) -> list[dict]:
             for runner in runner_pool
         ]
         results = ray.get(promises)
-        if results and results[0] is not None:
-            all_results.append(results[0])
+        active = [r for r in results if r is not None]
+        if active:
+            rank0 = next((r for r in active if r.get("rank") == 0), active[0])
+            all_results.append(rank0)
     return all_results
 
 
-def _profile_locally(collectives_inputs, num_gpus: int) -> list[dict]:
-    return [
-        _run_local_collective(collectives_input, num_gpus)
-        for collectives_input in tqdm(collectives_inputs)
-    ]
+def _profile_locally(
+    collectives_inputs,
+    num_gpus: int,
+    *,
+    vllm_version: str | None = None,
+    allow_unverified_runtime: bool = False,
+    target_path: Path | None = None,
+    suppressed_paths: tuple[Path, ...] = (),
+) -> tuple[list[dict], tuple[Any, ...], LaunchTopology | None, Path | None]:
+    all_results: list[dict] = []
+    best_receipts: tuple[Any, ...] = ()
+    best_topology: LaunchTopology | None = None
+    for collectives_input in tqdm(collectives_inputs):
+        result, receipts, topology, qpath = _run_local_collective(
+            collectives_input,
+            num_gpus,
+            vllm_version=vllm_version,
+            allow_unverified_runtime=allow_unverified_runtime,
+            target_path=target_path,
+            suppressed_paths=suppressed_paths,
+        )
+        if qpath is not None:
+            return [], (), None, qpath
+        if result is not None:
+            all_results.append(result)
+        if receipts and (not best_receipts or len(receipts) >= len(best_receipts)):
+            best_receipts = receipts
+            best_topology = topology
+    return all_results, best_receipts, best_topology, None
 
 
 def _write_results(all_results: list[dict], args) -> str:
@@ -281,7 +419,28 @@ def main():
     if args.dry_run:
         print(json.dumps(_dry_run(args), indent=2))
         return
-    os.makedirs(args.output_dir, exist_ok=not args.default_output)
+    if args.default_output and os.path.exists(args.output_dir):
+        raise FileExistsError(f"Output directory {args.output_dir} already exists")
+    output_path_target = Path(args.output_dir) / f"{args.collective}.csv"
+    suppressed_paths = (output_path_target, sidecar_path_for(output_path_target))
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    ensure_unverified_runtime_output_allowed(
+        suppressed_paths, allow_unverified_runtime=allow_unverified
+    )
+    quarantine_path = run_preflight_version_and_dependency_checks(
+        allow_unverified_runtime=allow_unverified,
+        target_path=output_path_target,
+        default_stem=output_path_target.stem,
+        vllm_version_label=args.vllm_version,
+        producer_family="collectives",
+        op_family="collectives",
+        execution_mode="native",
+        check_fn=lambda: check_vllm_version(args.vllm_version),
+        executed_provider="nccl",
+        suppressed_production_paths=suppressed_paths,
+    )
+    if quarantine_path is not None:
+        return
 
     if args.disable_ray:
         available_gpus = get_available_gpu_ids(args.num_gpus)
@@ -310,12 +469,95 @@ def main():
         total_gpus_available=total_gpus_available,
         precision=args.precision,
     )
+    validated_receipts: tuple[Any, ...] = ()
+    topology: LaunchTopology | None = None
+    platform = "cuda"
     if args.disable_ray:
-        all_results = _profile_locally(collectives_inputs, total_gpus_available)
+        all_results, validated_receipts, topology, qpath = _profile_locally(
+            collectives_inputs,
+            total_gpus_available,
+            vllm_version=args.vllm_version,
+            allow_unverified_runtime=allow_unverified,
+            target_path=output_path_target,
+            suppressed_paths=suppressed_paths,
+        )
+        if qpath is not None:
+            return
+        if validated_receipts:
+            import torch
+
+            platform = detect_platform(torch)
     else:
+        import torch
+
+        platform = detect_platform(torch)
+        nproc = max(1, total_gpus_available // max(1, num_nodes))
+        topology = LaunchTopology(
+            launcher="ray",
+            world_size=len(runner_pool),
+            nnodes=max(1, num_nodes),
+            nproc_per_node=nproc,
+            tp_size=1,
+        )
+        try:
+            receipt_payloads = ray.get(
+                [runner.attest_runtime.remote(vllm_version=args.vllm_version) for runner in runner_pool]
+            )
+        except Exception as exc:
+            if allow_unverified:
+                write_unverified_debug_quarantine(
+                    target_path=output_path_target,
+                    default_stem=output_path_target.stem,
+                    vllm_version_label=args.vllm_version,
+                    producer_family="collectives",
+                    op_family="collectives",
+                    execution_mode="native",
+                    executed_provider="rccl" if platform == "rocm" else "nccl",
+                    errors=(str(exc),),
+                    suppressed_production_paths=suppressed_paths,
+                    launch_topology=topology,
+                )
+                return
+            raise
+        validated_receipts, qpath = validate_worker_payloads_or_quarantine(
+            receipt_payloads,
+            allow_unverified_runtime=allow_unverified,
+            target_path=output_path_target,
+            default_stem=output_path_target.stem,
+            vllm_version_label=args.vllm_version,
+            platform=platform,
+            producer_family="collectives",
+            op_family="collectives",
+            execution_mode="native",
+            launch_topology=topology,
+            suppressed_production_paths=suppressed_paths,
+            allow_shared_device_uuid=(len(runner_pool) == 1),
+        )
+        if qpath is not None:
+            return
         all_results = _profile_with_ray(collectives_inputs, runner_pool)
 
     output_path = _write_results(all_results, args)
+    if validated_receipts and topology is not None:
+        write_verified_provenance_sidecar(
+            primary_artifact_path=output_path,
+            artifact_paths=(output_path,),
+            vllm_version_label=args.vllm_version,
+            platform=platform,
+            op_family="collectives",
+            producer_family="collectives",
+            execution_mode="native",
+            measurement_family="KINETO",
+            launch_topology=topology,
+            participant_receipts=validated_receipts,
+            device_sku=validated_receipts[0].device_name,
+            allow_shared_device_uuid=(topology.world_size == 1),
+            v1_sidecar={
+                "collective": args.collective,
+                "precision": args.precision,
+                "num_workers_per_node_combinations": list(args.num_workers_per_node_combinations),
+            },
+        )
     logger.info("Wrote collective profiling results to %s", output_path)
 
 

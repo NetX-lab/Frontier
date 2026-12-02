@@ -25,6 +25,22 @@ def _validate_parsed_version(
         parser.error("--vllm_version is required; valid labels: " + ", ".join(labels))
 
 
+def add_allow_unverified_runtime_argument(parser, *, default=False):
+    """Register ``--allow_unverified_runtime`` with optional SUPPRESS propagation."""
+    parser.add_argument(
+        "--allow_unverified_runtime",
+        "--allow-unverified-runtime",
+        dest="allow_unverified_runtime",
+        action="store_true",
+        default=default,
+        help=(
+            "Quarantine failed runtime/provenance checks into *.unverified_debug.json "
+            "outside data/profiling/vllm/ instead of failing closed. Production "
+            "CSV/JSON artifacts are suppressed."
+        ),
+    )
+
+
 def add_vllm_version_argument(parser, *, required=True, default=None):
     """Select a runtime, requiring an explicit label unless overridden.
 
@@ -53,6 +69,10 @@ def add_vllm_version_argument(parser, *, required=True, default=None):
         choices=labels,
         default=effective_default,
         help=help_text,
+    )
+    add_allow_unverified_runtime_argument(
+        parser,
+        default=argparse.SUPPRESS if default is argparse.SUPPRESS else False,
     )
     orig_parse_known_args = parser.parse_known_args
 

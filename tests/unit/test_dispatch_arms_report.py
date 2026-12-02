@@ -476,6 +476,45 @@ def test_benchmark_records_rank_zero_case_boundaries_for_both_sweeps(tmp_path, m
         def __init__(self, parallel, settings, **kwargs):
             assert settings['record_tuning_spans'] is True
 
+        def attest_runtime(self, *, vllm_version, **kw):
+            from frontier.config.vllm_versions import VLLM_VERSIONS
+            from frontier.profiling.common.worker_attestation import attest_worker_runtime
+            from frontier.provenance.contract import DeclaredInstrumentation
+
+            spec = VLLM_VERSIONS[vllm_version]
+            versions = {
+                'vllm': spec.installed_version,
+                'torch': '2.9.0',
+                'torch_cuda': '12.8',
+                'torch_hip': None,
+                'triton': '3.5.1',
+                'flashinfer-python': '0.6.4',
+                'flashinfer': '0.6.4',
+                'deep_gemm': '2.1.0',
+                'amd-aiter': None,
+                'aiter': None,
+            }
+            return attest_worker_runtime(
+                vllm_version_label=vllm_version,
+                op_family='collectives',
+                mode='native',
+                executed_provider='vllm_group_coordinator',
+                declared_instrumentation=DeclaredInstrumentation(
+                    kind='collective_observer', hooks=('CollectiveRunner',)
+                ),
+                worker_kind='torchrun_rank',
+                global_rank=0,
+                local_rank=0,
+                platform='cuda',
+                runtime_versions=versions,
+                device_name='NVIDIA H200',
+                device_capability='9.0',
+                device_uuid='GPU-0',
+            ).to_dict()
+
+        def gather_world(self, value):
+            return [value]
+
         def participates(self, c, s):
             assert c.group == 'ep'
             assert all(CollectiveRunner.participates(SimpleNamespace(instance_rank=r), c, s) for r in range(ep))

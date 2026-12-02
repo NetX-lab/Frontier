@@ -24,6 +24,11 @@ from frontier.profiling.linear_op.profiling_plan import _share_expert_profiling_
 from frontier.profiling.common.profile_method import ProfileMethod, normalize_profile_method
 from frontier.profiling.common.token_grids import build_profile_position_indices
 from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
+from frontier.profiling.common.worker_attestation import (
+    attest_worker_runtime,
+    detect_platform,
+    resolve_worker_instrumentation,
+)
 
 WARMUP_STEPS = 3
 ACTIVE_STEPS = 20
@@ -37,6 +42,34 @@ def linear_op_wrapper_class(profiling_plan: dict | None):
 
         return DeepseekV4OperatorWrapper
     return LinearOpWrapper
+
+
+def resolve_linear_op_executed_provider(
+    vllm_version_label: str,
+    platform: str,
+    linear_backends: Mapping[str, list[str]] | None,
+) -> str:
+    """Resolve the ``OPERATION_CONTRACTS`` provider name from active linear layer bindings."""
+    if linear_backends:
+        flat = " ".join(str(b) for names in linear_backends.values() for b in names).lower()
+        if "front" in flat or "surrogate" in flat or "dummy" in flat:
+            raise RuntimeError(f"Unsupported non-native linear backend detected: {flat!r}")
+        if "cutlass" in flat:
+            return "vllm_cutlass_fp8"
+        if "deepgemm" in flat:
+            return "vllm_deepgemm_fp8"
+        if "aiter" in flat:
+            return "vllm_aiter_linear"
+        if platform == "rocm":
+            return "vllm_rocm_linear"
+        if vllm_version_label == "v0.10.2":
+            return "vllm_v0_10_fp8_linear"
+        if vllm_version_label == "v0.28.0":
+            return "vllm_v0_28_fp8_linear"
+        return "vllm_step5_fp8_linear"
+    if platform == "rocm":
+        return "vllm_rocm_linear"
+    return "vllm_unquantized_linear"
 
 
 class LinearOpWrapper:
@@ -58,6 +91,12 @@ class LinearOpWrapper:
         rank: int,
         output_dir: str,
         profiling_plan: dict | None = None,
+        *,
+        vllm_version: str | None = None,
+        worker_kind: str = "driver",
+        worker_global_rank: int | None = None,
+        worker_local_rank: int | None = None,
+        allow_unverified_runtime: bool = False,
     ):
         super().__init__()
 
@@ -105,6 +144,59 @@ class LinearOpWrapper:
             model_config=self.model_config,
         )
         self.linear_backends = linear_fp8_backends_by_operator(self.model)
+        self._worker_receipt_payload: dict | None = None
+        if vllm_version is not None:
+            self.attest_runtime(
+                vllm_version=vllm_version,
+                worker_kind=worker_kind,
+                global_rank=rank if worker_global_rank is None else worker_global_rank,
+                local_rank=rank if worker_local_rank is None else worker_local_rank,
+                allow_unverified_runtime=allow_unverified_runtime,
+            )
+
+    def attest_runtime(
+        self,
+        *,
+        vllm_version: str,
+        worker_kind: str = "driver",
+        global_rank: int = 0,
+        local_rank: int = 0,
+        allow_unverified_runtime: bool = False,
+    ) -> dict:
+        """Attest this worker process once outside timed measurement spans."""
+        if self._worker_receipt_payload is not None:
+            return self._worker_receipt_payload
+        platform = detect_platform(torch)
+        executed_provider = resolve_linear_op_executed_provider(
+            vllm_version, platform, self.linear_backends
+        )
+        declared = resolve_worker_instrumentation(self.profile_method)
+        try:
+            receipt = attest_worker_runtime(
+                vllm_version_label=vllm_version,
+                op_family="linear_op",
+                mode="native",
+                executed_provider=executed_provider,
+                declared_instrumentation=declared,
+                worker_kind=worker_kind,
+                global_rank=global_rank,
+                local_rank=local_rank,
+                platform=platform,
+                torch_module=torch,
+            )
+            self._worker_receipt_payload = {"worker_receipt": receipt.to_dict()}
+        except Exception as exc:
+            if not allow_unverified_runtime:
+                raise
+            self._worker_receipt_payload = {
+                "worker_receipt": None,
+                "error": str(exc),
+                "executed_provider": executed_provider,
+            }
+        return self._worker_receipt_payload
+
+    def get_worker_receipt(self) -> dict | None:
+        return self._worker_receipt_payload
 
     def _get_expected_keys(self) -> list[str]:
         if self.profiling_plan is not None and "enabled_ops" in self.profiling_plan:

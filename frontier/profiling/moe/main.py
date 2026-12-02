@@ -68,7 +68,18 @@ from frontier.profiling.common.accelerator import (
     get_available_gpu_ids,
     set_process_visible_device,
 )
-from frontier.profiling.common.runtime_identity import step5_measurement_columns
+from frontier.profiling.common.runtime_identity import (
+    step5_measurement_columns,
+    validate_source_revision_token,
+)
+from frontier.profiling.common.worker_attestation import (
+    detect_platform,
+    ensure_unverified_runtime_output_allowed,
+    run_preflight_version_and_dependency_checks,
+    validate_worker_payloads_or_quarantine,
+    write_verified_provenance_sidecar,
+)
+from frontier.provenance.contract import LaunchTopology
 from frontier.profiling.common.output_paths import build_profile_method_output_path
 from frontier.profiling.common.profile_method import (
     EXPORTABLE_PROFILE_METHOD_CHOICES,
@@ -122,6 +133,50 @@ def _worker_init(gpu_id: int) -> None:
 # Track CUDA initialization to prevent GPU reassignment within a worker
 _CUDA_INITIALIZED = False
 _CUDA_GPU_ID = None
+
+
+def _worker_attest_moe_task(
+    task_args: Tuple[int, int, Dict[str, Any], Dict[str, Any], str, bool]
+) -> Dict[str, Any]:
+    """Attest one ProcessPoolExecutor MoE worker process once outside timed spans."""
+    torch_module = _ensure_torch_available()
+    moe_wrapper_class = _get_moe_wrapper_class()
+    global _CUDA_INITIALIZED, _CUDA_GPU_ID
+
+    gpu_id, gpu_local_idx, model_config_dict, wrapper_args, vllm_version, allow_unverified = task_args
+    if not _CUDA_INITIALIZED:
+        torch_module.cuda.set_device(gpu_local_idx)
+        _CUDA_INITIALIZED = True
+        _CUDA_GPU_ID = gpu_id
+    elif _CUDA_GPU_ID != gpu_id:
+        raise RuntimeError(
+            f"Worker initialized with GPU {_CUDA_GPU_ID} but received task for GPU {gpu_id}."
+        )
+
+    model_config = ModelConfig(**model_config_dict)
+    wrapper = moe_wrapper_class(
+        model_config=model_config,
+        num_tensor_parallel_workers=wrapper_args["num_tensor_parallel_workers"],
+        expert_parallel_size=wrapper_args["expert_parallel_size"],
+        profile_method=wrapper_args["profile_method"],
+        rank=wrapper_args["rank"],
+        output_dir=wrapper_args["output_dir"],
+        use_vllm_kernel=wrapper_args["use_vllm_kernel"],
+        use_fp8=wrapper_args.get("use_fp8", False),
+        per_channel_quant=wrapper_args.get("per_channel_quant", False),
+        block_shape=wrapper_args.get("block_shape", None),
+        routing_runtime_path=wrapper_args.get("routing_runtime_path", "standard_fused_topk"),
+        gating_runtime_context=wrapper_args.get(
+            "gating_runtime_context", DEFAULT_MOE_GATING_RUNTIME_CONTEXT
+        ),
+        routed_layer_group=wrapper_args["routed_layer_group"],
+        vllm_version=vllm_version,
+        worker_kind="process_pool_worker",
+        worker_global_rank=gpu_local_idx,
+        worker_local_rank=gpu_local_idx,
+        allow_unverified_runtime=allow_unverified,
+    )
+    return wrapper.get_worker_receipt() or {}
 
 
 def _worker_profile_task(
@@ -402,6 +457,11 @@ def parse_args():
     resolve_output_root(args)
     if (args.source_revision is None) != (args.model_config_revision is None):
         parser.error("--source_revision and --model_config_revision must be given together")
+    if args.source_revision is not None:
+        try:
+            args.source_revision = validate_source_revision_token(args.source_revision)
+        except ValueError as exc:
+            parser.error(str(exc))
     if args.profiled_ep_rank == "extremes":
         if (not args.routing_input_file or args.routing_runtime_path != "standard_fused_topk"
                 or args.dp_lane_local_rows or args.num_tokens_list or args.extra_num_tokens
@@ -820,8 +880,60 @@ def _profile_args(test_case: dict) -> dict:
     return {name: test_case[name] for name in PROFILE_ARG_NAMES if name in test_case}
 
 
+def _validate_moe_worker_payloads(
+    payloads: list[dict],
+    *,
+    attestation_state: Dict[str, Any] | None,
+    launcher: str,
+    world_size: int,
+    tp_size: int,
+    ep_size: int,
+    platform: str,
+    output_dir: str | Path,
+) -> bool:
+    """Validate MoE worker receipts or write quarantine artifact when unverified."""
+    if attestation_state is None:
+        return True
+    topology = LaunchTopology(
+        launcher=launcher,
+        world_size=world_size,
+        nnodes=1,
+        nproc_per_node=world_size,
+        tp_size=max(1, int(tp_size)),
+        ep_size=max(1, int(ep_size)),
+        logical_tp_emulation=(int(tp_size) > 1),
+    )
+    validated_receipts, quarantine_path = validate_worker_payloads_or_quarantine(
+        payloads,
+        allow_unverified_runtime=bool(attestation_state.get("allow_unverified_runtime", False)),
+        target_path=output_dir,
+        default_stem="moe",
+        vllm_version_label=attestation_state["vllm_version"],
+        platform=platform,
+        producer_family="moe",
+        op_family="moe",
+        execution_mode="native",
+        launch_topology=topology,
+        suppressed_production_paths=(Path(output_dir) / "moe_config.yaml",),
+        allow_shared_device_uuid=(world_size == 1),
+    )
+    if quarantine_path is not None:
+        attestation_state["quarantine_path"] = quarantine_path
+        return False
+    attestation_state["last_receipts"] = validated_receipts
+    attestation_state["last_topology"] = topology
+    attestation_state["last_platform"] = platform
+    return True
+
+
 def profile_model(
-    args: argparse.Namespace, model: str, num_tokens_to_profile: List[int], pbar: Any, use_vllm_kernel: bool
+    args: argparse.Namespace,
+    model: str,
+    num_tokens_to_profile: List[int],
+    pbar: Any,
+    use_vllm_kernel: bool,
+    *,
+    attestation_state: Dict[str, Any] | None = None,
 ):
     """
     Profile all MoE operations for a given model.
@@ -954,7 +1066,7 @@ def profile_model(
                 if not args.disable_ray:
                     # Ray mode: create actors and submit tasks
                     model_wrappers = []
-                    for _ in range(args.num_gpus):
+                    for rank_idx in range(args.num_gpus):
                         ray_wrapper_init_args = [
                             model_config,
                             num_tensor_parallel_workers,
@@ -971,13 +1083,37 @@ def profile_model(
                             ray_wrapper_init_args.append(args.routing_runtime_path)
                         if hasattr(args, "gating_runtime_context"):
                             ray_wrapper_init_args.append(args.gating_runtime_context)
+                        ray_actor_kwargs = {"routed_layer_group": routed_layer_group}
+                        if attestation_state is not None:
+                            ray_actor_kwargs.update(
+                                vllm_version=attestation_state["vllm_version"],
+                                worker_kind="ray_actor",
+                                worker_global_rank=rank_idx,
+                                worker_local_rank=rank_idx,
+                                allow_unverified_runtime=attestation_state.get(
+                                    "allow_unverified_runtime", False
+                                ),
+                            )
                         # Ray appends positional init args, so the group goes by keyword.
                         model_wrappers.append(
                             moe_wrapper_actor.remote(
                                 *ray_wrapper_init_args,
-                                routed_layer_group=routed_layer_group,
+                                **ray_actor_kwargs,
                             )
                         )
+                    if attestation_state is not None:
+                        receipt_payloads = ray.get([w.get_worker_receipt.remote() for w in model_wrappers])
+                        if not _validate_moe_worker_payloads(
+                            receipt_payloads,
+                            attestation_state=attestation_state,
+                            launcher="ray",
+                            world_size=args.num_gpus,
+                            tp_size=num_tensor_parallel_workers,
+                            ep_size=expert_parallel_size,
+                            platform=detect_platform(torch),
+                            output_dir=args.output_dir,
+                        ):
+                            return pd.DataFrame()
 
                     for test_case in test_cases:
                         worker_id = len(ray_promises) % args.num_gpus
@@ -1012,6 +1148,33 @@ def profile_model(
                     }
                     futures = []
                     try:
+                        if attestation_state is not None:
+                            attest_futures = [
+                                executors[gpu_id].submit(
+                                    _worker_attest_moe_task,
+                                    (
+                                        gpu_id,
+                                        gpu_local_idx,
+                                        model_config_dict,
+                                        wrapper_args,
+                                        attestation_state["vllm_version"],
+                                        attestation_state.get("allow_unverified_runtime", False),
+                                    ),
+                                )
+                                for gpu_local_idx, gpu_id in enumerate(available_gpus)
+                            ]
+                            receipt_payloads = [future.result() for future in attest_futures]
+                            if not _validate_moe_worker_payloads(
+                                receipt_payloads,
+                                attestation_state=attestation_state,
+                                launcher="process_pool",
+                                world_size=actual_num_gpus,
+                                tp_size=num_tensor_parallel_workers,
+                                ep_size=expert_parallel_size,
+                                platform=detect_platform(torch),
+                                output_dir=args.output_dir,
+                            ):
+                                return pd.DataFrame()
                         for gpu_id, gpu_tasks in tasks_by_gpu.items():
                             executor = executors[gpu_id]
                             for task in gpu_tasks:
@@ -1048,8 +1211,30 @@ def profile_model(
                         wrapper_kwargs["gating_runtime_context"] = (
                             args.gating_runtime_context
                         )
+                    if attestation_state is not None:
+                        wrapper_kwargs.update(
+                            vllm_version=attestation_state["vllm_version"],
+                            worker_kind="driver",
+                            worker_global_rank=0,
+                            worker_local_rank=0,
+                            allow_unverified_runtime=attestation_state.get(
+                                "allow_unverified_runtime", False
+                            ),
+                        )
 
                     wrapper = moe_wrapper_class(**wrapper_kwargs)
+                    if attestation_state is not None:
+                        if not _validate_moe_worker_payloads(
+                            [wrapper.get_worker_receipt() or {}],
+                            attestation_state=attestation_state,
+                            launcher="single_process",
+                            world_size=1,
+                            tp_size=num_tensor_parallel_workers,
+                            ep_size=expert_parallel_size,
+                            platform=detect_platform(torch),
+                            output_dir=args.output_dir,
+                        ):
+                            return pd.DataFrame()
 
                     for test_case in test_cases:
                         result = wrapper.profile(**_profile_args(test_case))
@@ -1229,8 +1414,27 @@ def main():
         num_tokens_to_profile = _num_tokens_for_args(args)
         print(json.dumps(_dry_run(args, num_tokens_to_profile), indent=2))
         return
-    require_profiling_dependencies("moe", ("torch", "vllm", "triton"))
-    check_vllm_version(args.vllm_version)
+    ensure_unverified_runtime_output_allowed(
+        args.output_dir,
+        allow_unverified_runtime=args.allow_unverified_runtime,
+    )
+    quarantine_path = run_preflight_version_and_dependency_checks(
+        allow_unverified_runtime=args.allow_unverified_runtime,
+        target_path=args.output_dir,
+        default_stem="moe",
+        vllm_version_label=args.vllm_version,
+        producer_family="moe",
+        op_family="moe",
+        execution_mode="native",
+        check_fn=lambda: (
+            require_profiling_dependencies("moe", ("torch", "vllm", "triton")),
+            check_vllm_version(args.vllm_version),
+        ),
+        suppressed_production_paths=(Path(args.output_dir) / "compute" / args.device / "moe_config.yaml",),
+    )
+    if quarantine_path is not None:
+        print(f"Quarantined unverified MoE runtime check to: {quarantine_path}")
+        return
     ray_initialized_by_main = False
 
     try:
@@ -1275,7 +1479,6 @@ def main():
         # Create canonical output directory structure:
         # data/profiling/vllm/<version>/<type>/<hardware>/<model_name>/<op_name>.csv
         device_dir = Path(args.output_dir) / "compute" / args.device
-        device_dir.mkdir(parents=True, exist_ok=True)
 
         num_tokens_to_profile = _num_tokens_for_args(args)
 
@@ -1290,14 +1493,6 @@ def main():
                 model_config.num_experts,
                 args.expert_parallel_sizes,
             )
-
-        # Save both the requested selector and the concrete per-model domain.
-        config_payload = vars(args).copy()
-        config_payload[
-            "resolved_expert_parallel_sizes_by_model"
-        ] = resolved_ep_sizes_by_model
-        with (device_dir / "moe_config.yaml").open("w", encoding="utf-8") as config_file:
-            yaml.dump(config_payload, config_file)
 
         # Interactive confirmation before profiling
         from frontier.profiling.common.confirmation import (
@@ -1340,17 +1535,39 @@ def main():
                                for config in model_configs.values())
         pbar = tqdm(total=total_combos)
 
+        config_written = False
         for model in args.models:
             # Load model config for metadata
             model_config = model_configs[model]
             _, precision_str = _resolve_precision_for_model(model_config, args.precision, model)
+            attestation_state: Dict[str, Any] = {
+                "vllm_version": args.vllm_version,
+                "allow_unverified_runtime": args.allow_unverified_runtime,
+                "quarantine_path": None,
+                "last_receipts": None,
+                "last_topology": None,
+                "last_platform": None,
+            }
             result_df = profile_model(
                 args,
                 model,
                 num_tokens_to_profile,
                 pbar,
                 use_vllm_kernel_default,
+                attestation_state=attestation_state,
             )
+            if attestation_state["quarantine_path"] is not None:
+                print(f"Quarantined unverified MoE run to: {attestation_state['quarantine_path']}")
+                return
+            if not config_written:
+                device_dir.mkdir(parents=True, exist_ok=True)
+                config_payload = vars(args).copy()
+                config_payload[
+                    "resolved_expert_parallel_sizes_by_model"
+                ] = resolved_ep_sizes_by_model
+                with (device_dir / "moe_config.yaml").open("w", encoding="utf-8") as config_file:
+                    yaml.dump(config_payload, config_file)
+                config_written = True
             output_file = build_profile_method_output_path(
                 output_root=args.output_dir,
                 profiling_type="compute",
@@ -1365,15 +1582,16 @@ def main():
                 model_config.get_model_architecture_profile().profile_id
             )
             quant_signature = _resolve_quant_signature_for_metadata(model_config)
+            measurement_type = profile_method_to_measurement_type(
+                args.profile_method
+            ).value
             result_df = _attach_moe_output_metadata(
                 result_df,
                 precision_str=precision_str,
                 model_arch=model_arch,
                 model_architecture_profile=model_architecture_profile,
                 quant_signature=quant_signature,
-                measurement_type=profile_method_to_measurement_type(
-                    args.profile_method
-                ).value,
+                measurement_type=measurement_type,
             )
             if resolve_runtime_attention_family(model_config).family_id == STEP5_ATTENTION_FAMILY.family_id:
                 result_df = result_df.assign(**step5_measurement_columns())
@@ -1382,6 +1600,25 @@ def main():
                     result_df, args, model, quant_signature
                 )
             result_df.to_csv(output_file, index=False)
+            if attestation_state["last_receipts"] is None:
+                raise RuntimeError("MoE worker attestation did not produce participant receipts")
+            write_verified_provenance_sidecar(
+                primary_artifact_path=output_file,
+                artifact_paths=(output_file,),
+                vllm_version_label=args.vllm_version,
+                platform=attestation_state["last_platform"],
+                op_family="moe",
+                producer_family="moe",
+                execution_mode="native",
+                measurement_family=measurement_type,
+                launch_topology=attestation_state["last_topology"],
+                participant_receipts=attestation_state["last_receipts"],
+                device_sku=args.device,
+                model_name=model,
+                model_architecture_profile=model_architecture_profile,
+                quant_signature=quant_signature,
+                source_revision=args.source_revision,
+            )
             print(f"✓ Saved MoE profiling data to: {output_file}")
     finally:
         if ray_initialized_by_main and ray is not None and ray.is_initialized():

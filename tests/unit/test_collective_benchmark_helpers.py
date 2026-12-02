@@ -705,8 +705,39 @@ def _cpu_runner(monkeypatch,benchmark,calls,error=None):
     class Runner:
         rank=0;instance_cpu=None
         groups={"dp":types.SimpleNamespace(all_gatherv=lambda:None,reduce_scatterv_into_output=lambda:None,all_reduce=lambda:None)}
-        torch=types.SimpleNamespace(distributed=types.SimpleNamespace(barrier=lambda **kw:None))
+        torch=types.SimpleNamespace(
+            __version__="2.7.0",
+            version=types.SimpleNamespace(cuda="12.6",hip=None),
+            distributed=types.SimpleNamespace(barrier=lambda **kw:None),
+            cuda=types.SimpleNamespace(is_available=lambda:True,get_device_name=lambda *_:"NVIDIA H200",get_device_capability=lambda *_:(9,0)),
+        )
         def __init__(self,*a,**kw): pass
+        def attest_runtime(self,*,vllm_version,**kw):
+            from frontier.config.vllm_versions import VLLM_VERSIONS
+            from frontier.profiling.common.worker_attestation import attest_worker_runtime
+            from frontier.provenance.contract import DeclaredInstrumentation
+            spec=VLLM_VERSIONS[vllm_version]
+            versions={
+                "vllm":spec.installed_version,
+                "torch":"2.7.0" if vllm_version=="v0.10.2" else "2.9.0",
+                "torch_cuda":"12.6" if vllm_version=="v0.10.2" else "12.8",
+                "torch_hip":None,
+                "triton":"3.0.0" if vllm_version=="v0.10.2" else "3.5.1",
+                "flashinfer_python":"0.3.0" if vllm_version=="v0.10.2" else "0.6.4",
+                "flashinfer":"0.3.0" if vllm_version=="v0.10.2" else "0.6.4",
+                "deep_gemm":None if vllm_version=="v0.10.2" else "2.1.0",
+                "amd_aiter":None,
+                "aiter":None,
+            }
+            provider="vllm_group_coordinator" if vllm_version in ("v0.28.0","step-5-preview") else "nccl"
+            return attest_worker_runtime(
+                vllm_version_label=vllm_version,op_family="collectives",mode="native",
+                executed_provider=provider,
+                declared_instrumentation=DeclaredInstrumentation(kind="collective_observer",hooks=("CollectiveRunner",)),
+                worker_kind="torchrun_rank",global_rank=0,local_rank=0,platform="cuda",
+                torch_module=self.torch,runtime_versions=versions,device_name="NVIDIA H200",
+                device_capability="9.0",device_uuid="GPU-cpu-mock-0",
+            ).to_dict()
         def communicators(self):
             return dict.fromkeys(("torch","vllm","enabled_communicators","pynccl_versions",
                 "disable_custom_all_reduce","disable_nccl_for_dp_synchronization",

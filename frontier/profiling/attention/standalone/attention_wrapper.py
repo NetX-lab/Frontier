@@ -1,6 +1,6 @@
 from math import ceil
 import os
-from typing import List
+from typing import Any, List
 
 import numpy as np
 import torch
@@ -27,6 +27,11 @@ from frontier.profiling.common.utils import (
 )
 from frontier.profiling.common.profile_method import ProfileMethod, normalize_profile_method
 from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
+from frontier.profiling.common.worker_attestation import (
+    attest_worker_runtime,
+    resolve_ray_node_id,
+)
+from frontier.provenance.contract import DeclaredInstrumentation
 
 WARMUP_STEPS = 3
 ACTIVE_STEPS = 5
@@ -62,6 +67,7 @@ class AttentionWrapper:
         self.time_stats_store = TimerStatsStore(profile_method=self.profile_method)
         self.output_dir = output_dir if output_dir is not None else profiling_data_dir(vllm_version)
         os.makedirs(f"{self.output_dir}/profiler_traces/", exist_ok=True)
+        self._worker_receipt = None
 
         self._model_config = model_config
         configure_quantization_manager_for_model_name(self._model_config.name)
@@ -572,3 +578,70 @@ class AttentionWrapper:
         }
         result.update(true_mixed_input.to_dict())
         return result
+
+    def _resolve_provenance_contract(self) -> tuple[str, str]:
+        backend_name = (
+            self._attention_backend.value
+            if isinstance(self._attention_backend, AttentionBackend)
+            else str(self._attention_backend)
+        )
+        if backend_name == AttentionBackend.FLASHINFER.value:
+            return "standalone_flashinfer", "standalone_flashinfer"
+        if backend_name == AttentionBackend.VLLM_ROCM.value:
+            return "standalone_vllm_rocm", "standalone_vllm_rocm"
+        return backend_name, f"standalone_{backend_name.lower()}"
+
+    def attest_runtime(
+        self,
+        *,
+        worker_kind: str = "driver",
+        global_rank: int | None = None,
+        local_rank: int | None = None,
+        node_rank: int | None = None,
+        node_id: str | None = None,
+        instance_id: str | None = None,
+        vllm_version: str | None = None,
+        require_timing_admissible: bool = True,
+    ) -> dict[str, Any]:
+        """Run Q1=B runtime attestation once per worker process outside timed spans."""
+        if self._worker_receipt is not None:
+            return self._worker_receipt.to_dict()
+        version_label = vllm_version or self.vllm_version
+        if not version_label:
+            raise ValueError("vllm_version must be specified before runtime attestation")
+        executed_provider, standalone_stamp = self._resolve_provenance_contract()
+        hook_name = (
+            "RecordFunctionTracer"
+            if self.profile_method == ProfileMethod.RECORD_FUNCTION.value
+            else "cuda_event"
+        )
+        declared = DeclaredInstrumentation(
+            kind="cuda_event_hooks",
+            hooks=(hook_name,),
+        )
+        resolved_node_id = (
+            node_id
+            if node_id is not None
+            else (resolve_ray_node_id() if worker_kind == "ray_actor" else None)
+        )
+        receipt = attest_worker_runtime(
+            vllm_version_label=version_label,
+            op_family="attention",
+            mode="standalone",
+            executed_provider=executed_provider,
+            declared_instrumentation=declared,
+            standalone_stamp=standalone_stamp,
+            worker_kind=worker_kind,
+            global_rank=global_rank,
+            local_rank=local_rank,
+            node_rank=node_rank,
+            node_id=resolved_node_id,
+            instance_id=instance_id,
+            torch_module=torch,
+            require_timing_admissible=require_timing_admissible,
+        )
+        self._worker_receipt = receipt
+        return receipt.to_dict()
+
+    def get_worker_receipt(self) -> dict[str, Any] | None:
+        return None if self._worker_receipt is None else self._worker_receipt.to_dict()
