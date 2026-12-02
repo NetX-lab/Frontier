@@ -51,6 +51,13 @@ examples come from that package. They apply to every package under `frontier/`.
   (a) The member packages, with each subpackage counted as a package, have a
   stated order and import only downward. The package import graph has no
   cycle. Imports inside functions count.
+  For the two owner/backend plugin pairs `frontier/profiling/attention/standalone`
+  with `frontier/profiling/attention/standalone/backends` and
+  `frontier/profiling/cpu_overhead` with `frontier/profiling/cpu_overhead/backends`,
+  each owner package and its internal `backends` subpackage are counted as one
+  boundary in the package import graph; their internal edges remain visible, and
+  all cross-boundary edges (including imports inside functions) must stay
+  cycle-free. No other `backends` directory is exempted.
   (b) A `schema.py` that imports nothing from Frontier is a leaf and may be
   imported from any package, including the runtime.
   (c) The runtime imports from `frontier/profiling` only schema, validation,
