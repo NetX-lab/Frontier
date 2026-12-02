@@ -1089,48 +1089,48 @@ def resummarize(
     plan_path = output / "plan.json"
     measurements_path = output / "measurements.jsonl"
     kernels_path = output / "kernels.jsonl"
-    plan_payload = json.loads(plan_path.read_text(encoding="utf-8"))
-    config = plan_payload["config"]
-    with measurements_path.open(encoding="utf-8") as log:
-        records = [json.loads(line) for line in log]
-    if "all_to_allv" in config.get("grid", {}):
-        records = list(validated_measurements(records, read_matrix_manifest(output, config), config))
-    kernels = read_kernels(output)
-    gpus_per_node = int(config["gpus_per_node"])
-    summary = summary_rows(records, kernels)
-    totals = forward_totals(summary)
-    all_reduce_rows = network_all_reduce_rows(summary, gpus_per_node)
-
     resolved_version = vllm_version or _discover_resummarize_vllm_version(
         output, parent_evidence=parent_evidence
     )
-    raw_inputs = [
-        RawInputSpec(role="plan", path=plan_path),
-        RawInputSpec(role="measurements", path=measurements_path),
-        RawInputSpec(role="kernels", path=kernels_path),
-    ]
-
-    sidecar_path = output / "summary_provenance.json"
-    extra_sidecars = (sidecar_path,) if sidecar_path.is_file() else ()
-    inline_meta = []
-    if isinstance(config, dict) and any(
-        k in config for k in ("runtime_versions", "vllm_version_label", "vllm_version", "worker_receipts")
-    ):
-        inline_meta.append(dict(config, _source_path=str(plan_path)))
-    if isinstance(plan_payload, dict) and any(
-        k in plan_payload for k in ("runtime_versions", "vllm_version_label", "vllm_version", "worker_receipts")
-    ):
-        inline_meta.append(dict(plan_payload, _source_path=str(plan_path)))
-
-    parallel_cfg = config.get("engine") or {}
-    tp_size = int(parallel_cfg.get("tensor_parallel_size", 1))
-    dp_size = int(parallel_cfg.get("data_parallel_size", 1))
-    ep_size = int(parallel_cfg.get("expert_parallel_size", 1))
-    observed_cells = tuple(
-        dict.fromkeys(f"{r['scenario']}:{r['call']}" for r in records if "scenario" in r and "call" in r)
-    )
-
     try:
+        plan_payload = json.loads(plan_path.read_text(encoding="utf-8"))
+        config = plan_payload["config"]
+        with measurements_path.open(encoding="utf-8") as log:
+            records = [json.loads(line) for line in log]
+        if "all_to_allv" in config.get("grid", {}):
+            records = list(validated_measurements(records, read_matrix_manifest(output, config), config))
+        kernels = read_kernels(output)
+        gpus_per_node = int(config["gpus_per_node"])
+        summary = summary_rows(records, kernels)
+        totals = forward_totals(summary)
+        all_reduce_rows = network_all_reduce_rows(summary, gpus_per_node)
+
+        raw_inputs = [
+            RawInputSpec(role="plan", path=plan_path),
+            RawInputSpec(role="measurements", path=measurements_path),
+            RawInputSpec(role="kernels", path=kernels_path),
+        ]
+
+        sidecar_path = output / "summary_provenance.json"
+        extra_sidecars = (sidecar_path,) if sidecar_path.is_file() else ()
+        inline_meta = []
+        if isinstance(config, dict) and any(
+            k in config for k in ("runtime_versions", "vllm_version_label", "vllm_version", "worker_receipts")
+        ):
+            inline_meta.append(dict(config, _source_path=str(plan_path)))
+        if isinstance(plan_payload, dict) and any(
+            k in plan_payload for k in ("runtime_versions", "vllm_version_label", "vllm_version", "worker_receipts")
+        ):
+            inline_meta.append(dict(plan_payload, _source_path=str(plan_path)))
+
+        parallel_cfg = config.get("engine") or {}
+        tp_size = int(parallel_cfg.get("tensor_parallel_size", 1))
+        dp_size = int(parallel_cfg.get("data_parallel_size", 1))
+        ep_size = int(parallel_cfg.get("expert_parallel_size", 1))
+        observed_cells = tuple(
+            dict.fromkeys(f"{r['scenario']}:{r['call']}" for r in records if "scenario" in r and "call" in r)
+        )
+
         lineage = validate_offline_lineage(
             vllm_version_label=resolved_version or "",
             op_family="collectives",
@@ -1148,7 +1148,7 @@ def resummarize(
             dp_size=dp_size,
             ep_size=ep_size,
         )
-    except (ValueError, FileNotFoundError) as exc:
+    except (OSError, ValueError, KeyError, TypeError) as exc:
         return quarantine_or_raise(
             allow_unverified_runtime=allow_unverified_runtime,
             error=exc,
@@ -1509,6 +1509,8 @@ def main() -> None:
                     "all_reduce.csv",
                     "case_manifest.json",
                     "plan.json",
+                    "measurements.jsonl",
+                    "kernels.jsonl",
                 )
                 if (output / name).is_file()
             ]

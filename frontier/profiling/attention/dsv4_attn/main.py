@@ -242,15 +242,22 @@ def _aggregate_command(args: argparse.Namespace) -> None:
         if replay:
             records = read_replay_records(raw_paths)
             engines = [record.engine for record in records]
+            inline_engines = [{**record.engine, "_source_path": str(record.source)} for record in records]
         else:
             records = read_records(raw_paths)
             engines = [record for record in records if record["kind"] == "engine"]
+            inline_engines = [
+                {**record, "_source_path": str(raw_path)}
+                for raw_path in raw_paths
+                for record in read_records([raw_path])
+                if record["kind"] == "engine"
+            ]
         engine_indices = {engine["engine_index"] for engine in engines}
         missing = {engine.engine_index for engine in plan.engines} - engine_indices
         lineage = _validate_aggregate_lineage(
             args=args,
             plan=plan,
-            engines=engines,
+            engines=inline_engines,
             raw_paths=raw_paths,
             op_family="dsv4_attention",
             executed_provider="dsv4_aggregate",

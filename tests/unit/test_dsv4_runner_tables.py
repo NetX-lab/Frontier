@@ -115,7 +115,9 @@ def test_replay_command_joins_the_sampling_run_of_the_other_branch(tmp_path, cap
         'declared_instrumentation': {'kind': 'cuda_event_hooks', 'hooks': ['replay']},
         'source_sha256': {
             str((on / 'dsv4_raw_e0.jsonl').resolve()): hashlib.sha256((on / 'dsv4_raw_e0.jsonl').read_bytes()).hexdigest(),
+            str((on / 'dsv4_raw_e0.runner.csv').resolve()): hashlib.sha256((on / 'dsv4_raw_e0.runner.csv').read_bytes()).hexdigest(),
             str((off / 'dsv4_raw_e0.jsonl').resolve()): hashlib.sha256((off / 'dsv4_raw_e0.jsonl').read_bytes()).hexdigest(),
+            str((off / 'dsv4_raw_e0.runner.csv').resolve()): hashlib.sha256((off / 'dsv4_raw_e0.runner.csv').read_bytes()).hexdigest(),
             str(attention.resolve()): hashlib.sha256(attention.read_bytes()).hexdigest(),
         },
     }))

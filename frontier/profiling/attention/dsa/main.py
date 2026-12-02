@@ -246,11 +246,14 @@ def _validate_aggregate_lineage(
 ) -> ValidatedOfflineLineage:
     """Validate raw trace provenance, worker receipts, completeness, and build uniformity."""
     per_file_records: list[RawInputSpec] = []
+    tagged_engines: list[dict] = []
     for raw_path in raw_paths:
-        engine_rec = next(
-            (rec for rec in read_records([raw_path]) if rec.get("kind") == "engine"),
-            None,
-        )
+        file_engines = [rec for rec in read_records([raw_path]) if rec.get("kind") == "engine"]
+        engine_rec = file_engines[0] if file_engines else None
+        for rec in file_engines:
+            tagged_engines.append(
+                rec if "_source_path" in rec else {**rec, "_source_path": str(raw_path)}
+            )
         node_id = None
         rank = None
         if engine_rec and engine_rec.get("worker_receipts"):
@@ -278,6 +281,11 @@ def _validate_aggregate_lineage(
             [f"engine:{engine['engine_index']}" for engine in engines if "engine_index" in engine]
         )
     )
+    inline_records = (
+        engines
+        if engines and all("_source_path" in engine for engine in engines)
+        else (tagged_engines or engines)
+    )
     return validate_offline_lineage(
         vllm_version_label=args.vllm_version,
         op_family=op_family,
@@ -286,7 +294,7 @@ def _validate_aggregate_lineage(
         raw_inputs=per_file_records,
         device_sku=args.device,
         explicit_parent_evidence=getattr(args, "parent_evidence", None),
-        inline_engine_records=engines,
+        inline_engine_records=inline_records,
         expected_nodes=getattr(args, "expected_nodes", None) or (),
         expected_cells=expected_cells,
         observed_cells=observed_cells,

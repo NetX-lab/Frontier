@@ -303,7 +303,7 @@ def _write_collectives_run(
             )
             write_verified_provenance_sidecar(
                 primary_artifact_path=plan_path,
-                artifact_paths=(plan_path,),
+                artifact_paths=(plan_path, meas_path, kernels_path),
                 vllm_version_label=vllm_version,
                 platform="cuda",
                 op_family="collectives",
@@ -576,7 +576,9 @@ def test_all_ten_offline_reducers_run_pure_cpu_with_positive_lineage_and_extrapo
                     "declared_instrumentation": {"kind": "cuda_event_hooks", "hooks": ["replay"]},
                     "source_sha256": {
                         str((on_dir / "dsv4_raw_e0.jsonl").resolve()): file_sha256(on_dir / "dsv4_raw_e0.jsonl"),
+                        str((on_dir / "dsv4_raw_e0.runner.csv").resolve()): file_sha256(on_dir / "dsv4_raw_e0.runner.csv"),
                         str((off_dir / "dsv4_raw_e0.jsonl").resolve()): file_sha256(off_dir / "dsv4_raw_e0.jsonl"),
+                        str((off_dir / "dsv4_raw_e0.runner.csv").resolve()): file_sha256(off_dir / "dsv4_raw_e0.runner.csv"),
                         str(attn_tbl.resolve()): file_sha256(attn_tbl),
                     },
                 }
@@ -605,7 +607,14 @@ def test_all_ten_offline_reducers_run_pure_cpu_with_positive_lineage_and_extrapo
                 expected_vllm_version="v0.28.0",
                 expected_provider="dsv4_tables_reduction",
                 expected_op_family="engine_step_ops",
-                expected_parent_paths=(on_dir / "dsv4_raw_e0.jsonl", off_dir / "dsv4_raw_e0.jsonl", attn_tbl, tbl_parent),
+                expected_parent_paths=(
+                    on_dir / "dsv4_raw_e0.jsonl",
+                    on_dir / "dsv4_raw_e0.runner.csv",
+                    off_dir / "dsv4_raw_e0.jsonl",
+                    off_dir / "dsv4_raw_e0.runner.csv",
+                    attn_tbl,
+                    tbl_parent,
+                ),
             )
 
         # 6. dsv4_replay_gaps
@@ -1497,3 +1506,250 @@ def test_allow_unverified_runtime_quarantine_and_official_path_rejection(monkeyp
             ]
         )
         assert [p.name for p in q_dsv4_out.rglob("*") if p.is_file()] == ["attention.unverified_debug.json"]
+
+
+def test_offline_provenance_rejects_mismatched_unbound_mixed_and_corrupt_inputs(monkeypatch, tmp_path):
+    with _block_gpu_imports():
+        from frontier.profiling.attention import main as attn_main
+        from frontier.profiling.attention.dsa.main import (
+            build_parser as dsa_build_parser,
+            build_plan as dsa_build_plan,
+            main as dsa_main,
+        )
+        from frontier.profiling.attention.dsa.plan import PHASE_PREFILL
+        from frontier.profiling.attention.dsa.rows import CUDA_EVENT, KERNEL_ONLY
+        from frontier.profiling.collectives import vllm_collective_benchmark as coll
+        from frontier.profiling.cpu_overhead import vllm_cpu_probe
+        from frontier.profiling.other_overhead.pp_stage_boundary import materialize as pp_mat
+        from tests.unit.structural_pd_harness import bind_dsa_model_fixture
+        from tests.unit.test_dsa_attention_profiling import (
+            PLAN_ARGS as DSA_PLAN_ARGS,
+            _engine_record as dsa_eng,
+            _prefill_request,
+            _step_records as dsa_steps,
+        )
+        from tests.unit.test_mla_vllm_profile_importer import _sample_rows
+
+        bind_dsa_model_fixture(monkeypatch)
+
+        # (i) Mismatched-filename parent_evidence binds unrelated file only -> fail closed
+        mla_dir = tmp_path / "mismatched_mla"
+        mla_dir.mkdir()
+        mla_log = mla_dir / "cuda_ops.jsonl"
+        mla_log.write_text("".join(json.dumps(r) + "\n" for r in _sample_rows()), encoding="utf-8")
+        unrelated_file = mla_dir / "unrelated_log.jsonl"
+        unrelated_file.write_text("unrelated\n", encoding="utf-8")
+        mismatched_parent = mla_dir / "mismatched_parent.json"
+        mismatched_parent.write_text(
+            json.dumps(
+                {
+                    "vllm_version_label": "v0.28.0",
+                    "installed_vllm_version": "0.28.0",
+                    "runtime_versions": {"vllm": "0.28.0"},
+                    "device_name": "NVIDIA H100",
+                    "declared_instrumentation": {"kind": "cuda_event_hooks", "hooks": ["mla_scope"]},
+                    "source_sha256": {"unrelated_log.jsonl": file_sha256(unrelated_file)},
+                }
+            ),
+            encoding="utf-8",
+        )
+        with pytest.raises(OfflineProvenanceError, match="unrelated files|matches zero consumed"):
+            attn_main._run_vllm_mla_profile_import(
+                SimpleNamespace(
+                    vllm_version="v0.28.0",
+                    parent_evidence=[mismatched_parent],
+                    vllm_mla_cuda_op_log=mla_log,
+                    models=["deepseek-ai/DeepSeek-V2-Lite"],
+                    model_arch="deepseek_v2",
+                    precision="BF16",
+                    output_dir=str(mla_dir / "out"),
+                    device="h100",
+                    profile_method="cuda_event",
+                    num_tensor_parallel_workers=[1],
+                    max_model_len=163840,
+                    attention_backend="FLASHINFER_MLA",
+                    profile_only_prefill=False,
+                    profile_only_decode=False,
+                    enable_mixed_prefill=False,
+                    enable_true_mixed=False,
+                    model_architecture_profile="generic",
+                )
+            )
+
+        # (ii) Manifest without digest_bindings cannot certify bare raw logs or pass as explicit parent_evidence
+        unbound_manifest = mla_dir / "unbound_manifest.json"
+        unbound_manifest.write_text(
+            json.dumps(
+                {
+                    "vllm_version_label": "v0.28.0",
+                    "installed_vllm_version": "0.28.0",
+                    "runtime_versions": {"vllm": "0.28.0"},
+                    "tensor_parallel_size": 1,
+                    "declared_instrumentation": {"kind": "cuda_event_hooks", "hooks": ["mla_scope"]},
+                }
+            ),
+            encoding="utf-8",
+        )
+        with pytest.raises(OfflineProvenanceError, match="lacks digest bindings|lacks verified parent provenance"):
+            attn_main._run_vllm_mla_profile_import(
+                SimpleNamespace(
+                    vllm_version="v0.28.0",
+                    parent_evidence=[unbound_manifest],
+                    vllm_mla_cuda_op_log=mla_log,
+                    models=["deepseek-ai/DeepSeek-V2-Lite"],
+                    model_arch="deepseek_v2",
+                    precision="BF16",
+                    output_dir=str(mla_dir / "out_unbound"),
+                    device="h100",
+                    profile_method="cuda_event",
+                    num_tensor_parallel_workers=[1],
+                    max_model_len=163840,
+                    attention_backend="FLASHINFER_MLA",
+                    profile_only_prefill=False,
+                    profile_only_decode=False,
+                    enable_mixed_prefill=False,
+                    enable_true_mixed=False,
+                    model_architecture_profile="generic",
+                )
+            )
+
+        attested_probe_eng, _ = _write_cpu_probe_pair(tmp_path / "attested_probe", vllm_version="v0.10.2")
+        unbound_probe_parent = tmp_path / "unbound_probe_parent.json"
+        unbound_probe_parent.write_text(
+            json.dumps(
+                {
+                    "vllm_version_label": "v0.10.2",
+                    "installed_vllm_version": "0.10.2",
+                    "runtime_versions": {"vllm": "0.10.2"},
+                    "declared_instrumentation": {
+                        "kind": "cpu_probe",
+                        "probe_schema": "vllm_cpu_probe.v1",
+                        "engine_fingerprint": "fp-cpu-probe-1",
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        with pytest.raises(OfflineProvenanceError, match="lacks digest bindings"):
+            vllm_cpu_probe.main(
+                [
+                    "--vllm_version", "v0.10.2",
+                    "--cpu_probe_logs", str(attested_probe_eng),
+                    "--parent_evidence", str(unbound_probe_parent),
+                    "--model_name", "tiny",
+                    "--tensor_parallel_degree", "1",
+                    "--profiling_precision", "BF16",
+                    "--scheduling_mode", "sync",
+                    "--eager_output_file", str(tmp_path / "unbound_probe_out/e.csv"),
+                    "--kernel_only_output_file", str(tmp_path / "unbound_probe_out/k.csv"),
+                ]
+            )
+
+        # (iii.a) Mixed attested + unattested multi-file run in DSA (e0 attested, e1 unattested)
+        dsa_plan = dsa_build_plan(dsa_build_parser().parse_args(["plan", *DSA_PLAN_ARGS]))
+        assert len(dsa_plan.engines) >= 2
+        mixed_dsa_dir = tmp_path / "mixed_dsa"
+        mixed_dsa_dir.mkdir()
+        for eng_spec in dsa_plan.engines:
+            idx = eng_spec.engine_index
+            base_eng = dsa_eng(engine_index=idx, chunk_budget=eng_spec.chunk_budget)
+            if idx == 0:
+                receipt = attest_worker_runtime(
+                    vllm_version_label="v0.28.0",
+                    op_family="dsa_attention",
+                    mode="native",
+                    executed_provider="vllm_dsa_native",
+                    declared_instrumentation=DeclaredInstrumentation(kind="module_hooks", hooks=("scope",)),
+                    platform="cuda",
+                    device_name="NVIDIA H800",
+                    device_capability="sm90",
+                    runtime_versions={"vllm": "0.28.0", "torch": "2.9.0", "triton": "3.5.0", "flashinfer-python": "0.6.0"},
+                    global_rank=0,
+                    local_rank=0,
+                    node_id="gpu-node-0",
+                )
+                eng_row = dict(
+                    base_eng,
+                    vllm_version_label="v0.28.0",
+                    worker_receipts=[receipt.to_dict()],
+                    launch_topology=build_single_process_topology().to_dict(),
+                )
+            else:
+                # Even if an unattested engine carries self-declared version/status tags, it lacks worker receipts.
+                eng_row = dict(
+                    base_eng,
+                    vllm_version_label="v0.28.0",
+                    verification_status="verified",
+                )
+            recs = [eng_row]
+            recs += dsa_steps(dsa_plan, CUDA_EVENT, 0, _prefill_request(1024, 0), f"e{idx}", PHASE_PREFILL, 1.0)
+            recs += dsa_steps(dsa_plan, KERNEL_ONLY, 0, _prefill_request(1024, 0), f"e{idx}", PHASE_PREFILL, 0.5)
+            for step_rec in recs[1:]:
+                step_rec["engine_index"] = idx
+            (mixed_dsa_dir / f"dsa_raw_e{idx}.jsonl").write_text(
+                "".join(json.dumps(r) + "\n" for r in recs), encoding="utf-8"
+            )
+        with pytest.raises(OfflineProvenanceError, match="lacks verified parent provenance binding"):
+            dsa_main(
+                [
+                    "aggregate",
+                    *DSA_PLAN_ARGS,
+                    "--raw_dir", str(mixed_dsa_dir),
+                    "--output_root", str(tmp_path / "mixed_dsa_out"),
+                    "--device", "h800",
+                    "--source_revision", "abc1234",
+                    "--model_config_revision", "rev",
+                ]
+            )
+
+        # (iii.b) Mixed attested + unattested multi-file run in vllm_cpu_probe (dp0 attested, dp1 unattested)
+        dp0_eng, _ = _write_cpu_probe_pair(tmp_path / "mixed_probe/dp0", vllm_version="v0.10.2", include_metadata=True)
+        dp1_eng, _ = _write_cpu_probe_pair(tmp_path / "mixed_probe/dp1", vllm_version="v0.10.2", include_metadata=False)
+        with pytest.raises(OfflineProvenanceError, match="lacks verified parent provenance binding"):
+            vllm_cpu_probe.main(
+                [
+                    "--vllm_version", "v0.10.2",
+                    "--cpu_probe_logs", str(dp0_eng), str(dp1_eng),
+                    "--model_name", "tiny",
+                    "--tensor_parallel_degree", "1",
+                    "--profiling_precision", "BF16",
+                    "--scheduling_mode", "sync",
+                    "--eager_output_file", str(tmp_path / "mixed_probe_out/e.csv"),
+                    "--kernel_only_output_file", str(tmp_path / "mixed_probe_out/k.csv"),
+                ]
+            )
+
+        # (iii.c) Mixed attested + unattested multi-file run in pp_stage_boundary
+        mixed_pp_raw, _ = _write_pp_stage_traces(tmp_path / "mixed_pp", vllm_version="v0.28.0", with_metadata=True)
+        _, unattested_pp_op = _write_pp_stage_traces(tmp_path / "mixed_pp_op_only", vllm_version="v0.28.0", with_metadata=False)
+        with pytest.raises(OfflineProvenanceError, match="lacks verified parent provenance binding"):
+            pp_mat.materialize_pp_stage_boundary_csv(
+                raw_trace_jsonl=mixed_pp_raw,
+                frontier_op_trace_jsonl=unattested_pp_op,
+                output_csv=tmp_path / "mixed_pp_out/pp.csv",
+                vllm_version="v0.28.0",
+            )
+
+        # (iv) Corrupt collective measurement file raises normally and quarantines under allow_unverified_runtime=True
+        corrupt_coll = _write_collectives_run(tmp_path / "corrupt_coll", with_sidecar=True)
+        prev_sidecar_bytes = (corrupt_coll / "summary_provenance.json").read_bytes()
+        (corrupt_coll / "measurements.jsonl").write_text("{broken-json\n", encoding="utf-8")
+        with pytest.raises(ValueError):
+            coll.resummarize(corrupt_coll, vllm_version="v0.28.0")
+        quar_path = coll.resummarize(corrupt_coll, vllm_version="v0.28.0", allow_unverified_runtime=True)
+        assert quar_path is not None and quar_path.name == "summary.unverified_debug.json"
+        assert quar_path.is_file()
+        quar_payload = json.loads(quar_path.read_text(encoding="utf-8"))
+        assert quar_payload["verification_status"] == "unverified_debug"
+        assert (corrupt_coll / "summary_provenance.json").read_bytes() == prev_sidecar_bytes
+        for suppressed_name in ("summary.csv", "forward_totals.csv", "all_reduce.csv"):
+            assert not (corrupt_coll / suppressed_name).exists()
+
+        corrupt_coll_no_sidecar = _write_collectives_run(tmp_path / "corrupt_coll_no_sidecar", with_sidecar=False)
+        (corrupt_coll_no_sidecar / "measurements.jsonl").write_text("{broken-json\n", encoding="utf-8")
+        quar_path2 = coll.resummarize(
+            corrupt_coll_no_sidecar, vllm_version="v0.28.0", allow_unverified_runtime=True
+        )
+        assert quar_path2 is not None and quar_path2.name == "summary.unverified_debug.json"
+        for suppressed_name in ("summary.csv", "forward_totals.csv", "all_reduce.csv", "summary_provenance.json"):
+            assert not (corrupt_coll_no_sidecar / suppressed_name).exists()

@@ -249,7 +249,15 @@ def main(argv=None):
         )
         try:
             rows, inputs = reduce_block_rows(args.block_dir, args.grid, args.run_tag)
-            raw_specs = [RawInputSpec(role="block_input", path=Path(p)) for p in inputs]
+            grid_resolved = Path(args.grid).resolve()
+            raw_specs = [
+                RawInputSpec(
+                    role=("block_grid" if Path(p).resolve() == grid_resolved else "block_input"),
+                    path=Path(p),
+                    requires_parent_binding=(Path(p).resolve() != grid_resolved),
+                )
+                for p in inputs
+            ]
             lineage = validate_offline_lineage(
                 vllm_version_label=args.vllm_version,
                 op_family="engine_step_ops",

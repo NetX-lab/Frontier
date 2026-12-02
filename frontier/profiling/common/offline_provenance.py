@@ -32,7 +32,6 @@ from frontier.provenance.contract import (
 from frontier.provenance.envelope import (
     ExtrapolationMetadata,
     PROVENANCE_V2_SCHEMA,
-    ProvenanceEnvelopeError,
     ProvenanceEnvelopeV2,
     ReplayParentRef,
     embed_v2_in_v1_sidecar,
@@ -62,6 +61,7 @@ class RawInputSpec:
     global_rank: int | None = None
     cell_id: str | None = None
     required: bool = True
+    requires_parent_binding: bool = True
 
 
 @dataclass(frozen=True)
@@ -564,11 +564,15 @@ def _parse_parent_json(
 
     has_attested_evidence = bool(
         receipts
-        or decl is not None
         or (
-            normalized_label is not None
-            and (installed_str is not None or runtime_versions)
-            and (bindings or bool(payload.get("tensor_parallel_size")))
+            bool(bindings)
+            and (
+                decl is not None
+                or (
+                    normalized_label is not None
+                    and (installed_str is not None or runtime_versions)
+                )
+            )
         )
     )
     provenance_class = "worker_receipts" if receipts else ("manifest" if has_attested_evidence else "unattested")
@@ -699,12 +703,19 @@ def _parse_inline_record(
     decl, engine_fp = _extract_declared_instrumentation(payload, require_cpu_probe=require_cpu_probe)
     if receipts:
         prov_class = "worker_receipts"
+    elif require_cpu_probe:
+        if decl is not None and decl.kind == "cpu_probe" and engine_fp:
+            prov_class = "probe_log"
+        else:
+            prov_class = "engine_record"
     elif is_metadata_record(payload) and (decl is not None or normalized_label is not None or installed_str is not None):
         prov_class = "probe_log"
     elif decl is not None and decl.kind == "cpu_probe":
         prov_class = "probe_log"
     else:
         prov_class = "engine_record"
+
+    record_status = "unverified" if prov_class == "engine_record" else (explicit_status or "verified")
 
     dev_names = tuple(
         dict.fromkeys(
@@ -726,7 +737,7 @@ def _parse_inline_record(
         provenance_class=prov_class,
         vllm_version_label=normalized_label or (receipts[0].vllm_version_label if receipts else None),
         installed_vllm_version=installed_str or (receipts[0].installed_vllm_version if receipts else None),
-        verification_status=explicit_status or "verified",
+        verification_status=record_status,
         runtime_versions=runtime_versions or (dict(receipts[0].runtime_versions) if receipts else {}),
         runtime_fingerprint=fp,
         engine_fingerprint=engine_fp or (decl.engine_fingerprint if decl else None),
@@ -792,7 +803,8 @@ def _verify_digest_bindings(
     raw_digests: Mapping[Path, str],
     raw_sizes: Mapping[Path, int],
     explicit_input_sha256: Mapping[Path, str] | None,
-) -> None:
+) -> dict[Path, list[_ParentRecord]]:
+    bound_by_parents: dict[Path, list[_ParentRecord]] = {}
     if explicit_input_sha256:
         for target_path, expected_hex in explicit_input_sha256.items():
             resolved = Path(target_path).resolve()
@@ -822,6 +834,24 @@ def _verify_digest_bindings(
                         f"Parent byte size mismatch for {spec.path}: "
                         f"expected {expected_size}, got {raw_sizes[resolved]}"
                     )
+                if rec.source_path is not None and rec.provenance_class in (
+                    "envelope_v2",
+                    "worker_receipts",
+                    "manifest",
+                ):
+                    bound_by_parents.setdefault(resolved, [])
+                    if rec not in bound_by_parents[resolved]:
+                        bound_by_parents[resolved].append(rec)
+        if (
+            rec.source_path is not None
+            and rec.source_role in ("parent_evidence", "parent_sidecar")
+            and rec.digest_bindings
+            and not matched_raw_paths
+        ):
+            raise OfflineProvenanceError(
+                f"Parent evidence {rec.source_path} declares digest bindings for unrelated files "
+                "(matches zero consumed offline inputs)"
+            )
         # If this sidecar is the direct _provenance.json of a specific raw file, that raw file must be bound.
         if rec.source_path is not None and rec.provenance_class == "envelope_v2":
             for spec in raw_specs:
@@ -830,6 +860,7 @@ def _verify_digest_bindings(
                         raise OfflineProvenanceError(
                             f"Sidecar {rec.source_path} does not bind SHA-256 digest of consumed input {spec.path}"
                         )
+    return bound_by_parents
 
 
 def _merge_and_check_identity(
@@ -1042,6 +1073,13 @@ def validate_offline_lineage(
             )
         )
 
+    for rec in parent_records:
+        if rec.source_role in ("parent_evidence", "parent_sidecar") and rec.provenance_class == "unattested":
+            raise OfflineProvenanceError(
+                f"Parent evidence {rec.source_path} lacks digest bindings, worker receipts, "
+                "or ProvenanceEnvelopeV2 metadata"
+            )
+
     attested_records = [
         rec
         for rec in parent_records
@@ -1054,13 +1092,49 @@ def validate_offline_lineage(
             "but none was found"
         )
 
-    _verify_digest_bindings(
+    bound_by_parents = _verify_digest_bindings(
         parent_records,
         raw_specs=normalized_specs,
         raw_digests=raw_digests,
         raw_sizes=raw_sizes,
         explicit_input_sha256=expected_input_sha256,
     )
+
+    explicit_sha256_paths = {Path(p).resolve() for p in (expected_input_sha256 or ())}
+    attested_parent_file_records = [
+        rec
+        for rec in attested_records
+        if rec.source_role in ("parent_evidence", "parent_sidecar") and rec.source_path is not None
+    ]
+    inline_attested_by_source: dict[Path, list[_ParentRecord]] = {}
+    for rec in attested_records:
+        if (
+            rec.source_role == "inline_record"
+            and rec.provenance_class in ("worker_receipts", "probe_log")
+            and rec.source_path is not None
+        ):
+            inline_attested_by_source.setdefault(rec.source_path.resolve(), []).append(rec)
+
+    backing_by_raw: dict[Path, list[_ParentRecord]] = {}
+    for spec in normalized_specs:
+        resolved = spec.path.resolve()
+        backing: list[_ParentRecord] = []
+        for candidate in bound_by_parents.get(resolved, ()):
+            if candidate not in backing:
+                backing.append(candidate)
+        if resolved in explicit_sha256_paths:
+            for candidate in attested_parent_file_records:
+                if candidate not in backing:
+                    backing.append(candidate)
+        for candidate in inline_attested_by_source.get(resolved, ()):
+            if candidate not in backing:
+                backing.append(candidate)
+        if spec.requires_parent_binding and not backing:
+            raise OfflineProvenanceError(
+                f"{executed_provider}: input {spec.path} ({spec.role}) lacks verified parent provenance binding "
+                "(digest binding or inline worker_receipts/probe_metadata)"
+            )
+        backing_by_raw[resolved] = backing
 
     merged_versions, agreed_cap, agreed_engine_fp, agreed_decl, agreed_same_fp = _merge_and_check_identity(
         parent_records,
@@ -1188,13 +1262,18 @@ def validate_offline_lineage(
         for rec in parent_records
         if rec.source_path is not None
     }
+    base_parent_status = least_trusted_status(parent_statuses)
     replay_parents: list[ReplayParentRef] = []
     seen_ref_keys: set[tuple[str, str]] = set()
     for spec in normalized_specs:
         resolved = spec.path.resolve()
-        matched_rec = by_source_path.get(sidecar_path_for(spec.path).resolve()) or by_source_path.get(resolved)
-        ref_status = matched_rec.verification_status if matched_rec else attested_records[0].verification_status
-        ref_fp = matched_rec.runtime_fingerprint if matched_rec else agreed_same_fp
+        spec_backing = backing_by_raw.get(resolved, ())
+        if spec_backing:
+            ref_status = least_trusted_status(r.verification_status for r in spec_backing)
+            ref_fp = next((r.runtime_fingerprint for r in spec_backing if r.runtime_fingerprint), agreed_same_fp)
+        else:
+            ref_status = base_parent_status
+            ref_fp = agreed_same_fp
         key = (spec.role, str(spec.path))
         if key not in seen_ref_keys:
             seen_ref_keys.add(key)

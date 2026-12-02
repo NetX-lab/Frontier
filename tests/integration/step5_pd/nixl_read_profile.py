@@ -158,7 +158,13 @@ def main(argv: Sequence[str] | None = None) -> int:
             for log in log_paths
         ]
         if args.deployment_record is not None:
-            raw_specs.append(RawInputSpec(role="deployment_record", path=args.deployment_record))
+            raw_specs.append(
+                RawInputSpec(
+                    role="deployment_record",
+                    path=args.deployment_record,
+                    requires_parent_binding=False,
+                )
+            )
         deployment_evidence = (
             _load_json_evidence(args.deployment_record, "Deployment record")
             if args.deployment_record is not None
