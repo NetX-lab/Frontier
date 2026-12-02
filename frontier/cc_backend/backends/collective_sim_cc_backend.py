@@ -22,7 +22,7 @@ from frontier.types import CCBackendType, ClusterType
 
 logger = init_logger(__name__)
 
-Payload = int | tuple[tuple[int, ...], ...]
+Payload = int | tuple[int, ...] | tuple[tuple[int, ...], ...]
 PredictionKey = tuple[str, Payload, str, tuple[int, ...], tuple[int, int, int, int]]
 
 
@@ -781,6 +781,26 @@ class CollectiveSimCCBackend(BaseCCBackend):
             comm_domain=comm_domain,
             participant_count=num_devices,
         )
+
+    def _predict_allgather_group(self, tensor_bytes, num_devices, cluster_type=None, comm_domain=None) -> float:
+        self._validate_num_devices(num_devices, "allgather")
+        sizes = self._allgather_sizes(tensor_bytes)
+        if num_devices <= 1:
+            return 0.0
+        measured = self.measured_backend_for(comm_domain, num_devices)
+        if measured is not None:
+            return measured._predict_allgather(sum(sizes), num_devices, cluster_type, comm_domain)
+        participants = self._resolve_participants(comm_domain, num_devices)
+        return self._predict_for_participants("allgather", sizes, participants)
+
+    def allgather_group_diagnostics(self, tensor_bytes, num_devices, comm_domain):
+        """Describe the planner for this call independently of prediction cache history."""
+        if len(tensor_bytes) < 2 or num_devices <= 1 or self.measured_backend_for(comm_domain, num_devices) is not None:
+            return {}
+        domain, dims, ranks = self._resolve_participants(comm_domain, num_devices)
+        scenario = self._build_scenario(kind="allgather", tensor_bytes=tensor_bytes, mapped_domain=domain,
+                                        parallel_dim_sizes=dims, participant_ranks=ranks)
+        return self._collective_sim.Scenario.from_dict(scenario).allgather_group_diagnostics()
 
     def _predict_broadcast(
         self,

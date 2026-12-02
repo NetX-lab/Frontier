@@ -117,6 +117,10 @@ class RecordingCCBackend:
         self.calls.append(("allgather", kwargs))
         return 3.0
 
+    def predict_allgather_group(self, **kwargs):
+        self.calls.append(("allgather", kwargs))
+        return 3.0
+
     def predict_reduce_scatter(self, **kwargs):
         self.calls.append(("reduce_scatter", kwargs))
         return 5.0
