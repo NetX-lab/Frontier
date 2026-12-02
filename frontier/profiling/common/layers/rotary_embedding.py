@@ -21,82 +21,37 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """Rotary Positional Embeddings for profiling."""
-import math
-import os
 import inspect
+import math
 from typing import Any, Dict, Optional, Tuple, Union
 
 import torch
 import torch.nn as nn
 
-from frontier.profiling.common.timer_stats_store import TimerStatsStore
 from frontier.profiling.common.vllm_compat import vllm_config_context
 
 
-_VLLM_GET_ROPE = None
-_VLLM_GET_ROPE_IMPORT_ERROR = None
-_VLLM_CUSTOM_OPS = None
-_VLLM_CUSTOM_OPS_IMPORT_ERROR = None
-_LOCAL_ROPE_DICT: Dict[Tuple[Any, ...], Any] = {}
-
-
-def _freeze_rope_cache_value(value: Any) -> Any:
-    """Convert nested rope-cache arguments into hashable values."""
-    if isinstance(value, dict):
-        return tuple(
-            (key, _freeze_rope_cache_value(nested_value))
-            for key, nested_value in sorted(value.items())
-        )
-    if isinstance(value, (list, tuple)):
-        return tuple(_freeze_rope_cache_value(nested_value) for nested_value in value)
-    if isinstance(value, set):
-        return tuple(
-            sorted(_freeze_rope_cache_value(nested_value) for nested_value in value)
-        )
-    return value
-
-
-def _build_rope_cache_key(
-    *,
-    head_size: int,
-    rotary_dim: int,
-    max_position: int,
-    base: Union[int, float],
-    is_neox_style: bool,
-    rope_scaling: Optional[Dict[str, Any]],
-    dtype: torch.dtype,
-) -> Tuple[Any, ...]:
-    return (
-        int(head_size),
-        int(rotary_dim),
-        int(max_position),
-        base,
-        bool(is_neox_style),
-        _freeze_rope_cache_value(rope_scaling),
-        dtype,
-    )
-
-
 def clear_rope_cache() -> None:
-    """Clear local fallback RoPE cache."""
-    _LOCAL_ROPE_DICT.clear()
+    """No-op compatibility hook retained for callers that reset profiling RoPE state."""
+    return None
 
 
 def _load_vllm_get_rope():
-    global _VLLM_GET_ROPE
-    global _VLLM_GET_ROPE_IMPORT_ERROR
-
-    if _VLLM_GET_ROPE is not None or _VLLM_GET_ROPE_IMPORT_ERROR is not None:
-        return _VLLM_GET_ROPE
-
     try:
-        from vllm.model_executor.layers.rotary_embedding import get_rope as vllm_get_rope
-    except Exception as exc:
-        _VLLM_GET_ROPE_IMPORT_ERROR = exc
-        return None
-
-    _VLLM_GET_ROPE = vllm_get_rope
-    return _VLLM_GET_ROPE
+        from vllm.model_executor.layers.rotary_embedding import (
+            get_rope as vllm_get_rope,
+        )
+    except ImportError as exc:
+        raise ImportError(
+            "vLLM rotary embedding factory "
+            "'vllm.model_executor.layers.rotary_embedding.get_rope' is required "
+            "for RoPE profiling; pure-PyTorch RoPE fallback is disabled."
+        ) from exc
+    if not callable(vllm_get_rope):
+        raise RuntimeError(
+            "vLLM rotary embedding factory 'get_rope' is not callable."
+        )
+    return vllm_get_rope
 
 
 def _call_vllm_get_rope(
@@ -150,91 +105,19 @@ def _call_vllm_get_rope(
 
 
 def _load_vllm_custom_ops():
-    global _VLLM_CUSTOM_OPS
-    global _VLLM_CUSTOM_OPS_IMPORT_ERROR
-
-    if _VLLM_CUSTOM_OPS is not None or _VLLM_CUSTOM_OPS_IMPORT_ERROR is not None:
-        return _VLLM_CUSTOM_OPS
-
     try:
         from vllm import _custom_ops as vllm_ops
-    except Exception as exc:
-        _VLLM_CUSTOM_OPS_IMPORT_ERROR = exc
-        return None
-
-    _VLLM_CUSTOM_OPS = vllm_ops
-    return _VLLM_CUSTOM_OPS
-
-
-def _should_prefer_torch_rope_fallback() -> bool:
-    force_fallback = os.environ.get(
-        "FRONTIER_PROFILING_FORCE_TORCH_FALLBACK",
-        "",
-    ).strip().lower()
-    force_rope_fallback = os.environ.get(
-        "FRONTIER_PROFILING_FORCE_TORCH_ROPE_FALLBACK",
-        "",
-    ).strip().lower()
-    if force_fallback in {"1", "true", "yes", "on"}:
-        return True
-    if force_rope_fallback in {"1", "true", "yes", "on"}:
-        return True
-    try:
-        return bool(TimerStatsStore().disabled)
-    except TypeError:
-        return False
-
-
-def _rotate_half(x: torch.Tensor) -> torch.Tensor:
-    """Rotates half the hidden dims of the input."""
-    x1 = x[..., : x.shape[-1] // 2]
-    x2 = x[..., x.shape[-1] // 2 :]
-    return torch.cat((-x2, x1), dim=-1)
-
-
-def _apply_rotary_pos_emb(
-    q: torch.Tensor,
-    k: torch.Tensor,
-    cos: torch.Tensor,
-    sin: torch.Tensor,
-    is_neox_style: bool,
-) -> Tuple[torch.Tensor, torch.Tensor]:
-    """Apply rotary position embedding to query and key tensors.
-
-    This is a pure PyTorch implementation that replaces the custom CUDA kernel.
-
-    Args:
-        q: [num_tokens, num_heads * head_size] - query tensor
-        k: [num_tokens, num_heads * head_size] - key tensor
-        cos: [num_tokens, rotary_dim] - cosine values
-        sin: [num_tokens, rotary_dim] - sine values
-        is_neox_style: whether to use GPT-NeoX style rotation
-
-    Returns:
-        Tuple of rotated query and key tensors
-    """
-    # Get rotary dimension from cos/sin
-    rotary_dim = cos.shape[-1]
-
-    # Split q and k into rotary and non-rotary parts
-    q_rot = q[..., :rotary_dim]
-    q_pass = q[..., rotary_dim:]
-    k_rot = k[..., :rotary_dim]
-    k_pass = k[..., rotary_dim:]
-
-    # Apply rotation to rotary dimensions
-    if is_neox_style:
-        q_rot_embed = (q_rot * cos) + (_rotate_half(q_rot) * sin)
-        k_rot_embed = (k_rot * cos) + (_rotate_half(k_rot) * sin)
-    else:
-        q_rot_embed = (q_rot * cos) + (_rotate_half(q_rot) * sin)
-        k_rot_embed = (k_rot * cos) + (_rotate_half(k_rot) * sin)
-
-    # Concatenate rotated and non-rotated parts
-    q_embed = torch.cat([q_rot_embed, q_pass], dim=-1)
-    k_embed = torch.cat([k_rot_embed, k_pass], dim=-1)
-
-    return q_embed, k_embed
+    except ImportError as exc:
+        raise ImportError(
+            "vLLM custom ops ('vllm._custom_ops.rotary_embedding') are required "
+            "for RoPE profiling; pure-PyTorch RoPE fallback is disabled."
+        ) from exc
+    if not callable(getattr(vllm_ops, "rotary_embedding", None)):
+        raise ImportError(
+            "vLLM custom op 'vllm._custom_ops.rotary_embedding' is unavailable "
+            "or not callable."
+        )
+    return vllm_ops
 
 
 class RotaryEmbedding(nn.Module):
@@ -287,32 +170,8 @@ class RotaryEmbedding(nn.Module):
         query: torch.Tensor,
         key: torch.Tensor,
     ) -> Tuple[torch.Tensor, torch.Tensor]:
-        """Apply rotary position embedding using vLLM or a torch fallback."""
-        if _should_prefer_torch_rope_fallback():
-            positions = positions.flatten()
-            if self.cos_sin_cache.device != query.device or (
-                self.cos_sin_cache.dtype != query.dtype
-            ):
-                self.cos_sin_cache = self.cos_sin_cache.to(
-                    query.device, dtype=query.dtype
-                )
-            cos_sin = self.cos_sin_cache.index_select(0, positions)
-            cos, sin = cos_sin.chunk(2, dim=-1)
-            query, key = _apply_rotary_pos_emb(
-                query,
-                key,
-                cos,
-                sin,
-                self.is_neox_style,
-            )
-            return query, key
-
+        """Apply rotary position embedding using vLLM's native custom op."""
         vllm_ops = _load_vllm_custom_ops()
-        if vllm_ops is None:
-            raise ImportError(
-                "vLLM custom ops are required for RoPE profiling unless torch "
-                "fallback is enabled."
-            ) from _VLLM_CUSTOM_OPS_IMPORT_ERROR
 
         # Keep cache dtype/device aligned with the query to match vLLM behavior.
         if self.cos_sin_cache.device != query.device or (
@@ -612,10 +471,12 @@ def get_rope(
     rope_scaling: Optional[Dict[str, Any]],
     dtype: Optional[torch.dtype] = None,
 ) -> Any:
-    """Factory function to create a RoPE embedding with a safe fallback."""
+    """Create a native vLLM RoPE embedding; fail closed if vLLM RoPE is unavailable."""
     rope_scaling = _normalize_rope_scaling(rope_scaling)
     rope_dtype = torch.get_default_dtype() if dtype is None else dtype
-    cache_key = _build_rope_cache_key(
+    vllm_get_rope = _load_vllm_get_rope()
+    return _call_vllm_get_rope(
+        vllm_get_rope,
         head_size=head_size,
         rotary_dim=rotary_dim,
         max_position=max_position,
@@ -624,81 +485,3 @@ def get_rope(
         rope_scaling=rope_scaling,
         dtype=rope_dtype,
     )
-
-    if not _should_prefer_torch_rope_fallback():
-        vllm_get_rope = _load_vllm_get_rope()
-        if vllm_get_rope is not None:
-            return _call_vllm_get_rope(
-                vllm_get_rope,
-                head_size=head_size,
-                rotary_dim=rotary_dim,
-                max_position=max_position,
-                base=base,
-                is_neox_style=is_neox_style,
-                rope_scaling=rope_scaling,
-                dtype=rope_dtype,
-            )
-
-    if cache_key in _LOCAL_ROPE_DICT:
-        return _LOCAL_ROPE_DICT[cache_key]
-
-    if rope_scaling is None:
-        rotary_emb = RotaryEmbedding(
-            head_size, rotary_dim, max_position, base, is_neox_style
-        )
-        _LOCAL_ROPE_DICT[cache_key] = rotary_emb
-        return rotary_emb
-
-    scaling_type = rope_scaling["rope_type"]
-    if scaling_type == "llama3":
-        rotary_emb = Llama3RotaryEmbedding(
-            head_size,
-            rotary_dim,
-            max_position,
-            base,
-            is_neox_style,
-            rope_scaling["factor"],
-            rope_scaling["original_max_position_embeddings"],
-            low_freq_factor=rope_scaling["low_freq_factor"],
-            high_freq_factor=rope_scaling["high_freq_factor"],
-        )
-    elif scaling_type == "linear":
-        rotary_emb = LinearScalingRotaryEmbedding(
-            head_size,
-            rotary_dim,
-            max_position,
-            base,
-            is_neox_style,
-            rope_scaling["factor"],
-        )
-    elif scaling_type == "dynamic":
-        rotary_emb = DynamicNTKScalingRotaryEmbedding(
-            head_size,
-            rotary_dim,
-            max_position,
-            base,
-            is_neox_style,
-            rope_scaling["factor"],
-        )
-    elif scaling_type == "yarn":
-        rotary_emb = YaRNScalingRotaryEmbedding(
-            head_size,
-            rotary_dim,
-            max_position,
-            base,
-            is_neox_style,
-            rope_scaling["factor"],
-            extrapolation_factor=rope_scaling.get("extrapolation_factor", 1),
-            attn_factor=rope_scaling.get("attn_factor", 1),
-            beta_fast=rope_scaling.get("beta_fast", 32),
-            beta_slow=rope_scaling.get("beta_slow", 1),
-        )
-    elif scaling_type == "default":
-        rotary_emb = RotaryEmbedding(
-            head_size, rotary_dim, max_position, base, is_neox_style
-        )
-    else:
-        raise ValueError(f"Unknown RoPE scaling type {scaling_type}")
-
-    _LOCAL_ROPE_DICT[cache_key] = rotary_emb
-    return rotary_emb

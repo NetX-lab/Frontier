@@ -7,7 +7,10 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from frontier.attention.model_binding import resolve_attention_head_partition
-from frontier.profiling.common.layers.activation import get_act_fn
+from frontier.profiling.common.layers.activation import (
+    get_act_fn,
+    is_profiling_timing_active,
+)
 from frontier.profiling.common.layers.layernorm import GemmaRMSNorm, RMSNorm, Step5RMSNorm
 from frontier.profiling.common.layers.rotary_embedding import get_rope
 from frontier.profiling.common.parallel_utils.tensor_parallel_layers import (
@@ -93,13 +96,23 @@ def _load_step5_add_fp32():
         raise ImportError(
             "Step FFN merge profiling requires native add_fp32 from the Step vLLM image."
         ) from exc
+    if not callable(add_fp32):
+        raise ImportError(
+            "Step FFN merge profiling requires a callable native add_fp32 from "
+            "the Step vLLM image."
+        )
     return add_fp32
 
 
 def step5_ffn_merge(routed: torch.Tensor, shared: torch.Tensor) -> torch.Tensor:
-    """Sum the native BF16 FFN branches into FP32 without CUDA surrogates."""
-    if routed.is_cuda:
+    """Sum the native BF16 FFN branches into FP32 without CUDA or timed surrogates."""
+    if getattr(routed, "is_cuda", False) or getattr(shared, "is_cuda", False):
         return _load_step5_add_fp32()(routed, shared)
+    if is_profiling_timing_active():
+        raise RuntimeError(
+            "step5_ffn_merge cannot use CPU PyTorch arithmetic while profiling "
+            "timing is active; CUDA tensors and native add_fp32 are required."
+        )
     return routed.float() + shared.float()
 
 
