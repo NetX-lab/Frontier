@@ -42,6 +42,13 @@ from functools import wraps
 from pathlib import Path
 from unittest.mock import patch
 
+from frontier.profiling.common.offline_provenance import (
+    RawInputSpec,
+    add_parent_evidence_arguments,
+    quarantine_or_raise,
+    validate_offline_lineage,
+    write_offline_provenance_sidecar,
+)
 from frontier.profiling.common.runtime_identity import collect_device_uuid
 from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.common.vllm_compat import check_vllm_version
@@ -1037,14 +1044,147 @@ def read_matrix_manifest(output, config):
     return manifest
 
 
-def resummarize(output: Path) -> None:
+def _discover_resummarize_vllm_version(
+    output: Path,
+    *,
+    parent_evidence: tuple[Path, ...] | list[Path] | None = None,
+) -> str | None:
+    """Infer expected vLLM label from existing parent sidecars/evidence when omitted."""
+    candidates: list[Path] = [*(Path(p) for p in (parent_evidence or ())), output / "summary_provenance.json"]
+    for cand in candidates:
+        if not cand.is_file():
+            continue
+        payload = json.loads(cand.read_text(encoding="utf-8"))
+        if isinstance(payload, dict):
+            v2 = payload.get("provenance_v2")
+            if isinstance(v2, dict) and v2.get("vllm_version_label"):
+                return str(v2["vllm_version_label"])
+            label = payload.get("vllm_version_label") or payload.get("vllm_version")
+            if label:
+                return str(label)
+    return None
+
+
+def resummarize(
+    output: Path,
+    *,
+    vllm_version: str | None = None,
+    parent_evidence: tuple[Path, ...] | list[Path] | None = None,
+    expected_nodes: tuple[str, ...] | list[str] = (),
+    expected_cells: tuple[str, ...] | list[str] = (),
+    allow_unverified_runtime: bool = False,
+) -> Path | None:
     """Rewrite the summaries of a finished run from its raw logs, without GPUs."""
-    config = json.loads((output / "plan.json").read_text())["config"]
-    with (output / "measurements.jsonl").open() as log:
-        records = (json.loads(line) for line in log)
+    output = Path(output)
+    suppressed = (
+        output / "summary.csv",
+        output / "forward_totals.csv",
+        output / "all_reduce.csv",
+        output / "summary_provenance.json",
+    )
+    ensure_unverified_runtime_output_allowed(
+        (output, *suppressed),
+        allow_unverified_runtime=allow_unverified_runtime,
+    )
+    plan_path = output / "plan.json"
+    measurements_path = output / "measurements.jsonl"
+    kernels_path = output / "kernels.jsonl"
+    resolved_version = vllm_version or _discover_resummarize_vllm_version(
+        output, parent_evidence=parent_evidence
+    )
+    try:
+        plan_payload = json.loads(plan_path.read_text(encoding="utf-8"))
+        config = plan_payload["config"]
+        with measurements_path.open(encoding="utf-8") as log:
+            records = [json.loads(line) for line in log]
         if "all_to_allv" in config.get("grid", {}):
-            records = validated_measurements(records, read_matrix_manifest(output, config), config)
-        write_summaries(output, records, read_kernels(output), int(config["gpus_per_node"]))
+            records = list(validated_measurements(records, read_matrix_manifest(output, config), config))
+        kernels = read_kernels(output)
+        gpus_per_node = int(config["gpus_per_node"])
+        summary = summary_rows(records, kernels)
+        totals = forward_totals(summary)
+        all_reduce_rows = network_all_reduce_rows(summary, gpus_per_node)
+
+        raw_inputs = [
+            RawInputSpec(role="plan", path=plan_path),
+            RawInputSpec(role="measurements", path=measurements_path),
+            RawInputSpec(role="kernels", path=kernels_path),
+        ]
+
+        sidecar_path = output / "summary_provenance.json"
+        extra_sidecars = (sidecar_path,) if sidecar_path.is_file() else ()
+        inline_meta = []
+        if isinstance(config, dict) and any(
+            k in config for k in ("runtime_versions", "vllm_version_label", "vllm_version", "worker_receipts")
+        ):
+            inline_meta.append(dict(config, _source_path=str(plan_path)))
+        if isinstance(plan_payload, dict) and any(
+            k in plan_payload for k in ("runtime_versions", "vllm_version_label", "vllm_version", "worker_receipts")
+        ):
+            inline_meta.append(dict(plan_payload, _source_path=str(plan_path)))
+
+        parallel_cfg = config.get("engine") or {}
+        tp_size = int(parallel_cfg.get("tensor_parallel_size", 1))
+        dp_size = int(parallel_cfg.get("data_parallel_size", 1))
+        ep_size = int(parallel_cfg.get("expert_parallel_size", 1))
+        observed_cells = tuple(
+            dict.fromkeys(f"{r['scenario']}:{r['call']}" for r in records if "scenario" in r and "call" in r)
+        )
+
+        lineage = validate_offline_lineage(
+            vllm_version_label=resolved_version or "",
+            op_family="collectives",
+            producer_family="collectives",
+            executed_provider="collectives_resummarize",
+            raw_inputs=raw_inputs,
+            explicit_parent_evidence=parent_evidence,
+            inline_engine_records=inline_meta,
+            expected_nodes=tuple(expected_nodes),
+            expected_cells=tuple(expected_cells),
+            observed_cells=observed_cells,
+            discover_sibling_sidecars=True,
+            extra_sibling_sidecars=extra_sidecars,
+            tp_size=tp_size,
+            dp_size=dp_size,
+            ep_size=ep_size,
+        )
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return quarantine_or_raise(
+            allow_unverified_runtime=allow_unverified_runtime,
+            error=exc,
+            target_path=output / "summary.csv",
+            default_stem="summary",
+            vllm_version_label=resolved_version or "unknown",
+            producer_family="collectives",
+            op_family="collectives",
+            executed_provider="collectives_resummarize",
+            suppressed_production_paths=suppressed,
+        )
+
+    write_csv(output / "summary.csv", summary)
+    write_csv(output / "forward_totals.csv", totals)
+    write_csv(output / "all_reduce.csv", all_reduce_rows)
+    artifacts = tuple(
+        output / name
+        for name in ("summary.csv", "forward_totals.csv", "all_reduce.csv")
+        if (output / name).is_file()
+    )
+    write_offline_provenance_sidecar(
+        primary_artifact_path=output / "summary.csv",
+        artifact_paths=artifacts,
+        lineage=lineage,
+        producer_family="collectives",
+        op_family="collectives",
+        executed_provider="collectives_resummarize",
+        measurement_family="CUDA_EVENT",
+        sidecar_output_path=sidecar_path,
+        v1_sidecar={
+            "cases": len(kernels),
+            "gpus_per_node": gpus_per_node,
+            "evidence_kind": "offline_resummarize",
+        },
+    )
+    return None
 
 
 @contextmanager
@@ -1075,9 +1215,21 @@ def main() -> None:
                         help="Print the planned cases without initializing CUDA")
     parser.add_argument("--dp-rail-isolation", action="store_true",
                         help="Issue DP device calls only on the TP-index-0 group")
+    add_parent_evidence_arguments(
+        parser,
+        include_expected_nodes=True,
+        include_expected_cells=True,
+    )
     args = parser.parse_args()
     if args.resummarize is not None:
-        resummarize(args.resummarize)
+        resummarize(
+            args.resummarize,
+            vllm_version=args.vllm_version,
+            parent_evidence=args.parent_evidence,
+            expected_nodes=args.expected_nodes or (),
+            expected_cells=args.expected_cells or (),
+            allow_unverified_runtime=bool(getattr(args, "allow_unverified_runtime", False)),
+        )
         return
     if args.config is None:
         parser.error("one of --config or --resummarize is required")
@@ -1357,6 +1509,8 @@ def main() -> None:
                     "all_reduce.csv",
                     "case_manifest.json",
                     "plan.json",
+                    "measurements.jsonl",
+                    "kernels.jsonl",
                 )
                 if (output / name).is_file()
             ]

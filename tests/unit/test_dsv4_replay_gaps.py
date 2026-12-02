@@ -213,8 +213,23 @@ def test_engine_policy_and_missing_identity_rejected():
 
 
 def _cli_args(tmp_path, paths):
+    import hashlib
+
+    parent = tmp_path / "gap_parent_evidence.json"
+    parent.write_text(json.dumps({
+        "vllm_version_label": "v0.28.0",
+        "installed_vllm_version": "0.28.0",
+        "runtime_versions": {"vllm": "0.28.0", "torch": "torch version", "torch_cuda": "CUDA version"},
+        "device_name": "NVIDIA H200",
+        "declared_instrumentation": {"kind": "graph_replay_hooks", "hooks": ["cuda_graph"]},
+        "source_sha256": {
+            Path(p).name: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+            for p in paths
+        },
+    }))
     return ["--vllm_version", "v0.28.0", "--raw_files", *map(str, paths), "--output_dir", str(tmp_path / "output"),
-            "--device", "h200", "--model", "DeepSeek-V4-Flash", "--diagnostics_path", str(tmp_path / "diagnostics.json")]
+            "--device", "h200", "--model", "DeepSeek-V4-Flash", "--diagnostics_path", str(tmp_path / "diagnostics.json"),
+            "--parent_evidence", str(parent)]
 
 
 def test_cli_writes_complete_csv_at_canonical_path_and_reader_accepts(tmp_path):

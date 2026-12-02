@@ -35,8 +35,19 @@ from frontier.profiling.other_overhead.kernel_gap.schema import (
     DSV4_EXECUTION_MODES, EXECUTION_MODE_COLUMN, KERNEL_GAP_US_COLUMN,
     TENSOR_PARALLEL_COLUMN,
 )
+from frontier.profiling.common.offline_provenance import (
+    RawInputSpec,
+    add_parent_evidence_arguments,
+    quarantine_or_raise,
+    validate_offline_lineage,
+    write_offline_provenance_sidecar,
+)
 from frontier.profiling.common.output_paths import build_profiling_output_path
 from frontier.profiling.common.version_args import add_vllm_version_argument
+from frontier.profiling.common.worker_attestation import (
+    ensure_unverified_runtime_output_allowed,
+    sidecar_path_for,
+)
 
 HOLD_DIAGNOSTICS = "hold_by_step_mode_and_case"
 NUM_GAPS_COLUMN, CHAIN_COLUMN, GPU_NAME_COLUMN = "num_gaps", "chain", "gpu_name"
@@ -163,13 +174,79 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--device", required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--diagnostics_path", type=Path, required=True)
+    add_parent_evidence_arguments(
+        parser,
+        include_expected_nodes=True,
+        include_expected_cells=True,
+    )
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    path = Path(
+        build_profiling_output_path(
+            output_root=str(args.output_dir),
+            profiling_type="other_overhead",
+            hardware=args.device,
+            model_name=args.model,
+            op_name="kernel_gap",
+        )
+    )
+    suppressed = (path, sidecar_path_for(path), args.diagnostics_path)
+    ensure_unverified_runtime_output_allowed(
+        (args.output_dir, *suppressed),
+        allow_unverified_runtime=allow_unverified,
+    )
     try:
-        reduction = reduce_dsv4_gaps(read_replay_records(args.raw_files))
+        replay_records = read_replay_records(args.raw_files)
+        raw_specs = [
+            RawInputSpec(
+                role="replay_raw",
+                path=Path(raw_path),
+                cell_id=(
+                    f"engine:{rec.engine['engine_index']}"
+                    if "engine_index" in rec.engine
+                    else None
+                ),
+            )
+            for raw_path, rec in zip(args.raw_files, replay_records)
+        ]
+        inline_engines = [
+            dict(rec.engine, _source_path=str(raw_path))
+            for raw_path, rec in zip(args.raw_files, replay_records)
+        ]
+        tp_vals = [rec.engine.get(TARGET_TP) for rec in replay_records if rec.engine.get(TARGET_TP)]
+        lineage = validate_offline_lineage(
+            vllm_version_label=args.vllm_version,
+            op_family="kernel_gap",
+            producer_family="kernel_gap",
+            executed_provider="dsv4_replay_gaps_reduction",
+            raw_inputs=raw_specs,
+            device_sku=args.device,
+            explicit_parent_evidence=args.parent_evidence,
+            inline_engine_records=inline_engines,
+            expected_nodes=args.expected_nodes or (),
+            expected_cells=args.expected_cells or (),
+            tp_size=int(tp_vals[0]) if tp_vals else 1,
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        quarantine_or_raise(
+            allow_unverified_runtime=allow_unverified,
+            error=exc,
+            target_path=path,
+            default_stem=path.stem,
+            vllm_version_label=args.vllm_version,
+            producer_family="kernel_gap",
+            op_family="kernel_gap",
+            executed_provider="dsv4_replay_gaps_reduction",
+            suppressed_production_paths=suppressed,
+        )
+        return 0
+
+    try:
+        reduction = reduce_dsv4_gaps(replay_records)
     except (OSError, ValueError, KeyError, TypeError) as error:
         args.diagnostics_path.parent.mkdir(parents=True, exist_ok=True)
         args.diagnostics_path.write_text(json.dumps({"reasons": [str(error)]}, indent=2) + "\n", encoding="utf-8")
@@ -189,10 +266,19 @@ def main(argv: list[str] | None = None) -> int:
              CHAIN_COLUMN: f"dsv4_graph_replay:{args.model}:tp{tp}", GPU_NAME_COLUMN: identity[DEVICE_NAME],
              DRIVER_VERSION: identity[DRIVER_VERSION], TORCH_VERSION_COLUMN: identity[TORCH_VERSION],
              CUDA_VERSION_COLUMN: identity[TORCH_CUDA]} for segment in DSV4_EXECUTION_MODES]
-    path = Path(build_profiling_output_path(output_root=str(args.output_dir), profiling_type="other_overhead",
-                                            hardware=args.device, model_name=args.model, op_name="kernel_gap"))
     path.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(rows, columns=CSV_COLUMNS).to_csv(path, index=False)
+    write_offline_provenance_sidecar(
+        primary_artifact_path=path,
+        artifact_paths=(path,),
+        lineage=lineage,
+        producer_family="kernel_gap",
+        op_family="kernel_gap",
+        executed_provider="dsv4_replay_gaps_reduction",
+        measurement_family="KERNEL_ONLY",
+        model_name=args.model,
+        v1_sidecar={"model": args.model, "device": args.device, "tp_size": int(tp), "rows": len(rows)},
+    )
     print(f"[dsv4_gaps] wrote {path}: {dict(reduction.values_us)}")
     return 0
 

@@ -79,6 +79,14 @@ from frontier.profiling.attention.standalone.input_grids import (
     get_true_mixed_attention_input_combinations,
     _resolve_profile_max_model_len,
 )
+from frontier.profiling.common.offline_provenance import (
+    OfflineProvenanceError,
+    RawInputSpec,
+    extract_probe_log_metadata,
+    quarantine_or_raise,
+    validate_offline_lineage,
+    write_offline_provenance_sidecar,
+)
 from frontier.profiling.common.output_paths import (
     build_profile_method_output_path,
     build_profiling_output_path,
@@ -1043,26 +1051,11 @@ def _run_vllm_mla_profile_import(args: argparse.Namespace) -> Path:
         getattr(args, "model_architecture_profile", None),
     )
     measurement_type = profile_method_to_measurement_type(args.profile_method).value
-
-    vllm_rows = load_vllm_mla_rows(args.vllm_mla_cuda_op_log)
-    df = build_frontier_mla_profile_dataframe(
-        vllm_rows,
-        model_name=model,
-        model_arch=model_arch,
-        precision=precision_str,
-        quant_signature="none",
-        measurement_type=measurement_type,
-        num_tensor_parallel_workers=args.num_tensor_parallel_workers[0],
-        max_model_len=args.max_model_len,
-    )
-    df = _attach_attention_output_metadata(
-        df,
-        precision_str=precision_str,
-        model_arch=model_arch,
-        model_architecture_profile=model_architecture_profile,
-        quant_signature="none",
-        measurement_type=measurement_type,
-    )
+    vllm_version = getattr(args, "vllm_version", None)
+    if not isinstance(vllm_version, str) or not vllm_version.strip():
+        raise OfflineProvenanceError(
+            "--vllm_version is required for --vllm_mla_cuda_op_log offline import"
+        )
 
     output_file = build_profile_method_output_path(
         output_root=args.output_dir,
@@ -1072,15 +1065,103 @@ def _run_vllm_mla_profile_import(args: argparse.Namespace) -> Path:
         op_name="attention",
         profile_method=args.profile_method,
     )
-    output_file.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(output_file, index=False)
     comparison_file = output_file.with_name(
         f"{output_file.stem}_vllm_mla_groundtruth_comparison.csv"
     )
-    # This is an import round-trip check against the same vLLM rows, not an
-    # independent simulator-accuracy benchmark.
-    comparison_df = build_mla_profile_groundtruth_comparison(vllm_rows, df)
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    suppressed_paths = (
+        output_file,
+        sidecar_path_for(output_file),
+        comparison_file,
+        sidecar_path_for(comparison_file),
+    )
+    ensure_unverified_runtime_output_allowed(
+        (output_file, *suppressed_paths),
+        allow_unverified_runtime=allow_unverified,
+    )
+
+    input_path = Path(args.vllm_mla_cuda_op_log)
+    expected_sha = getattr(args, "parent_input_sha256", None)
+    expected_map = {input_path: expected_sha} if expected_sha else None
+    source_rev = getattr(args, "source_revision", None)
+    inline_meta: list[dict] = []
+    if input_path.is_file():
+        _, inline_meta = extract_probe_log_metadata(input_path)
+
+    try:
+        lineage = validate_offline_lineage(
+            vllm_version_label=vllm_version,
+            op_family="attention",
+            producer_family="attention",
+            executed_provider="vllm_mla_cuda_op_log",
+            raw_inputs=(RawInputSpec(role="cuda_op_log", path=input_path),),
+            device_sku=args.device,
+            explicit_parent_evidence=getattr(args, "parent_evidence", None),
+            expected_input_sha256=expected_map,
+            inline_engine_records=inline_meta,
+            expected_nodes=getattr(args, "expected_nodes", None) or (),
+            expected_cells=getattr(args, "expected_cells", None) or (),
+            tp_size=int(args.num_tensor_parallel_workers[0]),
+            source_revision=source_rev,
+        )
+        vllm_rows = load_vllm_mla_rows(input_path)
+        df = build_frontier_mla_profile_dataframe(
+            vllm_rows,
+            model_name=model,
+            model_arch=model_arch,
+            precision=precision_str,
+            quant_signature="none",
+            measurement_type=measurement_type,
+            num_tensor_parallel_workers=args.num_tensor_parallel_workers[0],
+            max_model_len=args.max_model_len,
+        )
+        df = _attach_attention_output_metadata(
+            df,
+            precision_str=precision_str,
+            model_arch=model_arch,
+            model_architecture_profile=model_architecture_profile,
+            quant_signature="none",
+            measurement_type=measurement_type,
+        )
+        # This is an import round-trip check against the same vLLM rows, not an
+        # independent simulator-accuracy benchmark.
+        comparison_df = build_mla_profile_groundtruth_comparison(vllm_rows, df)
+    except (ValueError, FileNotFoundError) as exc:
+        return quarantine_or_raise(
+            allow_unverified_runtime=allow_unverified,
+            error=exc,
+            target_path=output_file,
+            default_stem=output_file.stem,
+            vllm_version_label=vllm_version,
+            producer_family="attention",
+            op_family="attention",
+            executed_provider="vllm_mla_cuda_op_log",
+            suppressed_production_paths=suppressed_paths,
+        )
+
+    output_file.parent.mkdir(parents=True, exist_ok=True)
+    df.to_csv(output_file, index=False)
     comparison_df.to_csv(comparison_file, index=False)
+    write_offline_provenance_sidecar(
+        primary_artifact_path=output_file,
+        artifact_paths=(output_file, comparison_file),
+        lineage=lineage,
+        producer_family="attention",
+        op_family="attention",
+        executed_provider="vllm_mla_cuda_op_log",
+        measurement_family=measurement_type,
+        model_name=model,
+        model_architecture_profile=model_architecture_profile,
+        quant_signature="none",
+        source_revision=source_rev,
+        v1_sidecar={
+            "model_name": model,
+            "model_arch": model_arch,
+            "profile_method": args.profile_method,
+            "measurement_type": measurement_type,
+            "comparison_file": comparison_file.name,
+        },
+    )
     print(f"Saved vLLM MLA imported attention results to {output_file}")
     print(f"Saved vLLM MLA groundtruth comparison to {comparison_file}")
     return output_file

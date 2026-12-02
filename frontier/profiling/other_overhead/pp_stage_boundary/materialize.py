@@ -2,12 +2,27 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 from statistics import mean
-from typing import Any
+from typing import Any, Callable, Sequence
 
 import pandas as pd
+
+from frontier.profiling.common.offline_provenance import (
+    OfflineProvenanceError,
+    RawInputSpec,
+    add_parent_evidence_arguments,
+    extract_probe_log_metadata,
+    is_metadata_record,
+    quarantine_or_raise,
+    sidecar_path_for,
+    validate_offline_lineage,
+    write_offline_provenance_sidecar,
+)
+from frontier.profiling.common.version_args import add_vllm_version_argument
+from frontier.profiling.common.worker_attestation import ensure_unverified_runtime_output_allowed
 
 from frontier.profiling.other_overhead.pp_stage_boundary.backends.vllm_pp_stage_boundary_mapping import (
     _pairing_key,
@@ -44,7 +59,9 @@ def _load_jsonl_records(jsonl_path: Path) -> list[dict[str, Any]]:
             line = line.strip()
             if not line:
                 continue
-            rows.append(json.loads(line))
+            rec = json.loads(line)
+            if not is_metadata_record(rec):
+                rows.append(rec)
     if not rows:
         raise ValueError(f"JSONL path is empty: {jsonl_path}")
     return rows
@@ -278,21 +295,150 @@ def aggregate_pp_stage_boundary_rows(
     return aggregated
 
 
+def _discover_pp_vllm_version(
+    *,
+    raw_trace_jsonl: Path,
+    parent_evidence: Sequence[str | Path] | None,
+) -> str | None:
+    candidates: list[Path] = [
+        *(Path(p) for p in (parent_evidence or ())),
+        sidecar_path_for(raw_trace_jsonl),
+    ]
+    for cand in candidates:
+        if not cand.is_file():
+            continue
+        payload = json.loads(cand.read_text(encoding="utf-8"))
+        if isinstance(payload, dict):
+            v2 = payload.get("provenance_v2")
+            if isinstance(v2, dict) and v2.get("vllm_version_label"):
+                return str(v2["vllm_version_label"])
+            label = payload.get("vllm_version_label") or payload.get("vllm_version")
+            if label:
+                return str(label)
+    return None
+
+
+def _run_pp_materialization_with_provenance(
+    *,
+    kind: str,
+    raw_trace_jsonl: Path,
+    frontier_op_trace_jsonl: Path | None,
+    output_csv: Path,
+    build_dataframe: Callable[[], pd.DataFrame],
+    vllm_version: str | None = None,
+    parent_evidence: Sequence[str | Path] | None = None,
+    expected_nodes: Sequence[str] = (),
+    expected_cells: Sequence[str] = (),
+    allow_unverified_runtime: bool = False,
+    device_sku: str = "cpu",
+) -> pd.DataFrame:
+    output_csv = Path(output_csv)
+    raw_trace_jsonl = Path(raw_trace_jsonl)
+    suppressed = (output_csv, sidecar_path_for(output_csv))
+    ensure_unverified_runtime_output_allowed(
+        suppressed, allow_unverified_runtime=allow_unverified_runtime
+    )
+    resolved_version = vllm_version or _discover_pp_vllm_version(
+        raw_trace_jsonl=raw_trace_jsonl,
+        parent_evidence=parent_evidence,
+    )
+    raw_specs = [RawInputSpec(role="raw_pp_trace", path=raw_trace_jsonl)]
+    inline_meta: list[dict[str, Any]] = []
+    if raw_trace_jsonl.is_file():
+        _, raw_meta = extract_probe_log_metadata(raw_trace_jsonl)
+        inline_meta.extend(raw_meta)
+    if frontier_op_trace_jsonl is not None:
+        op_path = Path(frontier_op_trace_jsonl)
+        raw_specs.append(RawInputSpec(role="frontier_op_trace", path=op_path))
+        if op_path.is_file():
+            _, op_meta = extract_probe_log_metadata(op_path)
+            inline_meta.extend(op_meta)
+
+    try:
+        if not resolved_version:
+            raise OfflineProvenanceError(
+                "--vllm_version is required for pp_stage_boundary materialization"
+            )
+        lineage = validate_offline_lineage(
+            vllm_version_label=resolved_version,
+            op_family="pp_stage_boundary",
+            producer_family="pp_stage_boundary",
+            executed_provider="pp_stage_boundary_materialize",
+            raw_inputs=raw_specs,
+            device_sku=device_sku,
+            explicit_parent_evidence=parent_evidence,
+            inline_engine_records=inline_meta,
+            expected_nodes=tuple(expected_nodes),
+            expected_cells=tuple(expected_cells),
+        )
+        validated = build_dataframe()
+    except (ValueError, FileNotFoundError) as exc:
+        quarantine_or_raise(
+            allow_unverified_runtime=allow_unverified_runtime,
+            error=exc,
+            target_path=output_csv,
+            default_stem=output_csv.stem,
+            vllm_version_label=resolved_version or "unknown",
+            producer_family="pp_stage_boundary",
+            op_family="pp_stage_boundary",
+            executed_provider="pp_stage_boundary_materialize",
+            suppressed_production_paths=suppressed,
+        )
+        return pd.DataFrame()
+
+    output_csv.parent.mkdir(parents=True, exist_ok=True)
+    validated.to_csv(output_csv, index=False)
+    model_name = (
+        str(validated["model_name"].iloc[0])
+        if "model_name" in validated.columns and len(validated) > 0
+        else None
+    )
+    write_offline_provenance_sidecar(
+        primary_artifact_path=output_csv,
+        artifact_paths=(output_csv,),
+        lineage=lineage,
+        producer_family="pp_stage_boundary",
+        op_family="pp_stage_boundary",
+        executed_provider="pp_stage_boundary_materialize",
+        measurement_family="PP_STAGE_BOUNDARY",
+        model_name=model_name,
+        v1_sidecar={"kind": kind, "rows": int(len(validated))},
+    )
+    return validated
+
+
 def materialize_pp_stage_boundary_csv(
     *,
     raw_trace_jsonl: Path,
     frontier_op_trace_jsonl: Path,
     output_csv: Path,
+    vllm_version: str | None = None,
+    parent_evidence: Sequence[str | Path] | None = None,
+    expected_nodes: Sequence[str] = (),
+    expected_cells: Sequence[str] = (),
+    allow_unverified_runtime: bool = False,
+    device_sku: str = "cpu",
 ) -> pd.DataFrame:
-    rows = materialize_pp_stage_boundary_rows(
+    def _build() -> pd.DataFrame:
+        rows = materialize_pp_stage_boundary_rows(
+            raw_trace_jsonl=raw_trace_jsonl,
+            frontier_op_trace_jsonl=frontier_op_trace_jsonl,
+        )
+        return validate_pp_stage_boundary_dataframe(aggregate_pp_stage_boundary_rows(rows))
+
+    return _run_pp_materialization_with_provenance(
+        kind="stage_boundary",
         raw_trace_jsonl=raw_trace_jsonl,
         frontier_op_trace_jsonl=frontier_op_trace_jsonl,
+        output_csv=output_csv,
+        build_dataframe=_build,
+        vllm_version=vllm_version,
+        parent_evidence=parent_evidence,
+        expected_nodes=expected_nodes,
+        expected_cells=expected_cells,
+        allow_unverified_runtime=allow_unverified_runtime,
+        device_sku=device_sku,
     )
-    aggregated = aggregate_pp_stage_boundary_rows(rows)
-    validated = validate_pp_stage_boundary_dataframe(aggregated)
-    output_csv.parent.mkdir(parents=True, exist_ok=True)
-    validated.to_csv(output_csv, index=False)
-    return validated
 
 
 def materialize_pp_receiver_head_rows(
@@ -576,16 +722,34 @@ def materialize_pp_receiver_head_csv(
     raw_trace_jsonl: Path,
     output_csv: Path,
     profiling_precision: str,
+    vllm_version: str | None = None,
+    parent_evidence: Sequence[str | Path] | None = None,
+    expected_nodes: Sequence[str] = (),
+    expected_cells: Sequence[str] = (),
+    allow_unverified_runtime: bool = False,
+    device_sku: str = "cpu",
 ) -> pd.DataFrame:
-    rows = materialize_pp_receiver_head_rows(raw_trace_jsonl=raw_trace_jsonl)
-    aggregated = aggregate_pp_receiver_head_rows(
-        rows,
-        profiling_precision=profiling_precision,
+    def _build() -> pd.DataFrame:
+        rows = materialize_pp_receiver_head_rows(raw_trace_jsonl=raw_trace_jsonl)
+        aggregated = aggregate_pp_receiver_head_rows(
+            rows,
+            profiling_precision=profiling_precision,
+        )
+        return validate_pp_receiver_head_dataframe(aggregated)
+
+    return _run_pp_materialization_with_provenance(
+        kind="receiver_head",
+        raw_trace_jsonl=raw_trace_jsonl,
+        frontier_op_trace_jsonl=None,
+        output_csv=output_csv,
+        build_dataframe=_build,
+        vllm_version=vllm_version,
+        parent_evidence=parent_evidence,
+        expected_nodes=expected_nodes,
+        expected_cells=expected_cells,
+        allow_unverified_runtime=allow_unverified_runtime,
+        device_sku=device_sku,
     )
-    validated = validate_pp_receiver_head_dataframe(aggregated)
-    output_csv.parent.mkdir(parents=True, exist_ok=True)
-    validated.to_csv(output_csv, index=False)
-    return validated
 
 
 def materialize_pp_prefill_consumer_active_csv(
@@ -593,16 +757,34 @@ def materialize_pp_prefill_consumer_active_csv(
     raw_trace_jsonl: Path,
     output_csv: Path,
     profiling_precision: str,
+    vllm_version: str | None = None,
+    parent_evidence: Sequence[str | Path] | None = None,
+    expected_nodes: Sequence[str] = (),
+    expected_cells: Sequence[str] = (),
+    allow_unverified_runtime: bool = False,
+    device_sku: str = "cpu",
 ) -> pd.DataFrame:
-    rows = materialize_pp_prefill_consumer_active_rows(raw_trace_jsonl=raw_trace_jsonl)
-    aggregated = aggregate_pp_prefill_consumer_active_rows(
-        rows,
-        profiling_precision=profiling_precision,
+    def _build() -> pd.DataFrame:
+        rows = materialize_pp_prefill_consumer_active_rows(raw_trace_jsonl=raw_trace_jsonl)
+        aggregated = aggregate_pp_prefill_consumer_active_rows(
+            rows,
+            profiling_precision=profiling_precision,
+        )
+        return validate_pp_receiver_head_dataframe(aggregated)
+
+    return _run_pp_materialization_with_provenance(
+        kind="prefill_consumer_active",
+        raw_trace_jsonl=raw_trace_jsonl,
+        frontier_op_trace_jsonl=None,
+        output_csv=output_csv,
+        build_dataframe=_build,
+        vllm_version=vllm_version,
+        parent_evidence=parent_evidence,
+        expected_nodes=expected_nodes,
+        expected_cells=expected_cells,
+        allow_unverified_runtime=allow_unverified_runtime,
+        device_sku=device_sku,
     )
-    validated = validate_pp_receiver_head_dataframe(aggregated)
-    output_csv.parent.mkdir(parents=True, exist_ok=True)
-    validated.to_csv(output_csv, index=False)
-    return validated
 
 
 def materialize_pp_producer_send_path_csv(
@@ -611,16 +793,98 @@ def materialize_pp_producer_send_path_csv(
     frontier_op_trace_jsonl: Path,
     output_csv: Path,
     profiling_precision: str,
+    vllm_version: str | None = None,
+    parent_evidence: Sequence[str | Path] | None = None,
+    expected_nodes: Sequence[str] = (),
+    expected_cells: Sequence[str] = (),
+    allow_unverified_runtime: bool = False,
+    device_sku: str = "cpu",
 ) -> pd.DataFrame:
-    rows = materialize_pp_producer_send_path_rows(
+    def _build() -> pd.DataFrame:
+        rows = materialize_pp_producer_send_path_rows(
+            raw_trace_jsonl=raw_trace_jsonl,
+            frontier_op_trace_jsonl=frontier_op_trace_jsonl,
+        )
+        aggregated = aggregate_pp_producer_send_path_rows(
+            rows,
+            profiling_precision=profiling_precision,
+        )
+        return validate_pp_producer_send_path_dataframe(aggregated)
+
+    return _run_pp_materialization_with_provenance(
+        kind="producer_send_path",
         raw_trace_jsonl=raw_trace_jsonl,
         frontier_op_trace_jsonl=frontier_op_trace_jsonl,
+        output_csv=output_csv,
+        build_dataframe=_build,
+        vllm_version=vllm_version,
+        parent_evidence=parent_evidence,
+        expected_nodes=expected_nodes,
+        expected_cells=expected_cells,
+        allow_unverified_runtime=allow_unverified_runtime,
+        device_sku=device_sku,
     )
-    aggregated = aggregate_pp_producer_send_path_rows(
-        rows,
-        profiling_precision=profiling_precision,
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Materialize PP stage-boundary CSVs.")
+    add_vllm_version_argument(parser)
+    parser.add_argument(
+        "--kind",
+        choices=("stage_boundary", "receiver_head", "prefill_consumer_active", "producer_send_path"),
+        default="stage_boundary",
     )
-    validated = validate_pp_producer_send_path_dataframe(aggregated)
-    output_csv.parent.mkdir(parents=True, exist_ok=True)
-    validated.to_csv(output_csv, index=False)
-    return validated
+    parser.add_argument("--raw_trace_jsonl", type=Path, required=True)
+    parser.add_argument("--frontier_op_trace_jsonl", type=Path, default=None)
+    parser.add_argument("--output_csv", type=Path, required=True)
+    parser.add_argument("--profiling_precision", type=str, default="bf16")
+    parser.add_argument("--device", type=str, default="cpu")
+    add_parent_evidence_arguments(
+        parser,
+        include_expected_nodes=True,
+        include_expected_cells=True,
+    )
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    common = dict(
+        raw_trace_jsonl=args.raw_trace_jsonl,
+        output_csv=args.output_csv,
+        vllm_version=args.vllm_version,
+        parent_evidence=args.parent_evidence,
+        expected_nodes=args.expected_nodes or (),
+        expected_cells=args.expected_cells or (),
+        allow_unverified_runtime=allow_unverified,
+        device_sku=args.device,
+    )
+    if args.kind == "stage_boundary":
+        if args.frontier_op_trace_jsonl is None:
+            parser.error("--frontier_op_trace_jsonl is required for --kind stage_boundary")
+        materialize_pp_stage_boundary_csv(
+            frontier_op_trace_jsonl=args.frontier_op_trace_jsonl, **common
+        )
+    elif args.kind == "receiver_head":
+        materialize_pp_receiver_head_csv(
+            profiling_precision=args.profiling_precision, **common
+        )
+    elif args.kind == "prefill_consumer_active":
+        materialize_pp_prefill_consumer_active_csv(
+            profiling_precision=args.profiling_precision, **common
+        )
+    else:
+        if args.frontier_op_trace_jsonl is None:
+            parser.error("--frontier_op_trace_jsonl is required for --kind producer_send_path")
+        materialize_pp_producer_send_path_csv(
+            frontier_op_trace_jsonl=args.frontier_op_trace_jsonl,
+            profiling_precision=args.profiling_precision,
+            **common,
+        )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

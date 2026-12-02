@@ -40,7 +40,12 @@ from frontier.profiling.attention.dsa.main import (
     GRAPH_MODE_EAGER,
     _add_plan_arguments,
     _engine_identity_fields,
+    _validate_aggregate_lineage,
     _write_aggregate_provenance,
+)
+from frontier.profiling.common.offline_provenance import (
+    add_parent_evidence_arguments,
+    quarantine_or_raise,
 )
 from frontier.profiling.attention.dsa.plan import (
     ENGINE_POLICY_EAGER_CHUNKED,
@@ -209,32 +214,85 @@ def _aggregate_command(args: argparse.Namespace) -> None:
     if not raw_paths:
         raise ValueError(f"No {_RAW_FILE_PATTERN} files under {args.raw_dir}")
     replay = plan.limits.engine_policy == ENGINE_POLICY_GRAPH_REPLAY
-    if replay:
-        records = read_replay_records(raw_paths)
-        engines = [record.engine for record in records]
-    else:
-        records = read_records(raw_paths)
-        engines = [record for record in records if record["kind"] == "engine"]
-    engine_indices = {engine["engine_index"] for engine in engines}
-    missing = {engine.engine_index for engine in plan.engines} - engine_indices
-    if missing and not args.allow_partial_engines:
-        raise ValueError(f"Raw records lack engines {sorted(missing)}")
-    model_config = ModelConfig.from_model_name(args.model_name)
-    identity = RuntimeIdentity(
-        **_engine_identity_fields(engines),
-        source_revision=args.source_revision,
-        model_config_revision=args.model_config_revision,
-        model_config_sha256=file_sha256(args.model_config_path),
-        schema_version=DSV4_REPLAY_ROW_SCHEMA_VERSION if replay else DSV4_ROW_SCHEMA_VERSION,
-        quant_signature=model_config.get_quant_signature(),
-        parallel_groups={
-            "target_tensor_parallel": plan.shape.target_tensor_parallel_size,
-            "engine_tensor_parallel": 1,
-        },
-        graph_mode=plan.limits.cudagraph_mode if replay else GRAPH_MODE_EAGER,
+    summary_path = Path(args.raw_dir) / "dsv4_aggregate_summary.json"
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    measurements = (KERNEL_ONLY,) if replay else tuple(_PROFILE_METHOD_BY_MEASUREMENT)
+    candidate_targets = [
+        build_profile_method_output_path(
+            output_root=args.output_root,
+            profiling_type="compute",
+            hardware=args.device,
+            model_name=args.model_name,
+            op_name=DSV4_REPLAY_OP_NAME if replay else "attention",
+            profile_method=_PROFILE_METHOD_BY_MEASUREMENT[measurement],
+        )
+        for measurement in measurements
+    ]
+    suppressed = [
+        item
+        for path in candidate_targets
+        for item in (path, sidecar_path_for(path))
+    ] + [summary_path]
+    ensure_unverified_runtime_output_allowed(
+        [args.output_root, *suppressed],
+        allow_unverified_runtime=allow_unverified,
     )
-    rows = ({KERNEL_ONLY: build_dsv4_replay_rows(plan, records)} if replay
-            else build_dsv4_rows(plan, records))
+
+    try:
+        if replay:
+            records = read_replay_records(raw_paths)
+            engines = [record.engine for record in records]
+            inline_engines = [{**record.engine, "_source_path": str(record.source)} for record in records]
+        else:
+            records = read_records(raw_paths)
+            engines = [record for record in records if record["kind"] == "engine"]
+            inline_engines = [
+                {**record, "_source_path": str(raw_path)}
+                for raw_path in raw_paths
+                for record in read_records([raw_path])
+                if record["kind"] == "engine"
+            ]
+        engine_indices = {engine["engine_index"] for engine in engines}
+        missing = {engine.engine_index for engine in plan.engines} - engine_indices
+        lineage = _validate_aggregate_lineage(
+            args=args,
+            plan=plan,
+            engines=inline_engines,
+            raw_paths=raw_paths,
+            op_family="dsv4_attention",
+            executed_provider="dsv4_aggregate",
+            missing_engines=sorted(missing),
+        )
+        model_config = ModelConfig.from_model_name(args.model_name)
+        identity = RuntimeIdentity(
+            **_engine_identity_fields(engines),
+            source_revision=args.source_revision,
+            model_config_revision=args.model_config_revision,
+            model_config_sha256=file_sha256(args.model_config_path),
+            schema_version=DSV4_REPLAY_ROW_SCHEMA_VERSION if replay else DSV4_ROW_SCHEMA_VERSION,
+            quant_signature=model_config.get_quant_signature(),
+            parallel_groups={
+                "target_tensor_parallel": plan.shape.target_tensor_parallel_size,
+                "engine_tensor_parallel": 1,
+            },
+            graph_mode=plan.limits.cudagraph_mode if replay else GRAPH_MODE_EAGER,
+        )
+        rows = ({KERNEL_ONLY: build_dsv4_replay_rows(plan, records)} if replay
+                else build_dsv4_rows(plan, records))
+    except (ValueError, FileNotFoundError) as exc:
+        quarantine_or_raise(
+            allow_unverified_runtime=allow_unverified,
+            error=exc,
+            target_path=candidate_targets[0],
+            default_stem="dsv4_attention",
+            vllm_version_label=args.vllm_version,
+            producer_family="dsv4_attention",
+            op_family="dsv4_attention",
+            executed_provider="dsv4_aggregate",
+            suppressed_production_paths=suppressed,
+        )
+        return
+
     written = {}
     written_paths: list[tuple[str, Path]] = []
     for measurement, measurement_rows in rows.items():
@@ -247,11 +305,6 @@ def _aggregate_command(args: argparse.Namespace) -> None:
             profile_method=_PROFILE_METHOD_BY_MEASUREMENT[measurement],
         )
         written_paths.append((measurement, path))
-    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
-    ensure_unverified_runtime_output_allowed(
-        [path for _, path in written_paths] + [Path(args.raw_dir) / "dsv4_aggregate_summary.json"],
-        allow_unverified_runtime=allow_unverified,
-    )
     for measurement, path in written_paths:
         measurement_rows = rows[measurement]
         write_rows_csv(measurement_rows, identity, path)
@@ -267,8 +320,8 @@ def _aggregate_command(args: argparse.Namespace) -> None:
         executed_provider="dsv4_aggregate",
         model_config=model_config,
         raw_paths=raw_paths,
+        lineage=lineage,
     )
-    summary_path = Path(args.raw_dir) / "dsv4_aggregate_summary.json"
     summary_path.write_text(
         json.dumps(
             {
@@ -321,6 +374,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--allow_partial_engines",
         action="store_true",
         help="Aggregate a smoke run that measured only some engines.",
+    )
+    add_parent_evidence_arguments(
+        aggregate,
+        include_expected_nodes=True,
+        include_expected_cells=True,
     )
     aggregate.set_defaults(handler=_aggregate_command)
     return parser

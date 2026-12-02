@@ -284,6 +284,23 @@ def test_vllm_mla_groundtruth_comparison_rejects_nonzero_frontier_for_zero_vllm(
         build_mla_profile_groundtruth_comparison(rows, df)
 
 
+def _write_mla_parent_evidence(tmp_path: Path, input_log: Path, vllm_version: str = "v0.28.0") -> Path:
+    import hashlib
+    installed = "0.10.2" if vllm_version == "v0.10.2" else "0.28.0"
+    parent = tmp_path / "mla_parent_evidence.json"
+    parent.write_text(json.dumps({
+        "vllm_version_label": vllm_version,
+        "installed_vllm_version": installed,
+        "runtime_versions": {"vllm": installed},
+        "device_name": "NVIDIA H100",
+        "declared_instrumentation": {"kind": "cuda_event_hooks", "hooks": ["mla_scope"]},
+        "source_sha256": {
+            input_log.name: hashlib.sha256(input_log.read_bytes()).hexdigest(),
+        },
+    }))
+    return parent
+
+
 @pytest.mark.parametrize(
     ("profile_method", "expected_measurement_type", "expected_filename"),
     [
@@ -304,7 +321,10 @@ def test_attention_profile_main_imports_vllm_mla_log_for_cuda_event_and_kernel_o
 
     input_log = tmp_path / "cuda_ops.jsonl"
     _write_jsonl(input_log, _sample_rows())
+    parent = _write_mla_parent_evidence(tmp_path, input_log)
     args = Namespace(
+        vllm_version="v0.28.0",
+        parent_evidence=[parent],
         vllm_mla_cuda_op_log=input_log,
         models=["deepseek-ai/DeepSeek-V2-Lite"],
         model_arch="deepseek_v2",
@@ -644,7 +664,10 @@ def test_attention_profile_main_imports_vllm_mla_log_to_canonical_csv(
 
     input_log = tmp_path / "cuda_ops.jsonl"
     _write_jsonl(input_log, _sample_rows())
+    parent = _write_mla_parent_evidence(tmp_path, input_log)
     args = Namespace(
+        vllm_version="v0.28.0",
+        parent_evidence=[parent],
         vllm_mla_cuda_op_log=input_log,
         models=["deepseek-ai/DeepSeek-V2-Lite"],
         model_arch="deepseek_v2",
@@ -720,7 +743,10 @@ def test_vllm_mla_import_mode_rejects_multiple_tensor_parallel_sizes(
 
     input_log = tmp_path / "cuda_ops.jsonl"
     _write_jsonl(input_log, _sample_rows())
+    parent = _write_mla_parent_evidence(tmp_path, input_log)
     args = Namespace(
+        vllm_version="v0.28.0",
+        parent_evidence=[parent],
         vllm_mla_cuda_op_log=input_log,
         models=["deepseek-ai/DeepSeek-V2-Lite"],
         model_arch="deepseek_v2",
@@ -751,7 +777,10 @@ def test_vllm_mla_import_mode_requires_flashinfer_mla_backend(
 
     input_log = tmp_path / "cuda_ops.jsonl"
     _write_jsonl(input_log, _sample_rows())
+    parent = _write_mla_parent_evidence(tmp_path, input_log)
     args = Namespace(
+        vllm_version="v0.28.0",
+        parent_evidence=[parent],
         vllm_mla_cuda_op_log=input_log,
         models=["deepseek-ai/DeepSeek-V2-Lite"],
         model_arch="deepseek_v2",
@@ -785,7 +814,10 @@ def test_vllm_mla_import_mode_rejects_mixed_profiling_modes(
 
     input_log = tmp_path / "cuda_ops.jsonl"
     _write_jsonl(input_log, _sample_rows())
+    parent = _write_mla_parent_evidence(tmp_path, input_log)
     args = Namespace(
+        vllm_version="v0.28.0",
+        parent_evidence=[parent],
         vllm_mla_cuda_op_log=input_log,
         models=["deepseek-ai/DeepSeek-V2-Lite"],
         model_arch="deepseek_v2",
@@ -895,7 +927,10 @@ def test_vllm_mla_import_mode_requires_model_architecture_profile_for_unknown_mo
 
     input_log = tmp_path / "cuda_ops.jsonl"
     _write_jsonl(input_log, _sample_rows())
+    parent = _write_mla_parent_evidence(tmp_path, input_log)
     args = Namespace(
+        vllm_version="v0.28.0",
+        parent_evidence=[parent],
         vllm_mla_cuda_op_log=input_log,
         models=["deepseek-ai/DeepSeek-V2-Lite"],
         model_arch="deepseek_v2",

@@ -100,14 +100,31 @@ def test_every_real_step_must_match_declared_branch(tmp_path, option, match):
 
 
 def test_replay_command_joins_the_sampling_run_of_the_other_branch(tmp_path, capsys):
+    import hashlib
+
     on, off = tmp_path / 'on', tmp_path / 'off'
     on.mkdir()
     off.mkdir()
     attention = fixture(on, branch=LOGITS_PROCESSING_ON)
     fixture(off, branch=LOGITS_PROCESSING_OFF)
+    parent = tmp_path / 'parent_evidence.json'
+    parent.write_text(json.dumps({
+        'vllm_version_label': 'v0.28.0',
+        'installed_vllm_version': '0.28.0',
+        'runtime_versions': {'vllm': '0.28.0'},
+        'declared_instrumentation': {'kind': 'cuda_event_hooks', 'hooks': ['replay']},
+        'source_sha256': {
+            str((on / 'dsv4_raw_e0.jsonl').resolve()): hashlib.sha256((on / 'dsv4_raw_e0.jsonl').read_bytes()).hexdigest(),
+            str((on / 'dsv4_raw_e0.runner.csv').resolve()): hashlib.sha256((on / 'dsv4_raw_e0.runner.csv').read_bytes()).hexdigest(),
+            str((off / 'dsv4_raw_e0.jsonl').resolve()): hashlib.sha256((off / 'dsv4_raw_e0.jsonl').read_bytes()).hexdigest(),
+            str((off / 'dsv4_raw_e0.runner.csv').resolve()): hashlib.sha256((off / 'dsv4_raw_e0.runner.csv').read_bytes()).hexdigest(),
+            str(attention.resolve()): hashlib.sha256(attention.read_bytes()).hexdigest(),
+        },
+    }))
     argv = ['replay', '--vllm_version', 'v0.28.0', '--raw_dir', str(on), '--run_tag', 'on', '--needs_logits_processing', '1',
             '--sampling_raw_dir', str(off), '--sampling_run_tag', 'off', '--sampling_needs_logits_processing', '0',
-            '--attention_table', str(attention), '--output_dir', str(tmp_path / 'tables')]
+            '--attention_table', str(attention), '--output_dir', str(tmp_path / 'tables'),
+            '--parent_evidence', str(parent)]
     assert main(argv) == 0
     preparation = read_rows(tmp_path / 'tables' / INPUT_PREPARATION_TABLE)
     sampling = read_rows(tmp_path / 'tables' / SAMPLING_TABLE)
@@ -118,7 +135,15 @@ def test_replay_command_joins_the_sampling_run_of_the_other_branch(tmp_path, cap
     assert [row[SAMPLING_COLUMNS[0]] for row in rows[1:]] == ['1', '0']
     assert [row['run_tag'] for row in rows] == ['on', 'on', 'off']
     assert [int(row['activity_count']) for row in rows] == [61, 10, 9]
-    assert sorted(path.name for path in (tmp_path / 'tables').iterdir()) == [INPUT_PREPARATION_TABLE, SAMPLING_TABLE]
+    from pathlib import Path
+    from frontier.profiling.common.offline_provenance import sidecar_path_for
+
+    assert sorted(path.name for path in (tmp_path / 'tables').iterdir()) == sorted([
+        INPUT_PREPARATION_TABLE,
+        sidecar_path_for(Path(INPUT_PREPARATION_TABLE)).name,
+        SAMPLING_TABLE,
+        sidecar_path_for(Path(SAMPLING_TABLE)).name,
+    ])
     argv[argv.index('--sampling_needs_logits_processing') + 1] = '1'
     with pytest.raises(SystemExit):
         main(argv)

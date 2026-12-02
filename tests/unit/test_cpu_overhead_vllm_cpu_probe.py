@@ -439,9 +439,21 @@ def _write_log(path, records) -> None:
 
 
 def _write_engine(log, engine_records, stage_records) -> None:
-    _write_log(log, engine_records)
+    probe_meta = {
+        "kind": "probe_metadata",
+        "vllm_version_label": "v0.10.2",
+        "installed_vllm_version": "0.10.2",
+        "runtime_versions": {"vllm": "0.10.2"},
+        "engine_fingerprint": "probe-fp-unit-test",
+        "declared_instrumentation": {
+            "kind": "cpu_probe",
+            "probe_schema": "vllm_cpu_probe.v1",
+            "engine_fingerprint": "probe-fp-unit-test",
+        },
+    }
+    _write_log(log, [probe_meta, *engine_records])
     for stage_id, records in enumerate(stage_records):
-        _write_log(stage_log_path(log, stage_id), records)
+        _write_log(stage_log_path(log, stage_id), [probe_meta, *records])
 
 
 def test_cli_reads_each_serving_instance_and_writes_one_csv_per_family(tmp_path) -> None:
@@ -641,7 +653,20 @@ def _write_dp_engines(tmp_path, dummy_pass_ends: list[float]) -> list[str]:
     step1 = _single_stage_step(0, 10.0, {"d": 16})
     _write_engine(tmp_path / "cpu_probe_dp1.jsonl", [step1[0]], [[step1[1]]])
     (tmp_path / "dp_placement").mkdir()
+    probe_meta = {
+        "kind": "probe_metadata",
+        "vllm_version_label": "v0.10.2",
+        "installed_vllm_version": "0.10.2",
+        "runtime_versions": {"vllm": "0.10.2"},
+        "engine_fingerprint": "probe-fp-unit-test",
+        "declared_instrumentation": {
+            "kind": "cpu_probe",
+            "probe_schema": "vllm_cpu_probe.v1",
+            "engine_fingerprint": "probe-fp-unit-test",
+        },
+    }
     _write_log(tmp_path / "dp_placement/placement.jsonl", [
+        probe_meta,
         {"kind": "engine_iteration", "engine": 0, "monotonic": 11.199},
         *({"kind": "dummy_pass", "engine": 0, "start_monotonic": end - 0.005, "monotonic": end}
           for end in dummy_pass_ends),

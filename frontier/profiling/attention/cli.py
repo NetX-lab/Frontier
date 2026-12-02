@@ -6,6 +6,10 @@ from pathlib import Path
 from frontier.config.precision_type import PrecisionType
 from frontier.profiling.attention.standalone.backends.factory import AttentionBackend
 from frontier.profiling.common.profile_method import EXPORTABLE_PROFILE_METHOD_CHOICES, normalize_profile_method
+from frontier.profiling.common.offline_provenance import (
+    add_parent_evidence_arguments,
+    normalize_sha256_arg,
+)
 from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
 
 
@@ -362,7 +366,24 @@ def parse_args(argv=None):
         action="store_true",
         help="Print the profiling plan as JSON and exit without torch, vllm, or GPUs.",
     )
+    add_parent_evidence_arguments(
+        parser,
+        include_input_sha256=True,
+        include_expected_nodes=True,
+        include_expected_cells=True,
+    )
+    parser.add_argument(
+        "--source_revision",
+        type=str,
+        default=None,
+        help="Optional git SHA/revision tag for offline imported evidence.",
+    )
     args = parser.parse_args(argv)
+    if args.parent_input_sha256 is not None:
+        try:
+            args.parent_input_sha256 = normalize_sha256_arg(args.parent_input_sha256)
+        except ValueError as exc:
+            parser.error(str(exc))
     if args.output_dir is not None or args.vllm_version is not None:
         resolve_output_root(args)
     args.profile_method = normalize_profile_method(args.profile_method)

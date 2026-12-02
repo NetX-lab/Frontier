@@ -860,7 +860,17 @@ def test_cpu_overhead_vllm_replay_parent_evidence_cli_and_roundtrip(tmp_path, mo
     replay_file.write_text(json.dumps(record) + "\n", encoding="utf-8")
     digest = hashlib.sha256(replay_file.read_bytes()).hexdigest()
     parent_json = tmp_path / "parent.json"
-    parent_json.write_text(json.dumps({"vllm_version": "v0.28.0"}), encoding="utf-8")
+    parent_json.write_text(json.dumps({
+        "vllm_version_label": "v0.28.0",
+        "installed_vllm_version": "0.28.0",
+        "runtime_versions": {"vllm": "0.28.0"},
+        "declared_instrumentation": {
+            "kind": "cpu_probe",
+            "probe_schema": "vllm_cpu_probe.v1",
+            "engine_fingerprint": digest[:16],
+        },
+        "source_sha256": {"replay.jsonl": digest},
+    }), encoding="utf-8")
     out_root = tmp_path / "out"
 
     base_argv = [
@@ -923,18 +933,37 @@ def test_nixl_read_profile_parent_evidence_and_expected_nodes(tmp_path):
     )
     avg_mib = round(payload.transfer_bytes_per_rank / 2**20, 3)
 
+    import hashlib
+
     logs_dir = tmp_path / "nodes"
+    server_log_entries = []
     for node in ("n0", "n1"):
         node_dir = logs_dir / node
         node_dir.mkdir(parents=True)
-        (node_dir / "server.log").write_text(
+        log_path = node_dir / "server.log"
+        log_path.write_text(
             f"[metrics.py:1] KV Transfer metrics: Num successful transfers=4, "
             f"Num failed transfers=0, Avg xfer time (ms)=3.5, Avg MB per transfer={avg_mib}\n"
         )
+        server_log_entries.append({
+            "node": node,
+            "sha256": hashlib.sha256(log_path.read_bytes()).hexdigest(),
+        })
     parent = tmp_path / "parent.json"
-    parent.write_text(json.dumps({"worker": "ok"}))
+    parent.write_text(json.dumps({
+        "vllm_version_label": "step-5-preview",
+        "installed_vllm_version": "0.1.dev22912+g8224bb82f",
+        "runtime_versions": {"vllm": "0.1.dev22912+g8224bb82f"},
+        "declared_instrumentation": {"kind": "none"},
+        "observed_nodes": ["n0", "n1"],
+        "server_logs": server_log_entries,
+    }))
     deployment = tmp_path / "engine.json"
-    deployment.write_text(json.dumps({"tensor_parallel_size": 8}))
+    deployment.write_text(json.dumps({
+        "tensor_parallel_size": 8,
+        "vllm_version_label": "step-5-preview",
+        "installed_vllm_version": "0.1.dev22912+g8224bb82f",
+    }))
     out = tmp_path / "nixl_read_cost.json"
 
     rc = nixl_read_profile.main([
