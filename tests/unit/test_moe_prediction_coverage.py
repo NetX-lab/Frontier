@@ -54,7 +54,7 @@ def test_actual_position_dry_run_uses_selected_geometry_and_coverage(tmp_path, m
     source = _input(dp, "operator_curves")
     path.write_text(json.dumps(dict(schema_version=SCHEMA_VERSION,
         routing_runtime_path="position_cyclic", inputs=[source.to_json()])))
-    monkeypatch.setattr("sys.argv", ["moe.main", "--dry_run", "--device", "h200",
+    monkeypatch.setattr("sys.argv", ["moe.main", "--dry_run", "--vllm_version", "step-5-preview", "--device", "h200",
         "--models", "stepfun-ai/Step-5-Preview",
         "--num_tensor_parallel_workers", "1", "--expert_parallel_sizes", str(ep),
         "--routing_runtime_path", "position_cyclic", "--routing_input_file", str(path)])

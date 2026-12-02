@@ -35,7 +35,7 @@ def model():
 
 
 def args(monkeypatch, *extra):
-    monkeypatch.setattr(sys, "argv", ["linear_op", "--models", MODEL,
+    monkeypatch.setattr(sys, "argv", ["linear_op", "--vllm_version", "v0.28.0", "--models", MODEL,
                         "--deepseek_v4_operator_grid", str(PACKAGE / "operator_grid.json"),
                         "--disable_ray", "--num_gpus", "1", "--dry_run", *extra])
     return main.parse_args()
@@ -119,7 +119,7 @@ def test_grid_dry_run_exact_rows_and_typed_contracts(monkeypatch, model):
 
 
 def test_existing_plan_owns_cli_rows_without_new_summary_fields(monkeypatch):
-    monkeypatch.setattr(sys, "argv", ["linear_op", "--models", "deepseek-v3",
+    monkeypatch.setattr(sys, "argv", ["linear_op", "--vllm_version", "v0.28.0", "--models", "deepseek-v3",
                         "--num_tokens_list", "1", "2", "768", "--dry_run"])
     parsed = main.parse_args()
     plans = main._build_profiling_plans(parsed, ModelConfig.from_model_name(parsed.models[0]))

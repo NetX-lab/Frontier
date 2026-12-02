@@ -88,6 +88,8 @@ def test_dry_run_lists_tp_sweep_plans(monkeypatch, capsys):
         "argv",
         [
             "linear_op.main",
+            "--vllm_version",
+            "v0.28.0",
             "--dry_run",
             "--models",
             DEEPSEEK_V3,
@@ -118,7 +120,7 @@ def test_dry_run_lists_tp_sweep_plans(monkeypatch, capsys):
 
 def test_revisions_must_be_given_together(monkeypatch):
     with pytest.raises(SystemExit):
-        _parse_args(monkeypatch, "--dry_run", "--source_revision", "abc")
+        _parse_args(monkeypatch, "--vllm_version", "v0.28.0", "--dry_run", "--source_revision", "abc")
 
 
 def test_rows_keep_only_backends_of_their_operators(v3_config):
@@ -171,6 +173,8 @@ def test_runtime_identity_columns_match_model_config(monkeypatch, v3_config):
     )
     args = _parse_args(
         monkeypatch,
+        "--vllm_version",
+        "v0.28.0",
         "--dry_run",
         "--source_revision",
         "f01a1d7",

@@ -143,6 +143,7 @@ def promote_tables(*, scratch_dir: Path, raw_dir: Path = RAW_DIRECTORY,
         shutil.copyfile(merged, generated_root / RAW_MODEL_DIRECTORY / filename)
         supplement_inputs = [supplement_plan_path, supplement_pilot, *supplement_files]
     result = aggregate_gaps([
+        "--vllm_version", VLLM_VERSION,
         "--raw_files", *map(str, (copied_raw / path.name for path in raw_files)),
         "--output_dir", str(generated_root), "--device", "h200", "--model", MODEL_NAME,
         "--diagnostics_path", str(scratch_dir / "gap_diagnostics.json"),

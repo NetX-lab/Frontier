@@ -213,7 +213,7 @@ def test_engine_policy_and_missing_identity_rejected():
 
 
 def _cli_args(tmp_path, paths):
-    return ["--raw_files", *map(str, paths), "--output_dir", str(tmp_path / "output"),
+    return ["--vllm_version", "v0.28.0", "--raw_files", *map(str, paths), "--output_dir", str(tmp_path / "output"),
             "--device", "h200", "--model", "DeepSeek-V4-Flash", "--diagnostics_path", str(tmp_path / "diagnostics.json")]
 
 

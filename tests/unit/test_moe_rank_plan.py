@@ -78,7 +78,7 @@ def test_lane_row_parser_rejects_invalid_vectors(value):
     ["--routing_runtime_path", "uniform_topk"], ["--expert_parallel_sizes", "3"],
 ])
 def test_lane_mode_rejects_incompatible_arguments(monkeypatch, extra):
-    monkeypatch.setattr(sys, "argv", ["moe.main", *SPEC["common_args"],
+    monkeypatch.setattr(sys, "argv", ["moe.main", "--vllm_version", "v0.28.0", *SPEC["common_args"],
         "--expert_parallel_sizes", "16", "--dp_lane_local_rows", "1,1", *extra])
     with pytest.raises(SystemExit) as error:
         moe_main.parse_args()
@@ -86,7 +86,7 @@ def test_lane_mode_rejects_incompatible_arguments(monkeypatch, extra):
 
 
 def test_lane_mode_requires_an_explicit_ep_size(monkeypatch):
-    monkeypatch.setattr(sys, "argv", ["moe.main", *SPEC["common_args"],
+    monkeypatch.setattr(sys, "argv", ["moe.main", "--vllm_version", "v0.28.0", *SPEC["common_args"],
         "--dp_lane_local_rows", "1,1"])
     with pytest.raises(SystemExit) as error:
         moe_main.parse_args()

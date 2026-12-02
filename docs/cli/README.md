@@ -134,6 +134,7 @@ Qwen3.5 GDN model, invoke the dedicated producer with `device_event`:
 ```bash
 torchrun --standalone --nproc-per-node=8 \
   -m frontier.profiling.attention.gdn.main \
+  --vllm_version v0.10.2 \
   --model Qwen3.8-2.4T-A95B-Quark-MXFP4 \
   --model-path /path/to/local/checkpoint \
   --device mi355x \
@@ -163,6 +164,7 @@ output separate from compute predictor CSVs:
 
 ```bash
 python -m frontier.profiling.collectives.main \
+  --vllm_version v0.10.2 \
   --disable_ray --num_gpus 8 --precision BF16 \
   --output_dir outputs/collective
 ```

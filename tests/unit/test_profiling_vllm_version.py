@@ -701,15 +701,15 @@ def test_cpu_overhead_vllm_replay_parent_evidence_cli_and_roundtrip(tmp_path, mo
 
     # Parent evidence flags require --backend vllm.
     with pytest.raises(SystemExit) as wrong_backend:
-        cpu_main.parse_args(["--backend", "sarathi", "--parent_evidence", "parent.json"])
+        cpu_main.parse_args(["--vllm_version", "v0.10.2", "--backend", "sarathi", "--parent_evidence", "parent.json"])
     assert wrong_backend.value.code == 2
 
     with pytest.raises(SystemExit) as bad_sha:
-        cpu_main.parse_args(["--backend", "vllm", "--parent_input_sha256", "not-hex"])
+        cpu_main.parse_args(["--vllm_version", "v0.10.2", "--backend", "vllm", "--parent_input_sha256", "not-hex"])
     assert bad_sha.value.code == 2
 
     with pytest.raises(SystemExit) as empty_parent:
-        cpu_main.parse_args(["--backend", "vllm", "--parent_evidence", "  "])
+        cpu_main.parse_args(["--vllm_version", "v0.10.2", "--backend", "vllm", "--parent_evidence", "  "])
     assert empty_parent.value.code == 2
 
     replay_file = tmp_path / "replay.jsonl"
@@ -830,6 +830,7 @@ def test_nixl_read_profile_parent_evidence_and_expected_nodes(tmp_path):
 
     with pytest.raises(ValueError, match="Expected 4 node server.log"):
         nixl_read_profile.main([
+            "--vllm-version", "step-5-preview",
             "--case", "h200_32", "--server-logs", str(logs_dir),
             "--prompt-tokens", str(prompt_tokens), "--profile-identity", "fixture-id",
             "--expected-nodes", "4", "--output", str(tmp_path / "missing_nodes.json"),
@@ -837,6 +838,7 @@ def test_nixl_read_profile_parent_evidence_and_expected_nodes(tmp_path):
 
     with pytest.raises(SystemExit) as bad_nodes:
         nixl_read_profile.main([
+            "--vllm-version", "step-5-preview",
             "--case", "h200_32", "--server-logs", str(logs_dir),
             "--prompt-tokens", str(prompt_tokens), "--profile-identity", "fixture-id",
             "--expected-nodes", "0", "--output", str(tmp_path / "bad_nodes.json"),

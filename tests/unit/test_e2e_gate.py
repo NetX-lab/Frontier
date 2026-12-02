@@ -230,7 +230,7 @@ def test_cpu_probe_producer_replays_the_shipped_probe_slice(tmp_path):
     fixture = FIXTURES / "cpu_probe_c1"
     source = json.loads((fixture / "source.json").read_text())
     outputs = {"eager": tmp_path / "cpu_overheads.csv", "kernel_only": tmp_path / "cpu_overheads_kernel_only.csv"}
-    vllm_cpu_probe.main(["--cpu_probe_logs", str(fixture / "cpu_probe.jsonl"), *source["producer_arguments"],
+    vllm_cpu_probe.main(["--vllm_version", "v0.10.2", "--cpu_probe_logs", str(fixture / "cpu_probe.jsonl"), *source["producer_arguments"],
                          "--eager_output_file", str(outputs["eager"]),
                          "--kernel_only_output_file", str(outputs["kernel_only"])])
     for path in outputs.values():

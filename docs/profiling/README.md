@@ -86,23 +86,24 @@ They come from the profiling runs of the vLLM accuracy gate in
 `docs/general/vllm-<version>.md` lists the measured data of each version's
 directory.
 
-The compute producers (`linear_op`, `attention` with `attention.gdn`, and `moe`)
-and the kernel-gap producer `other_overhead.kernel_gap` take `--vllm_version`
-(default `v0.10.2`) and write under `data/profiling/vllm/<version>/` unless an
-output root is given (`--output_dir`, `--output-dir` for `attention.gdn`,
-`--output-root` for the wrappers).
+The compute producers (`linear_op`, `attention` with `attention.gdn`, and `moe`),
+the kernel-gap producer `other_overhead.kernel_gap`, the CPU-overhead runners
+`cpu_overhead.main` and `cpu_overhead.vllm_cpu_probe`, and the collective
+runners require an explicit `--vllm_version` (stopping at argument parsing and
+listing the valid labels when omitted) and write under
+`data/profiling/vllm/<version>/` unless an output root is given (`--output_dir`,
+`--output-dir` for `attention.gdn`, `--output-root` for the wrappers). The
+`examples/profiling/*.sh` wrappers default `VLLM_VERSION` to `v0.10.2` and forward
+`--vllm_version` for you.
 Every profiler that starts vLLM takes the same flag and stops before it
 measures when the installed `vllm.__version__` is not the build that the
 selected version names. The DSA, DeepSeek-V4 and Step-5 profilers
 (`attention.dsa.main`, `attention.dsa.full_dummy`,
 `attention.dsv4_attn.main`, `other_overhead.engine_step_ops.dsv4_kv_cache_blocks`
-and `attention.step5_attn.main`) measure code of one
-runtime only. They have no default: without `--vllm_version` they stop at
-argument parsing and list the valid labels.
+and `attention.step5_attn.main`) measure code of one runtime only.
 
-The CPU-overhead runner `cpu_overhead.main` and the collective runner
-`collectives.main` also take `--vllm_version`. Without `--output_dir`, each
-campaign goes to a new directory,
+With `--vllm_version`, `cpu_overhead.main` and `collectives.main` write each
+campaign without `--output_dir` to a new directory,
 `data/profiling/vllm/<version>/cpu_overhead/<YYYY-MM-DD_HH-MM-SS>/` or
 `data/profiling/vllm/<version>/network/<YYYY-MM-DD_HH-MM-SS>/`. A second
 campaign that starts in the same second fails instead of overwriting the
@@ -399,6 +400,7 @@ valid row for another measurement family.
 ```bash
 torchrun --standalone --nproc-per-node=8 \
   -m frontier.profiling.attention.gdn.main \
+  --vllm_version v0.10.2 \
   --model Qwen3.8-2.4T-A95B-Quark-MXFP4 \
   --model-path /path/to/local/checkpoint \
   --device mi355x \
@@ -454,6 +456,7 @@ between them. `kernel_gap.csv` adds that idle time: one row per execution mode
 
 ```bash
 python -m frontier.profiling.other_overhead.kernel_gap.main \
+  --vllm_version v0.10.2 \
   --device h800 \
   --model Qwen3-235B-A22B \
   --num_tensor_parallel_workers 8 \

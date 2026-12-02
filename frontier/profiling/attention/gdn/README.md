@@ -16,6 +16,7 @@ input path.
 
 ```bash
 python -m frontier.profiling.attention.gdn.main \
+  --vllm_version v0.10.2 \
   --model Qwen3.8-2.4T-A95B-Quark-MXFP4 \
   --model-path /path/to/hf_model_dir \
   --device mi355x \

@@ -40,7 +40,7 @@ def test_position_cells_reach_each_actual_executor_once(tmp_path, monkeypatch, m
     from frontier.profiling.moe.inputs import routing_profile_cell
     input_path = tmp_path / "inputs.json"
     input_path.write_text(json.dumps({"schema_version": "moe.position_cyclic.inputs.v1", "routing_runtime_path": "position_cyclic", "inputs": [dict(moe_input_id="cpu_executor_only", gathered_physical_rows=17, source_frames=[dict(source_lane_id=i, query_lens=[16] if i == 0 else [], context_lens=[6128] if i == 0 else [], physical_rows=16 if i == 0 else 1, gating_runtime_context="standalone_legacy") for i in range(2)])]}))
-    monkeypatch.setattr(sys, "argv", ["moe", "--device", "h800", "--models", "stepfun-ai/Step-5-Preview", "--routing_runtime_path", "position_cyclic", "--routing_input_file", str(input_path), "--num_tensor_parallel_workers", "1", "--expert_parallel_sizes", "16"])
+    monkeypatch.setattr(sys, "argv", ["moe", "--vllm_version", "step-5-preview", "--device", "h800", "--models", "stepfun-ai/Step-5-Preview", "--routing_runtime_path", "position_cyclic", "--routing_input_file", str(input_path), "--num_tensor_parallel_workers", "1", "--expert_parallel_sizes", "16"])
     args, _ = main.parse_args(); args.disable_ray = mode != "ray"; args.num_gpus = 2 if mode == "multiprocessing" else 1
     seen, updates = [], []
     class Wrapper:

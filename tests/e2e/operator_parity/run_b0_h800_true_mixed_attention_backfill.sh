@@ -9,6 +9,7 @@ STAGE_ROOT="${STAGE_ROOT:-$TASK_DIR/h800_true_mixed_attention_stage_$(date +%Y%m
 OUTPUT_ROOT="${OUTPUT_ROOT:-$STAGE_ROOT/profiling}"
 PREWARM_OUTPUT_ROOT="${PREWARM_OUTPUT_ROOT:-$STAGE_ROOT/prewarm/profiling}"
 DEVICE="${DEVICE:-h800}"
+VLLM_VERSION="${VLLM_VERSION-v0.10.2}"
 NUM_GPUS="${NUM_GPUS:-8}"
 CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
@@ -145,6 +146,7 @@ run_attention_jit_prewarm() {
 
   run_logged "02_flashinfer_attention_jit_prewarm_${method_slug}_${model_slug}" \
     "$PYTHON_BIN" -m frontier.profiling.attention.main \
+      --vllm_version "$VLLM_VERSION" \
       --disable_ray \
       --num_gpus 1 \
       --models "$model" \
@@ -170,6 +172,7 @@ for method in "${METHOD_ARGS[@]}"; do
     run_attention_jit_prewarm "$method" "$model"
     run_logged "attention_true_mixed_${method_slug}_${model_slug}" \
       "$PYTHON_BIN" -m frontier.profiling.attention.main \
+        --vllm_version "$VLLM_VERSION" \
         --disable_ray \
         --num_gpus "$NUM_GPUS" \
         --models "$model" \

@@ -70,7 +70,7 @@ def test_ep_domain_rejects_non_positive_expert_count(num_experts: int) -> None:
 
 
 def test_moe_cli_uses_model_derived_ep_domain_when_unspecified(monkeypatch) -> None:
-    monkeypatch.setattr(sys, "argv", ["frontier.profiling.moe.main", "--device", "a100"])
+    monkeypatch.setattr(sys, "argv", ["frontier.profiling.moe.main", "--vllm_version", "v0.10.2", "--device", "a100"])
 
     args, _ = parse_args()
 
@@ -80,7 +80,7 @@ def test_moe_cli_uses_model_derived_ep_domain_when_unspecified(monkeypatch) -> N
 def test_moe_confirmation_reports_all_model_domains_and_aggregate_total(
     monkeypatch,
 ) -> None:
-    monkeypatch.setattr(sys, "argv", ["frontier.profiling.moe.main", "--device", "a100"])
+    monkeypatch.setattr(sys, "argv", ["frontier.profiling.moe.main", "--vllm_version", "v0.10.2", "--device", "a100"])
     args, _ = parse_args()
     num_tokens_to_profile = get_num_tokens_to_profile(args.max_tokens)
     model_configs = {

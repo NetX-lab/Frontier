@@ -9,6 +9,7 @@ PROFILE_ENV_ROOT="${PROFILE_ENV_ROOT:-/data/ycfeng/frontier_profiling_envs/issue
 CUDA12="${CUDA12:-/data/ycfeng/cu128_build/cuda-12.8}"
 PYTHON_BIN="${PYTHON_BIN:-/usr/bin/python3}"
 DEVICE="${DEVICE:-h800}"
+VLLM_VERSION="${VLLM_VERSION-v0.10.2}"
 NUM_GPUS="${NUM_GPUS:-8}"
 CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}"
 STAGE_ROOT="${STAGE_ROOT:-/data/ycfeng/tmp/frontier_moe_ep_profile_backfill_20260817}"
@@ -206,6 +207,7 @@ profile_moe() {
 
   run_logged "profile_${run_slug}" \
     "$PYTHON_BIN" -m frontier.profiling.moe.main \
+    --vllm_version "$VLLM_VERSION" \
     --disable_ray \
     --num_gpus "$NUM_GPUS" \
     --models "$model" \
@@ -235,6 +237,7 @@ profile_qwen_mtp() {
   local output_root="$RAW_ROOT/qwen3_next_mtp_linear"
   run_logged "profile_qwen3_next_mtp_linear" \
     "$PYTHON_BIN" -m frontier.profiling.linear_op.main \
+    --vllm_version "$VLLM_VERSION" \
     --disable_ray \
     --num_gpus "$NUM_GPUS" \
     --models "$model" \
