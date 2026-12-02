@@ -16,6 +16,7 @@ from dataclasses import dataclass
 import os
 from pathlib import Path
 import socket
+import sys
 from typing import Any, Iterable, Mapping, Sequence
 
 from frontier.config.vllm_versions import VLLM_VERSIONS
@@ -124,6 +125,64 @@ def capture_physical_launcher_identity(
     }
 
 
+def resolve_ray_node_id() -> str | None:
+    """Return initialized Ray worker node IP when running inside Ray, else ``None``."""
+    ray_mod = sys.modules.get("ray")
+    if ray_mod is None:
+        return None
+    try:
+        is_initialized = getattr(ray_mod, "is_initialized", None)
+        if callable(is_initialized) and not is_initialized():
+            return None
+        get_ip = getattr(getattr(ray_mod, "util", None), "get_node_ip_address", None)
+        if callable(get_ip):
+            node_ip = str(get_ip() or "").strip()
+            return node_ip or None
+    except Exception:
+        return None
+    return None
+
+
+def resolve_torch_rpc_worker_ranks(
+    worker: Any,
+    torch_module: Any,
+    *,
+    worker_kind: str | None = None,
+    env: Mapping[str, str] | None = None,
+) -> tuple[int, int | None, int | None, str]:
+    """Resolve ``(world_size, global_rank, local_rank, worker_kind)`` for ``collective_rpc`` workers.
+
+    Propagates ``worker.local_rank`` when present. When ``worker.local_rank`` is ``None`` and
+    ``LOCAL_RANK`` is unset in a multi-rank non-``torchrun`` worker (``world_size > 1`` and
+    ``global_rank is not None``), falls back to ``int(global_rank)`` instead of env ``RANK=0``.
+    Explicit ``LOCAL_RANK`` env values and explicit duplicate ``worker.local_rank`` are preserved
+    so downstream ``validate_participant_receipts`` continues to fail closed on duplicates.
+    """
+    dist = getattr(torch_module, "distributed", None)
+    if dist is not None and dist.is_available() and dist.is_initialized():
+        world_size = int(dist.get_world_size())
+        global_rank: int | None = int(dist.get_rank())
+    else:
+        world_size = int(
+            getattr(getattr(worker, "parallel_config", None), "world_size", 1) or 1
+        )
+        raw_rank = getattr(worker, "rank", None)
+        global_rank = None if raw_rank is None else int(raw_rank)
+    resolved_worker_kind = worker_kind or ("ray_actor" if world_size > 1 else "driver")
+    local_rank_raw = getattr(worker, "local_rank", None)
+    if local_rank_raw is not None:
+        local_rank: int | None = int(local_rank_raw)
+    else:
+        source = os.environ if env is None else env
+        if str(source.get("LOCAL_RANK", "")).strip():
+            local_rank = None
+        elif world_size > 1 and global_rank is not None:
+            local_rank = int(global_rank)
+        else:
+            local_rank = None
+    return world_size, global_rank, local_rank, resolved_worker_kind
+
+
 def _extract_device_identity(
     *,
     platform: str,
@@ -200,7 +259,12 @@ def attest_worker_runtime(
     resolved_node_rank = (
         env_identity["node_rank"] if node_rank is None else int(node_rank)
     )
-    resolved_node_id = env_identity["node_id"] if node_id is None else str(node_id)
+    if node_id is not None:
+        resolved_node_id = str(node_id)
+    elif worker_kind == "ray_actor":
+        resolved_node_id = resolve_ray_node_id() or env_identity["node_id"]
+    else:
+        resolved_node_id = env_identity["node_id"]
 
     resolved_platform = platform or detect_platform(torch_module)
     resolved_versions = (

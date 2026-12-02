@@ -33,6 +33,7 @@ from frontier.profiling.common.worker_attestation import (
     detect_platform,
     ensure_unverified_runtime_output_allowed,
     parse_source_revision_arg,
+    resolve_torch_rpc_worker_ranks,
     run_preflight_version_and_dependency_checks,
     sidecar_path_for,
     validate_collected_receipts_or_quarantine,
@@ -110,14 +111,9 @@ def measure_worker(worker: Any, plan, sizes: tuple[int, ...], warmup: int, repea
 
     worker_receipt = None
     if vllm_version is not None:
-        dist = getattr(torch, "distributed", None)
-        if dist is not None and dist.is_available() and dist.is_initialized():
-            world_size = int(dist.get_world_size())
-            global_rank: int | None = int(dist.get_rank())
-        else:
-            world_size = 1
-            raw_rank = getattr(worker, "rank", None)
-            global_rank = None if raw_rank is None else int(raw_rank)
+        _, global_rank, local_rank, resolved_worker_kind = resolve_torch_rpc_worker_ranks(
+            worker, torch
+        )
         worker_receipt = attest_worker_runtime(
             vllm_version_label=vllm_version,
             op_family="dsa_attention",
@@ -128,8 +124,9 @@ def measure_worker(worker: Any, plan, sizes: tuple[int, ...], warmup: int, repea
                 hooks=("install_dsa_hooks",),
             ),
             standalone_stamp="standalone_dsa_full_dummy",
-            worker_kind=("ray_actor" if world_size > 1 else "driver"),
+            worker_kind=resolved_worker_kind,
             global_rank=global_rank,
+            local_rank=local_rank,
             torch_module=torch,
         )
 

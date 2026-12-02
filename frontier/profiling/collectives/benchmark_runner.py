@@ -23,6 +23,7 @@ class BenchmarkRunner:
     def __init__(self, gpu_id: int, max_gpus_per_node: int, head_ip: str) -> None:
         self._gpu_id = gpu_id
         self._max_devices_per_node = max_gpus_per_node
+        self._head_ip = head_ip
         self._accelerator_visibility = self._set_accelerator_visible_device()
         self._last_num_workers_per_node = None
         self._last_num_workers = None
@@ -63,7 +64,6 @@ class BenchmarkRunner:
 
     def get_worker_receipt(self) -> Optional[dict]:
         return None if self._worker_receipt is None else self._worker_receipt.to_dict()
-        self._head_ip = head_ip
 
     def _set_accelerator_visible_device(self) -> str:
         visibility = set_process_visible_device(

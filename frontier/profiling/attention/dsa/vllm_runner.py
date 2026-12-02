@@ -78,6 +78,7 @@ from frontier.profiling.common.worker_attestation import (
     attest_worker_runtime,
     collect_rpc_worker_receipts,
     detect_platform,
+    resolve_torch_rpc_worker_ranks,
     sidecar_path_for,
     validate_collected_receipts_or_quarantine,
     write_unverified_debug_quarantine,
@@ -882,19 +883,9 @@ def attest_rpc_worker(
     """Run Q1=B worker attestation once inside a vLLM collective_rpc worker."""
     import torch
 
-    dist = getattr(torch, "distributed", None)
-    if dist is not None and dist.is_available() and dist.is_initialized():
-        world_size = int(dist.get_world_size())
-        global_rank: int | None = int(dist.get_rank())
-    else:
-        world_size = int(
-            getattr(getattr(worker, "parallel_config", None), "world_size", 1) or 1
-        )
-        raw_rank = getattr(worker, "rank", None)
-        global_rank = None if raw_rank is None else int(raw_rank)
-    resolved_worker_kind = worker_kind or ("ray_actor" if world_size > 1 else "driver")
-    local_rank_raw = getattr(worker, "local_rank", None)
-    local_rank = None if local_rank_raw is None else int(local_rank_raw)
+    _, global_rank, local_rank, resolved_worker_kind = resolve_torch_rpc_worker_ranks(
+        worker, torch, worker_kind=worker_kind
+    )
     declared = DeclaredInstrumentation(
         kind=instrumentation_kind,
         hooks=hooks,

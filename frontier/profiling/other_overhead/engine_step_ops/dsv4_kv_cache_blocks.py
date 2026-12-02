@@ -19,6 +19,7 @@ from frontier.profiling.common.worker_attestation import (
     collect_rpc_worker_receipts,
     detect_platform,
     ensure_unverified_runtime_output_allowed,
+    resolve_torch_rpc_worker_ranks,
     run_preflight_version_and_dependency_checks,
     sidecar_path_for,
     validate_collected_receipts_or_quarantine,
@@ -157,14 +158,9 @@ def attest_worker(worker, vllm_version: str) -> dict:
     """Run Q1=B runtime attestation once per DSv4 cache worker outside timed scopes."""
     import torch
 
-    dist = getattr(torch, "distributed", None)
-    if dist is not None and dist.is_available() and dist.is_initialized():
-        world_size = int(dist.get_world_size())
-        global_rank: int | None = int(dist.get_rank())
-    else:
-        world_size = 1
-        raw_rank = getattr(worker, "rank", None)
-        global_rank = None if raw_rank is None else int(raw_rank)
+    _, global_rank, local_rank, resolved_worker_kind = resolve_torch_rpc_worker_ranks(
+        worker, torch
+    )
     worker_platform = detect_platform(torch)
     receipt = attest_worker_runtime(
         vllm_version_label=vllm_version,
@@ -175,8 +171,9 @@ def attest_worker(worker, vllm_version: str) -> dict:
             kind="cuda_event_hooks",
             hooks=("step_annotation_name", "attribute_replay_trace"),
         ),
-        worker_kind=("ray_actor" if world_size > 1 else "driver"),
+        worker_kind=resolved_worker_kind,
         global_rank=global_rank,
+        local_rank=local_rank,
         platform=worker_platform,
         torch_module=torch,
     )

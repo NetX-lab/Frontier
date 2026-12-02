@@ -307,6 +307,7 @@ def _attest_ray_attention_wrappers(
                 wrapper.attest_runtime.remote(
                     worker_kind="ray_actor",
                     global_rank=rank_idx,
+                    local_rank=rank_idx,
                     vllm_version=args.vllm_version,
                 )
                 for rank_idx, wrapper in enumerate(model_wrappers)

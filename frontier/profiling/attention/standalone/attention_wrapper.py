@@ -27,7 +27,10 @@ from frontier.profiling.common.utils import (
 )
 from frontier.profiling.common.profile_method import ProfileMethod, normalize_profile_method
 from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
-from frontier.profiling.common.worker_attestation import attest_worker_runtime
+from frontier.profiling.common.worker_attestation import (
+    attest_worker_runtime,
+    resolve_ray_node_id,
+)
 from frontier.provenance.contract import DeclaredInstrumentation
 
 WARMUP_STEPS = 3
@@ -616,6 +619,11 @@ class AttentionWrapper:
             kind="cuda_event_hooks",
             hooks=(hook_name,),
         )
+        resolved_node_id = (
+            node_id
+            if node_id is not None
+            else (resolve_ray_node_id() if worker_kind == "ray_actor" else None)
+        )
         receipt = attest_worker_runtime(
             vllm_version_label=version_label,
             op_family="attention",
@@ -627,7 +635,7 @@ class AttentionWrapper:
             global_rank=global_rank,
             local_rank=local_rank,
             node_rank=node_rank,
-            node_id=node_id,
+            node_id=resolved_node_id,
             instance_id=instance_id,
             torch_module=torch,
             require_timing_admissible=require_timing_admissible,

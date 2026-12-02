@@ -427,6 +427,20 @@ def main():
     ensure_unverified_runtime_output_allowed(
         suppressed_paths, allow_unverified_runtime=allow_unverified
     )
+    quarantine_path = run_preflight_version_and_dependency_checks(
+        allow_unverified_runtime=allow_unverified,
+        target_path=output_path_target,
+        default_stem=output_path_target.stem,
+        vllm_version_label=args.vllm_version,
+        producer_family="collectives",
+        op_family="collectives",
+        execution_mode="native",
+        check_fn=lambda: check_vllm_version(args.vllm_version),
+        executed_provider="nccl",
+        suppressed_production_paths=suppressed_paths,
+    )
+    if quarantine_path is not None:
+        return
 
     if args.disable_ray:
         available_gpus = get_available_gpu_ids(args.num_gpus)
@@ -446,21 +460,6 @@ def main():
             )
         ray.init()
         total_gpus_available, num_nodes, runner_pool = _create_ray_runner_pool()
-
-    quarantine_path = run_preflight_version_and_dependency_checks(
-        allow_unverified_runtime=allow_unverified,
-        target_path=output_path_target,
-        default_stem=output_path_target.stem,
-        vllm_version_label=args.vllm_version,
-        producer_family="collectives",
-        op_family="collectives",
-        execution_mode="native",
-        check_fn=lambda: check_vllm_version(args.vllm_version),
-        executed_provider="nccl",
-        suppressed_production_paths=suppressed_paths,
-    )
-    if quarantine_path is not None:
-        return
 
     collectives_inputs = get_collectives_inputs(
         num_nodes=num_nodes,

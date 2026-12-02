@@ -71,6 +71,8 @@ def _fake_torch(label: str, *, platform: str = "cuda", rank: int = 0, world_size
     stack = _PINNED_STACKS[label]
 
     class _Cuda:
+        CUDAGraph = object
+
         @staticmethod
         def is_available():
             return platform in ("cuda", "rocm")
@@ -118,6 +120,11 @@ def _fake_torch(label: str, *, platform: str = "cuda", rank: int = 0, world_size
 
     return SimpleNamespace(
         __version__=stack["torch"],
+        Tensor=object,
+        dtype=object,
+        float16="float16",
+        float32="float32",
+        bfloat16="bfloat16",
         version=SimpleNamespace(
             cuda=stack["cuda"] if platform == "cuda" else None,
             hip="6.3.42131" if platform == "rocm" else None,
@@ -1566,3 +1573,305 @@ def test_measured_cc_backend_and_training_cli_reject_unverified_debug_json(tmp_p
             min_samples_split=2,
         )
     ) != 0
+
+
+def test_benchmark_runner_head_ip_and_collectives_preflight_before_gpu_ray(tmp_path, monkeypatch):
+    import importlib
+
+    versions = _valid_versions("v0.28.0", platform="cuda")
+    _patch_metadata(monkeypatch, {
+        "vllm": versions["vllm"],
+        "torch": versions["torch"],
+        "triton": versions["triton"],
+        "flashinfer-python": versions["flashinfer-python"],
+        "deep_gemm": versions["deep_gemm"],
+    })
+    init_pg_calls = []
+    fake_torch = _fake_torch("v0.28.0", platform="cuda", rank=3, world_size=8)
+    fake_torch.distributed.init_process_group = lambda **kw: init_pg_calls.append(kw)
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+    for mod_name in ("vllm", "triton", "flashinfer", "deep_gemm"):
+        mod = ModuleType(mod_name)
+        mod.__version__ = versions["flashinfer-python"] if mod_name == "flashinfer" else versions[mod_name]
+        monkeypatch.setitem(sys.modules, mod_name, mod)
+    fake_ray = SimpleNamespace(
+        remote=lambda **kw: (lambda cls: cls),
+        is_initialized=lambda: True,
+        util=SimpleNamespace(get_node_ip_address=lambda: "10.0.0.9"),
+    )
+    monkeypatch.setitem(sys.modules, "ray", fake_ray)
+
+    collectives_mods = (
+        "frontier.profiling.collectives.benchmark_runner",
+        "frontier.profiling.collectives.collectives_wrapper",
+        "frontier.profiling.collectives.collectives_impl",
+        "frontier.profiling.collectives.collectives_input",
+    )
+    saved_collectives_mods = {name: sys.modules.get(name) for name in collectives_mods}
+    saved_env = dict(os.environ)
+    try:
+        for name in collectives_mods:
+            sys.modules.pop(name, None)
+        import frontier.profiling.collectives.benchmark_runner as br_mod
+        br_mod = importlib.reload(br_mod)
+        runner = br_mod.BenchmarkRunner(gpu_id=3, max_gpus_per_node=8, head_ip="10.0.0.1")
+        assert runner._head_ip == "10.0.0.1"
+        assert runner.get_worker_receipt() is None
+
+        receipt_dict = runner.attest_runtime(vllm_version="v0.28.0")
+        receipt = ParticipantReceipt.from_dict(receipt_dict)
+        assert receipt.global_rank == 3
+        assert receipt.local_rank == 3
+        assert receipt.node_id == "10.0.0.9"
+        assert runner.get_worker_receipt() == receipt_dict
+
+        runner._init_communication(comm_id=29500, rank=3, num_workers=8, devices_per_node=8)
+        assert len(init_pg_calls) == 1
+        assert init_pg_calls[0]["init_method"] == "tcp://10.0.0.1:29500"
+    finally:
+        os.environ.clear()
+        os.environ.update(saved_env)
+        for name, orig in saved_collectives_mods.items():
+            if orig is None:
+                sys.modules.pop(name, None)
+            else:
+                sys.modules[name] = orig
+
+    # collectives/main.py preflight must execute BEFORE get_available_gpu_ids or ray.init().
+    from frontier.profiling.collectives import main as coll_main
+
+    coll_out = tmp_path / "coll_preflight"
+    monkeypatch.setitem(sys.modules, "vllm", SimpleNamespace(__version__="wrong-vllm"))
+    monkeypatch.setattr(coll_main, "get_available_gpu_ids", lambda *_: pytest.fail("GPU discovery must not precede preflight"))
+    monkeypatch.setattr(coll_main, "RAY_AVAILABLE", True)
+    monkeypatch.setattr(coll_main, "ray", SimpleNamespace(init=lambda *a, **kw: pytest.fail("ray.init must not precede preflight")), raising=False)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["collectives", "--vllm_version", "v0.28.0", "--disable_ray", "--output_dir", str(coll_out)],
+    )
+    with pytest.raises(RuntimeError, match="mismatch"):
+        coll_main.main()
+    assert not coll_out.exists()
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["collectives", "--vllm_version", "v0.28.0", "--output_dir", str(coll_out), "--allow_unverified_runtime"],
+    )
+    coll_main.main()
+    coll_files = [p for p in coll_out.rglob("*") if p.is_file()]
+    assert len(coll_files) == 1 and coll_files[0].name.endswith(".unverified_debug.json")
+
+
+def test_ray_attention_wrappers_distinct_local_rank_and_node_id(tmp_path, monkeypatch):
+    from frontier.profiling.attention import main as attn_main
+
+    versions = _valid_versions("v0.10.2", platform="cuda")
+    _patch_metadata(monkeypatch, {
+        "vllm": versions["vllm"],
+        "torch": versions["torch"],
+        "triton": versions["triton"],
+        "flashinfer-python": versions["flashinfer-python"],
+    })
+    monkeypatch.setenv("RANK", "0")
+    monkeypatch.delenv("LOCAL_RANK", raising=False)
+    for mod_name in ("vllm", "triton", "flashinfer"):
+        mod = ModuleType(mod_name)
+        mod.__version__ = versions["flashinfer-python"] if mod_name == "flashinfer" else versions[mod_name]
+        monkeypatch.setitem(sys.modules, mod_name, mod)
+    fake_torch = _fake_torch("v0.10.2", platform="cuda", rank=0, world_size=1)
+    monkeypatch.setitem(sys.modules, "torch", fake_torch)
+
+    fake_ray = SimpleNamespace(
+        is_initialized=lambda: True,
+        util=SimpleNamespace(get_node_ip_address=lambda: "10.1.2.3"),
+        get=lambda vals: vals,
+    )
+    monkeypatch.setitem(sys.modules, "ray", fake_ray)
+    monkeypatch.setattr(attn_main, "ray", fake_ray, raising=False)
+    monkeypatch.setattr(attn_main, "torch", fake_torch, raising=False)
+
+    def make_wrapper(rank_idx: int):
+        def remote(**kw):
+            loc = kw.get("local_rank")
+            t_mod = _fake_torch("v0.10.2", platform="cuda", rank=rank_idx, world_size=1)
+            return worker_attestation.attest_worker_runtime(
+                vllm_version_label=kw["vllm_version"],
+                op_family="attention",
+                mode="standalone",
+                executed_provider="standalone_flashinfer",
+                declared_instrumentation=DeclaredInstrumentation(kind="cuda_event_hooks", hooks=("cuda_event",)),
+                standalone_stamp="standalone_flashinfer",
+                worker_kind=kw["worker_kind"],
+                global_rank=kw["global_rank"],
+                local_rank=loc,
+                torch_module=t_mod,
+                runtime_versions=versions,
+                device_name="NVIDIA H200",
+                device_capability="9.0",
+                device_uuid=f"GPU-ray-{rank_idx}",
+            ).to_dict()
+
+        return SimpleNamespace(attest_runtime=SimpleNamespace(remote=remote))
+
+    state = {
+        "vllm_version": "v0.10.2",
+        "attention_backend": "FLASHINFER",
+        "allow_unverified_runtime": False,
+        "target_path": tmp_path / "attn.csv",
+        "suppressed_paths": (tmp_path / "attn.csv",),
+    }
+    attn_main._attest_ray_attention_wrappers(
+        [make_wrapper(0), make_wrapper(1)],
+        args=SimpleNamespace(vllm_version="v0.10.2"),
+        tp_size=1,
+        attestation_state=state,
+    )
+    r0, r1 = state["last_receipts"]
+    assert (r0.global_rank, r0.local_rank, r0.node_id) == (0, 0, "10.1.2.3")
+    assert (r1.global_rank, r1.local_rank, r1.node_id) == (1, 1, "10.1.2.3")
+
+    # Explicit duplicate local_rank=0 across two actors must still fail closed.
+    dup_wrapper = lambda rank_idx: SimpleNamespace(
+        attest_runtime=SimpleNamespace(
+            remote=lambda **kw: make_wrapper(rank_idx).attest_runtime.remote(**{**kw, "local_rank": 0})
+        )
+    )
+    with pytest.raises(ProvenanceContractError, match="Duplicate instance-local rank receipt"):
+        attn_main._attest_ray_attention_wrappers(
+            [dup_wrapper(0), dup_wrapper(1)],
+            args=SimpleNamespace(vllm_version="v0.10.2"),
+            tp_size=1,
+            attestation_state=dict(state),
+        )
+
+
+def test_multi_rank_rpc_workers_propagate_and_fail_closed_local_rank(monkeypatch):
+    from frontier.profiling.attention.dsa import full_dummy
+    from frontier.profiling.attention.dsa import vllm_runner as dsa_runner
+    from frontier.profiling.other_overhead.engine_step_ops import dsv4_kv_cache_blocks as cache_mod
+    from frontier.profiling.other_overhead.kernel_gap import main as kg_main
+
+    versions = _valid_versions("v0.28.0", platform="cuda")
+    _patch_metadata(monkeypatch, {
+        "vllm": versions["vllm"],
+        "torch": versions["torch"],
+        "triton": versions["triton"],
+        "flashinfer-python": versions["flashinfer-python"],
+        "deep_gemm": versions["deep_gemm"],
+    })
+    for mod_name in ("vllm", "triton", "flashinfer", "deep_gemm"):
+        mod = ModuleType(mod_name)
+        mod.__version__ = versions["flashinfer-python"] if mod_name == "flashinfer" else versions[mod_name]
+        monkeypatch.setitem(sys.modules, mod_name, mod)
+    vllm_comp_mod = ModuleType("vllm.compilation")
+    vllm_cg_mod = ModuleType("vllm.compilation.cuda_graph")
+    vllm_cg_mod.CUDAGraphWrapper = type("CUDAGraphWrapper", (), {})
+    vllm_cfg_mod = ModuleType("vllm.config")
+    vllm_cfg_mod.CUDAGraphMode = SimpleNamespace(NONE="none")
+    monkeypatch.setitem(sys.modules, "vllm.compilation", vllm_comp_mod)
+    monkeypatch.setitem(sys.modules, "vllm.compilation.cuda_graph", vllm_cg_mod)
+    monkeypatch.setitem(sys.modules, "vllm.config", vllm_cfg_mod)
+
+    monkeypatch.setenv("RANK", "0")
+    monkeypatch.delenv("LOCAL_RANK", raising=False)
+
+    # 1. Explicit worker.local_rank propagation vs unset LOCAL_RANK fallback across world_size=2.
+    for has_worker_local in (True, False):
+        receipts_by_caller = {}
+        for caller in ("cache_blocks", "kernel_gap", "dsa_rpc", "full_dummy"):
+            per_rank = []
+            for r in (0, 1):
+                fake_torch = _fake_torch("v0.28.0", platform="cuda", rank=r, world_size=2)
+                monkeypatch.setitem(sys.modules, "torch", fake_torch)
+                worker = SimpleNamespace(rank=r, **({"local_rank": r} if has_worker_local else {}))
+                if caller == "cache_blocks":
+                    payload = cache_mod.attest_worker(worker, "v0.28.0")["worker_receipt"]
+                elif caller == "kernel_gap":
+                    payload = kg_main._attest_kernel_gap_vllm_worker(worker, "v0.28.0")["worker_receipt"]
+                elif caller == "dsa_rpc":
+                    payload = dsa_runner.attest_rpc_worker(
+                        worker,
+                        vllm_version_label="v0.28.0",
+                        op_family="dsa_attention",
+                        mode="native",
+                        executed_provider="vllm_dsa_native",
+                        instrumentation_kind="module_hooks",
+                        hooks=("install_dsa_hooks",),
+                    )["worker_receipt"]
+                else:
+                    from contextlib import nullcontext
+
+                    fake_torch.cuda.synchronize = lambda: None
+                    fake_torch.inference_mode = nullcontext
+                    vllm_cfg_mod.CUDAGraphMode = SimpleNamespace(NONE="none", FULL="full")
+                    desc = type("_Desc", (), {"num_tokens": 1})()
+                    cg_obj = object()
+                    fake_model = vllm_cg_mod.CUDAGraphWrapper()
+                    fake_model.clear_graphs = lambda: None
+                    fake_model.concrete_cudagraph_entries = {desc: SimpleNamespace(cudagraph=cg_obj)}
+                    fake_state = SimpleNamespace(events={1: {}}, hook_calls=0)
+                    monkeypatch.setattr(full_dummy, "_FullDummyState", lambda _t: fake_state)
+                    monkeypatch.setattr(dsa_runner, "install_dsa_hooks", lambda *a: {"attention_backend": "NATIVE"})
+                    monkeypatch.setattr(full_dummy, "dummy_witness", lambda *a: {"ok": True})
+                    monkeypatch.setattr(full_dummy, "collect_runtime_versions", lambda: versions)
+                    monkeypatch.setattr(full_dummy, "collect_device_identity", lambda: ("NVIDIA H200", "9.0"))
+                    worker.model_runner = SimpleNamespace(
+                        model=fake_model,
+                        uniform_decode_query_len=1,
+                        vllm_config=SimpleNamespace(cache_config=SimpleNamespace(cache_dtype="auto")),
+                        capture_model=lambda: None,
+                        cudagraph_dispatcher=SimpleNamespace(dispatch=lambda w, uniform_decode=True: ("full", desc)),
+                        _determine_batch_execution_and_padding=lambda **kw: ("full", desc, False, None, None),
+                        _build_attention_metadata=lambda *a, **kw: ({},),
+                        _dummy_run=lambda *a, **kw: worker.model_runner._build_attention_metadata(),
+                    )
+                    plan = SimpleNamespace(shape=SimpleNamespace(layers=[]))
+                    payload = full_dummy.measure_worker(
+                        worker, plan, (1,), 0, 1, "NATIVE", vllm_version="v0.28.0"
+                    )["worker_receipt"]
+                per_rank.append(ParticipantReceipt.from_dict(payload))
+            assert [(x.global_rank, x.local_rank) for x in per_rank] == [(0, 0), (1, 1)]
+            receipts_by_caller[caller] = per_rank
+
+    # 2. Explicit duplicate worker.local_rank=0 or duplicate LOCAL_RANK="0" in env must still fail closed.
+    topo2 = LaunchTopology(launcher="ray", world_size=2, nnodes=1, nproc_per_node=2)
+    dup_worker_receipts = []
+    for r in (0, 1):
+        fake_torch = _fake_torch("v0.28.0", platform="cuda", rank=r, world_size=2)
+        monkeypatch.setitem(sys.modules, "torch", fake_torch)
+        dup_worker_receipts.append(
+            ParticipantReceipt.from_dict(
+                cache_mod.attest_worker(SimpleNamespace(rank=r, local_rank=0), "v0.28.0")["worker_receipt"]
+            )
+        )
+    with pytest.raises(ProvenanceContractError, match="Duplicate instance-local rank receipt"):
+        worker_attestation.validate_participant_receipts(
+            dup_worker_receipts,
+            topo2,
+            expected_vllm_version_label="v0.28.0",
+            expected_platform="cuda",
+            expected_op_family="engine_step_ops",
+            expected_mode="native",
+        )
+
+    monkeypatch.setenv("LOCAL_RANK", "0")
+    dup_env_receipts = []
+    for r in (0, 1):
+        fake_torch = _fake_torch("v0.28.0", platform="cuda", rank=r, world_size=2)
+        monkeypatch.setitem(sys.modules, "torch", fake_torch)
+        dup_env_receipts.append(
+            ParticipantReceipt.from_dict(
+                kg_main._attest_kernel_gap_vllm_worker(SimpleNamespace(rank=r), "v0.28.0")["worker_receipt"]
+            )
+        )
+    with pytest.raises(ProvenanceContractError, match="Duplicate instance-local rank receipt"):
+        worker_attestation.validate_participant_receipts(
+            dup_env_receipts,
+            topo2,
+            expected_vllm_version_label="v0.28.0",
+            expected_platform="cuda",
+            expected_op_family="kernel_gap",
+            expected_mode="graph_replay",
+        )

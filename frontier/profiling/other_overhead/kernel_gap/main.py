@@ -63,6 +63,7 @@ from frontier.profiling.common.worker_attestation import (
     collect_rpc_worker_receipts,
     detect_platform,
     ensure_unverified_runtime_output_allowed,
+    resolve_torch_rpc_worker_ranks,
     run_preflight_version_and_dependency_checks,
     sidecar_path_for,
     validate_collected_receipts_or_quarantine,
@@ -207,14 +208,9 @@ def _attest_kernel_gap_vllm_worker(worker, vllm_version: str) -> dict:
     """Run Q1=B runtime attestation once inside a spawned kernel-gap vLLM worker."""
     import torch
 
-    dist = getattr(torch, "distributed", None)
-    if dist is not None and dist.is_available() and dist.is_initialized():
-        world_size = int(dist.get_world_size())
-        global_rank: int | None = int(dist.get_rank())
-    else:
-        world_size = 1
-        raw_rank = getattr(worker, "rank", None)
-        global_rank = None if raw_rank is None else int(raw_rank)
+    _, global_rank, local_rank, resolved_worker_kind = resolve_torch_rpc_worker_ranks(
+        worker, torch
+    )
     receipt = attest_worker_runtime(
         vllm_version_label=vllm_version,
         op_family="kernel_gap",
@@ -224,8 +220,9 @@ def _attest_kernel_gap_vllm_worker(worker, vllm_version: str) -> dict:
             kind="graph_replay_hooks",
             hooks=("start_profile",),
         ),
-        worker_kind=("ray_actor" if world_size > 1 else "driver"),
+        worker_kind=resolved_worker_kind,
         global_rank=global_rank,
+        local_rank=local_rank,
         torch_module=torch,
     )
     return {"worker_receipt": receipt.to_dict()}
