@@ -128,6 +128,13 @@ column to the model's file, keeping one header and preserving row order. DP and
 EP sizes are not keys; different deployments of the same model, TP and layout
 are not distinguished. Pipeline stage coverage is checked on the selected rows.
 
+### Provenance routes and historical allowlist
+
+Profiling data under `data/profiling/vllm/` follows two explicit trust routes (see [ADR 0003](../adr/0003-vllm-version-is-a-simulator-input.md) and the per-version guides [`v0.10.2`](../general/vllm-v0.10.2.md), [`v0.28.0`](../general/vllm-v0.28.0.md), and [`step-5-preview`](../general/vllm-step-5-preview.md)):
+
+- **Route 1 (runtime-owned `provenance.v2` generations and externally qualified `dsa_full_dummy.json`)**: newly collected or offline-reduced profiles stage immutable per-family generations under `<root>/generations/<producer_family>/<gen_id>/manifest.json` with atomic `current.<producer_family>` pointers and `provenance.v2` envelopes (`frontier/provenance/`). Under DeepSeek-V4 FULL graph mode, `dsa_full_dummy.json` (`dsa_full_dummy.v1`) is an optional externally qualified Route 1 input verified against its reviewed `.admission.json` receipt and evidence digests.
+- **Route 2 (closed historical inventory)**: checked-in legacy files under `data/profiling/vllm/` are frozen by SHA-256 and byte size in [`data/profiling/vllm/historical_allowlist.json`](../../data/profiling/vllm/historical_allowlist.json) (`frontier/provenance/allowlist.py`). Route 2 never auto-expands: tampered, relocated, or unlisted CSV/JSON files fail closed unless admitted by an explicitly audited record in `amendments[]`.
+
 ### Measurement methods
 
 `--profile-method` (wrappers) or `--profile_method` (operator CLIs) selects

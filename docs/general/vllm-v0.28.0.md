@@ -46,6 +46,12 @@ Collective tables, `network/<network_device>/`, read by `--cc_backend_config_typ
 
 Each summary has a provenance JSON beside it.
 
+### Provenance and admission
+
+- Every checked-in file currently under `data/profiling/vllm/v0.28.0/` belongs to the closed **Route 2** historical inventory frozen in [`data/profiling/vllm/historical_allowlist.json`](../../data/profiling/vllm/historical_allowlist.json) (`frontier/provenance/allowlist.py`). Route 2 never auto-expands: modified, relocated, or unlisted CSV/JSON files fail closed unless admitted by an audited record in `amendments[]`.
+- Newly collected or offline-reduced tables for `v0.28.0` use **Route 1** runtime-owned `provenance.v2` staged generations (`generations/<producer_family>/<gen_id>/manifest.json` and `current.<producer_family>`).
+- Under DeepSeek-V4 `full_decode_only` graph mode, an optional `dsa_full_dummy.json` sibling (`dsa_full_dummy.v1`) is admitted only as an externally qualified Route 1 input bound to its reviewed `.admission.json` receipt and evidence digests, not as an unverified Route 2 table.
+
 ## Reference cases
 
 `tests/fixtures/vllm_versions/v0.28.0/reference_cases.json` holds six cases pinned to `feat/glm53-dsv4-vllm028` at `00d7e15a`. `tests/e2e/refactor_fidelity/run_references.py` runs them on the source branch and on this tree and compares the outputs.

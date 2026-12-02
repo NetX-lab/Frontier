@@ -54,6 +54,11 @@ CPU-overhead tables, `cpu_overhead/h200_dgx/<model>/`. Each table has a provenan
 
 `docs/profiling/README.md` gives the rules by which a run selects rows from these tables.
 
+### Provenance and admission
+
+- Every checked-in file currently under `data/profiling/vllm/v0.10.2/` belongs to the closed **Route 2** historical inventory frozen in [`data/profiling/vllm/historical_allowlist.json`](../../data/profiling/vllm/historical_allowlist.json) (`frontier/provenance/allowlist.py`). Route 2 never auto-expands: modified, relocated, or unlisted CSV/JSON files fail closed unless admitted by an audited record in `amendments[]`.
+- Newly collected or offline-reduced tables for `v0.10.2` use **Route 1** runtime-owned `provenance.v2` staged generations (`generations/<producer_family>/<gen_id>/manifest.json` and `current.<producer_family>`).
+
 ## Limits
 
 - The CPU-overhead rows are keyed by model, attention TP and `sys_arch`. DP and EP are not keys, so a run with another DP or EP size reads the rows of its TP size.

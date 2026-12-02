@@ -28,6 +28,11 @@ Everything sits under `data/profiling/vllm/step-5-preview/`. There are no comput
 
 Both summaries hold graph and eager rows. All-gather and all-reduce use TP groups of 8; variable all-gather, CPU all-reduce and variable reduce-scatter use DP groups of 2 and 4. `--cc_backend_config_type measured` reads them ([Measured collective communication](measured-communication.md)). `--kv_cache_transfer_config_type measured` reads the NIXL table ([Measured NIXL read input](step5-measured-nixl.md)). Each file has a provenance JSON beside it.
 
+### Provenance and admission
+
+- The checked-in `network/h200_dgx/summary.csv`, `network/h800_dgx/summary.csv`, `nixl_read_cost.json`, and their `*_provenance.json` sidecars belong to the closed **Route 2** historical inventory frozen in [`data/profiling/vllm/historical_allowlist.json`](../../data/profiling/vllm/historical_allowlist.json) (`frontier/provenance/allowlist.py`).
+- Route 2 never auto-expands: adding legacy Step-5 compute or operator tables outside staged generations fails closed unless admitted by an explicitly audited record in `amendments[]`, whereas newly collected tables use **Route 1** runtime-owned `provenance.v2` staged generations (`generations/<producer_family>/<gen_id>/manifest.json` and `current.<producer_family>`).
+
 ## Text backbone and cache
 
 The [model configuration](../../data/config/models/stepfun-ai__Step-5-Preview.json) describes 92 text backbone layers: 69 use sliding-window attention and 23 use sparse grouped-query attention. Both use 64 query heads, four KV heads and a head dimension of 192 at hidden size 4,096. The sparse indexer has 16 heads, four provider groups and 256-wide proxies; it selects up to 512 regions of eight tokens. Four layers have a dense FFN of width 13,824. The other 88 have 352 routed experts with top-8 routing; routed and shared expert widths are both 1,536. The structural and native comparisons below cover text inference with speculation, multimodal execution and offload excluded.
