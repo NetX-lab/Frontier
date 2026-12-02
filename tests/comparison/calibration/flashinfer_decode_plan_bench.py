@@ -72,7 +72,7 @@ def bench_model(args: argparse.Namespace, model_name: str) -> list[dict]:
     from vllm.v1.attention.backends.flashinfer import FLASHINFER_WORKSPACE_BUFFER_SIZE
 
     from frontier.profiling.common.model_config import ModelConfig
-    from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
+    from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
 
     model = ModelConfig.from_model_name(model_name)
     num_qo_heads = model.num_q_heads

@@ -3,7 +3,7 @@
 # Profiling Example - MoE Operators
 # =============================================================================
 # Profiles Mixture-of-Experts compute and writes the canonical CSV to:
-#   data/profiling/compute/<device>/<model>/moe.csv
+#   data/profiling/vllm/<version>/compute/<device>/<model>/moe.csv
 #
 # Use --dry-run to validate the command without requiring a GPU profiling stack.
 # =============================================================================
@@ -22,7 +22,8 @@ EP_SIZES="${EP_SIZES:-1}"
 PROFILE_METHOD="${PROFILE_METHOD:-cuda_event}"
 ROUTING_RUNTIME_PATH="${ROUTING_RUNTIME_PATH:-uniform_topk}"
 GATING_RUNTIME_CONTEXT="${GATING_RUNTIME_CONTEXT:-prefill_hot}"
-DATA_DIR_BASE="${DATA_DIR_BASE:-$REPO_ROOT/data/profiling}"
+VLLM_VERSION="${VLLM_VERSION:-}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-}"
 DRY_RUN="${DRY_RUN:-false}"
 
 require_cli_value() {
@@ -65,6 +66,7 @@ parse_positive_integer_list() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --vllm-version|--vllm_version) require_cli_value "$1" "${2-}"; VLLM_VERSION="$2"; shift 2 ;;
     --model) require_cli_value "$1" "${2-}"; MODEL="$2"; shift 2 ;;
     --device) require_cli_value "$1" "${2-}"; DEVICE="$2"; shift 2 ;;
     --num-gpus) require_cli_value "$1" "${2-}"; NUM_GPUS="$2"; shift 2 ;;
@@ -92,8 +94,17 @@ if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
   exit 2
 fi
 
+readarray -t VERSION_PATHS < <("$PYTHON_BIN" -m frontier.profiling.common.version_args "$VLLM_VERSION" "$REPO_ROOT")
+if [ "${#VERSION_PATHS[@]}" -ne 2 ]; then
+  echo "ERROR: could not resolve vLLM version and profiling directory" >&2
+  exit 2
+fi
+VLLM_VERSION="${VERSION_PATHS[0]}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-${VERSION_PATHS[1]}}"
+
 CMD=(
   "$PYTHON_BIN" -m frontier.profiling.moe.main
+  --vllm_version "$VLLM_VERSION"
   --disable_ray
   --models "$MODEL"
   --device "$DEVICE"
@@ -114,7 +125,7 @@ fi
 
 OUTPUT_CSV="$("$PYTHON_BIN" -c '
 import sys
-from frontier.profiling.utils import build_profile_method_output_path
+from frontier.profiling.common.output_paths import build_profile_method_output_path
 print(build_profile_method_output_path(
     output_root=sys.argv[1], profiling_type="compute", hardware=sys.argv[2],
     model_name=sys.argv[3], op_name=sys.argv[4], profile_method=sys.argv[5],
@@ -124,7 +135,7 @@ cat <<EOF
 ============================================
   Profiling Example - MoE Operators
 ============================================
-Output taxonomy: data/profiling/compute/<device>/<model>/moe[<measurement suffix>].csv
+Output taxonomy: data/profiling/vllm/<version>/compute/<device>/<model>/moe[<measurement suffix>].csv
 Resolved output: $OUTPUT_CSV
 Model: $MODEL
 Device: $DEVICE

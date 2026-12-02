@@ -4,6 +4,12 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-28 | Documented the `collective_sim` defaults: the NCCL models and the stop when the collective has finished. |
+| 2026-11-26 | Documented the DP dummy-forward timeline, `async_scheduling`, `moe_skip_padding`, and the collective scaling factors with their default per simulated vLLM version. |
+| 2026-11-25 | Corrected the P/D role and topology requirements for `vllm_load_balancing`. |
+| 2026-11-14 | Documented `--vllm_version` and the `full_and_piecewise` decode CUDA Graph default of `v0.28.0` and `step-5-preview`. |
+| 2026-11-13 | Documented the KV cache transfer types, including the measured NIXL READ table. |
+| 2026-10-31 | Documented measured serving path ingress and handoff delays. |
 | 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
 | 2026-10-14 | Documented `attn_dp`, the device fields, the cluster scheduler choice, and the kernel-only, kernel-gap and CPU-overhead inputs; updated the profiling taxonomy. |
 | 2026-09-27 | Documented the `max_model_len` arrival check of the `vllm_v1` schedulers. |
@@ -56,17 +62,36 @@ cd frontier/cc_backend/backends/collective-sim/sim
 make -j"$(nproc)"
 ```
 
+With `collective_sim` selected, all-reduce, all-gather and reduce-scatter use the `nccl_ring` model and all-to-all uses `nccl_pairwise`, each with 8 channels. A prediction ends when the simulated collective has finished. `--collective_sim_cc_backend_config_allreduce_model`, `_allgather_model`, `_reducescatter_model` and `_alltoall_model` select another model, and `--no-collective_sim_cc_backend_config_runner_stop_on_finished` simulates the whole `runner_end_us` window.
+
+htsim also prices a collective whose ranks all sit in one server unless you pass `--collective_sim_cc_backend_config_single_server_price_source measured`. Such a collective then takes its price from the measured tables at `--collective_sim_cc_backend_config_summary_csv_path`, whose default is the `measured` backend's `{profiling_data_dir}/{NETWORK_DEVICE}/summary.csv`. Every collective that crosses servers stays on htsim. Only table rows measured inside one server set these prices. A server here is a node of the role's network device, which also names the default table directory: `--cluster_config_<role>_replica_config_network_device` when the role sets one, otherwise `--replica_config_network_device`; so the table must come from a profiling job that used every GPU of each node: every group in the row's recorded `group_ranks` must sit in one such node, and a row without recorded ranks counts only when it is a TP group that divides a node. A one-server collective that those rows do not cover, such as an all-to-all or a pipeline send, stops the run with an error instead of falling back to htsim.
+
 Use `--cc_backend_config_type analytical` to match the release examples. Use `--cc_backend_config_type astra_sim_analytical` when you intentionally want the ASTRA-Sim-inspired lightweight topology model.
+
+A backend can multiply the predicted time of one kind of collective by a scaling factor. The factor represents rare long stalls and queue waits that the backend's price omits. A factor is keyed by `<role>_<domain>_<operation>`:
+
+- `role` is the cluster role: `monolithic`, `prefill`, `decode`, `decode_attn`, or `decode_ffn`.
+- `domain` is the communication domain: `tp` covers `TP`, `ATTN_TP`, and `MOE_TP`; `dp` covers `DP` and `ATTN_DP`; `ep` covers `EP` and `MOE_EP`; `pp` and `cp` cover `PP` and `CP`.
+- `operation` is `allreduce`, `allgather`, `reduce_scatter`, `all_to_all`, `send_recv`, or `broadcast`.
+
+The default table belongs to the simulated vLLM version. `step-5-preview` declares one factor, `decode_dp_allgather` = `1.05`: the vLLM attention-DP MoE dispatch in the unified PDD `DECODE` role, where measured Step decode traces at attention DP 2 and 4 show such waits. `v0.10.2` and `v0.28.0` declare no factor. Every collective without a declared key keeps its price. Set the table with a JSON object on the selected backend's flag; the table you pass replaces the default of every role, so under `step-5-preview` include `decode_dp_allgather` if you still want it:
+
+```bash
+--measured_cc_backend_config_collective_scaling_factors '{"decode_dp_allgather": 1.2, "decode_dp_reduce_scatter": 1.1}'
+```
+
+The attention-DP MoE combine is `<role>_dp_reduce_scatter`. Passing `'{}'` reproduces the unscaled backend prices under every version. KV cache transfers and PD-AF M2N transfers use their own transfer models and are not scaled.
 
 ## Profiling producers and runtime boundaries
 
 The standard profiling taxonomy is shared by CLI loading, on-demand training,
 and simulator E2E checks. These are the default predictor input paths;
-`<device>` comes from `--replica_config_device`, `<network_device>` from
+`<version>` comes from `--vllm_version` (default `v0.10.2`), `<device>` from
+`--replica_config_device`, `<network_device>` from
 `--replica_config_network_device`, and `<model>` from the model name:
 
 ```text
-data/profiling/
+data/profiling/vllm/<version>/
 ├── compute/<device>/<model>/
 │   ├── linear_op.csv               # CUDA-event tables
 │   ├── attention.csv
@@ -74,8 +99,7 @@ data/profiling/
 │   ├── gdn.csv
 │   ├── linear_op_kernel_only.csv   # kernel-only (record_function) tables
 │   ├── attention_kernel_only.csv
-│   ├── moe_kernel_only.csv
-│   └── kernel_gap.csv              # mean device gap between kernels
+│   └── moe_kernel_only.csv
 ├── cpu_overhead/<network_device>/<model>/
 │   ├── cpu_overheads.csv
 │   └── cpu_overheads_kernel_only.csv
@@ -83,11 +107,20 @@ data/profiling/
 │   ├── all_reduce.csv
 │   └── send_recv.csv
 └── other_overhead/<device>/<model>/
+    ├── kernel_gap.csv
+    ├── kv_cache_blocks_kernel_only.csv
+    ├── input_preparation_kernel_only.csv
+    └── sampling_kernel_only.csv
 ```
 
-The checked-in H200 tables under `data/profiling/compute/h200/` and
-`data/profiling/cpu_overhead/h200_dgx/` follow this layout for
+The checked-in H200 tables under `data/profiling/vllm/v0.10.2/compute/h200/`, `data/profiling/vllm/v0.10.2/other_overhead/h200/`,
+and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/` follow this layout for
 `llama2_7b_dense_example`, `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B`.
+
+CPU-overhead tables are used when present (`skip_cpu_overhead_modeling=False`).
+A table with a `sys_arch` column is read by model, attention TP, and the run's
+`sys_arch`. An absent file gives one warning; a present table without rows for
+the run stops it. `docs/profiling/README.md` gives the full reading rules.
 
 CUDA producers use `CUDA_EVENT` (`<op>.csv`) or `KERNEL_ONLY`
 (`<op>_kernel_only.csv`). Standard ROCm producers use `DEVICE_EVENT`
@@ -96,17 +129,17 @@ Qwen3.5 GDN model, invoke the dedicated producer with `device_event`:
 
 ```bash
 torchrun --standalone --nproc-per-node=8 \
-  -m frontier.profiling.gdn.main \
+  -m frontier.profiling.attention.gdn.main \
   --model Qwen3.8-2.4T-A95B-Quark-MXFP4 \
   --model-path /path/to/local/checkpoint \
   --device mi355x \
   --profile-method device_event \
   --tensor-parallel-size 8 \
-  --output-dir data/profiling
+  --output-dir data/profiling/vllm/v0.10.2
 ```
 
 This writes
-`data/profiling/compute/mi355x/Qwen3.8-2.4T-A95B-Quark-MXFP4/gdn.csv`.
+`data/profiling/vllm/v0.10.2/compute/mi355x/Qwen3.8-2.4T-A95B-Quark-MXFP4/gdn.csv`.
 The repository does not ship MI355X profiles; this file is the output of
 your own run.
 The standard trainer and simulator discover this canonical file through
@@ -246,7 +279,7 @@ python -m frontier.main \
   --no-metrics_config_write_json_trace
 ```
 
-Dummy predictor mode is useful for smoke tests. For latency studies, disable dummy mode and point the predictor at profiling CSVs under `data/profiling/compute/<device>/<model>/`.
+Dummy predictor mode is useful for smoke tests. For latency studies, disable dummy mode and point the predictor at profiling CSVs under `data/profiling/vllm/<version>/compute/<device>/<model>/`.
 
 ## Core CLI Groups
 
@@ -259,6 +292,7 @@ Dummy predictor mode is useful for smoke tests. For latency studies, disable dum
 | `--sys_arch co-location` | Release-supported architecture. |
 | `--sys_arch pd-disaggregation` | Sequential PDD architecture; requires `--no-enable_parallel_clusters`. |
 | `--sys_arch pd-af-disaggregation` | Sequential PD-AF architecture; requires `--no-enable_parallel_clusters`. |
+| `--vllm_version v0.10.2` | Simulated vLLM version: `v0.10.2` (default), `v0.28.0` or `step-5-preview`. Selects the version's engine behavior, its setting defaults and the profiling data directory `data/profiling/vllm/<version>/`. `docs/general/vllm-<version>.md` describes each version. |
 
 PDD uses `--cluster_config_prefill_*` and `--cluster_config_decode_*` fields.
 PD-AF uses `--cluster_config_prefill_*`, `--cluster_config_decode_attn_*`,
@@ -281,6 +315,23 @@ PD-AF uses `--cluster_config_prefill_*`, `--cluster_config_decode_attn_*`,
 | `--replica_config_total_expert_num` | Total expert count for MoE models. |
 | `--replica_config_router_topk` | Number of routed experts per token. |
 | `--replica_config_moe_routing_distribution_type` | MoE expert-load distribution: `balanced`, `random`, `skewed`, or `zipf`. |
+| `--replica_config_moe_skip_padding` | Engine-version input, default off. Ratio routing assigns experts only to request-owned rows, excluding CUDA Graph/DP padding and all rows of request-free forwards. Inherited by every role, like `moe_all2all_backend`. |
+
+`moe_skip_padding` mirrors the Step image's `VLLM_MOE_SKIP_PADDING` (default
+true there); upstream vLLM 0.11.0 has no such variable. Set it only when the
+modeled engine masks padding. Physical rows still determine dispatch/combine
+payloads. `position_cyclic` already masks from its source and is unchanged.
+With the input on, a globally empty routed layer reads an exact measured
+`moe_grouped_gemm` zero-assignment duration and kernel count at the gathered
+row count and selected expert/precision/native-class/measurement identity.
+Ratio-policy zero-load rows are excluded from the regression and load-feature exact lookup.
+Missing empty-launch coverage stops the run; there is no zero or extrapolated
+fallback. An empty rank in a nonempty layer retains its existing price.
+Dummy execution-time mode and DeepSeek V4 do not support this input. The Step
+P/D workload runner accepts `--moe-skip-padding` for both roles; omitting it
+preserves its recorded default command. CUDA_EVENT tables lacking kernel counts
+can retain measured counts from their paired KERNEL_ONLY zero-launch rows in
+`moe_empty_launch_kernel_count`; event duration remains event-timed.
 
 One Replica models one complete serving pod. `attn_dp` sets how many
 independent request owners (vLLM DP engines) the pod has; each request belongs
@@ -290,8 +341,15 @@ collective, which spans the TP x DP ranks of the pod. Limits:
 
 - Dense models require `attn_dp=1` in the PDD `PREFILL` and `DECODE` roles.
 - The PD-AF `DECODE_ATTN` role always requires `attn_dp=1`.
-- `vllm_load_balancing` supports one `co-location` replica with the `vllm_v1`
-  replica scheduler, and either a MoE model or `attn_dp=1`.
+- `vllm_load_balancing` models one frontend and requires `vllm_v1` and exactly
+  one replica in the selected cluster. Co-location accepts any otherwise valid pipeline depth;
+  `PREFILL` and unified `DECODE` require PP1. In each case, multiple attention-DP
+  lanes require a MoE model; a dense model must use `attn_dp=1`.
+- When every layer of a P/D replica uses `step5_attention`, placement also
+  requires `pd-disaggregation` with exactly the `PREFILL` and `DECODE` roles,
+  the `inflight_floor` DP placement rule, MoE TP1, MoE EP equal to attention TP × DP,
+  and a KV transfer predictor with `kv_connector=nixl`. See the
+  [Step placement and handoff](../general/vllm-step-5-preview.md#pd-placement-and-handoff).
 
 For Step3 co-location, `PREFILL`, and unified `DECODE`, shared-expert linear
 work uses `attn_tensor_parallel_size`; routed-expert compute uses
@@ -306,12 +364,26 @@ shared-expert local work and routed intra-expert work use the role-local
 | Option | Use |
 |--------|-----|
 | `--decode_cuda_graph_mode full_decode_only` | Model decode CUDA Graph behavior for co-location/PDD decode-only batches. |
-| `--decode_cuda_graph_mode none` | Disable decode CUDA Graph modeling. Required by the Speculative Decoding example. |
+| `--decode_cuda_graph_mode full_and_piecewise` | FULL graphs for uniform decode batches and PIECEWISE graphs for other captured batches. Available under `v0.28.0` and `step-5-preview`, where it is the default. |
+| `--decode_cuda_graph_mode none` | Disable decode CUDA Graph modeling. Required by Speculative Decoding; under `v0.28.0` and `step-5-preview` pass it explicitly. |
 | `--use_cuda_graph` | Enable the global CUDA Graph model for PD-AF. |
-| `--cudagraph_capture_sizes 8 16 32 64` | Set the global CUDA Graph capture sizes used by PD-AF examples. |
+| `--cudagraph_capture_sizes 8 16 32 64` | Set the global CUDA Graph capture sizes used by PD-AF examples. Without it, co-location and PDD decode graphs use the sizes that the selected `--vllm_version` builds from the scheduler limits. |
 | `--vllm_v1_scheduler_config_enable_chunked_prefill` | Enable Chunked Prefill on the `vllm_v1` scheduler. |
 | `--vllm_v1_scheduler_config_enable_prefix_caching` | Enable Prefix Caching on supported scheduler paths. |
+| `--vllm_v1_scheduler_config_async_scheduling` | Model vLLM's async scheduling: the engine's batch queue holds one batch more than the pipeline stages, and a unified `DECODE` engine schedules a request again while its step is in flight. Off by default (one batch per pipeline stage); vLLM enables it unless an incompatible option disables it. Supported at PP1 only, where vLLM's V1 and V2 model runners both use a queue of two: `PREFILL` (FCFS, chunked prefill off, no prefix caching), unified `DECODE` (FCFS), and ordinary-cache `MONOLITHIC` with `attn_dp=1` and no prefix caching; none with speculative decoding or GDN. Other paths stop with a configuration error. `--cluster_config_prefill_replica_scheduler_config_async_scheduling` and `--cluster_config_decode_replica_scheduler_config_async_scheduling` override one role. |
 | `--speculative_decoding_config_enabled` | Enable Speculative Decoding / MTP modeling. |
+
+A MoE model with `attn_dp > 1` on the `vllm_v1` scheduler runs vLLM's DP dummy
+forwards in the `co-location`, `PREFILL` and unified `DECODE` roles: while a DP
+wave runs, a lane with nothing to schedule issues a forward without requests,
+so the expert collectives of the other lanes find a partner. Each lane keeps a
+host timeline separate from its device queue. When every lane issues a dummy
+forward with an empty batch queue for the same step, no lane has an unfinished
+request, and the lanes agree on the FULL CUDA graph mode, the hosts continue at
+the latest issue time and the dummy forwards queue on the device; a request
+that arrives later waits behind them. Any other dummy forward holds its host
+until it ends on the device. The host cost of a dummy step is zero in this
+release.
 
 ### Workload generation
 
@@ -347,10 +419,10 @@ Use trace replay when you need shared-prefix or known-arrival behavior.
 | `--random_forrest_execution_time_predictor_config_atten_input_file` | Path to `attention.csv`. |
 | `--random_forrest_execution_time_predictor_config_moe_input_file` | Path to `moe.csv`. Required for MoE non-dummy runs. |
 | `--random_forrest_execution_time_predictor_config_{linear_op,atten,moe}_kernel_only_input_file` | Paths to the kernel-only tables (`*_kernel_only.csv`). |
-| `--random_forrest_execution_time_predictor_config_kernel_gap_input_file` | Path to `kernel_gap.csv`. When the file exists, kernel-only steps pay the measured gap once per launched kernel. |
+| `--random_forrest_execution_time_predictor_config_kernel_gap_input_file` | Path to `other_overhead/<device>/<model>/kernel_gap.csv`. When the file exists, kernel-only steps pay the measured gap once per launched kernel. |
 | `--random_forrest_execution_time_predictor_config_cpu_overhead_input_file` | Path to `cpu_overheads.csv`. |
 | `--random_forrest_execution_time_predictor_config_cpu_overhead_kernel_only_input_file` | Path to `cpu_overheads_kernel_only.csv`. |
-| `--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling` | Skip CPU-overhead modeling. Default: on. Pass `--no-random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling` to price host-side time from the CPU-overhead tables. |
+| `--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling` | Skip CPU-overhead modeling. Default: off (`False`); measured tables are used when present. An absent file warns, and a present table without rows for the run stops. |
 
 All path flags default to the taxonomy shown above, so a run on checked-in data
 only needs `--replica_config_device`, `--replica_config_network_device`, and
@@ -367,12 +439,28 @@ Rules that decide which tables a non-dummy run reads:
   streams: the device stream from the kernel-only tables, and the host stream
   from the `forward_launch` and `forward_drain` columns. This needs `pipeline_stage_id` rows for every pipeline stage and is rejected
   under PD-AF.
+- Measured DeepSeek-V4 requires the three device tables under `other_overhead/<device>/<model>/`. Override each independently using its table stem plus `_input_file` on the selected execution-time predictor.
 - `kernel_gap.csv` needs one `eager` and one `cuda_graph` row whose
   `num_tensor_parallel_workers` equals the attention TP size. While the file
   exists, runs with PD-AF, GDN layers, or speculative decoding stop with an
-  error.
+  error. Without the file, a cluster gives one warning when it prices its
+  first kernel-only step, and the gap is not modeled.
 - On a ROCm device such as `mi355x`, the predictor reads the
   `<op>_device_event.csv` tables instead.
+
+### KV cache transfer
+
+PDD and PD-AF price each prefill-to-decode KV transfer with the selected type:
+
+| Option | Use |
+|--------|-----|
+| `--kv_cache_transfer_config_type analytical` | Default. Bandwidth and latency model for every KV connector. |
+| `--kv_cache_transfer_config_type measured` | PDD NIXL READs priced from a measured table; see `docs/general/step5-measured-nixl.md`. |
+| `--measured_kv_cache_transfer_config_nixl_read_profile` | Path to the measured table (`nixl_read_cost.v2`). Default: `./data/profiling/vllm/{VLLM_VERSION}/network/{NETWORK_DEVICE}/{MODEL}/nixl_read_cost.json`. |
+
+The measured type stops the run when the table has no entry for the run's
+model, devices, replica topologies and cache layout, or no row for a request's
+prompt length.
 
 ### Metrics output
 
@@ -413,3 +501,19 @@ Common files include:
 | Non-dummy run fails on a missing CSV or schema mismatch. | Predictor training needs matching profiling data. | Use the profiling guide, keep CSVs in the taxonomy above, and check that `--replica_config_device` and `--replica_config_network_device` name the data directories. |
 | A run stops with `ValueError: Request ... do not fit max_model_len=...`. | The `vllm_v1`, `sglang` and SJ2Q schedulers reject a request or thinking round whose prompt reaches `max_model_len`, or whose prompt plus output exceeds it, as vLLM's OpenAI server does; Frontier stops the run instead of failing one request. `max_model_len` defaults to the model's `max_position_embeddings`, not the workload's `max_tokens`. | Shorten the request or the thinking-round plan, or set `--<scheduler>_scheduler_config_max_model_len`, for example `--vllm_v1_scheduler_config_max_model_len` (vLLM `--max-model-len`). |
 | Plot export warns about `kaleido`. | PNG export is optional. | Keep `--no-metrics_config_store_plots` for smoke runs, or install `kaleido` if PNGs are needed. |
+
+### Serving path delays
+
+`--request_ingress_delay_ms` covers client arrival through the proxy and the
+first role's API server to the engine waiting queue. It delays request arrival
+events while `Request.arrived_at` stays the client arrival, so TTFT and E2E still
+start there. Nonzero values require online mode or
+`--offline_use_generated_request_arrivals`; offline batch mode has no arrival events.
+
+`--analytical_kv_cache_transfer_config_request_handoff_delay_ms`, or
+`--measured_kv_cache_transfer_config_request_handoff_delay_ms`, covers prefill
+engine output through the prefill API server response, proxy and decode API
+server enqueue. It delays KV transfer start while prefill retains its KV blocks.
+It applies to every KV connector and leaves the transfer duration model intact.
+Both fields default to 0 and accept finite, non-negative milliseconds. Values
+are per deployment and must come from measurements of the serving path.

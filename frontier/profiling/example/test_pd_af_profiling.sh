@@ -86,7 +86,7 @@ profiled_csv_name() {
 }
 
 # Output directory root passed to profiling CLIs.
-DATA_DIR_BASE="${DATA_DIR_BASE:-$PROJECT_ROOT/data/profiling}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-$PROJECT_ROOT/data/profiling/vllm/v0.10.2}"
 
 # ============================================================
 # Parse Command Line Arguments

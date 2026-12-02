@@ -42,6 +42,8 @@ Read on demand:
   using full-model layer timings, before operator/kernel calibration;
 - `references/tool-boundaries.md` before launching or writing a tool;
 - `references/repair-approval.md` before any code change;
+- `references/module-organization.md` before creating, moving, renaming, or
+  splitting a module under `frontier/`;
 - `references/registry.json` for an entry's inputs, outputs, and stop statuses
   (`references/registry.md` explains its fields);
 - `references/migration.md` only for records written under older entry names.
@@ -105,10 +107,13 @@ The call graph reaches the other ten entries: `groundtruth-run-check`,
   is small, model the newest supported version's behavior as the one default
   for every version. Add no parameter, per-version rule, or setting for the
   difference (`references/contract.md`, "One default behavior").
-- Every profiling input belongs to one of four categories: `compute`,
-  `cpu_overhead`, `network`, or `memory`. The category sets its default model
-  and its absent-file rule. Place a new input in one of them
+- Every profiling input belongs to one of five categories: `compute`,
+  `cpu_overhead`, `other_overhead`, `network`, or `memory`. The category sets
+  its default model and its absent-file rule. Place a new input in one of them
   (`references/contract.md`, "Profiling Input Categories").
+- A new or moved module is placed by `references/module-organization.md`; a
+  core module's place is a decision for the user under
+  `references/repair-approval.md`.
 - One correction is one ticket and one scoped commit, followed by the
   regression set and fresh evidence (`references/repair-approval.md`).
 - Published tables, readings, and run directories are never edited; a new

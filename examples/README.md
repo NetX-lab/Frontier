@@ -214,7 +214,7 @@ PD-AF examples use the same dummy-mode boundary: they validate CLI wiring, three
 
 Baseline co-location scripts default to `decode_cuda_graph_mode=full_decode_only` and Chunked Prefill. The Speculative Decoding / MTP recipes use `decode_cuda_graph_mode=none` because speculative decoding currently conflicts with decode CUDA Graph modeling. The Prefix Caching recipes replay `examples/fixtures/prefix_cache_shared_session_trace.csv` to exercise cache-hit behavior.
 
-For production simulations, remove the dummy mode flag and ensure profiling data is available in `data/profiling/compute/<device>/<model>/`.
+For production simulations, remove the dummy mode flag and ensure profiling data is available in `data/profiling/vllm/<version>/compute/<device>/<model>/`.
 
 All co-location, PDD, and PD-AF examples write CSV/JSON metrics by default and disable only plots, Chrome trace, and JSON event trace outputs. PNG plot export is optional and requires `kaleido`. If `kaleido` is not installed, Plotly can warn about image export; CSV/JSON metrics are still produced.
 

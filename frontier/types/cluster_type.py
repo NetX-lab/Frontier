@@ -1,6 +1,9 @@
 from frontier.types.base_int_enum import BaseIntEnum
 
 
+SYS_ARCH_CHOICES = ("pd-af-disaggregation", "pd-disaggregation", "co-location")
+
+
 class ClusterType(BaseIntEnum):
     MONOLITHIC = 1      # Original monolithic architecture
     PREFILL = 2         # Prefill-dedicated cluster

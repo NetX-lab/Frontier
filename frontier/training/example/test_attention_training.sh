@@ -19,8 +19,8 @@ echo ""
 
 # Configuration
 # Note: Use canonical linear_op.csv when a compute dataset is required.
-TEST_COMPUTE_DATA_PATH="" #"data/profiling/compute/a100/qwen2_moe_example/linear_op.csv"
-TEST_LAYER_DATA_PATH="data/profiling/compute/a100/qwen2_moe_example/attention.csv"
+TEST_COMPUTE_DATA_PATH="" #"data/profiling/vllm/v0.10.2/compute/a100/qwen2_moe_example/linear_op.csv"
+TEST_LAYER_DATA_PATH="data/profiling/vllm/v0.10.2/compute/a100/qwen2_moe_example/attention.csv"
 TEST_OUTPUT_DIR="cache"
 TEST_MODEL_NAME="qwen2_moe_example"
 

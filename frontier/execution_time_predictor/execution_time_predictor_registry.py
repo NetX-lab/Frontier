@@ -19,6 +19,7 @@ from frontier.execution_time_predictor.linear_regression_execution_time_predicto
 from frontier.execution_time_predictor.random_forrest_execution_time_predictor import (
     RandomForrestExecutionTimePredictor,
 )
+from frontier.execution_time_predictor.required_compute_inputs import MissingComputeInputsError
 from frontier.types import ClusterType, ExecutionTimePredictorType
 from frontier.utils.base_registry import BaseRegistry
 
@@ -87,6 +88,8 @@ class ExecutionTimePredictorRegistry(BaseRegistry):
                 actual_replica_ids=actual_replica_ids,
                 cc_backend=cc_backend,
             )
+        except MissingComputeInputsError:
+            raise
         except Exception as e:
             raise ValueError(
                 f"Failed to create predictor of type '{predictor_type}': {e}"

@@ -52,8 +52,8 @@ bash examples/profiling/profile_moe.sh --dry-run
 The dry run needs no GPU. It prints the resolved command and output path:
 
 ```
-Output taxonomy: data/profiling/compute/<device>/<model>/moe[<measurement suffix>].csv
-Resolved output: <repo>/data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv
+Output taxonomy: data/profiling/vllm/<version>/compute/<device>/<model>/moe[<measurement suffix>].csv
+Resolved output: <repo>/data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv
 Model: Qwen3-30B-A3B-tiny
 Device: rtx_pro_6000
 TP sizes: 1
@@ -85,7 +85,7 @@ python -m frontier.profiling.moe.main \
     --expert_parallel_sizes 1 2 4 8 \
     --device a100 \
     --profile_method cuda_event \
-    --output_dir data/profiling \
+    --output_dir data/profiling/vllm/v0.10.2 \
     --disable_ray
 ```
 
@@ -161,20 +161,20 @@ After profiling completes, validate the output:
 ### 1. Check CSV Files
 
 ```bash
-ls -lh data/profiling/compute/<device>/<model_name>/
-ls -lh data/profiling/compute/<device>/moe_config.yaml
+ls -lh data/profiling/vllm/<version>/compute/<device>/<model_name>/
+ls -lh data/profiling/vllm/<version>/compute/<device>/moe_config.yaml
 ```
 
 Expected files (one CSV per run, selected by `--profile_method`):
 - `moe.csv` when `--profile_method cuda_event` is used
 - `moe_kernel_only.csv` when `--profile_method record_function` (the default) is used
 - `moe_device_event.csv` when `--profile_method device_event` is used
-- `moe_config.yaml` one level up, in `data/profiling/compute/<device>/`
+- `moe_config.yaml` one level up, in `data/profiling/vllm/<version>/compute/<device>/`
 
 ### 2. Inspect CSV Content
 
 ```bash
-head -n 5 data/profiling/compute/a100/<model_name>/moe.csv
+head -n 5 data/profiling/vllm/v0.10.2/compute/a100/<model_name>/moe.csv
 ```
 
 Expected columns include (abridged; see [README.md](./README.md#csv-file-format)
@@ -192,7 +192,7 @@ time_stats.moe_gating_linear.median,time_stats.moe_gating_routing_topk.median,ti
 import pandas as pd
 
 # Load profiling data
-df = pd.read_csv("data/profiling/compute/a100/<model_name>/moe.csv")
+df = pd.read_csv("data/profiling/vllm/v0.10.2/compute/a100/<model_name>/moe.csv")
 
 # Check for valid timing values
 assert (df["time_stats.moe_gating_linear.median"] > 0).all(), "All timing values should be positive"
@@ -207,9 +207,9 @@ After successful profiling:
 
 1. **Use the profiling data in place**:
    ```bash
-   # The profiler writes canonical files directly when --output_dir data/profiling is used:
-   # data/profiling/compute/<device>/<model_name>/moe.csv
-   # data/profiling/compute/<device>/<model_name>/moe_kernel_only.csv
+   # The profiler writes canonical files directly when --output_dir data/profiling/vllm/v0.10.2 is used:
+   # data/profiling/vllm/<version>/compute/<device>/<model_name>/moe.csv
+   # data/profiling/vllm/<version>/compute/<device>/<model_name>/moe_kernel_only.csv
    ```
 
 2. **Run the CSV-driven simulator smoke** (checked-in tiny profiles, dummy mode
@@ -222,7 +222,7 @@ After successful profiling:
 
 3. **Run the simulator with MoE profiling data**: `--replica_config_device`
    and `--replica_config_model_name` select
-   `./data/profiling/compute/{DEVICE}/{MODEL}/moe.csv`. The expert count and
+   `./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/moe.csv`. The expert count and
    router top-k come from the model config.
    ```bash
    python -m frontier.main \

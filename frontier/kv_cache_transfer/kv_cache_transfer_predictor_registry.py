@@ -6,6 +6,9 @@ from frontier.kv_cache_transfer.analytical_kv_cache_transfer_predictor import (
 from frontier.kv_cache_transfer.base_kv_cache_transfer_predictor import (
     BaseKVCacheTransferPredictor,
 )
+from frontier.kv_cache_transfer.measured_kv_cache_transfer_predictor import (
+    MeasuredKVCacheTransferPredictor,
+)
 from frontier.types import KVCacheTransferType
 from frontier.utils.base_registry import BaseRegistry
 
@@ -35,4 +38,7 @@ class KVCacheTransferPredictorRegistry(BaseRegistry):
 
 KVCacheTransferPredictorRegistry.register(
     KVCacheTransferType.ANALYTICAL, AnalyticalKVCacheTransferPredictor
+)
+KVCacheTransferPredictorRegistry.register(
+    KVCacheTransferType.MEASURED, MeasuredKVCacheTransferPredictor
 )

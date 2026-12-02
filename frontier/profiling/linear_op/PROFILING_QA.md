@@ -51,7 +51,7 @@ class GPTModel(torch.nn.Module):
 **A**: **(B) GPU time only** (for RECORD_FUNCTION method)
 
 ### Evidence
-- **File**: `frontier/profiling/utils/record_function_tracer.py`,
+- **File**: `frontier/profiling/common/trace/record_function_tracer.py`,
   `RecordFunctionTracer.get_operation_time_stats`
   - Only `cuda_time` is extracted and recorded
   - CPU activities captured but filtered out

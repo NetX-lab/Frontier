@@ -52,7 +52,7 @@ Profiling-time `profile_method` and training-time `measurement_type` are related
 | `device_event` | `DEVICE_EVENT` | `<op>_device_event.csv` | ROCm device events (the ROCm counterpart of `cuda_event`) |
 
 - `kineto` / `perf_counter` are debug-only and must not be used as predictor-training inputs.
-- The platform check rejects `cuda_event` on ROCm and `device_event` on CUDA (`validate_profile_method_platform` in `utils/__init__.py`).
+- The platform check rejects `cuda_event` on ROCm and `device_event` on CUDA (`validate_profile_method_platform` in `common/profile_method.py`).
 
 The lower-level profiling CLIs default to `record_function`, which writes
 `KERNEL_ONLY` rows. The release wrappers under `examples/profiling/` override
@@ -98,33 +98,35 @@ frontier/profiling/
 │
 ├── attention/                   # Attention operation profiling
 │   ├── __init__.py
-│   ├── main.py                  # Entry point for attention profiling
-│   ├── attention_wrapper.py     # AttentionWrapper class
-│   ├── attention_input.py       # AttentionInput dataclass
-│   ├── mixed_attention_input.py # MixedAttentionInput for varied-length batches
-│   ├── true_mixed_batch_input.py # Inputs for true mixed prefill+decode batches
-│   ├── metadata_utils.py        # Metadata post-processing for attention rows
-│   ├── vllm_mla_profile_importer.py # Imports measured vLLM MLA rows into the attention schema
-│   ├── sequence_metadata.py     # Sequence metadata structures
-│   ├── sequence_proxy.py        # SequenceMetadataProxy for profiling
-│   ├── backends/                # Attention backend implementations
-│   │   ├── __init__.py          # AttentionBackend enum and factory
-│   │   ├── base_attention_wrapper.py
-│   │   ├── flashinfer_attention_wrapper.py
-│   │   ├── vllm_rocm_attention_wrapper.py
-│   │   └── no_op_attention_wrapper.py
-│   ├── README_MIXED_BATCH.md    # Mixed-batch profiling documentation
-│   └── PROFILING_TEST_GUIDE.md  # Testing guide
-│
-├── gdn/                         # Qwen3.5 gated-delta-network (GDN) layer profiling with vLLM
-│   ├── README.md
-│   ├── main.py                  # Entry point; writes gdn.csv
-│   ├── inputs.py                # GDN workload descriptions and schema constants
-│   └── vllm_wrapper.py          # vLLM GDN layer wrapper
-│
-├── kernel_gap/                  # Device idle time between kernels (kernel_gap.csv)
-│   ├── main.py                  # Entry point
-│   └── schema.py                # Columns shared with the simulator's reader
+│   ├── main.py                  # Entry point of the standard attention producer
+│   ├── standalone/              # Standard producer: one standalone kernel call per row
+│   │   ├── attention_wrapper.py     # AttentionWrapper class
+│   │   ├── attention_input.py       # AttentionInput dataclass
+│   │   ├── mixed_attention_input.py # MixedAttentionInput for varied-length batches
+│   │   ├── true_mixed_batch_input.py # Inputs for true mixed prefill+decode batches
+│   │   ├── input_grids.py           # Batch, chunk and sequence-length grids of the profiled inputs
+│   │   ├── operation_metrics.py     # OperationMetrics enum: names of the timed operations
+│   │   ├── metadata_utils.py        # Metadata post-processing for attention rows
+│   │   ├── vllm_mla_profile_importer.py # Imports measured vLLM MLA rows into the attention schema
+│   │   ├── sequence_metadata.py     # Sequence metadata structures
+│   │   ├── sequence_proxy.py        # SequenceMetadataProxy for profiling
+│   │   ├── backends/                # Attention backend implementations
+│   │   │   ├── __init__.py
+│   │   │   ├── factory.py           # AttentionBackend enum and backend selection
+│   │   │   ├── base_attention_wrapper.py
+│   │   │   ├── flashinfer_attention_wrapper.py
+│   │   │   ├── vllm_rocm_attention_wrapper.py
+│   │   │   └── no_op_attention_wrapper.py
+│   │   ├── README_MIXED_BATCH.md    # Mixed-batch profiling documentation
+│   │   └── PROFILING_TEST_GUIDE.md  # Testing guide
+│   ├── dsa/                     # DSA attention (sparse MLA and top-k indexer) measured inside a vLLM engine
+│   ├── dsv4_attn/               # DeepSeek-V4 attention layers: eager scopes and CUDA Graph replay
+│   ├── step5_attn/              # Native Step SWA and sparse-GQA attention layers
+│   └── gdn/                     # Qwen3.5 gated-delta-network (GDN) layer profiling with vLLM
+│       ├── README.md
+│       ├── main.py                  # Entry point; writes gdn.csv
+│       ├── inputs.py                # GDN workload descriptions and schema constants
+│       └── vllm_wrapper.py          # vLLM GDN layer wrapper
 │
 ├── linear_op/                   # Linear operation profiling (MLP, LayerNorm, etc.)
 │   ├── __init__.py
@@ -175,13 +177,23 @@ frontier/profiling/
 │       ├── vllm_mapping.py
 │       └── factory.py
 │
-├── other_overhead/              # PP-specific overhead materialization
+├── other_overhead/              # Inputs of the other_overhead category
 │   ├── __init__.py
-│   ├── schema.py                # CSV contract definition
-│   ├── validation.py            # Contract validation helpers
-│   ├── materialize.py           # Raw trace -> canonical CSV materialization
-│   └── backends/
-│       └── vllm_pp_stage_boundary_mapping.py
+│   ├── kernel_gap/              # Device idle time between kernels (kernel_gap.csv)
+│   │   ├── main.py                  # Entry point
+│   │   ├── schema.py                # Columns shared with the simulator's reader
+│   │   └── dsv4_replay_gaps.py      # Gap values from saved DeepSeek-V4 replay intervals
+│   ├── engine_step_ops/         # Device operators that run once per engine step outside the model forward
+│   │   ├── schema.py                # Step scopes, table names and coordinate columns
+│   │   ├── dsv4_kv_cache_blocks.py  # DeepSeek-V4 KV cache block zeroing and block-table writes
+│   │   ├── dsv4_rows.py             # Step ownership census and step operator rows from replay records
+│   │   └── dsv4_tables.py           # Reduces recorded runs to the tables the simulator reads
+│   └── pp_stage_boundary/       # PP stage-boundary overhead materialization
+│       ├── schema.py                # CSV contract definition
+│       ├── validation.py            # Contract validation helpers
+│       ├── materialize.py           # Raw trace -> canonical CSV materialization
+│       └── backends/
+│           └── vllm_pp_stage_boundary_mapping.py
 │
 ├── non_kv_cache_overhead/       # Non-KV-cache GPU memory profiling (see its README.md)
 │
@@ -196,10 +208,20 @@ frontier/profiling/
 │   ├── cuda_timer.py            # CudaTimer context manager
 │   ├── device_timer.py          # Device-event timing for CUDA and ROCm
 │   ├── timer_stats_store.py     # TimerStatsStore singleton
-│   ├── typed_contracts.py       # Imports of the typed operator contract schema
+│   ├── singleton.py             # Singleton metaclass
+│   ├── profile_method.py        # ProfileMethod enum, platform rules, dependency check
+│   ├── output_paths.py          # Canonical output paths of profiling tables
+│   ├── token_grids.py           # Token-count grids and RoPE position indices
+│   ├── confirmation.py          # Interactive confirmation prompt (`--yes` skips it)
 │   ├── vllm_compat.py           # Helpers for standalone use of vLLM custom ops
+│   ├── fp8_quantization.py      # Checkpoint-driven vLLM quantization resolution
 │   ├── utils.py                 # Utility functions
-│   ├── constants.py             # Constants
+│   ├── trace/                   # Readers of Kineto traces and CUDA Graph captures
+│   │   ├── graph_capture.py         # Operator ownership recorded while CUDA graphs are captured
+│   │   ├── graph_replay_trace.py    # Joins replay activities to captured operator scopes
+│   │   ├── kernel_trace.py          # Kernel-only scope timing from a torch.profiler trace
+│   │   ├── device_activity.py       # Device activity correlated with CPU scopes
+│   │   └── record_function_tracer.py # PyTorch profiler integration
 │   ├── layers/                  # Common layer implementations
 │   │   ├── __init__.py
 │   │   ├── activation.py        # Activation functions
@@ -211,13 +233,6 @@ frontier/profiling/
 │       ├── tensor_parallel_layers.py  # TP layer implementations
 │       ├── tensor_parallel_mappings.py
 │       └── tensor_parallel_utils.py
-│
-├── utils/                       # Profiling utilities
-│   ├── __init__.py              # ProfileMethod enum, output paths, input generators
-│   ├── confirmation.py          # Interactive confirmation prompt (`--yes` skips it)
-│   ├── record_function_tracer.py # PyTorch profiler integration
-│   ├── replicated_ops.py        # Splits results into sharded and replicated rows
-│   └── singleton.py             # Singleton metaclass
 │
 └── example/                     # Legacy/internal profiling scripts; release-facing wrappers live in examples/profiling/
     ├── README.md                # Legacy script documentation
@@ -266,6 +281,7 @@ Required columns:
 
 Optional columns (if present):
 
+- Layout key: `sys_arch`, added when publishing the rows at the default location.
 - Provenance: `cpu_overhead_source` (for example `measured`, `analytical_tp_scaling`),
   `analytical_tp_base_degree`, `analytical_tp_scale_factor`
 - Eager-forward terms written by the CPU-probe path: `forward_launch_mean` / `forward_launch_median`
@@ -274,10 +290,13 @@ Optional columns (if present):
   (tables built with `--engine_idle_edges_ms`)
 
 The simulator reads the eager table
-`data/profiling/cpu_overhead/<network_device>/<model>/cpu_overheads.csv` and the kernel-only table
-`cpu_overheads_kernel_only.csv` beside it. CPU-overhead modeling is off by default
-(`skip_cpu_overhead_modeling=True`); pass
-`--no-random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling` to enable it.
+`data/profiling/vllm/<version>/cpu_overhead/<network_device>/<model>/cpu_overheads.csv` and the kernel-only table
+`cpu_overheads_kernel_only.csv` beside it. Pass
+`--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling` to skip both tables.
+
+Both tables are used when present (`skip_cpu_overhead_modeling=False`).
+`docs/profiling/README.md` gives the reading rules for the `sys_arch` key, an
+absent file, and a table without rows for the run.
 
 Legacy schema-v1 compatibility:
 
@@ -309,11 +328,16 @@ Important flags:
 - `--single_node_gpu_capacity <int>`: override auto-detected local measurable TP capacity
 - `--enable_analytical_tp_modeling`: allow analytical TP extrapolation for missing TP degrees
 - `--vllm_cpu_overhead_input_file <path>`: replay input for `--backend vllm` (`.json` / `.jsonl`)
-- `--output_dir <dir>` (default `profiling_outputs`)
+- `--vllm_version` (default `v0.10.2`) and `--output_dir <dir>`
 
-The CSV is written to `<output_dir>/cpu_overhead/<YYYY-MM-DD_HH-MM-SS>/<model>/cpu_overhead.csv`.
-This is not the path the simulator reads: copy the file to
-`data/profiling/cpu_overhead/<network_device>/<model>/cpu_overheads.csv`, or pass its path with
+The CSV is written to `<root>/cpu_overhead/<YYYY-MM-DD_HH-MM-SS>/<model>/cpu_overhead.csv`.
+`<root>` is `--output_dir`, or `data/profiling/vllm/<version>` when it is omitted.
+A default campaign directory is created new, so a second campaign that starts
+in the same second fails instead of overwriting the first.
+To publish it where the simulator reads by default, add `sys_arch` to each row
+and append the rows to
+`data/profiling/vllm/<version>/cpu_overhead/<network_device>/<model>/cpu_overheads.csv`
+with one header. Alternatively, pass its single-layout path with
 `--random_forrest_execution_time_predictor_config_cpu_overhead_input_file`.
 
 ### Reproducible example command
@@ -330,7 +354,7 @@ python -m frontier.profiling.cpu_overhead.main \
   --backend sarathi \
   --single_node_gpu_capacity 4 \
   --enable_analytical_tp_modeling \
-  --output_dir data/profiling
+  --output_dir data/profiling/vllm/v0.10.2
 ```
 
 With `--single_node_gpu_capacity 4`:
@@ -350,7 +374,7 @@ python -m frontier.profiling.cpu_overhead.main \
   --num_tensor_parallel_workers 2 4 \
   --precision FP16 \
   --max_batch_size 16 \
-  --output_dir data/profiling
+  --output_dir data/profiling/vllm/v0.10.2
 ```
 
 Each record carries `model_name`, `batch_size`, `tensor_parallel_degree`, `profiling_precision`,
@@ -449,13 +473,13 @@ attention TP degree (stage `0` alone for a single-stage replica). PD-AF rejects 
 ## Kernel Gap Profiling
 
 A kernel-only operator table times each operator's kernels and nothing between them.
-`frontier.profiling.kernel_gap.main` measures the mean device idle time before a kernel for two
+`frontier.profiling.other_overhead.kernel_gap.main` measures the mean device idle time before a kernel for two
 execution modes: `eager` (one forward of the linear-op profiler's decoder block per token count in
 `--num_tokens`) and `cuda_graph` (the decode CUDA graphs of a vLLM engine built from
 `--vllm_engine_args`). It needs a GPU, `torch` and `vllm`.
 
 ```bash
-python -m frontier.profiling.kernel_gap.main --device h800 --output_dir data/profiling \
+python -m frontier.profiling.other_overhead.kernel_gap.main --device h800 --output_dir data/profiling/vllm/v0.10.2 \
     --model Qwen3-235B-A22B --num_tensor_parallel_workers 8 --num_tokens 16 2048 \
     --vllm_engine_args engine_args.json --vllm_attention_backend FLASHINFER
 ```
@@ -466,7 +490,7 @@ python -m frontier.profiling.kernel_gap.main --device h800 --output_dir data/pro
 - `--num_tensor_parallel_workers` must equal the engine's `tensor_parallel_size`.
 - Other flags: `--repeats` (default `20`), `--host_ahead_ms` (default `50.0`) and
   `--vllm_prompt_tokens` (default `16`).
-- Output: `<output_dir>/compute/<device>/<model>/kernel_gap.csv` with columns `execution_mode`,
+- Output: `<output_dir>/other_overhead/<device>/<model>/kernel_gap.csv` with columns `execution_mode`,
   `num_tensor_parallel_workers` and `kernel_gap_us`, plus provenance columns. One file may hold
   rows of several TP sizes.
 
@@ -474,7 +498,8 @@ The simulator reads the rows whose `num_tensor_parallel_workers` equals the repl
 size and needs exactly one `eager` and one `cuda_graph` row there
 (`frontier/execution_time_predictor/kernel_gap.py`). It ignores the file in dummy mode. When the
 file exists, a PD-AF run, a model with GDN layers, or a run with speculative decoding fails with
-an error; remove the file to run those cases without the kernel gap.
+an error; remove the file to run those cases without the kernel gap. Without the file, a cluster
+gives one warning when it prices its first kernel-only step, and the gap is not modeled.
 
 ## PP Receiver-Head Overhead Materialization
 
@@ -484,7 +509,7 @@ generic `cpu_overhead/` contract.
 ### Current landed scope
 
 - Canonical CSV (no file is checked in; the simulator logs a warning and prices `0` when it is absent):
-  - `data/profiling/other_overhead/{DEVICE}/{MODEL}/pp_receiver_head.csv`
+  - `data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/pp_receiver_head.csv`
 - Current v1 runtime scope:
   - dense `llama3.1-8b`
   - `co-location`
@@ -500,9 +525,9 @@ generic `cpu_overhead/` contract.
 - Raw source:
   - existing `vllm_pp_stage_boundary.jsonl`
 - Materialization entrypoint:
-  - `frontier.profiling.other_overhead.materialize.materialize_pp_receiver_head_csv(...)`
+  - `frontier.profiling.other_overhead.pp_stage_boundary.materialize.materialize_pp_receiver_head_csv(...)`
   - case-local pure-prefill variant:
-    - `frontier.profiling.other_overhead.materialize.materialize_pp_prefill_consumer_active_csv(...)`
+    - `frontier.profiling.other_overhead.pp_stage_boundary.materialize.materialize_pp_prefill_consumer_active_csv(...)`
     - emits the receiver-head schema with `phase_label=prefill` and source `vllm_prefill_consumer_active_replay`
 
 Current target:
@@ -569,7 +594,7 @@ as a narrow authoritative baseline artifact, not a general PP-size profiling dat
 | --- | --- |
 | Dense | `attention`, `linear_op` |
 | MoE | `attention`, `linear_op` (with `--is_moe`, which skips the dense `mlp_up_proj`, `mlp_down_proj` and `mlp_act` operators), `moe` |
-| GDN layers (Qwen3.5, ROCm) | `gdn` (see `gdn/README.md`), plus the modules above for the other layers |
+| GDN layers (Qwen3.5, ROCm) | `attention.gdn` (see `attention/gdn/README.md`), plus the modules above for the other layers |
 
 ### Architecture profiles
 
@@ -625,12 +650,12 @@ bash examples/profiling/profile_moe.sh --dry-run
 
 # Metadata and downstream simulator-consumption smoke checks
 bash examples/profiling/smoke_metadata.sh \
-  --data_path data/profiling/compute/rtx_pro_6000/qwen2_dense_test
+  --data_path data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test
 bash examples/profiling/smoke_simulator_dense_csv.sh
 bash examples/profiling/smoke_simulator_moe_csv.sh
 ```
 
-Advanced users can call the package entrypoints directly. Direct CLI usage follows the same taxonomy: pass `--output_dir data/profiling` and the hardware label with `--device` (the attention and linear-op CLIs default to `unknown`; the MoE CLI requires it). Each run asks for confirmation before it starts; `--yes` skips the prompt.
+Advanced users can call the package entrypoints directly. Direct CLI usage follows the same taxonomy: `--vllm_version` (default `v0.10.2`) selects the output root `data/profiling/vllm/<version>` unless `--output_dir` is given, a CLI that starts vLLM checks the installed `vllm.__version__` against it before measuring, and `--device` gives the hardware label (the attention and linear-op CLIs default to `unknown`; the MoE CLI requires it). Each run asks for confirmation before it starts; `--yes` skips the prompt.
 
 For standard attention, `max_seq_len` bounds automatically generated profiling
 axes. `max_model_len` is the runtime context boundary: an explicit decode KV
@@ -649,7 +674,7 @@ python -m frontier.profiling.attention.main \
     --max_seq_len 4096 \
     --max_model_len 4096 \
     --num_tensor_parallel_workers 1 2 4 \
-    --output_dir data/profiling
+    --output_dir data/profiling/vllm/v0.10.2
 
 # Profile linear operations directly
 python -m frontier.profiling.linear_op.main \
@@ -660,7 +685,7 @@ python -m frontier.profiling.linear_op.main \
     --profile_method cuda_event \
     --max_tokens 4096 \
     --num_tensor_parallel_workers 1 2 4 \
-    --output_dir data/profiling
+    --output_dir data/profiling/vllm/v0.10.2
 
 # Profile MoE operations directly
 python -m frontier.profiling.moe.main \
@@ -672,7 +697,7 @@ python -m frontier.profiling.moe.main \
     --max_tokens 1024 \
     --num_tensor_parallel_workers 1 2 \
     --expert_parallel_sizes 1 2 4 \
-    --output_dir data/profiling
+    --output_dir data/profiling/vllm/v0.10.2
 ```
 
 #### Step 2: Train Prediction Models (optional)
@@ -685,7 +710,7 @@ column.
 ```bash
 # Train linear op models
 python -m frontier.training.cli linear_op \
-    --dataset_path data/profiling/compute/h200/llama2_7b_dense_example/linear_op.csv \
+    --dataset_path data/profiling/vllm/v0.10.2/compute/h200/llama2_7b_dense_example/linear_op.csv \
     --model_name llama2_7b_dense_example \
     --device h200 \
     --measurement_type CUDA_EVENT \
@@ -693,8 +718,8 @@ python -m frontier.training.cli linear_op \
 
 # Train attention models
 python -m frontier.training.cli attention \
-    --layer_dataset_path data/profiling/compute/h200/llama2_7b_dense_example/attention.csv \
-    --compute_dataset_path data/profiling/compute/h200/llama2_7b_dense_example/linear_op.csv \
+    --layer_dataset_path data/profiling/vllm/v0.10.2/compute/h200/llama2_7b_dense_example/attention.csv \
+    --compute_dataset_path data/profiling/vllm/v0.10.2/compute/h200/llama2_7b_dense_example/linear_op.csv \
     --model_name llama2_7b_dense_example \
     --device h200 \
     --measurement_type CUDA_EVENT \
@@ -702,7 +727,7 @@ python -m frontier.training.cli attention \
 
 # Train MoE models
 python -m frontier.training.cli moe \
-    --dataset_path data/profiling/compute/h200/Qwen3-30B-A3B-tiny/moe.csv \
+    --dataset_path data/profiling/vllm/v0.10.2/compute/h200/Qwen3-30B-A3B-tiny/moe.csv \
     --model_name Qwen3-30B-A3B-tiny \
     --device h200 \
     --measurement_type CUDA_EVENT \
@@ -799,12 +824,12 @@ Earlier releases guarded out the disaggregated runtime modes. This release runs
 ### Output Directory Structure
 
 These are the paths the simulator reads by default (`frontier/config/execution_time_predictor_config.py`
-and `frontier/cc_backend/cc_backend_config.py`). `<device>` is `--replica_config_device`,
-`<network_device>` is `--replica_config_network_device` and `<model>` is
-`--replica_config_model_name`.
+and `frontier/cc_backend/cc_backend_config.py`). `<version>` is `--vllm_version` (default `v0.10.2`),
+`<device>` is `--replica_config_device`, `<network_device>` is `--replica_config_network_device`
+and `<model>` is `--replica_config_model_name`.
 
 ```
-data/profiling/
+data/profiling/vllm/<version>/
 ├── compute/<device>/<model>/
 │   ├── linear_op.csv                # CUDA_EVENT linear-op timings
 │   ├── linear_op_kernel_only.csv    # KERNEL_ONLY linear-op timings
@@ -812,8 +837,7 @@ data/profiling/
 │   ├── attention_kernel_only.csv
 │   ├── moe.csv
 │   ├── moe_kernel_only.csv
-│   ├── gdn.csv                      # GDN layers (frontier.profiling.gdn.main)
-│   └── kernel_gap.csv               # Device idle time per kernel (frontier.profiling.kernel_gap.main)
+│   └── gdn.csv                      # GDN layers (frontier.profiling.attention.gdn.main)
 ├── cpu_overhead/<network_device>/<model>/
 │   ├── cpu_overheads.csv            # Host overheads of eager steps
 │   └── cpu_overheads_kernel_only.csv # Host overheads of CUDA-graph steps
@@ -821,6 +845,10 @@ data/profiling/
 │   ├── all_reduce.csv               # Read by the vidur CC backend
 │   └── send_recv.csv
 └── other_overhead/<device>/<model>/
+    ├── kernel_gap.csv
+    ├── kv_cache_blocks_kernel_only.csv
+    ├── input_preparation_kernel_only.csv
+    ├── sampling_kernel_only.csv
     ├── pp_stage_boundary.csv
     ├── pp_receiver_head.csv
     ├── pp_producer_send_path.csv
@@ -831,8 +859,8 @@ On ROCm, `device_event` runs write `<op>_device_event.csv` beside the tables abo
 profiler can also write `attention_mixed.csv`, `attention_true_mixed.csv` and
 `attention_combined.csv` (see `attention/README_MIXED_BATCH.md`).
 
-The operator profilers write `<output_dir>/compute/<device>/<model>/<op_name>.csv`: pass
-`--output_dir data/profiling` and they append `compute/<device>/<model>/` internally. The
+The operator profilers write `<output_dir>/compute/<device>/<model>/<op_name>.csv`. `--output_dir`
+defaults to `data/profiling/vllm/<version>` of `--vllm_version`, and they append `compute/<device>/<model>/` internally. The
 CPU-overhead profiler uses a different layout (see [CPU Overhead Profiling](#cpu-overhead-profiling)).
 
 ### CSV Column Structure
@@ -1078,7 +1106,7 @@ under `--metrics_config_cache_dir`. MoE models use `SklearnMoEExecutionTimePredi
 
 ### CC Backend (`frontier/cc_backend/`)
 
-The `vidur` CC backend trains on `data/profiling/network/<network_device>/all_reduce.csv` and
+The `vidur` CC backend trains on `data/profiling/vllm/<version>/network/<network_device>/all_reduce.csv` and
 `send_recv.csv`:
 
 ```python
@@ -1096,7 +1124,7 @@ backend = CCBackendFactory.create(
 )
 
 # Predicted all-reduce time in ms
-allreduce_ms = backend.predict_allreduce(data_size_bytes=1024 * 1024, num_devices=8)
+allreduce_ms = backend.predict_allreduce(data_size_bytes=1024 * 1024, num_devices=8, cuda_graph=False)
 ```
 
 ---
@@ -1106,7 +1134,7 @@ allreduce_ms = backend.predict_allreduce(data_size_bytes=1024 * 1024, num_device
 - [Public profiling guide](../../docs/profiling/README.md) - Release wrappers and downstream simulator checks
 - [MoE Profiling README](moe/README.md) - Detailed MoE profiling documentation
 - [Linear Op README](linear_op/README.md) - Linear operation profiling details
-- [GDN Profiler README](gdn/README.md) - Qwen3.5 GDN layer profiling
+- [GDN Profiler README](attention/gdn/README.md) - Qwen3.5 GDN layer profiling
 - [Non-KV Cache Overhead README](non_kv_cache_overhead/README.md) - GPU memory profiling for KV block planning
 - [Example Scripts README](example/README.md) - Legacy script documentation
 - [AGENTS.md](../../AGENTS.md) - Project-wide development guidelines

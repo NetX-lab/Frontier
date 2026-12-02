@@ -9,7 +9,11 @@ from frontier.logger import init_logger
 from frontier.metrics import MetricsStore
 from frontier.scheduler import BaseClusterScheduler
 from frontier.scheduler.replica_stage_scheduler import ReplicaStageScheduler
-from frontier.scheduler.utils.dp_dummy_forward import start_dummy_forward
+from frontier.scheduler.utils.dp_dummy_forward import (
+    defer_first_layer,
+    runs_dp_rendezvous,
+    start_dummy_forward,
+)
 from frontier.scheduler.utils.forward_sync_state import source_forward_mode
 from frontier.types import EventType, ClusterType
 
@@ -78,7 +82,10 @@ class ReplicaStageScheduleEvent(BaseEvent):
                 f"queue_batches={[b.id for b in queue_batches]}"
             )
 
-        batch = stage_scheduler.pop_batch_if_not_busy()
+        batch = stage_scheduler.take_forward_start_batch()
+        resuming_forward = batch is not None
+        if batch is None:
+            batch = stage_scheduler.pop_batch_if_not_busy()
         stale_drops = stage_scheduler.consume_last_stale_drops()
         stale_drop_count = len(stale_drops)
         replica_scheduler = None
@@ -110,6 +117,15 @@ class ReplicaStageScheduleEvent(BaseEvent):
                 self._stage_id,
                 stale_drop_count,
                 replica_scheduler.num_running_batches,
+            )
+        if batch is not None and not resuming_forward and getattr(
+            stage_scheduler._execution_time_predictor, "requires_forward_start_agreement", False
+        ):
+            from frontier.scheduler.utils.forward_start_agreement import hold_forward_start
+
+            return hold_forward_start(
+                cluster_scheduler, stage_scheduler, batch, time=self.time,
+                replica_id=self._replica_id, stage_id=self._stage_id,
             )
         return self._schedule_popped_batch(
             metrics_store,
@@ -162,6 +178,16 @@ class ReplicaStageScheduleEvent(BaseEvent):
                 f"stage {self._stage_id}, replica_local_id {self._replica_local_id}"
             )
             return []
+
+        if self._cluster_type == ClusterType.DECODE and not (
+            isinstance(batch, DummyForwardBatch) and batch.issued_with_empty_batch_queue
+        ):
+            # The engine step starts: its KV connector checks and posts the
+            # lane's NIXL READs. A dummy forward issued with an empty batch
+            # queue ran its connector step at issue.
+            lane = cluster_scheduler.get_replica_scheduler(self._replica_id, self._replica_local_id)
+            if hasattr(lane, "on_engine_step_start"):
+                lane.on_engine_step_start(self.time, batch)
 
         if isinstance(batch, DummyForwardBatch):
             return start_dummy_forward(
@@ -236,6 +262,15 @@ class ReplicaStageScheduleEvent(BaseEvent):
                             num_layers,
                         )
                     )
+                    if runs_dp_rendezvous(cluster_scheduler):
+                        batch._prefill_model_execution_components_ms_by_stage = {
+                            self._stage_id: []
+                        }
+                        return defer_first_layer(
+                            cluster_scheduler, self.time, self._replica_id,
+                            self._stage_id, batch, self._replica_local_id,
+                            prefill=True,
+                        )
 
                     # Predict first-layer timing directly (avoid using aggregated stage prediction).
                     execution_time = stage_scheduler._execution_time_predictor.predict_stage_execution_time(
@@ -524,6 +559,13 @@ class ReplicaStageScheduleEvent(BaseEvent):
                             num_layers,
                         )
                     )
+                    if runs_dp_rendezvous(cluster_scheduler):
+                        batch._decode_stage_start_time = self.time
+                        return defer_first_layer(
+                            cluster_scheduler, self.time, self._replica_id,
+                            self._stage_id, batch, self._replica_local_id,
+                            prefill=False,
+                        )
 
                     # Predict the first layer owned by this pipeline stage.
                     execution_time = stage_scheduler._execution_time_predictor.predict_stage_execution_time(

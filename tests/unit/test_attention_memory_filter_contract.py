@@ -4,7 +4,7 @@ from frontier.profiling.attention.main import (
     _filter_standard_attention_inputs_by_memory,
     _validate_explicit_decode_kv_coverage,
 )
-from frontier.profiling.utils import get_attention_input_combinations
+from frontier.profiling.attention.standalone.input_grids import get_attention_input_combinations
 
 
 def _explicit_decode_inputs(kv_cache_size: int):

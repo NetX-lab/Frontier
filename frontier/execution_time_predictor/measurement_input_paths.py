@@ -9,11 +9,18 @@ from collections.abc import Mapping
 
 import pandas as pd
 
+from frontier.config import global_vars
 from frontier.profiling.cpu_overhead.schema import (
     CPU_OVERHEAD_FORWARD_LAUNCH_COLUMNS,
     CPU_OVERHEAD_PIPELINE_STAGE_COLUMN,
 )
-from frontier.types import MeasurementType
+from frontier.profiling.cpu_overhead.validation import select_cpu_overhead_rows
+from frontier.types import ClusterType, MeasurementType
+
+
+ENGINE_STEP_TABLE_STEMS = (
+    "kv_cache_blocks_kernel_only", "input_preparation_kernel_only", "sampling_kernel_only",
+)
 
 
 @dataclass(frozen=True)
@@ -40,14 +47,32 @@ def _derive_device_event_path(config: Any, field_name: str, fallback: str) -> st
 
 def substitute_input_path(
     path: str, *, device: str, model: str, network_device: str | None = None,
+    cluster_type: ClusterType | None = None,
 ) -> str:
-    """Bind compute placeholders and, when supplied, the network placeholder."""
+    """Bind the version and device/model placeholders and explicitly supplied network/role values."""
     if not path:
         return ""
-    resolved = str(path).replace("{DEVICE}", str(device)).replace("{MODEL}", str(model))
+    resolved = (
+        str(path)
+        .replace("{VLLM_VERSION}", global_vars.get_vllm_version())
+        .replace("{DEVICE}", str(device))
+        .replace("{MODEL}", str(model))
+    )
     if network_device is not None:
         resolved = resolved.replace("{NETWORK_DEVICE}", str(network_device))
+    if "{CLUSTER_TYPE}" in resolved:
+        if cluster_type is None:
+            raise ValueError("Profiling path contains {CLUSTER_TYPE} but no cluster_type was supplied")
+        resolved = resolved.replace("{CLUSTER_TYPE}", str(cluster_type))
     return resolved
+
+
+def resolve_common_input_path(config, name, *, device, model, network_device, cluster_type=None, overrides=None):
+    """Resolve a configured table whose name does not vary by measurement family."""
+    key = f"{name}_input_file"
+    value = (overrides or {}).get(key, getattr(config, key, ""))
+    return substitute_input_path(value, device=device, model=model, network_device=network_device,
+                                 cluster_type=cluster_type)
 
 
 def resolve_measurement_input_paths(
@@ -57,6 +82,7 @@ def resolve_measurement_input_paths(
     device: str,
     model: str,
     network_device: str,
+    cluster_type: ClusterType | None = None,
     overrides: Mapping[str, str] | None = None,
 ) -> MeasurementInputPaths:
     """Resolve one canonical set of profiling paths.
@@ -107,14 +133,12 @@ def resolve_measurement_input_paths(
             configured = explicit[alias]
         return substitute_input_path(
             configured, device=device, model=model, network_device=network_device,
+            cluster_type=cluster_type,
         )
 
     def common(name: str) -> str:
-        key = f"{name}_input_file"
-        return substitute_input_path(
-            explicit.get(key, getattr(config, key, "")),
-            device=device, model=model, network_device=network_device,
-        )
+        return resolve_common_input_path(config, name, device=device, model=model, network_device=network_device,
+                                         cluster_type=cluster_type, overrides=explicit)
 
     return MeasurementInputPaths(
         compute=selected("compute", compute),
@@ -128,6 +152,7 @@ def resolve_measurement_input_paths(
 
 def resolve_training_file_paths(
     config: Any, *, device: str, model: str, network_device: str,
+    cluster_type: ClusterType | None = None,
     overrides: Mapping[str, str] | None = None,
 ) -> dict[str, str]:
     """Project canonical family paths into the established public dictionary."""
@@ -140,6 +165,7 @@ def resolve_training_file_paths(
         paths = resolve_measurement_input_paths(
             config, measurement_type, device=device, model=model,
             network_device=network_device, overrides=overrides,
+            cluster_type=cluster_type,
         )
         for name in ("compute", "attention", "moe"):
             resolved[f"{name}{suffix}_input_file"] = getattr(paths, name)
@@ -150,10 +176,11 @@ def resolve_training_file_paths(
         elif measurement_type == MeasurementType.KERNEL_ONLY:
             resolved["cpu_overhead_kernel_only_input_file"] = paths.cpu_overhead
     for name in ("pp_stage_boundary", "pp_receiver_head", "pp_producer_send_path", "pp_prefill_consumer_active",
-                 "kernel_gap"):
-        key = f"{name}_input_file"
-        value = (overrides or {}).get(key, getattr(config, key, ""))
-        resolved[key] = substitute_input_path(value, device=device, model=model, network_device=network_device)
+                 "kernel_gap", *ENGINE_STEP_TABLE_STEMS):
+        resolved[f"{name}_input_file"] = resolve_common_input_path(
+            config, name, device=device, model=model, network_device=network_device,
+            cluster_type=cluster_type, overrides=overrides,
+        )
     return resolved
 
 
@@ -177,6 +204,14 @@ def uses_two_stream_eager_pricing(
     columns = pd.read_csv(cpu_overhead_input_file, nrows=0).columns
     if not any(column in columns for column in CPU_OVERHEAD_FORWARD_LAUNCH_COLUMNS):
         return False
+    model_name = replica_config.model_config.get_name()
+    tensor_parallel_degree = replica_config.attn_tensor_parallel_size
+    num_pipeline_stages = replica_config.num_pipeline_stages
+    rows = select_cpu_overhead_rows(
+        pd.read_csv(cpu_overhead_input_file), model_name=model_name,
+        tensor_parallel_degree=tensor_parallel_degree, sys_arch=sys_arch,
+        file_path=cpu_overhead_input_file,
+    )
     if sys_arch == "pd-af-disaggregation":
         raise ValueError(
             f"{cpu_overhead_input_file} carries forward_launch, but PD-AF does not "
@@ -187,14 +222,6 @@ def uses_two_stream_eager_pricing(
             f"{cpu_overhead_input_file} carries forward_launch without {CPU_OVERHEAD_PIPELINE_STAGE_COLUMN}; "
             "republish it from the CPU-probe logs with frontier.profiling.cpu_overhead.vllm_cpu_probe."
         )
-    model_name = replica_config.model_config.get_name()
-    tensor_parallel_degree = replica_config.attn_tensor_parallel_size
-    num_pipeline_stages = replica_config.num_pipeline_stages
-    rows = pd.read_csv(
-        cpu_overhead_input_file,
-        usecols=["model_name", "tensor_parallel_degree", CPU_OVERHEAD_PIPELINE_STAGE_COLUMN],
-    )
-    rows = rows[(rows["model_name"] == model_name) & (rows["tensor_parallel_degree"] == tensor_parallel_degree)]
     stages = set(rows[CPU_OVERHEAD_PIPELINE_STAGE_COLUMN])
     if stages != set(range(num_pipeline_stages)):
         raise ValueError(

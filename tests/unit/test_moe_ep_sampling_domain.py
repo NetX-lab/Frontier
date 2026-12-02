@@ -14,7 +14,7 @@ from frontier.profiling.moe.moe_input import (
     get_runtime_legal_expert_parallel_sizes,
     resolve_moe_expert_parallel_sizes,
 )
-from frontier.profiling.utils import get_num_tokens_to_profile
+from frontier.profiling.common.token_grids import get_num_tokens_to_profile
 
 
 def test_runtime_legal_ep_sizes_include_every_positive_divisor() -> None:
@@ -120,11 +120,13 @@ def test_moe_configuration_count_includes_load_distribution_samples() -> None:
         num_tokens_count=3,
         tensor_parallel_count=3,
         expert_parallel_count=4,
+        routed_layer_group_count=1,
         cases_per_parallel_point=cases_per_parallel_point,
     ) == 216
     assert moe_main._count_moe_configurations(
         num_tokens_count=3,
         tensor_parallel_count=1,
         expert_parallel_count=4,
+        routed_layer_group_count=1,
         cases_per_parallel_point=cases_per_parallel_point,
     ) == 72

@@ -8,6 +8,7 @@ max_model_len.
 """
 
 import pytest
+from types import SimpleNamespace
 
 from frontier.config import (
     FixedRequestLengthGeneratorConfig,
@@ -18,6 +19,7 @@ from frontier.config import (
     Sj2qFastserveLiteSchedulerConfig,
     Sj2qPenaltyOnlySchedulerConfig,
     SyntheticRequestGeneratorConfig,
+    SpeculativeDecodingConfig,
     VllmV1SchedulerConfig,
 )
 from frontier.entities import Replica, Request
@@ -56,6 +58,7 @@ SCHEDULERS = [
 
 class _ClusterScheduler:
     def __init__(self, replica_id: int, num_stages: int) -> None:
+        self._config = SimpleNamespace(decode_attn_micro_batch_size=4)
         self._contexts = {
             (replica_id, stage_id): StageExecutionContext(
                 replica_id=replica_id, stage_id=stage_id, ep_size=1
@@ -71,13 +74,16 @@ def _build_scheduler(
     scheduler_class=VLLMv1EngineReplicaScheduler,
     config_class=VllmV1SchedulerConfig,
     cluster_type=ClusterType.PREFILL,
+    replica_fields=None,
     **config_fields,
 ):
-    replica_config = ReplicaConfig(
+    replica_options = dict(
         model_name="meta-llama/Llama-2-7b-hf",
         device="a100",
         network_device="a100_pairwise_nvlink",
     )
+    replica_options.update(replica_fields or {})
+    replica_config = ReplicaConfig(**replica_options)
     request_generator_config = SyntheticRequestGeneratorConfig(
         num_requests=1,
         length_generator_config=FixedRequestLengthGeneratorConfig(
@@ -93,8 +99,7 @@ def _build_scheduler(
             block_size=16,
             batch_size_cap=4,
             max_tokens_in_batch=256,
-            enable_chunked_prefill=True,
-            **config_fields,
+            **{"enable_chunked_prefill": True, **config_fields},
         ),
         request_generator_config=request_generator_config,
         replica=replica,
@@ -102,6 +107,96 @@ def _build_scheduler(
         cluster_scheduler=_ClusterScheduler(replica.id, replica.num_pipeline_stages),
         cluster_type=cluster_type,
     )
+
+
+# Unified DECODE accepts async scheduling (test_decode_output_placeholders.py).
+@pytest.mark.parametrize("cluster_type", [
+    ClusterType.DECODE_ATTN, ClusterType.DECODE_FFN,
+])
+def test_async_scheduling_rejects_disaggregated_roles(cluster_type):
+    with pytest.raises(NotImplementedError, match="Async scheduling requires"):
+        _build_scheduler(cluster_type=cluster_type, async_scheduling=True)
+
+
+def test_async_prefill_scheduling_rejects_chunked_prefill():
+    with pytest.raises(NotImplementedError, match="Async scheduling on PREFILL requires"):
+        _build_scheduler(async_scheduling=True)
+
+
+def test_async_prefill_scheduling_accepts_whole_prompts():
+    scheduler = _build_scheduler(async_scheduling=True, enable_chunked_prefill=False)
+    assert scheduler._max_concurrent_batches == 2
+    assert not scheduler._uses_output_placeholders
+
+
+@pytest.mark.parametrize("scheduler_class,config_class,replica_fields,config_fields", [
+    (VLLMv1EngineReplicaScheduler, VllmV1SchedulerConfig, {"num_pipeline_stages": 2}, {}),
+    (VLLMv1EngineReplicaScheduler, VllmV1SchedulerConfig, {}, {"scheduling_policy": "priority"}),
+    (VLLMv1EngineReplicaScheduler, VllmV1SchedulerConfig, {}, {"enable_prefix_caching": True}),
+    (
+        VLLMv1EngineReplicaScheduler, VllmV1SchedulerConfig,
+        {"speculative_decoding_config": SpeculativeDecodingConfig(enabled=True)}, {},
+    ),
+    (
+        VLLMv1EngineReplicaScheduler, VllmV1SchedulerConfig,
+        {"model_name": "Qwen3.8-2.4T-A95B-Quark-MXFP4"}, {},
+    ),
+    (SJ2QFastServeLiteReplicaScheduler, Sj2qFastserveLiteSchedulerConfig, {}, {}),
+])
+def test_async_prefill_scheduling_rejects_unsupported_scopes(
+    scheduler_class, config_class, replica_fields, config_fields
+):
+    with pytest.raises(NotImplementedError, match="Async scheduling on PREFILL requires"):
+        _build_scheduler(
+            scheduler_class, config_class, ClusterType.PREFILL,
+            replica_fields=replica_fields,
+            async_scheduling=True,
+            **{"enable_chunked_prefill": False, **config_fields},
+        )
+
+
+def test_async_monolithic_scheduling_accepts_ordinary_cache_pp1_dp1():
+    scheduler = _build_scheduler(cluster_type=ClusterType.MONOLITHIC, async_scheduling=True)
+    assert scheduler._max_concurrent_batches == 2
+    assert not scheduler._uses_output_placeholders
+
+
+@pytest.mark.parametrize("stages", [1, 2])
+def test_queue_depth_without_async_scheduling_is_the_pipeline_depth(stages):
+    scheduler = _build_scheduler(
+        cluster_type=ClusterType.MONOLITHIC, replica_fields={"num_pipeline_stages": stages}
+    )
+    assert scheduler._max_concurrent_batches == stages
+
+
+@pytest.mark.parametrize("scheduler_class,config_class", SCHEDULERS[1:])
+def test_async_scheduling_rejects_scheduler_subclasses(
+    scheduler_class, config_class
+):
+    with pytest.raises(NotImplementedError, match="Async scheduling requires"):
+        _build_scheduler(
+            scheduler_class, config_class, ClusterType.MONOLITHIC,
+            async_scheduling=True,
+        )
+
+
+@pytest.mark.parametrize("replica_fields,config_fields", [
+    ({"num_pipeline_stages": 2}, {}),
+    ({"attn_dp": 2}, {}),
+    ({}, {"enable_prefix_caching": True}),
+    ({"speculative_decoding_config": SpeculativeDecodingConfig(enabled=True)}, {}),
+    ({"model_name": "Qwen3.8-2.4T-A95B-Quark-MXFP4"}, {}),
+])
+def test_async_scheduling_rejects_unsupported_runtime_scopes(
+    replica_fields, config_fields
+):
+    with pytest.raises(NotImplementedError, match="Async scheduling requires"):
+        _build_scheduler(
+            cluster_type=ClusterType.MONOLITHIC,
+            replica_fields=replica_fields,
+            async_scheduling=True,
+            **config_fields,
+        )
 
 
 def test_a_prompt_beyond_the_workload_bound_is_scheduled_whole() -> None:

@@ -17,7 +17,7 @@ echo "=========================================="
 echo ""
 
 # Configuration
-TEST_DATA_PATH="data/profiling/compute/a800/mixtral_8x7b_moe/moe.csv"
+TEST_DATA_PATH="data/profiling/vllm/v0.10.2/compute/a800/mixtral_8x7b_moe/moe.csv"
 TEST_OUTPUT_DIR="cache/trained_models"
 TEST_MODEL_NAME="mixtral_8x7b_moe"
 TEST_DEVICE="a800"

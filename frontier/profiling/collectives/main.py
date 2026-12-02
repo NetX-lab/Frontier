@@ -19,6 +19,8 @@ except ImportError:
     ray = None
     RAY_AVAILABLE = False
 
+from frontier.config.vllm_versions import profiling_data_dir
+from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.logger import init_logger
 from frontier.profiling.collectives.collectives_input import (
     CollectivesInput,
@@ -26,12 +28,13 @@ from frontier.profiling.collectives.collectives_input import (
     precision_to_dtype as _precision_to_dtype,
 )
 from frontier.profiling.common.accelerator import get_available_gpu_ids
-from frontier.profiling.utils import get_collectives_inputs
+from frontier.profiling.collectives.collectives_input import get_collectives_inputs
 
 logger = init_logger(__name__)
 
 def parse_args():
     parser = argparse.ArgumentParser(description="GPU collective profiling")
+    add_vllm_version_argument(parser)
     parser.add_argument(
         "--disable_ray",
         action="store_true",
@@ -52,7 +55,7 @@ def parse_args():
     parser.add_argument(
         "--output_dir",
         type=str,
-        default="profiling_outputs",
+        default=None,
         help="Output directory for profiling results",
     )
     parser.add_argument(
@@ -88,12 +91,15 @@ def parse_args():
     if any(value <= 0 for value in args.num_workers_per_node_combinations):
         parser.error("--num_workers_per_node_combinations must be positive")
 
-    args.output_dir = os.path.join(
-        args.output_dir,
-        "collective",
-        datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S"),
-    )
-    os.makedirs(args.output_dir, exist_ok=True)
+    args.default_output = args.output_dir is None
+    if args.default_output:
+        args.output_dir = os.path.join(profiling_data_dir(args.vllm_version), "network", datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S"))
+    else:
+        args.output_dir = os.path.join(
+            args.output_dir,
+            "collective",
+            datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S"),
+        )
     return args
 
 
@@ -242,6 +248,7 @@ def _write_results(all_results: list[dict], args) -> str:
 
 def main():
     args = parse_args()
+    os.makedirs(args.output_dir, exist_ok=not args.default_output)
 
     if args.disable_ray:
         available_gpus = get_available_gpu_ids(args.num_gpus)

@@ -14,7 +14,7 @@ Usage:
         --num_tensor_parallel_workers 1 2 4 8 \
         --expert_parallel_sizes 1 2 4 8 \
         --device a100 \
-        --output_dir data/profiling
+        --output_dir data/profiling/vllm/v0.10.2
 
 Multi-GPU modes:
     1. Ray mode (default): Uses Ray for distributed profiling across GPUs
@@ -25,6 +25,8 @@ Multi-GPU modes:
 
 from __future__ import annotations
 
+import itertools
+import json
 import os
 import sys
 import argparse
@@ -42,7 +44,10 @@ try:
 except ImportError:
     torch = None
 
+from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
+from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.config.precision_type import PrecisionType
+from frontier.moe_routing_runtime import MOE_GATING_ROUTING_RUNTIME_PATHS
 from frontier.moe_gating_runtime import (
     DEFAULT_MOE_GATING_RUNTIME_CONTEXT,
 )
@@ -56,22 +61,33 @@ except ImportError:
     RAY_AVAILABLE = False
     ray = None
 
+from frontier.attention.families import STEP5_ATTENTION_FAMILY
+from frontier.attention.model_binding import resolve_runtime_attention_family
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.common.accelerator import (
     get_available_gpu_ids,
     set_process_visible_device,
 )
-from frontier.profiling.utils import (
+from frontier.profiling.common.runtime_identity import step5_measurement_columns
+from frontier.profiling.common.output_paths import build_profile_method_output_path
+from frontier.profiling.common.profile_method import (
     EXPORTABLE_PROFILE_METHOD_CHOICES,
-    ProfileMethod,
-    build_profile_method_output_path,
-    build_profiling_output_path,
-    get_num_tokens_to_profile,
     normalize_profile_method,
     profile_method_to_measurement_type,
     require_profiling_dependencies,
 )
+from frontier.profiling.common.token_grids import get_num_tokens_to_profile
 from frontier.profiling.moe.moe_input import resolve_moe_expert_parallel_sizes
+from frontier.profiling.moe.moe_profile_identity import balanced_routing_columns
+from frontier.profiling.moe.moe_rank_plan import (
+    parse_dp_lane_local_rows,
+    plan_dp_lane_rows,
+    validate_lane_rows_args,
+)
+from frontier.profiling.moe.routed_layer_groups import (
+    RoutedLayerGroup,
+    resolve_routed_layer_groups,
+)
 
 MoEWrapper = None
 
@@ -145,7 +161,7 @@ def _worker_profile_task(
         num_tensor_parallel_workers=wrapper_args["num_tensor_parallel_workers"],
         expert_parallel_size=wrapper_args["expert_parallel_size"],
         profile_method=wrapper_args["profile_method"],
-        rank=0,  # Always rank 0 within this GPU's context
+        rank=wrapper_args["rank"],
         output_dir=wrapper_args["output_dir"],
         use_vllm_kernel=wrapper_args["use_vllm_kernel"],
         use_fp8=wrapper_args.get("use_fp8", False),
@@ -157,19 +173,17 @@ def _worker_profile_task(
         gating_runtime_context=wrapper_args.get(
             "gating_runtime_context", DEFAULT_MOE_GATING_RUNTIME_CONTEXT
         ),
+        routed_layer_group=wrapper_args["routed_layer_group"],
     )
 
-    result = wrapper.profile(
-        num_tokens=profile_args["num_tokens"],
-        load_distribution=profile_args["load_distribution"],
-        seed=profile_args["seed"],
-    )
+    result = wrapper.profile(**profile_args)
 
     return result
 
 
 def parse_args():
     parser = argparse.ArgumentParser(description="MoE Profiling")
+    add_vllm_version_argument(parser)
     parser.add_argument(
         "--disable_ray",
         action="store_true",
@@ -190,8 +204,8 @@ def parse_args():
     parser.add_argument(
         "--output_dir",
         type=str,
-        default="data/profiling",
-        help="Root output directory for profiling results (default: data/profiling)",
+        default=None,
+        help="Root output directory (default: selected vLLM profiling directory)",
     )
     parser.add_argument(
         "--models",
@@ -244,6 +258,11 @@ def parse_args():
             "Exact num_tokens points to profile. "
             "When provided, this bypasses the default max_tokens grid."
         ),
+    )
+    parser.add_argument(
+        "--dp_lane_local_rows", type=parse_dp_lane_local_rows, nargs="+",
+        help="One comma-separated SP-local row vector per forward, in DP lane order. "
+             "Replaces the token grid and profiles every distinct rank class and gate width.",
     )
     parser.add_argument(
         "--profile_method",
@@ -333,10 +352,22 @@ def parse_args():
         "--routing_runtime_path",
         type=str,
         default="standard_fused_topk",
-        choices=["standard_fused_topk", "uniform_topk"],
+        choices=sorted(MOE_GATING_ROUTING_RUNTIME_PATHS),
         help=(
             "Routing runtime path to profile for moe_gating_routing_topk. "
             "Use uniform_topk for runtime-equivalent uniform-routing profiling."
+        ),
+    )
+    parser.add_argument("--routing_input_file", type=Path,
+                        help="Explicit source/census routing inputs for position_cyclic profiling")
+    parser.add_argument(
+        "--profiled_ep_rank",
+        default="first",
+        choices=["first", "last_routed"],
+        help=(
+            "EP rank whose local experts are measured: rank 0, or the rank of the "
+            "highest routed expert. With balanced routing, last_routed measures the "
+            "partly filled rank of a step whose tokens do not reach every rank."
         ),
     )
     parser.add_argument(
@@ -349,8 +380,36 @@ def parse_args():
             "prefill_hot enables a prefill-only hot-context prefix before timing."
         ),
     )
+    parser.add_argument(
+        "--source_revision",
+        default=None,
+        help="Frontier source revision; attaches runtime identity columns.",
+    )
+    parser.add_argument(
+        "--model_config_revision",
+        default=None,
+        help="Upstream model config revision; attaches runtime identity columns.",
+    )
+    parser.add_argument(
+        "--dry_run",
+        action="store_true",
+        help="Print the profiling grid as JSON and exit without torch or GPUs.",
+    )
     args = parser.parse_args()
+    resolve_output_root(args)
+    if (args.source_revision is None) != (args.model_config_revision is None):
+        parser.error("--source_revision and --model_config_revision must be given together")
+    if (args.routing_runtime_path == "position_cyclic") != (args.routing_input_file is not None):
+        parser.error("position_cyclic requires --routing_input_file; other routing paths cannot consume it")
+    if args.routing_input_file is not None and args.profiled_ep_rank != "first":
+        parser.error("position_cyclic cells name their EP rank; --profiled_ep_rank applies to generated routing")
+    if args.dp_lane_local_rows and args.profiled_ep_rank != "first":
+        parser.error("--dp_lane_local_rows plans every EP rank; --profiled_ep_rank applies to generated routing")
     args.profile_method = normalize_profile_method(args.profile_method)
+    try:
+        validate_lane_rows_args(args)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     return args, args.enable_load_imbalance
 
@@ -494,7 +553,21 @@ def _moe_required_target_columns() -> tuple[str, ...]:
 MOE_REQUIRED_TARGET_COLUMNS = _moe_required_target_columns()
 
 
-def _validate_canonical_moe_result_df(df: pd.DataFrame, *, model: str) -> None:
+def _validate_canonical_moe_result_df(df: pd.DataFrame, *, model: str, operator_facts=None, expected_cells=None) -> None:
+    if operator_facts is not None:
+        from frontier.moe_routing_runtime import filter_moe_operator_rows
+        if not operator_facts or not expected_cells:
+            raise ValueError("Position MoE output requires selected bindings and the expected cell inventory")
+        for facts in operator_facts.values():
+            filter_moe_operator_rows(df, operator_facts=facts, requested_runtime_path="position_cyclic", source_name=model)
+        keys = ["moe_input_id", "moe_layer_ids", "moe_frame_scope", "moe_source_lane_id", "moe_ep_rank"]
+        actual = [tuple(None if pd.isna(value) else value for value in row)
+                  for row in df[keys].itertuples(index=False, name=None)]
+        if len(actual) != len(set(actual)) or set(actual) != set(expected_cells):
+            raise ValueError("MoE output has missing, duplicate or unexpected physical cells")
+        return
+    if "routing_runtime_path" in df and df["routing_runtime_path"].eq("position_cyclic").any():
+        raise ValueError("Position MoE output requires selected bindings before legacy target validation")
     required_target_columns = _moe_required_target_columns()
     missing_columns = [col for col in required_target_columns if col not in df.columns]
     if missing_columns:
@@ -551,17 +624,33 @@ def _get_moe_cases_per_parallel_point(args: argparse.Namespace) -> int:
     return len(args.load_distributions) * args.num_samples_per_distribution
 
 
+def _routed_layer_groups_to_profile(
+    model_config: ModelConfig,
+) -> Tuple[Optional[RoutedLayerGroup], ...]:
+    """Return the routed layer groups measured separately.
+
+    ``None`` stands for the single model-wide setting of a model without groups.
+    """
+    return resolve_routed_layer_groups(model_config) or (None,)
+
+
 def _count_moe_configurations(
     *,
     num_tokens_count: int,
     tensor_parallel_count: int,
     expert_parallel_count: int,
+    routed_layer_group_count: int,
     cases_per_parallel_point: int,
+    routing_inputs=None,
+    expert_parallel_sizes=(),
 ) -> int:
+    if routing_inputs is not None:
+        return routed_layer_group_count * sum(len(_position_profile_cases(routing_inputs, size)) for size in expert_parallel_sizes)
     return (
         num_tokens_count
         * tensor_parallel_count
         * expert_parallel_count
+        * routed_layer_group_count
         * cases_per_parallel_point
     )
 
@@ -574,7 +663,7 @@ def _build_moe_confirmation_sections(
     num_tokens_count: int,
     use_vllm_kernel: bool,
 ):
-    from frontier.profiling.utils.confirmation import build_moe_config_sections
+    from frontier.profiling.common.confirmation import build_moe_config_sections
 
     first_model = args.models[0]
     first_model_config = model_configs[first_model]
@@ -602,12 +691,25 @@ def _build_moe_confirmation_sections(
     for model in args.models:
         model_config = model_configs[model]
         ep_sizes = resolved_ep_sizes_by_model[model]
-        model_configurations = _count_moe_configurations(
-            num_tokens_count=num_tokens_count,
-            tensor_parallel_count=len(args.num_tensor_parallel_workers),
-            expert_parallel_count=len(ep_sizes),
-            cases_per_parallel_point=cases_per_parallel_point,
+        layer_groups = _routed_layer_groups_to_profile(model_config)
+        model_configurations = (
+            len(_lane_rank_tasks(args, model_config))
+            if getattr(args, "dp_lane_local_rows", None)
+            else _count_moe_configurations(
+                num_tokens_count=num_tokens_count,
+                tensor_parallel_count=len(args.num_tensor_parallel_workers),
+                expert_parallel_count=len(ep_sizes),
+                routed_layer_group_count=len(layer_groups),
+                cases_per_parallel_point=cases_per_parallel_point,
+                routing_inputs=_routing_inputs_for_model(args, model_config),
+                expert_parallel_sizes=ep_sizes,
+            )
         )
+        layer_group_text = ""
+        if layer_groups != (None,):
+            layer_group_text = (
+                f"routed layer groups={[group.layer_range for group in layer_groups]}; "
+            )
         total_configurations += model_configurations
         _, model_precision = _resolve_precision_for_model(
             model_config,
@@ -618,7 +720,7 @@ def _build_moe_confirmation_sections(
             (
                 model,
                 f"{model_config.num_experts} experts; EP={ep_sizes}; "
-                f"precision={model_precision}; "
+                f"precision={model_precision}; {layer_group_text}"
                 f"{model_configurations:,} configurations",
             )
         )
@@ -653,6 +755,54 @@ def _build_moe_confirmation_sections(
         raise RuntimeError("MoE confirmation sections are missing Profiling Matrix.")
 
     return sections
+
+
+def _lane_rank_tasks(args: argparse.Namespace, model_config: ModelConfig) -> list[dict]:
+    sizes = resolve_moe_expert_parallel_sizes(model_config.num_experts, args.expert_parallel_sizes)
+    return [task.to_dict() for task in plan_dp_lane_rows(
+        args.dp_lane_local_rows, expert_parallel_size=sizes[0],
+        num_experts=model_config.num_experts, router_topk=model_config.num_experts_per_tok,
+    )]
+
+
+def _num_tokens_for_args(args: argparse.Namespace) -> list[int]:
+    if args.dp_lane_local_rows:
+        return sorted({
+            task["num_tokens"] for model in args.models
+            for task in _lane_rank_tasks(args, ModelConfig.from_model_name(model))
+        })
+    return get_num_tokens_to_profile(
+        args.max_tokens, extra_num_tokens=args.extra_num_tokens,
+        num_tokens_list=args.num_tokens_list,
+    )
+
+
+def _profile_cases(args, model_config, num_tokens_to_profile, routing_inputs, expert_parallel_size):
+    """Return one EP size's cases; ``ep_rank`` is the rank of the wrapper that runs each."""
+    if routing_inputs is not None:
+        return [dict(case, ep_rank=0)
+                for case in _position_profile_cases(routing_inputs, expert_parallel_size)]
+    if getattr(args, "dp_lane_local_rows", None):
+        return [dict(task, load_distribution="balanced", seed=0)
+                for task in _lane_rank_tasks(args, model_config)]
+    if args.enable_load_imbalance:
+        return [dict(num_tokens=rows, load_distribution=distribution, seed=seed, ep_rank=0,
+                     profiled_ep_rank=args.profiled_ep_rank)
+                for rows in num_tokens_to_profile for distribution in args.load_distributions
+                for seed in range(args.num_samples_per_distribution)]
+    return [dict(num_tokens=rows, load_distribution="uniform", seed=None, ep_rank=0,
+                 profiled_ep_rank=args.profiled_ep_rank)
+            for rows in num_tokens_to_profile]
+
+
+PROFILE_ARG_NAMES = (
+    "num_tokens", "load_distribution", "seed", "gating_num_tokens", "routing_cell", "profiled_ep_rank",
+)
+
+
+def _profile_args(test_case: dict) -> dict:
+    """Select the ``MoEWrapper.profile`` arguments a case carries."""
+    return {name: test_case[name] for name in PROFILE_ARG_NAMES if name in test_case}
 
 
 def profile_model(
@@ -690,6 +840,8 @@ def profile_model(
         model_config.num_experts,
         args.expert_parallel_sizes,
     )
+    routing_inputs = _routing_inputs_for_model(args, model_config)
+    routed_layer_groups = _routed_layer_groups_to_profile(model_config)
 
     all_results = []
     measurement_type = profile_method_to_measurement_type(args.profile_method).value
@@ -733,6 +885,7 @@ def profile_model(
                     num_tokens_count=len(num_tokens_to_profile),
                     tensor_parallel_count=1,
                     expert_parallel_count=len(expert_parallel_sizes),
+                    routed_layer_group_count=len(routed_layer_groups),
                     cases_per_parallel_point=cases_per_parallel_point,
                 )
             )
@@ -744,7 +897,9 @@ def profile_model(
             result["measurement_type"] = measurement_type
             all_results.append(result)
 
-        for expert_parallel_size in expert_parallel_sizes:
+        for expert_parallel_size, routed_layer_group in itertools.product(
+            expert_parallel_sizes, routed_layer_groups
+        ):
             # Validate EP size
             if model_config.num_experts % expert_parallel_size != 0:
                 raise ValueError(
@@ -752,146 +907,139 @@ def profile_model(
                     f"expert_parallel_size ({expert_parallel_size})"
                 )
 
-            # Generate test cases based on load imbalance settings
-            if args.enable_load_imbalance:
-                test_cases = []
-                for num_tokens in num_tokens_to_profile:
-                    for load_dist in args.load_distributions:
-                        for seed in range(args.num_samples_per_distribution):
-                            test_cases.append({
-                                "num_tokens": num_tokens,
-                                "load_distribution": load_dist,
-                                "seed": seed,
-                            })
-            else:
-                test_cases = [
-                    {"num_tokens": num_tokens, "load_distribution": "uniform", "seed": None}
-                    for num_tokens in num_tokens_to_profile
-                ]
+            test_cases = _profile_cases(
+                args, model_config, num_tokens_to_profile, routing_inputs, expert_parallel_size
+            )
+            cases_by_rank = {}
+            for test_case in test_cases:
+                cases_by_rank.setdefault(test_case["ep_rank"], []).append(test_case)
 
-            # Common wrapper arguments for this (TP, EP) combination
-            wrapper_args = {
-                "num_tensor_parallel_workers": num_tensor_parallel_workers,
-                "expert_parallel_size": expert_parallel_size,
-                "profile_method": args.profile_method,
-                "output_dir": args.output_dir,
-                "use_vllm_kernel": use_vllm_kernel,
-                "use_fp8": resolved_use_fp8,
-                "per_channel_quant": args.per_channel_quant,
-                "block_shape": resolved_block_shape,
-            }
-            if hasattr(args, "routing_runtime_path"):
-                wrapper_args["routing_runtime_path"] = args.routing_runtime_path
-            if hasattr(args, "gating_runtime_context"):
-                wrapper_args["gating_runtime_context"] = args.gating_runtime_context
-
-            # Convert model_config to dict for multiprocessing serialization
-            model_config_dict = model_config.to_dict()
-
-            if not args.disable_ray:
-                # Ray mode: create actors and submit tasks
-                model_wrappers = []
-                for rank in range(args.num_gpus):
-                    ray_wrapper_init_args = [
-                        model_config,
-                        num_tensor_parallel_workers,
-                        expert_parallel_size,
-                        args.profile_method,
-                        rank,
-                        args.output_dir,
-                        use_vllm_kernel,
-                        resolved_use_fp8,
-                        args.per_channel_quant,
-                        resolved_block_shape,
-                    ]
-                    if hasattr(args, "routing_runtime_path"):
-                        ray_wrapper_init_args.append(args.routing_runtime_path)
-                    if hasattr(args, "gating_runtime_context"):
-                        ray_wrapper_init_args.append(args.gating_runtime_context)
-                    model_wrappers.append(
-                        moe_wrapper_actor.remote(*ray_wrapper_init_args)
-                    )
-
-                for test_case in test_cases:
-                    worker_id = len(ray_promises) % args.num_gpus
-                    promise = model_wrappers[worker_id].profile.remote(
-                        num_tokens=test_case["num_tokens"],
-                        load_distribution=test_case["load_distribution"],
-                        seed=test_case["seed"],
-                    )
-                    ray_promises.append(promise)
-
-                    if len(ray_promises) >= args.num_gpus:
-                        results = ray.get(ray_promises)
-                        for r in results:
-                            _collect_result(r)
-                        ray_promises = []
-                    pbar.update(1)
-
-            elif actual_num_gpus > 1:
-                # Non-Ray multi-GPU mode: use ProcessPoolExecutor
-                tasks_by_gpu = {gpu_id: [] for gpu_id in available_gpus}
-                for idx, test_case in enumerate(test_cases):
-                    gpu_id = available_gpus[idx % actual_num_gpus]
-                    gpu_local_idx = available_gpus.index(gpu_id)
-                    tasks_by_gpu[gpu_id].append(
-                        (gpu_id, gpu_local_idx, model_config_dict, wrapper_args, test_case)
-                    )
-
-                # One executor per GPU to keep worker-to-GPU affinity stable.
-                ctx = mp.get_context("spawn")
-                executors = {
-                    gpu_id: ProcessPoolExecutor(max_workers=1, mp_context=ctx)
-                    for gpu_id in available_gpus
-                }
-                futures = []
-                try:
-                    for gpu_id, gpu_tasks in tasks_by_gpu.items():
-                        executor = executors[gpu_id]
-                        for task in gpu_tasks:
-                            futures.append(executor.submit(_worker_profile_task, task))
-                    for future in as_completed(futures):
-                        result = future.result()
-                        _collect_result(result)
-                        pbar.update(1)
-                finally:
-                    for executor in executors.values():
-                        executor.shutdown(wait=True)
-            else:
-                # Single-GPU sequential mode
-                import torch
-                set_process_visible_device(available_gpus[0], torch_module=torch)
-                torch.cuda.set_device(0)
-
-                wrapper_kwargs = {
-                    "model_config": model_config,
+            for ep_rank, test_cases in sorted(cases_by_rank.items()):
+                # Common wrapper arguments for this (TP, EP) combination
+                wrapper_args = {
                     "num_tensor_parallel_workers": num_tensor_parallel_workers,
                     "expert_parallel_size": expert_parallel_size,
+                    "rank": ep_rank,
                     "profile_method": args.profile_method,
-                    "rank": 0,
                     "output_dir": args.output_dir,
                     "use_vllm_kernel": use_vllm_kernel,
                     "use_fp8": resolved_use_fp8,
                     "per_channel_quant": args.per_channel_quant,
                     "block_shape": resolved_block_shape,
+                    "routed_layer_group": routed_layer_group,
                 }
                 if hasattr(args, "routing_runtime_path"):
-                    wrapper_kwargs["routing_runtime_path"] = args.routing_runtime_path
+                    wrapper_args["routing_runtime_path"] = args.routing_runtime_path
                 if hasattr(args, "gating_runtime_context"):
-                    wrapper_kwargs["gating_runtime_context"] = (
-                        args.gating_runtime_context
-                    )
+                    wrapper_args["gating_runtime_context"] = args.gating_runtime_context
 
-                wrapper = moe_wrapper_class(**wrapper_kwargs)
+                # Convert model_config to dict for multiprocessing serialization
+                model_config_dict = model_config.to_dict()
 
-                for test_case in test_cases:
-                    result = wrapper.profile(
-                        num_tokens=test_case["num_tokens"],
-                        load_distribution=test_case["load_distribution"],
-                        seed=test_case["seed"],
-                    )
-                    _collect_result(result)
-                    pbar.update(1)
+                if not args.disable_ray:
+                    # Ray mode: create actors and submit tasks
+                    model_wrappers = []
+                    for _ in range(args.num_gpus):
+                        ray_wrapper_init_args = [
+                            model_config,
+                            num_tensor_parallel_workers,
+                            expert_parallel_size,
+                            args.profile_method,
+                            ep_rank,
+                            args.output_dir,
+                            use_vllm_kernel,
+                            resolved_use_fp8,
+                            args.per_channel_quant,
+                            resolved_block_shape,
+                        ]
+                        if hasattr(args, "routing_runtime_path"):
+                            ray_wrapper_init_args.append(args.routing_runtime_path)
+                        if hasattr(args, "gating_runtime_context"):
+                            ray_wrapper_init_args.append(args.gating_runtime_context)
+                        # Ray appends positional init args, so the group goes by keyword.
+                        model_wrappers.append(
+                            moe_wrapper_actor.remote(
+                                *ray_wrapper_init_args,
+                                routed_layer_group=routed_layer_group,
+                            )
+                        )
+
+                    for test_case in test_cases:
+                        worker_id = len(ray_promises) % args.num_gpus
+                        promise = model_wrappers[worker_id].profile.remote(
+                            **_profile_args(test_case),
+                        )
+                        ray_promises.append(promise)
+
+                        if len(ray_promises) >= args.num_gpus:
+                            results = ray.get(ray_promises)
+                            for r in results:
+                                _collect_result(r)
+                            ray_promises = []
+                        pbar.update(1)
+
+                elif actual_num_gpus > 1:
+                    # Non-Ray multi-GPU mode: use ProcessPoolExecutor
+                    tasks_by_gpu = {gpu_id: [] for gpu_id in available_gpus}
+                    for idx, test_case in enumerate(test_cases):
+                        gpu_id = available_gpus[idx % actual_num_gpus]
+                        gpu_local_idx = available_gpus.index(gpu_id)
+                        tasks_by_gpu[gpu_id].append(
+                            (gpu_id, gpu_local_idx, model_config_dict, wrapper_args,
+                             _profile_args(test_case))
+                        )
+
+                    # One executor per GPU to keep worker-to-GPU affinity stable.
+                    ctx = mp.get_context("spawn")
+                    executors = {
+                        gpu_id: ProcessPoolExecutor(max_workers=1, mp_context=ctx)
+                        for gpu_id in available_gpus
+                    }
+                    futures = []
+                    try:
+                        for gpu_id, gpu_tasks in tasks_by_gpu.items():
+                            executor = executors[gpu_id]
+                            for task in gpu_tasks:
+                                futures.append(executor.submit(_worker_profile_task, task))
+                        for future in as_completed(futures):
+                            result = future.result()
+                            _collect_result(result)
+                            pbar.update(1)
+                    finally:
+                        for executor in executors.values():
+                            executor.shutdown(wait=True)
+                else:
+                    # Single-GPU sequential mode
+                    import torch
+                    set_process_visible_device(available_gpus[0], torch_module=torch)
+                    torch.cuda.set_device(0)
+
+                    wrapper_kwargs = {
+                        "model_config": model_config,
+                        "num_tensor_parallel_workers": num_tensor_parallel_workers,
+                        "expert_parallel_size": expert_parallel_size,
+                        "profile_method": args.profile_method,
+                        "rank": ep_rank,
+                        "output_dir": args.output_dir,
+                        "use_vllm_kernel": use_vllm_kernel,
+                        "use_fp8": resolved_use_fp8,
+                        "per_channel_quant": args.per_channel_quant,
+                        "block_shape": resolved_block_shape,
+                        "routed_layer_group": routed_layer_group,
+                    }
+                    if hasattr(args, "routing_runtime_path"):
+                        wrapper_kwargs["routing_runtime_path"] = args.routing_runtime_path
+                    if hasattr(args, "gating_runtime_context"):
+                        wrapper_kwargs["gating_runtime_context"] = (
+                            args.gating_runtime_context
+                        )
+
+                    wrapper = moe_wrapper_class(**wrapper_kwargs)
+
+                    for test_case in test_cases:
+                        result = wrapper.profile(**_profile_args(test_case))
+                        _collect_result(result)
+                        pbar.update(1)
 
     # Collect remaining Ray results
     if not args.disable_ray and ray_promises:
@@ -915,8 +1063,136 @@ def profile_model(
         else:
             df[key] = df[key].fillna(value)
 
-    _validate_canonical_moe_result_df(df, model=model)
+    if routing_inputs is not None:
+        from types import SimpleNamespace
+        from frontier.execution_time_predictor.moe_dataset_training import position_moe_operator_facts
+        df = _attach_moe_output_metadata(df, precision_str=ModelConfig._dtype_to_str(model_config.dtype),
+            model_arch=_resolve_model_arch_for_metadata(model_config), model_architecture_profile=model_config.get_model_architecture_profile().profile_id,
+            quant_signature=_resolve_quant_signature_for_metadata(model_config), measurement_type=measurement_type)
+        replica = SimpleNamespace(model_config=model_config, moe_tensor_parallel_size=1,
+            moe_expert_parallel_size=expert_parallel_sizes[0])
+        bindings = position_moe_operator_facts(df, replica)
+        expected = {(case["routing_cell"]["routing_input"]["moe_input_id"], group.layer_range,
+                     case["routing_cell"]["moe_frame_scope"], case["routing_cell"]["source_lane_id"], case["routing_cell"]["ep_id"])
+                    for group in routed_layer_groups for case in _position_profile_cases(routing_inputs,expert_parallel_sizes[0])}
+        for facts in bindings:
+            _validate_canonical_moe_result_df(df, model=model, operator_facts=facts, expected_cells=expected)
+    else:
+        _validate_canonical_moe_result_df(df, model=model)
     return df
+
+
+MOE_SCHEMA_VERSION = "moe.v1"
+
+
+def _position_profile_cases(inputs, ep_size):
+    from frontier.moe_routing_policy import source_lane_index_for_ep
+    from frontier.profiling.moe.inputs import MoERoutingProfileCell
+    cases = []
+    for item in inputs:
+        cells = [MoERoutingProfileCell(item, "source_local", frame.source_lane_id) for frame in item.source_frames]
+        cells += [MoERoutingProfileCell(item, "dp_gathered", source_lane_index_for_ep(ep_id,
+            attention_tp_size=ep_size // len(item.source_frames), source_lane_count=len(item.source_frames),
+            participant_ep_ids=tuple(range(ep_size))), ep_id) for ep_id in range(ep_size)]
+        cases.extend({"routing_cell": cell.to_json()} for cell in cells)
+    return cases
+
+
+def _routing_inputs_for_model(args, model_config):
+    """Validate the same explicit input before either planning or native execution."""
+    if getattr(args, "routing_runtime_path", "standard_fused_topk") != "position_cyclic":
+        return None
+    from frontier.profiling.moe.inputs import read_routing_profile_inputs
+    if (model_config.get_model_architecture_profile().profile_id != "step5"
+            or args.num_tensor_parallel_workers != [1] or args.expert_parallel_sizes not in ([16], [32])):
+        raise ValueError("position profiling requires Step/MoE-TP1 with one TP8/DP2/EP16 or TP8/DP4/EP32 geometry")
+    inputs = read_routing_profile_inputs(args.routing_input_file)
+    dp_size = args.expert_parallel_sizes[0] // 8
+    if any(len(item.source_frames) != dp_size for item in inputs):
+        raise ValueError(f"position profiling requires all {dp_size} explicit DP source frames")
+    return inputs
+
+
+def _dry_run(args: argparse.Namespace, num_tokens_to_profile: List[int]) -> Dict[str, Any]:
+    lane_rows = getattr(args, "dp_lane_local_rows", None)
+    cases_per_parallel_point = 1 if lane_rows else _get_moe_cases_per_parallel_point(args)
+    models = {}
+    for model in args.models:
+        model_config = ModelConfig.from_model_name(model)
+        if not model_config.is_moe:
+            raise ValueError(f"Model {model} is not a MoE model (is_moe=False)")
+        use_fp8, block_shape = _resolve_fp8_settings(
+            model_config, args.use_fp8, args.block_shape, model
+        )
+        expert_parallel_sizes = resolve_moe_expert_parallel_sizes(
+            model_config.num_experts, args.expert_parallel_sizes
+        )
+        routed_layer_groups = _routed_layer_groups_to_profile(model_config)
+        routing_inputs = _routing_inputs_for_model(args, model_config)
+        models[model] = {
+            "num_experts": model_config.num_experts,
+            "num_experts_per_tok": model_config.num_experts_per_tok,
+            "hidden_dim": model_config.embedding_dim,
+            "use_fp8": use_fp8,
+            "block_shape": block_shape,
+            "local_experts_by_expert_parallel_size": {
+                str(size): model_config.num_experts // size for size in expert_parallel_sizes
+            },
+            "tensor_parallel_sizes": list(args.num_tensor_parallel_workers),
+            "routed_layer_groups": [
+                group.row_metadata()
+                for group in routed_layer_groups
+                if group is not None
+            ],
+            "profiled_steps": _count_moe_configurations(
+                num_tokens_count=len(num_tokens_to_profile),
+                tensor_parallel_count=len(args.num_tensor_parallel_workers),
+                expert_parallel_count=len(expert_parallel_sizes),
+                routed_layer_group_count=len(routed_layer_groups),
+                cases_per_parallel_point=cases_per_parallel_point,
+                routing_inputs=routing_inputs, expert_parallel_sizes=expert_parallel_sizes,
+            ),
+        }
+        if lane_rows:
+            tasks = _lane_rank_tasks(args, model_config)
+            models[model]["rank_tasks"] = tasks
+            models[model]["profiled_steps"] = len(tasks)
+        if routing_inputs is not None:
+            models[model]["routing_inputs"] = [item.to_json() for item in routing_inputs]
+    result = {
+        "profile_method": args.profile_method,
+        "load_distributions": (
+            list(args.load_distributions) if args.enable_load_imbalance else ["uniform"]
+        ),
+        "cases_per_parallel_point": cases_per_parallel_point,
+        "num_tokens": list(num_tokens_to_profile),
+        "profiled_ep_rank": args.profiled_ep_rank,
+        "models": models,
+    }
+    if lane_rows:
+        result["dp_lane_local_rows"] = [list(rows) for rows in lane_rows]
+        result.update(balanced_routing_columns())
+    return result
+
+
+def _attach_runtime_identity(
+    df: pd.DataFrame, args: argparse.Namespace, model: str, quant_signature: str
+) -> pd.DataFrame:
+    from frontier.profiling.common.runtime_identity import (
+        attach_identity_columns,
+        measure_runtime_identity,
+    )
+
+    identity = measure_runtime_identity(
+        model_name=model,
+        source_revision=args.source_revision,
+        model_config_revision=args.model_config_revision,
+        schema_version=MOE_SCHEMA_VERSION,
+        quant_signature=quant_signature,
+        parallel_groups={"engine_tensor_parallel": 1},
+        graph_mode="eager",
+    )
+    return pd.DataFrame(attach_identity_columns(df.to_dict("records"), identity))
 
 
 def _get_available_gpus(num_gpus: int) -> List[int]:
@@ -926,7 +1202,12 @@ def _get_available_gpus(num_gpus: int) -> List[int]:
 
 def main():
     args, use_vllm_kernel_default = parse_args()
+    if args.dry_run:
+        num_tokens_to_profile = _num_tokens_for_args(args)
+        print(json.dumps(_dry_run(args, num_tokens_to_profile), indent=2))
+        return
     require_profiling_dependencies("moe", ("torch", "vllm", "triton"))
+    check_vllm_version(args.vllm_version)
     ray_initialized_by_main = False
 
     try:
@@ -969,15 +1250,11 @@ def main():
                 )
 
         # Create canonical output directory structure:
-        # data/profiling/<type>/<hardware>/<model_name>/<op_name>.csv
+        # data/profiling/vllm/<version>/<type>/<hardware>/<model_name>/<op_name>.csv
         device_dir = Path(args.output_dir) / "compute" / args.device
         device_dir.mkdir(parents=True, exist_ok=True)
 
-        num_tokens_to_profile = get_num_tokens_to_profile(
-            args.max_tokens,
-            extra_num_tokens=args.extra_num_tokens,
-            num_tokens_list=args.num_tokens_list,
-        )
+        num_tokens_to_profile = _num_tokens_for_args(args)
 
         model_configs = {
             model: ModelConfig.from_model_name(model) for model in args.models
@@ -1000,7 +1277,7 @@ def main():
             yaml.dump(config_payload, config_file)
 
         # Interactive confirmation before profiling
-        from frontier.profiling.utils.confirmation import (
+        from frontier.profiling.common.confirmation import (
             confirm_profiling_execution,
         )
 
@@ -1026,10 +1303,18 @@ def main():
                 num_tokens_count=len(num_tokens_to_profile),
                 tensor_parallel_count=len(args.num_tensor_parallel_workers),
                 expert_parallel_count=len(resolved_ep_sizes_by_model[model]),
+                routed_layer_group_count=len(
+                    _routed_layer_groups_to_profile(model_configs[model])
+                ),
                 cases_per_parallel_point=cases_per_parallel_point,
+                routing_inputs=_routing_inputs_for_model(args, model_configs[model]),
+                expert_parallel_sizes=resolved_ep_sizes_by_model[model],
             )
             for model in args.models
         )
+        if args.dp_lane_local_rows:
+            total_combos = sum(len(_lane_rank_tasks(args, config))
+                               for config in model_configs.values())
         pbar = tqdm(total=total_combos)
 
         for model in args.models:
@@ -1067,6 +1352,12 @@ def main():
                     args.profile_method
                 ).value,
             )
+            if resolve_runtime_attention_family(model_config).family_id == STEP5_ATTENTION_FAMILY.family_id:
+                result_df = result_df.assign(**step5_measurement_columns())
+            if args.source_revision is not None:
+                result_df = _attach_runtime_identity(
+                    result_df, args, model, quant_signature
+                )
             result_df.to_csv(output_file, index=False)
             print(f"✓ Saved MoE profiling data to: {output_file}")
     finally:

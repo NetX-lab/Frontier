@@ -2,6 +2,7 @@
 
 from typing import List, Tuple
 
+from frontier.config import global_vars
 from frontier.entities import Batch, Request
 from frontier.scheduler.cluster_scheduler.base_cluster_scheduler import (
     BaseClusterScheduler,
@@ -13,8 +14,10 @@ from frontier.types import ClusterType, ReplicaSchedulerType
 class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
     """Model single-frontend vLLM V1 DP routing with delayed load snapshots.
 
-    Supported scope, and nothing wider: one co-location Replica, one modeled
-    frontend, the `vllm_v1` replica scheduler, and a report key whose ordering
+    Supported scope, and nothing wider: one co-location Replica or one PP1
+    PREFILL/DECODE Replica (a Step PD role endpoint additionally needs its
+    qualified structural NIXL topology), one modeled frontend, the `vllm_v1`
+    replica scheduler, and a report key whose ordering
     actually holds -- a MoE model, whose attention-DP lanes share each stage-0
     forward, or a single lane, where the question does not arise. Everything
     else is rejected in the constructor.
@@ -25,17 +28,20 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         if (
-            self._cluster_type is not ClusterType.MONOLITHIC
+            self._cluster_type not in (ClusterType.MONOLITHIC, ClusterType.PREFILL, ClusterType.DECODE)
             or self._num_replicas != 1
             or self._replica_scheduler_type is not ReplicaSchedulerType.VLLM_V1
         ):
             raise ValueError(
-                "vllm_load_balancing supports one co-location Replica with "
+                "vllm_load_balancing supports one co-location Replica, one PREFILL Replica or one "
+                "DECODE Replica at PP1 with "
                 "vllm_v1, got "
                 f"cluster_type={self._cluster_type.name}, "
                 f"num_replicas={self._num_replicas}, "
                 f"replica_scheduler={self._replica_scheduler_type}"
             )
+        if self._cluster_type != ClusterType.MONOLITHIC:
+            self._validate_pd_scope()
         # The load report is keyed by the Replica's stage-0 forward group. A
         # MoE Replica binds one group for every lane of one forward, so peer
         # lanes share the key. A dense Replica has no per-forward collective
@@ -51,10 +57,37 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
                     f"attn_dp={self._replica_dp_size}"
                 )
         self._serving_replica_id = next(iter(self._cluster.replicas))
-        self._num_pipeline_stages = self._config.replica_config.num_pipeline_stages
-        self._load_balancer = VllmDPLoadBalancer(self._replica_dp_size)
+        self._load_balancer = VllmDPLoadBalancer(
+            self._replica_dp_size,
+            placement_variant=global_vars.get_vllm_variant("dp_placement"),
+        )
         self._last_admitted_key = [-1] * self._replica_dp_size
         self._held_key: list[int | None] = [None] * self._replica_dp_size
+
+    def _validate_pd_scope(self) -> None:
+        """Admit PD roles at PP1; Step roles only on their qualified structural path."""
+        replica = self._config.replica_config
+        if replica.num_pipeline_stages != 1:
+            raise ValueError(f"vllm_load_balancing supports {self._cluster_type.name} at PP1 only")
+        families = {
+            replica.model_config.get_layer_attention_spec(layer).family_id
+            for layer in range(replica.model_config.num_layers)
+        }
+        if families != {"step5_attention"}:
+            return
+        if (
+            global_vars.SYS_ARCH != "pd-disaggregation"
+            or self._available_clusters != {ClusterType.PREFILL, ClusterType.DECODE}
+            or global_vars.get_vllm_variant("dp_placement") != "inflight_floor"
+            or replica.moe_tensor_parallel_size != 1
+            or replica.moe_expert_parallel_size != replica.attn_tensor_parallel_size * replica.attn_dp
+            or self._kv_cache_transfer_predictor is None
+            or self._kv_cache_transfer_predictor._config.kv_connector != "nixl"
+        ):
+            raise ValueError(
+                "vllm_load_balancing PD requires paired Step PREFILL/DECODE endpoints, "
+                "inflight_floor DP placement, PP1, MoE TP1/EP=attention TP*DP and NIXL"
+            )
 
     def schedule_at(self, time: float) -> List[Tuple[int, int, Request]]:
         """Route every queued request at this simulation time.
@@ -65,8 +98,18 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
         """
 
         self.sort_requests()
+        if (
+            self._cluster_type == ClusterType.DECODE
+            and self._request_queue
+            and global_vars.get_kv_connector() == "nixl"
+        ):
+            raise ValueError("NIXL DECODE requests must enter through NIXL target placement")
         mapping = [
-            (self._serving_replica_id, self._load_balancer.select(time), request)
+            (
+                self._serving_replica_id,
+                self._load_balancer.select(time, request_id=request.id),
+                request,
+            )
             for request in self._request_queue
         ]
         self._request_queue.clear()
@@ -80,6 +123,18 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
             "route through schedule_at(time), which ClusterScheduleEvent calls"
         )
 
+    def select_kv_transfer_target(
+        self, time: float, request: Request
+    ) -> tuple[int, int]:
+        """Place a NIXL request once, before its selected lane reserves KV."""
+
+        if self._cluster_type is not ClusterType.DECODE:
+            raise ValueError("NIXL transfer target selection requires DECODE")
+        return (
+            self._serving_replica_id,
+            self._load_balancer.select(time, request_id=request.id),
+        )
+
     def on_replica_batch_scheduled(
         self,
         time: float,
@@ -87,7 +142,7 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
         replica_local_id: int | None,
         batch: Batch,
     ) -> None:
-        """Report the lane's post-admission load while its pipeline has room.
+        """Report the lane's post-admission load while its batch queue has room.
 
         A vLLM engine whose batch queue still has room after scheduling
         publishes at once; otherwise it waits for its oldest batch and
@@ -100,7 +155,9 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
         key = self._next_report_key(replica_id, lane_id)
         self._last_admitted_key[lane_id] = key
         lane = self.get_replica_scheduler(replica_id, lane_id)
-        if lane.num_running_batches < self._num_pipeline_stages:
+        # The batch queue holds the lane's concurrent batches: the pipeline
+        # depth, and one more under async scheduling.
+        if lane.num_running_batches < lane._max_concurrent_batches:
             self._load_balancer.report(time, lane_id, key, lane.get_request_load())
         else:
             self._held_key[lane_id] = key
@@ -120,6 +177,16 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
         """
 
         lane_id = self._lane_index(replica_local_id)
+        if batch is not None and batch.completed:
+            # A preempted in-flight sample can finish a request whose execution
+            # signature is now stale. Stale-drop callbacks apply no output and
+            # leave batch.completed false; they must not release ownership.
+            self._load_balancer.finish_requests(
+                request.id for request in batch.requests
+                if request.completed or (
+                    self._cluster_type is ClusterType.PREFILL and request.is_prefill_complete
+                )
+            )
         key = self._held_key[lane_id]
         if key is None:
             key = self._next_report_key(replica_id, lane_id)

@@ -9,19 +9,26 @@ zero, which `measure_commit.py` prints as ``VERDICT: IDENTICAL``.
 The second group covers provenance: one label has to describe one measurement,
 because a filtered run keeps the records of the cases it did not execute while
 rewriting the label-wide manifest with its own revision.
+
+The third group covers a baseline written in an older config schema: its
+``config.json`` goes through the schema map of its revision (D41).
 """
 
 from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
+import dataclasses
 import json
 import subprocess
 from pathlib import Path
 
 import pytest
 
+from tests.unit.refactor_fidelity_fixtures import engine_step_defaults
+
 from tests.e2e.refactor_fidelity.cases import build_cases
+from tests.e2e.refactor_fidelity.config_schema_maps import CONFIG_SCHEMA_MAPS, STEP2_F7CBE66B
 from tests.e2e.refactor_fidelity.measure_commit import reuse_blocked_reason
 from tests.e2e.refactor_fidelity.run_matrix import check_retained_records, compare_labels
 
@@ -38,6 +45,7 @@ def _write_side(
     *,
     revision: str,
     failed: frozenset[str] = frozenset(),
+    artifact_name: str = "system_metrics.json",
     content: str = '{"value": 1}',
     content_overrides: dict[str, str] | None = None,
     delete_artifacts_for: frozenset[str] = frozenset(),
@@ -84,12 +92,12 @@ def _write_side(
             record["artifacts"] = []
         else:
             body = (content_overrides or {}).get(case.case_id, content)
-            record["artifacts"] = [{"name": "system_metrics.json",
+            record["artifacts"] = [{"name": artifact_name,
                                     "sha256": "0" * 64, "bytes": len(body)}]
             if case.case_id not in delete_artifacts_for:
                 target = label_root / artifact_dir
                 target.mkdir(parents=True, exist_ok=True)
-                (target / "system_metrics.json").write_text(body, encoding="utf-8")
+                (target / artifact_name).write_text(body, encoding="utf-8")
         records.append(record)
 
     (label_root / "results.jsonl").write_text(
@@ -451,6 +459,73 @@ def test_a_retained_record_outside_the_case_table_is_stale(tmp_path: Path) -> No
     assert conflicts == []
 
 
+# --- D41: a baseline written in an older config schema ----------------------
+
+STEP2_CONFIG = (
+    '{"cluster_config": {"execution_time_predictor_config": {"name": "random_forrest", "skip_cpu_overhead_modeling": true}, '
+    '"replica_scheduler_config": {"name": "vllm_v1"}}, '
+    '"kv_cache_transfer_config": {"name": "analytical"}, "vllm_version": "v0.10.2"}'
+)
+MERGED_CONFIG = (
+    '{"cluster_config": {"execution_time_predictor_config": {"name": "random_forrest", "skip_cpu_overhead_modeling": false}, '
+    '"replica_scheduler_config": {"name": "vllm_v1", "async_scheduling": false}}, '
+    '"kv_cache_transfer_config": {"name": "analytical", '
+    '"request_handoff_delay_ms": 0.0}, "request_ingress_delay_ms": 0.0, "vllm_version": "v0.10.2"}'
+)
+
+
+def _write_config_sides(output_root: Path, baseline_revision: str) -> None:
+    _write_side(output_root, "baseline", revision=baseline_revision,
+                artifact_name="config.json", content=STEP2_CONFIG)
+    candidate_configs = {}
+    for case in ALL_CASES:
+        config = json.loads(MERGED_CONFIG)
+        flag = "--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling"
+        config["cluster_config"]["execution_time_predictor_config"].update(
+            engine_step_defaults(), skip_cpu_overhead_modeling=flag in (*case.wrapper_args, *case.extra_args),
+        )
+        candidate_configs[case.case_id] = json.dumps(config)
+    _write_side(output_root, "candidate", revision=CANDIDATE_REVISION,
+                artifact_name="config.json", content=MERGED_CONFIG, content_overrides=candidate_configs)
+
+
+def test_a_baseline_config_is_migrated_through_the_map_of_its_revision(tmp_path: Path) -> None:
+    _write_config_sides(tmp_path, STEP2_F7CBE66B.source_revision)
+
+    exit_code, report = _compare(tmp_path)
+
+    assert exit_code == 0
+    assert report["config_schema_map"] == STEP2_F7CBE66B.source_revision
+    assert report["schema_map_findings"] == []
+    assert report["mismatched_cases"] == []
+
+
+def test_a_baseline_without_a_map_compares_its_config_strictly(tmp_path: Path) -> None:
+    _write_config_sides(tmp_path, BASELINE_REVISION)
+
+    exit_code, report = _compare(tmp_path)
+
+    assert exit_code == 1
+    assert report["config_schema_map"] is None
+    assert len(report["mismatched_cases"]) == len(ALL_CASES)
+
+
+def test_a_flat_field_without_a_map_entry_fails_the_gate(tmp_path: Path, monkeypatch) -> None:
+    incomplete = dataclasses.replace(
+        STEP2_F7CBE66B, source_revision=BASELINE_REVISION, unwritten=STEP2_F7CBE66B.unwritten[1:],
+    )
+    monkeypatch.setitem(CONFIG_SCHEMA_MAPS, BASELINE_REVISION, incomplete)
+    _write_config_sides(tmp_path, BASELINE_REVISION)
+
+    exit_code, report = _compare(tmp_path)
+
+    assert exit_code == 1
+    assert report["schema_map_findings"] == [
+        f"{STEP2_F7CBE66B.unwritten[0].flat_field}: flat field without a map entry"
+    ]
+    assert report["mismatched_cases"] == []
+
+
 # --- R34-02: a reused detached checkout must be clean ------------------------
 
 
@@ -502,3 +577,40 @@ def test_an_untracked_source_file_also_refuses_reuse(tiny_repo) -> None:
     reason = reuse_blocked_reason(repo, head)
 
     assert reason is not None and "extra_module.py" in reason
+
+
+def test_wrapper_skip_flags_are_declared_without_changing_case_identity():
+    for case in ALL_CASES:
+        if not case.wrapper_args:
+            continue
+        wrapper = Path(__file__).resolve().parents[2] / case.script
+        for flag in case.wrapper_args:
+            assert flag in wrapper.read_text()
+        assert case.definition_digest() == dataclasses.replace(case, wrapper_args=()).definition_digest()
+
+
+def test_old_matrix_manifests_use_the_declared_wrapper_flags(tmp_path):
+    _write_config_sides(tmp_path, STEP2_F7CBE66B.source_revision)
+    for label in ("baseline", "candidate"):
+        path = tmp_path / label / "results.jsonl"
+        records = [json.loads(line) for line in path.read_text().splitlines()]
+        for record in records:
+            record.pop("wrapper_args", None)
+        path.write_text("".join(json.dumps(record) + "\n" for record in records))
+    exit_code, report = _compare(tmp_path)
+    assert exit_code == 0
+    assert report["mismatched_cases"] == []
+
+
+def test_matrix_comparison_rejects_step_precision_change(tmp_path: Path) -> None:
+    case_id = ALL_CASES[0].case_id
+    for label, revision, precision in (("baseline", BASELINE_REVISION, "FP8"),
+                                       ("candidate", CANDIDATE_REVISION, "BF16")):
+        _write_side(tmp_path, label, revision=revision, artifact_name="op_precision_metadata.csv",
+                    content_overrides={case_id: f"operation,precision\nattn_pre_proj,{precision}\n"})
+    rc, report = _compare(tmp_path)
+    assert rc == 1
+    assert report["mismatched_cases"] == [{"case_id": case_id, "differences": [{
+        "artifact": "op_precision_metadata.csv", "kind": "content",
+        "detail": "row 1 [precision]: 'FP8' != 'BF16'",
+    }]}]

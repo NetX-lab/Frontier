@@ -30,7 +30,7 @@ owns the capability checks and metric-conversion boundary.
 | `tests/comparison/calibration/nccl_p2p_bench.py`, `vllm_tp_allreduce_bench.py` | `residual-lane-classification`, `residual-repair` | KV P2P and TP all-reduce bandwidth and latency fits |
 | `tests/comparison/calibration/run_profiling_plan.py` | `op-supplement` | runs a profiling plan on a GPU worker and writes a manifest and `COMPLETE` |
 | `tests/comparison/calibration/merge_profiling_csvs.py` | `op-supplement` | lossless merge of a passing profiling run into a new table set |
-| `frontier/profiling/kernel_gap/main.py` | `op-supplement` | `kernel_gap.csv` per execution mode and attention TP size |
+| `frontier/profiling/other_overhead/kernel_gap/main.py` | `op-supplement` | `kernel_gap.csv` per execution mode and attention TP size |
 | `frontier/profiling/cpu_overhead/vllm_cpu_probe.py` | `cpu-overhead-analysis`, `cpu-overhead-supplement` | CPU-overhead tables from CPU-probe logs (`python -m frontier.profiling.cpu_overhead.vllm_cpu_probe`) |
 | `tests/e2e/refactor_fidelity/run_matrix.py` | every repair entry, `error-correction` | baseline-against-candidate fidelity matrix over the public examples |
 

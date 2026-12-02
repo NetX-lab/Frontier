@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import TYPE_CHECKING, Dict, Iterable, List, Optional, Tuple
 from types import MappingProxyType
 
 from frontier.entities.base_entity import BaseEntity
@@ -7,7 +7,55 @@ from frontier.entities.request import Request
 from frontier.logger import init_logger
 from frontier.moe_ep_workload import EPLaneWorkload
 
+if TYPE_CHECKING:
+    from frontier.attention.step5_inputs import MRv2DummyDescriptor
+    from frontier.scheduler.utils.forward_start_agreement import ForwardStartDescriptor
+
 logger = init_logger(__name__)
+
+
+@dataclass(frozen=True)
+class KVCacheBlockZeroing:
+    """One scheduler step's assignments, shared by its physical TP workers.
+
+    IDs retain allocation order and repeated assignments. The unique physical
+    reservation extent is not native store traffic or a zeroed segment span.
+    """
+
+    block_ids: tuple[int, ...]
+    physical_block_size_bytes: int
+
+    def __post_init__(self) -> None:
+        block_ids = tuple(self.block_ids)
+        if not block_ids or any(type(block) is not int or block <= 0 for block in block_ids):
+            raise ValueError("cache zeroing requires non-null positive physical block IDs")
+        if type(self.physical_block_size_bytes) is not int or self.physical_block_size_bytes <= 0:
+            raise ValueError("cache zeroing requires a positive physical block stride")
+        object.__setattr__(self, "block_ids", block_ids)
+
+    @property
+    def physical_reservation_extent_bytes(self) -> int:
+        return len(set(self.block_ids)) * self.physical_block_size_bytes
+
+
+@dataclass(frozen=True)
+class KVBlockTableWrites:
+    """Staged block-table work of one real forward on one scheduler lane.
+
+    Continuing entries are (request ID, group ID, appended entries). New rows
+    retain each group's full logical length, including released/null slots.
+    """
+
+    continuing_entries: tuple[tuple[int, str, int], ...]
+    new_rows: tuple[tuple[int, tuple[tuple[str, int], ...]], ...]
+
+    @property
+    def w_c(self) -> int:
+        return len(self.continuing_entries)
+
+    @property
+    def r(self) -> int:
+        return len(self.new_rows)
 
 
 @dataclass(frozen=True)
@@ -333,7 +381,6 @@ class DecodeCudaGraphMetadata:
 
     config_mode: str
     runtime_mode: str
-    capture_hit: bool
     is_mixed_batch: bool
     original_total_tokens: int
     padded_total_tokens: int
@@ -452,6 +499,7 @@ class Batch(BaseEntity):
         is_moe: bool = None,
         num_context_tokens: Optional[List[int]] = None,
         request_is_decoding: Optional[List[bool]] = None,
+        num_output_placeholders: Optional[List[int]] = None,
     ) -> None:
         if is_moe is None:
             raise ValueError("Batch.is_moe must be explicitly set")
@@ -497,6 +545,14 @@ class Batch(BaseEntity):
             if request_is_decoding is None
             else request_is_decoding
         )
+        # Outputs of each request's earlier steps still in flight when this
+        # batch is scheduled (vLLM's num_output_placeholders). They advance the
+        # request's decode-token index before this batch's output arrives.
+        self._num_output_placeholders: List[int] = (
+            [0] * len(requests)
+            if num_output_placeholders is None
+            else num_output_placeholders
+        )
         self._total_num_tokens: int = sum(num_tokens)
         self._num_prefill_tokens = sum(
             num_tokens_to_process
@@ -538,6 +594,14 @@ class Batch(BaseEntity):
         self._is_idle = is_idle
         self._is_moe = is_moe
         self.decode_cuda_graph_metadata: Optional[DecodeCudaGraphMetadata] = None
+        # Set when this forward's mode and width came from the DP-lane
+        # agreement instead of this batch's own admission. A dummy lane of an
+        # agreed forward also carries the MRv2 input descriptor it runs.
+        self.forward_start_descriptor: Optional["ForwardStartDescriptor"] = None
+        self.mrv2_dummy_descriptor: Optional["MRv2DummyDescriptor"] = None
+        self.cache_block_zeroing: Optional[KVCacheBlockZeroing] = None
+        self.kv_block_table_writes: Optional[KVBlockTableWrites] = None
+        self._cluster_type = None
         self._request_runtime_epochs = [
             int(getattr(request, "runtime_epoch", 0)) for request in self._requests
         ]
@@ -548,7 +612,10 @@ class Batch(BaseEntity):
             self._get_thinking_round_start_time(request) for request in self._requests
         ]
         self._request_mutation_signatures = [
-            self._get_request_mutation_signature(request) for request in self._requests
+            self._get_request_mutation_signature(request, num_placeholders)
+            for request, num_placeholders in zip(
+                self._requests, self._num_output_placeholders
+            )
         ]
 
         # AFD stage metadata for StepFun-vLLM alignment
@@ -580,15 +647,22 @@ class Batch(BaseEntity):
         return request.execution_signature
 
     @staticmethod
-    def _get_request_mutation_signature(request: Request) -> tuple[int, int, int, int]:
+    def _get_request_mutation_signature(
+        request: Request, num_output_placeholders: int = 0
+    ) -> tuple[int, int, int, int]:
         """Capture decode-step progress for stale batch-end mutation checks.
 
         The decode-token cursor advances once per committed decode iteration and
         cleanly distinguishes stale same-round decode callbacks without being
-        perturbed by prefix-cache hits or chunked-prefill bookkeeping.
+        perturbed by prefix-cache hits or chunked-prefill bookkeeping. A batch
+        expects the cursor its request reaches once the outputs of the
+        `num_output_placeholders` steps in flight ahead of it are applied.
         """
         execution_signature = Batch._get_request_execution_signature(request)
-        return (*execution_signature, request.current_decode_token_index)
+        return (
+            *execution_signature,
+            request.current_decode_token_index + num_output_placeholders,
+        )
 
     def add_spec_terminal_completion_delay(
         self,
@@ -771,6 +845,11 @@ class Batch(BaseEntity):
         return self._total_num_tokens
 
     @property
+    def request_owned_token_count(self) -> int:
+        """Rows belonging to scheduled request tokens, before engine padding."""
+        return self._total_num_tokens
+
+    @property
     def num_prefill_tokens(self) -> int:
         return self._num_prefill_tokens
 
@@ -779,6 +858,11 @@ class Batch(BaseEntity):
         return self.total_num_tokens - self.num_prefill_tokens
 
     def get_decode_cuda_graph_runtime_mode(self) -> str:
+        # The DP-lane agreement writes the descriptor and this metadata together
+        # with one agreed mode (forward_start_agreement.bind_forward_start), and
+        # the sites that rewrite a runtime mode afterwards are reachable only for
+        # the DP rendezvous, which never runs with the agreement. So the
+        # metadata is the single source of the mode.
         if self.decode_cuda_graph_metadata is None:
             return "NONE"
         return self.decode_cuda_graph_metadata.runtime_mode
@@ -805,11 +889,17 @@ class Batch(BaseEntity):
         # Import here to avoid circular imports
         from frontier.types import ClusterType
 
-        if cluster_type in (ClusterType.MONOLITHIC, ClusterType.DECODE):
-            if self.decode_cuda_graph_metadata is not None:
-                return (
-                    self.decode_cuda_graph_metadata.get_effective_total_tokens_for_compute()
-                )
+        # An agreed forward also prices the PREFILL role at its physical width;
+        # bind_forward_start sets the descriptor's width to the agreed capture
+        # width, or to the batch's own tokens when the agreed mode is NONE,
+        # which is what get_effective_total_tokens_for_compute returns.
+        graph_roles = (ClusterType.MONOLITHIC, ClusterType.DECODE)
+        if self.forward_start_descriptor is not None:
+            graph_roles += (ClusterType.PREFILL,)
+        if cluster_type in graph_roles and self.decode_cuda_graph_metadata is not None:
+            return (
+                self.decode_cuda_graph_metadata.get_effective_total_tokens_for_compute()
+            )
 
         if self.afd_stage_metadata is not None:
             afd_stage_represents_all_stages = bool(
@@ -1060,7 +1150,10 @@ class Batch(BaseEntity):
             self._get_thinking_round_start_time(request) for request in self._requests
         ]
         self._request_mutation_signatures = [
-            self._get_request_mutation_signature(request) for request in self._requests
+            self._get_request_mutation_signature(request, num_placeholders)
+            for request, num_placeholders in zip(
+                self._requests, self._num_output_placeholders
+            )
         ]
 
         for request in self._requests:
@@ -1306,21 +1399,45 @@ class Batch(BaseEntity):
 class DummyForwardBatch(Batch):
     """One pipeline stage's part of vLLM's attention-DP dummy pass.
 
-    A DP engine core whose step executed no batch runs ``execute_dummy_batch``,
-    ``_dummy_run(1)`` on every pipeline stage: one request slot with one token
-    and no attention metadata. Attention kernels and KV-cache writes are
-    skipped, while projections, norms and every MoE layer with its EP
-    collectives run. The forward carries no request.
+    In the V1 runner, a DP engine core whose step executed no batch runs
+    ``execute_dummy_batch``, ``_dummy_run(1, uniform_decode=True)`` on every
+    pipeline stage. Eager and piecewise execution have no attention metadata;
+    FULL replay builds metadata
+    for one actual request slot with seq_len=1. Graph forwards pad projections
+    and MoE input to the DP-wide capture width. Dummy slot mappings are -1, so
+    no real KV page is written. The forward carries no serving request.
+
+    The V2 / DeepSeek-V4 runner uses the synchronized descriptor's rows and
+    requests: FULL pads requests to the descriptor, while PIECEWISE and NONE
+    keep one request. Each request's sequence length equals its query length,
+    every row is padding, and the forward has dummy attention metadata. FULL
+    re-stages the capture metadata.
+
+    Measured Step binds an MRv2 InputBatch descriptor before prediction,
+    including physical query rows, PAD_SLOT_ID slots and attention metadata.
+    No path credits a request or commits a KV update to live serving pages.
     """
 
     def __init__(
-        self, replica_id: int, pipeline_stage_id: int, forward_index: int
+        self,
+        replica_id: int,
+        pipeline_stage_id: int,
+        forward_index: int,
+        issued_with_empty_batch_queue: bool = False,
     ) -> None:
         super().__init__(replica_id, requests=[], num_tokens=[1], is_moe=True)
         self.pipeline_stage_id = pipeline_stage_id
         # Position among the lane's forwards; each stage runs them in this order.
         self.forward_index = forward_index
+        # Issued while no batch of its lane was in flight: its KV connector
+        # step ran at issue, not at device admission.
+        self.issued_with_empty_batch_queue = issued_with_empty_batch_queue
         self.stage_start_time: Optional[float] = None
+
+    @property
+    def request_owned_token_count(self) -> int:
+        """vLLM's GPUModelRunner._dummy_run sets num_tokens_unpadded=0."""
+        return 0
 
     @property
     def size(self) -> int:
@@ -1383,6 +1500,11 @@ class EPBatchGroup(Batch):
         # expert tokens; predictor lookups must not collapse to a zero-token
         # stage in that case.
         self._moe_pre_routing_effective_total_tokens: Optional[int] = None
+        # C2's immutable result identifies all source lanes, independent of routing.
+        self.moe_sequence_parallel_token_widths = None
+        # Per-DP-rank forward widths for DP-group MoE collectives
+        # (MoEDispatch.DP_GROUP); None otherwise.
+        self.dp_forward_shape = None
         self._decode_ffn_execution_time_recorded_stage_ids: set[int] = set()
         self.activation_bytes: int = 0
     

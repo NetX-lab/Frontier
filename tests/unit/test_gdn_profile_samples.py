@@ -6,7 +6,7 @@ from copy import deepcopy
 
 import pytest
 
-from frontier.profiling.gdn.vllm_wrapper import VllmQwen35GDNWrapper
+from frontier.profiling.attention.gdn.vllm_wrapper import VllmQwen35GDNWrapper
 
 
 ACTIVE_SAMPLE_NAMES = (

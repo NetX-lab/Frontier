@@ -1,0 +1,35 @@
+{
+ "table": "cpu_overheads.csv",
+ "rows": 408,
+ "columns": 26,
+ "sha256": "eea373ee8cd9516ddaf77f43be67be708defe0cd903f5ce3cf210ff73bfbbf57",
+ "previous_sha256": "63d54f068ee6422a8cf08d7f784f07c10d05afdda17bd8cc1b3463d11d8b81f7",
+ "rule": "the listed gate bundle tables one after the other in source order, the header once; ',sys_arch' appended to the header and ',<sys_arch of the source>' to every row as text; every other byte of every line is unchanged",
+ "sources_root": "the calibration bundle of the accuracy gate; tests/comparison/e2e_gate/artifacts.json pins each source under cases[<case>].cpu_overhead.current.files[<table_kind>]",
+ "sources": [
+  {
+   "case": "e2e_c5_moe_coloc",
+   "table_kind": "eager",
+   "path": "e2e_c5_moe_coloc/inputs/cpu_overhead_h200_x3/cpu_overheads.csv",
+   "sha256": "dc266c44b2ab98c548fb8ccb48f41247fcb0a4717b44b62269bdbc22d8ac8d45",
+   "sys_arch": "co-location",
+   "rows": 178,
+   "output_rows": [
+    0,
+    178
+   ]
+  },
+  {
+   "case": "e2e_c6_moe_coloc_ep4_tp2_dp2_pp2",
+   "table_kind": "eager",
+   "path": "e2e_c6_moe_coloc_ep4_tp2_dp2_pp2/inputs/cpu_overhead_h200_x3/cpu_overheads.csv",
+   "sha256": "140eb7b75ae864264df3267ae13098ea33a2ca91987e386937520cba05afa3cd",
+   "sys_arch": "co-location",
+   "rows": 230,
+   "output_rows": [
+    178,
+    408
+   ]
+  }
+ ]
+}

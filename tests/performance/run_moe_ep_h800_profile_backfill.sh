@@ -62,7 +62,7 @@ MTP_ENRICH_COLUMNS=(
 RAW_ROOT="$STAGE_ROOT/raw"
 MERGED_ROOT="$STAGE_ROOT/merged"
 BASELINE_ROOT="$STAGE_ROOT/baseline"
-BASELINE_CANONICAL_ROOT="$BASELINE_ROOT/data/profiling/compute/$DEVICE"
+BASELINE_CANONICAL_ROOT="$BASELINE_ROOT/data/profiling/vllm/v0.10.2/compute/$DEVICE"
 LOG_ROOT="$STAGE_ROOT/logs"
 AUDIT_JSON="$STAGE_ROOT/profile_audit.json"
 MERGE_TOOL="$REPO_ROOT/tests/e2e/operator_parity/merge_profile_csv_contexts.py"
@@ -90,7 +90,7 @@ while [[ $# -gt 0 ]]; do
       RAW_ROOT="$STAGE_ROOT/raw"
       MERGED_ROOT="$STAGE_ROOT/merged"
       BASELINE_ROOT="$STAGE_ROOT/baseline"
-      BASELINE_CANONICAL_ROOT="$BASELINE_ROOT/data/profiling/compute/$DEVICE"
+      BASELINE_CANONICAL_ROOT="$BASELINE_ROOT/data/profiling/vllm/v0.10.2/compute/$DEVICE"
       LOG_ROOT="$STAGE_ROOT/logs"
       AUDIT_JSON="$STAGE_ROOT/profile_audit.json"
       shift 2
@@ -263,14 +263,14 @@ snapshot_canonical_to_staging() {
   local -a models
   if [[ "$PROFILE_SCOPE" == "step-tp1-standard" ]]; then
     profile_paths=(
-      "data/profiling/compute/$DEVICE/step-moe-noquant-small"
+      "data/profiling/vllm/v0.10.2/compute/$DEVICE/step-moe-noquant-small"
     )
     models=(step-moe-noquant-small)
   else
     profile_paths=(
-      "data/profiling/compute/$DEVICE/Phi-tiny-MoE-instruct"
-      "data/profiling/compute/$DEVICE/step-moe-noquant-small"
-      "data/profiling/compute/$DEVICE/qwen3-next-80b-a3b-instruct-reduced-l2"
+      "data/profiling/vllm/v0.10.2/compute/$DEVICE/Phi-tiny-MoE-instruct"
+      "data/profiling/vllm/v0.10.2/compute/$DEVICE/step-moe-noquant-small"
+      "data/profiling/vllm/v0.10.2/compute/$DEVICE/qwen3-next-80b-a3b-instruct-reduced-l2"
     )
     models=(
       Phi-tiny-MoE-instruct
