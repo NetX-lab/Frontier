@@ -313,9 +313,19 @@ class BaseClusterScheduler(SchedulerStateViews, ABC):
         kv_cache_transfer_predictor: Optional["BaseKVCacheTransferPredictor"] = None,
         m2n_transfer_predictor: Optional["BaseM2NTransferPredictor"] = None,
         available_clusters: Optional[set] = None,
+        vllm_spec=None,
     ):
         self._config = config
         self._cluster = cluster
+        self._vllm_spec = (
+            vllm_spec
+            if vllm_spec is not None
+            else getattr(config, "_vllm_spec", None)
+            or getattr(cluster, "_vllm_spec", None)
+            or getattr(getattr(config, "cluster_scheduler_config", None), "_vllm_spec", None)
+            or getattr(getattr(config, "replica_scheduler_config", None), "_vllm_spec", None)
+            or getattr(getattr(config, "execution_time_predictor_config", None), "_vllm_spec", None)
+        )
         self._cluster_type = cluster.cluster_type
         self._num_replicas = len(self._cluster.replicas)
         self._predictor = predictor

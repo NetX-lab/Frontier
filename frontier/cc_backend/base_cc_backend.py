@@ -15,6 +15,7 @@ from frontier.types import ClusterType
 
 if TYPE_CHECKING:
     from frontier.cc_backend.cc_backend_config import BaseCCBackendConfig
+    from frontier.config.vllm_versions import VllmSimulatorSpec
 
 logger = init_logger(__name__)
 
@@ -48,6 +49,8 @@ class BaseCCBackend(ABC):
         device_type: str,
         network_device: str,
         num_devices: int,
+        *,
+        vllm_spec: Optional["VllmSimulatorSpec"] = None,
     ) -> None:
         """
         Initialize the CC backend.
@@ -58,6 +61,7 @@ class BaseCCBackend(ABC):
             device_type: Device type (e.g., "a100", "h100")
             network_device: Network device identifier (e.g., "a100_pairwise_nvlink")
             num_devices: Number of devices in the cluster
+            vllm_spec: Optional resolved VllmSimulatorSpec for version-scoped resolution
 
         Raises:
             ValueError: If num_devices < 1
@@ -70,6 +74,9 @@ class BaseCCBackend(ABC):
         self._device_type = device_type
         self._network_device = network_device
         self._num_devices = num_devices
+        self._vllm_spec = (
+            vllm_spec if vllm_spec is not None else getattr(config, "_vllm_spec", None)
+        )
 
         logger.info(
             f"Initialized {self.__class__.__name__} for cluster_type={cluster_type}, "
@@ -102,7 +109,12 @@ class BaseCCBackend(ABC):
         """Get the number of devices."""
         return self._num_devices
 
-    def _resolve_path(self, path_template: str) -> str:
+    def _resolve_path(
+        self,
+        path_template: str,
+        *,
+        vllm_version: Optional[str] = None,
+    ) -> str:
         """
         Resolve path template with actual values.
 
@@ -110,20 +122,36 @@ class BaseCCBackend(ABC):
             path_template: Path template with placeholders like {profiling_data_dir}
                           and {NETWORK_DEVICE}; profiling_data_dir may contain
                           {VLLM_VERSION}
+            vllm_version: Optional explicit vLLM version label overriding injected spec
 
         Returns:
             Resolved path string
         """
+        resolved_version = vllm_version
+        if resolved_version is None:
+            spec = getattr(self, "_vllm_spec", None)
+            if spec is None:
+                spec = getattr(self._config, "_vllm_spec", None)
+            resolved_version = (
+                spec.label if spec is not None else global_vars.get_vllm_version()
+            )
         return path_template.format(
             profiling_data_dir=self._config.profiling_data_dir.replace(
-                "{VLLM_VERSION}", global_vars.get_vllm_version()
+                "{VLLM_VERSION}", resolved_version
             ),
             NETWORK_DEVICE=self._network_device,
         )
 
     def _scaled(self, operation: str, comm_domain: Optional[str], time_ms: float) -> float:
+        spec = getattr(self, "_vllm_spec", None)
+        if spec is None:
+            spec = getattr(self._config, "_vllm_spec", None)
         return time_ms * self._config.collective_scaling_factor(
-            self._cluster_type, comm_domain, operation)
+            self._cluster_type,
+            comm_domain,
+            operation,
+            vllm_spec=spec,
+        )
 
     def measured_backend_for(self, comm_domain, num_devices) -> Optional["BaseCCBackend"]:
         """The measured backend that prices this group, or None when no measured table does."""

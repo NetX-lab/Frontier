@@ -66,6 +66,8 @@ class Simulator:
 
         self._clusters: Dict[ClusterType, Cluster] = {}
 
+        vllm_spec = self._config._get_vllm_spec()
+        self._config._propagate_vllm_spec(vllm_spec)
         cluster_configs = self._config.get_clusters()
         for cluster_config in cluster_configs.values():
             cluster_config.replica_config.cluster_num_replicas = int(
@@ -122,6 +124,7 @@ class Simulator:
                 cluster_config,
                 self._config.metrics_config,
                 self._config.request_generator_config,
+                vllm_spec=vllm_spec,
             )
 
         # Initialize TraceStore if enabled
@@ -168,7 +171,9 @@ class Simulator:
         ):
             self._execution_time_prediction_model_manager = (
                 ExecutionTimePredictionModelManager(
-                    cluster_configs, self._config.metrics_config
+                    cluster_configs,
+                    self._config.metrics_config,
+                    vllm_spec=vllm_spec,
                 )
             )
         else:
@@ -206,6 +211,7 @@ class Simulator:
             kv_cache_transfer_predictor = KVCacheTransferPredictorRegistry.get(
                 self._config.kv_cache_transfer_config.get_type(),
                 config=self._config.kv_cache_transfer_config,
+                vllm_spec=vllm_spec,
             )
 
         m2n_transfer_predictor = None
@@ -234,6 +240,7 @@ class Simulator:
             m2n_transfer_predictor=m2n_transfer_predictor,
             enable_parallel_mode=enable_parallel,
             max_inter_cluster_queue_size=self._config.max_inter_cluster_queue_size,
+            vllm_spec=vllm_spec,
         )
         logger.info(
             f"Simulator: Finish basic initialization. Starting simulation with {len(self._clusters)} clusters"

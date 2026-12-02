@@ -50,8 +50,17 @@ class AstraSimAnalyticalCCBackend(BaseCCBackend):
         device_type: str,
         network_device: str,
         num_devices: int,
+        *,
+        vllm_spec=None,
     ) -> None:
-        super().__init__(config, cluster_type, device_type, network_device, num_devices)
+        super().__init__(
+            config,
+            cluster_type,
+            device_type,
+            network_device,
+            num_devices,
+            vllm_spec=vllm_spec,
+        )
         self._config: AstraSimAnalyticalCCBackendConfig = config
         self._cache_size = int(config.prediction_cache_size)
         if self._cache_size <= 0:

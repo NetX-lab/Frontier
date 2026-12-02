@@ -256,7 +256,22 @@ class KVCacheTransferStartEvent(BaseEvent):
                 )
             if not grouped_v4:
                 self._kv_cache_size_bytes = self._transfer_payload.transfer_bytes_per_rank
-            if global_vars.get_vllm_variant("nixl_read_completion") == "engine_step":
+            vllm_spec = (
+                getattr(self, "_vllm_spec", None)
+                or getattr(target_replica_scheduler, "_vllm_spec", None)
+                or getattr(target_cluster_scheduler, "_vllm_spec", None)
+                or getattr(source_replica_scheduler, "_vllm_spec", None)
+                or getattr(source_cluster_scheduler, "_vllm_spec", None)
+                or getattr(predictor, "_vllm_spec", None)
+                or getattr(getattr(predictor, "_config", None), "_vllm_spec", None)
+                or getattr(scheduler, "_vllm_spec", None)
+            )
+            nixl_read_completion = (
+                vllm_spec.variant("nixl_read_completion")
+                if vllm_spec is not None
+                else global_vars.get_vllm_variant("nixl_read_completion")
+            )
+            if nixl_read_completion == "engine_step":
                 read_lane = target_replica_scheduler
 
         transfer_info = KVCacheTransferInfo(

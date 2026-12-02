@@ -135,15 +135,26 @@ CAPTURE_SIZE_RULES = {
 }
 
 
-def engine_capture_sizes(replica_config, scheduler_config, num_speculative_tokens):
+def engine_capture_sizes(replica_config, scheduler_config, num_speculative_tokens, vllm_spec=None):
     """Return the capture sizes the simulated vLLM version builds for one engine.
 
     vLLM builds them once at engine start from the engine's scheduler limits.
     None means the ``explicit_only`` rule without an explicit list.
     """
+    spec = (
+        vllm_spec
+        if vllm_spec is not None
+        else getattr(scheduler_config, "_vllm_spec", None)
+        or getattr(replica_config, "_vllm_spec", None)
+    )
+    variant = (
+        spec.variant("cudagraph_capture_sizes")
+        if spec is not None
+        else global_vars.get_vllm_variant("cudagraph_capture_sizes")
+    )
     rule = registered_variant(
         "cudagraph_capture_sizes",
-        global_vars.get_vllm_variant("cudagraph_capture_sizes"),
+        variant,
         CAPTURE_SIZE_RULES,
     )
     return rule(

@@ -35,9 +35,18 @@ class VllmDPBusyLoop:
         self._dummy_pass_due = False
         self._dummy_forwards_in_flight = 0
         self._dummy_pass_start: Optional[float] = None
+        spec = getattr(self, "_vllm_spec", None)
+        if spec is None:
+            config = getattr(self, "_config", None)
+            spec = getattr(config, "_vllm_spec", None)
+        dp_finish_check = (
+            spec.variant("dp_finish_check")
+            if spec is not None
+            else global_vars.get_vllm_variant("dp_finish_check")
+        )
         self._dp_sync_interval, self._dp_sync_first_step = registered_variant(
             "dp_finish_check",
-            global_vars.get_vllm_variant("dp_finish_check"),
+            dp_finish_check,
             DP_FINISH_CHECKS,
         )
         # Such an engine counts the busy-loop iterations of its DP wave, each

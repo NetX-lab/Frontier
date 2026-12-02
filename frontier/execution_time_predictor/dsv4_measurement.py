@@ -16,7 +16,10 @@ def dsv4_measurement_type(model_config):
     return None
 
 
-def validate_dsv4_host_time(config, replica_config, *, cluster_type=None, overrides=None):
+def validate_dsv4_host_time(
+    config, replica_config, *, cluster_type=None, overrides=None,
+    vllm_version=None, vllm_spec=None,
+):
     if config.skip_cpu_overhead_modeling or config.enable_dummy_mode:
         return
     if dsv4_measurement_type(replica_config.model_config) is None:
@@ -26,6 +29,13 @@ def validate_dsv4_host_time(config, replica_config, *, cluster_type=None, overri
             config, family, device=replica_config.device,
             model=replica_config.model_config.get_name(), network_device=replica_config.network_device,
             cluster_type=cluster_type, overrides=overrides,
+            vllm_version=vllm_version,
+            vllm_spec=(
+                vllm_spec
+                if vllm_spec is not None
+                else getattr(config, "_vllm_spec", None)
+                or getattr(replica_config, "_vllm_spec", None)
+            ),
         ).cpu_overhead
         for family in (MeasurementType.CUDA_EVENT, MeasurementType.KERNEL_ONLY)
     }

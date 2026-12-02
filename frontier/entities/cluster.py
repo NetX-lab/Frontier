@@ -24,9 +24,16 @@ class Cluster(BaseEntity):
         cluster_config: ClusterConfig,
         metrics_config: MetricsConfig,
         generator_config: BaseRequestGeneratorConfig,
+        *,
+        vllm_spec=None,
     ) -> None:
         self._id = Cluster.generate_id()
         self._config = cluster_config
+        self._vllm_spec = (
+            vllm_spec
+            if vllm_spec is not None
+            else getattr(cluster_config, "_vllm_spec", None)
+        )
         self._cluster_type = self._config.cluster_type
         self.metrics_config = metrics_config
 
@@ -104,6 +111,11 @@ class Cluster(BaseEntity):
 
         # Get CC backend config from cluster config
         cc_config = self._config.cc_backend_config
+        vllm_spec = (
+            getattr(cc_config, "_vllm_spec", None)
+            or getattr(self, "_vllm_spec", None)
+            or getattr(self._config, "_vllm_spec", None)
+        )
 
         backend_type = cc_config.get_type()
 
@@ -135,6 +147,9 @@ class Cluster(BaseEntity):
                 num_devices=num_devices,
             )
 
+        if vllm_spec is not None:
+            cc_config._vllm_spec = vllm_spec
+
         # Create and return the backend
         return CCBackendFactory.create(
             backend_type=backend_type,
@@ -147,6 +162,7 @@ class Cluster(BaseEntity):
                 else "a100_pairwise_nvlink"
             ),
             num_devices=num_devices,
+            vllm_spec=vllm_spec,
         )
 
     def _materialize_collective_sim_cc_config(

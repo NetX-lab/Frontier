@@ -51,6 +51,8 @@ class VidurCCBackend(BaseCCBackend):
         device_type: str,
         network_device: str,
         num_devices: int,
+        *,
+        vllm_spec=None,
     ) -> None:
         """
         Initialize the Vidur ML-based CC backend.
@@ -62,7 +64,14 @@ class VidurCCBackend(BaseCCBackend):
             network_device: Network device identifier (e.g., "a100_pairwise_nvlink")
             num_devices: Number of devices in the cluster
         """
-        super().__init__(config, cluster_type, device_type, network_device, num_devices)
+        super().__init__(
+            config,
+            cluster_type,
+            device_type,
+            network_device,
+            num_devices,
+            vllm_spec=vllm_spec,
+        )
 
         self._config: VidurCCBackendConfig = config
         self._models: Dict[str, BaseEstimator] = {}

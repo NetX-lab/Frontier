@@ -352,6 +352,12 @@ def load_step5_attention_input_union(
                 config, measurement_type, device=replica.device,
                 model=replica.model_config.get_name(), network_device=replica.network_device,
                 cluster_type=role,
+                vllm_spec=(
+                    getattr(config, "_vllm_spec", None)
+                    or getattr(cluster, "_vllm_spec", None)
+                    or getattr(replica, "_vllm_spec", None)
+                    or getattr(manager, "_vllm_spec", None)
+                ),
             ).attention
         sources[role] = (replica, scheduler, config, resolved)
     if not sources:

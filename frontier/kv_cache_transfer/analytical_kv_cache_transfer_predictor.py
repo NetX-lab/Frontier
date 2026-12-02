@@ -1,5 +1,5 @@
 from math import ceil
-from typing import TYPE_CHECKING
+from typing import Optional, TYPE_CHECKING
 
 from frontier.attention.memory import get_attention_runtime_kv_layout
 from frontier.attention.gdn.guards import validate_gdn_runtime_support
@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     )
     from frontier.config import ReplicaConfig
     from frontier.config.config import AnalyticalKVCacheTransferConfig
+    from frontier.config.vllm_versions import VllmSimulatorSpec
     from frontier.entities import Batch, Request
 
 
@@ -80,8 +81,13 @@ def get_grouped_nixl_wire_bytes(cache_capacity, transferred):
 class AnalyticalKVCacheTransferPredictor(BaseKVCacheTransferPredictor):
     """Analytical KV cache transfer predictor using bandwidth and latency."""
 
-    def __init__(self, config: "AnalyticalKVCacheTransferConfig") -> None:
-        super().__init__(config)
+    def __init__(
+        self,
+        config: "AnalyticalKVCacheTransferConfig",
+        *,
+        vllm_spec: Optional["VllmSimulatorSpec"] = None,
+    ) -> None:
+        super().__init__(config, vllm_spec=vllm_spec)
         self._config: "AnalyticalKVCacheTransferConfig" = config
         self._logger = init_logger(__name__)
 

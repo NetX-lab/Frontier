@@ -305,6 +305,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         self._dsv4_measurement_type = dsv4_measurement_type(self._model_config)
 
         self._model_manager = model_manager
+        if getattr(self, "_vllm_spec", None) is None and model_manager is not None:
+            self._vllm_spec = getattr(model_manager, "_vllm_spec", None)
         self._gdn_predictor = (
             model_manager.get_gdn_predictor(cluster_type)
             if model_manager is not None
@@ -483,6 +485,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                     cluster_type, replica_config, self._config,
                     event_measurement_type, should_load_event, should_load_kernel_only,
                     overrides=training_file_paths,
+                    vllm_spec=getattr(self, "_vllm_spec", None),
                 )
                 if should_load_event:
                     event_models = self._train_models_for_family(event_measurement_type)
@@ -656,6 +659,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             network_device=self._replica_config.network_device,
             overrides=training_file_paths,
             cluster_type=self._cluster_type,
+            vllm_spec=getattr(self, "_vllm_spec", None),
         )
         for family, suffix in (("eager", ""), ("device_event", "_device_event"), ("kernel_only", "_kernel_only")):
             for name in ("compute", "attention", "moe"):
@@ -680,6 +684,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             model=self._model_config.get_name(),
             network_device=self._replica_config.network_device,
             cluster_type=self._cluster_type,
+            vllm_spec=getattr(self, "_vllm_spec", None),
         )
         return (
             paths.compute,
@@ -1298,7 +1303,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             return load_dsa_dataframe(file_path, self._model_config, self._replica_config.attn_tensor_parallel_size,
                                       self._block_size, self._active_measurement_type,
                                       replica_config=self._replica_config,
-                                      scheduler_config=self._replica_scheduler_config)
+                                      scheduler_config=self._replica_scheduler_config,
+                                      vllm_spec=getattr(self, "_vllm_spec", None))
         df = pd.read_csv(file_path)
         df = df.drop_duplicates()
 

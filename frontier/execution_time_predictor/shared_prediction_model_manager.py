@@ -60,9 +60,25 @@ class ExecutionTimePredictionModelManager(
     → Output
     """
     
-    def __init__(self, cluster_configs: Dict[ClusterType, ClusterConfig], metrics_config: MetricsConfig):
+    def __init__(
+        self,
+        cluster_configs: Dict[ClusterType, ClusterConfig],
+        metrics_config: MetricsConfig,
+        *,
+        vllm_spec=None,
+    ):
         self._cluster_configs = cluster_configs
         self._metrics_config = metrics_config
+        if vllm_spec is None:
+            for cluster_config in cluster_configs.values():
+                vllm_spec = getattr(cluster_config, "_vllm_spec", None) or getattr(
+                    getattr(cluster_config, "execution_time_predictor_config", None),
+                    "_vllm_spec",
+                    None,
+                )
+                if vllm_spec is not None:
+                    break
+        self._vllm_spec = vllm_spec
         self._cache_dir = metrics_config.cache_dir
         os.makedirs(self._cache_dir, exist_ok=True)
         self._attention_tp_warning_cache: Set[str] = set()
@@ -358,6 +374,7 @@ class ExecutionTimePredictionModelManager(
             model=replica_config.model_config.get_name(),
             network_device=replica_config.network_device,
             cluster_type=cluster_type,
+            vllm_spec=getattr(self, "_vllm_spec", None),
         )
         return (
             paths.compute,
@@ -635,6 +652,10 @@ class ExecutionTimePredictionModelManager(
             device=replica_config.device,
             model=model_config.get_name(),
             cluster_type=cluster_type,
+            vllm_spec=(
+                getattr(self, "_vllm_spec", None)
+                or getattr(execution_time_predictor_config, "_vllm_spec", None)
+            ),
         )
         if not os.path.isfile(gdn_file):
             raise FileNotFoundError(
@@ -717,4 +738,5 @@ class ExecutionTimePredictionModelManager(
             model=replica_config.model_config.get_name(),
             network_device=replica_config.network_device,
             cluster_type=cluster_type,
+            vllm_spec=getattr(self, "_vllm_spec", None),
         )

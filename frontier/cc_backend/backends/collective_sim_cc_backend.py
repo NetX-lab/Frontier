@@ -62,8 +62,17 @@ class CollectiveSimCCBackend(BaseCCBackend):
         device_type: str,
         network_device: str,
         num_devices: int,
+        *,
+        vllm_spec=None,
     ) -> None:
-        super().__init__(config, cluster_type, device_type, network_device, num_devices)
+        super().__init__(
+            config,
+            cluster_type,
+            device_type,
+            network_device,
+            num_devices,
+            vllm_spec=vllm_spec,
+        )
 
         self._config: CollectiveSimCCBackendConfig = config
         self._cache_size = int(config.prediction_cache_size)
@@ -88,16 +97,20 @@ class CollectiveSimCCBackend(BaseCCBackend):
 
         self._single_server_backend: Optional[MeasuredCCBackend] = None
         if config.single_server_price_source == "measured":
+            single_config = MeasuredCCBackendConfig(
+                profiling_data_dir=config.profiling_data_dir,
+                cache_dir=config.cache_dir,
+                no_cache=config.no_cache,
+                collective_scaling_factors=config.collective_scaling_factors,
+                summary_csv_path=config.summary_csv_path,
+            )
+            if self._vllm_spec is not None:
+                single_config._vllm_spec = self._vllm_spec
             self._single_server_backend = MeasuredCCBackend(
-                MeasuredCCBackendConfig(
-                    profiling_data_dir=config.profiling_data_dir,
-                    cache_dir=config.cache_dir,
-                    no_cache=config.no_cache,
-                    collective_scaling_factors=config.collective_scaling_factors,
-                    summary_csv_path=config.summary_csv_path,
-                ),
+                single_config,
                 cluster_type, device_type, network_device, num_devices,
                 single_server_rows_only=True,
+                vllm_spec=self._vllm_spec,
             )
 
     def _resolve_collective_sim_repo_root(self) -> Path:

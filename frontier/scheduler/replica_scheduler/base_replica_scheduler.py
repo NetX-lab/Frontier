@@ -45,11 +45,19 @@ class BaseReplicaScheduler(ABC):
         cluster_type: ClusterType = None,
         replica_local_id: int = None,
         af_pipeline_num_micro_batch: int = -1,
+        vllm_spec: Optional[Any] = None,
     ) -> None:
         if cluster_scheduler is None:
             raise TypeError("cluster_scheduler must be a BaseClusterScheduler")
         self._config = replica_scheduler_config
         self._replica_config = replica_config
+        self._vllm_spec = (
+            vllm_spec
+            if vllm_spec is not None
+            else getattr(replica_scheduler_config, "_vllm_spec", None)
+            or getattr(cluster_scheduler, "_vllm_spec", None)
+            or getattr(replica_config, "_vllm_spec", None)
+        )
         self._request_generator_config = request_generator_config
         self._replica_id = replica.id
         self._replica = replica

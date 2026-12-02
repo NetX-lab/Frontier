@@ -266,6 +266,21 @@ class ClusterRoleConfigBuilder:
             )
             cluster_configs[ClusterType.DECODE] = decode_config
 
+        vllm_spec = getattr(self, "_vllm_spec", None)
+        if vllm_spec is not None:
+            for role_cluster_config in cluster_configs.values():
+                role_cluster_config._vllm_spec = vllm_spec
+                for attr_name in (
+                    "replica_config",
+                    "cluster_scheduler_config",
+                    "replica_scheduler_config",
+                    "execution_time_predictor_config",
+                    "cc_backend_config",
+                ):
+                    child = getattr(role_cluster_config, attr_name, None)
+                    if child is not None:
+                        child._vllm_spec = vllm_spec
+
         return cluster_configs
 
     def _create_execution_time_predictor_config_for_cluster(
@@ -310,7 +325,13 @@ class ClusterRoleConfigBuilder:
                 f"{base_config.get_type()}"
             )
 
-        return replace(base_config, **override_values)
+        resolved = replace(base_config, **override_values)
+        vllm_spec = getattr(base_config, "_vllm_spec", None) or getattr(
+            self, "_vllm_spec", None
+        )
+        if vllm_spec is not None:
+            resolved._vllm_spec = vllm_spec
+        return resolved
 
     def _create_cc_backend_config_for_cluster(
         self, cluster_prefix: str
@@ -329,6 +350,7 @@ class ClusterRoleConfigBuilder:
             CC backend configuration for the specified cluster
         """
         creators = self._cc_backend_creators()
+        created = None
 
         cluster_type_str = getattr(
             self, f"{cluster_prefix}_cc_backend_config_type", None
@@ -337,17 +359,28 @@ class ClusterRoleConfigBuilder:
             cluster_type_key = cluster_type_str.lower()
             for type_key, _, create in creators:
                 if type_key == cluster_type_key:
-                    return create(cluster_prefix)
-            raise ValueError(f"Unknown CC backend type: {cluster_type_str}")
+                    created = create(cluster_prefix)
+                    break
+            if created is None:
+                raise ValueError(f"Unknown CC backend type: {cluster_type_str}")
+        else:
+            base_config = self.cc_backend_config
+            for _, config_class, create in creators:
+                if isinstance(base_config, config_class):
+                    created = create(cluster_prefix)
+                    break
+            if created is None:
+                raise ValueError(
+                    "Unsupported base CC backend config type for cluster-specific "
+                    f"construction: {type(base_config).__name__}"
+                )
 
-        base_config = self.cc_backend_config
-        for _, config_class, create in creators:
-            if isinstance(base_config, config_class):
-                return create(cluster_prefix)
-        raise ValueError(
-            "Unsupported base CC backend config type for cluster-specific "
-            f"construction: {type(base_config).__name__}"
+        vllm_spec = getattr(self.cc_backend_config, "_vllm_spec", None) or getattr(
+            self, "_vllm_spec", None
         )
+        if vllm_spec is not None:
+            created._vllm_spec = vllm_spec
+        return created
 
     def _cc_backend_creators(
         self,

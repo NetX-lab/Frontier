@@ -64,7 +64,7 @@ def _row_features(row: pd.Series) -> DSABatchFeatures:
 def load_dsa_dataframe(
     attention_file: str, model_config, tensor_parallel_size: int,
     block_size: int, measurement_type: MeasurementType,
-    *, replica_config=None, scheduler_config=None,
+    *, replica_config=None, scheduler_config=None, vllm_spec=None,
 ) -> pd.DataFrame:
     if measurement_type not in (MeasurementType.CUDA_EVENT, MeasurementType.KERNEL_ONLY):
         raise ValueError(f"Unsupported DSA measurement type: {measurement_type}")
@@ -117,8 +117,15 @@ def load_dsa_dataframe(
             and global_vars.get_decode_cuda_graph_mode() == "full_decode_only" and full_dummy.exists()):
         from frontier.execution_time_predictor.dsa_full_dummy_input import load_full_dummy_rows
 
+        spec = (
+            vllm_spec
+            if vllm_spec is not None
+            else getattr(scheduler_config, "_vllm_spec", None)
+            or getattr(replica_config, "_vllm_spec", None)
+        )
         df.attrs["full_dummy"] = load_full_dummy_rows(
             full_dummy, model_config, tensor_parallel_size, block_size, replica_config, scheduler_config, df,
+            vllm_spec=spec,
         )
     return df
 

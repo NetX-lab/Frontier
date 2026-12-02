@@ -85,6 +85,7 @@ class DataParallelDispatchBarrier:
                 dummy_forward,
                 request_capacity=self._config.batch_size_cap,
                 capture_sizes=self._cudagraph_capture_sizes,
+                vllm_spec=getattr(self, "_vllm_spec", None),
             )
         return dummy_forward.get_decode_cuda_graph_runtime_mode()
 
