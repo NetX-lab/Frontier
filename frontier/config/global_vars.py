@@ -45,18 +45,32 @@ def set_global_vars(simulation_mode: str, sys_arch: str):
 
 
 def set_vllm_version(vllm_version: str) -> None:
-    """Set the simulated vLLM version."""
+    """Set the legacy process-global vLLM version fallback.
+
+    Simulator-wired execution paths read the injected ``VllmSimulatorSpec``
+    (``_vllm_spec``) attached to configs and runtime components rather than
+    this module global. Retained for standalone helpers and legacy tests.
+    """
     global VLLM_VERSION
     VLLM_VERSION = vllm_version
 
 
 def get_vllm_version() -> str:
-    """Get the simulated vLLM version."""
+    """Get the legacy process-global vLLM version fallback.
+
+    Used only when no ``VllmSimulatorSpec`` or explicit ``vllm_version`` was
+    injected by the caller.
+    """
     return VLLM_VERSION
 
 
 def get_vllm_variant(component: str) -> str:
-    """Get the behavior the simulated vLLM version uses for one component."""
+    """Get the legacy process-global variant fallback for one component.
+
+    Simulator-wired callers read ``vllm_spec.variant(component)`` from their
+    injected ``VllmSimulatorSpec``; this helper remains only as fallback for
+    uninjected standalone helpers and tests.
+    """
     return variant(VLLM_VERSION, component)
 
 
@@ -203,9 +217,11 @@ def is_moe_model() -> bool:
 
 def reset_global_vars() -> None:
     """
-    Reset all global variables to their initial state.
-    
-    This is primarily useful for testing to ensure clean state between test runs.
+    Reset all process-global legacy fallback variables to their initial state.
+
+    This is primarily useful for testing to ensure clean state between standalone
+    legacy test runs. Simulator-wired vLLM version/variant paths consume injected
+    ``VllmSimulatorSpec`` objects instead of module globals.
     Should NOT be called during normal simulation execution.
     """
     global SIMULATION_MODE, SYS_ARCH, VLLM_VERSION, USE_CUDA_GRAPH, CUDAGRAPH_CAPTURE_SIZES

@@ -7,13 +7,16 @@ following the BasePolyConfig pattern used throughout Frontier.
 
 from dataclasses import dataclass, field
 import math
-from typing import Dict, Optional, Tuple
+from typing import Dict, Optional, Tuple, TYPE_CHECKING
 
 # Use direct import to avoid circular import through frontier.config.__init__
 from frontier.config.base_poly_config import BasePolyConfig
 from frontier.config.calibration_presets import collective_scaling_preset
 from frontier.config.global_vars import get_vllm_version
 from frontier.types import CCBackendType, ClusterType
+
+if TYPE_CHECKING:
+    from frontier.config.vllm_versions import VllmSimulatorSpec
 
 # Collective operations a CC backend prices.
 COLLECTIVE_OPERATIONS = (
@@ -145,14 +148,25 @@ class BaseCCBackendConfig(BasePolyConfig):
         self.collective_scaling_factors = factors
 
     def collective_scaling_factor(
-        self, cluster_type: ClusterType, comm_domain: Optional[str], operation: str
+        self,
+        cluster_type: ClusterType,
+        comm_domain: Optional[str],
+        operation: str,
+        *,
+        vllm_spec: Optional["VllmSimulatorSpec"] = None,
     ) -> float:
         """Return the declared factor of one collective; a call without a domain is unscaled."""
         if comm_domain is None:
             return 1.0
         factors = self.collective_scaling_factors
         if factors is None:
-            factors = collective_scaling_preset(get_vllm_version())
+            spec = vllm_spec if vllm_spec is not None else getattr(self, "_vllm_spec", None)
+            if spec is not None and spec.collective_scaling_factors is not None:
+                factors = spec.collective_scaling_factors
+            elif spec is not None:
+                factors = collective_scaling_preset(spec.label)
+            else:
+                factors = collective_scaling_preset(get_vllm_version())
         return factors.get(collective_scaling_key(cluster_type, comm_domain, operation), 1.0)
 
 

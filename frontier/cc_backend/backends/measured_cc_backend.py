@@ -205,8 +205,17 @@ class MeasuredCCBackend(BaseCCBackend):
         self, config: MeasuredCCBackendConfig, cluster_type: ClusterType,
         device_type: str, network_device: str, num_devices: int,
         single_server_rows_only: bool = False,
+        *,
+        vllm_spec=None,
     ) -> None:
-        super().__init__(config, cluster_type, device_type, network_device, num_devices)
+        super().__init__(
+            config,
+            cluster_type,
+            device_type,
+            network_device,
+            num_devices,
+            vllm_spec=vllm_spec,
+        )
         # Set when only the rows measured inside one server may price. A server is a node
         # of this run's network device, which also names the default table directory.
         self._source_gpus_per_server = (

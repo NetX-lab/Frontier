@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING
+from typing import Optional, TYPE_CHECKING
 
 from frontier.attention.memory import get_attention_kv_transfer_payload
 from frontier.types import ClusterType
@@ -7,14 +7,23 @@ from frontier.types import ClusterType
 if TYPE_CHECKING:
     from frontier.config import ReplicaConfig
     from frontier.config.kv_cache_transfer_config import BaseKVCacheTransferConfig
+    from frontier.config.vllm_versions import VllmSimulatorSpec
     from frontier.entities import Batch, Request
 
 
 class BaseKVCacheTransferPredictor(ABC):
     """Abstract base class for KV cache transfer predictors."""
 
-    def __init__(self, config: "BaseKVCacheTransferConfig") -> None:
+    def __init__(
+        self,
+        config: "BaseKVCacheTransferConfig",
+        *,
+        vllm_spec: Optional["VllmSimulatorSpec"] = None,
+    ) -> None:
         self._config = config
+        self._vllm_spec = (
+            vllm_spec if vllm_spec is not None else getattr(config, "_vllm_spec", None)
+        )
 
     @abstractmethod
     def get_transfer_time(

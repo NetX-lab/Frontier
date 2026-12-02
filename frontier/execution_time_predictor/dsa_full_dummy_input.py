@@ -32,7 +32,7 @@ def _read_reference(directory, reference):
 
 
 def load_full_dummy_rows(path: Path, model, tp: int, block_size: int,
-                         replica, scheduler, serving: pd.DataFrame) -> list[dict]:
+                         replica, scheduler, serving: pd.DataFrame, *, vllm_spec=None) -> list[dict]:
     """Read externally admitted scopes; this reader never qualifies measurements.
 
     A reviewed admission receipt binds the whole sidecar, effective native config
@@ -132,7 +132,13 @@ def load_full_dummy_rows(path: Path, model, tp: int, block_size: int,
         _require(bool(widths) and all(type(w) is int and 0 < w <= limits["max_num_seqs"]
                                     for w in widths) and len(set(widths)) == len(widths), "capture widths")
         _require(sorted(widths) == payload["resolved_capture_sizes"], "resolved captures")
-        _require(compilation["cudagraph_capture_sizes"] == engine_capture_sizes(replica, scheduler, 0)
+        spec = (
+            vllm_spec
+            if vllm_spec is not None
+            else getattr(scheduler, "_vllm_spec", None)
+            or getattr(replica, "_vllm_spec", None)
+        )
+        _require(compilation["cudagraph_capture_sizes"] == engine_capture_sizes(replica, scheduler, 0, vllm_spec=spec)
                  and set(widths) <= set(compilation["cudagraph_capture_sizes"]), "effective captures")
         repeats = limits["decode_measured_steps"]
         _require(type(repeats) is int and repeats > 0, "measured repeats")

@@ -1,4 +1,4 @@
-from typing import TYPE_CHECKING
+from typing import Optional, TYPE_CHECKING
 
 from frontier.execution_time_predictor.measurement_input_paths import substitute_input_path
 from frontier.kv_cache_transfer.base_kv_cache_transfer_predictor import BaseKVCacheTransferPredictor
@@ -8,6 +8,7 @@ from frontier.types import ClusterType
 if TYPE_CHECKING:
     from frontier.config import ReplicaConfig
     from frontier.config.kv_cache_transfer_config import MeasuredKVCacheTransferConfig
+    from frontier.config.vllm_versions import VllmSimulatorSpec
     from frontier.entities import Batch, Request
 
 
@@ -20,17 +21,28 @@ class MeasuredKVCacheTransferPredictor(BaseKVCacheTransferPredictor):
     the table loads on the first transfer.
     """
 
-    def __init__(self, config: "MeasuredKVCacheTransferConfig") -> None:
-        super().__init__(config)
+    def __init__(
+        self,
+        config: "MeasuredKVCacheTransferConfig",
+        *,
+        vllm_spec: Optional["VllmSimulatorSpec"] = None,
+    ) -> None:
+        super().__init__(config, vllm_spec=vllm_spec)
         self._config: "MeasuredKVCacheTransferConfig" = config
         self._tables: dict[str, NixlReadCost] = {}
 
     def _get_table(self, source_replica_config: "ReplicaConfig") -> NixlReadCost:
+        vllm_spec = (
+            getattr(self, "_vllm_spec", None)
+            or getattr(self._config, "_vllm_spec", None)
+            or getattr(source_replica_config, "_vllm_spec", None)
+        )
         path = substitute_input_path(
             self._config.nixl_read_profile,
             device=source_replica_config.device,
             model=source_replica_config.model_config.get_name(),
             network_device=source_replica_config.network_device,
+            vllm_spec=vllm_spec,
         )
         if path not in self._tables:
             self._tables[path] = NixlReadCost.from_file(path)

@@ -110,16 +110,22 @@ class RequiredComputeInput:
     measurement_type: MeasurementType
     replica: object
     attention_table: str | None = None
+    vllm_version: str | None = None
 
     def profiler_command(self) -> str:
+        version = (
+            self.vllm_version
+            if self.vllm_version is not None
+            else global_vars.get_vllm_version()
+        )
         parent = Path(self.path).parent
         model_parts = Path(self.replica.model_config.get_name()).parts
         recipe = COMPUTE_PROFILERS[self.kind]
         suffix = (recipe.category, str(self.replica.device), *model_parts)
         root = (parent.parents[len(model_parts) + 1]
-                if parent.parts[-len(suffix):] == suffix else Path(profiling_data_dir(global_vars.get_vllm_version())))
+                if parent.parts[-len(suffix):] == suffix else Path(profiling_data_dir(version)))
         context = {
-            "version": global_vars.get_vllm_version(), "device": str(self.replica.device),
+            "version": version, "device": str(self.replica.device),
             "model": self.replica.model_config.get_name(), "parent": str(parent),
             "root": str(root),
             "kv_dtype": str(self.replica.kv_cache_dtype),
@@ -144,8 +150,23 @@ class RequiredComputeInput:
 
 
 def required_compute_inputs(role, replica, config, compute_types, attention_types, *, overrides=None,
-                            independent=False):
+                            independent=False, vllm_version=None, vllm_spec=None):
     """Enumerate only tables the active trainer families consume."""
+    if vllm_version is not None and vllm_spec is not None and str(vllm_version) != vllm_spec.label:
+        raise ValueError(
+            f"Conflicting vLLM version arguments: vllm_version={vllm_version!r} vs vllm_spec={vllm_spec.label!r}"
+        )
+    spec = (
+        vllm_spec
+        if vllm_spec is not None
+        else getattr(config, "_vllm_spec", None)
+        or getattr(replica, "_vllm_spec", None)
+    )
+    resolved_version = (
+        str(vllm_version)
+        if vllm_version is not None
+        else (spec.label if spec is not None else None)
+    )
     model = replica.model_config
     if config.enable_dummy_mode:
         return []
@@ -163,30 +184,38 @@ def required_compute_inputs(role, replica, config, compute_types, attention_type
         paths = resolve_measurement_input_paths(
             config, measurement, device=replica.device, model=model.get_name(),
             network_device=replica.network_device, cluster_type=role, overrides=overrides,
+            vllm_version=resolved_version,
         )
         if measurement in compute_types:
-            inputs.append(RequiredComputeInput(paths.compute, "compute", measurement, replica))
+            inputs.append(RequiredComputeInput(paths.compute, "compute", measurement, replica,
+                                               vllm_version=resolved_version))
             # Attention-only roles can skip an absent independent MoE table;
             # roles executing an MoE FFN require it for their normal runtime.
             if model.is_moe and (has_ffn or dsv4):
-                inputs.append(RequiredComputeInput(paths.moe, "moe", measurement, replica))
+                inputs.append(RequiredComputeInput(paths.moe, "moe", measurement, replica,
+                                                   vllm_version=resolved_version))
         if measurement in attention_types and (has_attention or dsv4):
             attention_path = paths.attention
             if dsv4:
                 from frontier.execution_time_predictor.dsv4_predictor import dsv4_input_path
                 attention_path = dsv4_input_path(attention_path)
-            inputs.append(RequiredComputeInput(attention_path, attention_kind, measurement, replica))
+            inputs.append(RequiredComputeInput(attention_path, attention_kind, measurement, replica,
+                                               vllm_version=resolved_version))
             if dsv4:
                 for stem in ENGINE_STEP_TABLE_STEMS:
                     path = resolve_common_input_path(
                         config, stem, device=replica.device, model=model.get_name(),
                         network_device=replica.network_device, cluster_type=role, overrides=overrides,
+                        vllm_version=resolved_version,
                     )
-                    inputs.append(RequiredComputeInput(path, stem, measurement, replica, attention_path))
+                    inputs.append(RequiredComputeInput(path, stem, measurement, replica, attention_path,
+                                                       vllm_version=resolved_version))
     if model.get_num_gdn_layers() > 0 and not independent:
         path = substitute_input_path(config.gdn_input_file, device=replica.device,
-                                     model=model.get_name(), cluster_type=role)
-        inputs.append(RequiredComputeInput(path, "gdn", MeasurementType.DEVICE_EVENT, replica))
+                                     model=model.get_name(), cluster_type=role,
+                                     vllm_version=resolved_version)
+        inputs.append(RequiredComputeInput(path, "gdn", MeasurementType.DEVICE_EVENT, replica,
+                                           vllm_version=resolved_version))
     return inputs
 
 
@@ -194,14 +223,25 @@ class MissingComputeInputsError(FileNotFoundError):
     """Complete startup diagnostic, preserved through predictor factories."""
 
 
-def validate_required_compute_inputs(inputs):
+def validate_required_compute_inputs(inputs, *, vllm_version=None):
     missing = {}
     for entry in inputs:
         if not entry.path or not Path(entry.path).is_file():
             missing.setdefault(entry.path, entry)
     if not missing:
         return
-    lines = [f"Required compute tables are missing for vLLM {global_vars.get_vllm_version()}:"]
+    header_version = vllm_version
+    if header_version is None:
+        entry_versions = {
+            entry.vllm_version for entry in missing.values() if entry.vllm_version is not None
+        }
+        if len(entry_versions) == 1:
+            header_version = next(iter(entry_versions))
+        elif len(entry_versions) > 1:
+            header_version = "/".join(sorted(entry_versions))
+        else:
+            header_version = global_vars.get_vllm_version()
+    lines = [f"Required compute tables are missing for vLLM {header_version}:"]
     for path, entry in missing.items():
         lines += [f"  - {path or '<empty input path>'}", f"    Profiler: {entry.profiler_command()}"]
     lines += ["Provide the required measured tables or enable dummy mode with",
@@ -210,18 +250,29 @@ def validate_required_compute_inputs(inputs):
 
 
 def validate_manager_compute_inputs(manager):
+    manager_spec = getattr(manager, "_vllm_spec", None)
     inputs = []
     for role, cluster in manager._cluster_configs.items():
         config, replica = cluster.execution_time_predictor_config, cluster.replica_config
         if config.enable_dummy_mode:
             continue
+        spec = (
+            getattr(cluster, "_vllm_spec", None)
+            or getattr(config, "_vllm_spec", None)
+            or getattr(replica, "_vllm_spec", None)
+            or manager_spec
+        )
+        vllm_version = spec.label if spec is not None else None
         compute, attention = manager.get_training_measurement_types_for_cluster(role, replica)
-        inputs += required_compute_inputs(role, replica, config, compute, attention)
+        inputs += required_compute_inputs(
+            role, replica, config, compute, attention, vllm_version=vllm_version,
+        )
     validate_required_compute_inputs(inputs)
 
 
 def validate_predictor_compute_inputs(role, replica, config, event_measurement_type,
-                                      should_load_event, should_load_kernel_only, *, overrides=None):
+                                      should_load_event, should_load_kernel_only, *, overrides=None,
+                                      vllm_version=None, vllm_spec=None):
     """Validate exactly the families selected by the independent predictor."""
     admitted = tuple(measurement for measurement, enabled in (
         (event_measurement_type, should_load_event),
@@ -229,4 +280,5 @@ def validate_predictor_compute_inputs(role, replica, config, event_measurement_t
     ) if enabled)
     validate_required_compute_inputs(required_compute_inputs(
         role, replica, config, admitted, admitted, overrides=overrides, independent=True,
+        vllm_version=vllm_version, vllm_spec=vllm_spec,
     ))

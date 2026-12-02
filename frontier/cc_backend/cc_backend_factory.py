@@ -5,7 +5,7 @@ This module provides a factory class that uses the registry pattern
 to create appropriate CC backend instances based on configuration.
 """
 
-from typing import TYPE_CHECKING, Dict, List, Type
+from typing import TYPE_CHECKING, Dict, List, Optional, Type
 
 from frontier.logger import init_logger
 from frontier.types import CCBackendType
@@ -15,6 +15,7 @@ from frontier.config.config import AICONFIGURATOR_BACKEND_RELEASE_ERROR
 if TYPE_CHECKING:
     from frontier.cc_backend.base_cc_backend import BaseCCBackend
     from frontier.cc_backend.cc_backend_config import BaseCCBackendConfig
+    from frontier.config.vllm_versions import VllmSimulatorSpec
     from frontier.types import ClusterType
 
 logger = init_logger(__name__)
@@ -82,6 +83,8 @@ class CCBackendFactory(BaseRegistry):
         device_type: str,
         network_device: str,
         num_devices: int,
+        *,
+        vllm_spec: Optional["VllmSimulatorSpec"] = None,
     ) -> "BaseCCBackend":
         """
         Create a CC backend instance.
@@ -124,6 +127,7 @@ class CCBackendFactory(BaseRegistry):
             device_type=device_type,
             network_device=network_device,
             num_devices=num_devices,
+            **({"vllm_spec": vllm_spec} if vllm_spec is not None else {}),
         )
 
     @classmethod

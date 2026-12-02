@@ -45,16 +45,39 @@ def _derive_device_event_path(config: Any, field_name: str, fallback: str) -> st
     return f"{root}_device_event{extension}"
 
 
+def _resolve_vllm_version(
+    *,
+    vllm_version: str | None = None,
+    vllm_spec: Any = None,
+    config: Any = None,
+) -> str:
+    if vllm_version is not None and vllm_spec is not None and str(vllm_version) != vllm_spec.label:
+        raise ValueError(
+            f"Conflicting vLLM version arguments: vllm_version={vllm_version!r} vs vllm_spec={vllm_spec.label!r}"
+        )
+    if vllm_version is not None:
+        return str(vllm_version)
+    if vllm_spec is not None:
+        return vllm_spec.label
+    config_spec = getattr(config, "_vllm_spec", None)
+    if config_spec is not None:
+        return config_spec.label
+    return global_vars.get_vllm_version()
+
+
 def substitute_input_path(
     path: str, *, device: str, model: str, network_device: str | None = None,
     cluster_type: ClusterType | None = None,
+    vllm_version: str | None = None,
+    vllm_spec: Any = None,
 ) -> str:
     """Bind the version and device/model placeholders and explicitly supplied network/role values."""
     if not path:
         return ""
+    resolved_version = _resolve_vllm_version(vllm_version=vllm_version, vllm_spec=vllm_spec)
     resolved = (
         str(path)
-        .replace("{VLLM_VERSION}", global_vars.get_vllm_version())
+        .replace("{VLLM_VERSION}", resolved_version)
         .replace("{DEVICE}", str(device))
         .replace("{MODEL}", str(model))
     )
@@ -67,12 +90,20 @@ def substitute_input_path(
     return resolved
 
 
-def resolve_common_input_path(config, name, *, device, model, network_device, cluster_type=None, overrides=None):
+def resolve_common_input_path(
+    config, name, *, device, model, network_device, cluster_type=None, overrides=None,
+    vllm_version: str | None = None, vllm_spec: Any = None,
+):
     """Resolve a configured table whose name does not vary by measurement family."""
+    resolved_version = _resolve_vllm_version(
+        vllm_version=vllm_version, vllm_spec=vllm_spec, config=config,
+    )
     key = f"{name}_input_file"
     value = (overrides or {}).get(key, getattr(config, key, ""))
-    return substitute_input_path(value, device=device, model=model, network_device=network_device,
-                                 cluster_type=cluster_type)
+    return substitute_input_path(
+        value, device=device, model=model, network_device=network_device,
+        cluster_type=cluster_type, vllm_version=resolved_version,
+    )
 
 
 def resolve_measurement_input_paths(
@@ -84,6 +115,8 @@ def resolve_measurement_input_paths(
     network_device: str,
     cluster_type: ClusterType | None = None,
     overrides: Mapping[str, str] | None = None,
+    vllm_version: str | None = None,
+    vllm_spec: Any = None,
 ) -> MeasurementInputPaths:
     """Resolve one canonical set of profiling paths.
 
@@ -123,6 +156,9 @@ def resolve_measurement_input_paths(
         MeasurementType.KERNEL_ONLY: "_kernel_only",
     }[measurement_type]
     explicit = overrides if overrides is not None else {}
+    resolved_version = _resolve_vllm_version(
+        vllm_version=vllm_version, vllm_spec=vllm_spec, config=config,
+    )
 
     def selected(name: str, configured: str) -> str:
         key = f"{name}{suffix}_input_file"
@@ -133,12 +169,14 @@ def resolve_measurement_input_paths(
             configured = explicit[alias]
         return substitute_input_path(
             configured, device=device, model=model, network_device=network_device,
-            cluster_type=cluster_type,
+            cluster_type=cluster_type, vllm_version=resolved_version,
         )
 
     def common(name: str) -> str:
-        return resolve_common_input_path(config, name, device=device, model=model, network_device=network_device,
-                                         cluster_type=cluster_type, overrides=explicit)
+        return resolve_common_input_path(
+            config, name, device=device, model=model, network_device=network_device,
+            cluster_type=cluster_type, overrides=explicit, vllm_version=resolved_version,
+        )
 
     return MeasurementInputPaths(
         compute=selected("compute", compute),
@@ -154,8 +192,13 @@ def resolve_training_file_paths(
     config: Any, *, device: str, model: str, network_device: str,
     cluster_type: ClusterType | None = None,
     overrides: Mapping[str, str] | None = None,
+    vllm_version: str | None = None,
+    vllm_spec: Any = None,
 ) -> dict[str, str]:
     """Project canonical family paths into the established public dictionary."""
+    resolved_version = _resolve_vllm_version(
+        vllm_version=vllm_version, vllm_spec=vllm_spec, config=config,
+    )
     resolved = {}
     for measurement_type, suffix in (
         (MeasurementType.CUDA_EVENT, ""),
@@ -165,7 +208,7 @@ def resolve_training_file_paths(
         paths = resolve_measurement_input_paths(
             config, measurement_type, device=device, model=model,
             network_device=network_device, overrides=overrides,
-            cluster_type=cluster_type,
+            cluster_type=cluster_type, vllm_version=resolved_version,
         )
         for name in ("compute", "attention", "moe"):
             resolved[f"{name}{suffix}_input_file"] = getattr(paths, name)
@@ -179,7 +222,7 @@ def resolve_training_file_paths(
                  "kernel_gap", *ENGINE_STEP_TABLE_STEMS):
         resolved[f"{name}_input_file"] = resolve_common_input_path(
             config, name, device=device, model=model, network_device=network_device,
-            cluster_type=cluster_type, overrides=overrides,
+            cluster_type=cluster_type, overrides=overrides, vllm_version=resolved_version,
         )
     return resolved
 

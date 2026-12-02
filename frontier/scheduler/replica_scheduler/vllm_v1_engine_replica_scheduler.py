@@ -235,6 +235,7 @@ class VLLMv1EngineReplicaScheduler(
             self._spec_decode_config.num_speculative_tokens
             if self._spec_decode_enabled
             else 0,
+            vllm_spec=getattr(self, "_vllm_spec", None),
         )
         self._spec_method_uses_lookahead_slots = False
         if self._spec_decode_enabled:

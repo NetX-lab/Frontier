@@ -144,6 +144,29 @@ from frontier.config.cluster_config import ClusterConfig
 logger = init_logger(__name__)
 
 
+def _attach_vllm_spec_to_cluster_config(
+    cluster_config: Any, spec: VllmSimulatorSpec
+) -> None:
+    """Propagate resolved VllmSimulatorSpec privately onto a cluster and its sub-configs."""
+    if cluster_config is None:
+        return
+    cluster_config._vllm_spec = spec
+    for attr_name in (
+        "cc_backend_config",
+        "execution_time_predictor_config",
+        "replica_scheduler_config",
+        "cluster_scheduler_config",
+        "replica_config",
+        "prefill_replica_config",
+        "decode_replica_config",
+        "decode_attn_replica_config",
+        "decode_ffn_replica_config",
+    ):
+        child = getattr(cluster_config, attr_name, None)
+        if child is not None:
+            child._vllm_spec = spec
+
+
 def _role_replica_configs(cluster_config: Any) -> List[Any]:
     """Return the replica configs of the roles an architecture creates."""
     return [
@@ -690,6 +713,14 @@ class SimulationConfig(ABC):
             self._vllm_spec = spec
         return spec
 
+    def _propagate_vllm_spec(self, spec: VllmSimulatorSpec) -> None:
+        """Attach resolved VllmSimulatorSpec privately onto sub-configs."""
+        _attach_vllm_spec_to_cluster_config(getattr(self, "cluster_config", None), spec)
+        for attr_name in ("kv_cache_transfer_config", "m2n_transfer_config"):
+            child = getattr(self, attr_name, None)
+            if child is not None:
+                child._vllm_spec = spec
+
     def _resolve_vllm_version(self) -> None:
         """Select the version spec and resolve the settings it decides.
 
@@ -700,6 +731,7 @@ class SimulationConfig(ABC):
 
         spec = get_vllm_simulator_spec(self.vllm_version)
         self._vllm_spec = spec
+        self._propagate_vllm_spec(spec)
         global_vars.set_vllm_version(self.vllm_version)
         self.decode_cuda_graph_mode = self._resolve_decode_cuda_graph_mode()
 
@@ -852,10 +884,15 @@ class SimulationConfig(ABC):
 
     def get_clusters(self) -> Dict[ClusterType, ClusterConfig]:
         """Get all cluster configurations."""
+        spec = self._get_vllm_spec()
+        self._propagate_vllm_spec(spec)
         if self.sys_arch in ["pd-disaggregation", "pd-af-disaggregation"]:
-            return self.cluster_config.get_cluster_configs_for_disaggregation()
+            clusters = self.cluster_config.get_cluster_configs_for_disaggregation()
         else:
-            return {ClusterType.MONOLITHIC: self.cluster_config}
+            clusters = {ClusterType.MONOLITHIC: self.cluster_config}
+        for cluster_config in clusters.values():
+            _attach_vllm_spec_to_cluster_config(cluster_config, spec)
+        return clusters
 
     def is_disaggregated_mode(self) -> bool:
         """Check if this is disaggregated mode (either PD or PD+AF)."""
@@ -917,7 +954,7 @@ class SimulationConfig(ABC):
     def to_dict(self):
         if not hasattr(self, "__flat_config__"):
             logger.warning("Flat config not found. Returning the original config.")
-            return self.__dict__
+            return {k: v for k, v in self.__dict__.items() if not k.startswith("_")}
 
         metadata = self.__flat_config__.metadata_mapping
         return {name: value for name, value in self.__flat_config__.__dict__.items()

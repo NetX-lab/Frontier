@@ -22,14 +22,32 @@ def _query_lens(batch):
     return (1,) if isinstance(batch, DummyForwardBatch) else tuple(batch.num_tokens)
 
 
-def local_forward_mode(batch, *, request_capacity, capture_sizes):
+def _resolve_vllm_version_label(*, vllm_version: str | None = None, vllm_spec=None) -> str | None:
+    if vllm_version is not None and vllm_spec is not None and str(vllm_version) != vllm_spec.label:
+        raise ValueError(
+            f"Conflicting vLLM version arguments: vllm_version={vllm_version!r} vs vllm_spec={vllm_spec.label!r}"
+        )
+    if vllm_version is not None:
+        return str(vllm_version)
+    if vllm_spec is not None:
+        return vllm_spec.label
+    return None
+
+
+def local_forward_mode(
+    batch, *, request_capacity, capture_sizes, vllm_version: str | None = None, vllm_spec=None,
+):
     """Graph mode one lane's forward resolves on its own, before the DP agreement."""
+    version_label = _resolve_vllm_version_label(vllm_version=vllm_version, vllm_spec=vllm_spec)
     policy_name = global_vars.get_decode_cuda_graph_mode()
     sizes = capture_sizes
     if policy_name != "none" and not sizes:
+        resolved_version = (
+            version_label if version_label is not None else global_vars.get_vllm_version()
+        )
         raise ValueError(
             "The DP forward-start agreement needs CUDA graph capture sizes, and vLLM "
-            f"{global_vars.get_vllm_version()} builds none for this engine; set "
+            f"{resolved_version} builds none for this engine; set "
             "cudagraph_capture_sizes with at least one size within max_tokens_in_batch"
         )
     queries = _query_lens(batch)
@@ -45,8 +63,12 @@ def local_forward_mode(batch, *, request_capacity, capture_sizes):
     return mode
 
 
-def bind_forward_start(batches, *, group_id, request_capacity, capture_sizes):
+def bind_forward_start(
+    batches, *, group_id, request_capacity, capture_sizes,
+    vllm_version: str | None = None, vllm_spec=None,
+):
     """Apply native min-mode/local-eager-or-shared-capture semantics to a group."""
+    version_label = _resolve_vllm_version_label(vllm_version=vllm_version, vllm_spec=vllm_spec)
     local = []
     for batch in batches:
         queries = _query_lens(batch)
@@ -54,6 +76,7 @@ def bind_forward_start(batches, *, group_id, request_capacity, capture_sizes):
             batch, sum(queries), len(queries),
             local_forward_mode(
                 batch, request_capacity=request_capacity, capture_sizes=capture_sizes,
+                vllm_version=version_label,
             ),
         ))
     policy_name = global_vars.get_decode_cuda_graph_mode()
@@ -128,6 +151,11 @@ def hold_forward_start(scheduler, stage, batch, *, time, replica_id, stage_id):
             batches, group_id=group,
             request_capacity=lane_scheduler._config.batch_size_cap,
             capture_sizes=lane_scheduler._cudagraph_capture_sizes,
+            vllm_spec=(
+                getattr(lane_scheduler, "_vllm_spec", None)
+                or getattr(stage, "_vllm_spec", None)
+                or getattr(scheduler, "_vllm_spec", None)
+            ),
         )
         context.resolve_forward_start()
         return [

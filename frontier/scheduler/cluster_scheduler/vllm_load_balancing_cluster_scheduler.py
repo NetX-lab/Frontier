@@ -1,6 +1,6 @@
 """Route one vLLM serving Replica through its internal DP load balancer."""
 
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 from frontier.config import global_vars
 from frontier.entities import Batch, Request
@@ -59,10 +59,18 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
         self._serving_replica_id = next(iter(self._cluster.replicas))
         self._load_balancer = VllmDPLoadBalancer(
             self._replica_dp_size,
-            placement_variant=global_vars.get_vllm_variant("dp_placement"),
+            placement_variant=self._dp_placement_variant(),
         )
         self._last_admitted_key = [-1] * self._replica_dp_size
         self._held_key: list[int | None] = [None] * self._replica_dp_size
+
+    def _dp_placement_variant(self) -> Optional[str]:
+        spec = getattr(self, "_vllm_spec", None)
+        if spec is None:
+            spec = getattr(self._config, "_vllm_spec", None)
+        if spec is not None:
+            return spec.variant("dp_placement")
+        return global_vars.get_vllm_variant("dp_placement")
 
     def _validate_pd_scope(self) -> None:
         """Admit PD roles at PP1; Step roles only on their qualified structural path."""
@@ -78,7 +86,7 @@ class VllmLoadBalancingClusterScheduler(BaseClusterScheduler):
         if (
             global_vars.SYS_ARCH != "pd-disaggregation"
             or self._available_clusters != {ClusterType.PREFILL, ClusterType.DECODE}
-            or global_vars.get_vllm_variant("dp_placement") != "inflight_floor"
+            or self._dp_placement_variant() != "inflight_floor"
             or replica.moe_tensor_parallel_size != 1
             or replica.moe_expert_parallel_size != replica.attn_tensor_parallel_size * replica.attn_dp
             or self._kv_cache_transfer_predictor is None

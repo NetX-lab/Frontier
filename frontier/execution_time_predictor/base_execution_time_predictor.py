@@ -34,12 +34,22 @@ class BaseExecutionTimePredictor(ABC):
         metrics_config: MetricsConfig,
         cluster_type: Optional[ClusterType] = None,
         training_file_paths: Optional[Dict[str, str]] = None,
+        *,
+        vllm_spec=None,
     ) -> None:
         self._config = predictor_config
         self._replica_config = replica_config
         self._model_config = replica_config.model_config
+        self._vllm_spec = (
+            vllm_spec
+            if vllm_spec is not None
+            else getattr(predictor_config, "_vllm_spec", None)
+            or getattr(replica_scheduler_config, "_vllm_spec", None)
+            or getattr(replica_config, "_vllm_spec", None)
+        )
         validate_dsv4_host_time(
             predictor_config, replica_config, cluster_type=cluster_type, overrides=training_file_paths,
+            vllm_spec=self._vllm_spec,
         )
 
         family_ids = {
