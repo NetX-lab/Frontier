@@ -14,6 +14,18 @@ from pathlib import Path
 
 from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.common.vllm_compat import check_vllm_version
+from frontier.profiling.common.worker_attestation import (
+    attest_worker_runtime,
+    collect_rpc_worker_receipts,
+    detect_platform,
+    ensure_unverified_runtime_output_allowed,
+    run_preflight_version_and_dependency_checks,
+    sidecar_path_for,
+    validate_collected_receipts_or_quarantine,
+    write_unverified_debug_quarantine,
+    write_verified_provenance_sidecar,
+)
+from frontier.provenance.contract import DeclaredInstrumentation, LaunchTopology
 from frontier.attention.deepseek_v4 import deepseek_v4_kv_cache_groups
 from frontier.profiling.attention.dsv4_attn.plan import _native_compress_ratios, _variant_of_ratio
 from frontier.profiling.attention.dsv4_attn.runner import runner_layout
@@ -141,6 +153,36 @@ def check_layout(grid, layout, hf_config):
                                   layout["block_sizes"], layout["row_widths"])
 
 
+def attest_worker(worker, vllm_version: str) -> dict:
+    """Run Q1=B runtime attestation once per DSv4 cache worker outside timed scopes."""
+    import torch
+
+    dist = getattr(torch, "distributed", None)
+    if dist is not None and dist.is_available() and dist.is_initialized():
+        world_size = int(dist.get_world_size())
+        global_rank: int | None = int(dist.get_rank())
+    else:
+        world_size = 1
+        raw_rank = getattr(worker, "rank", None)
+        global_rank = None if raw_rank is None else int(raw_rank)
+    worker_platform = detect_platform(torch)
+    receipt = attest_worker_runtime(
+        vllm_version_label=vllm_version,
+        op_family="engine_step_ops",
+        mode="native",
+        executed_provider="vllm_dsv4_kv_cache_blocks",
+        declared_instrumentation=DeclaredInstrumentation(
+            kind="cuda_event_hooks",
+            hooks=("step_annotation_name", "attribute_replay_trace"),
+        ),
+        worker_kind=("ray_actor" if world_size > 1 else "driver"),
+        global_rank=global_rank,
+        platform=worker_platform,
+        torch_module=torch,
+    )
+    return {"worker_receipt": receipt.to_dict(), "platform": worker_platform}
+
+
 def measure_worker(worker, grid_payload, hf_config, output_dir):
     import torch
     from frontier.profiling.common.trace.kernel_trace import annotation_name
@@ -264,15 +306,112 @@ def main(argv=None):
         return 0
     if None in (args.plan_args, args.model_dir, args.output_dir, args.seed, args.gpu_memory_utilization):
         parser.error("run requires plan_args, model_dir, output_dir, seed and gpu_memory_utilization")
-    check_vllm_version(args.vllm_version)
+    csv_path = Path(args.output_dir) / "block_operators.csv"
+    layout_path = Path(args.output_dir) / "layout.json"
+    suppressed_paths = (csv_path, layout_path, sidecar_path_for(csv_path))
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    ensure_unverified_runtime_output_allowed(
+        [args.output_dir, *suppressed_paths], allow_unverified_runtime=allow_unverified
+    )
+    quarantine_path = run_preflight_version_and_dependency_checks(
+        allow_unverified_runtime=allow_unverified,
+        target_path=csv_path,
+        default_stem=csv_path.stem,
+        vllm_version_label=args.vllm_version,
+        producer_family="engine_step_ops",
+        op_family="engine_step_ops",
+        execution_mode="native",
+        check_fn=lambda: check_vllm_version(args.vllm_version),
+        executed_provider="vllm_dsv4_kv_cache_blocks",
+        suppressed_production_paths=suppressed_paths,
+    )
+    if quarantine_path is not None:
+        return 0
     from frontier.profiling.attention.dsv4_attn.runner import build_dsv4_engine
+
     plan = direct_engine_plan(json.loads(args.plan_args.read_text()), args.model_config_path, grid,
                               vllm_version=args.vllm_version)
     # This selects the first existing engine, without a second engine builder.
     engine_index = plan.engines[0].engine_index
     llm = build_dsv4_engine(plan, engine_index, args.model_dir, args.seed, args.gpu_memory_utilization,
                             routed_expert_count=grid.payload["routed_expert_count"])
-    result = llm.collective_rpc(measure_worker, args=(grid.payload, hf, str(args.output_dir)))[0]
+    try:
+        attest_results = llm.collective_rpc(attest_worker, args=(args.vllm_version,))
+        _, receipts = collect_rpc_worker_receipts(
+            attest_results, expected_world_size=len(attest_results)
+        )
+        raw_plat = attest_results[0].get("platform") if isinstance(attest_results[0], dict) else None
+        if raw_plat:
+            platform = str(raw_plat)
+        elif receipts[0].runtime_versions.get("torch_hip"):
+            platform = "rocm"
+        elif receipts[0].runtime_versions.get("torch_cuda"):
+            platform = "cuda"
+        else:
+            platform = "cpu"
+        world_size = len(attest_results)
+        topology = LaunchTopology(
+            launcher="ray" if world_size > 1 else "single_process",
+            world_size=world_size,
+            nnodes=1,
+            nproc_per_node=world_size,
+            tp_size=plan.shape.target_tensor_parallel_size,
+            logical_tp_emulation=(plan.shape.target_tensor_parallel_size > 1 and world_size == 1),
+        )
+    except Exception as exc:
+        if allow_unverified:
+            write_unverified_debug_quarantine(
+                target_path=csv_path,
+                default_stem=csv_path.stem,
+                vllm_version_label=args.vllm_version,
+                producer_family="engine_step_ops",
+                op_family="engine_step_ops",
+                execution_mode="native",
+                executed_provider="vllm_dsv4_kv_cache_blocks",
+                errors=(str(exc),),
+                suppressed_production_paths=suppressed_paths,
+            )
+            return 0
+        raise
+    validated_receipts, qpath = validate_collected_receipts_or_quarantine(
+        allow_unverified_runtime=allow_unverified,
+        target_path=csv_path,
+        default_stem=csv_path.stem,
+        vllm_version_label=args.vllm_version,
+        platform=platform,
+        producer_family="engine_step_ops",
+        op_family="engine_step_ops",
+        execution_mode="native",
+        launch_topology=topology,
+        participant_receipts=receipts,
+        executed_provider="vllm_dsv4_kv_cache_blocks",
+        suppressed_production_paths=suppressed_paths,
+        allow_shared_device_uuid=(world_size == 1),
+    )
+    if qpath is not None:
+        return 0
+    measure_results = llm.collective_rpc(measure_worker, args=(grid.payload, hf, str(args.output_dir)))
+    if not measure_results:
+        raise RuntimeError("measure_worker collective_rpc returned no results")
+    result = measure_results[0]
+    primary_art = csv_path if csv_path.is_file() else layout_path
+    artifacts = tuple(p for p in (csv_path, layout_path) if p.is_file())
+    write_verified_provenance_sidecar(
+        primary_artifact_path=primary_art,
+        artifact_paths=artifacts,
+        vllm_version_label=args.vllm_version,
+        platform=platform,
+        op_family="engine_step_ops",
+        producer_family="engine_step_ops",
+        execution_mode="native",
+        measurement_family="CUDA_EVENT_AND_KERNEL_ONLY",
+        launch_topology=topology,
+        participant_receipts=validated_receipts,
+        device_sku=validated_receipts[0].device_name,
+        allow_shared_device_uuid=(world_size == 1),
+        sidecar_output_path=sidecar_path_for(csv_path),
+        v1_sidecar={"layout": result.get("layout"), "row_count": result.get("row_count")},
+    )
     print(json.dumps(result, indent=2))
     return 0
 

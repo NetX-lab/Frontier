@@ -498,6 +498,8 @@ def run_engine(
     trace_dir: Path,
     keep_traces: bool,
     case_ids: set[str] | None = None,
+    vllm_version: str | None = None,
+    allow_unverified_runtime: bool = False,
 ) -> None:
     """Measure every case of one engine; append raw records to ``raw_path``."""
 
@@ -506,7 +508,26 @@ def run_engine(
         (layer.global_layer_id, layer.attention_variant, layer.compress_ratio)
         for layer in plan.shape.layers
     ]
-    inventory = llm.collective_rpc(install_dsv4_hooks, args=(engine_index, layers, routing_config))[0]
+    inventory = case_runner.merge_rpc_inventories(
+        llm.collective_rpc(install_dsv4_hooks, args=(engine_index, layers, routing_config))
+    )
+    if vllm_version is not None:
+        attestation_ctx, quarantine_path = case_runner.run_rpc_worker_attestation(
+            llm=llm,
+            vllm_version_label=vllm_version,
+            allow_unverified_runtime=allow_unverified_runtime,
+            raw_path=raw_path,
+            op_family="dsv4_attention",
+            producer_family="dsv4_attention",
+            mode="native",
+            executed_provider="vllm_dsv4_eager",
+            instrumentation_kind="module_hooks",
+            hooks=("install_dsv4_hooks", "install_case_recorder"),
+            target_tp_size=plan.shape.target_tensor_parallel_size,
+        )
+        if quarantine_path is not None:
+            return
+        inventory["_attestation_context"] = attestation_ctx
     case_runner.measure_engine(
         llm=llm,
         plan=plan,

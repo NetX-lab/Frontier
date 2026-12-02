@@ -18,6 +18,8 @@ from frontier.profiling.attention.step5_attn.rows import OPERATOR_NAMES, Step5Pr
 from frontier.profiling.attention.step5_attn.scopes import NativeScopes, trace_signature
 from frontier.profiling.attention.step5_attn.replay import capture_native_replay
 from frontier.profiling.attention.step5_attn.timing import ScopedReplay, collect_replay_timings, collect_scoped_timings
+from frontier.profiling.common.worker_attestation import attest_worker_runtime
+from frontier.provenance.contract import DeclaredInstrumentation
 
 
 class VllmStep5AttentionWrapper:
@@ -123,6 +125,7 @@ class VllmStep5AttentionWrapper:
             identity = step5_measurement_columns()
             self.runtime_signature = identity["runtime_stack_signature"]
             self.evidence_kind = identity["evidence_kind"]
+            self._worker_receipt = None
         except BaseException:
             self._cleanup.close()
             raise
@@ -635,6 +638,39 @@ class VllmStep5AttentionWrapper:
                 gpu_active_row = build_row(**row_args, time_stats=gpu_stats,
                     measurement_type="KERNEL_ONLY", evidence={**common, **evidence, **gpu_quality})
             return Step5ProfileResult(event_row=event_row, gpu_active_row=gpu_active_row)
+
+    def attest_runtime(
+        self,
+        *,
+        vllm_version: str,
+        worker_kind: str = "driver",
+    ) -> dict[str, object]:
+        """Run Q1=B runtime attestation once per worker process outside timed spans."""
+        if getattr(self, "_worker_receipt", None) is not None:
+            return self._worker_receipt.to_dict()
+        import torch
+
+        receipt = attest_worker_runtime(
+            vllm_version_label=vllm_version,
+            op_family="step5_attention",
+            mode="native",
+            executed_provider="vllm_step5_attention",
+            declared_instrumentation=DeclaredInstrumentation(
+                kind="cuda_event_hooks",
+                hooks=("step5_layer_scope",),
+            ),
+            worker_kind=worker_kind,
+            global_rank=0,
+            local_rank=0,
+            torch_module=torch,
+            require_timing_admissible=True,
+        )
+        self._worker_receipt = receipt
+        return receipt.to_dict()
+
+    def get_worker_receipt(self) -> dict[str, object] | None:
+        receipt = getattr(self, "_worker_receipt", None)
+        return None if receipt is None else receipt.to_dict()
 
     def close(self):
         self._cleanup.close()

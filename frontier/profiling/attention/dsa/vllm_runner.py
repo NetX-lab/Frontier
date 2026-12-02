@@ -74,6 +74,19 @@ from frontier.profiling.common.runtime_identity import (
     collect_device_identity,
     collect_runtime_versions,
 )
+from frontier.profiling.common.worker_attestation import (
+    attest_worker_runtime,
+    collect_rpc_worker_receipts,
+    detect_platform,
+    sidecar_path_for,
+    validate_collected_receipts_or_quarantine,
+    write_unverified_debug_quarantine,
+    write_verified_provenance_sidecar,
+)
+from frontier.provenance.contract import (
+    DeclaredInstrumentation,
+    LaunchTopology,
+)
 
 RECORD_KIND = "kind"
 INTERVAL_RECORD = "interval"
@@ -839,6 +852,164 @@ def build_engine(
     )
 
 
+def merge_rpc_inventories(inventories: list[dict[str, Any]]) -> dict[str, Any]:
+    """Verify collective_rpc worker hook inventories match and return consensus inventory."""
+    if not inventories:
+        raise RuntimeError("collective_rpc returned no worker hook inventories")
+    first = dict(inventories[0])
+    expected_backend = first.get("attention_backend")
+    for rank, inv in enumerate(inventories[1:], start=1):
+        if inv.get("attention_backend") != expected_backend:
+            raise RuntimeError(
+                f"Worker rank {rank} reported attention_backend={inv.get('attention_backend')!r}, "
+                f"expected {expected_backend!r}"
+            )
+    return first
+
+
+def attest_rpc_worker(
+    worker: Any,
+    vllm_version_label: str,
+    op_family: str,
+    mode: str,
+    executed_provider: str,
+    instrumentation_kind: str,
+    hooks: tuple[str, ...],
+    standalone_stamp: str | None = None,
+    worker_kind: str | None = None,
+    source_revision: str | None = None,
+) -> dict[str, Any]:
+    """Run Q1=B worker attestation once inside a vLLM collective_rpc worker."""
+    import torch
+
+    dist = getattr(torch, "distributed", None)
+    if dist is not None and dist.is_available() and dist.is_initialized():
+        world_size = int(dist.get_world_size())
+        global_rank: int | None = int(dist.get_rank())
+    else:
+        world_size = int(
+            getattr(getattr(worker, "parallel_config", None), "world_size", 1) or 1
+        )
+        raw_rank = getattr(worker, "rank", None)
+        global_rank = None if raw_rank is None else int(raw_rank)
+    resolved_worker_kind = worker_kind or ("ray_actor" if world_size > 1 else "driver")
+    local_rank_raw = getattr(worker, "local_rank", None)
+    local_rank = None if local_rank_raw is None else int(local_rank_raw)
+    declared = DeclaredInstrumentation(
+        kind=instrumentation_kind,
+        hooks=hooks,
+        source_revision=source_revision,
+    )
+    receipt = attest_worker_runtime(
+        vllm_version_label=vllm_version_label,
+        op_family=op_family,
+        mode=mode,
+        executed_provider=executed_provider,
+        declared_instrumentation=declared,
+        standalone_stamp=standalone_stamp,
+        worker_kind=resolved_worker_kind,
+        global_rank=global_rank,
+        local_rank=local_rank,
+        torch_module=torch,
+    )
+    return {"worker_receipt": receipt.to_dict()}
+
+
+def run_rpc_worker_attestation(
+    *,
+    llm: Any,
+    vllm_version_label: str,
+    allow_unverified_runtime: bool,
+    raw_path: Path,
+    op_family: str,
+    producer_family: str,
+    mode: str,
+    executed_provider: str,
+    instrumentation_kind: str,
+    hooks: tuple[str, ...],
+    target_tp_size: int,
+    extra_suppressed_paths: tuple[Path, ...] = (),
+    standalone_stamp: str | None = None,
+    source_revision: str | None = None,
+) -> tuple[dict[str, Any] | None, Path | None]:
+    """Attest all collective_rpc workers before measurement or trigger quarantine."""
+    import torch
+
+    platform = detect_platform(torch)
+    suppressed = (raw_path, sidecar_path_for(raw_path), *extra_suppressed_paths)
+    try:
+        rpc_results = llm.collective_rpc(
+            attest_rpc_worker,
+            args=(
+                vllm_version_label,
+                op_family,
+                mode,
+                executed_provider,
+                instrumentation_kind,
+                hooks,
+                standalone_stamp,
+                None,
+                source_revision,
+            ),
+        )
+        expected_world_size = len(rpc_results)
+        launcher = "ray" if expected_world_size > 1 else "single_process"
+        topology = LaunchTopology(
+            launcher=launcher,
+            world_size=expected_world_size,
+            nnodes=1,
+            nproc_per_node=expected_world_size,
+            tp_size=max(1, int(target_tp_size)),
+            logical_tp_emulation=(int(target_tp_size) > 1 and expected_world_size == 1),
+        )
+        _, receipts = collect_rpc_worker_receipts(
+            rpc_results,
+            expected_world_size=expected_world_size,
+        )
+    except Exception as exc:
+        if allow_unverified_runtime:
+            quarantine_path = write_unverified_debug_quarantine(
+                target_path=raw_path,
+                default_stem=raw_path.stem,
+                vllm_version_label=vllm_version_label,
+                producer_family=producer_family,
+                op_family=op_family,
+                execution_mode=mode,
+                executed_provider=executed_provider,
+                errors=(str(exc),),
+                suppressed_production_paths=suppressed,
+            )
+            return None, quarantine_path
+        raise
+
+    validated, quarantine_path = validate_collected_receipts_or_quarantine(
+        allow_unverified_runtime=allow_unverified_runtime,
+        target_path=raw_path,
+        default_stem=raw_path.stem,
+        vllm_version_label=vllm_version_label,
+        platform=platform,
+        producer_family=producer_family,
+        op_family=op_family,
+        execution_mode=mode,
+        launch_topology=topology,
+        participant_receipts=receipts,
+        executed_provider=executed_provider,
+        suppressed_production_paths=suppressed,
+        allow_shared_device_uuid=(expected_world_size == 1),
+    )
+    if quarantine_path is not None:
+        return None, quarantine_path
+    return {
+        "vllm_version_label": vllm_version_label,
+        "platform": platform,
+        "op_family": op_family,
+        "producer_family": producer_family,
+        "mode": mode,
+        "topology": topology,
+        "receipts": validated,
+    }, None
+
+
 def measure_engine(
     *,
     llm: Any,
@@ -863,6 +1034,8 @@ def measure_engine(
             f"Engine selected attention backend {inventory['attention_backend']!r}, "
             f"expected {expected_attention_backend!r}"
         )
+    inventory_for_record = dict(inventory)
+    attestation_ctx = inventory_for_record.pop("_attestation_context", None)
     device_name, device_capability = collect_device_identity()
     engine_record = {
         "kind": "engine",
@@ -873,8 +1046,12 @@ def measure_engine(
         "runtime_versions": collect_runtime_versions(),
         "device_name": device_name,
         "device_capability": device_capability,
-        **inventory,
+        **inventory_for_record,
     }
+    if attestation_ctx is not None:
+        engine_record["worker_receipts"] = [r.to_dict() for r in attestation_ctx["receipts"]]
+        engine_record["launch_topology"] = attestation_ctx["topology"].to_dict()
+        engine_record["vllm_version_label"] = attestation_ctx["vllm_version_label"]
     cases = plan.cases_for_engine(engine_index)
     if case_ids is not None:
         unknown = case_ids - {case.case_id for case in cases}
@@ -895,6 +1072,30 @@ def measure_engine(
                 handle.flush()
                 print(f"[{log_label}] engine {engine_index} {case.case_id} {measurement}: "
                       f"{sum(r['kind'] == 'step' for r in records)} steps", flush=True)
+    if attestation_ctx is not None:
+        measurement_family = measurements[0] if len(measurements) == 1 else "+".join(measurements)
+        write_verified_provenance_sidecar(
+            primary_artifact_path=raw_path,
+            artifact_paths=(raw_path,),
+            vllm_version_label=attestation_ctx["vllm_version_label"],
+            platform=attestation_ctx["platform"],
+            op_family=attestation_ctx["op_family"],
+            producer_family=attestation_ctx["producer_family"],
+            execution_mode=attestation_ctx["mode"],
+            measurement_family=measurement_family,
+            launch_topology=attestation_ctx["topology"],
+            participant_receipts=attestation_ctx["receipts"],
+            device_sku=device_name,
+            allow_shared_device_uuid=(attestation_ctx["topology"].world_size == 1),
+            v1_sidecar={
+                "kind": "engine",
+                "engine_index": engine_index,
+                "engine_policy": plan.limits.engine_policy,
+                "device_name": device_name,
+                "device_capability": device_capability,
+                "worker_receipts": [r.to_dict() for r in attestation_ctx["receipts"]],
+            },
+        )
 
 
 def run_engine(
@@ -910,6 +1111,8 @@ def run_engine(
     trace_dir: Path,
     keep_traces: bool,
     case_ids: set[str] | None = None,
+    vllm_version: str | None = None,
+    allow_unverified_runtime: bool = False,
 ) -> None:
     """Measure every case of one engine; append raw records to ``raw_path``."""
 
@@ -918,7 +1121,26 @@ def run_engine(
     layer_variants = {
         layer.global_layer_id: layer.attention_variant for layer in plan.shape.layers
     }
-    inventory = llm.collective_rpc(install_dsa_hooks, args=(engine_index, layer_variants))[0]
+    inventory = merge_rpc_inventories(
+        llm.collective_rpc(install_dsa_hooks, args=(engine_index, layer_variants))
+    )
+    if vllm_version is not None:
+        attestation_ctx, quarantine_path = run_rpc_worker_attestation(
+            llm=llm,
+            vllm_version_label=vllm_version,
+            allow_unverified_runtime=allow_unverified_runtime,
+            raw_path=raw_path,
+            op_family="dsa_attention",
+            producer_family="dsa_attention",
+            mode="native",
+            executed_provider="vllm_dsa_native",
+            instrumentation_kind="module_hooks",
+            hooks=("install_dsa_hooks", "install_case_recorder"),
+            target_tp_size=plan.shape.target_tensor_parallel_size,
+        )
+        if quarantine_path is not None:
+            return
+        inventory["_attestation_context"] = attestation_ctx
     measure_engine(
         llm=llm,
         plan=plan,

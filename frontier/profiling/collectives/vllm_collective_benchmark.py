@@ -42,8 +42,20 @@ from functools import wraps
 from pathlib import Path
 from unittest.mock import patch
 
+from frontier.profiling.common.runtime_identity import collect_device_uuid
 from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.common.vllm_compat import check_vllm_version
+from frontier.profiling.common.worker_attestation import (
+    attest_worker_runtime,
+    capture_physical_launcher_identity,
+    detect_platform,
+    ensure_unverified_runtime_output_allowed,
+    run_preflight_version_and_dependency_checks,
+    validate_worker_payloads_or_quarantine,
+    write_unverified_debug_quarantine,
+    write_verified_provenance_sidecar,
+)
+from frontier.provenance.contract import DeclaredInstrumentation, LaunchTopology
 from frontier.profiling.collectives.all_to_allv import (
     all_to_allv_plan, case_manifest, fingerprint, index_cases, prepare_exchange,
     validated_measurements,
@@ -372,13 +384,28 @@ class CollectiveRunner:
         self.settings = settings
         self.dp_rail_isolation = dp_rail_isolation
         self.native_mode = native_mode
-        self.rank = int(os.environ["RANK"])
-        self.local_rank = int(os.environ["LOCAL_RANK"])
-        if int(os.environ["WORLD_SIZE"]) != instances * parallel.world_size:
+        self._physical_launcher = capture_physical_launcher_identity()
+        self.rank = (
+            int(self._physical_launcher["global_rank"])
+            if self._physical_launcher["global_rank"] is not None
+            else int(os.environ["RANK"])
+        )
+        self.local_rank = (
+            int(self._physical_launcher["local_rank"])
+            if self._physical_launcher["local_rank"] is not None
+            else int(os.environ["LOCAL_RANK"])
+        )
+        self.physical_world_size = (
+            int(self._physical_launcher["world_size"])
+            if self._physical_launcher["world_size"] is not None
+            else int(os.environ["WORLD_SIZE"])
+        )
+        if self.physical_world_size != instances * parallel.world_size:
             raise ValueError(f"torchrun WORLD_SIZE must equal {instances} x TP x DP")
         self.instance, self.instance_rank = divmod(self.rank, parallel.world_size)
         self.device = torch.device("cuda", self.local_rank)
         torch.cuda.set_device(self.device)
+        self.device_uuid = collect_device_uuid(torch, self.local_rank)
         # Under the external launcher ParallelConfig derives the DP rank from
         # RANK (config/parallel.py ``__post_init__``), so it reads the
         # instance-local rank, as it would in an instance with its own world.
@@ -409,6 +436,12 @@ class CollectiveRunner:
             list(range(i * parallel.world_size, (i + 1) * parallel.world_size)),
             backend="gloo") for i in range(instances)]
         self.instance_cpu = instance_groups[self.instance]
+        self.world_cpu = (
+            self.instance_cpu
+            if instances == 1
+            else torch.distributed.new_group(list(range(self.physical_world_size)), backend="gloo")
+        )
+        self._worker_receipt = None
         self._check_layout()
         self.hosts = [None] * parallel.world_size
         torch.distributed.all_gather_object(self.hosts, socket.gethostname(),
@@ -704,6 +737,50 @@ class CollectiveRunner:
         gathered = [None] * self.parallel.world_size
         self.torch.distributed.all_gather_object(gathered, local, group=self.instance_cpu)
         return gathered if self.instance_rank == 0 else None
+
+    def gather_world(self, local) -> list | None:
+        """``local`` of every physical rank in the world on physical rank 0."""
+        if getattr(self, "world_cpu", None) is None or self.physical_world_size == self.parallel.world_size:
+            return self.gather(local)
+        gathered = [None] * self.physical_world_size
+        self.torch.distributed.all_gather_object(gathered, local, group=self.world_cpu)
+        return gathered if self.rank == 0 else None
+
+    def attest_runtime(
+        self,
+        *,
+        vllm_version: str,
+        executed_provider: str | None = None,
+        declared_hooks: tuple[str, ...] = ("CollectiveRunner",),
+    ) -> dict:
+        """Run Q1=B runtime attestation using pre-mutation physical launcher identity."""
+        platform = detect_platform(self.torch)
+        provider = executed_provider or (
+            "vllm_group_coordinator"
+            if vllm_version in ("v0.28.0", "step-5-preview")
+            else ("rccl" if platform == "rocm" else "nccl")
+        )
+        receipt = attest_worker_runtime(
+            vllm_version_label=vllm_version,
+            op_family="collectives",
+            mode="native",
+            executed_provider=provider,
+            declared_instrumentation=DeclaredInstrumentation(
+                kind="collective_observer",
+                hooks=declared_hooks,
+            ),
+            worker_kind="torchrun_rank",
+            global_rank=self.rank,
+            local_rank=self.local_rank,
+            node_rank=self._physical_launcher["node_rank"],
+            node_id=self._physical_launcher["node_id"],
+            instance_id=f"instance_{self.instance}",
+            platform=platform,
+            torch_module=self.torch,
+            device_uuid=self.device_uuid,
+        )
+        self._worker_receipt = receipt
+        return receipt.to_dict()
 
     def call_record(self, scenario, call: CollectiveCall, gathered: list) -> dict:
         """Identity and byte counts of ``call``, merged over the gathered ranks."""
@@ -1050,7 +1127,47 @@ def main() -> None:
         for case in sequences:
             print("decode_sequence", json.dumps(case.describe(), sort_keys=True))
         return
-    check_vllm_version(args.vllm_version)
+    output = Path(config["output_dir"])
+    suppressed_paths = (
+        output / "plan.json",
+        output / "case_manifest.json",
+        output / "measurements.jsonl",
+        output / "kernels.jsonl",
+        output / "local_work.jsonl",
+        output / "summary.csv",
+        output / "forward_totals.csv",
+        output / "all_reduce.csv",
+        output / "summary_provenance.json",
+        output / "sequence_checks.json",
+        output / "sequence_summary.csv",
+        output / "sequence_totals.csv",
+        output / "sequence_measurements.jsonl",
+        output / "sequence_kernels.jsonl",
+        output / "sequence_summary_provenance.json",
+    )
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    ensure_unverified_runtime_output_allowed(
+        [output, *suppressed_paths], allow_unverified_runtime=allow_unverified
+    )
+    physical_rank_pre = int(os.environ.get("RANK", "0"))
+    try:
+        check_vllm_version(args.vllm_version)
+    except Exception as exc:
+        if allow_unverified:
+            if physical_rank_pre == 0:
+                write_unverified_debug_quarantine(
+                    target_path=output / "summary.csv",
+                    default_stem="collectives",
+                    vllm_version_label=args.vllm_version,
+                    producer_family="collectives",
+                    op_family="collectives",
+                    execution_mode="native",
+                    executed_provider="vllm_group_coordinator",
+                    errors=(str(exc),),
+                    suppressed_production_paths=suppressed_paths,
+                )
+            return
+        raise
     native_mode = "native_environment" in config
     if native_mode:
         configured_environment = config["native_environment"]
@@ -1060,7 +1177,85 @@ def main() -> None:
     runner = CollectiveRunner(parallel, settings, engine=config["engine"],
                                dp_rail_isolation=args.dp_rail_isolation,
                                native_mode=native_mode)
-    output = Path(config["output_dir"])
+    platform = detect_platform(getattr(runner, "torch", None))
+    try:
+        local_attest = (runner.attest_runtime(vllm_version=args.vllm_version), None)
+    except Exception as exc:
+        if not allow_unverified:
+            raise
+        local_attest = (None, f"rank {runner.rank}: {exc}")
+
+    gathered_world = (
+        runner.gather_world(local_attest)
+        if hasattr(runner, "gather_world")
+        else runner.gather(local_attest)
+    )
+    validated_receipts = ()
+    topology: LaunchTopology | None = None
+    quarantined = False
+    if runner.rank == 0:
+        world_items = gathered_world or []
+        actual_world_size = len(world_items)
+        cfg_gpus_per_node = max(1, int(config.get("gpus_per_node", actual_world_size or 1)))
+        nnodes = (
+            max(1, actual_world_size // cfg_gpus_per_node)
+            if actual_world_size >= cfg_gpus_per_node and actual_world_size % cfg_gpus_per_node == 0
+            else 1
+        )
+        nproc = max(1, actual_world_size // nnodes)
+        topology = LaunchTopology(
+            launcher="torchrun",
+            world_size=max(1, actual_world_size),
+            nnodes=nnodes,
+            nproc_per_node=nproc,
+            tp_size=parallel.tensor_parallel_size,
+            dp_size=parallel.data_parallel_size,
+        )
+        attest_errors = [err for _, err in world_items if err is not None]
+        if attest_errors or not world_items or any(r is None for r, _ in world_items):
+            if allow_unverified:
+                write_unverified_debug_quarantine(
+                    target_path=output / "summary.csv",
+                    default_stem="collectives",
+                    vllm_version_label=args.vllm_version,
+                    producer_family="collectives",
+                    op_family="collectives",
+                    execution_mode="native",
+                    executed_provider="vllm_group_coordinator",
+                    errors=tuple(attest_errors) or ("Missing worker attestation receipt",),
+                    suppressed_production_paths=suppressed_paths,
+                    launch_topology=topology,
+                )
+                quarantined = True
+            else:
+                raise RuntimeError(
+                    f"Collective worker attestation failed: {attest_errors or 'missing receipts'}"
+                )
+        else:
+            receipts_payload = [r for r, _ in world_items if r is not None]
+            validated_receipts, qpath = validate_worker_payloads_or_quarantine(
+                receipts_payload,
+                allow_unverified_runtime=allow_unverified,
+                target_path=output / "summary.csv",
+                default_stem="collectives",
+                vllm_version_label=args.vllm_version,
+                platform=platform,
+                producer_family="collectives",
+                op_family="collectives",
+                execution_mode="native",
+                launch_topology=topology,
+                suppressed_production_paths=suppressed_paths,
+                allow_shared_device_uuid=(actual_world_size == 1),
+            )
+            if qpath is not None:
+                quarantined = True
+    if hasattr(runner, "world_cpu") and hasattr(getattr(runner.torch, "distributed", None), "broadcast_object_list"):
+        flag = [quarantined]
+        runner.torch.distributed.broadcast_object_list(flag, src=0, group=runner.world_cpu)
+        quarantined = bool(flag[0])
+    if quarantined:
+        return
+
     actual_runtime = None
     if native_mode:
         runtime = runner.communicators()
@@ -1153,6 +1348,70 @@ def main() -> None:
         if local_records:
             (output/"local_work.jsonl").write_text("".join(json.dumps(r)+"\n" for r in local_records))
         write_summaries(output, records, kernels, int(config["gpus_per_node"]))
+        if validated_receipts and topology is not None:
+            artifact_candidates = [
+                output / name
+                for name in (
+                    "summary.csv",
+                    "forward_totals.csv",
+                    "all_reduce.csv",
+                    "case_manifest.json",
+                    "plan.json",
+                )
+                if (output / name).is_file()
+            ]
+            primary_art = (
+                output / "summary.csv"
+                if (output / "summary.csv").is_file()
+                else output / "plan.json"
+            )
+            write_verified_provenance_sidecar(
+                primary_artifact_path=primary_art,
+                artifact_paths=tuple(artifact_candidates),
+                vllm_version_label=args.vllm_version,
+                platform=platform,
+                op_family="collectives",
+                producer_family="collectives",
+                execution_mode="native",
+                measurement_family="CUDA_EVENT",
+                launch_topology=topology,
+                participant_receipts=validated_receipts,
+                device_sku=validated_receipts[0].device_name,
+                allow_shared_device_uuid=(len(validated_receipts) == 1),
+                sidecar_output_path=output / "summary_provenance.json",
+                v1_sidecar={
+                    "cases": len(plan),
+                    "world_size": topology.world_size,
+                    "evidence_kind": "native_measurement" if native_mode else "collective_measurement",
+                },
+            )
+            if sequences and (output / "sequence_checks.json").is_file():
+                seq_artifacts = tuple(
+                    output / name
+                    for name in ("sequence_summary.csv", "sequence_totals.csv", "sequence_checks.json")
+                    if (output / name).is_file()
+                )
+                seq_primary = (
+                    output / "sequence_summary.csv"
+                    if (output / "sequence_summary.csv").is_file()
+                    else output / "sequence_checks.json"
+                )
+                write_verified_provenance_sidecar(
+                    primary_artifact_path=seq_primary,
+                    artifact_paths=seq_artifacts,
+                    vllm_version_label=args.vllm_version,
+                    platform=platform,
+                    op_family="collectives",
+                    producer_family="step5_decode_sequence",
+                    execution_mode="native",
+                    measurement_family="CUDA_EVENT",
+                    launch_topology=topology,
+                    participant_receipts=validated_receipts,
+                    device_sku=validated_receipts[0].device_name,
+                    allow_shared_device_uuid=(len(validated_receipts) == 1),
+                    sidecar_output_path=output / "sequence_summary_provenance.json",
+                    v1_sidecar={"sequence_cases": len(sequences)},
+                )
     runner.torch.distributed.barrier(group=runner.instance_cpu)
 
 

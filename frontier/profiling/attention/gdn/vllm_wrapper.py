@@ -17,6 +17,8 @@ from frontier.profiling.common.profile_method import (
     profile_method_to_measurement_type,
     validate_profile_method_platform,
 )
+from frontier.profiling.common.worker_attestation import attest_worker_runtime
+from frontier.provenance.contract import DeclaredInstrumentation
 
 
 class VllmQwen35GDNWrapper:
@@ -206,6 +208,8 @@ class VllmQwen35GDNWrapper:
                     f"aiter={self._package_version('amd-aiter')}",
                 )
             )
+            self._worker_receipt = None
+            self._gathered_payloads: tuple[tuple[dict[str, Any] | None, str | None], ...] = ()
 
             actual_shapes = tuple(tuple(shape) for shape in self.layer.get_state_shape())
             actual_dtypes = tuple(self.layer.get_state_dtype())
@@ -740,6 +744,55 @@ class VllmQwen35GDNWrapper:
             "context_lens": list(profile_input.context_lens),
             "time_stats": time_stats,
         }
+
+    def attest_runtime(
+        self,
+        *,
+        vllm_version: str,
+        worker_kind: str | None = None,
+        allow_unverified_runtime: bool = False,
+    ) -> list[tuple[dict[str, Any] | None, str | None]]:
+        """Run Q1=B runtime attestation once per rank and gather across TP ranks."""
+        if getattr(self, "_gathered_payloads", ()):
+            return list(self._gathered_payloads)
+        executed_provider = (
+            "vllm_rocm_aiter_triton_dispatch"
+            if self.use_aiter_dispatch
+            else "vllm_rocm_standard_dispatch"
+        )
+        resolved_worker_kind = worker_kind or (
+            "torchrun_rank" if self.tensor_parallel_size > 1 else "driver"
+        )
+        try:
+            receipt = attest_worker_runtime(
+                vllm_version_label=vllm_version,
+                op_family="gdn_attention",
+                mode="native",
+                executed_provider=executed_provider,
+                declared_instrumentation=DeclaredInstrumentation(
+                    kind="cuda_event_hooks",
+                    hooks=("DeviceTimer",),
+                ),
+                worker_kind=resolved_worker_kind,
+                global_rank=self.rank,
+                local_rank=self.local_rank,
+                platform="rocm",
+                torch_module=self.torch,
+            )
+            self._worker_receipt = receipt
+            local_item: tuple[dict[str, Any] | None, str | None] = (receipt.to_dict(), None)
+        except Exception as exc:
+            if not allow_unverified_runtime:
+                raise
+            local_item = (None, str(exc))
+
+        if self.tensor_parallel_size > 1:
+            gathered: list[Any] = [None] * self.tensor_parallel_size
+            self.torch.distributed.all_gather_object(gathered, local_item)
+        else:
+            gathered = [local_item]
+        self._gathered_payloads = tuple(gathered)
+        return gathered
 
     def close(self) -> None:
         """Release only process-group resources created by this wrapper."""

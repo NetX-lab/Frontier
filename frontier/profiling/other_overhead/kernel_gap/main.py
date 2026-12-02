@@ -58,6 +58,18 @@ import pandas as pd
 
 from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
 from frontier.profiling.common.vllm_compat import check_vllm_version
+from frontier.profiling.common.worker_attestation import (
+    attest_worker_runtime,
+    collect_rpc_worker_receipts,
+    detect_platform,
+    ensure_unverified_runtime_output_allowed,
+    run_preflight_version_and_dependency_checks,
+    sidecar_path_for,
+    validate_collected_receipts_or_quarantine,
+    write_unverified_debug_quarantine,
+    write_verified_provenance_sidecar,
+)
+from frontier.provenance.contract import DeclaredInstrumentation, LaunchTopology
 from frontier.profiling.other_overhead.kernel_gap.schema import (EXECUTION_MODE_COLUMN, EXECUTION_MODES, KERNEL_GAP_US_COLUMN,
                                                 TENSOR_PARALLEL_COLUMN)
 from frontier.profiling.common.runtime_identity import collect_driver_version
@@ -185,8 +197,42 @@ def eager_chains(launch_chain: Callable[[], None], repeats: int, host_ahead_ms: 
     return chains
 
 
+class _KernelGapQuarantined(Exception):
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        super().__init__(str(path))
+
+
+def _attest_kernel_gap_vllm_worker(worker, vllm_version: str) -> dict:
+    """Run Q1=B runtime attestation once inside a spawned kernel-gap vLLM worker."""
+    import torch
+
+    dist = getattr(torch, "distributed", None)
+    if dist is not None and dist.is_available() and dist.is_initialized():
+        world_size = int(dist.get_world_size())
+        global_rank: int | None = int(dist.get_rank())
+    else:
+        world_size = 1
+        raw_rank = getattr(worker, "rank", None)
+        global_rank = None if raw_rank is None else int(raw_rank)
+    receipt = attest_worker_runtime(
+        vllm_version_label=vllm_version,
+        op_family="kernel_gap",
+        mode="graph_replay",
+        executed_provider="vllm_kernel_gap_cuda_graph",
+        declared_instrumentation=DeclaredInstrumentation(
+            kind="graph_replay_hooks",
+            hooks=("start_profile",),
+        ),
+        worker_kind=("ray_actor" if world_size > 1 else "driver"),
+        global_rank=global_rank,
+        torch_module=torch,
+    )
+    return {"worker_receipt": receipt.to_dict()}
+
+
 def vllm_decode_graph_gaps(model: str, engine_args: dict, attention_backend: str | None, prompt_tokens: int,
-                           work_dir: Path) -> dict[str, list[float]]:
+                           work_dir: Path, *, attestation_ctx: dict | None = None) -> dict[str, list[float]]:
     """Per rank trace: the gaps inside every decode CUDA-graph launch of a vLLM engine with dummy weights."""
 
     trace_dir = work_dir / "vllm_traces"
@@ -195,6 +241,7 @@ def vllm_decode_graph_gaps(model: str, engine_args: dict, attention_backend: str
     os.environ["VLLM_TORCH_PROFILER_WITH_STACK"] = "0"
     if attention_backend is not None:
         os.environ["VLLM_ATTENTION_BACKEND"] = attention_backend
+    import torch
     from vllm import LLM, SamplingParams
     from vllm.inputs import TokensPrompt
 
@@ -202,6 +249,62 @@ def vllm_decode_graph_gaps(model: str, engine_args: dict, attention_backend: str
     model_dir.mkdir()
     shutil.copyfile(Path("data/config/models") / f"{model.replace('/', '__')}.json", model_dir / "config.json")
     llm = LLM(model=str(model_dir), **engine_args)
+    if attestation_ctx is not None:
+        vllm_version = attestation_ctx["vllm_version"]
+        allow_unverified = attestation_ctx["allow_unverified_runtime"]
+        output_path = attestation_ctx["output_path"]
+        suppressed = attestation_ctx["suppressed_paths"]
+        tp_size = max(1, int(attestation_ctx["tp_size"]))
+        platform = detect_platform(torch)
+        try:
+            rpc_results = llm.collective_rpc(_attest_kernel_gap_vllm_worker, args=(vllm_version,))
+            _, receipts = collect_rpc_worker_receipts(
+                rpc_results, expected_world_size=len(rpc_results)
+            )
+            world_size = len(rpc_results)
+            topology = LaunchTopology(
+                launcher="ray" if world_size > 1 else "single_process",
+                world_size=world_size,
+                nnodes=1,
+                nproc_per_node=world_size,
+                tp_size=tp_size,
+                logical_tp_emulation=(tp_size > 1 and world_size == 1),
+            )
+        except Exception as exc:
+            if allow_unverified:
+                qpath = write_unverified_debug_quarantine(
+                    target_path=output_path,
+                    default_stem="kernel_gap",
+                    vllm_version_label=vllm_version,
+                    producer_family="kernel_gap",
+                    op_family="kernel_gap",
+                    execution_mode="graph_replay",
+                    executed_provider="vllm_kernel_gap_cuda_graph",
+                    errors=(str(exc),),
+                    suppressed_production_paths=suppressed,
+                )
+                raise _KernelGapQuarantined(qpath) from exc
+            raise
+        validated, qpath = validate_collected_receipts_or_quarantine(
+            allow_unverified_runtime=allow_unverified,
+            target_path=output_path,
+            default_stem="kernel_gap",
+            vllm_version_label=vllm_version,
+            platform=platform,
+            producer_family="kernel_gap",
+            op_family="kernel_gap",
+            execution_mode="graph_replay",
+            launch_topology=topology,
+            participant_receipts=receipts,
+            executed_provider="vllm_kernel_gap_cuda_graph",
+            suppressed_production_paths=suppressed,
+            allow_shared_device_uuid=(world_size == 1),
+        )
+        if qpath is not None:
+            raise _KernelGapQuarantined(qpath)
+        attestation_ctx["cuda_graph_receipts"] = validated
+        attestation_ctx["cuda_graph_topology"] = topology
+        attestation_ctx["platform"] = platform
     num_requests = llm.llm_engine.vllm_config.scheduler_config.max_num_seqs
     prompts = [TokensPrompt(prompt_token_ids=[index + 1] * prompt_tokens) for index in range(num_requests)]
     params = [SamplingParams(max_tokens=index + 1, ignore_eos=True, detokenize=False) for index in range(num_requests)]
@@ -283,8 +386,92 @@ def main() -> None:
     if engine_tensor_parallel_size != args.num_tensor_parallel_workers:
         raise ValueError(f"--vllm_engine_args sets tensor_parallel_size={engine_tensor_parallel_size}, but "
                          f"--num_tensor_parallel_workers is {args.num_tensor_parallel_workers}")
-    check_vllm_version(args.vllm_version)
+    output_path = build_profiling_output_path(
+        output_root=args.output_dir,
+        profiling_type="other_overhead",
+        hardware=args.device,
+        model_name=args.model,
+        op_name="kernel_gap",
+    )
+    suppressed_paths = (output_path, sidecar_path_for(output_path))
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    ensure_unverified_runtime_output_allowed(
+        suppressed_paths, allow_unverified_runtime=allow_unverified
+    )
+    quarantine_path = run_preflight_version_and_dependency_checks(
+        allow_unverified_runtime=allow_unverified,
+        target_path=output_path,
+        default_stem=output_path.stem,
+        vllm_version_label=args.vllm_version,
+        producer_family="kernel_gap",
+        op_family="kernel_gap",
+        execution_mode="native",
+        check_fn=lambda: check_vllm_version(args.vllm_version),
+        executed_provider="vllm_kernel_gap_eager",
+        suppressed_production_paths=suppressed_paths,
+    )
+    if quarantine_path is not None:
+        return
     import torch
+
+    platform = detect_platform(torch)
+    eager_topology = LaunchTopology(
+        launcher="single_process",
+        world_size=1,
+        nnodes=1,
+        nproc_per_node=1,
+        tp_size=max(1, int(args.num_tensor_parallel_workers)),
+        logical_tp_emulation=(int(args.num_tensor_parallel_workers) > 1),
+    )
+    try:
+        eager_receipt = attest_worker_runtime(
+            vllm_version_label=args.vllm_version,
+            op_family="kernel_gap",
+            mode="native",
+            executed_provider="vllm_kernel_gap_eager",
+            declared_instrumentation=DeclaredInstrumentation(
+                kind="cuda_event_hooks",
+                hooks=("profiled_trace",),
+            ),
+            worker_kind="driver",
+            global_rank=0,
+            local_rank=0,
+            platform=platform,
+            torch_module=torch,
+        )
+    except Exception as exc:
+        if allow_unverified:
+            write_unverified_debug_quarantine(
+                target_path=output_path,
+                default_stem=output_path.stem,
+                vllm_version_label=args.vllm_version,
+                producer_family="kernel_gap",
+                op_family="kernel_gap",
+                execution_mode="native",
+                executed_provider="vllm_kernel_gap_eager",
+                errors=(str(exc),),
+                suppressed_production_paths=suppressed_paths,
+                launch_topology=eager_topology,
+            )
+            return
+        raise
+    validated_eager_receipts, qpath = validate_collected_receipts_or_quarantine(
+        allow_unverified_runtime=allow_unverified,
+        target_path=output_path,
+        default_stem=output_path.stem,
+        vllm_version_label=args.vllm_version,
+        platform=platform,
+        producer_family="kernel_gap",
+        op_family="kernel_gap",
+        execution_mode="native",
+        launch_topology=eager_topology,
+        participant_receipts=(eager_receipt,),
+        executed_provider="vllm_kernel_gap_eager",
+        suppressed_production_paths=suppressed_paths,
+        allow_shared_device_uuid=True,
+    )
+    if qpath is not None:
+        return
 
     gaps = {mode: [] for mode in EXECUTION_MODES}
 
@@ -298,18 +485,29 @@ def main() -> None:
                           "p99_us": float(np.percentile(setting_gaps, 99))}), flush=True)
         gaps[mode].extend(setting_gaps)
 
-    with tempfile.TemporaryDirectory() as temporary_dir:
-        work_dir = Path(temporary_dir)
-        chain_launch = decoder_layer_chain(args.model, args.num_tensor_parallel_workers, work_dir)
-        for tokens in args.num_tokens:
-            record("eager", {"num_tensor_parallel_workers": args.num_tensor_parallel_workers, "num_tokens": tokens},
-                   chain_gaps_us(eager_chains(chain_launch(tokens), args.repeats, args.host_ahead_ms, work_dir)))
-        # vLLM's workers start only when the device has the free memory the engine asks for.
-        del chain_launch
-        torch.cuda.empty_cache()
-        for trace_name, trace_gaps in vllm_decode_graph_gaps(args.model, engine_args, args.vllm_attention_backend,
-                                                             args.vllm_prompt_tokens, work_dir).items():
-            record("cuda_graph", {"trace": trace_name}, trace_gaps)
+    attestation_ctx = {
+        "vllm_version": args.vllm_version,
+        "allow_unverified_runtime": allow_unverified,
+        "output_path": output_path,
+        "suppressed_paths": suppressed_paths,
+        "tp_size": args.num_tensor_parallel_workers,
+    }
+    try:
+        with tempfile.TemporaryDirectory() as temporary_dir:
+            work_dir = Path(temporary_dir)
+            chain_launch = decoder_layer_chain(args.model, args.num_tensor_parallel_workers, work_dir)
+            for tokens in args.num_tokens:
+                record("eager", {"num_tensor_parallel_workers": args.num_tensor_parallel_workers, "num_tokens": tokens},
+                       chain_gaps_us(eager_chains(chain_launch(tokens), args.repeats, args.host_ahead_ms, work_dir)))
+            # vLLM's workers start only when the device has the free memory the engine asks for.
+            del chain_launch
+            torch.cuda.empty_cache()
+            for trace_name, trace_gaps in vllm_decode_graph_gaps(args.model, engine_args, args.vllm_attention_backend,
+                                                                 args.vllm_prompt_tokens, work_dir,
+                                                                 attestation_ctx=attestation_ctx).items():
+                record("cuda_graph", {"trace": trace_name}, trace_gaps)
+    except _KernelGapQuarantined:
+        return
     sources = {"eager": f"decoder_layer:{args.model}:tp{args.num_tensor_parallel_workers}",
                "cuda_graph": f"vllm_decode_graphs:{args.model}"}
     rows = [{
@@ -323,10 +521,32 @@ def main() -> None:
         "torch_version": torch.__version__,
         "cuda_version": torch.version.cuda,
     } for mode, mode_gaps in gaps.items()]
-    output_path = build_profiling_output_path(output_root=args.output_dir, profiling_type="other_overhead",
-                                              hardware=args.device, model_name=args.model, op_name="kernel_gap")
     output_path.parent.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(rows).to_csv(output_path, index=False)
+    cuda_graph_receipts = attestation_ctx.get("cuda_graph_receipts") or validated_eager_receipts
+    cuda_graph_topology = attestation_ctx.get("cuda_graph_topology") or eager_topology
+    sidecar_mode = "graph_replay" if "cuda_graph_receipts" in attestation_ctx else "native"
+    write_verified_provenance_sidecar(
+        primary_artifact_path=output_path,
+        artifact_paths=(output_path,),
+        vllm_version_label=args.vllm_version,
+        platform=attestation_ctx.get("platform", platform),
+        op_family="kernel_gap",
+        producer_family="kernel_gap",
+        execution_mode=sidecar_mode,
+        measurement_family="CUDA_GRAPH_AND_EAGER",
+        launch_topology=cuda_graph_topology,
+        participant_receipts=cuda_graph_receipts,
+        device_sku=args.device,
+        model_name=args.model,
+        allow_shared_device_uuid=(cuda_graph_topology.world_size == 1),
+        v1_sidecar={
+            "model_name": args.model,
+            "device": args.device,
+            "eager_driver_receipt": validated_eager_receipts[0].to_dict(),
+            "cuda_graph_worker_receipts": [r.to_dict() for r in cuda_graph_receipts],
+        },
+    )
     print(f"Wrote {len(rows)} kernel-gap rows to {output_path}")
 
 

@@ -77,13 +77,13 @@ COMPUTE_PROFILERS = {
                           "--output-dir", "{root}", "--max-model-len", "<max-model-len>")),)),
     "dsa_attention": ComputeProfiler("attention", ((_BASE + ("frontier.profiling.attention.dsa.main", "aggregate") +
                        _IDENTITY + _RAW_PLAN + ("--raw_dir", "<measured-raw-directory>",
-                       "--output_root", "{root}", "--source_revision", "<source-revision>",
+                       "--output_root", "{root}", "--source_revision", "<git-commit-sha>",
                        "--model_config_revision", "<config-revision>")),)),
     "dsv4_attention": ComputeProfiler("attention_graph_replay", ((_BASE + ("frontier.profiling.attention.dsv4_attn.main", "aggregate") +
                         _IDENTITY + _RAW_PLAN + ("--raw_dir", "<measured-raw-directory>",
                         "--output_root", "{root}", "--engine_policy", "graph_replay",
                         "--kv_cache_dtype", "{kv_dtype}",
-                        "--source_revision", "<source-revision>",
+                        "--source_revision", "<git-commit-sha>",
                         "--model_config_revision", "<config-revision>")),)),
     "gdn": ComputeProfiler("gdn", ((_BASE + ("frontier.profiling.attention.gdn.main",) + _IDENTITY +
              ("--model", "{model}", "--model-path", "<local-model-directory>",

@@ -576,6 +576,8 @@ def run_engine(
     trace_dir: Path,
     keep_traces: bool,
     case_ids: set[str] | None = None,
+    vllm_version: str | None = None,
+    allow_unverified_runtime: bool = False,
 ) -> None:
     """Keep capture artifacts and measure one engine with replay trace attribution."""
 
@@ -589,18 +591,41 @@ def run_engine(
     llm = attention_runner.build_dsv4_engine(plan, engine_index, model_dir, seed, gpu_memory_utilization)
     layers = [(layer.global_layer_id, layer.attention_variant, layer.compress_ratio)
               for layer in plan.shape.layers]
-    inventory = llm.collective_rpc(
-        install_graph_replay_hooks, args=(engine_index, layers, plan, attention_runner.routing_config)
-    )[0]
+    inventory = case_runner.merge_rpc_inventories(
+        llm.collective_rpc(
+            install_graph_replay_hooks,
+            args=(engine_index, layers, plan, attention_runner.routing_config),
+        )
+    )
+    capture_path = raw_path.parent / f"dsv4_capture_e{engine_index}.json"
+    attestation_ctx = None
+    if vllm_version is not None:
+        attestation_ctx, quarantine_path = case_runner.run_rpc_worker_attestation(
+            llm=llm,
+            vllm_version_label=vllm_version,
+            allow_unverified_runtime=allow_unverified_runtime,
+            raw_path=raw_path,
+            op_family="dsv4_attention",
+            producer_family="dsv4_attention",
+            mode="graph_replay",
+            executed_provider="vllm_dsv4_graph_replay",
+            instrumentation_kind="graph_replay_hooks",
+            hooks=("install_graph_replay_hooks", "recapture_graphs"),
+            target_tp_size=plan.shape.target_tensor_parallel_size,
+            extra_suppressed_paths=(capture_path,),
+        )
+        if quarantine_path is not None:
+            return
     capture = llm.collective_rpc(recapture_graphs, args=(mode, sizes))[0]
     raw_path.parent.mkdir(parents=True, exist_ok=True)
-    capture_path = raw_path.parent / f"dsv4_capture_e{engine_index}.json"
     capture_path.write_text(json.dumps(capture, indent=2) + "\n", encoding="utf-8")
     record = CaptureRecord.from_json(capture["record"])
     inventory["cudagraph_capture"] = capture["summary"]
     inventory["runner_layout"] = llm.collective_rpc(_runner_layout)[0]
     inventory[DRIVER_VERSION_KEY] = collect_driver_version()
     inventory[TARGET_TENSOR_PARALLEL_SIZE_KEY] = plan.shape.target_tensor_parallel_size
+    if attestation_ctx is not None:
+        inventory["_attestation_context"] = attestation_ctx
     case_runner.measure_engine(
         llm=llm, plan=plan, engine_index=engine_index, inventory=inventory,
         vocab_size=vocab_size, seed=seed, expected_attention_backend=expected_attention_backend,

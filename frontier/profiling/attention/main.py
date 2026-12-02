@@ -87,6 +87,16 @@ from frontier.profiling.common.profile_method import (
     profile_method_to_measurement_type,
     require_profiling_dependencies,
 )
+from frontier.profiling.common.worker_attestation import (
+    detect_platform,
+    ensure_unverified_runtime_output_allowed,
+    run_preflight_version_and_dependency_checks,
+    sidecar_path_for,
+    validate_worker_payloads_or_quarantine,
+    write_unverified_debug_quarantine,
+    write_verified_provenance_sidecar,
+)
+from frontier.provenance.contract import LaunchTopology, get_operation_contract
 
 
 def _ensure_torch_available():
@@ -162,6 +172,345 @@ def _get_available_gpus(num_gpus: int) -> List[int]:
 # Global variable to track if CUDA has been initialized in this process
 _CUDA_INITIALIZED = False
 _CUDA_GPU_ID = None
+
+
+_WORKER_PROCESS_ATTESTATIONS: Dict[Tuple[int, int], Dict[str, Any]] = {}
+
+
+class _QuarantineWritten(Exception):
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        super().__init__(str(path))
+
+
+def _resolve_attention_executed_provider(attention_backend: Any) -> Tuple[str, str]:
+    backend_name = (
+        attention_backend.value
+        if isinstance(attention_backend, AttentionBackend)
+        else str(attention_backend)
+    )
+    if backend_name == AttentionBackend.FLASHINFER.value:
+        return "standalone_flashinfer", "standalone_flashinfer"
+    if backend_name == AttentionBackend.VLLM_ROCM.value:
+        return "standalone_vllm_rocm", "standalone_vllm_rocm"
+    return backend_name, f"standalone_{backend_name.lower()}"
+
+
+def _collect_attention_suppressed_paths(args: argparse.Namespace) -> Tuple[Path, ...]:
+    suppressed: list[Path] = [
+        Path(args.output_dir) / "compute" / args.device / "attention_config.yaml"
+    ]
+    for model in getattr(args, "models", ()) or ():
+        for op_name in ("attention", "attention_mixed", "attention_true_mixed", "attention_combined"):
+            path = build_profile_method_output_path(
+                output_root=args.output_dir,
+                profiling_type="compute",
+                hardware=args.device,
+                model_name=model,
+                op_name=op_name,
+                profile_method=args.profile_method,
+            )
+            suppressed.append(path)
+            suppressed.append(sidecar_path_for(path))
+    return tuple(suppressed)
+
+
+def _quarantine_attention_on_error(
+    attestation_state: Dict[str, Any],
+    *,
+    launcher: str,
+    world_size: int,
+    tp_size: int,
+    platform: str,
+    error: Exception,
+) -> None:
+    topology = LaunchTopology(
+        launcher=launcher,
+        world_size=world_size,
+        nnodes=1,
+        nproc_per_node=world_size,
+        tp_size=max(1, int(tp_size)),
+        logical_tp_emulation=(int(tp_size) > 1 and int(world_size) == 1),
+    )
+    executed_provider, _ = _resolve_attention_executed_provider(
+        attestation_state["attention_backend"]
+    )
+    quarantine_path = write_unverified_debug_quarantine(
+        target_path=attestation_state["target_path"],
+        default_stem="attention",
+        vllm_version_label=attestation_state["vllm_version"],
+        producer_family="attention",
+        op_family="attention",
+        execution_mode="standalone",
+        executed_provider=executed_provider,
+        errors=(str(error),),
+        suppressed_production_paths=attestation_state["suppressed_paths"],
+        launch_topology=topology,
+        extra={"platform": platform},
+    )
+    raise _QuarantineWritten(quarantine_path) from error
+
+
+def _validate_attention_worker_payloads(
+    payloads: list[dict],
+    *,
+    attestation_state: Dict[str, Any] | None,
+    launcher: str,
+    world_size: int,
+    tp_size: int,
+    platform: str,
+) -> None:
+    if attestation_state is None:
+        return
+    topology = LaunchTopology(
+        launcher=launcher,
+        world_size=world_size,
+        nnodes=1,
+        nproc_per_node=world_size,
+        tp_size=max(1, int(tp_size)),
+        logical_tp_emulation=(int(tp_size) > 1 and int(world_size) == 1),
+    )
+    validated_receipts, quarantine_path = validate_worker_payloads_or_quarantine(
+        payloads,
+        allow_unverified_runtime=bool(attestation_state.get("allow_unverified_runtime", False)),
+        target_path=attestation_state["target_path"],
+        default_stem="attention",
+        vllm_version_label=attestation_state["vllm_version"],
+        platform=platform,
+        producer_family="attention",
+        op_family="attention",
+        execution_mode="standalone",
+        launch_topology=topology,
+        suppressed_production_paths=attestation_state["suppressed_paths"],
+        require_timing_admissible=True,
+        allow_shared_device_uuid=(int(world_size) == 1),
+    )
+    if quarantine_path is not None:
+        raise _QuarantineWritten(quarantine_path)
+    attestation_state["last_topology"] = topology
+    attestation_state["last_receipts"] = validated_receipts
+    attestation_state["last_platform"] = platform
+
+
+def _attest_ray_attention_wrappers(
+    model_wrappers: list[Any],
+    *,
+    args: argparse.Namespace,
+    tp_size: int,
+    attestation_state: Dict[str, Any] | None,
+) -> None:
+    if attestation_state is None:
+        return
+    try:
+        receipt_payloads = ray.get(
+            [
+                wrapper.attest_runtime.remote(
+                    worker_kind="ray_actor",
+                    global_rank=rank_idx,
+                    vllm_version=args.vllm_version,
+                )
+                for rank_idx, wrapper in enumerate(model_wrappers)
+            ]
+        )
+    except Exception as exc:
+        if attestation_state.get("allow_unverified_runtime"):
+            _quarantine_attention_on_error(
+                attestation_state,
+                launcher="ray",
+                world_size=len(model_wrappers),
+                tp_size=tp_size,
+                platform=detect_platform(torch),
+                error=exc,
+            )
+        raise
+    _validate_attention_worker_payloads(
+        receipt_payloads,
+        attestation_state=attestation_state,
+        launcher="ray",
+        world_size=len(model_wrappers),
+        tp_size=tp_size,
+        platform=detect_platform(torch),
+    )
+
+
+def _attest_single_attention_wrapper(
+    wrapper: Any,
+    *,
+    args: argparse.Namespace,
+    tp_size: int,
+    attestation_state: Dict[str, Any] | None,
+) -> None:
+    if attestation_state is None:
+        return
+    try:
+        receipt_payload = wrapper.attest_runtime(
+            worker_kind="driver",
+            global_rank=0,
+            local_rank=0,
+            vllm_version=args.vllm_version,
+        )
+    except Exception as exc:
+        if attestation_state.get("allow_unverified_runtime"):
+            _quarantine_attention_on_error(
+                attestation_state,
+                launcher="single_process",
+                world_size=1,
+                tp_size=tp_size,
+                platform=detect_platform(torch),
+                error=exc,
+            )
+        raise
+    _validate_attention_worker_payloads(
+        [receipt_payload],
+        attestation_state=attestation_state,
+        launcher="single_process",
+        world_size=1,
+        tp_size=tp_size,
+        platform=detect_platform(torch),
+    )
+
+
+def _worker_attest_attention_task(
+    task_args: Tuple[int, int, Dict[str, Any], Dict[str, Any]],
+) -> Dict[str, Any]:
+    """Attest a ProcessPoolExecutor attention worker once per worker process."""
+    global _CUDA_INITIALIZED, _CUDA_GPU_ID
+    torch_module = _ensure_torch_available()
+    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
+
+    gpu_id, gpu_local_idx, model_config_dict, wrapper_args = task_args
+    if not _CUDA_INITIALIZED:
+        raise RuntimeError(
+            f"Worker received attestation for GPU {gpu_id} before GPU initializer ran."
+        )
+    if _CUDA_GPU_ID != gpu_id:
+        raise RuntimeError(
+            f"Worker initialized with GPU {_CUDA_GPU_ID} but received attestation for GPU {gpu_id}."
+        )
+    if torch_module.cuda.current_device() != gpu_local_idx:
+        raise RuntimeError(
+            f"Worker current device {torch_module.cuda.current_device()} does not match expected local index {gpu_local_idx}."
+        )
+    key = (os.getpid(), gpu_id)
+    if key in _WORKER_PROCESS_ATTESTATIONS:
+        return _WORKER_PROCESS_ATTESTATIONS[key]
+    wrapper = AttentionWrapper(
+        model_config=ModelConfig(**model_config_dict),
+        parallel_config=ParallelConfig(
+            tensor_parallel_size=wrapper_args["tensor_parallel_size"],
+            pipeline_parallel_size=1,
+        ),
+        max_num_blocks=wrapper_args["max_num_blocks"],
+        max_model_len=wrapper_args["max_model_len"],
+        block_size=wrapper_args["block_size"],
+        attention_backend=wrapper_args["attention_backend"],
+        dtype=wrapper_args["dtype"],
+        profile_method=wrapper_args.get("profile_method", "record_function"),
+        output_dir=wrapper_args["output_dir"],
+        vllm_version=wrapper_args["vllm_version"],
+    )
+    receipt = wrapper.attest_runtime(
+        worker_kind="process_pool_worker",
+        global_rank=int(wrapper_args.get("global_rank", gpu_local_idx)),
+        local_rank=gpu_local_idx,
+        vllm_version=wrapper_args["vllm_version"],
+    )
+    _WORKER_PROCESS_ATTESTATIONS[key] = receipt
+    return receipt
+
+
+def _attest_process_pool_executors(
+    executors: list[ProcessPoolExecutor],
+    available_gpus: list[int],
+    gpu_local_idx_map: dict[int, int],
+    model_config_dict: dict[str, Any],
+    wrapper_args: dict[str, Any],
+    *,
+    tp_size: int,
+    attestation_state: Dict[str, Any] | None,
+) -> None:
+    if attestation_state is None:
+        return
+    attest_futures = [
+        executor.submit(
+            _worker_attest_attention_task,
+            (
+                gpu_id,
+                gpu_local_idx_map[gpu_id],
+                model_config_dict,
+                {**wrapper_args, "global_rank": rank_idx},
+            ),
+        )
+        for rank_idx, (executor, gpu_id) in enumerate(zip(executors, available_gpus))
+    ]
+    try:
+        receipt_payloads = [future.result() for future in attest_futures]
+    except Exception as exc:
+        if attestation_state.get("allow_unverified_runtime"):
+            _quarantine_attention_on_error(
+                attestation_state,
+                launcher="process_pool",
+                world_size=len(available_gpus),
+                tp_size=tp_size,
+                platform=detect_platform(torch),
+                error=exc,
+            )
+        raise
+    _validate_attention_worker_payloads(
+        receipt_payloads,
+        attestation_state=attestation_state,
+        launcher="process_pool",
+        world_size=len(available_gpus),
+        tp_size=tp_size,
+        platform=detect_platform(torch),
+    )
+
+
+def _write_attention_sidecar(
+    *,
+    primary_artifact_path: Path,
+    artifact_paths: Tuple[Path, ...],
+    attestation_state: Dict[str, Any],
+    args: argparse.Namespace,
+    model_name: str,
+    model_architecture_profile: str,
+    quant_signature: str,
+    precision_str: str,
+    measurement_type: str,
+) -> None:
+    executed_provider, standalone_stamp = _resolve_attention_executed_provider(
+        args.attention_backend
+    )
+    write_verified_provenance_sidecar(
+        primary_artifact_path=primary_artifact_path,
+        artifact_paths=artifact_paths,
+        vllm_version_label=args.vllm_version,
+        platform=attestation_state["last_platform"],
+        op_family="attention",
+        producer_family="attention",
+        execution_mode="standalone",
+        measurement_family=measurement_type,
+        launch_topology=attestation_state["last_topology"],
+        participant_receipts=attestation_state["last_receipts"],
+        device_sku=args.device,
+        model_name=model_name,
+        model_architecture_profile=model_architecture_profile,
+        quant_signature=quant_signature,
+        standalone_stamp=standalone_stamp,
+        kernel_provenance=standalone_stamp,
+        allow_shared_device_uuid=(attestation_state["last_topology"].world_size == 1),
+        v1_sidecar={
+            "model_name": model_name,
+            "device": args.device,
+            "precision": precision_str,
+            "attention_backend": str(args.attention_backend),
+            "executed_provider": executed_provider,
+            "profile_method": args.profile_method,
+            "measurement_type": measurement_type,
+            "standalone_stamp": standalone_stamp,
+            "kernel_provenance": standalone_stamp,
+        },
+    )
 
 
 def _worker_init_gpu(gpu_id: int, gpu_local_idx: int) -> None:
@@ -811,6 +1160,7 @@ def profile_model(
     max_num_blocks: int,
     dtype: torch.dtype,
     pbar: Any,
+    attestation_state: Dict[str, Any] | None = None,
 ):
     """
     Profile standard attention operations for a given model.
@@ -886,6 +1236,12 @@ def profile_model(
             )
             for _ in range(args.num_gpus)
         ]
+        _attest_ray_attention_wrappers(
+            model_wrappers,
+            args=args,
+            tp_size=num_tensor_parallel_workers,
+            attestation_state=attestation_state,
+        )
 
         for attention_input in input_combinations:
             worker_id = len(promises) % args.num_gpus
@@ -936,6 +1292,16 @@ def profile_model(
                     initargs=(gpu_id, gpu_local_idx_map[gpu_id]),
                 )
                 executors.append(executor)
+            _attest_process_pool_executors(
+                executors,
+                available_gpus,
+                gpu_local_idx_map,
+                model_config_dict,
+                wrapper_args,
+                tp_size=num_tensor_parallel_workers,
+                attestation_state=attestation_state,
+            )
+            for executor, gpu_id in zip(executors, available_gpus):
                 for task in tasks_by_gpu[gpu_id]:
                     future = executor.submit(_worker_profile_attention_task, task)
                     all_futures.append(future)
@@ -983,6 +1349,12 @@ def profile_model(
             output_dir=args.output_dir,
             vllm_version=args.vllm_version,
         )
+        _attest_single_attention_wrapper(
+            wrapper,
+            args=args,
+            tp_size=num_tensor_parallel_workers,
+            attestation_state=attestation_state,
+        )
 
         for attention_input in input_combinations:
             result = wrapper.profile(attention_input)
@@ -1014,6 +1386,7 @@ def profile_mixed_prefill(
     max_num_blocks: int,
     dtype: torch.dtype,
     pbar: Any,
+    attestation_state: Dict[str, Any] | None = None,
 ):
     """
     Profile mixed-length batch prefill attention.
@@ -1098,6 +1471,12 @@ def profile_mixed_prefill(
             )
             for _ in range(args.num_gpus)
         ]
+        _attest_ray_attention_wrappers(
+            model_wrappers,
+            args=args,
+            tp_size=num_tensor_parallel_workers,
+            attestation_state=attestation_state,
+        )
 
         for mixed_input in mixed_input_combinations:
             worker_id = len(promises) % args.num_gpus
@@ -1147,6 +1526,16 @@ def profile_mixed_prefill(
                     initargs=(gpu_id, gpu_local_idx_map[gpu_id]),
                 )
                 executors.append(executor)
+            _attest_process_pool_executors(
+                executors,
+                available_gpus,
+                gpu_local_idx_map,
+                model_config_dict,
+                wrapper_args,
+                tp_size=num_tensor_parallel_workers,
+                attestation_state=attestation_state,
+            )
+            for executor, gpu_id in zip(executors, available_gpus):
                 for task in tasks_by_gpu[gpu_id]:
                     future = executor.submit(_worker_profile_mixed_attention_task, task)
                     all_futures.append(future)
@@ -1193,6 +1582,12 @@ def profile_mixed_prefill(
             output_dir=args.output_dir,
             vllm_version=args.vllm_version,
         )
+        _attest_single_attention_wrapper(
+            wrapper,
+            args=args,
+            tp_size=num_tensor_parallel_workers,
+            attestation_state=attestation_state,
+        )
 
         for mixed_input in mixed_input_combinations:
             result = wrapper.profile_mixed(mixed_input)
@@ -1227,6 +1622,7 @@ def profile_true_mixed_batches(
     max_num_blocks: int,
     dtype: torch.dtype,
     pbar: Any,
+    attestation_state: Dict[str, Any] | None = None,
 ):
     """Profile true mixed prefill+decode batches."""
     from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
@@ -1276,6 +1672,12 @@ def profile_true_mixed_batches(
             )
             for _ in range(args.num_gpus)
         ]
+        _attest_ray_attention_wrappers(
+            model_wrappers,
+            args=args,
+            tp_size=num_tensor_parallel_workers,
+            attestation_state=attestation_state,
+        )
         for true_mixed_input in true_mixed_input_combinations:
             worker_id = len(promises) % args.num_gpus
             promise = model_wrappers[worker_id].profile_true_mixed.remote(true_mixed_input)
@@ -1322,6 +1724,16 @@ def profile_true_mixed_batches(
                     initargs=(gpu_id, gpu_local_idx_map[gpu_id]),
                 )
                 executors.append(executor)
+            _attest_process_pool_executors(
+                executors,
+                available_gpus,
+                gpu_local_idx_map,
+                model_config_dict,
+                wrapper_args,
+                tp_size=num_tensor_parallel_workers,
+                attestation_state=attestation_state,
+            )
+            for executor, gpu_id in zip(executors, available_gpus):
                 for task in tasks_by_gpu[gpu_id]:
                     future = executor.submit(_worker_profile_true_mixed_attention_task, task)
                     all_futures.append(future)
@@ -1363,6 +1775,12 @@ def profile_true_mixed_batches(
             profile_method=args.profile_method,
             output_dir=args.output_dir,
             vllm_version=args.vllm_version,
+        )
+        _attest_single_attention_wrapper(
+            wrapper,
+            args=args,
+            tp_size=num_tensor_parallel_workers,
+            attestation_state=attestation_state,
         )
         for true_mixed_input in true_mixed_input_combinations:
             all_results.append(wrapper.profile_true_mixed(true_mixed_input))
@@ -1592,13 +2010,72 @@ def main():
         _run_vllm_mla_profile_import(args)
         return
 
-    if args.attention_backend == AttentionBackend.FLASHINFER.value:
-        require_profiling_dependencies("attention", ("torch", "vllm", "flashinfer"))
-    else:
-        require_profiling_dependencies("attention", ("torch",))
-
-    check_vllm_version(args.vllm_version)
     resolve_output_root(args)
+    allow_unverified_runtime = bool(getattr(args, "allow_unverified_runtime", False))
+    suppressed_paths = _collect_attention_suppressed_paths(args)
+    target_path = Path(args.output_dir) / "compute" / args.device
+    ensure_unverified_runtime_output_allowed(
+        [args.output_dir, target_path, *suppressed_paths],
+        allow_unverified_runtime=allow_unverified_runtime,
+    )
+    executed_provider, _ = _resolve_attention_executed_provider(args.attention_backend)
+
+    def _preflight_checks() -> None:
+        if args.attention_backend == AttentionBackend.FLASHINFER.value:
+            require_profiling_dependencies("attention", ("torch", "vllm", "flashinfer"))
+        else:
+            require_profiling_dependencies("attention", ("torch",))
+        check_vllm_version(args.vllm_version)
+        detected = detect_platform(torch)
+        contract_platform = (
+            detected
+            if detected in ("cuda", "rocm")
+            else (
+                "rocm"
+                if str(args.attention_backend) == AttentionBackend.VLLM_ROCM.value
+                else "cuda"
+            )
+        )
+        try:
+            contract = get_operation_contract(
+                vllm_version_label=args.vllm_version,
+                platform=contract_platform,
+                op_family="attention",
+                mode="standalone",
+            )
+        except Exception as exc:
+            raise RuntimeError(str(exc)) from exc
+        if not contract.admissible_for_timing:
+            raise RuntimeError(
+                contract.blocked_reason
+                or (
+                    f"Standalone attention profiling is blocked for "
+                    f"vllm_version={args.vllm_version!r}, platform={contract_platform!r}"
+                )
+            )
+
+    quarantine_path = run_preflight_version_and_dependency_checks(
+        allow_unverified_runtime=allow_unverified_runtime,
+        target_path=target_path,
+        default_stem="attention",
+        vllm_version_label=args.vllm_version,
+        producer_family="attention",
+        op_family="attention",
+        execution_mode="standalone",
+        check_fn=_preflight_checks,
+        executed_provider=executed_provider,
+        suppressed_production_paths=suppressed_paths,
+    )
+    if quarantine_path is not None:
+        return
+
+    attestation_state: Dict[str, Any] = {
+        "allow_unverified_runtime": allow_unverified_runtime,
+        "target_path": target_path,
+        "vllm_version": args.vllm_version,
+        "attention_backend": args.attention_backend,
+        "suppressed_paths": suppressed_paths,
+    }
 
     os.makedirs(args.output_dir, exist_ok=True)
 
@@ -1638,24 +2115,51 @@ def main():
                 ("File", str(args.sweep_file)), ("Rows", str(len(batches)))])], skip_confirmation=args.skip_confirmation):
             return
         blocks = max(batch.required_blocks(args.block_size) for batch in batches)
-        with tqdm(total=len(batches)) as progress:
-            rows = profile_true_mixed_batches(args, model, tp, batches, blocks, model_dtypes[model], progress)
+        try:
+            with tqdm(total=len(batches)) as progress:
+                rows = profile_true_mixed_batches(
+                    args,
+                    model,
+                    tp,
+                    batches,
+                    blocks,
+                    model_dtypes[model],
+                    progress,
+                    attestation_state=attestation_state,
+                )
+        except _QuarantineWritten:
+            return
         from frontier.profiling.common.repeated_timing import check_repeated_timing
         for op, requests in (("attn_prefill", "prefill_requests"), ("attn_decode", "decode_requests")):
             active = rows.loc[rows[requests] > 0]
             if not active.empty:
                 check_repeated_timing(active, op)
         config = model_configs[model]
+        precision_str = model_precision_strs[model]
+        model_architecture_profile = config.get_model_architecture_profile().profile_id
+        quant_signature = config.get_quant_signature()
+        measurement_type = profile_method_to_measurement_type(args.profile_method).value
         rows = _prepare_standard_attention_output_dataframe(
-            rows, precision_str=model_precision_strs[model], model_arch=_resolve_model_arch_for_metadata(config),
-            model_architecture_profile=config.get_model_architecture_profile().profile_id,
-            quant_signature=config.get_quant_signature(),
-            measurement_type=profile_method_to_measurement_type(args.profile_method).value,
+            rows, precision_str=precision_str, model_arch=_resolve_model_arch_for_metadata(config),
+            model_architecture_profile=model_architecture_profile,
+            quant_signature=quant_signature,
+            measurement_type=measurement_type,
         )
         path = build_profile_method_output_path(output_root=args.output_dir, profiling_type="compute",
             hardware=args.device, model_name=model, op_name="attention", profile_method=args.profile_method)
         path.parent.mkdir(parents=True, exist_ok=True)
         rows.to_csv(path, index=False)
+        _write_attention_sidecar(
+            primary_artifact_path=path,
+            artifact_paths=(path,),
+            attestation_state=attestation_state,
+            args=args,
+            model_name=model,
+            model_architecture_profile=model_architecture_profile,
+            quant_signature=quant_signature,
+            precision_str=precision_str,
+            measurement_type=measurement_type,
+        )
         return
 
     input_combinations, mixed_input_combinations, true_mixed_input_combinations = (
@@ -1813,15 +2317,16 @@ def main():
     
     pbar = tqdm(total=total_work)
 
-    for model in args.models:
-        result_df = pd.DataFrame()
-        mixed_result_df = pd.DataFrame()
-        true_mixed_result_df = pd.DataFrame()
-        
-        for num_tensor_parallel_workers in args.num_tensor_parallel_workers:
-            # Profile standard attention (single-sequence prefill + decode)
-            if not args.enable_mixed_prefill or not args.profile_only_prefill:
-                standard_df = profile_model(
+    try:
+        for model in args.models:
+            result_df = pd.DataFrame()
+            mixed_result_df = pd.DataFrame()
+            true_mixed_result_df = pd.DataFrame()
+
+            for num_tensor_parallel_workers in args.num_tensor_parallel_workers:
+                # Profile standard attention (single-sequence prefill + decode)
+                if not args.enable_mixed_prefill or not args.profile_only_prefill:
+                    standard_df = profile_model(
                         args,
                         model,
                         num_tensor_parallel_workers,
@@ -1829,147 +2334,172 @@ def main():
                         max_num_blocks_dict[(model, num_tensor_parallel_workers)],
                         model_dtypes[model],
                         pbar,
-                )
-                result_df = pd.concat([result_df, standard_df])
-            
-            # Profile mixed-length batch prefill
-            if args.enable_mixed_prefill:
-                mixed_df = profile_mixed_prefill(
-                    args,
-                    model,
-                    num_tensor_parallel_workers,
-                    filtered_mixed_combinations[(model, num_tensor_parallel_workers)],
-                    max_num_blocks_dict[(model, num_tensor_parallel_workers)],
-                    model_dtypes[model],
-                    pbar,
-                )
-                mixed_result_df = pd.concat([mixed_result_df, mixed_df])
+                        attestation_state=attestation_state,
+                    )
+                    result_df = pd.concat([result_df, standard_df])
 
-            # Profile true mixed prefill+decode batches (co-location scenario)
-            if args.enable_true_mixed:
-                true_mixed_df = profile_true_mixed_batches(
-                    args,
-                    model,
-                    num_tensor_parallel_workers,
-                    filtered_true_mixed_combinations[(model, num_tensor_parallel_workers)],
-                    max_num_blocks_dict[(model, num_tensor_parallel_workers)],
-                    model_dtypes[model],
-                    pbar,
-                )
-                true_mixed_result_df = pd.concat([true_mixed_result_df, true_mixed_df])
-        
-        model_output_dir = build_profile_method_output_path(
-            output_root=args.output_dir,
-            profiling_type="compute",
-            hardware=args.device,
-            model_name=model,
-            op_name="attention",
-            profile_method=args.profile_method,
-        ).parent
-        model_output_dir.mkdir(parents=True, exist_ok=True)
-        with (Path(args.output_dir) / "compute" / args.device / "attention_config.yaml").open(
-            "w",
-            encoding="utf-8",
-        ) as config_file:
-            import yaml
+                # Profile mixed-length batch prefill
+                if args.enable_mixed_prefill:
+                    mixed_df = profile_mixed_prefill(
+                        args,
+                        model,
+                        num_tensor_parallel_workers,
+                        filtered_mixed_combinations[(model, num_tensor_parallel_workers)],
+                        max_num_blocks_dict[(model, num_tensor_parallel_workers)],
+                        model_dtypes[model],
+                        pbar,
+                        attestation_state=attestation_state,
+                    )
+                    mixed_result_df = pd.concat([mixed_result_df, mixed_df])
 
-            yaml.dump(vars(args), config_file)
+                # Profile true mixed prefill+decode batches (co-location scenario)
+                if args.enable_true_mixed:
+                    true_mixed_df = profile_true_mixed_batches(
+                        args,
+                        model,
+                        num_tensor_parallel_workers,
+                        filtered_true_mixed_combinations[(model, num_tensor_parallel_workers)],
+                        max_num_blocks_dict[(model, num_tensor_parallel_workers)],
+                        model_dtypes[model],
+                        pbar,
+                        attestation_state=attestation_state,
+                    )
+                    true_mixed_result_df = pd.concat([true_mixed_result_df, true_mixed_df])
 
-        # Load model config for metadata columns
-        model_config = model_configs[model]
-        precision_str = model_precision_strs[model]
-        model_arch = _resolve_model_arch_for_metadata(model_config)
-        model_architecture_profile = (
-            model_config.get_model_architecture_profile().profile_id
-        )
-        quant_signature = model_config.get_quant_signature()
-        measurement_type = profile_method_to_measurement_type(args.profile_method).value
-
-        # Save standard attention results
-        if not result_df.empty:
-            result_df = _prepare_standard_attention_output_dataframe(
-                result_df,
-                precision_str=precision_str,
-                model_arch=model_arch,
-                model_architecture_profile=model_architecture_profile,
-                quant_signature=quant_signature,
-                measurement_type=measurement_type,
-            )
-            output_file = build_profile_method_output_path(
+            model_output_dir = build_profile_method_output_path(
                 output_root=args.output_dir,
                 profiling_type="compute",
                 hardware=args.device,
                 model_name=model,
                 op_name="attention",
                 profile_method=args.profile_method,
-            )
-            result_df.to_csv(output_file, index=False)
-            print(f"\nSaved standard attention results to {output_file}")
+            ).parent
+            model_output_dir.mkdir(parents=True, exist_ok=True)
+            with (Path(args.output_dir) / "compute" / args.device / "attention_config.yaml").open(
+                "w",
+                encoding="utf-8",
+            ) as config_file:
+                import yaml
 
-        # Save mixed-batch results separately
-        if not mixed_result_df.empty:
-            mixed_result_df = _attach_attention_output_metadata(
+                yaml.dump(vars(args), config_file)
+
+            # Load model config for metadata columns
+            model_config = model_configs[model]
+            precision_str = model_precision_strs[model]
+            model_arch = _resolve_model_arch_for_metadata(model_config)
+            model_architecture_profile = (
+                model_config.get_model_architecture_profile().profile_id
+            )
+            quant_signature = model_config.get_quant_signature()
+            measurement_type = profile_method_to_measurement_type(args.profile_method).value
+
+            emitted_csvs: list[Path] = []
+
+            # Save standard attention results
+            if not result_df.empty:
+                result_df = _prepare_standard_attention_output_dataframe(
+                    result_df,
+                    precision_str=precision_str,
+                    model_arch=model_arch,
+                    model_architecture_profile=model_architecture_profile,
+                    quant_signature=quant_signature,
+                    measurement_type=measurement_type,
+                )
+                output_file = build_profile_method_output_path(
+                    output_root=args.output_dir,
+                    profiling_type="compute",
+                    hardware=args.device,
+                    model_name=model,
+                    op_name="attention",
+                    profile_method=args.profile_method,
+                )
+                result_df.to_csv(output_file, index=False)
+                emitted_csvs.append(output_file)
+                print(f"\nSaved standard attention results to {output_file}")
+
+            # Save mixed-batch results separately
+            if not mixed_result_df.empty:
+                mixed_result_df = _attach_attention_output_metadata(
+                    mixed_result_df,
+                    precision_str=precision_str,
+                    model_arch=model_arch,
+                    model_architecture_profile=model_architecture_profile,
+                    quant_signature=quant_signature,
+                    measurement_type=measurement_type,
+                )
+                mixed_output_file = build_profile_method_output_path(
+                    output_root=args.output_dir,
+                    profiling_type="compute",
+                    hardware=args.device,
+                    model_name=model,
+                    op_name="attention_mixed",
+                    profile_method=args.profile_method,
+                )
+                mixed_result_df.to_csv(mixed_output_file, index=False)
+                emitted_csvs.append(mixed_output_file)
+                print(f"Saved mixed-batch attention results to {mixed_output_file}")
+
+            # Save true mixed-batch results separately
+            if not true_mixed_result_df.empty:
+                true_mixed_result_df = _attach_attention_output_metadata(
+                    true_mixed_result_df,
+                    precision_str=precision_str,
+                    model_arch=model_arch,
+                    model_architecture_profile=model_architecture_profile,
+                    quant_signature=quant_signature,
+                    measurement_type=measurement_type,
+                )
+                true_mixed_output_file = build_profile_method_output_path(
+                    output_root=args.output_dir,
+                    profiling_type="compute",
+                    hardware=args.device,
+                    model_name=model,
+                    op_name="attention_true_mixed",
+                    profile_method=args.profile_method,
+                )
+                true_mixed_result_df.to_csv(true_mixed_output_file, index=False)
+                emitted_csvs.append(true_mixed_output_file)
+                print(
+                    "Saved true mixed-batch attention results to "
+                    f"{true_mixed_output_file}"
+                )
+
+            # Always export a combined file when any partition is available.
+            combined_df = _build_attention_combined_df(
+                result_df,
                 mixed_result_df,
-                precision_str=precision_str,
-                model_arch=model_arch,
-                model_architecture_profile=model_architecture_profile,
-                quant_signature=quant_signature,
-                measurement_type=measurement_type,
-            )
-            mixed_output_file = build_profile_method_output_path(
-                output_root=args.output_dir,
-                profiling_type="compute",
-                hardware=args.device,
-                model_name=model,
-                op_name="attention_mixed",
-                profile_method=args.profile_method,
-            )
-            mixed_result_df.to_csv(mixed_output_file, index=False)
-            print(f"Saved mixed-batch attention results to {mixed_output_file}")
-
-        # Save true mixed-batch results separately
-        if not true_mixed_result_df.empty:
-            true_mixed_result_df = _attach_attention_output_metadata(
                 true_mixed_result_df,
-                precision_str=precision_str,
-                model_arch=model_arch,
-                model_architecture_profile=model_architecture_profile,
-                quant_signature=quant_signature,
-                measurement_type=measurement_type,
             )
-            true_mixed_output_file = build_profile_method_output_path(
-                output_root=args.output_dir,
-                profiling_type="compute",
-                hardware=args.device,
-                model_name=model,
-                op_name="attention_true_mixed",
-                profile_method=args.profile_method,
-            )
-            true_mixed_result_df.to_csv(true_mixed_output_file, index=False)
-            print(
-                "Saved true mixed-batch attention results to "
-                f"{true_mixed_output_file}"
-            )
+            if not combined_df.empty:
+                combined_output_file = build_profile_method_output_path(
+                    output_root=args.output_dir,
+                    profiling_type="compute",
+                    hardware=args.device,
+                    model_name=model,
+                    op_name="attention_combined",
+                    profile_method=args.profile_method,
+                )
+                combined_df.to_csv(combined_output_file, index=False)
+                emitted_csvs.append(combined_output_file)
+                print(f"Saved combined results to {combined_output_file}")
 
-        # Always export a combined file when any partition is available.
-        combined_df = _build_attention_combined_df(
-            result_df,
-            mixed_result_df,
-            true_mixed_result_df,
-        )
-        if not combined_df.empty:
-            combined_output_file = build_profile_method_output_path(
-                output_root=args.output_dir,
-                profiling_type="compute",
-                hardware=args.device,
-                model_name=model,
-                op_name="attention_combined",
-                profile_method=args.profile_method,
-            )
-            combined_df.to_csv(combined_output_file, index=False)
-            print(f"Saved combined results to {combined_output_file}")
-    
-    pbar.close()
+            if emitted_csvs and "last_receipts" in attestation_state:
+                for csv_path in emitted_csvs:
+                    _write_attention_sidecar(
+                        primary_artifact_path=csv_path,
+                        artifact_paths=tuple(emitted_csvs),
+                        attestation_state=attestation_state,
+                        args=args,
+                        model_name=model,
+                        model_architecture_profile=model_architecture_profile,
+                        quant_signature=quant_signature,
+                        precision_str=precision_str,
+                        measurement_type=measurement_type,
+                    )
+    except _QuarantineWritten:
+        return
+    finally:
+        pbar.close()
     print("\n=== Profiling Complete ===")
 
 

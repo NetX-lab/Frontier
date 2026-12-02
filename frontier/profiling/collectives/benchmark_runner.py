@@ -12,6 +12,8 @@ from frontier.profiling.collectives.collectives_input import (
 from frontier.profiling.collectives.collectives_wrapper import CollectiveWrapper
 from frontier.profiling.collectives.main import _configure_collective_environment
 from frontier.profiling.common.accelerator import set_process_visible_device
+from frontier.profiling.common.worker_attestation import attest_worker_runtime, detect_platform
+from frontier.provenance.contract import DeclaredInstrumentation
 
 logger = init_logger(__name__)
 
@@ -24,6 +26,43 @@ class BenchmarkRunner:
         self._accelerator_visibility = self._set_accelerator_visible_device()
         self._last_num_workers_per_node = None
         self._last_num_workers = None
+        self._worker_receipt = None
+
+    def attest_runtime(self, *, vllm_version: str) -> dict:
+        """Run Q1=B runtime attestation once per Ray worker outside collective timing."""
+        if self._worker_receipt is not None:
+            return self._worker_receipt.to_dict()
+        platform = detect_platform(torch)
+        executed_provider = "rccl" if platform == "rocm" else "nccl"
+        local_rank = int(self._gpu_id % self._max_devices_per_node)
+        node_rank = int(self._gpu_id // self._max_devices_per_node)
+        node_id = None
+        try:
+            node_id = ray.util.get_node_ip_address()
+        except Exception:
+            node_id = None
+        receipt = attest_worker_runtime(
+            vllm_version_label=vllm_version,
+            op_family="collectives",
+            mode="native",
+            executed_provider=executed_provider,
+            declared_instrumentation=DeclaredInstrumentation(
+                kind="collective_observer",
+                hooks=("CudaTimer",),
+            ),
+            worker_kind="ray_actor",
+            global_rank=int(self._gpu_id),
+            local_rank=local_rank,
+            node_rank=node_rank,
+            node_id=node_id,
+            platform=platform,
+            torch_module=torch,
+        )
+        self._worker_receipt = receipt
+        return receipt.to_dict()
+
+    def get_worker_receipt(self) -> Optional[dict]:
+        return None if self._worker_receipt is None else self._worker_receipt.to_dict()
         self._head_ip = head_ip
 
     def _set_accelerator_visible_device(self) -> str:

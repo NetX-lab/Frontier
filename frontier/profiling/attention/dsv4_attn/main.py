@@ -40,6 +40,7 @@ from frontier.profiling.attention.dsa.main import (
     GRAPH_MODE_EAGER,
     _add_plan_arguments,
     _engine_identity_fields,
+    _write_aggregate_provenance,
 )
 from frontier.profiling.attention.dsa.plan import (
     ENGINE_POLICY_EAGER_CHUNKED,
@@ -61,7 +62,17 @@ from frontier.profiling.attention.dsv4_attn.replay_records import read_replay_re
 from frontier.profiling.attention.dsv4_attn.replay_rows import (
     DSV4_REPLAY_OP_NAME, DSV4_REPLAY_ROW_SCHEMA_VERSION, build_dsv4_replay_rows,
 )
-from frontier.profiling.common.runtime_identity import RuntimeIdentity, file_sha256
+from frontier.profiling.common.runtime_identity import (
+    RuntimeIdentity,
+    file_sha256,
+    validate_source_revision_token,
+)
+from frontier.profiling.common.worker_attestation import (
+    ensure_unverified_runtime_output_allowed,
+    parse_source_revision_arg,
+    run_preflight_version_and_dependency_checks,
+    sidecar_path_for,
+)
 
 _RAW_FILE_PATTERN = "dsv4_raw_e*.jsonl"
 _RUNNER_MODULES = {
@@ -146,7 +157,31 @@ def _run_command(args: argparse.Namespace) -> None:
             "the engine must load the configuration the plan was built from"
         )
     plan = build_plan(args)
-    check_vllm_version(args.vllm_version)
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    if not allow_unverified:
+        check_vllm_version(args.vllm_version)
+    raw_path = Path(args.raw_dir) / f"dsv4_raw_e{args.engine_index}.jsonl"
+    capture_path = Path(args.raw_dir) / f"dsv4_capture_e{args.engine_index}.json"
+    replay = plan.limits.engine_policy == ENGINE_POLICY_GRAPH_REPLAY
+    execution_mode = "graph_replay" if replay else "native"
+    executed_provider = "vllm_dsv4_graph_replay" if replay else "vllm_dsv4_eager"
+    ensure_unverified_runtime_output_allowed(
+        [raw_path, capture_path], allow_unverified_runtime=allow_unverified
+    )
+    quarantine_path = run_preflight_version_and_dependency_checks(
+        allow_unverified_runtime=allow_unverified,
+        target_path=raw_path,
+        default_stem=raw_path.stem,
+        vllm_version_label=args.vllm_version,
+        producer_family="dsv4_attention",
+        op_family="dsv4_attention",
+        execution_mode=execution_mode,
+        check_fn=lambda: check_vllm_version(args.vllm_version),
+        executed_provider=executed_provider,
+        suppressed_production_paths=(raw_path, sidecar_path_for(raw_path), capture_path),
+    )
+    if quarantine_path is not None:
+        return
     runner = importlib.import_module(_RUNNER_MODULES[plan.limits.engine_policy])
     runner.run_engine(
         plan=plan,
@@ -156,10 +191,12 @@ def _run_command(args: argparse.Namespace) -> None:
         seed=args.seed,
         gpu_memory_utilization=args.gpu_memory_utilization,
         expected_attention_backend=args.expected_attention_backend,
-        raw_path=Path(args.raw_dir) / f"dsv4_raw_e{args.engine_index}.jsonl",
+        raw_path=raw_path,
         trace_dir=Path(args.trace_dir),
         keep_traces=args.keep_traces,
         case_ids=set(args.case_ids) if args.case_ids else None,
+        vllm_version=args.vllm_version,
+        allow_unverified_runtime=allow_unverified,
     )
 
 
@@ -182,13 +219,14 @@ def _aggregate_command(args: argparse.Namespace) -> None:
     missing = {engine.engine_index for engine in plan.engines} - engine_indices
     if missing and not args.allow_partial_engines:
         raise ValueError(f"Raw records lack engines {sorted(missing)}")
+    model_config = ModelConfig.from_model_name(args.model_name)
     identity = RuntimeIdentity(
         **_engine_identity_fields(engines),
         source_revision=args.source_revision,
         model_config_revision=args.model_config_revision,
         model_config_sha256=file_sha256(args.model_config_path),
         schema_version=DSV4_REPLAY_ROW_SCHEMA_VERSION if replay else DSV4_ROW_SCHEMA_VERSION,
-        quant_signature=ModelConfig.from_model_name(args.model_name).get_quant_signature(),
+        quant_signature=model_config.get_quant_signature(),
         parallel_groups={
             "target_tensor_parallel": plan.shape.target_tensor_parallel_size,
             "engine_tensor_parallel": 1,
@@ -198,6 +236,7 @@ def _aggregate_command(args: argparse.Namespace) -> None:
     rows = ({KERNEL_ONLY: build_dsv4_replay_rows(plan, records)} if replay
             else build_dsv4_rows(plan, records))
     written = {}
+    written_paths: list[tuple[str, Path]] = []
     for measurement, measurement_rows in rows.items():
         path = build_profile_method_output_path(
             output_root=args.output_root,
@@ -207,9 +246,28 @@ def _aggregate_command(args: argparse.Namespace) -> None:
             op_name=DSV4_REPLAY_OP_NAME if replay else "attention",
             profile_method=_PROFILE_METHOD_BY_MEASUREMENT[measurement],
         )
+        written_paths.append((measurement, path))
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    ensure_unverified_runtime_output_allowed(
+        [path for _, path in written_paths] + [Path(args.raw_dir) / "dsv4_aggregate_summary.json"],
+        allow_unverified_runtime=allow_unverified,
+    )
+    for measurement, path in written_paths:
+        measurement_rows = rows[measurement]
         write_rows_csv(measurement_rows, identity, path)
         written[measurement] = {"path": str(path), "rows": len(measurement_rows)}
         print(f"[dsv4] wrote {len(measurement_rows)} {measurement} rows to {path}")
+    _write_aggregate_provenance(
+        args=args,
+        plan=plan,
+        engines=engines,
+        written_paths=written_paths,
+        identity=identity,
+        op_family="dsv4_attention",
+        executed_provider="dsv4_aggregate",
+        model_config=model_config,
+        raw_paths=raw_paths,
+    )
     summary_path = Path(args.raw_dir) / "dsv4_aggregate_summary.json"
     summary_path.write_text(
         json.dumps(
@@ -257,7 +315,7 @@ def build_parser() -> argparse.ArgumentParser:
     aggregate.add_argument("--raw_dir", required=True)
     aggregate.add_argument("--output_root", required=True, help="Usually data/profiling/vllm/<version>.")
     aggregate.add_argument("--device", required=True, help="Device directory, e.g. h800.")
-    aggregate.add_argument("--source_revision", required=True)
+    aggregate.add_argument("--source_revision", required=True, type=parse_source_revision_arg)
     aggregate.add_argument("--model_config_revision", required=True)
     aggregate.add_argument(
         "--allow_partial_engines",

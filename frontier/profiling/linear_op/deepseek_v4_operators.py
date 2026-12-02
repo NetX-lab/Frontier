@@ -145,8 +145,21 @@ def build_operator_call(model, name, rows, tp):
 class DeepseekV4OperatorWrapper:
     """Profile each planned scope using the producer's store and tracer."""
 
-    def __init__(self, model_config, num_tensor_parallel_workers, profile_method,
-                 rank, output_dir, profiling_plan):
+    def __init__(
+        self,
+        model_config,
+        num_tensor_parallel_workers,
+        profile_method,
+        rank,
+        output_dir,
+        profiling_plan,
+        *,
+        vllm_version: str | None = None,
+        worker_kind: str = "driver",
+        worker_global_rank: int | None = None,
+        worker_local_rank: int | None = None,
+        allow_unverified_runtime: bool = False,
+    ):
         from frontier.profiling.common.timer_stats_store import TimerStatsStore
         from frontier.profiling.common.profile_method import normalize_profile_method
 
@@ -158,6 +171,69 @@ class DeepseekV4OperatorWrapper:
         self.profiling_plan = profiling_plan
         self.timer_stats_store = TimerStatsStore(profile_method=self.profile_method)
         Path(output_dir, "profiler_traces").mkdir(parents=True, exist_ok=True)
+        self._worker_receipt_payload: dict | None = None
+        if vllm_version is not None:
+            self.attest_runtime(
+                vllm_version=vllm_version,
+                worker_kind=worker_kind,
+                global_rank=rank if worker_global_rank is None else worker_global_rank,
+                local_rank=rank if worker_local_rank is None else worker_local_rank,
+                allow_unverified_runtime=allow_unverified_runtime,
+            )
+
+    def attest_runtime(
+        self,
+        *,
+        vllm_version: str,
+        worker_kind: str = "driver",
+        global_rank: int = 0,
+        local_rank: int = 0,
+        allow_unverified_runtime: bool = False,
+    ) -> dict:
+        """Attest this standalone V4 linear worker outside timed measurement spans."""
+        if self._worker_receipt_payload is not None:
+            return self._worker_receipt_payload
+        import torch
+        from frontier.profiling.common.worker_attestation import (
+            attest_worker_runtime,
+            detect_platform,
+            resolve_worker_instrumentation,
+        )
+
+        enabled_ops = tuple(self.profiling_plan.get("enabled_ops", ())) if self.profiling_plan else ()
+        executed_provider = (
+            "vllm_mhc_tilelang"
+            if any(str(op).startswith("dsv4_mhc_") for op in enabled_ops)
+            else "vllm_unquantized_linear"
+        )
+        platform = detect_platform(torch)
+        declared = resolve_worker_instrumentation(self.profile_method)
+        try:
+            receipt = attest_worker_runtime(
+                vllm_version_label=vllm_version,
+                op_family="linear_op",
+                mode="native",
+                executed_provider=executed_provider,
+                declared_instrumentation=declared,
+                worker_kind=worker_kind,
+                global_rank=global_rank,
+                local_rank=local_rank,
+                platform=platform,
+                torch_module=torch,
+            )
+            self._worker_receipt_payload = {"worker_receipt": receipt.to_dict()}
+        except Exception as exc:
+            if not allow_unverified_runtime:
+                raise
+            self._worker_receipt_payload = {
+                "worker_receipt": None,
+                "error": str(exc),
+                "executed_provider": executed_provider,
+            }
+        return self._worker_receipt_payload
+
+    def get_worker_receipt(self) -> dict | None:
+        return self._worker_receipt_payload
 
     def profile(self, num_tokens):
         import torch

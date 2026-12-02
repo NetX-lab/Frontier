@@ -11,6 +11,14 @@ from typing import Any, List, Sequence
 import pandas as pd
 
 from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
+from frontier.profiling.common.worker_attestation import (
+    ensure_unverified_runtime_output_allowed,
+    sidecar_path_for,
+    validate_worker_payloads_or_quarantine,
+    write_unverified_debug_quarantine,
+    write_verified_provenance_sidecar,
+)
+from frontier.provenance.contract import LaunchTopology
 from frontier.config.precision_type import PrecisionType
 from frontier.logger import init_logger
 from frontier.profiling.cpu_overhead.analytical import (
@@ -175,6 +183,12 @@ def parse_args(argv: Sequence[str] | None = None):
     return args
 
 
+class _CpuOverheadQuarantined(Exception):
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        super().__init__(str(path))
+
+
 def profile_model(
     model_name: str,
     batch_sizes_to_profile: List[int],
@@ -185,6 +199,10 @@ def profile_model(
     backend: BaseCpuOverheadProfilerBackend,
     single_node_gpu_capacity: int | None,
     enable_analytical_tp_modeling: bool,
+    *,
+    vllm_version: str | None = None,
+    allow_unverified_runtime: bool = False,
+    suppressed_paths: tuple[Path, ...] = (),
 ) -> dict:
     measurable_tp_degrees, missing_tp_degrees = resolve_single_node_tp_plan(
         requested_tp_degrees=tensor_parallel_degrees,
@@ -205,10 +223,14 @@ def profile_model(
         )
 
     results = []
+    csv_path = Path(output_dir) / model_name / "cpu_overhead.csv"
+    last_validated_receipts = ()
+    last_topology: LaunchTopology | None = None
 
     for tensor_parallel_degree in measurable_tp_degrees:
         for batch_index, batch_size in enumerate(batch_sizes_to_profile):
-            try:
+            runner = None
+            if backend.name != "vllm":
                 runner = backend.create_runner(
                     model_name,
                     batch_size,
@@ -216,6 +238,58 @@ def profile_model(
                     output_dir,
                     precision,
                 )
+                if vllm_version is not None and hasattr(backend, "attest_runner"):
+                    last_topology = LaunchTopology(
+                        launcher="ray",
+                        world_size=1,
+                        nnodes=1,
+                        nproc_per_node=1,
+                        tp_size=max(1, int(tensor_parallel_degree)),
+                        logical_tp_emulation=(int(tensor_parallel_degree) > 1),
+                    )
+                    try:
+                        payload = backend.attest_runner(runner, vllm_version=vllm_version)
+                    except Exception as exc:
+                        if allow_unverified_runtime:
+                            qpath = write_unverified_debug_quarantine(
+                                target_path=csv_path,
+                                default_stem="cpu_overhead",
+                                vllm_version_label=vllm_version,
+                                producer_family="cpu_overhead",
+                                op_family="cpu_overhead",
+                                execution_mode="native",
+                                executed_provider=backend.name,
+                                errors=(str(exc),),
+                                suppressed_production_paths=(csv_path, sidecar_path_for(csv_path), *suppressed_paths),
+                                launch_topology=last_topology,
+                            )
+                            raise _CpuOverheadQuarantined(qpath) from exc
+                        raise
+                    last_validated_receipts, qpath = validate_worker_payloads_or_quarantine(
+                        [payload],
+                        allow_unverified_runtime=allow_unverified_runtime,
+                        target_path=csv_path,
+                        default_stem="cpu_overhead",
+                        vllm_version_label=vllm_version,
+                        platform="cpu",
+                        producer_family="cpu_overhead",
+                        op_family="cpu_overhead",
+                        execution_mode="native",
+                        launch_topology=last_topology,
+                        suppressed_production_paths=(csv_path, sidecar_path_for(csv_path), *suppressed_paths),
+                        allow_shared_device_uuid=True,
+                    )
+                    if qpath is not None:
+                        raise _CpuOverheadQuarantined(qpath)
+            try:
+                if runner is None:
+                    runner = backend.create_runner(
+                        model_name,
+                        batch_size,
+                        tensor_parallel_degree,
+                        output_dir,
+                        precision,
+                    )
                 results.append(backend.run_runner(runner))
                 del runner
                 # trigger garbage collection
@@ -253,7 +327,28 @@ def profile_model(
             target_tp_degrees=tensor_parallel_degrees,
         )
     df = validate_cpu_overhead_dataframe(df, expected_precision=precision)
-    df.to_csv(f"{output_dir}/{model_name}/cpu_overhead.csv")
+    df.to_csv(csv_path)
+    if backend.name != "vllm" and vllm_version is not None and last_validated_receipts and last_topology is not None:
+        write_verified_provenance_sidecar(
+            primary_artifact_path=csv_path,
+            artifact_paths=(csv_path,),
+            vllm_version_label=vllm_version,
+            platform="cpu",
+            op_family="cpu_overhead",
+            producer_family="cpu_overhead",
+            execution_mode="native",
+            measurement_family="SARATHI_CPU_OVERHEAD",
+            launch_topology=last_topology,
+            participant_receipts=last_validated_receipts,
+            device_sku="cpu",
+            model_name=model_name,
+            allow_shared_device_uuid=True,
+            v1_sidecar={
+                "model_name": model_name,
+                "precision": precision,
+                "backend": backend.name,
+            },
+        )
 
 
 def _validate_vllm_replay_parent_evidence(args: argparse.Namespace) -> None:
@@ -281,7 +376,22 @@ def _validate_vllm_replay_parent_evidence(args: argparse.Namespace) -> None:
 
 def main():
     args = parse_args()
-    os.makedirs(args.output_dir, exist_ok=not args.default_output)
+    if args.default_output and os.path.exists(args.output_dir):
+        raise FileExistsError(f"Output directory {args.output_dir} already exists")
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    suppressed_paths = tuple(
+        p
+        for m in args.models
+        for p in (
+            Path(args.output_dir) / m / "cpu_overhead.csv",
+            sidecar_path_for(Path(args.output_dir) / m / "cpu_overhead.csv"),
+        )
+    )
+    ensure_unverified_runtime_output_allowed(
+        [args.output_dir, *suppressed_paths], allow_unverified_runtime=allow_unverified
+    )
+    if args.backend == "vllm":
+        os.makedirs(args.output_dir, exist_ok=True)
     _validate_vllm_replay_parent_evidence(args)
     backend = create_cpu_overhead_backend(
         args.backend,
@@ -327,18 +437,24 @@ def main():
         tqdm = _require_tqdm()
         pbar = tqdm(total=len(list(input_combos)))
 
-        for model_name in args.models:
-            profile_model(
-                model_name,
-                batch_sizes_to_profile,
-                args.num_tensor_parallel_workers,
-                args.output_dir,
-                pbar,
-                args.precision,
-                backend,
-                effective_single_node_capacity,
-                args.enable_analytical_tp_modeling,
-            )
+        try:
+            for model_name in args.models:
+                profile_model(
+                    model_name,
+                    batch_sizes_to_profile,
+                    args.num_tensor_parallel_workers,
+                    args.output_dir,
+                    pbar,
+                    args.precision,
+                    backend,
+                    effective_single_node_capacity,
+                    args.enable_analytical_tp_modeling,
+                    vllm_version=args.vllm_version,
+                    allow_unverified_runtime=allow_unverified,
+                    suppressed_paths=suppressed_paths,
+                )
+        except _CpuOverheadQuarantined:
+            return
     finally:
         backend.stop()
 
