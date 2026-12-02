@@ -9,7 +9,8 @@ from frontier.attention.families import DENSE_ATTENTION_FAMILY
 from frontier.attention.model_binding import bind_attention_family
 from frontier.attention.ops import AttentionMemoryLayout, AttentionOperatorRole
 from frontier.attention.profiling_mapping import get_profiling_metric_name_by_role
-from frontier.config.vllm_versions import VLLM_VERSIONS, profiling_data_dir
+from frontier.config.vllm_versions import resolve_vllm_version, VLLM_VERSIONS, profiling_data_dir
+from frontier.profiling.vllm_adapters import bind_vllm_op_adapter
 from frontier.profiling.attention.standalone.backends.factory import (
     AttentionBackend,
     get_attention_wrapper,
@@ -56,10 +57,14 @@ class AttentionWrapper:
         output_dir: str | None = None,
         vllm_version: str | None = None,
     ):
-        if vllm_version is not None and vllm_version not in VLLM_VERSIONS:
-            raise ValueError(
-                f"Unknown vLLM version {vllm_version!r}; valid labels: {', '.join(VLLM_VERSIONS)}"
-            )
+        if vllm_version is not None:
+            try:
+                vllm_version = resolve_vllm_version(vllm_version)
+            except ValueError as exc:
+                raise ValueError(
+                    f"Unknown vLLM version {vllm_version!r}; valid labels: {', '.join(VLLM_VERSIONS)}"
+                ) from exc
+            bind_vllm_op_adapter(vllm_version)
         if output_dir is None and vllm_version is None:
             raise ValueError("Either output_dir or vllm_version must be set")
         self.vllm_version = vllm_version
@@ -113,6 +118,15 @@ class AttentionWrapper:
                 f"Attention family {self._attention_family.family_id} is not "
                 f"supported by backend {backend_name}. Add an explicit "
                 "MLA-capable profiling backend before enabling this family."
+            )
+        backend_name = (
+            attention_backend.value
+            if isinstance(attention_backend, AttentionBackend)
+            else str(attention_backend)
+        )
+        if backend_name.upper() == AttentionBackend.NO_OP.value:
+            raise RuntimeError(
+                "attention_backend='NO_OP' is banned for attention profiling."
             )
         attention_backend_wrapper.init(
             self._model_config,

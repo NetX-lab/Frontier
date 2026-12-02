@@ -35,6 +35,9 @@ from pathlib import Path
 
 from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.common.vllm_compat import check_vllm_version
+from frontier.profiling.vllm_adapters import validate_supported_vllm_version
+
+SUPPORTED_VLLM_VERSIONS = ("v0.28.0",)
 from frontier.profiling.attention.dsa.main import (
     _PROFILE_METHOD_BY_MEASUREMENT,
     GRAPH_MODE_EAGER,
@@ -155,6 +158,11 @@ def _plan_command(args: argparse.Namespace) -> None:
 
 
 def _run_command(args: argparse.Namespace) -> None:
+    validate_supported_vllm_version(
+        args.vllm_version,
+        SUPPORTED_VLLM_VERSIONS,
+        component="attention.dsv4_attn.main",
+    )
     engine_config = Path(args.model_dir) / "config.json"
     if file_sha256(engine_config) != file_sha256(args.model_config_path):
         raise ValueError(

@@ -20,10 +20,10 @@ from frontier.profiling.common.fp8_execution_mode import (
     is_memory_estimation_surrogate_active,
 )
 from frontier.profiling.common.parallel_utils.fp8_block_linear import (
-    LEGACY_BLOCK_FP8_OP_NAME,
     Fp8LinearMethodKernel,
-    has_legacy_block_fp8_op,
 )
+
+LEGACY_BLOCK_FP8_OP_NAME = "apply_w8a8_block_fp8_linear"
 from frontier.profiling.common.parallel_utils.parallel_state import (
     get_tensor_model_parallel_rank,
     get_tensor_model_parallel_world_size,
@@ -357,11 +357,13 @@ def _apply_fp8_linear(
     tensorwise_fp8_linear_op: Optional["Fp8LinearOp"],
 ) -> torch.Tensor:
     if fp8_weight_block_size is not None:
-        return torch.ops.vllm.apply_w8a8_block_fp8_linear(
-            input=input_tensor,
-            weight=fp8_weight,
-            block_size=fp8_weight_block_size,
-            weight_scale=weight_scale,
+        from frontier.profiling.vllm_adapters import get_active_vllm_op_adapter
+
+        return get_active_vllm_op_adapter().apply_block_fp8_linear(
+            input_tensor,
+            fp8_weight,
+            fp8_weight_block_size,
+            weight_scale,
             input_scale=None,
             bias=bias,
         )
@@ -393,6 +395,7 @@ def build_fp8_linear_method_kernels(
     model: torch.nn.Module,
     *,
     model_config,
+    vllm_version: Optional[str] = None,
 ) -> None:
     """Bind a vLLM ``Fp8LinearMethod`` to every block-FP8 profiling linear layer.
 
@@ -408,32 +411,16 @@ def build_fp8_linear_method_kernels(
         and module._fp8_block_size_list is not None
         and module._get_precision() == PrecisionType.FP8
     ]
-    if not layers or is_memory_estimation_surrogate_active() or has_legacy_block_fp8_op():
+    if not layers or is_memory_estimation_surrogate_active():
         return
-    from frontier.profiling.common.vllm_compat import (
-        ensure_vllm_single_rank_parallel_state,
-        vllm_config_context,
-    )
+    from frontier.profiling.vllm_adapters import get_active_vllm_op_adapter
 
-    ensure_vllm_single_rank_parallel_state()
-    from frontier.profiling.common.fp8_quantization import (
-        checkpoint_hf_config, resolve_checkpoint_quantization,
+    adapter = get_active_vllm_op_adapter(vllm_version)
+    adapter.build_fp8_linear_method_kernels(
+        model,
+        model_config=model_config,
+        layers=layers,
     )
-
-    hf_config = checkpoint_hf_config(model_config)
-    with vllm_config_context(model_config=hf_config):
-        _, quant_config = resolve_checkpoint_quantization(hf_config.hf_config)
-        for layer in layers:
-            layer._fp8_linear_method_kernel = Fp8LinearMethodKernel(
-                weight=layer.weight.data,
-                quant_config=quant_config,
-                logical_widths=[layer.weight.shape[0]],
-                input_size=layer.input_size,
-                output_size=layer.output_size,
-                tensor_parallel_size=(
-                    1 if isinstance(layer, ReplicatedLinear) else layer.world_size
-                ),
-            )
 
 
 def _linear_fp8_backend_name(layer: torch.nn.Module) -> Optional[str]:
@@ -462,10 +449,20 @@ def _apply_linear_layer_weights(
             with layer._linear_timer:
                 return _run_unquantized_gemm(layer, x, layer.weight, bias)
         layer._fp8_executed_provider = None
-        if layer._fp8_block_size_list is not None and not has_legacy_block_fp8_op():
+        from frontier.profiling.vllm_adapters import get_active_vllm_op_adapter
+
+        adapter = get_active_vllm_op_adapter()
+        if layer._fp8_block_size_list is not None and not adapter.uses_legacy_block_fp8_op:
             kernel = _require_fp8_linear_method_kernel(layer)
             with layer._linear_timer:
-                return kernel.apply(x, bias)
+                return adapter.apply_block_fp8_linear(
+                    x,
+                    layer.weight,
+                    layer._fp8_block_size_list,
+                    None,
+                    bias=bias,
+                    kernel=kernel,
+                )
         fp8_weight, weight_scale = layer._get_fp8_weights()
         with layer._linear_timer:
             return _apply_fp8_linear(

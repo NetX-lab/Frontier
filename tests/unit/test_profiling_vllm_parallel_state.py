@@ -30,6 +30,7 @@ from vllm.distributed import get_tensor_model_parallel_world_size
 
 import frontier.profiling.common.parallel_utils.tensor_parallel_layers as layers
 from frontier.profiling.moe.moe_impl import MoEGatingNetwork
+from frontier.profiling.vllm_adapters import vllm_op_adapter_context
 
 
 class KernelSelection(Exception):
@@ -49,12 +50,13 @@ layer = layers.ColumnParallelLinear(
     linear_metric_name="q_b_proj",
 )
 from frontier.profiling.common.model_config import ModelConfig
-try:
-    layers.build_fp8_linear_method_kernels(
-        torch.nn.Sequential(layer), model_config=ModelConfig.from_model_name("deepseek-v3")
-    )
-except KernelSelection as selected:
-    print("linear_kernel_selection", *selected.args[0])
+with vllm_op_adapter_context("v0.28.0"):
+    try:
+        layers.build_fp8_linear_method_kernels(
+            torch.nn.Sequential(layer), model_config=ModelConfig.from_model_name("deepseek-v3")
+        )
+    except KernelSelection as selected:
+        print("linear_kernel_selection", *selected.args[0])
 gating = MoEGatingNetwork(hidden_dim=64, num_experts=8, router_topk=2)
 print("gate", gating.linear_backend, *gating.gate.weight.shape)
 print("vllm_tp_world_size", get_tensor_model_parallel_world_size())

@@ -32,15 +32,11 @@ class NoOpAttentionWrapper(BaseAttentionWrapper):
         block_size: int,
         device: torch.device,
     ):
-        """Initialize the no-op attention wrapper.
-
-        Args:
-            model_config: Model configuration.
-            parallel_config: Parallel configuration.
-            block_size: Size of each KV cache block.
-            device: Device to run on.
-        """
-        self.device = device
+        """Fail closed: NO_OP attention wrapper is retired."""
+        del model_config, parallel_config, block_size, device
+        raise RuntimeError(
+            "NoOpAttentionWrapper is retired; attention_backend='NO_OP' cannot be initialized."
+        )
 
     def get_cache_block(
         self, num_blocks: int, **kwargs
@@ -80,18 +76,9 @@ class NoOpAttentionWrapper(BaseAttentionWrapper):
         softmax_scale: float = 1.0,
         layer_id: Optional[int] = None,
     ) -> torch.Tensor:
-        """Perform no-op forward pass.
-
-        Args:
-            query: Query tensor.
-            key: Key tensor.
-            value: Value tensor.
-            kv_cache: KV cache tensors.
-            softmax_scale: Softmax scale factor.
-            layer_id: Layer ID.
-
-        Returns:
-            Empty tensor with the same shape as query.
-        """
-        return torch.empty_like(query, device=self.device)
+        """Fail closed: NO_OP attention forward is retired."""
+        del query, key, value, kv_cache, softmax_scale, layer_id
+        raise RuntimeError(
+            "NoOpAttentionWrapper is retired; attention_backend='NO_OP' cannot execute forward()."
+        )
 

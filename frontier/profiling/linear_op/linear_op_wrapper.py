@@ -29,6 +29,7 @@ from frontier.profiling.common.worker_attestation import (
     detect_platform,
     resolve_worker_instrumentation,
 )
+from frontier.profiling.vllm_adapters import bind_vllm_op_adapter
 
 WARMUP_STEPS = 3
 ACTIVE_STEPS = 20
@@ -99,6 +100,9 @@ class LinearOpWrapper:
         allow_unverified_runtime: bool = False,
     ):
         super().__init__()
+        self.vllm_version = vllm_version
+        if vllm_version is not None:
+            bind_vllm_op_adapter(vllm_version)
 
         self.profile_method = normalize_profile_method(profile_method)
         self.timer_stats_store = TimerStatsStore(profile_method=self.profile_method)
@@ -142,6 +146,7 @@ class LinearOpWrapper:
         build_fp8_linear_method_kernels(
             self.model,
             model_config=self.model_config,
+            vllm_version=vllm_version,
         )
         self.linear_backends = linear_fp8_backends_by_operator(self.model)
         self._worker_receipt_payload: dict | None = None

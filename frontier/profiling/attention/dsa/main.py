@@ -27,6 +27,9 @@ from pathlib import Path
 
 from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.common.vllm_compat import check_vllm_version
+from frontier.profiling.vllm_adapters import validate_supported_vllm_version
+
+SUPPORTED_VLLM_VERSIONS = ("v0.28.0",)
 from frontier.profiling.attention.dsa.plan import (
     ENGINE_POLICY_EAGER_CHUNKED,
     ENGINE_POLICY_NATIVE_DEFAULTS,
@@ -173,6 +176,11 @@ def _plan_command(args: argparse.Namespace) -> None:
 
 
 def _run_command(args: argparse.Namespace) -> None:
+    validate_supported_vllm_version(
+        args.vllm_version,
+        SUPPORTED_VLLM_VERSIONS,
+        component="attention.dsa.main",
+    )
     plan = build_plan(args)
     require_scope_timing(plan.limits.engine_policy)
     engine_config = Path(args.model_dir) / "config.json"

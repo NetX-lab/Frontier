@@ -17,6 +17,9 @@ from unittest.mock import patch
 
 from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.common.vllm_compat import check_vllm_version
+from frontier.profiling.vllm_adapters import validate_supported_vllm_version
+
+SUPPORTED_VLLM_VERSIONS = ("v0.28.0",)
 from frontier.profiling.attention.dsa import vllm_runner as runner
 from frontier.profiling.attention.dsa.main import _add_plan_arguments, build_plan
 from frontier.profiling.attention.dsa.plan import INDEXER_SCOPE, MLA_SCOPE
@@ -243,6 +246,11 @@ def main(argv: list[str] | None = None) -> None:
     allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
     suppressed_paths = (output, sidecar_path_for(output))
     if args.command == "run":
+        validate_supported_vllm_version(
+            args.vllm_version,
+            SUPPORTED_VLLM_VERSIONS,
+            component="attention.dsa.full_dummy",
+        )
         ensure_unverified_runtime_output_allowed(
             suppressed_paths, allow_unverified_runtime=allow_unverified
         )

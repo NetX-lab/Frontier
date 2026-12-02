@@ -14,6 +14,7 @@ from frontier.profiling.common.parallel_utils import tensor_parallel_layers
 from frontier.profiling.linear_op import linear_op_impl as linear
 from frontier.profiling.linear_op.profiling_plan import build_profiling_plan
 from frontier.profiling.common.utils import configure_quantization_manager_for_model_name
+from frontier.profiling.vllm_adapters import vllm_op_adapter_context
 from frontier.config import PrecisionType, get_quantization_manager
 
 
@@ -26,9 +27,8 @@ def cpu_timing(monkeypatch):
         monkeypatch.setattr(module, "CudaTimer", lambda *args, **kwargs: nullcontext())
     monkeypatch.setattr(torch.cuda, "current_device", lambda: "cpu")
     monkeypatch.setattr(linear, "raise_if_fp8_requested", lambda *args: None)
-    linear._load_step5_add_fp32.cache_clear()
-    yield
-    linear._load_step5_add_fp32.cache_clear()
+    with vllm_op_adapter_context("step-5-preview"):
+        yield
 
 
 @pytest.fixture
@@ -130,7 +130,6 @@ def test_actual_step_precision_dispatch_never_constructs_fp8_for_dense_shared_tp
 
     configure_quantization_manager_for_model_name(STEP5)
     monkeypatch.setattr(torch.cuda, "current_device", lambda: "meta")
-    monkeypatch.setattr(tensor_parallel_layers, "has_legacy_block_fp8_op", lambda: False)
     monkeypatch.setattr(compat, "ensure_vllm_single_rank_parallel_state", lambda: None)
     monkeypatch.setattr(compat, "vllm_config_context", lambda **kwargs: nullcontext())
     constructed = []
@@ -398,7 +397,15 @@ def test_model_profiles_native_step_norm_dtypes_for_both_timing_modes(config, mo
     config.vocab_size = 16
     plan = build_profiling_plan(config, tp_size=8, attn_tp=[8], ffn_tp=[8], moe_tp=[1], is_moe=True)
     plan["enabled_ops"] = ["emb", "input_layernorm", "post_attention_layernorm"]
-    wrapper = LinearOpWrapper(config, 8, profile_method, 0, str(tmp_path), profiling_plan=plan)
+    wrapper = LinearOpWrapper(
+        config,
+        8,
+        profile_method,
+        0,
+        str(tmp_path),
+        profiling_plan=plan,
+        vllm_version="step-5-preview",
+    )
     model = wrapper.model
     assert isinstance(model, linear.GPTModel)
     assert isinstance(model.block, linear.GPTBlock)

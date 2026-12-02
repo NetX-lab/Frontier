@@ -9,14 +9,24 @@ from __future__ import annotations
 from pathlib import Path
 
 from frontier.profiling.linear_op.deepseek_v4_plan import row_contracts
+from frontier.profiling.vllm_adapters import (
+    bind_vllm_op_adapter,
+    get_active_vllm_op_adapter,
+    validate_supported_vllm_version,
+)
+
+SUPPORTED_VLLM_VERSIONS = ("v0.28.0",)
 
 
 def _mhc_call(model, name, rows):
     import torch
-    from vllm.model_executor.kernels.mhc.tilelang import (
-        hc_head_fused_kernel_tilelang, mhc_fused_post_pre_tilelang,
-        mhc_post_tilelang, mhc_pre_broadcast_tilelang,
-    )
+    tilelang_mod = get_active_vllm_op_adapter().load_dsv4_tilelang_backend()[
+        "tilelang"
+    ]
+    hc_head_fused_kernel_tilelang = tilelang_mod.hc_head_fused_kernel_tilelang
+    mhc_fused_post_pre_tilelang = tilelang_mod.mhc_fused_post_pre_tilelang
+    mhc_post_tilelang = tilelang_mod.mhc_post_tilelang
+    mhc_pre_broadcast_tilelang = tilelang_mod.mhc_pre_broadcast_tilelang
 
     hidden, streams = model.embedding_dim, model.hc_mult
 
@@ -117,8 +127,10 @@ def _lm_head_call(model, rows, tp):
 
 def _final_norm_call(model, rows):
     import torch
-    from vllm import ir
-    from vllm.model_executor.layers.layernorm import RMSNorm
+
+    backend = get_active_vllm_op_adapter().load_dsv4_tilelang_backend()
+    ir = backend["ir"]
+    RMSNorm = backend["RMSNorm"]
 
     norm = RMSNorm(model.embedding_dim, model.rms_norm_eps, dtype=model.dtype).cuda()
     x = torch.randn((rows, model.embedding_dim), dtype=model.dtype, device="cuda")
@@ -145,6 +157,8 @@ def build_operator_call(model, name, rows, tp):
 class DeepseekV4OperatorWrapper:
     """Profile each planned scope using the producer's store and tracer."""
 
+    SUPPORTED_VLLM_VERSIONS = SUPPORTED_VLLM_VERSIONS
+
     def __init__(
         self,
         model_config,
@@ -160,6 +174,15 @@ class DeepseekV4OperatorWrapper:
         worker_local_rank: int | None = None,
         allow_unverified_runtime: bool = False,
     ):
+        if vllm_version is not None:
+            normalized_version = validate_supported_vllm_version(
+                vllm_version,
+                SUPPORTED_VLLM_VERSIONS,
+                component="DeepseekV4OperatorWrapper",
+            )
+            bind_vllm_op_adapter(normalized_version)
+            vllm_version = normalized_version
+
         from frontier.profiling.common.timer_stats_store import TimerStatsStore
         from frontier.profiling.common.profile_method import normalize_profile_method
 

@@ -319,8 +319,13 @@ def vllm_decode_graph_gaps(model: str, engine_args: dict, attention_backend: str
     return gaps
 
 
-def decoder_layer_chain(model: str, num_tensor_parallel_workers: int,
-                        trace_dir: Path) -> Callable[[int], Callable[[], None]]:
+def decoder_layer_chain(
+    model: str,
+    num_tensor_parallel_workers: int,
+    trace_dir: Path,
+    *,
+    vllm_version: str | None = None,
+) -> Callable[[int], Callable[[], None]]:
     """A function from a token count to the launch of one chain forward of that many tokens."""
 
     import torch
@@ -332,8 +337,14 @@ def decoder_layer_chain(model: str, num_tensor_parallel_workers: int,
     model_config = ModelConfig.from_model_name(model)
     # The record_function method keeps the block's operator timers on the host,
     # so they add no device work and the block can be captured in a graph.
-    wrapper = LinearOpWrapper(model_config, num_tensor_parallel_workers, "record_function",
-                              rank=0, output_dir=str(trace_dir))
+    wrapper = LinearOpWrapper(
+        model_config,
+        num_tensor_parallel_workers,
+        "record_function",
+        rank=0,
+        output_dir=str(trace_dir),
+        vllm_version=vllm_version,
+    )
 
     def chain_launch(tokens: int) -> Callable[[], None]:
         input_ids = torch.randint(0, wrapper.padded_vocab_size // num_tensor_parallel_workers, (tokens,),
@@ -470,6 +481,9 @@ def main() -> None:
     if qpath is not None:
         return
 
+    from frontier.profiling.vllm_adapters import bind_vllm_op_adapter
+
+    bind_vllm_op_adapter(args.vllm_version)
     gaps = {mode: [] for mode in EXECUTION_MODES}
 
     def record(mode: str, setting: dict, setting_gaps: list[float]) -> None:
@@ -492,7 +506,12 @@ def main() -> None:
     try:
         with tempfile.TemporaryDirectory() as temporary_dir:
             work_dir = Path(temporary_dir)
-            chain_launch = decoder_layer_chain(args.model, args.num_tensor_parallel_workers, work_dir)
+            chain_launch = decoder_layer_chain(
+                args.model,
+                args.num_tensor_parallel_workers,
+                work_dir,
+                vllm_version=args.vllm_version,
+            )
             for tokens in args.num_tokens:
                 record("eager", {"num_tensor_parallel_workers": args.num_tensor_parallel_workers, "num_tokens": tokens},
                        chain_gaps_us(eager_chains(chain_launch(tokens), args.repeats, args.host_ahead_ms, work_dir)))
