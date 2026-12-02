@@ -45,11 +45,11 @@ from frontier.profiling.moe.moe_impl import (
 )
 from frontier.profiling.moe.moe_vllm_kernel import (
     KERNEL_IDENTITY_COLUMNS,
-    check_fp8_available,
-    check_vllm_available,
     validate_moe_quantization_mode,
     validate_mxfp4_runtime,
 )
+from frontier.profiling.moe.runners import get_active_moe_runner
+from frontier.profiling.vllm_adapters import bind_vllm_op_adapter
 from frontier.profiling.moe.routed_layer_groups import (
     SILU_ACTIVATION,
     RoutedLayerGroup,
@@ -166,6 +166,10 @@ class MoEWrapper:
         self.rank = rank
         self.output_dir = output_dir
         self.use_vllm_kernel = use_vllm_kernel  # Flag for using vLLM kernel
+        self.vllm_version = vllm_version
+        self.allow_unverified_runtime = bool(allow_unverified_runtime)
+        if vllm_version is not None:
+            bind_vllm_op_adapter(vllm_version)
         self.per_channel_quant = per_channel_quant  # Per-channel quantization flag
         self.routed_layer_group = routed_layer_group
         self.activation = (
@@ -209,15 +213,6 @@ class MoEWrapper:
                 "Quantized moe_grouped_gemm requires vLLM fused kernel profiling "
                 "(use_vllm_kernel=True)."
             )
-        if use_fp8_from_manager:
-            if not check_vllm_available():
-                raise ImportError(
-                    "vLLM fused MoE kernel is unavailable for FP8 moe_grouped_gemm profiling."
-                )
-            if not check_fp8_available():
-                raise ImportError(
-                    "vLLM FP8 quantization utilities are unavailable for moe_grouped_gemm profiling."
-                )
         # A checkpoint that stores MXFP4 experts loads vLLM's quantization method
         # and its backend; a dense checkpoint is quantized to MXFP4 at load time.
         self.mxfp4_weight_source = (
@@ -231,6 +226,7 @@ class MoEWrapper:
             validate_mxfp4_runtime(
                 model_type=model_config.model_type,
                 mxfp4_weight_source=self.mxfp4_weight_source,
+                vllm_version=self.vllm_version,
             )
         self.use_fp8 = use_fp8_from_manager
         self.use_mxfp4 = use_mxfp4_from_manager
@@ -269,6 +265,7 @@ class MoEWrapper:
                 use_vllm_fused_topk=self.use_vllm_kernel,
                 routing_runtime_path=self.routing_runtime_path,
                 router_config=model_config,
+                vllm_version=self.vllm_version,
             ).to(dtype=self._dtype).cuda().eval()
             if self.routing_runtime_path == "grouped_topk_sigmoid":
                 self.gating.e_score_correction_bias = self.gating.e_score_correction_bias.float()
@@ -280,6 +277,7 @@ class MoEWrapper:
                 router_topk=self.router_topk,
                 router=routed_layer_group.router,
                 routing_runtime_path=self.routing_runtime_path,
+                vllm_version=self.vllm_version,
             ).cuda().eval()
             self.routing_runtime_metadata = {
                 **self.routing_runtime_metadata,
@@ -315,6 +313,7 @@ class MoEWrapper:
             expert_hidden_dim=self.expert_hidden_dim,
             dtype=self._dtype,
             use_gated=self.use_gated,
+            vllm_version=self.vllm_version,
         ).to(dtype=self._dtype).cuda().eval()
 
         self.grouped_gemm = MoEGroupedGEMM(
@@ -977,6 +976,7 @@ class MoEWrapper:
             model_type=self.model_config.model_type,
             routing_runtime_path=self.routing_runtime_path,
             activation=self.activation,
+            vllm_version=getattr(self, "vllm_version", None),
         )
         kernel_identity = {
             column: stats.pop(key)
@@ -1119,14 +1119,14 @@ class MoEWrapper:
     def _profile_position_cell(self, cell):
         """Run actual source preparation or gathered inclusive experts, never legacy shuffle."""
         from frontier.profiling.moe.inputs import routing_profile_cell
-        from frontier.profiling.moe.fp8_block_experts import get_native_routed_experts
         from frontier.operators.families import get_moe_profiling_operators
         cell = routing_profile_cell(cell)
         from frontier.moe_load_imbalance import require_operator_curves
         require_operator_curves(cell.routing_input.moe_prediction_coverage)
         frames = cell.routing_input.source_frames
         ep_rank = 0 if cell.ep_id is None else cell.ep_id
-        experts = get_native_routed_experts(quantization_mode=self.quantization_mode,
+        runner = get_active_moe_runner(getattr(self, "vllm_version", None))
+        experts = runner.get_native_routed_experts(quantization_mode=self.quantization_mode,
             activation=self.activation, num_local_experts=self.num_experts_per_device,
             global_num_experts=self.num_experts, hidden_dim=self.hidden_dim,
             intermediate_dim=self.expert_hidden_dim, top_k=self.router_topk,
@@ -1243,6 +1243,13 @@ class MoEWrapper:
         Returns:
             dict with combined timing statistics and parameters
         """
+        if not self.use_vllm_kernel and not getattr(self, "allow_unverified_runtime", False):
+            raise RuntimeError(
+                "MoE profiling with use_vllm_kernel=False (frontier_loop) is "
+                "non-admissible for native timing; pass use_vllm_kernel=True "
+                "(remove --disable_load_imbalance) or allow_unverified_runtime=True "
+                "for quarantined debug execution."
+            )
         if self.routing_runtime_path == "position_cyclic":
             if (routing_cell is None or num_tokens is not None or load_distribution != "uniform"
                     or seed is not None or gating_num_tokens is not None):

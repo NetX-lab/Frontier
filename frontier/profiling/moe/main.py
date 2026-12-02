@@ -77,8 +77,10 @@ from frontier.profiling.common.worker_attestation import (
     ensure_unverified_runtime_output_allowed,
     run_preflight_version_and_dependency_checks,
     validate_worker_payloads_or_quarantine,
+    write_unverified_debug_quarantine,
     write_verified_provenance_sidecar,
 )
+from frontier.profiling.vllm_adapters import bind_vllm_op_adapter
 from frontier.provenance.contract import LaunchTopology
 from frontier.profiling.common.output_paths import build_profile_method_output_path
 from frontier.profiling.common.profile_method import (
@@ -154,6 +156,8 @@ def _worker_attest_moe_task(
         )
 
     model_config = ModelConfig(**model_config_dict)
+    if vllm_version is not None:
+        bind_vllm_op_adapter(vllm_version)
     wrapper = moe_wrapper_class(
         model_config=model_config,
         num_tensor_parallel_workers=wrapper_args["num_tensor_parallel_workers"],
@@ -211,6 +215,10 @@ def _worker_profile_task(
 
     # Reconstruct ModelConfig from dict
     model_config = ModelConfig(**model_config_dict)
+    vllm_version = wrapper_args.get("vllm_version")
+    allow_unverified = bool(wrapper_args.get("allow_unverified_runtime", False))
+    if vllm_version is not None:
+        bind_vllm_op_adapter(vllm_version)
 
     # Create wrapper and run profiling
     wrapper = moe_wrapper_class(
@@ -231,6 +239,8 @@ def _worker_profile_task(
             "gating_runtime_context", DEFAULT_MOE_GATING_RUNTIME_CONTEXT
         ),
         routed_layer_group=wrapper_args["routed_layer_group"],
+        vllm_version=vllm_version,
+        allow_unverified_runtime=allow_unverified,
     )
 
     result = wrapper.profile(**profile_args)
@@ -951,6 +961,9 @@ def profile_model(
     - Non-Ray mode with num_gpus = 1: Sequential single-GPU profiling
     """
     from frontier.profiling.moe.moe_impl import get_routing_runtime_metadata
+    if getattr(args, "vllm_version", None) is not None:
+        bind_vllm_op_adapter(args.vllm_version)
+
     moe_wrapper_class = _get_moe_wrapper_class()
 
     model_config = ModelConfig.from_model_name(model)
@@ -1059,6 +1072,16 @@ def profile_model(
                     wrapper_args["routing_runtime_path"] = args.routing_runtime_path
                 if hasattr(args, "gating_runtime_context"):
                     wrapper_args["gating_runtime_context"] = args.gating_runtime_context
+                if getattr(args, "vllm_version", None) is not None:
+                    wrapper_args["vllm_version"] = args.vllm_version
+                if hasattr(args, "allow_unverified_runtime"):
+                    wrapper_args["allow_unverified_runtime"] = bool(
+                        args.allow_unverified_runtime
+                    )
+                elif attestation_state is not None:
+                    wrapper_args["allow_unverified_runtime"] = bool(
+                        attestation_state.get("allow_unverified_runtime", False)
+                    )
 
                 # Convert model_config to dict for multiprocessing serialization
                 model_config_dict = model_config.to_dict()
@@ -1092,6 +1115,13 @@ def profile_model(
                                 worker_local_rank=rank_idx,
                                 allow_unverified_runtime=attestation_state.get(
                                     "allow_unverified_runtime", False
+                                ),
+                            )
+                        elif getattr(args, "vllm_version", None) is not None:
+                            ray_actor_kwargs.update(
+                                vllm_version=args.vllm_version,
+                                allow_unverified_runtime=bool(
+                                    getattr(args, "allow_unverified_runtime", False)
                                 ),
                             )
                         # Ray appends positional init args, so the group goes by keyword.
@@ -1219,6 +1249,13 @@ def profile_model(
                             worker_local_rank=0,
                             allow_unverified_runtime=attestation_state.get(
                                 "allow_unverified_runtime", False
+                            ),
+                        )
+                    elif getattr(args, "vllm_version", None) is not None:
+                        wrapper_kwargs.update(
+                            vllm_version=args.vllm_version,
+                            allow_unverified_runtime=bool(
+                                getattr(args, "allow_unverified_runtime", False)
                             ),
                         )
 
@@ -1418,6 +1455,29 @@ def main():
         args.output_dir,
         allow_unverified_runtime=args.allow_unverified_runtime,
     )
+    if not use_vllm_kernel_default:
+        non_admissible_msg = (
+            "MoE profiling with --disable_load_imbalance (frontier_loop) is "
+            "non-admissible for native timing; remove --disable_load_imbalance "
+            "or pass --allow_unverified_runtime for quarantined debug output."
+        )
+        if not args.allow_unverified_runtime:
+            raise RuntimeError(non_admissible_msg)
+        quarantine_path = write_unverified_debug_quarantine(
+            target_path=args.output_dir,
+            default_stem="moe",
+            vllm_version_label=args.vllm_version,
+            producer_family="moe",
+            op_family="moe",
+            execution_mode="native",
+            executed_provider="frontier_loop",
+            errors=(non_admissible_msg,),
+            suppressed_production_paths=(
+                Path(args.output_dir) / "compute" / args.device / "moe_config.yaml",
+            ),
+        )
+        print(f"Quarantined unverified MoE debug run to: {quarantine_path}")
+        return
     quarantine_path = run_preflight_version_and_dependency_checks(
         allow_unverified_runtime=args.allow_unverified_runtime,
         target_path=args.output_dir,
@@ -1435,6 +1495,7 @@ def main():
     if quarantine_path is not None:
         print(f"Quarantined unverified MoE runtime check to: {quarantine_path}")
         return
+    bind_vllm_op_adapter(args.vllm_version)
     ray_initialized_by_main = False
 
     try:

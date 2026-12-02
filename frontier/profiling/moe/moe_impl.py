@@ -28,52 +28,8 @@ from frontier.profiling.common.parallel_utils.tensor_parallel_layers import (
 from frontier.profiling.common.utils import raise_if_fp8_requested
 from frontier.profiling.common.vllm_compat import ensure_vllm_single_rank_parallel_state
 from frontier.profiling.moe.balanced_routing import balanced_topk
-
-try:
-    try:
-        # Current vLLM exports routing from the package root.
-        from vllm.model_executor.layers.fused_moe import fused_topk
-    except ImportError:
-        # vLLM 0.10.x kept routing in the implementation module.
-        from vllm.model_executor.layers.fused_moe.fused_moe import fused_topk
-
-    try:
-        # Current vLLM's package-level name is a module, while the callable
-        # remains in fused_moe.py.
-        from vllm.model_executor.layers.fused_moe.fused_moe import (
-            moe_align_block_size,
-        )
-    except ImportError:
-        from vllm.model_executor.layers.fused_moe.moe_align_block_size import (
-            moe_align_block_size,
-        )
-
-    try:
-        from vllm.model_executor.layers.fused_moe.fused_moe import (
-            get_config_dtype_str,
-            try_get_optimal_moe_config,
-        )
-    except ImportError:
-        from vllm.model_executor.layers.fused_moe.config import (
-            _get_config_dtype_str as get_config_dtype_str,
-        )
-        from vllm.model_executor.layers.fused_moe.fused_moe import (
-            try_get_optimal_moe_config,
-        )
-
-    HAS_VLLM = True
-    _VLLM_IMPORT_ERROR = None
-except ImportError as exc:  # pragma: no cover - fail fast when vLLM missing
-    HAS_VLLM = False
-    _VLLM_IMPORT_ERROR = exc
-
-try:
-    from vllm.model_executor.layers.linear import ReplicatedLinear
-
-    HAS_VLLM_REPLICATED_LINEAR = True
-except ImportError:
-    ReplicatedLinear = None  # type: ignore[assignment]
-    HAS_VLLM_REPLICATED_LINEAR = False
+from frontier.profiling.moe.runners import get_active_moe_runner
+from frontier.profiling.vllm_adapters import validate_supported_vllm_version
 
 
 def uniform_topk(
@@ -133,6 +89,7 @@ class MoEGatingNetwork(nn.Module):
         renormalize: bool = True,
         routing_runtime_path: str = "standard_fused_topk",
         router_config=None,
+        vllm_version: Optional[str] = None,
     ):
         super().__init__()
         self.hidden_dim = hidden_dim
@@ -143,10 +100,6 @@ class MoEGatingNetwork(nn.Module):
         self.renormalize = renormalize
         self.routing_runtime_path = routing_runtime_path
         get_routing_runtime_metadata(self.routing_runtime_path)
-        if self.use_vllm_fused_topk and not HAS_VLLM:
-            raise ImportError(
-                "vLLM fused_topk is required for MoE gating profiling but is not available."
-            ) from _VLLM_IMPORT_ERROR
         if (
             self.routing_runtime_path == "uniform_topk"
             and not self.use_vllm_fused_topk
@@ -155,14 +108,14 @@ class MoEGatingNetwork(nn.Module):
                 "uniform_topk routing profiling requires the vLLM routing path."
             )
 
+        self._fused_topk = None
         if routing_runtime_path in {"grouped_topk_sigmoid", "balanced_topk"}:
-            from vllm.model_executor.layers.fused_moe import GateLinear
-
             if not self.use_vllm_fused_topk:
                 raise ValueError(f"{routing_runtime_path} requires the native vLLM router")
+            runner = get_active_moe_runner(vllm_version)
+            gate_linear_cls = runner.load_gate_linear()
             if routing_runtime_path == "grouped_topk_sigmoid":
-                from vllm.model_executor.layers.fused_moe.router.grouped_topk_router import grouped_topk
-
+                grouped_topk_fn = runner.load_grouped_topk()
                 for name in ("n_group", "topk_group", "norm_topk_prob", "routed_scaling_factor"):
                     if router_config is None or getattr(router_config, name) is None:
                         raise ValueError(f"grouped_topk_sigmoid requires model config {name}")
@@ -170,26 +123,31 @@ class MoEGatingNetwork(nn.Module):
             # Native V4 hard-codes FP32 output and no bias (nvidia/model.py:571-577).
             # GateLinear defaults bias=False (router/gate_linear.py:49-58); the
             # parameter dtype is the model dtype, before its dispatch flags are set.
-            self.gate = GateLinear(hidden_dim, num_experts, out_dtype=torch.float32,
-                                   params_dtype=router_config.dtype)
+            self.gate = gate_linear_cls(
+                hidden_dim,
+                num_experts,
+                out_dtype=torch.float32,
+                params_dtype=router_config.dtype,
+            )
             self.linear_backend = "vllm_gate_linear"
             if routing_runtime_path == "grouped_topk_sigmoid":
-                self.grouped_topk = grouped_topk
+                self.grouped_topk = grouped_topk_fn
                 self.num_expert_group = router_config.n_group
                 self.topk_group = router_config.topk_group
                 self.renormalize = router_config.norm_topk_prob
                 self.routed_scaling_factor = router_config.routed_scaling_factor
                 self.register_buffer("e_score_correction_bias", torch.zeros(num_experts, dtype=torch.float32))
-        elif self.use_vllm_fused_topk and HAS_VLLM_REPLICATED_LINEAR:
-            # Align gating linear kernel family with vLLM runtime contract.
+        elif self.use_vllm_fused_topk:
+            runner = get_active_moe_runner(vllm_version)
+            self._fused_topk = runner.load_fused_topk()
+            replicated_linear_cls = runner.load_replicated_linear()
             ensure_vllm_single_rank_parallel_state()
-            self.gate = ReplicatedLinear(
+            self.gate = replicated_linear_cls(
                 hidden_dim, num_experts, bias=False, disable_tp=True,
             )
             self.linear_backend = "vllm_replicated_linear"
         else:
-            # Select torch only when the native linear implementation is unavailable
-            # or explicitly disabled; native constructor errors must propagate.
+            # Select torch only when native routing is explicitly disabled.
             self.gate = nn.Linear(hidden_dim, num_experts, bias=False)
             self.linear_backend = "torch_linear"
 
@@ -252,7 +210,7 @@ class MoEGatingNetwork(nn.Module):
                         indices_type=None,
                     )
                 else:
-                    routing_weights, selected_experts, _ = fused_topk(
+                    routing_weights, selected_experts, _ = self._fused_topk(
                         hidden_states=hidden_states,
                         gating_output=logits,
                         topk=self.router_topk,
@@ -293,8 +251,16 @@ class SigmoidBiasGatingNetwork(nn.Module):
     linear_backend = "vllm_gate_linear"
     routing_assignment_policy = "biased_score_topk"
 
-    def __init__(self, *, hidden_dim: int, num_experts: int, router_topk: int, router,
-                 routing_runtime_path="standard_fused_topk"):
+    def __init__(
+        self,
+        *,
+        hidden_dim: int,
+        num_experts: int,
+        router_topk: int,
+        router,
+        routing_runtime_path="standard_fused_topk",
+        vllm_version: Optional[str] = None,
+    ):
         super().__init__()
         if (
             router.scoring_func != "sigmoid"
@@ -305,18 +271,25 @@ class SigmoidBiasGatingNetwork(nn.Module):
                 "SigmoidBiasGatingNetwork measures sigmoid routers with a "
                 f"selection bias and an FP32 gate; got {router}"
             )
-        from vllm.model_executor.layers.fused_moe.router.fused_topk_bias_router import (
-            fused_topk_bias,
+        if vllm_version is not None:
+            validate_supported_vllm_version(
+                vllm_version,
+                ("step-5-preview",),
+                component="SigmoidBiasGatingNetwork",
+            )
+        runner = get_active_moe_runner(
+            "step-5-preview" if vllm_version is None else vllm_version
         )
-        from vllm.model_executor.layers.fused_moe.router.gate_linear import GateLinear
+        self._runner = runner
+        gate_linear_cls, fused_topk_bias_fn = runner.load_sigmoid_bias_router()
 
-        self._fused_topk_bias = fused_topk_bias
+        self._fused_topk_bias = fused_topk_bias_fn
         self.router = router
         self.router_topk = router_topk
         self.routing_runtime_path = routing_runtime_path
         get_routing_runtime_metadata(routing_runtime_path)
         ensure_vllm_single_rank_parallel_state()
-        self.gate = GateLinear(
+        self.gate = gate_linear_cls(
             hidden_dim,
             num_experts,
             bias=False,
@@ -332,7 +305,7 @@ class SigmoidBiasGatingNetwork(nn.Module):
         if routing_runtime_path == "position_cyclic":
             if os.environ.get("VLLM_MOE_ROUTING_SIMULATION_STRATEGY") != "position_cyclic":
                 raise ValueError("position profiler requires the selected native routing environment")
-            from vllm.model_executor.layers.fused_moe.router.router_factory import create_fused_moe_router
+            create_fused_moe_router = runner.load_position_router()
             self.native_router = create_fused_moe_router(
                 top_k=router_topk, global_num_experts=num_experts, scoring_func=router.scoring_func,
                 renormalize=router.renormalize, routed_scaling_factor=router.routed_scaling_factor,
@@ -364,8 +337,12 @@ class SigmoidBiasGatingNetwork(nn.Module):
             positions, mask = self.routing_positions, self.routing_is_padding
             if positions is None or positions.shape[0] != hidden_states.shape[0]:
                 raise ValueError("source frame and native router physical rows disagree")
-            from vllm.config import VllmConfig, get_current_vllm_config_or_none
-            from vllm.forward_context import set_forward_context, set_routing_positions
+            (
+                VllmConfig,
+                get_current_vllm_config_or_none,
+                set_forward_context,
+                set_routing_positions,
+            ) = self._runner.load_forward_context_helpers()
             native = get_current_vllm_config_or_none() or VllmConfig()
         with self.gating_linear_timer:
             logits, _ = self.gate(hidden_states)
@@ -462,12 +439,14 @@ class MoETokenShuffler(nn.Module):
         use_gated: bool,
         num_local_experts: Optional[int] = None,
         routing_runtime_path: str = "standard_fused_topk",
+        vllm_version: Optional[str] = None,
     ):
         super().__init__()
-        if not HAS_VLLM:
-            raise ImportError(
-                "vLLM is required for MoE shuffling alignment but is not available."
-            ) from _VLLM_IMPORT_ERROR
+        runner = get_active_moe_runner(vllm_version)
+        self._runner = runner
+        self._moe_align_block_size = runner.load_moe_align_block_size()
+        self._get_config_dtype_str = runner.load_get_config_dtype_str()
+        self._try_get_optimal_moe_config = runner.load_try_get_optimal_moe_config()
         self.routing_id_dtype = get_routing_id_dtype(routing_runtime_path)
         self.num_experts = num_experts
         self.num_local_experts = (
@@ -515,7 +494,7 @@ class MoETokenShuffler(nn.Module):
         )
 
         with self.shuffling_timer:
-            sorted_token_ids, _, _ = moe_align_block_size(
+            sorted_token_ids, _, _ = self._moe_align_block_size(
                 topk_ids=topk_ids,
                 block_size=block_size,
                 num_experts=aligned_num_experts,
@@ -534,8 +513,8 @@ class MoETokenShuffler(nn.Module):
         w1_dim = self.expert_hidden_dim * (2 if self.use_gated else 1)
         w1_shape = (num_local_experts, w1_dim, self.hidden_dim)
         w2_shape = (num_local_experts, self.hidden_dim, self.expert_hidden_dim)
-        config_dtype = get_config_dtype_str(dtype=self.dtype)
-        config = try_get_optimal_moe_config(
+        config_dtype = self._get_config_dtype_str(dtype=self.dtype)
+        config = self._try_get_optimal_moe_config(
             w1_shape=w1_shape,
             w2_shape=w2_shape,
             top_k=self.router_topk,
@@ -703,6 +682,7 @@ class MoELayer(nn.Module):
         router_topk: int,
         tensor_parallel_size: int = 1,
         use_gated: bool = True,
+        vllm_version: Optional[str] = None,
     ):
         super().__init__()
         
@@ -711,11 +691,13 @@ class MoELayer(nn.Module):
             num_experts=num_experts,
             router_topk=router_topk,
             tensor_parallel_size=tensor_parallel_size,
+            vllm_version=vllm_version,
         )
         
         self.shuffler = MoETokenShuffler(
             num_experts=num_experts,
             router_topk=router_topk,
+            vllm_version=vllm_version,
         )
         
         self.grouped_gemm = MoEGroupedGEMM(

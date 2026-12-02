@@ -243,9 +243,14 @@ def _maybe_adjust_fp8_weight_scale_layout(
     loaded_cutlass_supported = symbols.get("cutlass_block_fp8_supported")
     loaded_should_use_deepgemm = symbols.get("should_use_deepgemm_for_fp8_linear")
 
-    if loaded_current_platform is None or not hasattr(
-        loaded_current_platform, "is_device_capability"
-    ):
+    try:
+        is_device_capability = loaded_current_platform.is_device_capability
+    except AttributeError as exc:
+        raise ImportError(
+            "vLLM FP8 platform symbol 'current_platform.is_device_capability' "
+            "is required for FP8 weight scale layout adjustment."
+        ) from exc
+    if not callable(is_device_capability):
         raise ImportError(
             "vLLM FP8 platform symbol 'current_platform.is_device_capability' "
             "is required for FP8 weight scale layout adjustment."
@@ -305,9 +310,13 @@ def _quantize_fp8_weight(
         )
         return fp8_weight.T, weight_scale
 
-    if not hasattr(torch.ops, "vllm") or not hasattr(
-        torch.ops.vllm, "apply_w8a8_block_fp8_linear"
-    ):
+    try:
+        apply_block_fp8 = torch.ops.vllm.apply_w8a8_block_fp8_linear
+    except AttributeError as exc:
+        raise ImportError(
+            "vLLM FP8 kernel apply_w8a8_block_fp8_linear is unavailable."
+        ) from exc
+    if not callable(apply_block_fp8):
         raise ImportError(
             "vLLM FP8 kernel apply_w8a8_block_fp8_linear is unavailable."
         )

@@ -115,7 +115,6 @@ CMD=(
   --profile_method "$PROFILE_METHOD"
   --routing_runtime_path "$ROUTING_RUNTIME_PATH"
   --gating_runtime_context "$GATING_RUNTIME_CONTEXT"
-  --disable_load_imbalance
   --output_dir "$DATA_DIR_BASE"
 )
 

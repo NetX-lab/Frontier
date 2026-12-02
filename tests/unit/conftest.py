@@ -74,8 +74,12 @@ def cuda_runtime(monkeypatch):
     update it for other layer configurations.
     """
 
+    import sys
+
     torch = pytest.importorskip("torch")
     from frontier.profiling.moe import moe_vllm_kernel as kernel
+    from frontier.profiling.moe.runners import _modular_oracle
+    from frontier.profiling.vllm_adapters import vllm_op_adapter_context
 
     runtime = SimpleNamespace(
         version=SimpleNamespace(hip=None, cuda="12.8"),
@@ -83,11 +87,9 @@ def cuda_runtime(monkeypatch):
         randn=Mock(side_effect=lambda *shape, **kwargs: torch.zeros(*shape, dtype=kwargs["dtype"])),
         empty_like=torch.empty_like,
         bfloat16=torch.bfloat16, float16=torch.float16, float32=torch.float32,
-        int32=torch.int32,
+        int32=torch.int32, int64=torch.int64,
     )
-    monkeypatch.setattr(kernel, "torch", runtime)
-    monkeypatch.setattr(kernel, "VLLM_AVAILABLE", True)
-    monkeypatch.setattr(kernel, "VLLM_API_VERSION", "functional_fused_experts")
+    monkeypatch.setitem(sys.modules, "torch", runtime)
     monkeypatch.setattr(
         "frontier.profiling.common.vllm_compat.vllm_config_context", lambda: nullcontext()
     )
@@ -103,9 +105,9 @@ def cuda_runtime(monkeypatch):
         apply=Mock(),
     )
     build = Mock(return_value=routed_experts)
-    monkeypatch.setattr(kernel, "get_native_routed_experts", build)
+    monkeypatch.setattr(_modular_oracle, "get_native_routed_experts", build)
     layout = Mock(return_value=(32, 0))
-    monkeypatch.setattr(kernel, "expert_parallel_layout", layout)
+    monkeypatch.setattr(_modular_oracle, "expert_parallel_layout", layout)
     routing = Mock()
     routing.to.return_value = routing
     routing.contiguous.return_value = routing
@@ -118,8 +120,9 @@ def cuda_runtime(monkeypatch):
         profile_method="cuda_event", use_fp8=True, block_shape=[128, 128],
         global_num_experts=256, expert_map=expert_map, model_type="deepseek_v3",
     )
-    return SimpleNamespace(
-        kernel=kernel, runtime=runtime, args=args, build=build, layout=layout,
-        routed_experts=routed_experts, routing=routing, expert_map=expert_map,
-        torch=torch,
-    )
+    with vllm_op_adapter_context("step-5-preview"):
+        yield SimpleNamespace(
+            kernel=kernel, runtime=runtime, args=args, build=build, layout=layout,
+            routed_experts=routed_experts, routing=routing, expert_map=expert_map,
+            torch=torch,
+        )

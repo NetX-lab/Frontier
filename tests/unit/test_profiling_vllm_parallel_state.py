@@ -57,7 +57,7 @@ with vllm_op_adapter_context("v0.28.0"):
         )
     except KernelSelection as selected:
         print("linear_kernel_selection", *selected.args[0])
-gating = MoEGatingNetwork(hidden_dim=64, num_experts=8, router_topk=2)
+    gating = MoEGatingNetwork(hidden_dim=64, num_experts=8, router_topk=2)
 print("gate", gating.linear_backend, *gating.gate.weight.shape)
 print("vllm_tp_world_size", get_tensor_model_parallel_world_size())
 """

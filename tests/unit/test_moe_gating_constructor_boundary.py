@@ -9,21 +9,28 @@ import pytest
 import torch
 
 from frontier.profiling.moe import moe_impl
+from frontier.profiling.vllm_adapters import vllm_op_adapter_context
 
 
 @pytest.fixture
 def gating_runtime(monkeypatch):
-    monkeypatch.setattr(moe_impl, "HAS_VLLM", True)
-    monkeypatch.setattr(moe_impl, "HAS_VLLM_REPLICATED_LINEAR", True)
+    linear_mod = ModuleType("vllm.model_executor.layers.linear")
+    linear_mod.ReplicatedLinear = lambda *a, **k: torch.nn.Linear(64, 2, bias=False)
+    fused_mod = ModuleType("vllm.model_executor.layers.fused_moe")
+    fused_mod.fused_topk = lambda *a, **k: None
+    monkeypatch.setitem(sys.modules, linear_mod.__name__, linear_mod)
+    monkeypatch.setitem(sys.modules, fused_mod.__name__, fused_mod)
     monkeypatch.setattr(moe_impl, "CudaTimer", lambda *args: None)
     monkeypatch.setattr(moe_impl, "raise_if_fp8_requested", lambda *args: None)
     monkeypatch.setattr(moe_impl, "ensure_vllm_single_rank_parallel_state", lambda: None)
+    with vllm_op_adapter_context("v0.28.0"):
+        yield linear_mod
 
 
 @pytest.mark.parametrize("error", [AssertionError("bad weight"), RuntimeError("allocation failed")])
 def test_native_constructor_errors_are_not_replaced_by_torch(gating_runtime, monkeypatch, error):
     constructor = Mock(side_effect=error)
-    monkeypatch.setattr(moe_impl, "ReplicatedLinear", constructor)
+    monkeypatch.setattr(gating_runtime, "ReplicatedLinear", constructor)
     with pytest.raises(type(error), match=str(error)):
         moe_impl.MoEGatingNetwork(64, 2, 1)
     constructor.assert_called_once()
@@ -31,7 +38,7 @@ def test_native_constructor_errors_are_not_replaced_by_torch(gating_runtime, mon
 
 def test_disabled_native_routing_selects_torch_before_native_constructor(gating_runtime, monkeypatch):
     constructor = Mock(side_effect=AssertionError("must not construct native layer"))
-    monkeypatch.setattr(moe_impl, "ReplicatedLinear", constructor)
+    monkeypatch.setattr(gating_runtime, "ReplicatedLinear", constructor)
     gate = moe_impl.MoEGatingNetwork(64, 2, 1, use_vllm_fused_topk=False)
     assert isinstance(gate.gate, torch.nn.Linear)
     assert gate.linear_backend == "torch_linear"
@@ -41,7 +48,7 @@ def test_disabled_native_routing_selects_torch_before_native_constructor(gating_
 def test_native_linear_receives_standalone_tp_disable(gating_runtime, monkeypatch):
     native_layer = torch.nn.Linear(64, 2, bias=False)
     constructor = Mock(return_value=native_layer)
-    monkeypatch.setattr(moe_impl, "ReplicatedLinear", constructor)
+    monkeypatch.setattr(gating_runtime, "ReplicatedLinear", constructor)
     gate = moe_impl.MoEGatingNetwork(64, 2, 1)
     assert gate.gate is native_layer
     assert gate.linear_backend == "vllm_replicated_linear"

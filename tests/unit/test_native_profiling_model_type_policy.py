@@ -1,5 +1,6 @@
 """Exact native profiling admission remains independent of resolved profiles."""
 
+from contextlib import nullcontext
 from dataclasses import replace
 from itertools import product
 from types import SimpleNamespace
@@ -9,6 +10,10 @@ import pytest
 
 from frontier.profiling.linear_op import linear_op_impl
 from frontier.profiling.moe import moe_vllm_kernel as kernel
+from frontier.profiling.vllm_adapters import (
+    reset_active_vllm_op_adapter,
+    vllm_op_adapter_context,
+)
 from frontier import model_architectures
 from frontier.model_architectures import (
     MODEL_ARCHITECTURE_REGISTRY, ModelArchitectureProfile, ModelArchitectureRegistry,
@@ -42,27 +47,34 @@ def test_native_type_policy_ignores_profile_alias_and_normalization(model_type, 
 
 @pytest.mark.parametrize("model_type,gemma,mxfp4", TYPE_CASES)
 @pytest.mark.parametrize("platform", ("rocm", "cuda", "cpu"))
-@pytest.mark.parametrize("api", (None, "0.10.x", "functional_fused_experts"))
+@pytest.mark.parametrize("vllm_version", (None, "v0.10.2", "v0.28.0"))
 def test_mxfp4_preserves_type_platform_api_guard_order(
-    monkeypatch, model_type, gemma, mxfp4, platform, api,
+    monkeypatch, model_type, gemma, mxfp4, platform, vllm_version,
 ):
+    reset_active_vllm_op_adapter()
+    fake_torch = SimpleNamespace()
+    monkeypatch.setattr(kernel, "torch", fake_torch, raising=False)
     detector = Mock(return_value=platform)
     monkeypatch.setattr(kernel, "accelerator_platform", detector)
-    monkeypatch.setattr(kernel, "VLLM_API_VERSION", api)
     if not mxfp4:
         error_type, message = ValueError, "MXFP4 profiling requires model_type='qwen3_5_moe_text'"
     elif platform != "rocm":
         error_type, message = ValueError, "MXFP4/AITER profiling requires ROCm"
-    elif api != "functional_fused_experts":
+    elif vllm_version is None:
+        error_type = RuntimeError
+        message = "No active vLLM op adapter is bound"
+    elif vllm_version == "v0.10.2":
         error_type = NotImplementedError
         message = "MXFP4 profiling requires current vLLM's modular fused MoE API."
     else:
-        kernel.validate_mxfp4_runtime(model_type=model_type)
-        detector.assert_called_once_with(kernel.torch)
+        with vllm_op_adapter_context(vllm_version):
+            kernel.validate_mxfp4_runtime(model_type=model_type)
+        detector.assert_called_once_with(fake_torch)
         return
-    with pytest.raises(error_type) as error:
-        kernel.validate_mxfp4_runtime(model_type=model_type)
-    assert str(error.value) == message
+    ctx = nullcontext() if vllm_version is None else vllm_op_adapter_context(vllm_version)
+    with ctx:
+        with pytest.raises(error_type, match=message):
+            kernel.validate_mxfp4_runtime(model_type=model_type)
     assert detector.call_count == int(mxfp4)
 
 
@@ -75,11 +87,12 @@ def test_native_policy_extension_uses_one_existing_profile_declaration(monkeypat
     ))
     monkeypatch.setattr(linear_op_impl, "MODEL_ARCHITECTURE_REGISTRY", registry)
     monkeypatch.setattr(model_architectures, "MODEL_ARCHITECTURE_REGISTRY", registry)
+    monkeypatch.setattr(kernel, "torch", SimpleNamespace(), raising=False)
     monkeypatch.setattr(kernel, "accelerator_platform", lambda _: "rocm")
-    monkeypatch.setattr(kernel, "VLLM_API_VERSION", "functional_fused_experts")
     monkeypatch.setattr(registry, "resolve", Mock(side_effect=AssertionError("Unexpected resolution")))
 
     assert linear_op_impl._uses_gemma_rms_norm(SimpleNamespace(norm="rms_norm", model_type="unit_model"))
-    kernel.validate_mxfp4_runtime(model_type="unit_model")
+    with vllm_op_adapter_context("v0.28.0"):
+        kernel.validate_mxfp4_runtime(model_type="unit_model")
     assert not registry.uses_gemma_rms_norm("UNIT_MODEL")
     assert not registry.supports_mxfp4_moe(" unit_model ")

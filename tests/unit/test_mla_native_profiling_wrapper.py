@@ -421,9 +421,12 @@ def test_attention_wrapper_uses_mla_shapes_for_true_mixed_batches(
 def test_flashinfer_wrapper_rejects_mla_during_init(monkeypatch: pytest.MonkeyPatch) -> None:
     import frontier.profiling.attention.standalone.backends.flashinfer_attention_wrapper as module
 
-    monkeypatch.setattr(module, "HAS_FLASHINFER", True)
-    monkeypatch.setattr(module, "HAS_VLLM", True)
-    monkeypatch.setattr(module, "get_kv_cache_layout", lambda: "NHD")
+    monkeypatch.setattr(
+        module, "_load_flashinfer_wrappers", lambda: (object, object)
+    )
+    monkeypatch.setattr(
+        module, "_load_vllm_attention_ops", lambda: (lambda: "NHD", object)
+    )
     monkeypatch.setattr(
         module.BaseAttentionWrapper,
         "init",
