@@ -386,7 +386,8 @@ class ExecutionTimePredictionModelManager(
             cluster_type=cluster_type,
         )
 
-    def _create_estimator_and_params(self, execution_time_predictor_config):
+    @staticmethod
+    def _create_estimator_and_params(execution_time_predictor_config):
         """
         Create estimator and grid search params based on predictor config type.
         """
@@ -433,8 +434,9 @@ class ExecutionTimePredictionModelManager(
 
         return np.mean(error)
 
-    def _get_scorer(self) -> Any:
-        return make_scorer(self.mean_absolute_percentage_error, greater_is_better=False)
+    @classmethod
+    def _get_scorer(cls) -> Any:
+        return make_scorer(cls.mean_absolute_percentage_error, greater_is_better=False)
 
     def _train_all_required_models(self) -> Dict[str, BaseEstimator]:
         """Train all prediction models required by cluster configurations."""

@@ -165,13 +165,7 @@ def test_execution_time_operator_mapping_is_cached_but_not_mutably_shared(
         "iter_execution_enabled_families",
         counted_iter_families,
     )
-    cache_owner = getattr(
-        time_components,
-        "_canonical_operator_execution_time_attr_items",
-        None,
-    )
-    if cache_owner is not None:
-        cache_owner.cache_clear()
+    time_components._canonical_operator_execution_time_attrs.cache_clear()
 
     first = time_components.canonical_operator_execution_time_attrs()
     second = time_components.canonical_operator_execution_time_attrs()

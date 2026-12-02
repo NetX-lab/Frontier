@@ -680,6 +680,8 @@ class ModelArchitectureProfile:
 
         return cls(
             profile_id=profile_id,
+            # The routed layers use vLLM's shared fused-MoE router, as the generic profile's do.
+            gathered_topk_ids_dtype="int32",
             display_name="Qwen3.5 MoE Hybrid GDN",
             attention_linear_ops=AttentionLinearOpProfile(
                 sharded_impl=AttentionLinearOpImplementation.GENERIC,

@@ -9,6 +9,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from predictor_cache_fixtures import (
+    trained_costs,
     CacheFixturePredictor, cache_model, predictor_fixture_config,
 )
 
@@ -82,7 +83,7 @@ def test_sklearn_execution_time_predictor_uses_effective_tokens():
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.DECODE_ATTN
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_pre_proj": {(13,): 1.0}}
+    predictor._operator_costs = trained_costs(predictor, {"attn_pre_proj": {(13,): 1.0}})
 
     batch = MagicMock()
     batch.get_effective_total_tokens_rounded = MagicMock(return_value=13)
@@ -103,7 +104,7 @@ def test_sklearn_execution_time_predictor_uses_non_multiple_token_key_for_post_a
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
     predictor._model_config = replace(cache_model(), post_attn_norm=True)
-    predictor._predictions = {"post_attention_layernorm": {(1033,): 9.0}}
+    predictor._operator_costs = trained_costs(predictor, {"post_attention_layernorm": {(1033,): 9.0}})
 
     batch = MagicMock()
     batch.get_effective_total_tokens_rounded = MagicMock(return_value=1033)
@@ -123,7 +124,7 @@ def test_sklearn_moe_predictor_uses_effective_tokens_for_gating():
     predictor._cluster_type = ClusterType.DECODE_ATTN
     predictor._supports_operation = MagicMock(return_value=True)
     predictor._model_config = cache_model()
-    predictor._predictions = {"moe_gating_linear": {(32,): 2.0}}
+    predictor._operator_costs = trained_costs(predictor, {"moe_gating_linear": {(32,): 2.0}})
 
     batch = MagicMock()
     batch.get_effective_total_tokens_rounded = MagicMock(return_value=32)
@@ -192,9 +193,9 @@ def test_sklearn_moe_predictor_materializes_typed_ep_lane_workload():
     predictor._cluster_type = ClusterType.DECODE
     predictor._router_topk = 2
     predictor._moe_ep_size = 1
-    predictor._predictions = {
+    predictor._operator_costs = trained_costs(predictor, {
         "moe_shuffling": {"_on_demand_prediction": True},
-    }
+    })
     predictor._replica_config = SimpleNamespace(
         total_expert_num=4,
         moe_expert_parallel_size=1,
@@ -225,7 +226,7 @@ def test_sklearn_execution_time_predictor_applies_attn_pre_proj_calibration_scal
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_pre_proj": {(16,): 2.0}}
+    predictor._operator_costs = trained_costs(predictor, {"attn_pre_proj": {(16,): 2.0}})
     predictor._attn_pre_proj_calibration_scale = 0.5
 
     batch = MagicMock()
@@ -243,7 +244,7 @@ def test_sklearn_execution_time_predictor_applies_prefill_phase_attn_pre_proj_sc
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_pre_proj": {(16,): 2.0}}
+    predictor._operator_costs = trained_costs(predictor, {"attn_pre_proj": {(16,): 2.0}})
     predictor._attn_pre_proj_calibration_scale = 1.0
     predictor._prefill_phase_attn_pre_proj_calibration_scale = 0.4
 
@@ -262,7 +263,7 @@ def test_sklearn_execution_time_predictor_keeps_global_attn_pre_proj_scale_for_d
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_pre_proj": {(16,): 2.0}}
+    predictor._operator_costs = trained_costs(predictor, {"attn_pre_proj": {(16,): 2.0}})
     predictor._attn_pre_proj_calibration_scale = 0.5
     predictor._prefill_phase_attn_pre_proj_calibration_scale = 0.4
 
@@ -281,7 +282,7 @@ def test_sklearn_execution_time_predictor_applies_attn_post_proj_calibration_sca
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_post_proj": {(8,): 3.0}}
+    predictor._operator_costs = trained_costs(predictor, {"attn_post_proj": {(8,): 3.0}})
     predictor._attn_post_proj_calibration_scale = 2.0
 
     batch = MagicMock()
@@ -299,7 +300,7 @@ def test_sklearn_execution_time_predictor_applies_prefill_phase_attn_post_proj_s
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_post_proj": {(8,): 3.0}}
+    predictor._operator_costs = trained_costs(predictor, {"attn_post_proj": {(8,): 3.0}})
     predictor._attn_post_proj_calibration_scale = 1.0
     predictor._prefill_phase_attn_post_proj_calibration_scale = 0.6
 
@@ -318,7 +319,7 @@ def test_sklearn_execution_time_predictor_keeps_global_attn_post_proj_scale_for_
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_post_proj": {(8,): 3.0}}
+    predictor._operator_costs = trained_costs(predictor, {"attn_post_proj": {(8,): 3.0}})
     predictor._attn_post_proj_calibration_scale = 2.0
     predictor._prefill_phase_attn_post_proj_calibration_scale = 0.6
 
@@ -337,7 +338,7 @@ def test_sklearn_execution_time_predictor_applies_attn_kv_cache_save_calibration
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_kv_cache_save": {(4,): 3.0}}
+    predictor._operator_costs = trained_costs(predictor, {"attn_kv_cache_save": {(4,): 3.0}})
     predictor._attn_kv_cache_save_calibration_scale = 1.5
 
     batch = MagicMock()
@@ -357,7 +358,7 @@ def test_sklearn_execution_time_predictor_applies_prefill_phase_attn_kv_cache_sa
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_kv_cache_save": {(4,): 3.0}}
+    predictor._operator_costs = trained_costs(predictor, {"attn_kv_cache_save": {(4,): 3.0}})
     predictor._attn_kv_cache_save_calibration_scale = 1.0
     predictor._prefill_phase_attn_kv_cache_save_calibration_scale = 1.8
 
@@ -378,7 +379,7 @@ def test_sklearn_execution_time_predictor_keeps_global_attn_kv_cache_save_scale_
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_kv_cache_save": {(4,): 3.0}}
+    predictor._operator_costs = trained_costs(predictor, {"attn_kv_cache_save": {(4,): 3.0}})
     predictor._attn_kv_cache_save_calibration_scale = 1.5
     predictor._prefill_phase_attn_kv_cache_save_calibration_scale = 1.8
 
@@ -399,7 +400,7 @@ def test_sklearn_execution_time_predictor_applies_mlp_up_proj_calibration_scale(
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"mlp_up_proj": {(32,): 5.0}}
+    predictor._operator_costs = trained_costs(predictor, {"mlp_up_proj": {(32,): 5.0}})
     predictor._mlp_up_proj_calibration_scale = 0.4
 
     batch = MagicMock()
@@ -417,7 +418,7 @@ def test_sklearn_execution_time_predictor_applies_prefill_phase_mlp_up_proj_scal
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"mlp_up_proj": {(32,): 5.0}}
+    predictor._operator_costs = trained_costs(predictor, {"mlp_up_proj": {(32,): 5.0}})
     predictor._mlp_up_proj_calibration_scale = 1.0
     predictor._prefill_phase_mlp_up_proj_calibration_scale = 0.4
 
@@ -436,7 +437,7 @@ def test_sklearn_execution_time_predictor_keeps_global_mlp_up_proj_scale_for_dec
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"mlp_up_proj": {(32,): 5.0}}
+    predictor._operator_costs = trained_costs(predictor, {"mlp_up_proj": {(32,): 5.0}})
     predictor._mlp_up_proj_calibration_scale = 0.8
     predictor._prefill_phase_mlp_up_proj_calibration_scale = 0.4
 
@@ -451,55 +452,11 @@ def test_sklearn_execution_time_predictor_keeps_global_mlp_up_proj_scale_for_dec
     assert result == 4.0
 
 
-def test_sklearn_execution_time_predictor_applies_mixed_attn_decode_scale():
-    predictor = DummySklearnExecutionTimePredictor()
-    predictor._cluster_type = ClusterType.MONOLITHIC
-    predictor._predictions = {"attn_decode_in_mixed": {"_on_demand_prediction": True}}
-    predictor._attn_decode_in_mixed_calibration_scale = 4.5
-    predictor._get_batch_decode_attention_params = MagicMock(return_value=(1, 128))
-    predictor._get_batch_decode_mixed_features = MagicMock(
-        return_value={"prefill_seq_len": 9, "decode_kv_cache_size": 128}
-    )
-    predictor._get_on_demand_prediction = MagicMock(return_value=2.0)
-
-    batch = MagicMock()
-    batch.num_prefill_tokens = 9
-
-    result = SklearnExecutionTimePredictor._get_attention_decode_execution_time(
-        predictor, batch
-    )
-
-    assert result == 9.0
-    predictor._get_on_demand_prediction.assert_called_once_with(
-        "attn_decode_in_mixed",
-        {"prefill_seq_len": 9, "decode_kv_cache_size": 128},
-    )
-
-
-def test_sklearn_execution_time_predictor_leaves_mixed_attn_decode_unscaled_by_default():
-    predictor = DummySklearnExecutionTimePredictor()
-    predictor._cluster_type = ClusterType.MONOLITHIC
-    predictor._predictions = {"attn_decode_in_mixed": {"_on_demand_prediction": True}}
-    predictor._attn_decode_in_mixed_calibration_scale = None
-    predictor._get_batch_decode_attention_params = MagicMock(return_value=(1, 128))
-    predictor._get_batch_decode_mixed_features = MagicMock(return_value={})
-    predictor._get_on_demand_prediction = MagicMock(return_value=2.0)
-
-    batch = MagicMock()
-    batch.num_prefill_tokens = 9
-
-    result = SklearnExecutionTimePredictor._get_attention_decode_execution_time(
-        predictor, batch
-    )
-
-    assert result == 2.0
-
-
 def test_sklearn_execution_time_predictor_applies_mlp_down_proj_calibration_scale():
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"mlp_down_proj": {(32,): 5.0}}
+    predictor._operator_costs = trained_costs(predictor, {"mlp_down_proj": {(32,): 5.0}})
     predictor._mlp_down_proj_calibration_scale = 0.4
 
     batch = MagicMock()
@@ -516,7 +473,7 @@ def test_sklearn_execution_time_predictor_applies_decode_phase_mlp_down_proj_sca
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"mlp_down_proj": {(32,): 5.0}}
+    predictor._operator_costs = trained_costs(predictor, {"mlp_down_proj": {(32,): 5.0}})
     predictor._mlp_down_proj_calibration_scale = 0.4
     predictor._decode_phase_mlp_down_proj_calibration_scale = 1.13
 
@@ -535,7 +492,7 @@ def test_sklearn_execution_time_predictor_keeps_global_mlp_down_proj_scale_for_m
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"mlp_down_proj": {(32,): 5.0}}
+    predictor._operator_costs = trained_costs(predictor, {"mlp_down_proj": {(32,): 5.0}})
     predictor._mlp_down_proj_calibration_scale = 0.4
     predictor._decode_phase_mlp_down_proj_calibration_scale = 1.13
 
@@ -553,11 +510,11 @@ def test_sklearn_moe_predictor_uses_on_demand_moe_shuffling_prediction() -> None
     predictor = DummySklearnMoEExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"moe_shuffling": {"_on_demand_prediction": True}}
     predictor._router_topk = 8
     predictor._moe_ep_size = 1
     predictor._replica_config = SimpleNamespace(total_expert_num=16)
     predictor._model_config = replace(cache_model(), embedding_dim=2048, mlp_hidden_dim=768)
+    predictor._operator_costs = trained_costs(predictor, {"moe_shuffling": {"_on_demand_prediction": True}})
     predictor._moe_shuffling_calibration_scale = 1.0
     predictor._active_measurement_type = MeasurementType.CUDA_EVENT
 
@@ -568,7 +525,7 @@ def test_sklearn_moe_predictor_uses_on_demand_moe_shuffling_prediction() -> None
         captured["features"] = features
         return 0.75
 
-    predictor._get_on_demand_prediction = _fake_get_on_demand_prediction
+    predictor._operator_costs._time_for_features = _fake_get_on_demand_prediction
 
     lane_workload = _lane_workload(
         {0: 64, 1: 32},
@@ -598,11 +555,11 @@ def test_sklearn_moe_predictor_uses_raw_on_demand_shuffling_prediction() -> None
     predictor = DummySklearnMoEExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"moe_shuffling": {"_on_demand_prediction": True}}
     predictor._router_topk = 8
     predictor._moe_ep_size = 1
     predictor._replica_config = SimpleNamespace(total_expert_num=4)
     predictor._model_config = replace(cache_model(), embedding_dim=2048, mlp_hidden_dim=768)
+    predictor._operator_costs = trained_costs(predictor, {"moe_shuffling": {"_on_demand_prediction": True}})
     predictor._moe_shuffling_calibration_scale = 2.0
     predictor._active_measurement_type = MeasurementType.CUDA_EVENT
 
@@ -613,7 +570,7 @@ def test_sklearn_moe_predictor_uses_raw_on_demand_shuffling_prediction() -> None
         captured["features"] = features
         return 0.5
 
-    predictor._get_on_demand_prediction = _fake_get_on_demand_prediction
+    predictor._operator_costs._time_for_features = _fake_get_on_demand_prediction
 
     lane_workload = _lane_workload(
         {0: 32, 1: 16, 2: 16, 3: 16},
@@ -645,11 +602,11 @@ def test_on_demand_shuffling_rejects_global_map_without_ep_lane_identity() -> No
     predictor = DummySklearnMoEExecutionTimePredictor()
     predictor._cluster_type = ClusterType.PREFILL
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"moe_shuffling": {"_on_demand_prediction": True}}
     predictor._router_topk = 2
     predictor._moe_ep_size = 2
     predictor._replica_config = SimpleNamespace(total_expert_num=4)
     predictor._model_config = replace(cache_model(), embedding_dim=2048, mlp_hidden_dim=768)
+    predictor._operator_costs = trained_costs(predictor, {"moe_shuffling": {"_on_demand_prediction": True}})
     predictor._active_measurement_type = MeasurementType.CUDA_EVENT
 
     batch = MagicMock()
@@ -667,7 +624,7 @@ def test_sklearn_moe_predictor_ignores_moe_shuffling_calibration_scale():
     predictor = DummySklearnMoEExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"moe_shuffling": {(32,): 4.0}}
+    predictor._operator_costs = trained_costs(predictor, {"moe_shuffling": {(32,): 4.0}})
     predictor._moe_shuffling_calibration_scale = 0.25
 
     batch = MagicMock()
@@ -682,7 +639,7 @@ def test_sklearn_moe_predictor_ignores_decode_phase_moe_shuffling_scale_for_deco
     predictor = DummySklearnMoEExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"moe_shuffling": {(32,): 4.0}}
+    predictor._operator_costs = trained_costs(predictor, {"moe_shuffling": {(32,): 4.0}})
     predictor._moe_shuffling_calibration_scale = 0.25
     predictor._decode_phase_moe_shuffling_calibration_scale = 1.5
 
@@ -699,7 +656,7 @@ def test_sklearn_moe_predictor_ignores_moe_shuffling_scales_for_mixed_batch():
     predictor = DummySklearnMoEExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"moe_shuffling": {(32,): 4.0}}
+    predictor._operator_costs = trained_costs(predictor, {"moe_shuffling": {(32,): 4.0}})
     predictor._moe_shuffling_calibration_scale = 0.25
     predictor._decode_phase_moe_shuffling_calibration_scale = 1.5
 
@@ -716,8 +673,8 @@ def test_sklearn_execution_time_predictor_prices_padded_full_attn_decode_at_real
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_decode": {(5, 1024): 5.0, (8, 1024): 9.0}}
-    predictor._attention_decode_batching_overhead_fraction = 0.0
+    predictor._operator_costs = trained_costs(predictor, {"attn_decode": {"_feature_names": ("decode_requests", "decode_context_tokens", "query_tokens")}})
+    predictor._operator_costs._time_for_features = lambda name, features: {(5, 5000, 0): 5.0}[tuple(features.values())]
     predictor._config = SimpleNamespace(kv_cache_prediction_granularity=128)
 
     requests = [
@@ -736,7 +693,7 @@ def test_sklearn_execution_time_predictor_prices_padded_full_attn_decode_at_real
         requests=requests,
         request_is_decoding=[True] * len(requests),
         num_prefill_tokens=0,
-        num_decode_tokens=5,
+        num_decode_tokens=5, spec_decode_metadata=None, num_tokens=[1]*5, num_context_tokens=[1000]*5,
         decode_cuda_graph_metadata=DecodeCudaGraphMetadata(
             config_mode="full_decode_only",
             runtime_mode="FULL",
@@ -759,8 +716,8 @@ def test_sklearn_execution_time_predictor_applies_attn_decode_calibration_scale(
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_decode": {(5, 1024): 5.0}}
-    predictor._attention_decode_batching_overhead_fraction = 0.0
+    predictor._operator_costs = trained_costs(predictor, {"attn_decode": {"_feature_names": ("decode_requests", "decode_context_tokens", "query_tokens")}})
+    predictor._operator_costs._time_for_features = lambda name, features: {(5, 5000, 0): 5.0}[tuple(features.values())]
     predictor._attn_decode_calibration_scale = 1.6
     predictor._config = SimpleNamespace(kv_cache_prediction_granularity=128)
 
@@ -780,7 +737,7 @@ def test_sklearn_execution_time_predictor_applies_attn_decode_calibration_scale(
         requests=requests,
         request_is_decoding=[True] * len(requests),
         num_prefill_tokens=0,
-        num_decode_tokens=5,
+        num_decode_tokens=5, spec_decode_metadata=None, num_tokens=[1]*5, num_context_tokens=[1000]*5,
     )
 
     result = SklearnExecutionTimePredictor._get_attention_decode_execution_time(
@@ -794,8 +751,8 @@ def test_sklearn_execution_time_predictor_applies_late_decode_only_attn_decode_s
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_decode": {(5, 1024): 5.0}}
-    predictor._attention_decode_batching_overhead_fraction = 0.0
+    predictor._operator_costs = trained_costs(predictor, {"attn_decode": {"_feature_names": ("decode_requests", "decode_context_tokens", "query_tokens")}})
+    predictor._operator_costs._time_for_features = lambda name, features: {(5, 5000, 0): 5.0}[tuple(features.values())]
     predictor._attn_decode_calibration_scale = 1.0
     predictor._late_decode_attn_decode_calibration_scale = 1.2
     predictor._config = SimpleNamespace(kv_cache_prediction_granularity=128)
@@ -816,7 +773,7 @@ def test_sklearn_execution_time_predictor_applies_late_decode_only_attn_decode_s
         requests=requests,
         request_is_decoding=[True] * len(requests),
         num_prefill_tokens=0,
-        num_decode_tokens=5,
+        num_decode_tokens=5, spec_decode_metadata=None, num_tokens=[1]*5, num_context_tokens=[1000]*5,
     )
 
     result = SklearnExecutionTimePredictor._get_attention_decode_execution_time(
@@ -830,8 +787,8 @@ def test_sklearn_execution_time_predictor_keeps_first_pure_decode_on_global_scal
     predictor = DummySklearnExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"attn_decode": {(5, 1024): 5.0}}
-    predictor._attention_decode_batching_overhead_fraction = 0.0
+    predictor._operator_costs = trained_costs(predictor, {"attn_decode": {"_feature_names": ("decode_requests", "decode_context_tokens", "query_tokens")}})
+    predictor._operator_costs._time_for_features = lambda name, features: {(5, 5000, 0): 5.0}[tuple(features.values())]
     predictor._attn_decode_calibration_scale = 1.0
     predictor._late_decode_attn_decode_calibration_scale = 1.2
     predictor._config = SimpleNamespace(kv_cache_prediction_granularity=128)
@@ -852,7 +809,7 @@ def test_sklearn_execution_time_predictor_keeps_first_pure_decode_on_global_scal
         requests=requests,
         request_is_decoding=[True] * len(requests),
         num_prefill_tokens=0,
-        num_decode_tokens=5,
+        num_decode_tokens=5, spec_decode_metadata=None, num_tokens=[1]*5, num_context_tokens=[1000]*5,
     )
 
     result = SklearnExecutionTimePredictor._get_attention_decode_execution_time(
@@ -866,7 +823,7 @@ def test_sklearn_moe_predictor_ignores_moe_grouped_gemm_calibration_scale() -> N
     predictor = DummySklearnMoEExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"moe_grouped_gemm": {(16,): 4.0}}
+    predictor._operator_costs = trained_costs(predictor, {"moe_grouped_gemm": {(16,): 4.0}})
     predictor._moe_grouped_gemm_calibration_scale = 1.75
     predictor._max_tokens = 16
 
@@ -881,7 +838,7 @@ def test_sklearn_moe_predictor_ignores_decode_phase_moe_grouped_gemm_scale_for_d
     predictor = DummySklearnMoEExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"moe_grouped_gemm": {(16,): 4.0}}
+    predictor._operator_costs = trained_costs(predictor, {"moe_grouped_gemm": {(16,): 4.0}})
     predictor._moe_grouped_gemm_calibration_scale = 1.75
     predictor._decode_phase_moe_grouped_gemm_calibration_scale = 1.5
     predictor._max_tokens = 16
@@ -902,7 +859,7 @@ def test_sklearn_moe_predictor_ignores_moe_grouped_gemm_scales_for_mixed_batch()
     predictor = DummySklearnMoEExecutionTimePredictor()
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._supports_operation = MagicMock(return_value=True)
-    predictor._predictions = {"moe_grouped_gemm": {(16,): 4.0}}
+    predictor._operator_costs = trained_costs(predictor, {"moe_grouped_gemm": {(16,): 4.0}})
     predictor._moe_grouped_gemm_calibration_scale = 1.75
     predictor._decode_phase_moe_grouped_gemm_calibration_scale = 1.5
     predictor._max_tokens = 16
@@ -922,11 +879,9 @@ def test_sklearn_moe_predictor_ignores_moe_grouped_gemm_scales_for_mixed_batch()
 def test_sklearn_moe_predictor_rejects_missing_explicit_shuffling_allocation() -> None:
     predictor = DummySklearnMoEExecutionTimePredictor()
     predictor._cluster_type = ClusterType.DECODE
+    predictor._operator_costs = trained_costs(predictor, {"moe_shuffling": {"_on_demand_prediction": True}})
     with pytest.raises(ValueError, match="EPLaneWorkload descriptor"):
-        SklearnMoEExecutionTimePredictor._resolve_shuffling_per_expert_tokens(
-            predictor,
-            SimpleNamespace(total_num_tokens=1),
-        )
+        predictor._get_moe_shuffling_time(SimpleNamespace(total_num_tokens=1))
 
 
 def test_sklearn_moe_predictor_conserves_physical_width_for_padded_decode_batch() -> None:

@@ -19,11 +19,13 @@ from frontier.execution_time_predictor.moe_empty_launch import (
 from frontier.execution_time_predictor.moe_operator_times import MoeOperatorTimes
 from frontier.execution_time_predictor.moe_routing_workload import MoeRoutingWorkload
 from frontier.execution_time_predictor.prediction_model_identity import _build_exact_feature_lookup
+from frontier.moe_load_imbalance import MOE_OPERATOR_CURVE_FEATURES
 from frontier.moe_ep_workload import (
     build_contiguous_expert_ownership, generate_moe_routing_ratios, materialize_layer_ep_workload,
 )
 from frontier.scheduler.utils.layer_workload import materialize_layer_workload
 from frontier.types import ClusterType, MeasurementType
+from tests.unit.predictor_cache_fixtures import trained_costs
 from tests.unit.test_step5_measured_ffn import _config, _tables, _replica
 from tests.unit.test_step5_measured_ffn_replay import _predictor
 from tests.unit.test_step5_measured_training import _manager
@@ -196,9 +198,12 @@ def test_exact_empty_read_duration_count_and_kernel_gap(measurement):
     model = SimpleNamespace(_frontier_moe_empty_launch_table=table)
     counts = LayerKernelCounts()
     predictor = SimpleNamespace(_replica_config=SimpleNamespace(moe_skip_padding=True),
-        _models={"moe_grouped_gemm": model}, _predictions={"moe_grouped_gemm": {"_on_demand_prediction": True}},
+        _models={"moe_grouped_gemm": model}, _record_kernel_count=None,
         _supports_operation=lambda _: True, _get_moe_pre_routing_token_count=lambda _: 1,
-        _active_measurement_type=measurement, _kernel_count_scopes=(counts,))
+        _active_measurement_type=measurement, _kernel_count_scopes=(counts,),
+        _cluster_type=ClusterType.MONOLITHIC)
+    predictor._operator_costs = trained_costs(predictor, {"moe_grouped_gemm": {
+        "_on_demand_prediction": True, "_feature_names": list(MOE_OPERATOR_CURVE_FEATURES)}})
     batch = SimpleNamespace(dp_forward_shape=SimpleNamespace(num_tokens_across_dp=(2, 2)))
     assert MoeOperatorTimes._get_grouped_gemm_time(predictor, _lane(), batch) == .04
     assert counts.operators == {"moe_grouped_gemm": 6.}
@@ -252,9 +257,10 @@ def test_globally_empty_layer_without_measured_coverage_stops(has_table):
     if has_table:
         model._frontier_moe_empty_launch_table = split_empty_launch_rows(_empty_rows().iloc[:0])[1]
     predictor = SimpleNamespace(_replica_config=SimpleNamespace(moe_skip_padding=True),
-        _models={"moe_grouped_gemm": model}, _predictions={"moe_grouped_gemm": {}},
+        _models={"moe_grouped_gemm": model}, _record_kernel_count=None,
         _supports_operation=lambda _: True, _get_moe_pre_routing_token_count=lambda _: 4,
         _active_measurement_type=MeasurementType.KERNEL_ONLY)
+    predictor._operator_costs = trained_costs(predictor, {"moe_grouped_gemm": {}})
     with pytest.raises(ValueError, match="moe_skip_padding=True.*measured zero-assignment"):
         MoeOperatorTimes._get_grouped_gemm_time(predictor, _lane(), _batch(1))
 
@@ -286,6 +292,35 @@ def test_independent_fit_and_warm_cache_preserve_empty_table(tmp_path, monkeypat
     assert warm._frontier_model_hash == model._frontier_model_hash
     if enabled:
         assert warm._frontier_moe_empty_launch_table.rows[4] == (.04, 6)
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_per_unit_time_fit_reads_loaded_rows_and_keeps_the_empty_table(tmp_path, monkeypatch, enabled):
+    from sklearn.ensemble import RandomForestRegressor
+    from tests.unit.test_moe_grouped_gemm_padded_features import _ConcreteMoEPredictor
+    predictor = object.__new__(_ConcreteMoEPredictor)
+    predictor._replica_config = SimpleNamespace(moe_skip_padding=enabled)
+    predictor._config = _config()
+    predictor._cache_dir = str(tmp_path)
+    predictor._active_measurement_type = MeasurementType.KERNEL_ONLY
+    predictor._kernel_gap_ms = {"eager": .01, "cuda_graph": .01}
+    predictor._kernel_gap_input_file = "fixture_kernel_gap.csv"
+    monkeypatch.setattr(predictor, "to_dict", lambda: {})
+    monkeypatch.setattr(predictor, "_get_estimator", lambda: RandomForestRegressor(n_estimators=2, random_state=42))
+    rows = _empty_rows()
+    loaded = pd.concat([rows.iloc[[0]]] * 4, ignore_index=True)
+    loaded.total_routed_tokens = [2, 4, 6, 8]
+    loaded[DURATION_COLUMN] = [.15, .25, .35, .45]
+    frame = pd.concat([rows, loaded], ignore_index=True) if enabled else loaded
+    model = predictor._train_model(
+        "moe_grouped_gemm", frame, ["total_routed_tokens"], DURATION_COLUMN,
+        smallest_calls={"one_routed_token": {"total_routed_tokens": 1.}},
+    )
+    assert model._frontier_exact_lookup == _build_exact_feature_lookup(loaded, ["total_routed_tokens"], DURATION_COLUMN)
+    assert model.predict(pd.DataFrame({"total_routed_tokens": [10.]}))[0] == pytest.approx(.55)
+    assert hasattr(model, "_frontier_moe_empty_launch_table") is enabled
+    if enabled:
+        assert model._frontier_moe_empty_launch_table.rows[4] == (.04, 6)
 
 
 def test_deepseek_v4_uses_config_input_and_fails_clearly(monkeypatch):

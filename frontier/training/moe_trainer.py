@@ -6,11 +6,15 @@ allowing pre-training and saving of model weights for later use in simulations.
 """
 
 import os
+from types import SimpleNamespace
 from typing import Dict, List
 
 import pandas as pd
 
 from frontier.training.base_trainer import BaseTrainer
+from frontier.execution_time_predictor.moe_dataset_training import select_moe_operator_features, train_moe_operator
+from frontier.execution_time_predictor.prediction_family_trainers import operator_training_rows
+from frontier.model_architectures import get_model_architecture_profile
 from frontier.logger import init_logger
 from frontier.moe_gating_runtime import (
     DEFAULT_MOE_GATING_RUNTIME_CONTEXT,
@@ -21,10 +25,10 @@ from frontier.moe_gating_runtime import (
     has_prefill_hot_moe_gating_rows,
     validate_moe_gating_runtime_context,
 )
-from frontier.moe_load_imbalance import MOE_LOAD_IMBALANCE_FEATURES
 from frontier.moe_routing_runtime import (
     STANDARD_MOE_GATING_ROUTING_RUNTIME_PATH,
     filter_moe_gating_routing_topk_rows,
+    moe_permutation_is_fused,
     validate_moe_gating_routing_runtime_path,
 )
 from frontier.operators.families import MOE_FAMILY, get_family_profiling_names
@@ -274,28 +278,6 @@ class MoETrainer(BaseTrainer):
         
         logger.info("Dataset column verification passed")
 
-        # Auto-detect load-imbalance mode based on the *full* feature set presence.
-        available = [feat for feat in MOE_LOAD_IMBALANCE_FEATURES if feat in df.columns]
-        if 0 < len(available) < len(MOE_LOAD_IMBALANCE_FEATURES):
-            missing = [feat for feat in MOE_LOAD_IMBALANCE_FEATURES if feat not in df.columns]
-            logger.error(
-                "Partial load imbalance features detected in dataset. "
-                "This is an inconsistent dataset and is not supported."
-            )
-            logger.error(f"  - Available load-imbalance features ({len(available)}/{len(MOE_LOAD_IMBALANCE_FEATURES)}): {available}")
-            logger.error(f"  - Missing load-imbalance features: {missing}")
-            logger.error(f"  - Dataset: {self.dataset_path}")
-            raise ValueError(
-                "Partial load imbalance feature columns found. "
-                "Please regenerate MoE profiling data with full load-imbalance features (e.g., enable load-imbalance profiling), "
-                "or use a dataset without any load-imbalance columns."
-            )
-
-        if len(available) == len(MOE_LOAD_IMBALANCE_FEATURES):
-            logger.info("Load imbalance features detected (full feature set) - will use enhanced feature set for moe_grouped_gemm")
-        else:
-            logger.info("Load imbalance features not detected - will use standard mode (num_tokens only) for moe_grouped_gemm")
-
     def _reject_legacy_split_row_dataset(self, df: pd.DataFrame) -> None:
         moe_tp_target_columns = _get_moe_tp_target_columns()
         replicated_target_columns = _get_moe_replicated_target_columns()
@@ -333,13 +315,6 @@ class MoETrainer(BaseTrainer):
             + "; ".join(preview_rows)
         )
     
-    def _has_full_load_imbalance_features(self) -> bool:
-        if self.df is not None:
-            columns = self.df.columns
-        else:
-            columns = pd.read_csv(self.dataset_path, nrows=0).columns
-        return all(feat in columns for feat in MOE_LOAD_IMBALANCE_FEATURES)
-
     def _get_model_names(self) -> List[str]:
         """
         Get the list of MoE model names to train.
@@ -360,31 +335,24 @@ class MoETrainer(BaseTrainer):
         return model_names
     
     def _get_feature_cols(self, model_name: str) -> List[str]:
-        """
-        Get feature column names for a specific MoE model.
-        
-        Args:
-            model_name: Name of the model
-            
-        Returns:
-            List of feature column names
-        """
-        # The full load-imbalance set trains grouped GEMM and shuffling; without it
-        # every model uses num_tokens. Partial presence is rejected earlier in
-        # _verify_dataset_columns().
-        has_load_imbalance = self._has_full_load_imbalance_features()
+        df = self.df if self.df is not None else self._load_dataset()
+        return select_moe_operator_features(model_name, self._get_training_df_for_model(df, model_name))[1]
 
-        if has_load_imbalance:
-            if model_name in {"moe_grouped_gemm", "moe_shuffling"}:
-                logger.info(f"  Using load imbalance features for {model_name} (14 features)")
-                return list(MOE_LOAD_IMBALANCE_FEATURES)
+    def _grouped_gemm_contract(self, model_name, rows):
+        if self.model_name:
+            from frontier.config.model_config import BaseModelConfig
+            config = BaseModelConfig.create_from_name(self.model_name)
+        else:
+            profile_id = rows.model_architecture_profile.unique().item() if "model_architecture_profile" in rows else None
+            config = SimpleNamespace(
+                is_moe=True, num_experts=self.num_experts, routed_mlp_hidden_dim=self.expert_hidden_dim,
+                model_architecture_profile=profile_id,
+            )
+        return get_model_architecture_profile(config).resolve_layer_contract(
+            config, operator_name=model_name, moe_tp_size=self.moe_tensor_parallel_size,
+            expert_parallel_size=self.expert_parallel_size,
+        )
 
-            logger.info(f"  Using num_tokens only for {model_name} (1 feature)")
-            return ["num_tokens"]
-
-        logger.info(f"  Using legacy features for {model_name} (1 feature)")
-        return ["num_tokens"]
-    
     def _get_target_col(self, model_name: str) -> str:
         """
         Get target column name for a specific MoE model.
@@ -415,8 +383,6 @@ class MoETrainer(BaseTrainer):
         self,
         df: pd.DataFrame,
         model_name: str,
-        feature_cols: List[str],
-        target_col: str,
     ) -> pd.DataFrame:
         tp_key = self._get_training_tp_key(model_name)
         training_df = df[df["num_tensor_parallel_workers"] == tp_key].copy()
@@ -453,12 +419,6 @@ class MoETrainer(BaseTrainer):
                 f"file={self.dataset_path}"
             )
 
-        training_df = training_df.dropna(subset=feature_cols + [target_col]).copy()
-        if len(training_df) == 0:
-            raise ValueError(
-                f"No valid training rows remain for model {model_name} after selecting TP={tp_key}"
-                f"{ep_desc} and dropping NaN features/targets from {self.dataset_path}."
-            )
         logger.info(
             "  Filtered training rows for %s: %d / %d (tp=%d%s)",
             model_name,
@@ -468,6 +428,11 @@ class MoETrainer(BaseTrainer):
             ep_desc,
         )
         return training_df
+
+    def _train_single_model(self, model_name, df, feature_cols, target_col, **kwargs):
+        if "smallest_calls" not in kwargs:
+            df = operator_training_rows(model_name, df, feature_cols, target_col, None)
+        return super()._train_single_model(model_name, df, feature_cols, target_col, **kwargs)
 
     def train(self) -> Dict[str, object]:
         """Train all MoE models with target-specific NaN filtering."""
@@ -487,14 +452,11 @@ class MoETrainer(BaseTrainer):
         logger.info(f"Training {len(model_names)} models: {model_names}")
 
         for model_name in model_names:
-            feature_cols = self._get_feature_cols(model_name)
             target_col = self._get_target_col(model_name)
             try:
                 training_df = self._get_training_df_for_model(
                     df=df,
                     model_name=model_name,
-                    feature_cols=feature_cols,
-                    target_col=target_col,
                 )
             except PrefillHotRowsUnavailableError as exc:
                 logger.warning(
@@ -505,11 +467,14 @@ class MoETrainer(BaseTrainer):
                 )
                 continue
 
+            training_df, feature_cols = select_moe_operator_features(model_name, training_df)
             logger.info(f"\n--- Training {model_name} ---")
             logger.info(f"Features: {feature_cols}")
             logger.info(f"Target: {target_col}")
 
-            models[model_name] = self._train_single_model(
+            models[model_name] = train_moe_operator(
+                self._train_single_model, resolve_layer_contract=lambda name: self._grouped_gemm_contract(name, training_df),
+                permutation_fused=model_name == "moe_grouped_gemm" and moe_permutation_is_fused(training_df),
                 model_name=model_name,
                 df=training_df,
                 feature_cols=feature_cols,

@@ -406,8 +406,13 @@ def validate_deepseek_v4_dummy_forward(batch):
         raise NotImplementedError("V4 idle forward supports no speculative or AFD metadata")
 
 
+def deepseek_v4_compressor_overlap(ratio: int) -> int:
+    """Compression windows a token belongs to: two at ratio 4, one otherwise."""
+    return 2 if ratio == 4 else 1
+
+
 def _compressor_workloads(prefix, tokens, hidden, head, ratio, writes):
-    overlap = 2 if ratio == 4 else 1
+    overlap = deepseek_v4_compressor_overlap(ratio)
     width = 2 * overlap * head
     operators = {
         f"{prefix}_projection": (_call((tokens, hidden), (tokens, width)),),

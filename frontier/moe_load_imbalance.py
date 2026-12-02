@@ -8,6 +8,8 @@ from typing import List, Optional, Sequence
 
 import numpy as np
 
+from frontier.operator_work.grouped_gemm import GROUPED_GEMM_LANE_WORK_COUNTS, GROUPED_GEMM_WORK_FEATURES
+
 MOE_SOURCE_LOCAL_FEATURES = {
     "moe_gating_linear": ("num_tokens",),
     "moe_gating_routing_topk": ("num_tokens", "live_routing_token_count"),
@@ -41,6 +43,19 @@ MOE_LOAD_IMBALANCE_FEATURES = (
 
 MOE_OPERATOR_CURVE_FEATURES = ("num_tokens", *MOE_LOAD_IMBALANCE_FEATURES)
 
+# Features of the shuffling model of a table with the load-imbalance set. The
+# shuffle orders every routed row of the EP domain, so the time per unit is
+# fitted on that count. How the lane's rows are spread over its experts changes
+# the time at equal rows: the ratio of the model reads the load-imbalance set,
+# the time per unit does not.
+MOE_SHUFFLING_WORK_COUNT = "domain_routed_rows"
+MOE_SHUFFLING_FEATURES = (MOE_SHUFFLING_WORK_COUNT, *MOE_LOAD_IMBALANCE_FEATURES)
+
+
+def moe_shuffling_smallest_calls(router_topk: int) -> dict[str, dict[str, int]]:
+    """Work of a one-token call: its top-k routed rows."""
+    return {"one token": {MOE_SHUFFLING_WORK_COUNT: router_topk}}
+
 
 def require_operator_curves(declaration):
     if not isinstance(declaration, str) or declaration != "operator_curves":
@@ -48,9 +63,12 @@ def require_operator_curves(declaration):
 
 
 # Features of the grouped-GEMM model when the MoE table records
-# moe_align_block_size's padded token count: the w13 and w2 GEMMs run over
-# BLOCK_SIZE_M-padded expert blocks, the activation and moe_sum kernels over the
-# routed tokens.
+# moe_align_block_size's padded token count. total_routed_tokens counts the
+# lane's local rows. num_tokens_post_padded pads every expert of the EP domain,
+# so at EP>1 it is a domain count: the lane's w13 and w2 GEMMs compute only the
+# blocks of its local experts, and the activation and moe_sum kernels run over
+# all routed rows of the domain. The two features follow the lane's work only
+# under balanced routing.
 MOE_GROUPED_GEMM_PADDED_FEATURES = ("total_routed_tokens", "num_tokens_post_padded")
 
 
@@ -59,9 +77,12 @@ class MoEGroupedGEMMSchema:
     features: tuple[str, ...]
     experts_class: str | None
     uses_block_size_m_ranges: bool
+    per_unit_time_fit: bool = False
 
 
 _GROUPED_GEMM_SCHEMAS = {schema.features: schema for schema in (
+    MoEGroupedGEMMSchema(GROUPED_GEMM_LANE_WORK_COUNTS, None, True, per_unit_time_fit=True),
+    MoEGroupedGEMMSchema(GROUPED_GEMM_WORK_FEATURES, None, True, per_unit_time_fit=True),
     MoEGroupedGEMMSchema(MOE_GROUPED_GEMM_PADDED_FEATURES, None, True),
 )}
 
@@ -101,11 +122,6 @@ def moe_physical_row_receipts(frame):
         "moe_ep_rank", "moe_frame_scope", "num_tokens", "total_routed_tokens") if name in frame]
     rows = frame[columns].drop_duplicates().astype(object)
     return tuple(rows.where(rows.notna(), None).to_dict("records"))
-
-
-def num_tokens_post_padded(expert_token_counts: Sequence[int], block_size_m: int) -> int:
-    """Routed tokens after padding each expert's tokens to a multiple of BLOCK_SIZE_M."""
-    return sum(-(-int(count) // block_size_m) * block_size_m for count in expert_token_counts)
 
 
 def block_size_m_for_tokens(block_size_m_ranges: Sequence[tuple[int, int, int]], num_tokens: int) -> int:

@@ -323,23 +323,17 @@ python -m frontier.training.cli attention \
 ### Check the training result
 
 ```bash
-# 1. Check the log. It should contain:
-# "Using mixed-batch dataset (<N> rows)"
-# "Training model attn_prefill_mixed with <N> samples"
-# "Trained model attn_prefill_mixed with MAPE <X>%"
+# The INFO log lists the fitted per-unit times.
+# Inspect the work counts in each trained prefill model in this directory.
+python - <<'PYTHON'
+import pickle
+from pathlib import Path
 
-# 2. Check the model file (saved as <output_dir>/<model>_<hash>.pkl)
-ls cache/models/attn_prefill_mixed_*.pkl
-
-# 3. Check that the model loads
-python -c "
-import glob, pickle
-path = sorted(glob.glob('cache/models/attn_prefill_mixed_*.pkl'))[0]
-with open(path, 'rb') as f:
-    model = pickle.load(f)
-print(f'Model type: {type(model)}')
-print(f'Features: {model.n_features_in_}')
-"
+for path in sorted(Path('cache/models').glob('attn_prefill_' + '?' * 32 + '.pkl')):
+    with path.open('rb') as f:
+        model = pickle.load(f)
+    print(path.name, type(model).__name__, model._frontier_feature_names)
+PYTHON
 ```
 
 ## Troubleshooting
@@ -375,15 +369,7 @@ Generated inputs whose sequence plus KV cache would exceed `max_model_len` are
 skipped, not reported as errors. Explicit KV-cache values with no legal pairing
 fail with `kv_cache_sizes values have no runtime-legal pairing under max_model_len=...`.
 
-### Issue 3: `KeyError: 'time_stats.attn_prefill_mixed.median'`
-
-**Cause**: The CSV stores mixed-batch timing under `attn_prefill`, not
-`attn_prefill_mixed`.
-
-**Fix**: None needed. `AttentionTrainer` trains `attn_prefill_mixed` on
-`time_stats.attn_prefill.median`.
-
-### Issue 4: No mixed data generated
+### Issue 3: No mixed data generated
 
 **Checks**:
 ```bash
@@ -394,7 +380,7 @@ fail with `kv_cache_sizes values have no runtime-legal pairing under max_model_l
 wc -l data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/attention_mixed.csv  # should be > 1
 ```
 
-### Issue 5: `Ray is not available. Use --disable_ray flag.`
+### Issue 4: `Ray is not available. Use --disable_ray flag.`
 
 **Fix**: Add `--disable_ray`.
 

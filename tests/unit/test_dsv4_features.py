@@ -7,7 +7,7 @@ import pytest
 
 from frontier.attention.deepseek_v4 import DeepSeekV4CoverageError, deepseek_v4_padded_q_heads
 from frontier.attention.dsv4_features import (
-    DSV4_FEATURE_COLUMNS, PHASE_DECODE, PHASE_FIRST_TAIL, PHASE_PREFILL, PHASE_DUMMY,
+    DSV4_FEATURE_COLUMNS, DSV4_GEOMETRY_COLUMNS, PHASE_DECODE, PHASE_FIRST_TAIL, PHASE_PREFILL, PHASE_DUMMY,
     build_dsv4_features, build_dsv4_dummy_features, dsv4_feature_columns,
 )
 from frontier.attention.families import DEEPSEEK_V4_ATTENTION_OPERATORS_BY_VARIANT
@@ -72,6 +72,14 @@ def test_compressed_variants_require_ratio_above_one(variant, ratio):
 
 def test_uncompressed_does_not_use_ratio():
     assert build([2], [4], [False], variant="uncompressed", ratio=0).values["sum_compressed_key_pairs"] == 0
+
+
+def test_values_hold_only_trained_features_and_geometry():
+    """Every value becomes a column of the training table, whose content names the cached models."""
+    features = build([2, 3], [0, 10], [False, False])
+    trained = {column for columns in DSV4_FEATURE_COLUMNS.values() for column in columns}
+    assert set(features.values) == trained | set(DSV4_GEOMETRY_COLUMNS)
+    assert features.query_and_context_lengths == ((2, 0), (3, 10))
 
 
 def test_dummy_has_only_dispatch_rows_and_frozen_phase():

@@ -49,4 +49,14 @@ def add_chunked_prefill_metadata(df: pd.DataFrame) -> pd.DataFrame:
         result["total_prefill_tokens"] = pd.to_numeric(
             result["total_prefill_tokens"], errors="coerce"
         ).fillna(computed_total_prefill_tokens).astype(int)
+    if "sweep_row_id" in result.columns:
+        listed = result.sweep_row_id.notna()
+        result.loc[listed, "total_prefill_tokens"] = result.loc[listed, "query_tokens"]
+        result.loc[listed, "is_chunked_prefill_sample"] = result.loc[listed, "prefill_kv_cache_sizes"].map(any)
+        # Multiple chunks have no single start and end. Their per-request spans are in the lists.
+        result.loc[listed & (result.prefill_requests > 1), ["chunk_start_token", "chunk_end_token"]] = pd.NA
+        single = listed & (result.prefill_requests == 1)
+        start = result.loc[single, "prefill_kv_cache_sizes"].str[0].astype(int)
+        result.loc[single, "chunk_start_token"] = start
+        result.loc[single, "chunk_end_token"] = start + result.loc[single, "query_tokens"]
     return result

@@ -95,10 +95,10 @@ def test_warm_binding_selects_current_registry_and_rejects_invalid_count(fitted,
                       if estimator in bucket.values())
         key = next(key for key, value in bucket.items() if value is estimator)
         monkeypatch.setitem(bucket, key, replacement)
-        predictions = predictor._predictions
+        predictions = predictor._operator_costs._predictions
         with pytest.raises(ValueError, match="invalid measured kernel-count coverage"):
             predictor._predict_step5_ffn_operator("share_expert_up_proj", {"num_tokens": 32})
-        assert predictor._predictions is predictions
+        assert predictor._operator_costs._predictions is predictions
         monkeypatch.delitem(bucket, key)
         with pytest.raises(ValueError, match="coverage is unavailable"):
             predictor._predict_step5_ffn_operator("share_expert_up_proj", {"num_tokens": 16})

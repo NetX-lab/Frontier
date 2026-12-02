@@ -10,6 +10,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 from frontier.execution_time_predictor.moe_dataset_training import position_moe_operator_facts
 from frontier.execution_time_predictor.step5 import step5_operator_training_rows
 from frontier.execution_time_predictor.step5_moe_pricing import step5_moe_duration_statistic
@@ -207,7 +209,8 @@ def test_actual_predictor_validates_declared_source_target_and_rejects_old_idle_
     predictor = object.__new__(_ConcreteMoEPredictor)
     predictor._cluster_type, predictor._active_measurement_type = ClusterType.PREFILL, MeasurementType.CUDA_EVENT
     predictor._step5_measured_layer_metadata = SimpleNamespace(attention_spec=SimpleNamespace(global_layer_id=3))
-    predictor._predictions, predictor._step5_ffn_costs = {}, {}
+    predictor._operator_costs = trained_costs(predictor, {})
+    predictor._step5_ffn_costs = {}
     native = dict(model_architecture_profile="step5", routing_runtime_path="position_cyclic",
                   quant_dtype=None, defer_input_quant=False)
     identity = dict(evidence_kind="cpu_fixture", native_context=json.dumps(native),

@@ -4,6 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 from frontier.config import global_vars
 from frontier.config.model_config import BaseModelConfig
 from frontier.entities import Batch, DummyForwardBatch, Request
@@ -205,7 +207,7 @@ def test_full_dummy_attention_has_one_actual_zero_context_request(runtime, scope
         return AttentionOperatorTimes({"attn_dsa_indexer": 0.5, "attn_dsa_mla": 0.6})
 
     dsa.operator_times = operator_times
-    owner._predictions = {"dsa_attention": dsa}
+    owner._operator_costs = trained_costs(owner, {"dsa_attention": dsa})
     dummy = DummyForwardBatch(0, 0, 0)
     dummy.decode_cuda_graph_metadata = decode_batch(4, runtime).decode_cuda_graph_metadata
     result = owner._predict_attention_layer_time(dummy, 0, ClusterType.MONOLITHIC)

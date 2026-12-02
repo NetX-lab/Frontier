@@ -76,9 +76,11 @@ from frontier.profiling.common.profile_method import (
     profile_method_to_measurement_type,
     require_profiling_dependencies,
 )
+from frontier.profiling.common.repeated_timing import check_repeated_timing
 from frontier.profiling.common.token_grids import get_num_tokens_to_profile
 from frontier.profiling.moe.moe_input import resolve_moe_expert_parallel_sizes
 from frontier.profiling.moe.moe_profile_identity import balanced_routing_columns
+from frontier.profiling.moe.route_sweep import RouteSweep
 from frontier.profiling.moe.moe_rank_plan import (
     parse_dp_lane_local_rows,
     plan_dp_lane_rows,
@@ -359,13 +361,14 @@ def parse_args():
         ),
     )
     parser.add_argument("--routing_input_file", type=Path,
-                        help="Explicit source/census routing inputs for position_cyclic profiling")
+                        help="Position-cyclic source frames, or listed top-k routes with --profiled_ep_rank extremes")
     parser.add_argument(
         "--profiled_ep_rank",
         default="first",
-        choices=["first", "last_routed"],
+        choices=["first", "last_routed", "extremes"],
         help=(
-            "EP rank whose local experts are measured: rank 0, or the rank of the "
+            "For a listed route, extremes measures the hottest and coldest ranks. "
+            "For generated routing, select rank 0 or the rank of the "
             "highest routed expert. With balanced routing, last_routed measures the "
             "partly filled rank of a step whose tokens do not reach every rank."
         ),
@@ -399,10 +402,15 @@ def parse_args():
     resolve_output_root(args)
     if (args.source_revision is None) != (args.model_config_revision is None):
         parser.error("--source_revision and --model_config_revision must be given together")
-    if (args.routing_runtime_path == "position_cyclic") != (args.routing_input_file is not None):
-        parser.error("position_cyclic requires --routing_input_file; other routing paths cannot consume it")
-    if args.routing_input_file is not None and args.profiled_ep_rank != "first":
-        parser.error("position_cyclic cells name their EP rank; --profiled_ep_rank applies to generated routing")
+    if args.profiled_ep_rank == "extremes":
+        if (not args.routing_input_file or args.routing_runtime_path != "standard_fused_topk"
+                or args.dp_lane_local_rows or args.num_tokens_list or args.extra_num_tokens
+                or not args.enable_load_imbalance):
+            parser.error("extremes requires a route file, fused kernel and no other token or lane grid")
+    elif (args.routing_runtime_path == "position_cyclic") != (args.routing_input_file is not None):
+        parser.error("--routing_input_file requires position_cyclic or --profiled_ep_rank extremes")
+    elif args.routing_input_file is not None and args.profiled_ep_rank != "first":
+        parser.error("position_cyclic cells name their EP rank")
     if args.dp_lane_local_rows and args.profiled_ep_rank != "first":
         parser.error("--dp_lane_local_rows plans every EP rank; --profiled_ep_rank applies to generated routing")
     args.profile_method = normalize_profile_method(args.profile_method)
@@ -644,6 +652,9 @@ def _count_moe_configurations(
     routing_inputs=None,
     expert_parallel_sizes=(),
 ) -> int:
+    if isinstance(routing_inputs, RouteSweep):
+        return tensor_parallel_count * routed_layer_group_count * sum(
+            len(routing_inputs.rows) * (1 if ep == 1 else 2) for ep in expert_parallel_sizes)
     if routing_inputs is not None:
         return routed_layer_group_count * sum(len(_position_profile_cases(routing_inputs, size)) for size in expert_parallel_sizes)
     return (
@@ -766,6 +777,8 @@ def _lane_rank_tasks(args: argparse.Namespace, model_config: ModelConfig) -> lis
 
 
 def _num_tokens_for_args(args: argparse.Namespace) -> list[int]:
+    if getattr(args, "profiled_ep_rank", None) == "extremes":
+        return sorted({route["num_tokens"] for route in json.loads(args.routing_input_file.read_text())["routes"]})
     if args.dp_lane_local_rows:
         return sorted({
             task["num_tokens"] for model in args.models
@@ -779,6 +792,8 @@ def _num_tokens_for_args(args: argparse.Namespace) -> list[int]:
 
 def _profile_cases(args, model_config, num_tokens_to_profile, routing_inputs, expert_parallel_size):
     """Return one EP size's cases; ``ep_rank`` is the rank of the wrapper that runs each."""
+    if isinstance(routing_inputs, RouteSweep):
+        return list(routing_inputs.cases(expert_parallel_size))
     if routing_inputs is not None:
         return [dict(case, ep_rank=0)
                 for case in _position_profile_cases(routing_inputs, expert_parallel_size)]
@@ -796,7 +811,7 @@ def _profile_cases(args, model_config, num_tokens_to_profile, routing_inputs, ex
 
 
 PROFILE_ARG_NAMES = (
-    "num_tokens", "load_distribution", "seed", "gating_num_tokens", "routing_cell", "profiled_ep_rank",
+    "num_tokens", "load_distribution", "seed", "gating_num_tokens", "routing_cell", "profiled_ep_rank", "route", "rank_role",
 )
 
 
@@ -1056,6 +1071,9 @@ def profile_model(
         .add_prefix("time_stats.")
         .join(df.drop(columns=["time_stats"]))
     )
+    if isinstance(routing_inputs, RouteSweep):
+        for op in get_family_profiling_names(MOE_FAMILY):
+            check_repeated_timing(df, op)
     df = serialize_typed_operator_contract_column(df)
     for key, value in routing_runtime_metadata.items():
         if key not in df.columns:
@@ -1063,7 +1081,7 @@ def profile_model(
         else:
             df[key] = df[key].fillna(value)
 
-    if routing_inputs is not None:
+    if routing_runtime_path == "position_cyclic":
         from types import SimpleNamespace
         from frontier.execution_time_predictor.moe_dataset_training import position_moe_operator_facts
         df = _attach_moe_output_metadata(df, precision_str=ModelConfig._dtype_to_str(model_config.dtype),
@@ -1100,6 +1118,8 @@ def _position_profile_cases(inputs, ep_size):
 
 def _routing_inputs_for_model(args, model_config):
     """Validate the same explicit input before either planning or native execution."""
+    if getattr(args, "profiled_ep_rank", None) == "extremes":
+        return RouteSweep.read(args.routing_input_file, model_config)
     if getattr(args, "routing_runtime_path", "standard_fused_topk") != "position_cyclic":
         return None
     from frontier.profiling.moe.inputs import read_routing_profile_inputs
@@ -1157,7 +1177,10 @@ def _dry_run(args: argparse.Namespace, num_tokens_to_profile: List[int]) -> Dict
             tasks = _lane_rank_tasks(args, model_config)
             models[model]["rank_tasks"] = tasks
             models[model]["profiled_steps"] = len(tasks)
-        if routing_inputs is not None:
+        if isinstance(routing_inputs, RouteSweep):
+            models[model]["rank_tasks"] = [dict(case, expert_parallel_size=ep) for ep in expert_parallel_sizes
+                                           for case in routing_inputs.cases(ep)]
+        elif routing_inputs is not None:
             models[model]["routing_inputs"] = [item.to_json() for item in routing_inputs]
     result = {
         "profile_method": args.profile_method,

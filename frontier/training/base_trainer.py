@@ -9,7 +9,7 @@ import hashlib
 import os
 import pickle
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 import pandas as pd
 from fasteners import InterProcessReaderWriterLock
@@ -18,6 +18,11 @@ from sklearn.metrics import make_scorer
 from sklearn.model_selection import GridSearchCV
 import numpy as np
 
+from frontier.execution_time_predictor.per_unit_times import SmallestCalls
+from frontier.execution_time_predictor.prediction_family_trainers import fit_operator_model, operator_training_rows
+from frontier.execution_time_predictor.prediction_model_identity import _build_exact_feature_lookup
+from frontier.execution_time_predictor.prediction_model_registry import PredictionModelRegistry
+from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
 from frontier.logger import init_logger
 from frontier.config.precision_type import PrecisionType
 from frontier.config.config import RandomForrestExecutionTimePredictorConfig, LinearRegressionExecutionTimePredictorConfig
@@ -282,8 +287,8 @@ class BaseTrainer(ABC):
         """
         Extract only the configuration parameters that affect model performance.
 
-        This method MUST match the implementation in prediction_model_registry.py
-        to ensure hash consistency between training and simulation.
+        Keep the legacy standalone fields for existing cache names. Per-unit-time
+        models share the registry's hash and its configuration fields.
 
         Parameters that should be included:
         - Profiling data paths (determine input data source)
@@ -315,8 +320,6 @@ class BaseTrainer(ABC):
             'prediction_max_tokens_per_request': config.prediction_max_tokens_per_request,
 
             # Category 3: Performance adjustment parameters
-            'attention_decode_batching_overhead_fraction': config.attention_decode_batching_overhead_fraction,
-            'attention_prefill_batching_overhead_fraction': config.attention_prefill_batching_overhead_fraction,
             'nccl_cpu_launch_overhead_ms': config.nccl_cpu_launch_overhead_ms,
             'nccl_cpu_skew_overhead_per_device_ms': config.nccl_cpu_skew_overhead_per_device_ms,
         }
@@ -334,9 +337,9 @@ class BaseTrainer(ABC):
 
         return hash_relevant_params
 
-    def _get_model_hash(self, model_name: str, df: pd.DataFrame) -> str:
+    def _get_model_hash(self, model_name: str, df: pd.DataFrame, *, per_unit_time_fit=None, layer_contract=None) -> str:
         """
-        Compute hash for model caching. Must match simulator's hash calculation.
+        Compute the registry hash for a per-unit fit, or the legacy standalone hash.
 
         Hash is calculated from:
         1. Hash-relevant configuration parameters (excluding runtime/training process params)
@@ -346,6 +349,11 @@ class BaseTrainer(ABC):
         This ensures that only changes to parameters that affect model performance
         will invalidate the cache.
         """
+        if per_unit_time_fit is not None:
+            return PredictionModelRegistry._get_model_hash(
+                model_name, df, self.execution_time_predictor_config, self._profiling_precision.name,
+                self._measurement_type, layer_contract, per_unit_time_fit=per_unit_time_fit,
+            )
         # Extract only hash-relevant parameters
         hash_relevant_config = self._get_hash_relevant_config(self.execution_time_predictor_config)
         config_str = str(sorted(hash_relevant_config.items()))  # Sort for deterministic ordering
@@ -393,7 +401,11 @@ class BaseTrainer(ABC):
         model_name: str,
         df: pd.DataFrame,
         feature_cols: List[str],
-        target_col: str
+        target_col: str,
+        *,
+        smallest_calls: Optional[SmallestCalls] = None,
+        ratio_only_columns: int = 0,
+        layer_contract=None,
     ) -> BaseEstimator:
         """
         Train a single model with grid search.
@@ -410,8 +422,14 @@ class BaseTrainer(ABC):
         if len(df) == 0:
             raise ValueError(f"Training data for model {model_name} is empty")
         
-        # Check cache
-        model_hash = self._get_model_hash(model_name, df)
+        if smallest_calls is None:
+            model_hash = self._get_model_hash(model_name, df)
+        else:
+            df = operator_training_rows(model_name, df, feature_cols, target_col, smallest_calls)
+            model_hash = self._get_model_hash(
+                model_name, df, per_unit_time_fit=(feature_cols, target_col, smallest_calls, ratio_only_columns),
+                layer_contract=layer_contract,
+            )
         cached_model = self._load_model_from_cache(model_name, model_hash)
         if cached_model:
             logger.info(f"Using cached model for {model_name}")
@@ -420,6 +438,21 @@ class BaseTrainer(ABC):
         # Train new model
         logger.info(f"Training model {model_name} with {len(df)} samples")
         
+        if smallest_calls is not None:
+            # The simulator's estimator, grid and scorer: both entries must train the same model.
+            config = self.execution_time_predictor_config
+            model = fit_operator_model(
+                model_name, df[feature_cols], df[target_col], model_hash,
+                ExecutionTimePredictionModelManager._create_estimator_and_params(config),
+                ExecutionTimePredictionModelManager._get_scorer,
+                config.k_fold_cv_splits, config.num_training_job_threads,
+                smallest_calls=smallest_calls, ratio_only_columns=ratio_only_columns, input_file=self.dataset_path,
+            )
+            model._frontier_exact_lookup = _build_exact_feature_lookup(df, feature_cols, target_col)
+            PredictionModelRegistry._model_contract_identity(model, layer_contract)
+            self._store_model_in_cache(model_name, model_hash, model)
+            return model
+
         estimator, grid_search_params = self._create_estimator_and_params()
         
         cv = min(self.k_fold_cv_splits, len(df)) if len(df) >= 2 else 2

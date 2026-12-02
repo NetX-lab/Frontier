@@ -6,6 +6,8 @@ import pandas as pd
 import pytest
 
 from dataclasses import replace
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 from frontier.config.model_config import BaseModelConfig
 from frontier.model_architectures import ModelArchitectureProfile, _default_layer_contracts
 from frontier.config.parallel_semantics import sequence_parallel_moe_token_widths
@@ -113,7 +115,8 @@ def test_sequence_parallel_widths_unequal_lanes():
 @pytest.mark.parametrize("layer_id,expected", [(0, 9), (2, 9), (3, 9), (4, 2), (7, 2)])
 def test_dsa_input_norm_width_after_dense_boundary(layer_id, expected):
     predictor = dsa_predictor()
-    predictor._get_prediction_for_features = lambda _name, features, **_: features["num_tokens"]
+    predictor._operator_costs = trained_costs(predictor, {})
+    predictor._operator_costs.time_ms = lambda _name, tokens: tokens
     batch = Batch(0, [Request(0.0, 9, 0)], [9], is_moe=True)
     assert predictor._get_attn_norm_layer_act_execution_time(batch, layer_id) == expected
 
@@ -134,12 +137,11 @@ def test_dsa_ep_wave_uses_local_and_gathered_rows():
     predictor._cluster_type = ClusterType.PREFILL
     predictor._router_topk = 1
     predictor._moe_ep_size = 32
-    predictor._predictions = {name: {} for name in [
-        "moe_gating_linear", "moe_gating_routing_topk", "moe_grouped_gemm",
+    predictor._operator_costs = trained_costs(predictor, {name: {(1,): 1, (2,): 2} for name in [
+        "moe_gating_linear", "moe_gating_routing_topk", "post_attention_layernorm",
         "share_expert_up_proj", "share_expert_act", "share_expert_down_proj",
-    ]}
+    ]} | {"moe_grouped_gemm": {(40,): 40}})
     predictor._select_moe_gating_prediction_model_name = lambda name, _batch: name
-    predictor._get_prediction_for_features = lambda _name, features, **_: features["num_tokens"]
     batches = {
         d: Batch(0, [Request(0.0, tokens, 0)], [tokens], is_moe=True)
         for d, tokens in enumerate([1, 7, 8, 9])
