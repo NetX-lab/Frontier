@@ -11,6 +11,7 @@ from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.common.fp8_quantization import (
     checkpoint_hf_config, resolve_checkpoint_quantization,
 )
+from frontier.profiling.vllm_adapters import vllm_op_adapter_context
 
 
 class Fp8StandIn:
@@ -74,7 +75,8 @@ def resolve(monkeypatch, hf):
     quantization.get_quantization_config = registry.__getitem__
     monkeypatch.setitem(sys.modules, model_module.__name__, model_module)
     monkeypatch.setitem(sys.modules, quantization.__name__, quantization)
-    return resolve_checkpoint_quantization(hf)
+    with vllm_op_adapter_context("v0.28.0"):
+        return resolve_checkpoint_quantization(hf)
 
 
 @pytest.mark.parametrize("expert_dtype", ["fp4", "fp8"])

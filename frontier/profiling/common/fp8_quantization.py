@@ -21,20 +21,10 @@ def checkpoint_hf_config(model_config):
                            hf_text_config=hf_config)
 
 
-def resolve_checkpoint_quantization(hf_config):
-    """Detect the checkpoint method with vLLM's own rule, then build its config.
+def resolve_checkpoint_quantization(hf_config, *, vllm_version=None):
+    """Resolve checkpoint quantization via the active/selected vLLM adapter."""
+    from frontier.profiling.vllm_adapters import get_active_vllm_op_adapter
 
-    ``ModelConfig._verify_quantization`` reads only the fields set on ``state``;
-    the method it selects is left in ``state.quantization``.
-    """
-
-    from vllm.config.model import ModelConfig as VllmModelConfig
-    from vllm.model_executor.layers.quantization import get_quantization_config
-
-    checkpoint = hf_config.quantization_config
-    state = SimpleNamespace(
-        quantization=None, hf_config=hf_config, allow_deprecated_quantization=False,
-        model_arch_config=SimpleNamespace(quantization_config=checkpoint),
+    return get_active_vllm_op_adapter(vllm_version).resolve_checkpoint_quantization(
+        hf_config
     )
-    VllmModelConfig._verify_quantization(state)
-    return state.quantization, get_quantization_config(state.quantization).from_config(checkpoint)

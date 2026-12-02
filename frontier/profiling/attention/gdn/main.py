@@ -12,6 +12,9 @@ from frontier.attention.profiling_mapping import validate_attention_profiling_da
 from frontier.attention.families import GATED_DELTA_NET_ATTENTION_FAMILY
 from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
 from frontier.profiling.common.vllm_compat import check_vllm_version
+from frontier.profiling.vllm_adapters import validate_supported_vllm_version
+
+SUPPORTED_VLLM_VERSIONS = ("v0.10.2",)
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.attention.gdn.inputs import GDNProfileInput, validate_profile_iterations
 from frontier.profiling.common.output_paths import build_profiling_output_path
@@ -87,6 +90,11 @@ def build_profile_inputs(args: argparse.Namespace) -> list[GDNProfileInput]:
 
 def main() -> None:
     args = _parse_args()
+    validate_supported_vllm_version(
+        args.vllm_version,
+        SUPPORTED_VLLM_VERSIONS,
+        component="attention.gdn.main",
+    )
     model_config = ModelConfig.from_model_name(args.model)
     measurement_type = profile_method_to_measurement_type(args.profile_method)
     if measurement_type.value != "DEVICE_EVENT":

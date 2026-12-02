@@ -67,16 +67,16 @@ class FlashinferAttentionWrapper(BaseAttentionWrapper):
             device: Device to run on.
 
         Raises:
-            ImportError: If flashinfer is not installed.
+            RuntimeError: If flashinfer or required vLLM attention APIs are missing.
         """
         if not HAS_FLASHINFER:
-            raise ImportError(
+            raise RuntimeError(
                 "flashinfer is not installed. Please install it to use FlashinferAttentionWrapper."
             )
-        if not HAS_VLLM:
-            raise ImportError(
-                "vLLM is required for FlashInfer profiling alignment. "
-                "Install vllm or set PYTHONPATH to the vllm source tree."
+        if not HAS_VLLM or not callable(get_kv_cache_layout):
+            raise RuntimeError(
+                "vLLM is required for FlashInfer profiling alignment "
+                "(missing vllm.v1.attention.backends.utils.get_kv_cache_layout)."
             )
 
         self._attention_family = bind_attention_family(model_config).family
@@ -86,6 +86,19 @@ class FlashinferAttentionWrapper(BaseAttentionWrapper):
         super().init(model_config, parallel_config, block_size, device)
         if self._uses_latent_mla:
             self._raise_mla_not_implemented()
+
+        if (
+            not callable(BatchPrefillWithPagedKVCacheWrapper)
+            or not callable(BatchDecodeWithPagedKVCacheWrapper)
+        ):
+            raise RuntimeError(
+                "FlashInfer paged KV wrappers (BatchPrefillWithPagedKVCacheWrapper, "
+                "BatchDecodeWithPagedKVCacheWrapper) must be callable."
+            )
+        if not callable(_reshape_and_cache_flash):
+            raise RuntimeError(
+                "vLLM reshape_and_cache_flash op is required for FlashinferAttentionWrapper."
+            )
 
         self.kv_cache_layout = get_kv_cache_layout()
         if self.kv_cache_layout == "NHD":
@@ -389,6 +402,28 @@ class FlashinferAttentionWrapper(BaseAttentionWrapper):
         assert self.is_metadata_initialized, "Metadata is not initialized."
         if getattr(self, "_uses_latent_mla", False):
             self._raise_mla_not_implemented()
+        if not HAS_FLASHINFER:
+            raise RuntimeError(
+                "flashinfer is not installed. Please install it to use FlashinferAttentionWrapper."
+            )
+        if not HAS_VLLM or not callable(_reshape_and_cache_flash):
+            raise RuntimeError(
+                "vLLM reshape_and_cache_flash is unavailable for FlashinferAttentionWrapper."
+            )
+        if self.contains_prefill and (
+            getattr(self, "prefill_wrapper", None) is None
+            or not callable(getattr(self.prefill_wrapper, "run", None))
+        ):
+            raise RuntimeError(
+                "FlashInfer prefill_wrapper is uninitialized or incompatible."
+            )
+        if self.contains_decode and (
+            getattr(self, "decode_wrapper", None) is None
+            or not callable(getattr(self.decode_wrapper, "run", None))
+        ):
+            raise RuntimeError(
+                "FlashInfer decode_wrapper is uninitialized or incompatible."
+            )
 
         if self.is_profiling_iteration:
             # there is no need to call attention in profiling mode

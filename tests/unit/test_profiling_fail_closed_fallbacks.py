@@ -391,26 +391,37 @@ assert mod.get_fp8_gemm_executed_provider() is None
 
 def test_vllm_config_context_fails_closed_when_vllm_config_missing_or_incomplete(monkeypatch):
     from frontier.profiling.common import vllm_compat
+    from frontier.profiling.vllm_adapters import (
+        reset_active_vllm_op_adapter,
+        vllm_op_adapter_context,
+    )
+
+    reset_active_vllm_op_adapter()
+    with pytest.raises(RuntimeError, match="No active vLLM operator adapter is bound"):
+        with vllm_compat.vllm_config_context():
+            pytest.fail("vllm_config_context must fail closed when no adapter is bound")
 
     monkeypatch.setitem(sys.modules, "vllm", None)
     monkeypatch.setitem(sys.modules, "vllm.config", None)
-    with pytest.raises(ImportError, match="vllm\\.config.*required for vllm_config_context"):
-        with vllm_compat.vllm_config_context():
-            pytest.fail("vllm_config_context must not silently yield when vllm.config is absent")
+    with vllm_op_adapter_context("v0.28.0"):
+        with pytest.raises(ImportError, match="vllm\\.config.*required for vllm_config_context"):
+            with vllm_compat.vllm_config_context():
+                pytest.fail("vllm_config_context must not silently yield when vllm.config is absent")
 
-    partial = ModuleType("vllm.config")
-    partial.VllmConfig = object
-    partial.get_current_vllm_config_or_none = None
-    partial.set_current_vllm_config = None
-    monkeypatch.setitem(sys.modules, "vllm", ModuleType("vllm"))
-    monkeypatch.setitem(sys.modules, "vllm.config", partial)
-    with pytest.raises(ImportError, match="missing required symbols|required for vllm_config_context"):
-        with vllm_compat.vllm_config_context():
-            pytest.fail("vllm_config_context must fail closed on partial vllm.config")
+        partial = ModuleType("vllm.config")
+        partial.VllmConfig = object
+        partial.get_current_vllm_config_or_none = None
+        partial.set_current_vllm_config = None
+        monkeypatch.setitem(sys.modules, "vllm", ModuleType("vllm"))
+        monkeypatch.setitem(sys.modules, "vllm.config", partial)
+        with pytest.raises(ImportError, match="missing required symbols|required for vllm_config_context"):
+            with vllm_compat.vllm_config_context():
+                pytest.fail("vllm_config_context must fail closed on partial vllm.config")
 
 
 def test_vllm_config_context_uses_standalone_config_when_valid(monkeypatch):
     from frontier.profiling.common import vllm_compat
+    from frontier.profiling.vllm_adapters import vllm_op_adapter_context
 
     entered = []
     active = [None]
@@ -437,26 +448,39 @@ def test_vllm_config_context_uses_standalone_config_when_valid(monkeypatch):
     monkeypatch.setitem(sys.modules, "vllm.config", cfg_mod)
 
     sentinel_model_config = object()
-    with vllm_compat.vllm_config_context(model_config=sentinel_model_config):
-        assert active[0] is not None
-        assert active[0].model_config is sentinel_model_config
-        # Re-entrant call keeps the already-active config.
-        with vllm_compat.vllm_config_context():
-            assert len(entered) == 1
-    assert active[0] is None
+    with vllm_op_adapter_context("v0.28.0"):
+        with vllm_compat.vllm_config_context(model_config=sentinel_model_config):
+            assert active[0] is not None
+            assert active[0].model_config is sentinel_model_config
+            # Re-entrant call keeps the already-active config.
+            with vllm_compat.vllm_config_context():
+                assert len(entered) == 1
+        assert active[0] is None
 
 
 def test_get_open_port_resolution_and_fail_closed_behavior(monkeypatch):
     from frontier.profiling.common import vllm_compat
+    from frontier.profiling.vllm_adapters import (
+        reset_active_vllm_op_adapter,
+        vllm_op_adapter_context,
+    )
 
-    # 1. Both absent -> ImportError (no socket fallback).
+    reset_active_vllm_op_adapter()
+    with pytest.raises(RuntimeError, match="No active vLLM operator adapter is bound"):
+        vllm_compat.get_open_port()
+
+    # 1. Both absent -> strict ImportError per adapter (no fallback across versions or socket).
     monkeypatch.setitem(sys.modules, "vllm", None)
     monkeypatch.setitem(sys.modules, "vllm.utils", None)
     monkeypatch.setitem(sys.modules, "vllm.utils.network_utils", None)
-    with pytest.raises(ImportError, match="vLLM get_open_port is required"):
-        vllm_compat.get_open_port()
+    with vllm_op_adapter_context("v0.10.2"):
+        with pytest.raises(ImportError):
+            vllm_compat.get_open_port()
+    with vllm_op_adapter_context("v0.28.0"):
+        with pytest.raises(ImportError):
+            vllm_compat.get_open_port()
 
-    # 2. network_utils missing, vllm.utils provides get_open_port -> resolves v0.10 fallback.
+    # 2. v0.10.2 reads ONLY vllm.utils.get_open_port (never network_utils).
     vllm_pkg = ModuleType("vllm")
     vllm_utils = ModuleType("vllm.utils")
     vllm_utils.get_open_port = lambda: 45678
@@ -464,19 +488,34 @@ def test_get_open_port_resolution_and_fail_closed_behavior(monkeypatch):
     monkeypatch.setitem(sys.modules, "vllm", vllm_pkg)
     monkeypatch.setitem(sys.modules, "vllm.utils", vllm_utils)
     monkeypatch.setitem(sys.modules, "vllm.utils.network_utils", None)
-    assert vllm_compat.get_open_port() == 45678
+    with vllm_op_adapter_context("v0.10.2"):
+        assert vllm_compat.get_open_port() == 45678
+    # v0.28.0 refuses to fall back to vllm.utils when network_utils is absent.
+    with vllm_op_adapter_context("v0.28.0"):
+        with pytest.raises(ImportError):
+            vllm_compat.get_open_port()
 
-    # 3. network_utils provides get_open_port -> preferred over vllm.utils.
+    # 3. v0.28.0 / step-5-preview read ONLY vllm.utils.network_utils.get_open_port.
     net_utils = ModuleType("vllm.utils.network_utils")
     net_utils.get_open_port = lambda: 56789
     vllm_utils.network_utils = net_utils
     monkeypatch.setitem(sys.modules, "vllm.utils.network_utils", net_utils)
-    assert vllm_compat.get_open_port() == 56789
+    with vllm_op_adapter_context("v0.28.0"):
+        assert vllm_compat.get_open_port() == 56789
+    with vllm_op_adapter_context("step-5-preview"):
+        assert vllm_compat.get_open_port() == 56789
+    with vllm_op_adapter_context("v0.10.2"):
+        assert vllm_compat.get_open_port() == 45678
 
     # 4. Non-callable symbol -> RuntimeError.
     net_utils.get_open_port = "not_callable"
-    with pytest.raises(RuntimeError, match="not callable"):
-        vllm_compat.get_open_port()
+    with vllm_op_adapter_context("v0.28.0"):
+        with pytest.raises(RuntimeError, match="not callable"):
+            vllm_compat.get_open_port()
+    vllm_utils.get_open_port = "not_callable"
+    with vllm_op_adapter_context("v0.10.2"):
+        with pytest.raises(RuntimeError, match="not callable"):
+            vllm_compat.get_open_port()
 
     # 5. Unrelated transitive ImportError inside network_utils is NOT masked.
     class BrokenLoader:
@@ -490,8 +529,9 @@ def test_get_open_port_resolution_and_fail_closed_behavior(monkeypatch):
     monkeypatch.delattr(vllm_utils, "network_utils", raising=False)
     monkeypatch.delitem(sys.modules, "vllm.utils.network_utils", raising=False)
     monkeypatch.setattr(sys, "meta_path", [BrokenLoader(), *sys.meta_path])
-    with pytest.raises(ModuleNotFoundError, match="broken_transitive_dep"):
-        vllm_compat.get_open_port()
+    with vllm_op_adapter_context("v0.28.0"):
+        with pytest.raises(ModuleNotFoundError, match="broken_transitive_dep"):
+            vllm_compat.get_open_port()
 
 
 # ---------------------------------------------------------------------------
@@ -503,6 +543,21 @@ def test_rotary_embedding_fails_closed_even_when_env_or_disabled_timer_set(monke
     with _isolated_profiling_imports(monkeypatch) as stub_torch:
         from frontier.profiling.common.layers import rotary_embedding
         from frontier.profiling.common.timer_stats_store import TimerStatsStore
+        from frontier.profiling.vllm_adapters import (
+            reset_active_vllm_op_adapter,
+            vllm_op_adapter_context,
+        )
+
+        reset_active_vllm_op_adapter()
+        with pytest.raises(RuntimeError, match="No active vLLM operator adapter is bound"):
+            rotary_embedding.get_rope(
+                head_size=64,
+                rotary_dim=64,
+                max_position=128,
+                base=10000,
+                is_neox_style=True,
+                rope_scaling=None,
+            )
 
         monkeypatch.setenv("FRONTIER_PROFILING_FORCE_TORCH_FALLBACK", "1")
         monkeypatch.setenv("FRONTIER_PROFILING_FORCE_TORCH_ROPE_FALLBACK", "1")
@@ -512,15 +567,16 @@ def test_rotary_embedding_fails_closed_even_when_env_or_disabled_timer_set(monke
         monkeypatch.setitem(sys.modules, "vllm.model_executor.layers.rotary_embedding", None)
         monkeypatch.setitem(sys.modules, "vllm._custom_ops", None)
 
-        with pytest.raises(ImportError, match="pure-PyTorch RoPE fallback is disabled"):
-            rotary_embedding.get_rope(
-                head_size=64,
-                rotary_dim=64,
-                max_position=128,
-                base=10000,
-                is_neox_style=True,
-                rope_scaling=None,
-            )
+        with vllm_op_adapter_context("v0.28.0"):
+            with pytest.raises(ImportError, match="pure-PyTorch RoPE fallback is disabled"):
+                rotary_embedding.get_rope(
+                    head_size=64,
+                    rotary_dim=64,
+                    max_position=128,
+                    base=10000,
+                    is_neox_style=True,
+                    rope_scaling=None,
+                )
 
         rope = rotary_embedding.RotaryEmbedding(
             head_size=64,
@@ -544,31 +600,33 @@ def test_swiglu_step_and_mul_fails_closed_on_missing_cuda_kernel_and_active_time
         from frontier.profiling.common.layers import activation
         from frontier.profiling.common.singleton import Singleton
         from frontier.profiling.common.timer_stats_store import TimerStatsStore
+        from frontier.profiling.vllm_adapters import vllm_op_adapter_context
 
         monkeypatch.setitem(sys.modules, "vllm.model_executor.layers.activation", None)
-        act = activation.get_act_fn("swiglustep", limit=7.0)
+        with vllm_op_adapter_context("step-5-preview"):
+            act = activation.get_act_fn("swiglustep", limit=7.0)
 
-        # CUDA tensor + missing native kernel -> ImportError.
-        with pytest.raises(ImportError, match="swiglustep_and_mul_triton"):
-            act(SimpleNamespace(is_cuda=True))
+            # CUDA tensor + missing native kernel -> ImportError.
+            with pytest.raises(ImportError, match="swiglustep_and_mul_triton"):
+                act(SimpleNamespace(is_cuda=True))
 
-        # Non-CUDA tensor + no TimerStatsStore singleton -> allowed non-timed CPU reference.
-        Singleton._instances.pop(TimerStatsStore, None)
-        cpu_x = sys.modules["torch"].zeros(2, 8, is_cuda=False)
-        out = act(cpu_x)
-        assert out is not None
-        assert TimerStatsStore.get_existing() is None
+            # Non-CUDA tensor + no TimerStatsStore singleton -> allowed non-timed CPU reference.
+            Singleton._instances.pop(TimerStatsStore, None)
+            cpu_x = sys.modules["torch"].zeros(2, 8, is_cuda=False)
+            out = act(cpu_x)
+            assert out is not None
+            assert TimerStatsStore.get_existing() is None
 
-        # Non-CUDA tensor + active timing store -> RuntimeError (fail closed!).
-        TimerStatsStore(profile_method="cuda_event", disabled=False)
-        with pytest.raises(RuntimeError, match="while profiling timing is active"):
-            act(cpu_x)
+            # Non-CUDA tensor + active timing store -> RuntimeError (fail closed!).
+            TimerStatsStore(profile_method="cuda_event", disabled=False)
+            with pytest.raises(RuntimeError, match="while profiling timing is active"):
+                act(cpu_x)
 
-        # SiluAndMul / SiluAndMulWithClamp also fail closed when torch.ops._C is missing.
-        with pytest.raises(ImportError, match="silu_and_mul"):
-            activation.SiluAndMul()
-        with pytest.raises(ImportError, match="silu_and_mul_with_clamp"):
-            activation.SiluAndMulWithClamp(7.0)
+            # SiluAndMul / SiluAndMulWithClamp also fail closed when torch.ops._C is missing.
+            with pytest.raises(ImportError, match="silu_and_mul"):
+                activation.SiluAndMul()
+            with pytest.raises(ImportError, match="silu_and_mul_with_clamp"):
+                activation.SiluAndMulWithClamp(7.0)
 
 
 def test_step5_ffn_merge_fails_closed_on_missing_cuda_kernel_and_active_timer(monkeypatch):
@@ -576,27 +634,28 @@ def test_step5_ffn_merge_fails_closed_on_missing_cuda_kernel_and_active_timer(mo
         from frontier.profiling.common.singleton import Singleton
         from frontier.profiling.common.timer_stats_store import TimerStatsStore
         from frontier.profiling.linear_op import linear_op_impl
+        from frontier.profiling.vllm_adapters import vllm_op_adapter_context
 
-        linear_op_impl._load_step5_add_fp32.cache_clear()
         monkeypatch.setitem(sys.modules, "vllm.models.step5.nvidia.ops.add", None)
 
-        # Either tensor on CUDA + missing native add_fp32 -> ImportError.
-        with pytest.raises(ImportError, match="native add_fp32"):
-            linear_op_impl.step5_ffn_merge(SimpleNamespace(is_cuda=True), object())
-        with pytest.raises(ImportError, match="native add_fp32"):
-            linear_op_impl.step5_ffn_merge(SimpleNamespace(is_cuda=False), SimpleNamespace(is_cuda=True))
+        with vllm_op_adapter_context("step-5-preview"):
+            # Either tensor on CUDA + missing native add_fp32 -> ImportError.
+            with pytest.raises(ImportError, match="native add_fp32"):
+                linear_op_impl.step5_ffn_merge(SimpleNamespace(is_cuda=True), object())
+            with pytest.raises(ImportError, match="native add_fp32"):
+                linear_op_impl.step5_ffn_merge(SimpleNamespace(is_cuda=False), SimpleNamespace(is_cuda=True))
 
-        # Non-CUDA tensors + no TimerStatsStore -> allowed non-timed CPU reference.
-        Singleton._instances.pop(TimerStatsStore, None)
-        cpu_tensor = sys.modules["torch"].zeros(2, 8, is_cuda=False)
-        merged = linear_op_impl.step5_ffn_merge(cpu_tensor, cpu_tensor)
-        assert merged is not None
-        assert TimerStatsStore.get_existing() is None
+            # Non-CUDA tensors + no TimerStatsStore -> allowed non-timed CPU reference.
+            Singleton._instances.pop(TimerStatsStore, None)
+            cpu_tensor = sys.modules["torch"].zeros(2, 8, is_cuda=False)
+            merged = linear_op_impl.step5_ffn_merge(cpu_tensor, cpu_tensor)
+            assert merged is not None
+            assert TimerStatsStore.get_existing() is None
 
-        # Non-CUDA tensors + active timing store -> RuntimeError (fail closed!).
-        TimerStatsStore(profile_method="cuda_event", disabled=False)
-        with pytest.raises(RuntimeError, match="while profiling timing is active"):
-            linear_op_impl.step5_ffn_merge(cpu_tensor, cpu_tensor)
+            # Non-CUDA tensors + active timing store -> RuntimeError (fail closed!).
+            TimerStatsStore(profile_method="cuda_event", disabled=False)
+            with pytest.raises(RuntimeError, match="while profiling timing is active"):
+                linear_op_impl.step5_ffn_merge(cpu_tensor, cpu_tensor)
 
 
 # ---------------------------------------------------------------------------
@@ -653,10 +712,10 @@ def test_tensor_parallel_layers_ignores_env_var_and_uses_scoped_contextvar(monke
             fp8_gemm_execution_mode,
         )
         from frontier.profiling.common.parallel_utils import tensor_parallel_layers as tpl
+        from frontier.profiling.vllm_adapters import vllm_op_adapter_context
 
         monkeypatch.setenv("FRONTIER_FP8_GEMM_SURROGATE", "1")
         monkeypatch.setattr(tpl, "CudaTimer", lambda *a, **k: nullcontext())
-        monkeypatch.setattr(tpl, "has_legacy_block_fp8_op", lambda: False)
         monkeypatch.setitem(sys.modules, "vllm.model_executor.layers.utils", None)
 
         layer = tpl.ColumnParallelLinear(
@@ -670,20 +729,21 @@ def test_tensor_parallel_layers_ignores_env_var_and_uses_scoped_contextvar(monke
         )
         monkeypatch.setattr(layer, "_get_precision", lambda: PrecisionType.FP8)
 
-        # Even with FRONTIER_FP8_GEMM_SURROGATE=1 in env, native mode fails closed!
-        with pytest.raises(RuntimeError, match="build_fp8_linear_method_kernels"):
-            layer.apply_weights(sys.modules["torch"].zeros(2, 128), None)
+        with vllm_op_adapter_context("v0.28.0"):
+            # Even with FRONTIER_FP8_GEMM_SURROGATE=1 in env, native mode fails closed!
+            with pytest.raises(RuntimeError, match="build_fp8_linear_method_kernels"):
+                layer.apply_weights(sys.modules["torch"].zeros(2, 128), None)
 
-        # _run_unquantized_gemm on non-CUDA fails closed when vLLM utils absent & mode is NATIVE.
-        with pytest.raises(ImportError, match="vLLM is required for TP linear profiling"):
-            tpl._run_unquantized_gemm(layer, sys.modules["torch"].zeros(2, 128, is_cuda=False), layer.weight, None)
+            # _run_unquantized_gemm on non-CUDA fails closed when vLLM utils absent & mode is NATIVE.
+            with pytest.raises(ImportError, match="vLLM is required for TP linear profiling"):
+                tpl._run_unquantized_gemm(layer, sys.modules["torch"].zeros(2, 128, is_cuda=False), layer.weight, None)
 
-        # Inside scoped MEMORY_ESTIMATION_SURROGATE mode, build skips native kernels and
-        # apply_weights executes unquantized surrogate mapped to memory_estimation_surrogate.
-        with fp8_gemm_execution_mode(Fp8GemmExecutionMode.MEMORY_ESTIMATION_SURROGATE):
-            tpl.build_fp8_linear_method_kernels(layer, model_config=object())
-            out = layer.apply_weights(sys.modules["torch"].zeros(2, 128), None)
-            assert out is not None
+            # Inside scoped MEMORY_ESTIMATION_SURROGATE mode, build skips native kernels and
+            # apply_weights executes unquantized surrogate mapped to memory_estimation_surrogate.
+            with fp8_gemm_execution_mode(Fp8GemmExecutionMode.MEMORY_ESTIMATION_SURROGATE):
+                tpl.build_fp8_linear_method_kernels(layer, model_config=object())
+                out = layer.apply_weights(sys.modules["torch"].zeros(2, 128), None)
+                assert out is not None
 
         assert tpl.linear_fp8_backends_by_operator(layer) == {
             "q_b_proj": [MEMORY_ESTIMATION_SURROGATE_PROVIDER]

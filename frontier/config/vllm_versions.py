@@ -320,6 +320,17 @@ VLLM_SPECS = VLLM_VERSIONS
 DEFAULT_VLLM_VERSION = "v0.10.2"
 
 
+def resolve_vllm_version(label: str) -> str:
+    """Validate and normalize a vLLM version label to its canonical key."""
+    if not isinstance(label, str) or not label.strip():
+        raise ValueError(
+            "vllm_version must be a non-empty string; "
+            f"known versions: {', '.join(VLLM_VERSIONS)}."
+        )
+    normalized = label.strip()
+    return get_vllm_simulator_spec(normalized).label
+
+
 def get_vllm_simulator_spec(label: str) -> VllmSimulatorSpec:
     """Return the simulator specification for ``label`` or raise ValueError."""
     if label not in VLLM_VERSIONS:

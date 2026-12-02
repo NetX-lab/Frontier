@@ -9,6 +9,9 @@ from pathlib import Path
 
 from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.common.vllm_compat import check_vllm_version
+from frontier.profiling.vllm_adapters import validate_supported_vllm_version
+
+SUPPORTED_VLLM_VERSIONS = ("step-5-preview",)
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.attention.step5_attn.inputs import build_profile_inputs, read_profile_inputs
 from frontier.profiling.attention.step5_attn.rows import rows_to_dataframe
@@ -61,6 +64,12 @@ def parse_args(argv=None):
 
 def main(argv=None):
     args = parse_args(argv)
+    if not args.dry_run:
+        validate_supported_vllm_version(
+            args.vllm_version,
+            SUPPORTED_VLLM_VERSIONS,
+            component="attention.step5_attn.main",
+        )
     config = ModelConfig.from_model_name(args.model)
     if args.warmup_iterations < 1 or args.profile_iterations < 2:
         raise ValueError("At least one warmup and two measured iterations are required")

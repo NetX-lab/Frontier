@@ -14,23 +14,9 @@ after ``ensure_vllm_single_rank_parallel_state`` and inside
 from __future__ import annotations
 
 from contextlib import contextmanager
-from functools import lru_cache
 from typing import Iterator, Sequence
 
 import torch
-
-LEGACY_BLOCK_FP8_OP_NAME = "apply_w8a8_block_fp8_linear"
-
-
-@lru_cache(maxsize=1)
-def has_legacy_block_fp8_op() -> bool:
-    """Return whether the installed vLLM registers the 0.10 block-FP8 op."""
-
-    import vllm.model_executor.layers.quantization.utils.fp8_utils  # noqa: F401
-
-    return hasattr(torch.ops, "vllm") and hasattr(
-        torch.ops.vllm, LEGACY_BLOCK_FP8_OP_NAME
-    )
 
 
 @contextmanager
@@ -106,6 +92,4 @@ class Fp8LinearMethodKernel:
 
 __all__ = [
     "Fp8LinearMethodKernel",
-    "LEGACY_BLOCK_FP8_OP_NAME",
-    "has_legacy_block_fp8_op",
 ]

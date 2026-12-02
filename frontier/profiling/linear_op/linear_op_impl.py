@@ -1,5 +1,3 @@
-from contextlib import nullcontext
-from functools import cache
 from typing import Optional
 
 import torch
@@ -88,26 +86,29 @@ def _build_untimed_norm(config: ModelConfig, hidden_dim: int) -> torch.nn.Module
     return _build_norm(config, hidden_dim)
 
 
-@cache
-def _load_step5_add_fp32():
-    try:
-        from vllm.models.step5.nvidia.ops.add import add_fp32
-    except ImportError as exc:
-        raise ImportError(
-            "Step FFN merge profiling requires native add_fp32 from the Step vLLM image."
-        ) from exc
-    if not callable(add_fp32):
-        raise ImportError(
-            "Step FFN merge profiling requires a callable native add_fp32 from "
-            "the Step vLLM image."
-        )
-    return add_fp32
+from frontier.profiling.vllm_adapters import (
+    get_active_vllm_op_adapter,
+    validate_supported_vllm_version,
+)
 
 
-def step5_ffn_merge(routed: torch.Tensor, shared: torch.Tensor) -> torch.Tensor:
+def step5_ffn_merge(
+    routed: torch.Tensor,
+    shared: torch.Tensor,
+    *,
+    vllm_version: Optional[str] = None,
+) -> torch.Tensor:
     """Sum the native BF16 FFN branches into FP32 without CUDA or timed surrogates."""
+    if vllm_version is not None:
+        validate_supported_vllm_version(
+            vllm_version,
+            ("step-5-preview",),
+            component="step5_ffn_merge",
+        )
     if getattr(routed, "is_cuda", False) or getattr(shared, "is_cuda", False):
-        return _load_step5_add_fp32()(routed, shared)
+        return get_active_vllm_op_adapter(vllm_version).step5_ffn_merge(
+            routed, shared
+        )
     if is_profiling_timing_active():
         raise RuntimeError(
             "step5_ffn_merge cannot use CPU PyTorch arithmetic while profiling "
@@ -1206,7 +1207,7 @@ class GPTModel(torch.nn.Module):
             # that output's shape and dtype.
             if self._profile_final_residual:
                 with self.final_residual_timer:
-                    _load_step5_add_fp32()(embedded, residual)
+                    get_active_vllm_op_adapter().step5_ffn_merge(embedded, residual)
 
         if self._profile_target_embedded_mtp:
             if self._profile_mtp_fusion_proj:

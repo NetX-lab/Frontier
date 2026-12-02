@@ -98,18 +98,18 @@ def test_native_installed_version_check_rejects_unknown_label(monkeypatch):
     assert all(valid in message for valid in VLLM_VERSIONS)
 
 
-@pytest.mark.parametrize("module,argv", [
-    ("linear_op.main", ["--models", "qwen2_dense_test", "--disable_ray"]),
-    ("moe.main", ["--device", "h200", "--disable_ray"]),
-    ("attention.main", ["--disable_ray"]),
+@pytest.mark.parametrize("module,argv,label", [
+    ("linear_op.main", ["--models", "qwen2_dense_test", "--disable_ray"], "v0.28.0"),
+    ("moe.main", ["--device", "h200", "--disable_ray"], "v0.28.0"),
+    ("attention.main", ["--disable_ray"], "v0.10.2"),
 ])
-def test_version_mismatch_precedes_measurement(monkeypatch, tmp_path, module, argv):
+def test_version_mismatch_precedes_measurement(monkeypatch, tmp_path, module, argv, label):
     entry = importlib.import_module("frontier.profiling." + module)
     monkeypatch.setitem(sys.modules, "vllm", SimpleNamespace(__version__="wrong"))
     monkeypatch.setattr(entry, "require_profiling_dependencies", lambda *_: None)
     monkeypatch.setattr(entry, "_get_available_gpus", lambda *_: pytest.fail("GPU setup started before the version check"))
-    monkeypatch.setattr(sys, "argv", ["profiler", *argv, "--output_dir", str(tmp_path), "--vllm_version", "v0.28.0"])
-    with pytest.raises(RuntimeError, match="vLLM version mismatch for v0.28.0"):
+    monkeypatch.setattr(sys, "argv", ["profiler", *argv, "--output_dir", str(tmp_path), "--vllm_version", label])
+    with pytest.raises(RuntimeError, match=f"vLLM version mismatch for {label}"):
         entry.main()
 
 
@@ -445,21 +445,35 @@ NATIVE_ENTRYPOINTS = [
 ]
 
 
-@pytest.mark.parametrize("module", NATIVE_ENTRYPOINTS)
-@pytest.mark.parametrize("label", ["v0.10.2", "v0.28.0"])
-@pytest.mark.parametrize("matching", [False, True])
-def test_every_native_entrypoint_reaches_version_check_before_measurement(monkeypatch, tmp_path, module, label, matching):
+SUPPORTED_ENTRYPOINT_LABELS = {
+    "linear_op.main": ("v0.10.2", "v0.28.0"),
+    "attention.main": ("v0.10.2",),
+    "moe.main": ("v0.10.2", "v0.28.0"),
+    "other_overhead.kernel_gap.main": ("v0.10.2", "v0.28.0"),
+    "attention.gdn.main": ("v0.10.2",),
+    "attention.step5_attn.main": ("step-5-preview",),
+    "attention.dsa.full_dummy": ("v0.28.0",),
+    "attention.dsa.main": ("v0.28.0",),
+    "attention.dsv4_attn.main": ("v0.28.0",),
+    "other_overhead.engine_step_ops.dsv4_kv_cache_blocks": ("v0.10.2", "v0.28.0"),
+    DISPATCH_PROBE: ("v0.10.2", "v0.28.0"),
+    EP_KV_OVERLAP: ("v0.10.2", "v0.28.0"),
+    "collectives.vllm_collective_benchmark": ("v0.10.2", "v0.28.0"),
+}
+
+RESTRICTED_UNSUPPORTED_LABELS = {
+    "attention.main": ("v0.28.0", "step-5-preview"),
+    "attention.gdn.main": ("v0.28.0", "step-5-preview"),
+    "attention.step5_attn.main": ("v0.10.2", "v0.28.0"),
+    "attention.dsa.full_dummy": ("v0.10.2", "step-5-preview"),
+    "attention.dsa.main": ("v0.10.2", "step-5-preview"),
+    "attention.dsv4_attn.main": ("v0.10.2", "step-5-preview"),
+}
+
+
+def _build_native_entrypoint_argv(monkeypatch, tmp_path, module, entry, label):
     import json
-    entry = import_entry(module)
-    installed = VLLM_VERSIONS[label].installed_version if matching else "wrong-runtime"
-    monkeypatch.setitem(sys.modules, "vllm", SimpleNamespace(__version__=installed))
-    reached = []
-    def admission(selected):
-        reached.append(selected)
-        check_vllm_version(selected)
-        # Stop at admission: none of these CPU-only tests starts measurement.
-        raise _BoundaryReached()
-    monkeypatch.setattr(entry, "check_vllm_version", admission)
+
     argv = ["--vllm_version", label, "--output_dir", str(tmp_path)]
     if module in ("linear_op.main", "attention.main", "moe.main"):
         argv += ["--disable_ray"]
@@ -527,12 +541,62 @@ def test_every_native_entrypoint_reaches_version_check_before_measurement(monkey
         config_path = tmp_path / "config.json"
         config_path.write_text(json.dumps(config))
         argv = ["--vllm_version", label, "--config", str(config_path)]
+    return argv
+
+
+@pytest.mark.parametrize(
+    "module,label",
+    [
+        (module, label)
+        for module in NATIVE_ENTRYPOINTS
+        for label in SUPPORTED_ENTRYPOINT_LABELS[module]
+    ],
+)
+@pytest.mark.parametrize("matching", [False, True])
+def test_every_native_entrypoint_reaches_version_check_before_measurement(monkeypatch, tmp_path, module, label, matching):
+    entry = import_entry(module)
+    installed = VLLM_VERSIONS[label].installed_version if matching else "wrong-runtime"
+    monkeypatch.setitem(sys.modules, "vllm", SimpleNamespace(__version__=installed))
+    reached = []
+    def admission(selected):
+        reached.append(selected)
+        check_vllm_version(selected)
+        # Stop at admission: none of these CPU-only tests starts measurement.
+        raise _BoundaryReached()
+    monkeypatch.setattr(entry, "check_vllm_version", admission)
+    argv = _build_native_entrypoint_argv(monkeypatch, tmp_path, module, entry, label)
     monkeypatch.setattr(sys, "argv", ["profiler", *argv])
     with pytest.raises(_BoundaryReached if matching else RuntimeError) as raised:
         entry.main()
     assert reached == [label]
     if not matching:
         assert all(value in str(raised.value) for value in (label, VLLM_VERSIONS[label].installed_version, installed))
+
+
+@pytest.mark.parametrize(
+    "module,label",
+    [
+        (module, label)
+        for module, labels in RESTRICTED_UNSUPPORTED_LABELS.items()
+        for label in labels
+    ],
+)
+def test_restricted_native_entrypoints_reject_unsupported_versions_before_admission(
+    monkeypatch, tmp_path, module, label
+):
+    entry = import_entry(module)
+    monkeypatch.setitem(
+        sys.modules,
+        "vllm",
+        SimpleNamespace(__version__=VLLM_VERSIONS[label].installed_version),
+    )
+    reached = []
+    monkeypatch.setattr(entry, "check_vllm_version", lambda selected: reached.append(selected))
+    argv = _build_native_entrypoint_argv(monkeypatch, tmp_path, module, entry, label)
+    monkeypatch.setattr(sys, "argv", ["profiler", *argv])
+    with pytest.raises((ValueError, RuntimeError)):
+        entry.main()
+    assert reached == []
 
 
 @pytest.mark.parametrize("module,position", [

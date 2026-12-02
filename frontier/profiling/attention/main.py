@@ -36,8 +36,6 @@ import sys
 import warnings
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
-from concurrent.futures import ProcessPoolExecutor, as_completed
-import multiprocessing as mp
 
 import pandas as pd
 from tqdm import tqdm
@@ -100,11 +98,20 @@ from frontier.profiling.common.worker_attestation import (
     ensure_unverified_runtime_output_allowed,
     run_preflight_version_and_dependency_checks,
     sidecar_path_for,
-    validate_worker_payloads_or_quarantine,
-    write_unverified_debug_quarantine,
     write_verified_provenance_sidecar,
 )
-from frontier.provenance.contract import LaunchTopology, get_operation_contract
+from frontier.profiling.attention.runners import (
+    infer_attention_platform,
+    inspect_attention_runner_spec,
+    load_attention_runner,
+    resolve_attention_runner_spec,
+)
+from frontier.profiling.attention.runners.v0_10_2_standalone import (
+    _QuarantineWritten,
+    _attest_ray_attention_wrappers,
+)
+from frontier.profiling.vllm_adapters import bind_vllm_op_adapter
+from frontier.provenance.contract import get_operation_contract
 
 
 def _ensure_torch_available():
@@ -177,20 +184,6 @@ def _get_available_gpus(num_gpus: int) -> List[int]:
     return available[:num_gpus]
 
 
-# Global variable to track if CUDA has been initialized in this process
-_CUDA_INITIALIZED = False
-_CUDA_GPU_ID = None
-
-
-_WORKER_PROCESS_ATTESTATIONS: Dict[Tuple[int, int], Dict[str, Any]] = {}
-
-
-class _QuarantineWritten(Exception):
-    def __init__(self, path: Path) -> None:
-        self.path = path
-        super().__init__(str(path))
-
-
 def _resolve_attention_executed_provider(attention_backend: Any) -> Tuple[str, str]:
     backend_name = (
         attention_backend.value
@@ -221,258 +214,6 @@ def _collect_attention_suppressed_paths(args: argparse.Namespace) -> Tuple[Path,
             suppressed.append(path)
             suppressed.append(sidecar_path_for(path))
     return tuple(suppressed)
-
-
-def _quarantine_attention_on_error(
-    attestation_state: Dict[str, Any],
-    *,
-    launcher: str,
-    world_size: int,
-    tp_size: int,
-    platform: str,
-    error: Exception,
-) -> None:
-    topology = LaunchTopology(
-        launcher=launcher,
-        world_size=world_size,
-        nnodes=1,
-        nproc_per_node=world_size,
-        tp_size=max(1, int(tp_size)),
-        logical_tp_emulation=(int(tp_size) > 1 and int(world_size) == 1),
-    )
-    executed_provider, _ = _resolve_attention_executed_provider(
-        attestation_state["attention_backend"]
-    )
-    quarantine_path = write_unverified_debug_quarantine(
-        target_path=attestation_state["target_path"],
-        default_stem="attention",
-        vllm_version_label=attestation_state["vllm_version"],
-        producer_family="attention",
-        op_family="attention",
-        execution_mode="standalone",
-        executed_provider=executed_provider,
-        errors=(str(error),),
-        suppressed_production_paths=attestation_state["suppressed_paths"],
-        launch_topology=topology,
-        extra={"platform": platform},
-    )
-    raise _QuarantineWritten(quarantine_path) from error
-
-
-def _validate_attention_worker_payloads(
-    payloads: list[dict],
-    *,
-    attestation_state: Dict[str, Any] | None,
-    launcher: str,
-    world_size: int,
-    tp_size: int,
-    platform: str,
-) -> None:
-    if attestation_state is None:
-        return
-    topology = LaunchTopology(
-        launcher=launcher,
-        world_size=world_size,
-        nnodes=1,
-        nproc_per_node=world_size,
-        tp_size=max(1, int(tp_size)),
-        logical_tp_emulation=(int(tp_size) > 1 and int(world_size) == 1),
-    )
-    validated_receipts, quarantine_path = validate_worker_payloads_or_quarantine(
-        payloads,
-        allow_unverified_runtime=bool(attestation_state.get("allow_unverified_runtime", False)),
-        target_path=attestation_state["target_path"],
-        default_stem="attention",
-        vllm_version_label=attestation_state["vllm_version"],
-        platform=platform,
-        producer_family="attention",
-        op_family="attention",
-        execution_mode="standalone",
-        launch_topology=topology,
-        suppressed_production_paths=attestation_state["suppressed_paths"],
-        require_timing_admissible=True,
-        allow_shared_device_uuid=(int(world_size) == 1),
-    )
-    if quarantine_path is not None:
-        raise _QuarantineWritten(quarantine_path)
-    attestation_state["last_topology"] = topology
-    attestation_state["last_receipts"] = validated_receipts
-    attestation_state["last_platform"] = platform
-
-
-def _attest_ray_attention_wrappers(
-    model_wrappers: list[Any],
-    *,
-    args: argparse.Namespace,
-    tp_size: int,
-    attestation_state: Dict[str, Any] | None,
-) -> None:
-    if attestation_state is None:
-        return
-    try:
-        receipt_payloads = ray.get(
-            [
-                wrapper.attest_runtime.remote(
-                    worker_kind="ray_actor",
-                    global_rank=rank_idx,
-                    local_rank=rank_idx,
-                    vllm_version=args.vllm_version,
-                )
-                for rank_idx, wrapper in enumerate(model_wrappers)
-            ]
-        )
-    except Exception as exc:
-        if attestation_state.get("allow_unverified_runtime"):
-            _quarantine_attention_on_error(
-                attestation_state,
-                launcher="ray",
-                world_size=len(model_wrappers),
-                tp_size=tp_size,
-                platform=detect_platform(torch),
-                error=exc,
-            )
-        raise
-    _validate_attention_worker_payloads(
-        receipt_payloads,
-        attestation_state=attestation_state,
-        launcher="ray",
-        world_size=len(model_wrappers),
-        tp_size=tp_size,
-        platform=detect_platform(torch),
-    )
-
-
-def _attest_single_attention_wrapper(
-    wrapper: Any,
-    *,
-    args: argparse.Namespace,
-    tp_size: int,
-    attestation_state: Dict[str, Any] | None,
-) -> None:
-    if attestation_state is None:
-        return
-    try:
-        receipt_payload = wrapper.attest_runtime(
-            worker_kind="driver",
-            global_rank=0,
-            local_rank=0,
-            vllm_version=args.vllm_version,
-        )
-    except Exception as exc:
-        if attestation_state.get("allow_unverified_runtime"):
-            _quarantine_attention_on_error(
-                attestation_state,
-                launcher="single_process",
-                world_size=1,
-                tp_size=tp_size,
-                platform=detect_platform(torch),
-                error=exc,
-            )
-        raise
-    _validate_attention_worker_payloads(
-        [receipt_payload],
-        attestation_state=attestation_state,
-        launcher="single_process",
-        world_size=1,
-        tp_size=tp_size,
-        platform=detect_platform(torch),
-    )
-
-
-def _worker_attest_attention_task(
-    task_args: Tuple[int, int, Dict[str, Any], Dict[str, Any]],
-) -> Dict[str, Any]:
-    """Attest a ProcessPoolExecutor attention worker once per worker process."""
-    global _CUDA_INITIALIZED, _CUDA_GPU_ID
-    torch_module = _ensure_torch_available()
-    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
-
-    gpu_id, gpu_local_idx, model_config_dict, wrapper_args = task_args
-    if not _CUDA_INITIALIZED:
-        raise RuntimeError(
-            f"Worker received attestation for GPU {gpu_id} before GPU initializer ran."
-        )
-    if _CUDA_GPU_ID != gpu_id:
-        raise RuntimeError(
-            f"Worker initialized with GPU {_CUDA_GPU_ID} but received attestation for GPU {gpu_id}."
-        )
-    if torch_module.cuda.current_device() != gpu_local_idx:
-        raise RuntimeError(
-            f"Worker current device {torch_module.cuda.current_device()} does not match expected local index {gpu_local_idx}."
-        )
-    key = (os.getpid(), gpu_id)
-    if key in _WORKER_PROCESS_ATTESTATIONS:
-        return _WORKER_PROCESS_ATTESTATIONS[key]
-    wrapper = AttentionWrapper(
-        model_config=ModelConfig(**model_config_dict),
-        parallel_config=ParallelConfig(
-            tensor_parallel_size=wrapper_args["tensor_parallel_size"],
-            pipeline_parallel_size=1,
-        ),
-        max_num_blocks=wrapper_args["max_num_blocks"],
-        max_model_len=wrapper_args["max_model_len"],
-        block_size=wrapper_args["block_size"],
-        attention_backend=wrapper_args["attention_backend"],
-        dtype=wrapper_args["dtype"],
-        profile_method=wrapper_args.get("profile_method", "record_function"),
-        output_dir=wrapper_args["output_dir"],
-        vllm_version=wrapper_args["vllm_version"],
-    )
-    receipt = wrapper.attest_runtime(
-        worker_kind="process_pool_worker",
-        global_rank=int(wrapper_args.get("global_rank", gpu_local_idx)),
-        local_rank=gpu_local_idx,
-        vllm_version=wrapper_args["vllm_version"],
-    )
-    _WORKER_PROCESS_ATTESTATIONS[key] = receipt
-    return receipt
-
-
-def _attest_process_pool_executors(
-    executors: list[ProcessPoolExecutor],
-    available_gpus: list[int],
-    gpu_local_idx_map: dict[int, int],
-    model_config_dict: dict[str, Any],
-    wrapper_args: dict[str, Any],
-    *,
-    tp_size: int,
-    attestation_state: Dict[str, Any] | None,
-) -> None:
-    if attestation_state is None:
-        return
-    attest_futures = [
-        executor.submit(
-            _worker_attest_attention_task,
-            (
-                gpu_id,
-                gpu_local_idx_map[gpu_id],
-                model_config_dict,
-                {**wrapper_args, "global_rank": rank_idx},
-            ),
-        )
-        for rank_idx, (executor, gpu_id) in enumerate(zip(executors, available_gpus))
-    ]
-    try:
-        receipt_payloads = [future.result() for future in attest_futures]
-    except Exception as exc:
-        if attestation_state.get("allow_unverified_runtime"):
-            _quarantine_attention_on_error(
-                attestation_state,
-                launcher="process_pool",
-                world_size=len(available_gpus),
-                tp_size=tp_size,
-                platform=detect_platform(torch),
-                error=exc,
-            )
-        raise
-    _validate_attention_worker_payloads(
-        receipt_payloads,
-        attestation_state=attestation_state,
-        launcher="process_pool",
-        world_size=len(available_gpus),
-        tp_size=tp_size,
-        platform=detect_platform(torch),
-    )
 
 
 def _write_attention_sidecar(
@@ -520,219 +261,6 @@ def _write_attention_sidecar(
             "kernel_provenance": standalone_stamp,
         },
     )
-
-
-def _worker_init_gpu(gpu_id: int, gpu_local_idx: int) -> None:
-    """
-    Initialize worker process with specific GPU binding.
-
-    This function must be called BEFORE any profiling task runs in the worker.
-    Bind by local CUDA index from the parent visible set instead of mutating
-    CUDA_VISIBLE_DEVICES at runtime.
-    """
-    global _CUDA_INITIALIZED, _CUDA_GPU_ID
-    torch_module = _ensure_torch_available()
-
-    if _CUDA_INITIALIZED:
-        if _CUDA_GPU_ID != gpu_id:
-            raise RuntimeError(
-                f"Worker already initialized with GPU {_CUDA_GPU_ID}, cannot reinitialize for GPU {gpu_id}."
-            )
-        return
-
-    torch_module.cuda.set_device(gpu_local_idx)
-    _CUDA_INITIALIZED = True
-    _CUDA_GPU_ID = gpu_id
-
-
-def _worker_profile_attention_task(
-    task_args: Tuple[int, int, Dict[str, Any], Dict[str, Any], Dict[str, Any]]
-) -> Dict[str, Any]:
-    """
-    Worker function for multiprocessing attention profiling.
-
-    Args:
-        task_args: Tuple of (gpu_id, model_config_dict, wrapper_args, input_dict)
-
-    Returns:
-        Profiling result dictionary.
-    """
-    global _CUDA_INITIALIZED, _CUDA_GPU_ID
-    torch_module = _ensure_torch_available()
-    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
-
-    gpu_id, gpu_local_idx, model_config_dict, wrapper_args, input_dict = task_args
-
-    if not _CUDA_INITIALIZED:
-        raise RuntimeError(
-            f"Worker received task for GPU {gpu_id} before GPU initializer ran."
-        )
-
-    if _CUDA_GPU_ID != gpu_id:
-        # This worker was initialized with a different GPU
-        # This should not happen with proper task distribution
-        raise RuntimeError(
-            f"Worker initialized with GPU {_CUDA_GPU_ID} but received task for GPU {gpu_id}. "
-            f"This indicates a task distribution bug."
-        )
-    if torch_module.cuda.current_device() != gpu_local_idx:
-        raise RuntimeError(
-            f"Worker current device {torch_module.cuda.current_device()} does not match expected local index {gpu_local_idx}."
-        )
-
-    # Reconstruct ModelConfig from dict
-    model_config = ModelConfig(**model_config_dict)
-
-    # Reconstruct ParallelConfig
-    parallel_config = ParallelConfig(
-        tensor_parallel_size=wrapper_args["tensor_parallel_size"],
-        pipeline_parallel_size=1,
-    )
-
-    # Reconstruct AttentionInput
-    attention_input = AttentionInput(
-        batch_size=input_dict["batch_size"],
-        prefill_chunk_size=input_dict["prefill_chunk_size"],
-        kv_cache_size=input_dict["kv_cache_size"],
-        is_prefill=input_dict["is_prefill"],
-    )
-
-    # Create wrapper and run profiling
-    wrapper = AttentionWrapper(
-        model_config=model_config,
-        parallel_config=parallel_config,
-        max_num_blocks=wrapper_args["max_num_blocks"],
-        max_model_len=wrapper_args["max_model_len"],
-        block_size=wrapper_args["block_size"],
-        attention_backend=wrapper_args["attention_backend"],
-        dtype=wrapper_args["dtype"],
-        profile_method=wrapper_args.get("profile_method", "record_function"),
-        output_dir=wrapper_args["output_dir"],
-        vllm_version=wrapper_args["vllm_version"],
-    )
-
-    result = wrapper.profile(attention_input)
-    return result
-
-
-def _worker_profile_mixed_attention_task(
-    task_args: Tuple[int, int, Dict[str, Any], Dict[str, Any], Dict[str, Any]]
-) -> Dict[str, Any]:
-    """
-    Worker function for multiprocessing mixed-batch attention profiling.
-
-    Args:
-        task_args: Tuple of (gpu_id, model_config_dict, wrapper_args, mixed_input_dict)
-
-    Returns:
-        Profiling result dictionary.
-    """
-    from frontier.profiling.attention.standalone.mixed_attention_input import MixedAttentionInput
-    torch_module = _ensure_torch_available()
-    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
-
-    gpu_id, gpu_local_idx, model_config_dict, wrapper_args, mixed_input_dict = task_args
-
-    global _CUDA_INITIALIZED, _CUDA_GPU_ID
-    if not _CUDA_INITIALIZED:
-        raise RuntimeError(
-            f"Worker received mixed task for GPU {gpu_id} before GPU initializer ran."
-        )
-
-    if _CUDA_GPU_ID != gpu_id:
-        raise RuntimeError(
-            f"Worker initialized with GPU {_CUDA_GPU_ID} but received task for GPU {gpu_id}. "
-            f"This indicates a task distribution bug."
-        )
-    if torch_module.cuda.current_device() != gpu_local_idx:
-        raise RuntimeError(
-            f"Worker current device {torch_module.cuda.current_device()} does not match expected local index {gpu_local_idx}."
-        )
-
-    # Reconstruct ModelConfig from dict
-    model_config = ModelConfig(**model_config_dict)
-
-    # Reconstruct ParallelConfig
-    parallel_config = ParallelConfig(
-        tensor_parallel_size=wrapper_args["tensor_parallel_size"],
-        pipeline_parallel_size=1,
-    )
-
-    # Reconstruct MixedAttentionInput
-    mixed_input = MixedAttentionInput(
-        seq_lens=list(mixed_input_dict["seq_lens"]),
-        kv_cache_size=mixed_input_dict["kv_cache_size"],
-        mode=mixed_input_dict["mode"],
-    )
-
-    # Create wrapper and run profiling
-    wrapper = AttentionWrapper(
-        model_config=model_config,
-        parallel_config=parallel_config,
-        max_num_blocks=wrapper_args["max_num_blocks"],
-        max_model_len=wrapper_args["max_model_len"],
-        block_size=wrapper_args["block_size"],
-        attention_backend=wrapper_args["attention_backend"],
-        dtype=wrapper_args["dtype"],
-        profile_method=wrapper_args.get("profile_method", "record_function"),
-        output_dir=wrapper_args["output_dir"],
-        vllm_version=wrapper_args["vllm_version"],
-    )
-
-    result = wrapper.profile_mixed(mixed_input)
-    return result
-
-
-def _worker_profile_true_mixed_attention_task(
-    task_args: Tuple[int, int, Dict[str, Any], Dict[str, Any], Dict[str, Any]]
-) -> Dict[str, Any]:
-    """Worker function for multiprocessing true mixed-batch attention profiling."""
-    from frontier.profiling.attention.standalone.true_mixed_batch_input import TrueMixedBatchInput
-    torch_module = _ensure_torch_available()
-    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
-
-    gpu_id, gpu_local_idx, model_config_dict, wrapper_args, true_mixed_input_dict = task_args
-
-    global _CUDA_INITIALIZED, _CUDA_GPU_ID
-    if not _CUDA_INITIALIZED:
-        raise RuntimeError(
-            f"Worker received true mixed task for GPU {gpu_id} before GPU initializer ran."
-        )
-    if _CUDA_GPU_ID != gpu_id:
-        raise RuntimeError(
-            f"Worker initialized with GPU {_CUDA_GPU_ID} but received task for GPU {gpu_id}. "
-            f"This indicates a task distribution bug."
-        )
-    if torch_module.cuda.current_device() != gpu_local_idx:
-        raise RuntimeError(
-            f"Worker current device {torch_module.cuda.current_device()} does not match expected local index {gpu_local_idx}."
-        )
-
-    model_config = ModelConfig(**model_config_dict)
-    parallel_config = ParallelConfig(
-        tensor_parallel_size=wrapper_args["tensor_parallel_size"],
-        pipeline_parallel_size=1,
-    )
-    true_mixed_input = TrueMixedBatchInput(
-        prefill_seq_lens=list(true_mixed_input_dict["prefill_seq_lens"]),
-        prefill_kv_cache_sizes=list(true_mixed_input_dict["prefill_kv_cache_sizes"]),
-        decode_kv_cache_sizes=list(true_mixed_input_dict["decode_kv_cache_sizes"]),
-    )
-
-    wrapper = AttentionWrapper(
-        model_config=model_config,
-        parallel_config=parallel_config,
-        max_num_blocks=wrapper_args["max_num_blocks"],
-        max_model_len=wrapper_args["max_model_len"],
-        block_size=wrapper_args["block_size"],
-        attention_backend=wrapper_args["attention_backend"],
-        dtype=wrapper_args["dtype"],
-        profile_method=wrapper_args.get("profile_method", "record_function"),
-        output_dir=wrapper_args["output_dir"],
-        vllm_version=wrapper_args["vllm_version"],
-    )
-
-    return wrapper.profile_true_mixed(true_mixed_input)
 
 
 def _precision_to_torch_dtype(precision: str) -> torch.dtype:
@@ -837,6 +365,11 @@ def _validate_cli_conflicts(args: argparse.Namespace) -> None:
             raise ValueError(
                 "--vllm_mla_cuda_op_log cannot be combined with mixed profiling modes."
             )
+    if str(args.attention_backend).upper() == AttentionBackend.NO_OP.value:
+        raise ValueError(
+            "--attention_backend NO_OP is retired and banned; select "
+            "FLASHINFER, VLLM_ROCM, or FLASHINFER_MLA with --vllm_mla_cuda_op_log."
+        )
 
 
 def _filter_standard_attention_inputs_by_memory(
@@ -1234,654 +767,6 @@ def _build_attention_combined_df(
     return pd.concat(partitions, ignore_index=True)
 
 
-def profile_model(
-    args: argparse.Namespace,
-    model: str,
-    num_tensor_parallel_workers: int,
-    input_combinations: List[AttentionInput],
-    max_num_blocks: int,
-    dtype: torch.dtype,
-    pbar: Any,
-    attestation_state: Dict[str, Any] | None = None,
-):
-    """
-    Profile standard attention operations for a given model.
-
-    Multi-GPU support:
-    - Ray mode: Uses Ray actors for distributed profiling
-    - Non-Ray mode with num_gpus > 1: Uses ProcessPoolExecutor for multi-GPU profiling
-    - Non-Ray mode with num_gpus = 1: Sequential single-GPU profiling
-    """
-    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
-
-    model_config = ModelConfig.from_model_name(model)
-    resolved_dtype, _ = _resolve_precision_for_model(model_config, args.precision, model)
-    dtype = resolved_dtype
-    parallel_config = ParallelConfig(
-        tensor_parallel_size=num_tensor_parallel_workers,
-        pipeline_parallel_size=1,
-    )
-
-    all_results = []
-
-    # Determine available GPUs for non-Ray mode
-    available_gpus = _get_available_gpus(args.num_gpus)
-    actual_num_gpus = len(available_gpus)
-
-    if actual_num_gpus < args.num_gpus:
-        raise RuntimeError(
-            f"Requested {args.num_gpus} GPUs but only found {actual_num_gpus} visible (CUDA_VISIBLE_DEVICES={os.environ.get('CUDA_VISIBLE_DEVICES', '')}). "
-            "Please adjust --num_gpus or CUDA_VISIBLE_DEVICES."
-        )
-
-    # Common wrapper arguments
-    wrapper_args = {
-        "tensor_parallel_size": num_tensor_parallel_workers,
-        "max_num_blocks": max_num_blocks,
-        "max_model_len": args.max_model_len,
-        "block_size": args.block_size,
-        "attention_backend": args.attention_backend,
-        "dtype": dtype,
-        "profile_method": args.profile_method,
-        "output_dir": args.output_dir,
-        "vllm_version": args.vllm_version,
-    }
-
-    # Convert model_config to dict for multiprocessing serialization
-    model_config_dict = model_config.to_dict()
-
-    if not args.disable_ray:
-        # Ray mode
-        if not RAY_AVAILABLE:
-            raise RuntimeError("Ray is not available. Use --disable_ray flag.")
-
-        promises = []
-        model_wrapper_actor = ray.remote(
-            num_cpus=1,
-            num_gpus=1,
-        )(
-            AttentionWrapper,
-        ).options(runtime_env={"env_vars": {"KINETO_LOG_LEVEL": "5"}})
-
-        model_wrappers = [
-            model_wrapper_actor.remote(
-                model_config,
-                parallel_config,
-                max_num_blocks,
-                args.max_model_len,
-                args.block_size,
-                args.attention_backend,
-                dtype,
-                args.profile_method,
-                args.output_dir,
-                args.vllm_version,
-            )
-            for _ in range(args.num_gpus)
-        ]
-        _attest_ray_attention_wrappers(
-            model_wrappers,
-            args=args,
-            tp_size=num_tensor_parallel_workers,
-            attestation_state=attestation_state,
-        )
-
-        for attention_input in input_combinations:
-            worker_id = len(promises) % args.num_gpus
-            promise = model_wrappers[worker_id].profile.remote(attention_input)
-            promises.append(promise)
-
-            if len(promises) >= args.num_gpus:
-                results = ray.get(promises)
-                all_results.extend(results)
-                promises = []
-
-            pbar.update(1)
-
-        if promises:
-            results = ray.get(promises)
-            all_results.extend(results)
-
-    elif actual_num_gpus > 1:
-        # Non-Ray multi-GPU mode: use multiple single-worker executors
-        # Each executor is bound to a specific GPU
-        gpu_local_idx_map = {
-            gpu_id: local_idx for local_idx, gpu_id in enumerate(available_gpus)
-        }
-        tasks_by_gpu = {gpu_id: [] for gpu_id in available_gpus}
-        for idx, attention_input in enumerate(input_combinations):
-            gpu_id = available_gpus[idx % actual_num_gpus]
-            gpu_local_idx = gpu_local_idx_map[gpu_id]
-            input_dict = {
-                "batch_size": attention_input.batch_size,
-                "prefill_chunk_size": attention_input.prefill_chunk_size,
-                "kv_cache_size": attention_input.kv_cache_size,
-                "is_prefill": attention_input.is_prefill,
-            }
-            tasks_by_gpu[gpu_id].append(
-                (gpu_id, gpu_local_idx, model_config_dict, wrapper_args, input_dict)
-            )
-
-        ctx = mp.get_context('spawn')
-        executors = []
-        all_futures = []
-        future_to_task = {}
-        try:
-            for gpu_id in available_gpus:
-                executor = ProcessPoolExecutor(
-                    max_workers=1,
-                    mp_context=ctx,
-                    initializer=_worker_init_gpu,
-                    initargs=(gpu_id, gpu_local_idx_map[gpu_id]),
-                )
-                executors.append(executor)
-            _attest_process_pool_executors(
-                executors,
-                available_gpus,
-                gpu_local_idx_map,
-                model_config_dict,
-                wrapper_args,
-                tp_size=num_tensor_parallel_workers,
-                attestation_state=attestation_state,
-            )
-            for executor, gpu_id in zip(executors, available_gpus):
-                for task in tasks_by_gpu[gpu_id]:
-                    future = executor.submit(_worker_profile_attention_task, task)
-                    all_futures.append(future)
-                    future_to_task[future] = task
-
-            for future in as_completed(all_futures):
-                try:
-                    result = future.result()
-                    all_results.append(result)
-                except Exception as e:
-                    task = future_to_task[future]
-                    input_dict = task[4]
-                    raise RuntimeError(
-                        "Attention profiling task failed for "
-                        f"prefill_chunk_size={input_dict['prefill_chunk_size']}, "
-                        f"kv_cache_size={input_dict['kv_cache_size']}, "
-                        f"batch_size={input_dict['batch_size']}, "
-                        f"is_prefill={input_dict['is_prefill']}."
-                    ) from e
-                pbar.update(1)
-        except KeyboardInterrupt:
-            print(
-                "[INFO] KeyboardInterrupt received in attention multi-GPU profiling. "
-                "Cleaning up worker processes..."
-            )
-            raise
-        finally:
-            for executor in executors:
-                executor.shutdown(wait=True, cancel_futures=True)
-    else:
-        # Single-GPU sequential mode
-        os.environ["CUDA_VISIBLE_DEVICES"] = str(available_gpus[0])
-        torch_module = _ensure_torch_available()
-        torch_module.cuda.set_device(0)
-
-        wrapper = AttentionWrapper(
-            model_config=model_config,
-            parallel_config=parallel_config,
-            max_num_blocks=max_num_blocks,
-            max_model_len=args.max_model_len,
-            block_size=args.block_size,
-            attention_backend=args.attention_backend,
-            dtype=dtype,
-            profile_method=args.profile_method,
-            output_dir=args.output_dir,
-            vllm_version=args.vllm_version,
-        )
-        _attest_single_attention_wrapper(
-            wrapper,
-            args=args,
-            tp_size=num_tensor_parallel_workers,
-            attestation_state=attestation_state,
-        )
-
-        for attention_input in input_combinations:
-            result = wrapper.profile(attention_input)
-            all_results.append(result)
-            pbar.update(1)
-
-    # Filter out None results
-    all_results = list(filter(None, all_results))
-
-    if not all_results:
-        return pd.DataFrame()
-
-    df = pd.DataFrame(all_results)
-    # Expand time_stats column
-    df = (
-        pd.json_normalize(df["time_stats"])
-        .add_prefix("time_stats.")
-        .join(df.drop(columns=["time_stats"]))
-    )
-    df = add_chunked_prefill_metadata(df)
-    return df
-
-
-def profile_mixed_prefill(
-    args: argparse.Namespace,
-    model: str,
-    num_tensor_parallel_workers: int,
-    mixed_input_combinations: List,
-    max_num_blocks: int,
-    dtype: torch.dtype,
-    pbar: Any,
-    attestation_state: Dict[str, Any] | None = None,
-):
-    """
-    Profile mixed-length batch prefill attention.
-
-    This function profiles attention performance when batches contain
-    multiple sequences with potentially different lengths.
-
-    Multi-GPU support:
-    - Ray mode: Uses Ray actors for distributed profiling
-    - Non-Ray mode with num_gpus > 1: Uses ProcessPoolExecutor for multi-GPU profiling
-    - Non-Ray mode with num_gpus = 1: Sequential single-GPU profiling
-
-    Args:
-        args: Command line arguments.
-        model: Model name to profile.
-        num_tensor_parallel_workers: Number of tensor parallel workers.
-        mixed_input_combinations: List of MixedAttentionInput objects.
-        max_num_blocks: Maximum number of KV cache blocks.
-        dtype: Data type for tensors.
-        pbar: Progress bar for tracking.
-
-    Returns:
-        DataFrame containing profiling results.
-    """
-    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
-
-    model_config = ModelConfig.from_model_name(model)
-    resolved_dtype, _ = _resolve_precision_for_model(model_config, args.precision, model)
-    dtype = resolved_dtype
-    parallel_config = ParallelConfig(
-        tensor_parallel_size=num_tensor_parallel_workers,
-        pipeline_parallel_size=1,
-    )
-
-    all_results = []
-
-    # Determine available GPUs for non-Ray mode
-    available_gpus = _get_available_gpus(args.num_gpus)
-    actual_num_gpus = len(available_gpus)
-
-    # Common wrapper arguments
-    wrapper_args = {
-        "tensor_parallel_size": num_tensor_parallel_workers,
-        "max_num_blocks": max_num_blocks,
-        "max_model_len": args.max_model_len,
-        "block_size": args.block_size,
-        "attention_backend": args.attention_backend,
-        "dtype": dtype,
-        "profile_method": args.profile_method,
-        "output_dir": args.output_dir,
-        "vllm_version": args.vllm_version,
-    }
-
-    # Convert model_config to dict for multiprocessing serialization
-    model_config_dict = model_config.to_dict()
-
-    if not args.disable_ray:
-        # Ray mode
-        if not RAY_AVAILABLE:
-            raise RuntimeError("Ray is not available. Use --disable_ray flag.")
-
-        promises = []
-        model_wrapper_actor = ray.remote(
-            num_cpus=1,
-            num_gpus=1,
-        )(
-            AttentionWrapper,
-        ).options(runtime_env={"env_vars": {"KINETO_LOG_LEVEL": "5"}})
-
-        model_wrappers = [
-            model_wrapper_actor.remote(
-                model_config,
-                parallel_config,
-                max_num_blocks,
-                args.max_model_len,
-                args.block_size,
-                args.attention_backend,
-                dtype,
-                args.profile_method,
-                args.output_dir,
-                args.vllm_version,
-            )
-            for _ in range(args.num_gpus)
-        ]
-        _attest_ray_attention_wrappers(
-            model_wrappers,
-            args=args,
-            tp_size=num_tensor_parallel_workers,
-            attestation_state=attestation_state,
-        )
-
-        for mixed_input in mixed_input_combinations:
-            worker_id = len(promises) % args.num_gpus
-            promise = model_wrappers[worker_id].profile_mixed.remote(mixed_input)
-            promises.append(promise)
-
-            if len(promises) >= args.num_gpus:
-                results = ray.get(promises)
-                all_results.extend(results)
-                promises = []
-
-            pbar.update(1)
-
-        if promises:
-            results = ray.get(promises)
-            all_results.extend(results)
-
-    elif actual_num_gpus > 1:
-        # Non-Ray multi-GPU mode: use multiple single-worker executors
-        # Each executor is bound to a specific GPU
-        gpu_local_idx_map = {
-            gpu_id: local_idx for local_idx, gpu_id in enumerate(available_gpus)
-        }
-        tasks_by_gpu = {gpu_id: [] for gpu_id in available_gpus}
-        for idx, mixed_input in enumerate(mixed_input_combinations):
-            gpu_id = available_gpus[idx % actual_num_gpus]
-            gpu_local_idx = gpu_local_idx_map[gpu_id]
-            mixed_input_dict = {
-                "seq_lens": list(mixed_input.seq_lens),
-                "kv_cache_size": mixed_input.kv_cache_size,
-                "mode": mixed_input.mode,
-            }
-            tasks_by_gpu[gpu_id].append(
-                (gpu_id, gpu_local_idx, model_config_dict, wrapper_args, mixed_input_dict)
-            )
-
-        ctx = mp.get_context('spawn')
-        executors = []
-        all_futures = []
-        future_to_task = {}
-        try:
-            for gpu_id in available_gpus:
-                executor = ProcessPoolExecutor(
-                    max_workers=1,
-                    mp_context=ctx,
-                    initializer=_worker_init_gpu,
-                    initargs=(gpu_id, gpu_local_idx_map[gpu_id]),
-                )
-                executors.append(executor)
-            _attest_process_pool_executors(
-                executors,
-                available_gpus,
-                gpu_local_idx_map,
-                model_config_dict,
-                wrapper_args,
-                tp_size=num_tensor_parallel_workers,
-                attestation_state=attestation_state,
-            )
-            for executor, gpu_id in zip(executors, available_gpus):
-                for task in tasks_by_gpu[gpu_id]:
-                    future = executor.submit(_worker_profile_mixed_attention_task, task)
-                    all_futures.append(future)
-                    future_to_task[future] = task
-
-            for future in as_completed(all_futures):
-                try:
-                    result = future.result()
-                    all_results.append(result)
-                except Exception as e:
-                    task = future_to_task[future]
-                    input_dict = task[4]
-                    raise RuntimeError(
-                        "Mixed attention profiling task failed for "
-                        f"seq_lens={input_dict['seq_lens']}, "
-                        f"kv_cache_size={input_dict['kv_cache_size']}, "
-                        f"mode={input_dict['mode']}."
-                    ) from e
-                pbar.update(1)
-        except KeyboardInterrupt:
-            print(
-                "[INFO] KeyboardInterrupt received in mixed attention multi-GPU profiling. "
-                "Cleaning up worker processes..."
-            )
-            raise
-        finally:
-            for executor in executors:
-                executor.shutdown(wait=True, cancel_futures=True)
-    else:
-        # Single-GPU sequential mode
-        os.environ["CUDA_VISIBLE_DEVICES"] = str(available_gpus[0])
-        torch_module = _ensure_torch_available()
-        torch_module.cuda.set_device(0)
-
-        wrapper = AttentionWrapper(
-            model_config=model_config,
-            parallel_config=parallel_config,
-            max_num_blocks=max_num_blocks,
-            max_model_len=args.max_model_len,
-            block_size=args.block_size,
-            attention_backend=args.attention_backend,
-            dtype=dtype,
-            profile_method=args.profile_method,
-            output_dir=args.output_dir,
-            vllm_version=args.vllm_version,
-        )
-        _attest_single_attention_wrapper(
-            wrapper,
-            args=args,
-            tp_size=num_tensor_parallel_workers,
-            attestation_state=attestation_state,
-        )
-
-        for mixed_input in mixed_input_combinations:
-            result = wrapper.profile_mixed(mixed_input)
-            all_results.append(result)
-            pbar.update(1)
-
-    # Filter out None results
-    all_results = list(filter(None, all_results))
-
-    if not all_results:
-        return pd.DataFrame()
-
-    # Convert to DataFrame
-    df = pd.DataFrame(all_results)
-
-    # Expand time_stats column
-    df = (
-        pd.json_normalize(df["time_stats"])
-        .add_prefix("time_stats.")
-        .join(df.drop(columns=["time_stats"]))
-    )
-    df = add_chunked_prefill_metadata(df)
-
-    return df
-
-
-def profile_true_mixed_batches(
-    args: argparse.Namespace,
-    model: str,
-    num_tensor_parallel_workers: int,
-    true_mixed_input_combinations: List,
-    max_num_blocks: int,
-    dtype: torch.dtype,
-    pbar: Any,
-    attestation_state: Dict[str, Any] | None = None,
-):
-    """Profile true mixed prefill+decode batches."""
-    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
-
-    model_config = ModelConfig.from_model_name(model)
-    parallel_config = ParallelConfig(
-        tensor_parallel_size=num_tensor_parallel_workers,
-        pipeline_parallel_size=1,
-    )
-
-    all_results = []
-    available_gpus = _get_available_gpus(args.num_gpus)
-    actual_num_gpus = len(available_gpus)
-
-    wrapper_args = {
-        "tensor_parallel_size": num_tensor_parallel_workers,
-        "max_num_blocks": max_num_blocks,
-        "max_model_len": args.max_model_len,
-        "block_size": args.block_size,
-        "attention_backend": args.attention_backend,
-        "dtype": dtype,
-        "profile_method": args.profile_method,
-        "output_dir": args.output_dir,
-        "vllm_version": args.vllm_version,
-    }
-    model_config_dict = model_config.to_dict()
-
-    if not args.disable_ray:
-        if not RAY_AVAILABLE:
-            raise RuntimeError("Ray is not available. Use --disable_ray flag.")
-        promises = []
-        model_wrapper_actor = ray.remote(num_cpus=1, num_gpus=1)(AttentionWrapper).options(
-            runtime_env={"env_vars": {"KINETO_LOG_LEVEL": "5"}}
-        )
-        model_wrappers = [
-            model_wrapper_actor.remote(
-                model_config,
-                parallel_config,
-                max_num_blocks,
-                args.max_model_len,
-                args.block_size,
-                args.attention_backend,
-                dtype,
-                args.profile_method,
-                args.output_dir,
-                args.vllm_version,
-            )
-            for _ in range(args.num_gpus)
-        ]
-        _attest_ray_attention_wrappers(
-            model_wrappers,
-            args=args,
-            tp_size=num_tensor_parallel_workers,
-            attestation_state=attestation_state,
-        )
-        for true_mixed_input in true_mixed_input_combinations:
-            worker_id = len(promises) % args.num_gpus
-            promise = model_wrappers[worker_id].profile_true_mixed.remote(true_mixed_input)
-            promises.append(promise)
-            if len(promises) >= args.num_gpus:
-                all_results.extend(ray.get(promises))
-                promises = []
-            pbar.update(1)
-        if promises:
-            all_results.extend(ray.get(promises))
-    elif actual_num_gpus > 1:
-        gpu_local_idx_map = {
-            gpu_id: local_idx for local_idx, gpu_id in enumerate(available_gpus)
-        }
-        tasks_by_gpu = {gpu_id: [] for gpu_id in available_gpus}
-        for idx, true_mixed_input in enumerate(true_mixed_input_combinations):
-            gpu_id = available_gpus[idx % actual_num_gpus]
-            gpu_local_idx = gpu_local_idx_map[gpu_id]
-            true_mixed_input_dict = {
-                "prefill_seq_lens": list(true_mixed_input.prefill_seq_lens),
-                "prefill_kv_cache_sizes": list(true_mixed_input.prefill_kv_cache_sizes),
-                "decode_kv_cache_sizes": list(true_mixed_input.decode_kv_cache_sizes),
-            }
-            tasks_by_gpu[gpu_id].append(
-                (
-                    gpu_id,
-                    gpu_local_idx,
-                    model_config_dict,
-                    wrapper_args,
-                    true_mixed_input_dict,
-                )
-            )
-
-        ctx = mp.get_context("spawn")
-        executors = []
-        all_futures = []
-        future_to_task = {}
-        try:
-            for gpu_id in available_gpus:
-                executor = ProcessPoolExecutor(
-                    max_workers=1,
-                    mp_context=ctx,
-                    initializer=_worker_init_gpu,
-                    initargs=(gpu_id, gpu_local_idx_map[gpu_id]),
-                )
-                executors.append(executor)
-            _attest_process_pool_executors(
-                executors,
-                available_gpus,
-                gpu_local_idx_map,
-                model_config_dict,
-                wrapper_args,
-                tp_size=num_tensor_parallel_workers,
-                attestation_state=attestation_state,
-            )
-            for executor, gpu_id in zip(executors, available_gpus):
-                for task in tasks_by_gpu[gpu_id]:
-                    future = executor.submit(_worker_profile_true_mixed_attention_task, task)
-                    all_futures.append(future)
-                    future_to_task[future] = task
-            for future in as_completed(all_futures):
-                try:
-                    all_results.append(future.result())
-                except Exception as e:
-                    task = future_to_task[future]
-                    input_dict = task[4]
-                    raise RuntimeError(
-                        "True mixed attention profiling task failed for "
-                        f"prefill_seq_lens={input_dict['prefill_seq_lens']}, "
-                        f"prefill_kv_cache_sizes={input_dict['prefill_kv_cache_sizes']}, "
-                        f"decode_kv_cache_sizes={input_dict['decode_kv_cache_sizes']}."
-                    ) from e
-                pbar.update(1)
-        except KeyboardInterrupt:
-            print(
-                "[INFO] KeyboardInterrupt received in true mixed attention multi-GPU profiling. "
-                "Cleaning up worker processes..."
-            )
-            raise
-        finally:
-            for executor in executors:
-                executor.shutdown(wait=True, cancel_futures=True)
-    else:
-        os.environ["CUDA_VISIBLE_DEVICES"] = str(available_gpus[0])
-        torch_module = _ensure_torch_available()
-        torch_module.cuda.set_device(0)
-        wrapper = AttentionWrapper(
-            model_config=model_config,
-            parallel_config=parallel_config,
-            max_num_blocks=max_num_blocks,
-            max_model_len=args.max_model_len,
-            block_size=args.block_size,
-            attention_backend=args.attention_backend,
-            dtype=dtype,
-            profile_method=args.profile_method,
-            output_dir=args.output_dir,
-            vllm_version=args.vllm_version,
-        )
-        _attest_single_attention_wrapper(
-            wrapper,
-            args=args,
-            tp_size=num_tensor_parallel_workers,
-            attestation_state=attestation_state,
-        )
-        for true_mixed_input in true_mixed_input_combinations:
-            all_results.append(wrapper.profile_true_mixed(true_mixed_input))
-            pbar.update(1)
-
-    all_results = list(filter(None, all_results))
-    if not all_results:
-        return pd.DataFrame()
-
-    df = pd.DataFrame(all_results)
-    df = (
-        pd.json_normalize(df["time_stats"])
-        .add_prefix("time_stats.")
-        .join(df.drop(columns=["time_stats"]))
-    )
-    df = add_chunked_prefill_metadata(df)
-    return df
-
-
 def _validate_sweep_args(args: argparse.Namespace) -> tuple[str, int]:
     if not (args.disable_ray and args.num_gpus == 1 and len(args.models) == 1
             and len(args.num_tensor_parallel_workers) == 1):
@@ -1984,6 +869,15 @@ def _build_attention_plan_grids(
 
 def _dry_run(args: argparse.Namespace) -> Dict[str, Any]:
     """Plan attention workloads purely on CPU without importing torch or vllm."""
+    runner_spec = inspect_attention_runner_spec(
+        args.vllm_version,
+        args.attention_backend,
+    )
+    runner_metadata = {
+        "runner_supported": runner_spec.supported,
+        "runner_module": runner_spec.runner_module,
+        "runner_blocked_reason": runner_spec.blocked_reason,
+    }
     if args.vllm_mla_cuda_op_log is not None:
         model = args.models[0]
         architecture_profile = _resolve_vllm_mla_model_architecture_profile(
@@ -2000,6 +894,7 @@ def _dry_run(args: argparse.Namespace) -> Dict[str, Any]:
             "model_architecture_profile": architecture_profile,
             "tensor_parallel_size": args.num_tensor_parallel_workers[0],
             "vllm_mla_cuda_op_log": str(args.vllm_mla_cuda_op_log),
+            **runner_metadata,
         }
 
     if args.sweep_file is not None:
@@ -2026,6 +921,7 @@ def _dry_run(args: argparse.Namespace) -> Dict[str, Any]:
             "tensor_parallel_size": tp,
             "sweep_file": str(args.sweep_file),
             "profiled_steps": len(batches),
+            **runner_metadata,
         }
 
     models_summary: Dict[str, Any] = {}
@@ -2073,6 +969,7 @@ def _dry_run(args: argparse.Namespace) -> Dict[str, Any]:
         "mixed_prefill_cases": len(mixed_input_combinations),
         "true_mixed_cases": len(true_mixed_input_combinations),
         "models": models_summary,
+        **runner_metadata,
     }
 
 
@@ -2103,21 +1000,21 @@ def main():
     executed_provider, _ = _resolve_attention_executed_provider(args.attention_backend)
 
     def _preflight_checks() -> None:
+        detected = detect_platform(torch) if torch is not None else None
+        contract_platform = infer_attention_platform(
+            args.attention_backend,
+            detected_platform=detected,
+        )
+        resolve_attention_runner_spec(
+            args.vllm_version,
+            args.attention_backend,
+            platform=contract_platform,
+        )
         if args.attention_backend == AttentionBackend.FLASHINFER.value:
             require_profiling_dependencies("attention", ("torch", "vllm", "flashinfer"))
         else:
             require_profiling_dependencies("attention", ("torch",))
         check_vllm_version(args.vllm_version)
-        detected = detect_platform(torch)
-        contract_platform = (
-            detected
-            if detected in ("cuda", "rocm")
-            else (
-                "rocm"
-                if str(args.attention_backend) == AttentionBackend.VLLM_ROCM.value
-                else "cuda"
-            )
-        )
         try:
             contract = get_operation_contract(
                 vllm_version_label=args.vllm_version,
@@ -2150,6 +1047,17 @@ def main():
     )
     if quarantine_path is not None:
         return
+
+    resolved_platform = infer_attention_platform(
+        args.attention_backend,
+        detected_platform=detect_platform(torch) if torch is not None else None,
+    )
+    runner = load_attention_runner(
+        args.vllm_version,
+        args.attention_backend,
+        platform=resolved_platform,
+    )
+    bind_vllm_op_adapter(args.vllm_version)
 
     attestation_state: Dict[str, Any] = {
         "allow_unverified_runtime": allow_unverified_runtime,
@@ -2199,7 +1107,7 @@ def main():
         blocks = max(batch.required_blocks(args.block_size) for batch in batches)
         try:
             with tqdm(total=len(batches)) as progress:
-                rows = profile_true_mixed_batches(
+                rows = runner.profile_true_mixed_batches(
                     args,
                     model,
                     tp,
@@ -2408,7 +1316,7 @@ def main():
             for num_tensor_parallel_workers in args.num_tensor_parallel_workers:
                 # Profile standard attention (single-sequence prefill + decode)
                 if not args.enable_mixed_prefill or not args.profile_only_prefill:
-                    standard_df = profile_model(
+                    standard_df = runner.profile_model(
                         args,
                         model,
                         num_tensor_parallel_workers,
@@ -2422,7 +1330,7 @@ def main():
 
                 # Profile mixed-length batch prefill
                 if args.enable_mixed_prefill:
-                    mixed_df = profile_mixed_prefill(
+                    mixed_df = runner.profile_mixed_prefill(
                         args,
                         model,
                         num_tensor_parallel_workers,
@@ -2436,7 +1344,7 @@ def main():
 
                 # Profile true mixed prefill+decode batches (co-location scenario)
                 if args.enable_true_mixed:
-                    true_mixed_df = profile_true_mixed_batches(
+                    true_mixed_df = runner.profile_true_mixed_batches(
                         args,
                         model,
                         num_tensor_parallel_workers,

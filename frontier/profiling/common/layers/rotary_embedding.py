@@ -21,87 +21,18 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 """Rotary Positional Embeddings for profiling."""
-import inspect
 import math
 from typing import Any, Dict, Optional, Tuple, Union
 
 import torch
 import torch.nn as nn
 
-from frontier.profiling.common.vllm_compat import vllm_config_context
+from frontier.profiling.vllm_adapters import get_active_vllm_op_adapter
 
 
 def clear_rope_cache() -> None:
     """No-op compatibility hook retained for callers that reset profiling RoPE state."""
     return None
-
-
-def _load_vllm_get_rope():
-    try:
-        from vllm.model_executor.layers.rotary_embedding import (
-            get_rope as vllm_get_rope,
-        )
-    except ImportError as exc:
-        raise ImportError(
-            "vLLM rotary embedding factory "
-            "'vllm.model_executor.layers.rotary_embedding.get_rope' is required "
-            "for RoPE profiling; pure-PyTorch RoPE fallback is disabled."
-        ) from exc
-    if not callable(vllm_get_rope):
-        raise RuntimeError(
-            "vLLM rotary embedding factory 'get_rope' is not callable."
-        )
-    return vllm_get_rope
-
-
-def _call_vllm_get_rope(
-    vllm_get_rope,
-    *,
-    head_size: int,
-    rotary_dim: int,
-    max_position: int,
-    base: Union[int, float],
-    is_neox_style: bool,
-    rope_scaling: Optional[Dict[str, Any]],
-    dtype: torch.dtype,
-):
-    """Call either the legacy or current vLLM RoPE factory contract."""
-
-    parameters = inspect.signature(vllm_get_rope).parameters
-    if "rope_parameters" in parameters:
-        rope_parameters = dict(rope_scaling or {})
-        rope_parameters.setdefault("rope_type", "default")
-        rope_parameters["rope_theta"] = base
-        if rotary_dim != head_size:
-            rope_parameters["rope_dim"] = rotary_dim
-
-        def create_rope():
-            return vllm_get_rope(
-                head_size=head_size,
-                max_position=max_position,
-                is_neox_style=is_neox_style,
-                rope_parameters=rope_parameters,
-                dtype=dtype,
-            )
-
-        if getattr(vllm_get_rope, "__module__", "").startswith("vllm."):
-            with vllm_config_context():
-                return create_rope()
-        return create_rope()
-    if "rotary_dim" in parameters:
-        return vllm_get_rope(
-            head_size=head_size,
-            rotary_dim=rotary_dim,
-            max_position=max_position,
-            base=base,
-            is_neox_style=is_neox_style,
-            rope_scaling=rope_scaling,
-            dtype=dtype,
-        )
-    raise TypeError(
-        "Unsupported vLLM get_rope signature; expected rope_parameters or "
-        "rotary_dim keyword support."
-    )
 
 
 def _load_vllm_custom_ops():
@@ -470,13 +401,13 @@ def get_rope(
     is_neox_style: bool,
     rope_scaling: Optional[Dict[str, Any]],
     dtype: Optional[torch.dtype] = None,
+    vllm_version: Optional[str] = None,
 ) -> Any:
-    """Create a native vLLM RoPE embedding; fail closed if vLLM RoPE is unavailable."""
+    """Create a native vLLM RoPE embedding through ``vllm_adapters``."""
     rope_scaling = _normalize_rope_scaling(rope_scaling)
     rope_dtype = torch.get_default_dtype() if dtype is None else dtype
-    vllm_get_rope = _load_vllm_get_rope()
-    return _call_vllm_get_rope(
-        vllm_get_rope,
+    adapter = get_active_vllm_op_adapter(vllm_version)
+    return adapter.get_rope(
         head_size=head_size,
         rotary_dim=rotary_dim,
         max_position=max_position,

@@ -43,6 +43,10 @@ import multiprocessing as mp
 
 from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
 from frontier.profiling.common.vllm_compat import check_vllm_version
+from frontier.profiling.vllm_adapters import (
+    bind_vllm_op_adapter,
+    validate_supported_vllm_version,
+)
 from frontier.config.precision_type import PrecisionType
 from frontier.profiling.linear_op.replicated_ops import (
     deduplicate_tp1_rows,
@@ -149,6 +153,7 @@ def _worker_attest_linear_op_task(
             f"Worker current device {torch_module.cuda.current_device()} does not match expected {gpu_local_idx}."
         )
 
+    bind_vllm_op_adapter(vllm_version)
     model_config = ModelConfig(**wrapper_args["model_config_dict"])
     wrapper = linear_op_wrapper_class(wrapper_args.get("profiling_plan"))(
         model_config=model_config,
@@ -227,9 +232,15 @@ def _worker_profile_linear_op_task(
         )
 
     # Reconstruct ModelConfig from dict
+    vllm_version = wrapper_args.get("vllm_version")
+    if vllm_version is not None:
+        bind_vllm_op_adapter(vllm_version)
     model_config = ModelConfig(**wrapper_args["model_config_dict"])
 
     # Create wrapper and run profiling
+    extra_wrapper_kwargs: Dict[str, Any] = {}
+    if wrapper_args.get("allow_unverified_runtime"):
+        extra_wrapper_kwargs["allow_unverified_runtime"] = True
     wrapper = linear_op_wrapper_class(wrapper_args.get("profiling_plan"))(
         model_config=model_config,
         num_tensor_parallel_workers=wrapper_args["num_tensor_parallel_workers"],
@@ -237,6 +248,8 @@ def _worker_profile_linear_op_task(
         rank=0,  # rank is 0 within this single-GPU process
         output_dir=wrapper_args["output_dir"],
         profiling_plan=wrapper_args.get("profiling_plan"),
+        vllm_version=vllm_version,
+        **extra_wrapper_kwargs,
     )
 
     result = wrapper.profile(num_tokens)
@@ -953,6 +966,20 @@ def profile_model(
                 )
             )
 
+        profile_vllm_version = getattr(args, "vllm_version", None)
+        if profile_vllm_version is not None:
+            if "row_axis" in profiling_plan:
+                from frontier.profiling.linear_op.deepseek_v4_operators import (
+                    SUPPORTED_VLLM_VERSIONS as DSV4_SUPPORTED_VLLM_VERSIONS,
+                )
+
+                validate_supported_vllm_version(
+                    profile_vllm_version,
+                    DSV4_SUPPORTED_VLLM_VERSIONS,
+                    component="DeepseekV4OperatorWrapper",
+                )
+            bind_vllm_op_adapter(profile_vllm_version)
+
         # Common wrapper arguments
         wrapper_args = {
             "model_config_dict": model_config_dict,
@@ -960,6 +987,10 @@ def profile_model(
             "profile_method": args.profile_method,
             "output_dir": str(model_output_dir),
             "profiling_plan": profiling_plan,
+            "vllm_version": profile_vllm_version,
+            "allow_unverified_runtime": bool(
+                getattr(args, "allow_unverified_runtime", False)
+            ),
         }
 
         if not args.disable_ray:
@@ -1236,6 +1267,16 @@ def main():
         )
         print(json.dumps(_dry_run(args, num_tokens_to_profile), indent=2))
         return
+    if getattr(args, "deepseek_v4_operator_grid", None) is not None:
+        from frontier.profiling.linear_op.deepseek_v4_operators import (
+            SUPPORTED_VLLM_VERSIONS as DSV4_SUPPORTED_VLLM_VERSIONS,
+        )
+
+        validate_supported_vllm_version(
+            args.vllm_version,
+            DSV4_SUPPORTED_VLLM_VERSIONS,
+            component="DeepseekV4OperatorWrapper",
+        )
     ensure_unverified_runtime_output_allowed(
         args.output_dir,
         allow_unverified_runtime=args.allow_unverified_runtime,
@@ -1257,6 +1298,7 @@ def main():
     if quarantine_path is not None:
         print(f"Quarantined unverified linear-op runtime check to: {quarantine_path}")
         return
+    bind_vllm_op_adapter(args.vllm_version)
 
     # Display execution mode
     if args.disable_ray:

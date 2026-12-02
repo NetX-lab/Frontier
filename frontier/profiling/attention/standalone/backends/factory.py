@@ -12,7 +12,7 @@ class AttentionBackend(Enum):
     NO_OP = "NO_OP"
 
 
-ATTENTION_BACKEND = AttentionBackend.NO_OP
+ATTENTION_BACKEND = AttentionBackend.FLASHINFER
 
 
 def set_attention_backend(backend: Union[str, AttentionBackend]):

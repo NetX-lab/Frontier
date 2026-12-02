@@ -1,10 +1,16 @@
 """Custom activation functions for profiling."""
 
 from functools import partial
+from typing import Optional
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+
+from frontier.profiling.vllm_adapters import (
+    get_active_vllm_op_adapter,
+    validate_supported_vllm_version,
+)
 
 
 def is_profiling_timing_active() -> bool:
@@ -25,14 +31,9 @@ class SiluAndMul(nn.Module):
         return: (num_tokens, d)
     """
 
-    def __init__(self) -> None:
+    def __init__(self, *, vllm_version: Optional[str] = None) -> None:
         super().__init__()
-        op = getattr(getattr(torch.ops, "_C", None), "silu_and_mul", None)
-        if not callable(op):
-            raise ImportError(
-                "vLLM silu_and_mul kernel is unavailable for profiling."
-            )
-        self._op = op
+        self._op = get_active_vllm_op_adapter(vllm_version).load_silu_and_mul_op()
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Forward pass using vLLM's silu_and_mul kernel."""
@@ -55,14 +56,18 @@ class SiluAndMulWithClamp(nn.Module):
         return: (num_tokens, d)
     """
 
-    def __init__(self, swiglu_limit: float, alpha: float = 1.0, beta: float = 0.0) -> None:
+    def __init__(
+        self,
+        swiglu_limit: float,
+        alpha: float = 1.0,
+        beta: float = 0.0,
+        *,
+        vllm_version: Optional[str] = None,
+    ) -> None:
         super().__init__()
-        op = getattr(getattr(torch.ops, "_C", None), "silu_and_mul_with_clamp", None)
-        if not callable(op):
-            raise ImportError(
-                "vLLM silu_and_mul_with_clamp kernel is unavailable for profiling."
-            )
-        self._op = op
+        self._op = get_active_vllm_op_adapter(
+            vllm_version
+        ).load_silu_and_mul_with_clamp_op()
         self.swiglu_limit = float(swiglu_limit)
         self.alpha = float(alpha)
         self.beta = float(beta)
@@ -95,31 +100,31 @@ class SwigluStepAndMul(nn.Module):
 
     native_backend = "vllm.model_executor.layers.activation.swiglustep_and_mul_triton"
 
-    def __init__(self, limit: float | None = None) -> None:
+    def __init__(
+        self,
+        limit: float | None = None,
+        *,
+        vllm_version: Optional[str] = None,
+    ) -> None:
         super().__init__()
+        if vllm_version is not None:
+            validate_supported_vllm_version(
+                vllm_version,
+                ("step-5-preview",),
+                component="SwigluStepAndMul",
+            )
         if limit is None:
             raise ValueError("SwigluStepAndMul requires limit to be set.")
         self.limit = limit
+        self._vllm_version = vllm_version
         self._op = None
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         if getattr(x, "is_cuda", False):
             if self._op is None:
-                try:
-                    from vllm.model_executor.layers.activation import (
-                        swiglustep_and_mul_triton,
-                    )
-                except ImportError as exc:
-                    raise ImportError(
-                        "Step SwiGLU profiling requires the native "
-                        "swiglustep_and_mul_triton kernel from the Step vLLM image."
-                    ) from exc
-                if not callable(swiglustep_and_mul_triton):
-                    raise ImportError(
-                        "Step SwiGLU profiling requires a callable native "
-                        "swiglustep_and_mul_triton kernel from the Step vLLM image."
-                    )
-                self._op = swiglustep_and_mul_triton
+                self._op = get_active_vllm_op_adapter(
+                    self._vllm_version
+                ).load_swiglustep_and_mul_triton()
             out = torch.empty(
                 x.shape[:-1] + (x.shape[-1] // 2,), dtype=x.dtype, device=x.device,
             )
@@ -139,9 +144,17 @@ class SwigluStepAndMul(nn.Module):
         return (gate * up.clamp(-self.limit, self.limit)).to(x.dtype)
 
 
-def _silu_and_mul(limit: float | None = None) -> nn.Module:
+def _silu_and_mul(
+    limit: float | None = None,
+    *,
+    vllm_version: Optional[str] = None,
+) -> nn.Module:
     """Select vLLM's clamped SwiGLU when the model sets a SwiGLU limit."""
-    return SiluAndMul() if limit is None else SiluAndMulWithClamp(limit)
+    return (
+        SiluAndMul(vllm_version=vllm_version)
+        if limit is None
+        else SiluAndMulWithClamp(limit, vllm_version=vllm_version)
+    )
 
 
 _ACTIVATION_REGISTRY = {
@@ -155,10 +168,18 @@ _ACTIVATION_REGISTRY = {
 }
 
 
-def get_act_fn(act_fn: str, *, limit: float | None = None) -> nn.Module:
+def get_act_fn(
+    act_fn: str,
+    *,
+    limit: float | None = None,
+    vllm_version: Optional[str] = None,
+) -> nn.Module:
     """Get an activation function by name."""
     act_fn = act_fn.lower()
     if act_fn in _ACTIVATION_REGISTRY:
         factory = _ACTIVATION_REGISTRY[act_fn]
-        return factory() if limit is None else factory(limit=limit)
+        kwargs = {} if limit is None else {"limit": limit}
+        if vllm_version is not None and act_fn in {"silu", "swiglustep"}:
+            kwargs["vllm_version"] = vllm_version
+        return factory(**kwargs)
     raise ValueError(f"Activation function {act_fn!r} is not supported.")
