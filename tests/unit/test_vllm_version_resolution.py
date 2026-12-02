@@ -319,3 +319,167 @@ def test_an_unknown_variant_name_stops_with_the_allowed_names():
         "token_grid, token_grid_and_decode_widths."
     )):
         registered_variant("cudagraph_capture_sizes", "v0.10.2", CAPTURE_SIZE_RULES)
+
+
+
+def test_vllm_simulator_spec_and_unset_active_resolution() -> None:
+    import copy
+    import pickle
+
+    from frontier.config.vllm_versions import (
+        UNSET,
+        VLLM_SPECS,
+        VLLM_VERSIONS,
+        VllmSimulatorSpec,
+        VllmVersion,
+        get_vllm_simulator_spec,
+        resolve_setting,
+    )
+
+    assert VllmVersion is VllmSimulatorSpec
+    assert VLLM_SPECS is VLLM_VERSIONS
+    assert repr(UNSET) == "UNSET"
+    assert copy.copy(UNSET) is UNSET
+    assert copy.deepcopy(UNSET) is UNSET
+    assert pickle.loads(pickle.dumps(UNSET)) is UNSET
+
+    with pytest.raises(ValueError, match="not a known version"):
+        get_vllm_simulator_spec("unknown-version")
+
+    assert resolve_setting("v0.10.2", "decode_cuda_graph_mode", UNSET, active=True) == "none"
+    assert (
+        resolve_setting("v0.28.0", "decode_cuda_graph_mode", UNSET, active=True)
+        == "full_and_piecewise"
+    )
+    assert (
+        resolve_setting("step-5-preview", "decode_cuda_graph_mode", UNSET, active=True)
+        == "full_and_piecewise"
+    )
+    assert resolve_setting("v0.28.0", "decode_cuda_graph_mode", UNSET, active=False) == "none"
+    assert (
+        resolve_setting(
+            "v0.28.0",
+            "decode_cuda_graph_mode",
+            UNSET,
+            active=False,
+            inactive_value="piecewise",
+        )
+        == "piecewise"
+    )
+
+    # Explicit None is rejected for decode_cuda_graph_mode (UNSET != None).
+    with pytest.raises(ValueError, match="decode_cuda_graph_mode=None"):
+        resolve_setting("v0.28.0", "decode_cuda_graph_mode", None, active=True)
+
+    # Explicit None is valid for moe_all2all_backend even when active=True or active=False.
+    assert resolve_setting("v0.28.0", "moe_all2all_backend", None, active=True) is None
+    assert resolve_setting("v0.28.0", "moe_all2all_backend", UNSET, active=False) is None
+
+    # Explicit invalid value is still rejected when active=False so version validation wins.
+    with pytest.raises(ValueError, match="full_and_piecewise"):
+        resolve_setting("v0.10.2", "decode_cuda_graph_mode", "full_and_piecewise", active=False)
+
+
+def test_known_deviations_and_private_vllm_spec_on_simulation_config(tmp_path) -> None:
+    import copy
+    import inspect
+
+    from frontier.config import MetricsConfig, SimulationConfig, global_vars
+    from frontier.config.flat_dataclass import create_flat_dataclass
+    from frontier.config.utils import dataclass_to_dict
+    from frontier.config.vllm_versions import (
+        VLLM_SPECS,
+        KnownDeviation,
+        get_vllm_simulator_spec,
+    )
+
+    for label, spec in VLLM_SPECS.items():
+        assert spec.known_deviations, f"{label} should declare known_deviations"
+        for deviation in spec.known_deviations:
+            assert isinstance(deviation, KnownDeviation)
+            assert deviation.component
+            assert deviation.summary
+            assert deviation.doc_path
+
+    global_vars.reset_global_vars()
+    try:
+        cfg = SimulationConfig(
+            vllm_version="v0.28.0",
+            metrics_config=MetricsConfig(output_dir=str(tmp_path / "out"), write_metrics=False),
+        )
+        assert cfg._vllm_spec is get_vllm_simulator_spec("v0.28.0")
+        assert "_vllm_spec" not in inspect.signature(SimulationConfig.__init__).parameters
+        assert "_vllm_spec" not in dataclass_to_dict(cfg)
+        flat_cls = create_flat_dataclass(SimulationConfig)
+        assert "_vllm_spec" not in flat_cls.__dataclass_fields__
+        cfg_copy = copy.deepcopy(cfg)
+        assert cfg_copy._vllm_spec is not None
+        assert cfg_copy._vllm_spec.label == "v0.28.0"
+    finally:
+        global_vars.reset_global_vars()
+
+
+def test_vllm_versions_and_calibration_presets_import_pure_cpu_in_subprocess() -> None:
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    repo_root = str(Path(__file__).resolve().parents[2])
+    script = """
+import sys
+
+BLOCKED = (
+    "numpy",
+    "pandas",
+    "scipy",
+    "sklearn",
+    "torch",
+    "fasteners",
+    "plotly",
+    "wandb",
+    "frontier.profiling",
+)
+
+
+class Blocker:
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == "frontier.config":
+            raise ImportError(f"must not import package {fullname}")
+        for prefix in BLOCKED:
+            if fullname == prefix or fullname.startswith(prefix + "."):
+                raise ImportError(f"blocked import {fullname}")
+        return None
+
+
+sys.meta_path.insert(0, Blocker())
+
+import importlib.util
+from pathlib import Path
+
+for mod_name, rel_path in (
+    ("frontier.config.calibration_presets", "frontier/config/calibration_presets.py"),
+    ("frontier.config.vllm_versions", "frontier/config/vllm_versions.py"),
+):
+    spec = importlib.util.spec_from_file_location(mod_name, Path(rel_path))
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = mod
+    spec.loader.exec_module(mod)
+
+presets = sys.modules["frontier.config.calibration_presets"]
+vv = sys.modules["frontier.config.vllm_versions"]
+assert presets.collective_scaling_preset("step-5-preview") == {"decode_dp_allgather": 1.05}
+assert vv.VLLM_VERSIONS["step-5-preview"].collective_scaling_factors == {
+    "decode_dp_allgather": 1.05
+}
+assert vv.resolve_setting("v0.28.0", "decode_cuda_graph_mode", vv.UNSET, active=True) == "full_and_piecewise"
+"""
+    env = dict(os.environ)
+    env["PYTHONPATH"] = repo_root
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=repo_root,
+        env=env,
+        check=True,
+    )

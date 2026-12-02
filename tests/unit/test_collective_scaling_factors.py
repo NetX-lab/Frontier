@@ -215,3 +215,61 @@ def test_every_role_holds_its_own_copy_of_the_base_factors(config_class, role, f
     role_factors = cluster._create_cc_backend_config_for_cluster(role).collective_scaling_factors
     assert role_factors == factors
     assert factors is None or role_factors is not cluster.cc_backend_config.collective_scaling_factors
+
+
+
+def test_calibration_presets_are_single_source_of_truth_and_valid() -> None:
+    import math
+
+    from frontier.cc_backend.cc_backend_config import (
+        COLLECTIVE_SCALING_KEYS,
+        AnalyticalCCBackendConfig,
+    )
+    from frontier.config.calibration_presets import (
+        CALIBRATION_PRESETS,
+        calibration_preset,
+        collective_scaling_preset,
+    )
+    from frontier.config.vllm_versions import VLLM_VERSIONS
+    from frontier.types import ClusterType
+
+    assert set(CALIBRATION_PRESETS) == set(VLLM_VERSIONS)
+    for label, entry in VLLM_VERSIONS.items():
+        preset = calibration_preset(label)
+        assert preset.label == label
+        factors = collective_scaling_preset(label)
+        assert set(factors) <= COLLECTIVE_SCALING_KEYS
+        assert all(
+            isinstance(v, float) and math.isfinite(v) and v > 0 for v in factors.values()
+        )
+        assert dict(entry.collective_scaling_factors) == factors
+        factors["decode_dp_allgather"] = 999.0
+        assert collective_scaling_preset(label) == dict(entry.collective_scaling_factors)
+
+    with pytest.raises(ValueError, match="not a known version"):
+        calibration_preset("unknown-version")
+
+    global_vars.reset_global_vars()
+    try:
+        global_vars.set_vllm_version("step-5-preview")
+        assert (
+            AnalyticalCCBackendConfig().collective_scaling_factor(
+                ClusterType.DECODE, "DP", "allgather"
+            )
+            == 1.05
+        )
+        assert (
+            AnalyticalCCBackendConfig().collective_scaling_factor(
+                ClusterType.DECODE, "ATTN_DP", "allgather"
+            )
+            == 1.05
+        )
+        global_vars.set_vllm_version("v0.28.0")
+        assert (
+            AnalyticalCCBackendConfig().collective_scaling_factor(
+                ClusterType.DECODE, "DP", "allgather"
+            )
+            == 1.0
+        )
+    finally:
+        global_vars.reset_global_vars()
