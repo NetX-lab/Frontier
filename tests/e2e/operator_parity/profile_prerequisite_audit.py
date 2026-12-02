@@ -475,7 +475,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--profile-root",
         type=Path,
-        default=Path("data/profiling/compute/h800"),
+        default=Path("data/profiling/vllm/v0.10.2/compute/h800"),
         help="Canonical H800 profiling root to audit.",
     )
     parser.add_argument(

@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
+import io
 import json
+from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -10,6 +14,7 @@ import pytest
 from frontier.profiling.cpu_overhead.validation import (
     cpu_overhead_feature_columns,
     validate_cpu_overhead_dataframe,
+    select_cpu_overhead_rows,
 )
 from frontier.profiling.cpu_overhead.vllm_cpu_probe import (
     StageStep,
@@ -672,3 +677,101 @@ def test_cli_rejects_dp_idle_buckets_without_dummy_forwards_and_edges_not_from_0
         main(_cli_args(tmp_path, logs, ["50", "100"]))
     with pytest.raises(SystemExit):
         main(_cli_args(tmp_path, logs, ["0", "500", "100"]))
+
+
+CPU_TABLE_ROOT = Path(__file__).resolve().parents[2] / "data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx"
+CPU_TABLE_MODELS = ("llama2_7b_dense_example", "Qwen3-30B-A3B-tiny", "Qwen3-235B-A22B")
+
+
+def _layout_rows():
+    source = cpu_overhead_tables(
+        [StageStep(stage, MeasurementType.CUDA_EVENT, (1, 16, 0), EAGER_TERMS)
+         for stage in (0, 1)], **IDENTITY,
+    )[MeasurementType.CUDA_EVENT]
+    return pd.concat([
+        source.assign(sys_arch="co-location"),
+        source.iloc[[0]].assign(sys_arch="pd-disaggregation"),
+    ], ignore_index=True)
+
+
+def test_cpu_layout_validation_and_selection():
+    keyed = _layout_rows()
+    validated = validate_cpu_overhead_dataframe(keyed)
+    for layout, stages in (("co-location", [0, 1]), ("pd-disaggregation", [0])):
+        selected = select_cpu_overhead_rows(
+            validated, model_name="tiny", tensor_parallel_degree=1, sys_arch=layout, file_path="layouts.csv",
+        )
+        assert selected["pipeline_stage_id"].tolist() == stages
+        assert "sys_arch" not in selected
+        assert selected.index.tolist() == list(range(len(stages)))
+        source = keyed[keyed.sys_arch == layout].drop(columns="sys_arch").reset_index(drop=True)
+        pd.testing.assert_frame_equal(selected, validate_cpu_overhead_dataframe(source))
+    assert cpu_overhead_feature_columns(keyed) == cpu_overhead_feature_columns(keyed.drop(columns="sys_arch"))
+    with pytest.raises(ValueError, match="Duplicate CPU overhead rows"):
+        validate_cpu_overhead_dataframe(pd.concat([keyed, keyed.iloc[[0]]], ignore_index=True))
+    unkeyed = keyed.iloc[:2].drop(columns="sys_arch")
+    pd.testing.assert_frame_equal(
+        select_cpu_overhead_rows(unkeyed, model_name="tiny", tensor_parallel_degree=1,
+                                 sys_arch="pd-af-disaggregation", file_path="legacy.csv"), unkeyed,
+    )
+
+
+@pytest.mark.parametrize("value", ["wrong", "", None])
+def test_cpu_layout_validation_rejects_invalid_or_missing_values(value):
+    keyed = _layout_rows()
+    keyed.loc[0, "sys_arch"] = value
+    with pytest.raises(ValueError, match="sys_arch must be one of"):
+        validate_cpu_overhead_dataframe(keyed)
+
+
+@pytest.mark.parametrize("model", CPU_TABLE_MODELS)
+@pytest.mark.parametrize("table", ["cpu_overheads.csv", "cpu_overheads_kernel_only.csv"])
+def test_cpu_layout_receipts_pin_tables_and_original_source_bytes(model, table):
+    path = CPU_TABLE_ROOT / model / table
+    receipt = json.loads(path.with_name(path.stem + "_provenance.json").read_text())
+    raw = path.read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == receipt["sha256"]
+    lines = raw.splitlines()
+    assert lines[0].endswith(b",sys_arch")
+    artifacts = json.loads((Path(__file__).resolve().parents[1] / "comparison/e2e_gate/artifacts.json").read_text())
+    keyed = validate_cpu_overhead_dataframe(pd.read_csv(path))
+    for source in receipt["sources"]:
+        start, stop = source["output_rows"]
+        source_lines = [lines[0], *lines[start + 1:stop + 1]]
+        rebuilt = b"".join(line.rsplit(b",", 1)[0] + b"\n" for line in source_lines)
+        expected = artifacts["cases"][source["case"]]["cpu_overhead"]["current"]["files"][source["table_kind"]]["sha256"]
+        assert hashlib.sha256(rebuilt).hexdigest() == expected == source["sha256"]
+        original = validate_cpu_overhead_dataframe(pd.read_csv(io.BytesIO(rebuilt)))
+        for tp in original.tensor_parallel_degree.unique():
+            query = dict(model_name=model, tensor_parallel_degree=tp, sys_arch=source["sys_arch"], file_path=str(path))
+            pd.testing.assert_frame_equal(select_cpu_overhead_rows(keyed, **query),
+                                          select_cpu_overhead_rows(original, **query))
+
+
+def test_cpu_table_loader_warns_once_for_absence_and_stops_on_uncovered_keys(tmp_path, monkeypatch):
+    from frontier.execution_time_predictor.profiling_dataframe_loaders import load_cpu_overhead_dataframe
+
+    replica = SimpleNamespace(model_config=SimpleNamespace(get_name=lambda: "tiny"), attn_tensor_parallel_size=1)
+    warnings = []
+    monkeypatch.setattr("frontier.execution_time_predictor.profiling_dataframe_loaders.logger.warning",
+                        lambda *args: warnings.append(args))
+    absent = tmp_path / "absent.csv"
+    assert load_cpu_overhead_dataframe(str(absent), replica, sys_arch="co-location").empty
+    assert len(warnings) == 1 and str(absent) in str(warnings[0])
+    path = tmp_path / "layouts.csv"
+    _layout_rows().to_csv(path, index=False)
+    for model, tp, layout in (("other", 1, "co-location"), ("tiny", 2, "co-location"),
+                              ("tiny", 1, "pd-af-disaggregation")):
+        query = SimpleNamespace(model_config=SimpleNamespace(get_name=lambda: model), attn_tensor_parallel_size=tp)
+        with pytest.raises(ValueError) as error:
+            load_cpu_overhead_dataframe(str(path), query, sys_arch=layout)
+        message = str(error.value)
+        for text in (str(path), repr(model), f"tensor_parallel_degree={tp}", repr(layout),
+                     "Available (model_name, tensor_parallel_degree, sys_arch) groups", "pd-disaggregation",
+                     "Profile that layout", "--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling"):
+            assert text in message
+    assert len(warnings) == 1
+    empty = _layout_rows().iloc[:0]
+    empty.to_csv(path, index=False)
+    with pytest.raises(ValueError, match=r"no rows.*Available.*groups: \[\]"):
+        load_cpu_overhead_dataframe(str(path), replica, sys_arch="co-location")

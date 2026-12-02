@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-14 | Documented `VLLM_VERSION` and the output root it selects. |
 | 2026-09-14 | Documented the non-destructive profiling example migration and canonical output contracts. |
 
 ## Scope
@@ -13,28 +14,28 @@ This directory is the release-facing entry point for profiling examples. The mig
 All examples use the canonical output taxonomy:
 
 ```text
-data/profiling/compute/<device>/<model>/
+data/profiling/vllm/<version>/compute/<device>/<model>/
 ├── linear_op.csv
 ├── attention.csv
 └── moe.csv
 ```
 
-You can override `PYTHON_BIN`, `MODEL`, `DEVICE`, `DATA_DIR_BASE`, and script-specific sizing variables from the shell or via CLI flags. Smoke scripts reject unknown CLI arguments before running dependency checks, so mistyped validation commands fail fast instead of silently validating a different target.
+You can override `PYTHON_BIN`, `MODEL`, `DEVICE`, `VLLM_VERSION`, `DATA_DIR_BASE`, and script-specific sizing variables from the shell or via CLI flags. Smoke scripts reject unknown CLI arguments before running dependency checks, so mistyped validation commands fail fast instead of silently validating a different target.
 
 ## Operator Coverage
 
 | Script | Operator class | Primary output | Notes |
 |--------|----------------|----------------|-------|
-| `profile_linear_op.sh` | `linear_op` | `data/profiling/compute/<device>/<model>/linear_op.csv` | Attention projections, normalization, residual, dense FFN, and shared-expert linear work. |
-| `profile_attention_chunked_prefill.sh` | `attention` | `data/profiling/compute/<device>/<model>/attention.csv` | Explicit chunked prefill recipe using `--fixed_chunked_prefill_size` and `--enable_chunked_prefill_grid_search`. |
-| `profile_moe.sh` | `moe` | `data/profiling/compute/<device>/<model>/moe.csv` | MoE expert compute with routing/gating runtime controls. |
+| `profile_linear_op.sh` | `linear_op` | `data/profiling/vllm/<version>/compute/<device>/<model>/linear_op.csv` | Attention projections, normalization, residual, dense FFN, and shared-expert linear work. |
+| `profile_attention_chunked_prefill.sh` | `attention` | `data/profiling/vllm/<version>/compute/<device>/<model>/attention.csv` | Explicit chunked prefill recipe using `--fixed_chunked_prefill_size` and `--enable_chunked_prefill_grid_search`. |
+| `profile_moe.sh` | `moe` | `data/profiling/vllm/<version>/compute/<device>/<model>/moe.csv` | MoE expert compute with routing/gating runtime controls. |
 
 ## Support Matrix
 
 | Contract | Release wrapper behavior |
 |----------|--------------------------|
 | Measurement default | The wrapper default is `PROFILE_METHOD=cuda_event`, producing simulator-ready `CUDA_EVENT` rows. The lower-level implementation CLIs may default to `record_function` for `KERNEL_ONLY`; the wrappers pass `--profile_method "$PROFILE_METHOD"` explicitly. |
-| Output taxonomy | All wrapper outputs are routed under `data/profiling/compute/<device>/<model>/`. |
+| Output taxonomy | All wrapper outputs are routed under `data/profiling/vllm/<version>/compute/<device>/<model>/`. `VLLM_VERSION` or `--vllm-version` selects `<version>`: `v0.10.2` (default), `v0.28.0` or `step-5-preview`. `DATA_DIR_BASE` replaces the whole root. |
 | Dry-run scope | `--dry-run` validates command construction, path routing, argument parsing, and defaults; it does not collect GPU timing data. |
 | Downstream CSV smokes | `smoke_simulator_dense_csv.sh` and `smoke_simulator_moe_csv.sh` consume checked-in CSV profiles by default, rather than freshly generated CSVs from the current shell session. |
 | MoE routing alignment | The MoE downstream smoke binds `moe_routing_distribution_type=random` to `uniform_topk` rows. A mismatched CSV fails fast instead of falling back to another routing family. |
@@ -59,7 +60,7 @@ Validate existing profiling metadata:
 
 ```bash
 bash examples/profiling/smoke_metadata.sh \
-  --data_path data/profiling/compute/rtx_pro_6000/qwen2_dense_test
+  --data_path data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test
 ```
 
 ## Downstream Simulator Closure

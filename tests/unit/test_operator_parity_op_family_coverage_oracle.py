@@ -470,6 +470,8 @@ def test_observed_mapping_includes_architecture_attention_linear_ops_ops(monkeyp
             replicated_ops=("unit_arch_replicated_attention_op",),
         ),
         validate_structural_requirements=lambda _config: None,
+        iter_active_layer_contracts=lambda _config: (),
+        _is_mixed_model=lambda _config: False,
     )
 
     monkeypatch.setattr(

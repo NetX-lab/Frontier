@@ -13,6 +13,7 @@ from frontier.config.model_config import BaseModelConfig
 
 from frontier.attention.ops import AttentionOperatorRole
 from frontier.execution_time_predictor import sklearn_moe_execution_time_predictor
+from frontier.entities.batch import Batch
 from frontier.entities.execution_time import ExecutionTime
 from frontier.entities.time_components import AttentionTime
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import (
@@ -57,6 +58,10 @@ def test_attention_dp_moe_communication_is_zero_when_shared_ep_owns_collective()
 
 
 class _DummyBatch:
+    # Borrows the batch accessor so the runtime mode comes from this double's
+    # own decode metadata through the same expression every batch class uses.
+    get_decode_cuda_graph_runtime_mode = Batch.get_decode_cuda_graph_runtime_mode
+
     def __init__(self, lane_workload: EPLaneWorkload | None = None) -> None:
         self.id = 1
         self.size = 1
@@ -66,6 +71,7 @@ class _DummyBatch:
         self.num_decode_tokens = 16
         self.requests = []
         self.is_idle = False
+        self.decode_cuda_graph_metadata = None
         if lane_workload is not None:
             self.lane_workload = lane_workload
 
@@ -326,6 +332,7 @@ def _build_dummy_mixed_layer_predictor(
         moe_tensor_parallel_size=1,
         moe_expert_parallel_size=1,
         attn_dp=1,
+        moe_all2all_backend=None,
     )
     predictor._log_architecture_attention_shape = lambda _batch: None
     return predictor
@@ -454,6 +461,8 @@ def test_mixed_share_expert_dense_layer_uses_shared_expert_profile_rows() -> Non
         attn_tensor_parallel_size=1,
         moe_tensor_parallel_size=1,
         attn_dp=1,
+        moe_expert_parallel_size=1,
+        moe_all2all_backend=None,
     )
     predictor.predict_attention_layer_time = lambda **_kwargs: AttentionTime()
     predictor._get_model_architecture_profile = lambda: ModelArchitectureProfile.step3_text()
@@ -512,12 +521,16 @@ def test_attention_only_probe_does_not_lookup_dense_ffn_profile() -> None:
         attn_tensor_parallel_size=1,
         moe_tensor_parallel_size=1,
         attn_dp=1,
+        moe_expert_parallel_size=1,
+        moe_all2all_backend=None,
     )
     predictor._predictions_eager = {"loaded": True}
     predictor._predictions_kernel_only = {"loaded": True}
     predictor._moe_routing_distribution_type = "random"
     predictor._supports_operation = lambda _operation: True
-    predictor._select_measurement_type_for_batch = lambda _batch: None
+    predictor._select_measurement_type_for_batch = (
+        lambda _batch: predictor._active_measurement_type
+    )
     predictor._require_predictions_for_measurement_type = lambda *_args: None
     predictor._activate_measurement_type = lambda *_args: None
     predictor.predict_attention_layer_time = lambda **_kwargs: AttentionTime(
@@ -573,6 +586,8 @@ def test_common_moe_post_attention_probe_skips_attention_lookup() -> None:
         attn_tensor_parallel_size=2,
         moe_tensor_parallel_size=1,
         attn_dp=1,
+        moe_expert_parallel_size=2,
+        moe_all2all_backend=None,
     )
     predictor._get_model_architecture_profile = lambda: ModelArchitectureProfile.generic()
     predictor.predict_attention_layer_time = lambda **_kwargs: (
@@ -774,6 +789,7 @@ def test_monolithic_decode_shared_domain_lane_moe_times_respects_dummy_mode() ->
         moe_expert_parallel_size=2,
         attn_dp=1,
         num_pipeline_stages=1,
+        moe_all2all_backend=None,
     )
     predictor._model_config = _DummyModelConfig(ModelArchitectureProfile.generic())
 
@@ -831,6 +847,9 @@ def test_step3_prefill_allgather_uses_per_device_bytes_in_moe_predictor() -> Non
         num_pipeline_stages = 1
         attn_tensor_parallel_size = 1
         moe_tensor_parallel_size = 8
+        moe_expert_parallel_size = 1
+        attn_dp = 1
+        moe_all2all_backend = None
 
     class _IdentityQuantManager:
         @staticmethod
@@ -850,7 +869,7 @@ def test_step3_prefill_allgather_uses_per_device_bytes_in_moe_predictor() -> Non
     predictor._attention_prefill_batching_overhead_fraction = 0.0
     predictor._log_architecture_attention_shape = lambda _batch: None
 
-    predictor._get_pipeline_parallel_communication_time = lambda _batch: 0.0
+    predictor._get_pipeline_parallel_communication_time = lambda _batch, _stage_id: 0.0
     predictor._get_tensor_parallel_communication_time = lambda _batch: 0.0
     predictor._get_moe_tensor_parallel_allreduce_time = lambda _batch: 0.0
     predictor._get_expert_parallel_communication_time = lambda _batch: 0.0

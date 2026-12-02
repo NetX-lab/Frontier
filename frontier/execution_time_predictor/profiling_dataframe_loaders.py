@@ -5,11 +5,13 @@ columns its consumers require, applies the typed operator contract filter
 when the file carries one, and derives the feature columns training needs.
 """
 
+from dataclasses import replace
 import os
 import pandas as pd
 
 from frontier.attention.families import DENSE_ATTENTION_FAMILY
-from frontier.attention.ops import AttentionOperatorRole
+from frontier.attention.model_binding import resolve_runtime_attention_family
+from frontier.attention.ops import AttentionMemoryLayout, AttentionOperatorRole
 from frontier.attention.profiling_mapping import (
     get_enabled_predictor_median_column_by_role,
     get_enabled_predictor_metric_name_by_role,
@@ -34,6 +36,7 @@ from frontier.execution_time_predictor.profiling_metadata import (
 from frontier.logger import init_logger
 from frontier.model_architectures import ResolvedLayerContract
 from frontier.moe_load_imbalance import MOE_LOAD_IMBALANCE_FEATURES
+from frontier.moe_routing_policy import resolve_routing_count_policy
 from frontier.operators.typed_contracts import (
     TYPED_OPERATOR_CONTRACTS_COLUMN,
     validate_typed_operator_contracts,
@@ -41,12 +44,32 @@ from frontier.operators.typed_contracts import (
 from frontier.profiling.cpu_overhead.validation import (
     apply_cpu_overhead_schema_v2_defaults,
     validate_cpu_overhead_dataframe,
+    select_cpu_overhead_rows,
 )
 from frontier.types import ClusterType
 from typing import Any, Dict, List, Optional, cast
 
 
 logger = init_logger(__name__)
+
+
+def load_cpu_overhead_dataframe(file_path: str, replica_config, *, sys_arch: str) -> pd.DataFrame:
+    """Validate a CPU table and return only the run's model, attention TP and layout."""
+    if not os.path.exists(file_path):
+        logger.warning(
+            "CPU overhead input file does not exist: %s. CPU overhead is not modeled.", file_path,
+        )
+        return pd.DataFrame()
+    df = apply_cpu_overhead_schema_v2_defaults(
+        pd.read_csv(file_path), warn_fn=logger.warning, context=file_path,
+    )
+    if not df.empty:
+        df = validate_cpu_overhead_dataframe(df)
+    return select_cpu_overhead_rows(
+        df, model_name=replica_config.model_config.get_name(),
+        tensor_parallel_degree=replica_config.attn_tensor_parallel_size,
+        sys_arch=sys_arch, file_path=file_path,
+    )
 
 
 class ProfilingDataFrameLoaders:
@@ -157,6 +180,12 @@ class ProfilingDataFrameLoaders:
         )
         if parsed_typed_contracts is not None and layer_contract is not None:
             selected_layer_contract = layer_contract
+            if layer_contract.profile_id == "step5":
+                # A shared layer also owns the separate branch merge; each
+                # producer row labels only the queried operator's family.
+                selected_layer_contract = replace(
+                    layer_contract, operator_family_ids=(layer_contract.operator_family_id,),
+                )
             if not isinstance(operator_name, str) or not operator_name:
                 raise ValueError(
                     "typed profiling loading requires a non-empty operator_name "
@@ -311,6 +340,22 @@ class ProfilingDataFrameLoaders:
             FileNotFoundError: If the input file does not exist
             ValueError: If no data matches filtering criteria
         """
+        family = resolve_runtime_attention_family(replica_config.model_config)
+        if family.family_id == "step5_attention":
+            from frontier.execution_time_predictor.step5 import load_step5_attention_rows
+
+            return load_step5_attention_rows(
+                file_path, replica_config, replica_scheduler_config, self._active_measurement_type,
+            )
+        family.require_enabled_for_execution()
+        if family.memory_layout is AttentionMemoryLayout.DSA:
+            from frontier.execution_time_predictor.dsa_predictor import load_dsa_dataframe
+
+            return load_dsa_dataframe(
+                file_path, replica_config.model_config, replica_config.attn_tensor_parallel_size,
+                replica_scheduler_config.block_size, self._active_measurement_type,
+                replica_config=replica_config, scheduler_config=replica_scheduler_config,
+            )
         # Check file existence
         if not os.path.exists(file_path):
             raise FileNotFoundError(
@@ -514,65 +559,6 @@ class ProfilingDataFrameLoaders:
         logger.info(f"After filtering: {len(filtered_df)} rows")
         return filtered_df
 
-    def _load_cpu_overhead_df(self, file_path: str, replica_config) -> pd.DataFrame:
-        """
-        Load CPU overhead dataframe with model configuration filtering.
-
-        Args:
-            file_path: Path to the CPU overhead profiling CSV file
-            replica_config: Replica configuration
-
-        Returns:
-            Filtered DataFrame
-
-        Raises:
-            FileNotFoundError: If the input file does not exist
-        """
-        if not os.path.exists(file_path):
-            logger.warning(
-                "CPU overhead input file does not exist: %s. "
-                "Skipping CPU overhead model training for this cluster.",
-                file_path,
-            )
-            return pd.DataFrame()
-
-        df = pd.read_csv(file_path)
-        if df.empty:
-            logger.warning(
-                "CPU overhead input file is empty: %s. "
-                "Skipping CPU overhead model training for this cluster.",
-                file_path,
-            )
-            return pd.DataFrame()
-
-        df = apply_cpu_overhead_schema_v2_defaults(
-            df,
-            warn_fn=logger.warning,
-            context=file_path,
-        )
-        df = validate_cpu_overhead_dataframe(df)
-
-        model_config = replica_config.model_config
-
-        logger.info(f"Original CPU overhead data: {len(df)} rows")
-        logger.info(f"Filtering conditions: model_name='{model_config.get_name()}', tensor_parallel_degree={replica_config.attn_tensor_parallel_size}")
-
-        filtered_df = df[
-            (df["model_name"] == model_config.get_name())
-            & (df["tensor_parallel_degree"] == replica_config.attn_tensor_parallel_size)
-        ]
-
-        logger.info(f"After filtering: {len(filtered_df)} rows")
-        if filtered_df.empty:
-            logger.warning(
-                "No CPU overhead profiling rows found for model_name='%s', "
-                "tensor_parallel_degree=%s in file '%s'.",
-                model_config.get_name(),
-                replica_config.attn_tensor_parallel_size,
-                file_path,
-            )
-        return filtered_df
-
     # Feature columns for mixed-batch attention prefill model
     # These features capture batch heterogeneity characteristics together with
     # the uniform KV-cache context used by MixedAttentionInput profiling.
@@ -614,6 +600,8 @@ class ProfilingDataFrameLoaders:
         expert_parallel_size: Optional[int] = None,
         layer_contract: Optional[ResolvedLayerContract] = None,
         operator_name: Optional[str] = None,
+        float_precision: Optional[str] = None,
+        *, operator_facts=None,
     ) -> pd.DataFrame:
         """
         Load MoE dataframe with cluster-specific configuration filtering.
@@ -670,13 +658,16 @@ class ProfilingDataFrameLoaders:
                 f"Suggested command: bash frontier/profiling/example/test_profiling_moe.sh"
             )
 
-        df = pd.read_csv(file_path)
-        logger.info(f"Original MoE data: {len(df)} rows, {len(df.columns)} columns")
         expected_profile = (
             layer_contract.profile_id
             if layer_contract is not None
             else infer_single_runtime_profile(self)
         )
+        df = pd.read_csv(
+            file_path,
+            float_precision="round_trip" if expected_profile == "step5" else float_precision,
+        )
+        logger.info(f"Original MoE data: {len(df)} rows, {len(df.columns)} columns")
         if expected_profile is not None and "model_architecture_profile" in df.columns:
             validate_model_architecture_profile(
                 df,
@@ -699,16 +690,28 @@ class ProfilingDataFrameLoaders:
                 )
             # Parse every row before applying scalar filters so malformed metadata
             # cannot be hidden by an unrelated TP, EP, or width selector.
+            architecture_family_id = resolve_runtime_attention_family(
+                replica_config.model_config
+            ).family_id
             parsed_typed_contracts = cast(
                 pd.Series,
                 df[TYPED_OPERATOR_CONTRACTS_COLUMN].map(
                     lambda raw_contracts: validate_typed_operator_contracts(
                         raw_contracts,
                         model_config=replica_config.model_config,
+                        architecture_family_id=architecture_family_id,
                     )
                 ),
             )
 
+        if operator_facts is not None:
+            from frontier.moe_routing_runtime import filter_moe_operator_rows
+            if layer_contract != operator_facts["layer_contract"] or operator_name != operator_facts["spec"].name:
+                raise ValueError("MoE loader arguments conflict with selected operator_facts")
+            return filter_moe_operator_rows(df, operator_facts=operator_facts,
+                requested_runtime_path=operator_facts["native_context"]["routing_runtime_path"], source_name=file_path)
+        if resolve_routing_count_policy(getattr(replica_config, "moe_routing_distribution_type", "balanced")).requires_source:
+            raise ValueError("Position MoE loader requires selected operator_facts before legacy filtering")
         model_config = replica_config.model_config
         training_mode = "load_imbalance (load_imbalance=True)" if load_imbalance else "standard (load_imbalance=False)"
         if tensor_parallel_size is None:

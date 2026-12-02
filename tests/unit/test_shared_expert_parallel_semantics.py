@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
+
 from frontier.config.model_config import BaseModelConfig
 from frontier.config.parallel_semantics import (
     resolve_shared_expert_tensor_parallel_size,
@@ -70,6 +72,7 @@ def _replica(
         moe_expert_parallel_size=moe_ep,
         num_pipeline_stages=1,
         router_topk=2,
+        moe_all2all_backend=None,
     )
 
 
@@ -186,6 +189,27 @@ def test_shared_expert_resolver_preserves_profile_ffn_tp_domain() -> None:
     assert selected_tp == 2
 
 
+@pytest.mark.parametrize("role", [ClusterType.MONOLITHIC, ClusterType.PREFILL, ClusterType.DECODE])
+def test_sequence_parallel_shared_expert_resolver_matches_replicated_contract(role) -> None:
+    config = BaseModelConfig.create_from_name("deepseek-ai/DeepSeek-V4-Flash")
+    replica = _replica(config, attn_tp=8, moe_tp=1, moe_ep=32)
+    replica.attn_dp = 4
+    replica.moe_all2all_backend = "allgather_reducescatter"
+    assert resolve_shared_expert_tensor_parallel_size(
+        cluster_type=role, replica_config=replica,
+    ) == 1
+
+
+def test_sequence_parallel_shared_expert_resolver_keeps_decode_ffn_domain() -> None:
+    config = BaseModelConfig.create_from_name("deepseek-ai/DeepSeek-V4-Flash")
+    replica = _replica(config, attn_tp=8, moe_tp=2, moe_ep=16)
+    replica.attn_dp = 4
+    replica.moe_all2all_backend = "allgather_reducescatter"
+    assert resolve_shared_expert_tensor_parallel_size(
+        cluster_type=ClusterType.DECODE_FFN, replica_config=replica,
+    ) == 2
+
+
 def test_comm_prediction_uses_resolved_shared_expert_domain() -> None:
     config = _step3_config()
     replica = _replica(config, attn_tp=0, moe_tp=2, moe_ep=4)
@@ -193,6 +217,7 @@ def test_comm_prediction_uses_resolved_shared_expert_domain() -> None:
     predictor = _ConcreteExecutionTimePredictor.__new__(
         _ConcreteExecutionTimePredictor
     )
+    predictor._cc_backend = None
     predictor.predict_allreduce_time = lambda **kwargs: captured.update(kwargs) or 1.5
     predictor._strip_collective_sim_allreduce_launch_overhead_if_needed = (
         lambda **kwargs: float(kwargs["predicted_ms"])
@@ -201,6 +226,7 @@ def test_comm_prediction_uses_resolved_shared_expert_domain() -> None:
         batch=SimpleNamespace(
             total_num_tokens=4,
             get_effective_total_tokens_rounded=lambda _cluster_type: 4,
+            get_decode_cuda_graph_runtime_mode=lambda: "NONE",
         ),
         model_config=config,
         replica_config=replica,

@@ -1,0 +1,129 @@
+{
+ "description": "Ticket 33: the grouped EP dispatch against its hidden-states arm, its single-tensor arm and the hidden-states reduce-scatter, H200 TP8 DP2 EP16; a clean pass of the graph sizes and the one-token eager lanes, an isolated pass of the eager vectors with a 6144-token lane, then a pass with NCCL tuning traces.",
+ "run_id": "t33-dispatch-arms-h200-ep16-01",
+ "image": "hub.i.basemind.com/vllm-openai/vllm-openai@sha256:2286e8533ca8b6bc777594bae30524f1426ba46ca21797524e06df6a94b06635",
+ "resources": {
+  "gpu": 8,
+  "replica": 2,
+  "cpu": 64,
+  "mem_gb": 512,
+  "positive_tags": [
+   "H200"
+  ],
+  "charged_group": "step_main",
+  "cloud_mount": "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp",
+  "timeout_seconds": 3600
+ },
+ "gpus_per_node": 8,
+ "rendezvous": {
+  "master_port": 29640
+ },
+ "output_dir": "/mnt/codesign-exp/ycfeng/frontier_t33_dispatch_arms/h200_ep16_01",
+ "expected": {
+  "wall_minutes": 30,
+  "gpu_hours": 8.0
+ },
+ "benchmark": {
+  "engine": {
+   "tensor_parallel_size": 8,
+   "data_parallel_size": 2,
+   "pipeline_parallel_size": 1,
+   "enable_expert_parallel": true,
+   "dtype": "bfloat16",
+   "async_scheduling": true
+  },
+  "model_config": "data/config/models/deepseek-ai__DeepSeek-V4-Flash.json",
+  "grid": {
+   "graph_tokens_per_lane": [
+    1,
+    2,
+    4,
+    8,
+    16,
+    24,
+    32
+   ],
+   "eager_lane_tokens": [
+    6144,
+    1
+   ],
+   "calls": [
+    "moe_dispatch_hidden_all_gatherv",
+    "moe_dispatch_all_gatherv",
+    "moe_dispatch_packed_all_gatherv",
+    "moe_combine_reduce_scatterv"
+   ]
+  },
+  "warmup_calls": 5,
+  "repeats": 30,
+  "calls_per_repeat": 10,
+  "passes": 3,
+  "shuffle_seed": 20261028,
+  "gpus_per_node": 8
+ },
+ "passes": [
+  {
+   "name": "clean",
+   "master_port": 29640,
+   "envs": {},
+   "settings": {
+    "grid": {
+     "graph_tokens_per_lane": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      24,
+      32
+     ],
+     "eager_lane_tokens": [
+      1
+     ],
+     "calls": [
+      "moe_dispatch_hidden_all_gatherv",
+      "moe_dispatch_all_gatherv",
+      "moe_dispatch_packed_all_gatherv",
+      "moe_combine_reduce_scatterv"
+     ]
+    }
+   }
+  },
+  {
+   "name": "isolated",
+   "master_port": 29642,
+   "envs": {},
+   "settings": {
+    "grid": {
+     "eager_lane_tokens": [
+      6144,
+      1
+     ],
+     "calls": [
+      "moe_dispatch_hidden_all_gatherv",
+      "moe_dispatch_all_gatherv",
+      "moe_dispatch_packed_all_gatherv",
+      "moe_combine_reduce_scatterv"
+     ]
+    },
+    "warmup_calls": 5,
+    "repeats": 100,
+    "calls_per_repeat": 1,
+    "passes": 3
+   }
+  },
+  {
+   "name": "tuning",
+   "master_port": 29641,
+   "envs": {
+    "NCCL_DEBUG_SUBSYS": "INIT,NET,GRAPH,TUNING"
+   },
+   "settings": {
+    "warmup_calls": 1,
+    "repeats": 3,
+    "calls_per_repeat": 1,
+    "passes": 1
+   }
+  }
+ ]
+}

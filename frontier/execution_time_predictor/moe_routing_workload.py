@@ -25,14 +25,46 @@ from frontier.moe_load_imbalance import (
     MOE_LOAD_IMBALANCE_FEATURES,
     MoELoadImbalanceInput,
     block_size_m_for_tokens,
+    moe_grouped_gemm_schema,
     num_tokens_post_padded,
 )
 from frontier.moe_routing_runtime import resolve_moe_gating_routing_runtime_path
+from frontier.moe_routing_policy import WaveRoutingSource, resolve_routing_count_policy
+from frontier.execution_time_predictor.step5_moe_curves import Step5MoEOperatorCurves
 from frontier.types import ClusterType
 from typing import Dict, List, Mapping, Optional
 
 
 logger = init_logger(__name__)
+
+
+def validate_position_moe_source_row(row):
+    """Compare retained producer census with the one position-count owner."""
+    import pandas as pd
+    from frontier.profiling.moe.inputs import routing_profile_cell
+    from frontier.moe_routing_policy import position_cyclic_expert_counts, TokenInterval, source_lane_index_for_ep
+    scope = row.moe_frame_scope
+    cell = routing_profile_cell(dict(routing_input=json.loads(row.routing_input),
+        moe_frame_scope=scope,source_lane_id=int(row.moe_source_lane_id),
+        ep_id=None if pd.isna(row.moe_ep_rank) else int(row.moe_ep_rank)))
+    frames, local = cell.routing_input.source_frames, cell.routing_input.source_frames[cell.source_lane_id]
+    live = local.live_rows if scope == "source_local" else sum(frame.live_rows for frame in frames)
+    physical = local.physical_rows if scope == "source_local" else cell.routing_input.gathered_physical_rows
+    if (row.num_tokens != physical or row.live_routing_token_count != live
+            or row.gating_runtime_context != local.gating_runtime_context
+            or row.moe_input_id != cell.routing_input.moe_input_id):
+        raise ValueError("MoE measured physical row differs from its supplied source descriptor")
+    if scope == "dp_gathered":
+        ep = int(row.expert_parallel_size)
+        if cell.source_lane_id != source_lane_index_for_ep(cell.ep_id,attention_tp_size=ep//len(frames),
+                source_lane_count=len(frames),participant_ep_ids=range(ep)):
+            raise ValueError("MoE measured source/EP association differs from its descriptor")
+        counts = position_cyclic_expert_counts((TokenInterval(c,q) for frame in frames
+            for c,q in zip(frame.context_lens,frame.query_lens)),int(row.router_topk),int(row.num_experts))
+        width = int(row.num_experts)//ep
+        expected = [counts[i] for i in range(cell.ep_id*width,(cell.ep_id+1)*width)]
+        if json.loads(row.expert_token_counts) != expected or row.total_routed_tokens != sum(expected):
+            raise ValueError("MoE measured expert counts differ from the supplied position source")
 
 
 def _normalize_routing_details_for_trace(
@@ -90,17 +122,33 @@ def _normalize_routing_details_for_trace(
     return normalized
 
 
-class MoeRoutingWorkload:
+class MoeRoutingWorkload(Step5MoEOperatorCurves):
     """Expert-load distribution and per-lane routed workload."""
 
-    @staticmethod
+    def _step5_routed_layer_group(self, layer_id):
+        """Select from complete group facts for this predictor's fixed model."""
+        groups = getattr(self, "_step5_routed_layer_groups", None)
+        if groups is None:
+            from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
+            groups = resolve_routed_layer_groups(self._model_config)
+            self._step5_routed_layer_groups = groups
+        return next(group for group in groups if layer_id in group.layer_ids)
 
     def _emit_routing_details_snapshot(
+        self,
         cluster_type: ClusterType,
         routing_details: Mapping[int, Mapping[int, Mapping[int, float]]],
     ) -> None:
         """Emit the exact predictor-owned routing map for external validation."""
 
+        policy = resolve_routing_count_policy(getattr(self, "_moe_routing_distribution_type", "balanced"))
+        if policy.requires_source:
+            logger.info("[ROUTING-POLICY-SNAPSHOT] %s", json.dumps({
+                "policy_id": self._moe_routing_distribution_type, "router_topk": self._replica_config.router_topk,
+                "total_expert_num": self._replica_config.total_expert_num,
+                "interval_contract": "(logical_position * top_k + slot) % num_experts",
+            }, sort_keys=True))
+            return
         normalized = _normalize_routing_details_for_trace(routing_details)
         payload = {
             "schema_version": 1,
@@ -114,7 +162,8 @@ class MoeRoutingWorkload:
 
     def _get_requested_moe_gating_routing_runtime_path(self) -> str:
         return resolve_moe_gating_routing_runtime_path(
-            getattr(self, "_moe_routing_distribution_type", "balanced")
+            getattr(self, "_moe_routing_distribution_type", "balanced"),
+            getattr(self, "_moe_gating_routing_runtime_path", None),
         )
 
     @staticmethod
@@ -271,6 +320,8 @@ class MoeRoutingWorkload:
         Monolithic decode with EP enabled needs a global view across all experts to
         derive per-lane post-MoE arrival skew before the shared-domain all-reduce.
         """
+        if resolve_routing_count_policy(self._moe_routing_distribution_type).requires_source:
+            return {}
         total_experts = self._replica_config.total_expert_num
         if self._cluster_type == ClusterType.DECODE_ATTN or not self._model_config.is_moe:
             return {}
@@ -390,23 +441,31 @@ class MoeRoutingWorkload:
         return self._replica_config
 
     def _materialize_layer_ep_workload(
-        self, batch: Batch, cluster_type: ClusterType, layer_id: int
+        self, batch: Batch, cluster_type: ClusterType, layer_id: int, routing_source: WaveRoutingSource | None = None,
     ) -> LayerEPWorkload:
         """Materialize one exact Replica-local EP workload for a MoE layer."""
         # Routing tables are built once by the constructor and have no runtime
         # mutation API. Topology and exact replica/layer/token identity are in
         # the key; the frozen workload can be shared across repeated EP waves.
+        policy_id = getattr(self, "_moe_routing_distribution_type", "balanced")
+        policy = resolve_routing_count_policy(policy_id)
+        if policy.requires_source and (
+            not isinstance(routing_source, WaveRoutingSource) or routing_source.policy_id != policy_id
+        ):
+            raise ValueError("source-based prediction requires an explicitly matching routing_source")
         workload_cache = self._layer_workload_cache
         cache_capacity = self._layer_workload_cache_capacity
         cluster_replica_config = self._get_cluster_replica_config(cluster_type)
-        routing_details = self._get_routing_details_for_cluster(cluster_type)
+        routing_details = None if policy.requires_source else self._get_routing_details_for_cluster(cluster_type)
         target_replica_id = int(batch.replica_id)
         global_layer_id = int(layer_id)
-        # A decode CUDA-graph step routes its padding tokens too.
+        # Physical rows include padding even when source assignments are masked.
         routing_token_count = int(batch.get_effective_total_tokens_for_compute(cluster_type))
         router_topk = int(cluster_replica_config.router_topk)
         total_expert_num = int(cluster_replica_config.total_expert_num)
         moe_ep_size = int(cluster_replica_config.moe_expert_parallel_size)
+        skip_padding = getattr(cluster_replica_config, "moe_skip_padding", False)
+        live_rows = batch.request_owned_token_count if skip_padding and not policy.requires_source else None
         cache_key = (
             cluster_type,
             target_replica_id,
@@ -416,12 +475,16 @@ class MoeRoutingWorkload:
             total_expert_num,
             moe_ep_size,
         )
+        if policy.requires_source:
+            cache_key += (policy_id, routing_source)
+        elif skip_padding:
+            cache_key += ("moe_skip_padding", live_rows)
         cached_workload = workload_cache.get(cache_key)
         if cached_workload is not None:
             workload_cache.move_to_end(cache_key)
             return cached_workload
         workload = materialize_layer_ep_workload(
-            routing_ratios=resolve_routing_details(
+            routing_ratios=None if policy.requires_source else resolve_routing_details(
                 routing_details,
                 target_replica_id=target_replica_id,
                 global_layer_id=global_layer_id,
@@ -436,6 +499,10 @@ class MoeRoutingWorkload:
                 total_expert_num,
                 moe_ep_size,
             ),
+            policy_id=policy_id,
+            routing_source=routing_source,
+            moe_skip_padding=skip_padding,
+            live_routing_token_count=live_rows,
         )
         workload_cache[cache_key] = workload
         workload_cache.move_to_end(cache_key)
@@ -579,6 +646,8 @@ class MoeRoutingWorkload:
         lane_workload: EPLaneWorkload,
         *,
         batch: Optional[Batch] = None,
+        native_context=None,
+        native_binding=None,
     ) -> Dict[str, float]:
         """Features of the on-demand grouped-GEMM model for one EP lane.
 
@@ -589,8 +658,22 @@ class MoeRoutingWorkload:
         pre-routing token count, from the ranges the profiler recorded. Other
         models take the load-imbalance features.
         """
+        if lane_workload.routing_source is not None:
+            if native_context is None:
+                raise ValueError("Position expert features require the actual selected native context")
+            model, _ = self._step5_ffn_model("moe_grouped_gemm", context=native_context, native_binding=native_binding)
+            from frontier.moe_load_imbalance import moe_operator_curve_features
+            moe_grouped_gemm_schema(model._frontier_feature_names, native_context=native_context)
+            contract = self._model_config.get_model_architecture_profile().resolve_layer_contract(
+                self._model_config, layer_id=self._step5_measured_layer_metadata.attention_spec.global_layer_id,
+                operator_name="moe_grouped_gemm", moe_tp_size=self._moe_tp_size,
+                expert_parallel_size=self._moe_ep_size)
+            return moe_operator_curve_features(physical_rows=lane_workload.routing_source.gathered_physical_rows,
+                expert_token_counts=lane_workload.local_token_counts, hidden_dim=self._model_config.embedding_dim,
+                expert_hidden_dim=contract.effective_ffn_width, router_topk=self._router_topk)
         model_info = self._predictions["moe_grouped_gemm"]
-        if tuple(model_info["_feature_names"]) != MOE_GROUPED_GEMM_PADDED_FEATURES:
+        schema = moe_grouped_gemm_schema(model_info["_feature_names"])
+        if schema is None:
             return self._build_moe_load_imbalance_features(lane_workload, batch=batch)
         block_size_m = block_size_m_for_tokens(
             model_info["_model"]._frontier_block_size_m_ranges,

@@ -357,7 +357,7 @@ echo "Simulation completed successfully."
     profile_repo = tmp_path / "profile-repo"
     model_dir = (
         profile_repo
-        / "data/profiling/compute"
+        / "data/profiling/vllm/v0.10.2/compute"
         / dense_cases[0].device
         / dense_cases[0].model_name
     )

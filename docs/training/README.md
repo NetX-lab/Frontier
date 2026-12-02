@@ -4,6 +4,7 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-14 | Documented the startup check that lists the missing compute tables of the selected vLLM version. |
 | 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
 | 2026-10-14 | Documented the full input layout (kernel-only, kernel-gap and CPU-overhead tables), the E2E-only inputs, the GDN manifest requirement, and replaced the broken `mlp` alias with `linear_op`. |
 | 2026-09-17 | Documented the temporary GDN mixed-batch prefill approximation in co-location. |
@@ -76,25 +77,32 @@ CLI reads the operator tables and `gdn.csv`; the other files are read only by
 E2E simulation (see [Inputs read only by E2E simulation](#inputs-read-only-by-e2e-simulation)).
 
 ```text
-data/profiling/compute/<device>/<model>/
+data/profiling/vllm/<version>/compute/<device>/<model>/
 ├── linear_op.csv                  # CUDA_EVENT operator tables
 ├── attention.csv
 ├── moe.csv
 ├── gdn.csv                        # standard GDN table
 ├── linear_op_kernel_only.csv      # KERNEL_ONLY operator tables
 ├── attention_kernel_only.csv
-├── moe_kernel_only.csv
-└── kernel_gap.csv                 # measured gap between kernels; not trained
-data/profiling/cpu_overhead/<network_device>/<model>/
+└── moe_kernel_only.csv
+data/profiling/vllm/<version>/other_overhead/<device>/<model>/
+├── kernel_gap.csv
+├── kv_cache_blocks_kernel_only.csv
+├── input_preparation_kernel_only.csv
+└── sampling_kernel_only.csv
+data/profiling/vllm/<version>/cpu_overhead/<network_device>/<model>/
 ├── cpu_overheads.csv              # CPU overheads of eager steps
 └── cpu_overheads_kernel_only.csv  # CPU overheads of kernel-only steps
 ```
 
 ROCm operator tables use the `_device_event` suffix instead, for example
-`linear_op_device_event.csv`. The checked-in `data/profiling/compute/h200/`
-and `data/profiling/cpu_overhead/h200_dgx/` directories follow this layout for
+`linear_op_device_event.csv`. The checked-in `data/profiling/vllm/v0.10.2/compute/h200/`, `data/profiling/vllm/v0.10.2/other_overhead/h200/`, and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/` directories follow this layout for
 `Qwen3-235B-A22B`, `Qwen3-30B-A3B-tiny`, and `llama2_7b_dense_example` (the
 dense model has no `moe*.csv`).
+
+CPU-overhead tables carry a `sys_arch` row key. `docs/profiling/README.md`
+gives the reading rules for the key, an absent file, and a table without rows
+for the run.
 
 Use `measurement_type` to match the CSV measurement family. Each family comes
 from one profiling method (`--profile-method` in the `examples/profiling/`
@@ -139,21 +147,25 @@ paths, whose defaults follow the layout above: `{DEVICE}` is
   steps from kernels alone: CUDA Graph decode (`--decode_cuda_graph_mode`
   other than `none`, or `--use_cuda_graph` for the PD-AF decode roles) and
   two-stream eager steps.
-- **CPU-overhead tables.** `skip_cpu_overhead_modeling` defaults to `True`, so
-  CPU-overhead models train only when you pass
-  `--no-random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling`.
+- **CPU-overhead tables.** `skip_cpu_overhead_modeling` defaults to `False`, so
+  CPU-overhead models train from present tables using the model, attention TP,
+  and `sys_arch` selection described in `docs/profiling/README.md`. An absent file warns; a present
+  table without matching rows stops. Pass
+  `--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling`
+  to skip these models.
   With CPU-overhead modeling on and `forward_launch` columns in the eager
   table, each eager step is priced as the slower of two streams: the device stream from the kernel-only tables
   and the host stream from `forward_launch`. That table then needs
   `pipeline_stage_id` rows for every pipeline stage of the replica, and PD-AF
   rejects it.
-- **Kernel gap.** `kernel_gap.csv` (written by `frontier.profiling.kernel_gap`)
+- **Kernel gap.** `kernel_gap.csv` (written by `frontier.profiling.other_overhead.kernel_gap`)
   holds measured values, not a trained model. When the file exists and dummy
   mode is off, a kernel-only step pays the gap once per kernel it launches.
   The row is selected by `execution_mode` and by `num_tensor_parallel_workers`
   equal to the replica's attention TP size. PD-AF, models with GDN layers, and
   speculative decoding stop with an error while the file exists; remove it for
-  those runs.
+  those runs. Without the file, a cluster gives one warning when it prices its
+  first kernel-only step, and the gap is not modeled.
 
 ## Standalone Training Commands
 
@@ -161,7 +173,7 @@ paths, whose defaults follow the layout above: `{DEVICE}` is
 
 ```bash
 python -m frontier.training linear_op \
-  --dataset_path data/profiling/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv \
+  --dataset_path data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv \
   --output_dir cache \
   --measurement_type CUDA_EVENT \
   --model_name qwen2_dense_test \
@@ -189,7 +201,7 @@ Layer-only attention training:
 
 ```bash
 python -m frontier.training attention \
-  --layer_dataset_path data/profiling/compute/rtx_pro_6000/qwen2_dense_test/attention.csv \
+  --layer_dataset_path data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/attention.csv \
   --output_dir cache \
   --measurement_type CUDA_EVENT \
   --model_name qwen2_dense_test \
@@ -201,8 +213,8 @@ Full attention training with compute-dependent models:
 
 ```bash
 python -m frontier.training attention \
-  --layer_dataset_path data/profiling/compute/rtx_pro_6000/qwen2_dense_test/attention.csv \
-  --compute_dataset_path data/profiling/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv \
+  --layer_dataset_path data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/attention.csv \
+  --compute_dataset_path data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv \
   --output_dir cache \
   --measurement_type CUDA_EVENT \
   --model_name qwen2_dense_test \
@@ -216,7 +228,7 @@ When `--compute_dataset_path` is omitted, the CLI trains layer models only and s
 
 ```bash
 python -m frontier.training moe \
-  --dataset_path data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv \
+  --dataset_path data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv \
   --output_dir cache \
   --measurement_type CUDA_EVENT \
   --model_name Qwen3-30B-A3B-tiny \
@@ -274,7 +286,7 @@ prefill/decode backends, layout flags, dtypes, and GDN dimensions. `CUDA_EVENT`
 and `DEVICE_EVENT` rows are separate measurement families and are never mixed.
 
 The standard ROCm producer writes this input at
-`data/profiling/compute/<device>/<model>/gdn.csv`. The trainer records the
+`data/profiling/vllm/<version>/compute/<device>/<model>/gdn.csv`. The trainer records the
 CSV's SHA-256 `dataset_fingerprint` in the manifest identity. When the
 simulator's model manager loads an existing artifact, it recomputes the
 fingerprint for the configured `gdn_input_file` and rejects an artifact made
@@ -363,7 +375,7 @@ in Frontier's checks.
 
 When dummy predictor mode is disabled, E2E simulation initializes execution-time predictors from the configured CSVs. The predictor path works as follows:
 
-1. Resolve profiling CSV paths and the model architecture profile from CLI/config values.
+1. Resolve profiling CSV paths and the model architecture profile from CLI/config values. Default paths are in the directory of the selected `--vllm_version`. If a compute table that the active predictor families read is missing, startup stops before any training. The error lists each missing path with the profiler command that writes it, and names the dummy-mode flag. It never reads another version's table instead.
 2. Validate `model_architecture_profile` against the active model profile when the CSV carries that column.
 3. When `typed_operator_contracts` is present, parse every typed row and select exact operator, TP, EP, and width identities where the predictor path requires them. Legacy CSVs use the scalar compatibility path.
 4. Build the cache identity from predictor settings, architecture profile, typed contract signature, and profiling inputs.
@@ -390,8 +402,8 @@ python -m frontier.main \
   --interval_generator_config_type poisson \
   --poisson_request_interval_generator_config_qps 1.0 \
   --no-random_forrest_execution_time_predictor_config_enable_dummy_mode \
-  --random_forrest_execution_time_predictor_config_linear_op_input_file data/profiling/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv \
-  --random_forrest_execution_time_predictor_config_atten_input_file data/profiling/compute/rtx_pro_6000/qwen2_dense_test/attention.csv \
+  --random_forrest_execution_time_predictor_config_linear_op_input_file data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv \
+  --random_forrest_execution_time_predictor_config_atten_input_file data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/attention.csv \
   --random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling \
   --metrics_config_output_dir outputs/examples/profiling-simulator \
   --metrics_config_run_id training_on_demand_smoke \
@@ -419,9 +431,10 @@ Do not copy cached model files between incompatible CSVs or predictor settings. 
 
 | Symptom                                      | Cause                                                                                               | Fix                                                                                                 |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Standalone training reports missing dataset. | The CSV path is wrong or the profile was not generated.                                             | Check `data/profiling/compute/<device>/<model>/`.                                                   |
+| Standalone training reports missing dataset. | The CSV path is wrong or the profile was not generated.                                             | Check `data/profiling/vllm/<version>/compute/<device>/<model>/`.                                                   |
 | Training fails with missing columns.         | The CSV schema does not match the selected predictor path.                                          | Regenerate the profile with the matching example script and measurement family.                     |
 | MoE training has no matching rows.           | `routing_runtime_path`, `gating_runtime_context`, TP, or EP settings do not match the CSV metadata. | Align CLI settings with the CSV.                                                                    |
 | E2E training reports a profile or typed operator mismatch. | The CSV profile, operator owner, TP/EP domain, or selected width does not match the runtime model contract. | Regenerate the CSV for the active model profile and parallel settings; keep the failure visible. |
+| E2E startup stops with "Required compute tables are missing". | The selected version's directory lacks a table that the run reads. | Run the profiler command printed for each table, pass an explicit input path, or enable dummy mode. |
 | E2E run spends time training at startup.     | Predictor cache was missing.                                                                        | Pre-run standalone training if startup time matters.                                                |
 | E2E run uses fixed latencies.                | Dummy predictor mode is enabled.                                                                    | Pass `--no-random_forrest_execution_time_predictor_config_enable_dummy_mode` and provide CSV paths. |

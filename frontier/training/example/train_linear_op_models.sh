@@ -44,7 +44,7 @@ MEASUREMENT_TYPE="CUDA_EVENT"
 IS_MOE=""
 
 # Directories
-DATA_DIR_BASE="$PROJECT_ROOT/data/profiling"
+DATA_DIR_BASE="$PROJECT_ROOT/data/profiling/vllm/v0.10.2"
 OUTPUT_DIR="cache"
 
 # ============================================================
