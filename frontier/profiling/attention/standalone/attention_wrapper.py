@@ -9,7 +9,7 @@ from frontier.attention.families import DENSE_ATTENTION_FAMILY
 from frontier.attention.model_binding import bind_attention_family
 from frontier.attention.ops import AttentionMemoryLayout, AttentionOperatorRole
 from frontier.attention.profiling_mapping import get_profiling_metric_name_by_role
-from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, profiling_data_dir
+from frontier.config.vllm_versions import VLLM_VERSIONS, profiling_data_dir
 from frontier.profiling.attention.standalone.backends.factory import (
     AttentionBackend,
     get_attention_wrapper,
@@ -48,9 +48,16 @@ class AttentionWrapper:
         attention_backend: AttentionBackend,
         dtype: torch.dtype,
         profile_method: str = "record_function",
-        output_dir: str = None,
-        vllm_version: str = DEFAULT_VLLM_VERSION,
+        output_dir: str | None = None,
+        vllm_version: str | None = None,
     ):
+        if vllm_version is not None and vllm_version not in VLLM_VERSIONS:
+            raise ValueError(
+                f"Unknown vLLM version {vllm_version!r}; valid labels: {', '.join(VLLM_VERSIONS)}"
+            )
+        if output_dir is None and vllm_version is None:
+            raise ValueError("Either output_dir or vllm_version must be set")
+        self.vllm_version = vllm_version
         self.profile_method = normalize_profile_method(profile_method)
         self.time_stats_store = TimerStatsStore(profile_method=self.profile_method)
         self.output_dir = output_dir if output_dir is not None else profiling_data_dir(vllm_version)

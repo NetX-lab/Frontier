@@ -11,7 +11,7 @@ from frontier.profiling.common.version_args import add_vllm_version_argument, re
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Attention Profiling")
-    add_vllm_version_argument(parser, default=None)
+    add_vllm_version_argument(parser)
     parser.add_argument("--sweep_file", type=Path, help="Listed per-request attention batches (JSON)")
     parser.add_argument(
         "--disable_ray",

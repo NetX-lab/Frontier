@@ -351,7 +351,7 @@ def init_process_group(config: dict) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    add_vllm_version_argument(parser, default=None)
+    add_vllm_version_argument(parser)
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--list-cases", action="store_true")
     return parser

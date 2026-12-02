@@ -70,7 +70,7 @@ def read_intervals(server_logs: Path) -> list[dict[str, float]]:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    add_vllm_version_argument(parser, default=None)
+    add_vllm_version_argument(parser)
     parser.add_argument("--case", choices=sorted(CASES), required=True)
     parser.add_argument("--server-logs", type=Path, required=True,
                         help="Directory with one <node>/server.log per native node")

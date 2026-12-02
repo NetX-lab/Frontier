@@ -157,7 +157,7 @@ def reduce_dsv4_gaps(records: Sequence[ReplayRecords]) -> GapReduction:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    add_vllm_version_argument(parser, default=None)
+    add_vllm_version_argument(parser)
     parser.add_argument("--raw_files", type=Path, nargs="+", required=True)
     parser.add_argument("--output_dir", type=Path, required=True)
     parser.add_argument("--device", required=True)
