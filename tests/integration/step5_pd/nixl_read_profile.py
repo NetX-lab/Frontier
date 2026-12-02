@@ -13,10 +13,12 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import asdict
+import hashlib
 import json
 from pathlib import Path
 import re
 import sys
+from typing import Sequence
 
 REPO = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO))
@@ -25,15 +27,37 @@ from frontier.attention.memory import AttentionKVCacheSelection, get_attention_k
 from frontier.attention.step5_memory import resolve_step5_kv_cache_capacity
 from frontier.config import ReplicaConfig
 from frontier.entities.kv_cache_transfer_info import ReplicaTopology
+from frontier.profiling.common.version_args import add_vllm_version_argument
 from tests.integration.step5_pd.frontier_workload import CASES, DEVICES, MODEL
 
 ENGINE = json.loads((Path(__file__).with_name("canonical_run_h200.json")).read_text())["engine"]
 METRICS_LINE = re.compile(r"\[metrics\.py:\d+\] KV Transfer metrics: (.*)$")
 
 
+def find_server_logs(server_logs: Path, *, expected_nodes: int | None = None) -> list[Path]:
+    logs = sorted(server_logs.glob("*/server.log"))
+    if not logs:
+        raise ValueError(f"No NIXL KV transfer metrics under {server_logs}")
+    if expected_nodes is not None and len(logs) != expected_nodes:
+        raise ValueError(
+            f"Expected {expected_nodes} node server.log files under {server_logs}, found {len(logs)}"
+        )
+    return logs
+
+
+def _load_json_evidence(path: Path, label: str) -> dict[str, str]:
+    if not path.is_file():
+        raise FileNotFoundError(f"{label} file does not exist: {path}")
+    raw = path.read_bytes()
+    payload = json.loads(raw.decode("utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError(f"{label} file must contain a JSON object: {path}")
+    return {"path": str(path), "sha256": hashlib.sha256(raw).hexdigest()}
+
+
 def read_intervals(server_logs: Path) -> list[dict[str, float]]:
     intervals = []
-    for log in sorted(server_logs.glob("*/server.log")):
+    for log in find_server_logs(server_logs):
         for line in log.read_text(errors="replace").splitlines():
             match = METRICS_LINE.search(line)
             if match:
@@ -44,15 +68,45 @@ def read_intervals(server_logs: Path) -> list[dict[str, float]]:
     return intervals
 
 
-def main() -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
+    add_vllm_version_argument(parser, default=None)
     parser.add_argument("--case", choices=sorted(CASES), required=True)
     parser.add_argument("--server-logs", type=Path, required=True,
                         help="Directory with one <node>/server.log per native node")
     parser.add_argument("--prompt-tokens", type=int, required=True)
     parser.add_argument("--profile-identity", required=True)
     parser.add_argument("--output", type=Path, required=True)
-    args = parser.parse_args()
+    parser.add_argument(
+        "--parent-evidence", "--parent_evidence",
+        dest="parent_evidence",
+        type=Path,
+        nargs="+",
+        default=None,
+        help="Optional parent worker/runtime provenance JSON file(s) from the native run.",
+    )
+    parser.add_argument(
+        "--expected-nodes", "--expected_nodes",
+        dest="expected_nodes",
+        type=int,
+        default=None,
+        help="Expected count of <node>/server.log files under --server-logs.",
+    )
+    parser.add_argument(
+        "--deployment-record", "--deployment_record",
+        dest="deployment_record",
+        type=Path,
+        default=None,
+        help="Optional deployment engine.json record from the native run.",
+    )
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.expected_nodes is not None and args.expected_nodes <= 0:
+        parser.error("--expected-nodes must be positive")
 
     topology = CASES[args.case]
     device, network_device = DEVICES[topology["gpu_type"]]
@@ -69,6 +123,7 @@ def main() -> int:
         replica.model_config, capacity, prompt_tokens=prefix, tensor_parallel_size=tp,
         target_reserved_blocks=len(capacity.groups) * (prefix // block))
 
+    log_paths = find_server_logs(args.server_logs, expected_nodes=args.expected_nodes)
     intervals = read_intervals(args.server_logs)
     if any(row["Num failed transfers"] for row in intervals):
         raise ValueError("The native run logged failed NIXL transfers")
@@ -90,6 +145,27 @@ def main() -> int:
                            transfer_bytes_per_rank=payload.transfer_bytes_per_rank, time_ms=time_ms)],
     )
     document = dict(schema="nixl_read_cost.v2", entries=[entry])
+    if any(value is not None for value in (
+        args.vllm_version, args.parent_evidence, args.expected_nodes, args.deployment_record
+    )):
+        document["parent_provenance"] = {
+            "vllm_version": args.vllm_version,
+            "expected_nodes": args.expected_nodes,
+            "observed_nodes": len(log_paths),
+            "server_logs": [
+                {"node": log.parent.name, "sha256": hashlib.sha256(log.read_bytes()).hexdigest()}
+                for log in log_paths
+            ],
+            "parent_evidence": [
+                _load_json_evidence(path, "Parent evidence")
+                for path in (args.parent_evidence or ())
+            ],
+            "deployment_record": (
+                _load_json_evidence(args.deployment_record, "Deployment record")
+                if args.deployment_record is not None else None
+            ),
+        }
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(document, indent=2) + "\n")
     print(json.dumps(dict(intervals=len(intervals), reads=int(reads), time_ms=time_ms,
                           transfer_bytes_per_rank=payload.transfer_bytes_per_rank,

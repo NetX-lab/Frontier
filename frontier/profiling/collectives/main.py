@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import json
 import os
 import socket
-from typing import Any
+from typing import Any, Sequence
 
 import pandas as pd
 from tqdm import tqdm
@@ -32,7 +33,7 @@ from frontier.profiling.collectives.collectives_input import get_collectives_inp
 
 logger = init_logger(__name__)
 
-def parse_args():
+def parse_args(argv: Sequence[str] | None = None):
     parser = argparse.ArgumentParser(description="GPU collective profiling")
     add_vllm_version_argument(parser)
     parser.add_argument(
@@ -84,7 +85,12 @@ def parse_args():
         choices=SUPPORTED_COLLECTIVE_PRECISIONS,
         help="Alias for --precision.",
     )
-    args = parser.parse_args()
+    parser.add_argument(
+        "--dry_run",
+        action="store_true",
+        help="Print the collective profiling plan as JSON and exit without torch, ray, or GPUs.",
+    )
+    args = parser.parse_args(argv)
 
     if args.num_gpus <= 0:
         parser.error("--num_gpus must be positive")
@@ -246,8 +252,35 @@ def _write_results(all_results: list[dict], args) -> str:
     return output_path
 
 
+def _dry_run(args: argparse.Namespace) -> dict[str, Any]:
+    """Plan collective profiling workloads on CPU without torch, ray, or GPUs."""
+    collectives_inputs = get_collectives_inputs(
+        num_nodes=1,
+        num_workers_per_node_combinations=args.num_workers_per_node_combinations,
+        max_collective_size=args.max_collective_size,
+        collective=args.collective,
+        total_gpus_available=args.num_gpus,
+        precision=args.precision,
+    )
+    return {
+        "vllm_version": args.vllm_version,
+        "collective": args.collective,
+        "precision": args.precision,
+        "num_gpus": args.num_gpus,
+        "num_workers_per_node_combinations": list(args.num_workers_per_node_combinations),
+        "max_collective_size": args.max_collective_size,
+        "output_dir": args.output_dir,
+        "worker_counts": sorted({item.num_workers for item in collectives_inputs}),
+        "num_collective_sizes": len({item.collective_size for item in collectives_inputs}),
+        "profiled_steps": len(collectives_inputs),
+    }
+
+
 def main():
     args = parse_args()
+    if args.dry_run:
+        print(json.dumps(_dry_run(args), indent=2))
+        return
     os.makedirs(args.output_dir, exist_ok=not args.default_output)
 
     if args.disable_ray:

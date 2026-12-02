@@ -30,6 +30,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 import warnings
@@ -47,6 +48,7 @@ except ImportError:
     torch = None
 
 from frontier.profiling.attention.cli import parse_args
+from frontier.profiling.common.version_args import resolve_output_root
 from frontier.profiling.common.vllm_compat import check_vllm_version
 # Conditionally import ray - only needed when not using --disable_ray
 try:
@@ -386,7 +388,7 @@ def _precision_to_torch_dtype(precision: str) -> torch.dtype:
 
 def _resolve_precision_for_model(
     model_config: ModelConfig, requested_precision: Optional[str], model: str
-) -> Tuple[torch.dtype, str]:
+) -> Tuple[Any, str]:
     config_precision = ModelConfig._dtype_to_str(model_config.dtype)
     if requested_precision is None:
         return model_config.dtype, config_precision
@@ -395,6 +397,8 @@ def _resolve_precision_for_model(
         raise ValueError(
             f"Profiling precision mismatch for {model}: requested={requested}, model_config={config_precision}"
         )
+    if torch is None:
+        return requested.lower(), config_precision
     return _precision_to_torch_dtype(requested), config_precision
 
 
@@ -1366,10 +1370,213 @@ def profile_true_mixed_batches(
     return df
 
 
+def _validate_sweep_args(args: argparse.Namespace) -> tuple[str, int]:
+    if not (args.disable_ray and args.num_gpus == 1 and len(args.models) == 1
+            and len(args.num_tensor_parallel_workers) == 1):
+        raise ValueError("An attention sweep profiles one model and TP size on one GPU (--disable_ray)")
+    model, = args.models
+    tp, = args.num_tensor_parallel_workers
+    if (args.enable_mixed_prefill or args.enable_true_mixed or args.profile_only_prefill
+            or args.profile_only_decode or args.batch_size_list or args.decode_kv_cache_size_list):
+        raise ValueError("A listed sweep defines its own attention phases and batch grid")
+    return model, tp
+
+
+def _build_attention_plan_grids(
+    args: argparse.Namespace, *, verbose: bool = True
+) -> tuple[list[AttentionInput], list, list]:
+    input_combinations = get_attention_input_combinations(
+        args.max_seq_len,
+        args.min_batch_size,
+        args.max_batch_size,
+        args.profile_only_prefill,
+        args.profile_only_decode,
+        batch_size_list=args.batch_size_list,
+        decode_kv_cache_size_list=args.decode_kv_cache_size_list,
+        enable_chunked_prefill_grid_search=args.enable_chunked_prefill_grid_search,
+        fixed_chunked_prefill_size=args.fixed_chunked_prefill_size,
+        max_model_len=args.max_model_len,
+    )
+
+    mixed_input_combinations = []
+    if args.enable_mixed_prefill:
+        if verbose:
+            print("\n=== Mixed-length Prefill Profiling Enabled ===")
+            print(f"Strategy: {args.mixed_profile_strategy}")
+        if args.mixed_profile_strategy == "online_grid":
+            if verbose:
+                print(
+                    "Grid: "
+                    f"batch_size=[{args.mixed_batch_size_min},{args.mixed_batch_size_max}], "
+                    f"total_tokens=[{args.mixed_total_tokens_min},{args.mixed_total_tokens_max}], "
+                    f"batch_size_list={args.mixed_batch_size_list}, "
+                    f"total_tokens_list={args.mixed_total_tokens_list}, "
+                    f"shapes_per_point={args.mixed_shapes_per_point}, "
+                    f"kv_cache_sizes={args.mixed_kv_cache_size_list}"
+                )
+            mixed_input_combinations = get_online_grid_mixed_prefill_input_combinations(
+                max_seq_len=args.max_seq_len,
+                max_model_len=args.max_model_len,
+                min_batch_size=args.mixed_batch_size_min,
+                max_batch_size=args.mixed_batch_size_max,
+                min_total_tokens=args.mixed_total_tokens_min,
+                max_total_tokens=args.mixed_total_tokens_max,
+                shapes_per_point=args.mixed_shapes_per_point,
+                kv_cache_sizes=args.mixed_kv_cache_size_list,
+                batch_size_list=args.mixed_batch_size_list,
+                total_tokens_list=args.mixed_total_tokens_list,
+            )
+        else:
+            if verbose:
+                print(f"Mode: {args.mixed_mode}")
+                print(f"Max batch size: {args.max_mixed_batch_size}")
+                print(f"KV cache sizes: {args.mixed_kv_cache_size_list}")
+            mixed_input_combinations = get_mixed_prefill_input_combinations(
+                max_seq_len=args.max_seq_len,
+                max_model_len=args.max_model_len,
+                min_batch_size=2,
+                max_batch_size=args.max_mixed_batch_size,
+                mode=args.mixed_mode,
+                num_samples_per_config=args.mixed_num_samples,
+                kv_cache_sizes=args.mixed_kv_cache_size_list,
+            )
+        if verbose:
+            print(f"Generated {len(mixed_input_combinations)} mixed-batch test cases")
+
+    true_mixed_input_combinations = []
+    if args.enable_true_mixed:
+        if verbose:
+            print("\n=== True Mixed-Batch Profiling Enabled (co-location only) ===")
+            print(
+                "Grid: "
+                f"prefill_bs={args.true_mixed_prefill_batch_sizes}, "
+                f"prefill_chunk={args.true_mixed_prefill_chunk_sizes}, "
+                f"decode_bs={args.true_mixed_decode_batch_sizes}, "
+                f"decode_kv={args.true_mixed_decode_kv_cache_sizes}, "
+                f"prefill_kv={args.true_mixed_prefill_kv_cache_size}"
+            )
+        true_mixed_input_combinations = get_true_mixed_attention_input_combinations(
+            max_seq_len=args.max_seq_len,
+            max_model_len=args.max_model_len,
+            prefill_batch_sizes=args.true_mixed_prefill_batch_sizes,
+            prefill_chunk_sizes=args.true_mixed_prefill_chunk_sizes,
+            decode_batch_sizes=args.true_mixed_decode_batch_sizes,
+            decode_kv_cache_sizes=args.true_mixed_decode_kv_cache_sizes,
+            prefill_kv_cache_size=args.true_mixed_prefill_kv_cache_size,
+        )
+        if verbose:
+            print(f"Generated {len(true_mixed_input_combinations)} true mixed-batch test cases")
+
+    return input_combinations, mixed_input_combinations, true_mixed_input_combinations
+
+
+def _dry_run(args: argparse.Namespace) -> Dict[str, Any]:
+    """Plan attention workloads purely on CPU without importing torch or vllm."""
+    if args.vllm_mla_cuda_op_log is not None:
+        model = args.models[0]
+        architecture_profile = _resolve_vllm_mla_model_architecture_profile(
+            model, getattr(args, "model_architecture_profile", None)
+        )
+        return {
+            "mode": "vllm_mla_import",
+            "vllm_version": args.vllm_version,
+            "profile_method": args.profile_method,
+            "attention_backend": args.attention_backend,
+            "device": args.device,
+            "output_dir": args.output_dir,
+            "model": model,
+            "model_architecture_profile": architecture_profile,
+            "tensor_parallel_size": args.num_tensor_parallel_workers[0],
+            "vllm_mla_cuda_op_log": str(args.vllm_mla_cuda_op_log),
+        }
+
+    if args.sweep_file is not None:
+        from frontier.profiling.attention.standalone.true_mixed_batch_input import read_attention_sweep
+
+        model, tp = _validate_sweep_args(args)
+        model_config = ModelConfig.from_model_name(model)
+        _, precision_str = _resolve_precision_for_model(model_config, args.precision, model)
+        use_fp8, block_shape = _resolve_fp8_settings(
+            model_config, args.use_fp8, args.block_shape, model
+        )
+        batches = read_attention_sweep(args.sweep_file, args.max_model_len, args.max_batch_size)
+        return {
+            "mode": "sweep",
+            "vllm_version": args.vllm_version,
+            "profile_method": args.profile_method,
+            "attention_backend": args.attention_backend,
+            "device": args.device,
+            "output_dir": args.output_dir,
+            "model": model,
+            "precision": precision_str,
+            "use_fp8": use_fp8,
+            "block_shape": block_shape,
+            "tensor_parallel_size": tp,
+            "sweep_file": str(args.sweep_file),
+            "profiled_steps": len(batches),
+        }
+
+    models_summary: Dict[str, Any] = {}
+    input_combinations, mixed_input_combinations, true_mixed_input_combinations = (
+        _build_attention_plan_grids(args, verbose=False)
+    )
+    standard_enabled = not args.enable_mixed_prefill or not args.profile_only_prefill
+    standard_count = len(input_combinations) if standard_enabled else 0
+    for model in args.models:
+        model_config = ModelConfig.from_model_name(model)
+        _, precision_str = _resolve_precision_for_model(model_config, args.precision, model)
+        use_fp8, block_shape = _resolve_fp8_settings(
+            model_config, args.use_fp8, args.block_shape, model
+        )
+        if model_config.num_layers % args.max_pipeline_parallel_size != 0:
+            raise ValueError(
+                f"Model {model} num_layers={model_config.num_layers} is not divisible by "
+                f"max_pipeline_parallel_size={args.max_pipeline_parallel_size}"
+            )
+        for tp in args.num_tensor_parallel_workers:
+            parallel = ParallelConfig(tensor_parallel_size=tp, pipeline_parallel_size=1)
+            model_config.get_num_q_heads(parallel)
+            model_config.get_num_kv_heads(parallel)
+        per_tp_steps = standard_count + len(mixed_input_combinations) + len(true_mixed_input_combinations)
+        models_summary[model] = {
+            "attention_family": model_config.get_attention_family().family_id,
+            "precision": precision_str,
+            "use_fp8": use_fp8,
+            "block_shape": block_shape,
+            "tensor_parallel_sizes": list(args.num_tensor_parallel_workers),
+            "standard_cases": standard_count,
+            "mixed_prefill_cases": len(mixed_input_combinations),
+            "true_mixed_cases": len(true_mixed_input_combinations),
+            "profiled_steps": per_tp_steps * len(args.num_tensor_parallel_workers),
+        }
+
+    return {
+        "mode": "grid",
+        "vllm_version": args.vllm_version,
+        "profile_method": args.profile_method,
+        "attention_backend": args.attention_backend,
+        "device": args.device,
+        "output_dir": args.output_dir,
+        "standard_cases": standard_count,
+        "mixed_prefill_cases": len(mixed_input_combinations),
+        "true_mixed_cases": len(true_mixed_input_combinations),
+        "models": models_summary,
+    }
+
+
 def main():
     args = parse_args()
     _validate_cli_conflicts(args)
+    if args.fixed_chunked_prefill_size == 0:
+        raise ValueError(
+            "fixed_chunked_prefill_size must be positive or -1 to disable chunking."
+        )
+    if args.dry_run:
+        print(json.dumps(_dry_run(args), indent=2))
+        return
+
     if args.vllm_mla_cuda_op_log is not None:
+        resolve_output_root(args)
         _run_vllm_mla_profile_import(args)
         return
 
@@ -1379,11 +1586,7 @@ def main():
         require_profiling_dependencies("attention", ("torch",))
 
     check_vllm_version(args.vllm_version)
-
-    if args.fixed_chunked_prefill_size == 0:
-        raise ValueError(
-            "fixed_chunked_prefill_size must be positive or -1 to disable chunking."
-        )
+    resolve_output_root(args)
 
     os.makedirs(args.output_dir, exist_ok=True)
 
@@ -1416,14 +1619,7 @@ def main():
 
     if args.sweep_file is not None:
         from frontier.profiling.attention.standalone.true_mixed_batch_input import read_attention_sweep
-        if not (args.disable_ray and args.num_gpus == 1 and len(args.models) == 1
-                and len(args.num_tensor_parallel_workers) == 1):
-            raise ValueError("An attention sweep profiles one model and TP size on one GPU (--disable_ray)")
-        model, = args.models
-        tp, = args.num_tensor_parallel_workers
-        if (args.enable_mixed_prefill or args.enable_true_mixed or args.profile_only_prefill
-                or args.profile_only_decode or args.batch_size_list or args.decode_kv_cache_size_list):
-            raise ValueError("A listed sweep defines its own attention phases and batch grid")
+        model, tp = _validate_sweep_args(args)
         batches = read_attention_sweep(args.sweep_file, args.max_model_len, args.max_batch_size)
         from frontier.profiling.common.confirmation import confirm_profiling_execution
         if not confirm_profiling_execution(module_name="Attention", config_sections=[("Sweep", [
@@ -1450,88 +1646,9 @@ def main():
         rows.to_csv(path, index=False)
         return
 
-    # Generate standard attention input combinations
-    input_combinations = get_attention_input_combinations(
-        args.max_seq_len,
-        args.min_batch_size,
-        args.max_batch_size,
-        args.profile_only_prefill,
-        args.profile_only_decode,
-        batch_size_list=args.batch_size_list,
-        decode_kv_cache_size_list=args.decode_kv_cache_size_list,
-        enable_chunked_prefill_grid_search=args.enable_chunked_prefill_grid_search,
-        fixed_chunked_prefill_size=args.fixed_chunked_prefill_size,
-        max_model_len=args.max_model_len,
+    input_combinations, mixed_input_combinations, true_mixed_input_combinations = (
+        _build_attention_plan_grids(args, verbose=True)
     )
-
-    # Generate mixed-length prefill input combinations if enabled
-    mixed_input_combinations = []
-    if args.enable_mixed_prefill:
-        print(f"\n=== Mixed-length Prefill Profiling Enabled ===")
-        print(f"Strategy: {args.mixed_profile_strategy}")
-
-        if args.mixed_profile_strategy == "online_grid":
-            print(
-                "Grid: "
-                f"batch_size=[{args.mixed_batch_size_min},{args.mixed_batch_size_max}], "
-                f"total_tokens=[{args.mixed_total_tokens_min},{args.mixed_total_tokens_max}], "
-                f"batch_size_list={args.mixed_batch_size_list}, "
-                f"total_tokens_list={args.mixed_total_tokens_list}, "
-                f"shapes_per_point={args.mixed_shapes_per_point}, "
-                f"kv_cache_sizes={args.mixed_kv_cache_size_list}"
-            )
-            mixed_input_combinations = get_online_grid_mixed_prefill_input_combinations(
-                max_seq_len=args.max_seq_len,
-                max_model_len=args.max_model_len,
-                min_batch_size=args.mixed_batch_size_min,
-                max_batch_size=args.mixed_batch_size_max,
-                min_total_tokens=args.mixed_total_tokens_min,
-                max_total_tokens=args.mixed_total_tokens_max,
-                shapes_per_point=args.mixed_shapes_per_point,
-                kv_cache_sizes=args.mixed_kv_cache_size_list,
-                batch_size_list=args.mixed_batch_size_list,
-                total_tokens_list=args.mixed_total_tokens_list,
-            )
-        else:
-            print(f"Mode: {args.mixed_mode}")
-            print(f"Max batch size: {args.max_mixed_batch_size}")
-            print(f"KV cache sizes: {args.mixed_kv_cache_size_list}")
-            mixed_input_combinations = get_mixed_prefill_input_combinations(
-                max_seq_len=args.max_seq_len,
-                max_model_len=args.max_model_len,
-                min_batch_size=2,  # At least 2 sequences for mixed batch
-                max_batch_size=args.max_mixed_batch_size,
-                mode=args.mixed_mode,
-                num_samples_per_config=args.mixed_num_samples,
-                kv_cache_sizes=args.mixed_kv_cache_size_list,
-            )
-
-        print(f"Generated {len(mixed_input_combinations)} mixed-batch test cases")
-
-    # Generate true mixed (prefill+decode) input combinations if enabled
-    true_mixed_input_combinations = []
-    if args.enable_true_mixed:
-        print(f"\n=== True Mixed-Batch Profiling Enabled (co-location only) ===")
-        print(
-            "Grid: "
-            f"prefill_bs={args.true_mixed_prefill_batch_sizes}, "
-            f"prefill_chunk={args.true_mixed_prefill_chunk_sizes}, "
-            f"decode_bs={args.true_mixed_decode_batch_sizes}, "
-            f"decode_kv={args.true_mixed_decode_kv_cache_sizes}, "
-            f"prefill_kv={args.true_mixed_prefill_kv_cache_size}"
-        )
-        true_mixed_input_combinations = get_true_mixed_attention_input_combinations(
-            max_seq_len=args.max_seq_len,
-            max_model_len=args.max_model_len,
-            prefill_batch_sizes=args.true_mixed_prefill_batch_sizes,
-            prefill_chunk_sizes=args.true_mixed_prefill_chunk_sizes,
-            decode_batch_sizes=args.true_mixed_decode_batch_sizes,
-            decode_kv_cache_sizes=args.true_mixed_decode_kv_cache_sizes,
-            prefill_kv_cache_size=args.true_mixed_prefill_kv_cache_size,
-        )
-        print(
-            f"Generated {len(true_mixed_input_combinations)} true mixed-batch test cases"
-        )
 
     # Interactive confirmation before profiling
     from frontier.profiling.common.confirmation import (

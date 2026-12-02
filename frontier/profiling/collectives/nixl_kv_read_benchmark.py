@@ -36,8 +36,10 @@ import statistics
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Sequence
 
 from frontier.profiling.collectives.vllm_collective_benchmark import pass_order, write_csv
+from frontier.profiling.common.version_args import add_vllm_version_argument
 
 NIXL_MEMORY_TYPE = "VRAM"
 LOCAL_AGENT = "NIXL_INIT_AGENT"
@@ -347,11 +349,16 @@ def init_process_group(config: dict) -> None:
         seconds=int(config["process_group_timeout_seconds"])))
 
 
-def main() -> None:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
+    add_vllm_version_argument(parser, default=None)
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--list-cases", action="store_true")
-    args = parser.parse_args()
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    args = build_parser().parse_args(argv)
     config = json.loads(args.config.read_text())
     layout = KVRegionLayout.from_config(config["kv_cache"])
     pairs = int(config["tensor_parallel_size"])

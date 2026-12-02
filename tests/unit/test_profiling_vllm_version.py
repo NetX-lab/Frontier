@@ -3,6 +3,7 @@
 import argparse
 import ast
 import importlib
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -493,3 +494,396 @@ def test_runtime_specific_entrypoints_require_explicit_version(monkeypatch, tmp_
         parse(valid)
     assert captured[-1].vllm_version == label
     assert not (tmp_path / "unused").exists()
+
+
+_BLOCKED_TORCH_VLLM_RUNNER = """
+import importlib, runpy, sys
+blocked = {"torch", "vllm"}
+for name in list(sys.modules):
+    if name.split(".")[0] in blocked:
+        del sys.modules[name]
+for name in blocked:
+    sys.modules[name] = None
+class Block:
+    def find_spec(self, name, path=None, target=None):
+        if name.split(".")[0] in blocked:
+            raise ModuleNotFoundError(f"Blocked {name!r}")
+sys.meta_path.insert(0, Block())
+module, *argv = sys.argv[1:]
+sys.argv = [module, *argv]
+runpy.run_module(module, run_name="__main__")
+"""
+
+
+def _run_blocked_module(module: str, argv: list[str]) -> subprocess.CompletedProcess[str]:
+    import os
+    return subprocess.run(
+        [sys.executable, "-c", _BLOCKED_TORCH_VLLM_RUNNER, module, *argv],
+        cwd=ROOT,
+        env={**os.environ, "PYTHONPATH": str(ROOT)},
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+
+
+@pytest.mark.parametrize("flag", ["--vllm_version", "--vllm-version"])
+@pytest.mark.parametrize("label", tuple(VLLM_VERSIONS))
+def test_version_args_alias_empty_rejection_and_parse_known_args(flag, label):
+    from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
+
+    optional_parser = argparse.ArgumentParser()
+    add_vllm_version_argument(optional_parser, default=None)
+    assert optional_parser.parse_args([]).vllm_version is None
+    assert optional_parser.parse_args([flag, label]).vllm_version == label
+    parsed_known, extras = optional_parser.parse_known_args([flag, label, "--extra", "1"])
+    assert parsed_known.vllm_version == label
+    assert extras == ["--extra", "1"]
+
+    required_parser = argparse.ArgumentParser()
+    add_vllm_version_argument(required_parser, required=True)
+    assert required_parser.parse_args([flag, label]).vllm_version == label
+    assert required_parser.parse_known_args([flag, label, "--extra", "1"])[0].vllm_version == label
+    with pytest.raises(SystemExit) as missing:
+        required_parser.parse_known_args(["--extra", "1"])
+    assert missing.value.code == 2
+
+    for bad_parser in (optional_parser, required_parser):
+        for empty in ("", "   "):
+            with pytest.raises(SystemExit) as empty_err:
+                bad_parser.parse_args([flag, empty])
+            assert empty_err.value.code == 2
+            with pytest.raises(SystemExit) as empty_known_err:
+                bad_parser.parse_known_args([flag, empty, "--extra"])
+            assert empty_known_err.value.code == 2
+
+    with pytest.raises(ValueError, match="Either --output_dir or --vllm_version"):
+        resolve_output_root(SimpleNamespace(output_dir=None, vllm_version=None))
+
+
+def test_version_args_wrapper_preserves_omitted_default_and_rejects_unknown():
+    import os
+    omitted = subprocess.run(
+        [sys.executable, "-m", "frontier.profiling.common.version_args", "", str(ROOT)],
+        cwd=ROOT, env={**os.environ, "PYTHONPATH": str(ROOT)}, capture_output=True, text=True,
+    )
+    assert omitted.returncode == 0
+    assert omitted.stdout.splitlines() == [DEFAULT_VLLM_VERSION, str(ROOT / profiling_data_dir(DEFAULT_VLLM_VERSION))]
+
+    unknown = subprocess.run(
+        [sys.executable, "-m", "frontier.profiling.common.version_args", "   ", str(ROOT)],
+        cwd=ROOT, env={**os.environ, "PYTHONPATH": str(ROOT)}, capture_output=True, text=True,
+    )
+    assert unknown.returncode != 0
+
+
+@pytest.mark.parametrize("module,command,base_args", [
+    ("frontier.profiling.attention.dsa.main", "plan", [*_PLAN]),
+    ("frontier.profiling.attention.dsa.main", "run", [
+        *_PLAN, "--engine_index", "0", "--model_dir", "m", "--raw_dir", "r", "--trace_dir", "t",
+        "--expected_attention_backend", "native", "--gpu_memory_utilization", "0.8", "--seed", "0",
+    ]),
+    ("frontier.profiling.attention.dsa.main", "aggregate", [
+        *_PLAN, "--raw_dir", "r", "--output_root", "o", "--device", "h200",
+        "--source_revision", "s", "--model_config_revision", "c",
+    ]),
+    ("frontier.profiling.attention.dsv4_attn.main", "plan", [*_PLAN, "--kv_cache_dtype", "fp8"]),
+    ("frontier.profiling.other_overhead.engine_step_ops.dsv4_tables", "block", [
+        "--block_dir", "b", "--grid", "g", "--run_tag", "r", "--output_dir", "o",
+    ]),
+    ("frontier.profiling.other_overhead.engine_step_ops.dsv4_tables", "replay", [
+        "--raw_dir", "r", "--attention_table", "a", "--needs_logits_processing", "0",
+        "--run_tag", "t", "--output_dir", "o",
+    ]),
+])
+@pytest.mark.parametrize("flag", ["--vllm_version", "--vllm-version"])
+@pytest.mark.parametrize("position", ["before", "after"])
+@pytest.mark.parametrize("label", tuple(VLLM_VERSIONS))
+def test_subcommand_suppress_propagation_help_and_empty_rejection(
+    module, command, base_args, flag, position, label
+):
+    entry = importlib.import_module(module)
+    parser = entry.build_parser()
+    sub_args = [command, *base_args]
+    argv = [flag, label, *sub_args] if position == "before" else [*sub_args, flag, label]
+    assert parser.parse_args(argv).vllm_version == label
+
+    empty_argv = [flag, "", *sub_args] if position == "before" else [*sub_args, flag, ""]
+    with pytest.raises(SystemExit) as empty_err:
+        parser.parse_args(empty_argv)
+    assert empty_err.value.code == 2
+
+    help_result = _run_blocked_module(module, [command, "--help"])
+    assert help_result.returncode == 0, help_result.stderr
+
+
+@pytest.mark.parametrize("flag", ["--vllm_version", "--vllm-version"])
+def test_expanded_optional_cli_receivers_default_none_alias_and_empty_rejection(tmp_path, flag):
+    from frontier.profiling.attention import cli as attention_cli
+    from frontier.profiling.collectives import nixl_kv_read_benchmark as nixl_bench
+    from frontier.profiling.cpu_overhead import vllm_cpu_probe
+    from frontier.profiling.other_overhead.engine_step_ops import dsv4_tables
+    from frontier.profiling.other_overhead.kernel_gap import dsv4_replay_gaps
+    from tests.integration.step5_pd import nixl_read_profile
+
+    cases = [
+        (nixl_bench.build_parser(), ["--config", "cfg.json"]),
+        (vllm_cpu_probe.build_parser(), [
+            "--cpu_probe_logs", "a.jsonl", "--model_name", "tiny", "--tensor_parallel_degree", "1",
+            "--profiling_precision", "BF16", "--scheduling_mode", "sync",
+            "--eager_output_file", "e.csv", "--kernel_only_output_file", "k.csv",
+        ]),
+        (dsv4_tables.build_parser(), [
+            "block", "--block_dir", "b", "--grid", "g", "--run_tag", "r", "--output_dir", "o",
+        ]),
+        (dsv4_replay_gaps.build_parser(), [
+            "--raw_files", "r.jsonl", "--output_dir", str(tmp_path), "--device", "h200",
+            "--model", "m", "--diagnostics_path", str(tmp_path / "diag.json"),
+        ]),
+        (nixl_read_profile.build_parser(), [
+            "--case", "h200_32", "--server-logs", str(tmp_path), "--prompt-tokens", "6144",
+            "--profile-identity", "id", "--output", str(tmp_path / "out.json"),
+        ]),
+    ]
+    for parser, argv in cases:
+        assert parser.parse_args(argv).vllm_version is None
+        assert parser.parse_args([*argv, flag, "step-5-preview"]).vllm_version == "step-5-preview"
+        with pytest.raises(SystemExit) as empty_err:
+            parser.parse_args([*argv, flag, ""])
+        assert empty_err.value.code == 2
+
+    # attention/cli.py also defaults to None when omitted without crashing parse_args().
+    assert attention_cli.parse_args([]).vllm_version is None
+    assert attention_cli.parse_args([]).output_dir is None
+    parsed_attn = attention_cli.parse_args([flag, "v0.28.0"])
+    assert parsed_attn.vllm_version == "v0.28.0"
+    assert Path(parsed_attn.output_dir) == Path(profiling_data_dir("v0.28.0"))
+    with pytest.raises(SystemExit) as attn_empty:
+        attention_cli.parse_args([flag, ""])
+    assert attn_empty.value.code == 2
+
+
+def test_nixl_kv_read_benchmark_list_cases_runs_pure_cpu_with_blocked_torch_vllm(tmp_path):
+    config = {
+        "tensor_parallel_size": 1,
+        "warmup": 1,
+        "repeats": 1,
+        "notification_wait_seconds": 1,
+        "passes": 1,
+        "shuffle_seed": 0,
+        "kv_cache": {
+            "regions": [{"count": 1, "block_bytes": 1024}],
+            "block_size": 16,
+            "num_gpu_blocks": 64,
+            "resident_bytes_per_block": 1024,
+        },
+        "grid": [{"prompt_tokens": [64], "active_pairs": [1], "requests_in_flight": [1]}],
+    }
+    cfg_path = tmp_path / "nixl.json"
+    cfg_path.write_text(json.dumps(config))
+    for extra in ([], ["--vllm_version", "v0.28.0"], ["--vllm-version", "step-5-preview"]):
+        result = _run_blocked_module(
+            "frontier.profiling.collectives.nixl_kv_read_benchmark",
+            ["--config", str(cfg_path), "--list-cases", *extra],
+        )
+        assert result.returncode == 0, result.stderr
+        assert "cases 1 passes 1 measurements 1" in result.stdout
+    bad = _run_blocked_module(
+        "frontier.profiling.collectives.nixl_kv_read_benchmark",
+        ["--config", str(cfg_path), "--list-cases", "--vllm-version", ""],
+    )
+    assert bad.returncode == 2
+
+
+def test_cpu_overhead_vllm_replay_parent_evidence_cli_and_roundtrip(tmp_path, monkeypatch):
+    import hashlib
+    from frontier.profiling.cpu_overhead import main as cpu_main
+
+    # Parent evidence flags require --backend vllm.
+    with pytest.raises(SystemExit) as wrong_backend:
+        cpu_main.parse_args(["--backend", "sarathi", "--parent_evidence", "parent.json"])
+    assert wrong_backend.value.code == 2
+
+    with pytest.raises(SystemExit) as bad_sha:
+        cpu_main.parse_args(["--backend", "vllm", "--parent_input_sha256", "not-hex"])
+    assert bad_sha.value.code == 2
+
+    with pytest.raises(SystemExit) as empty_parent:
+        cpu_main.parse_args(["--backend", "vllm", "--parent_evidence", "  "])
+    assert empty_parent.value.code == 2
+
+    replay_file = tmp_path / "replay.jsonl"
+    record = {
+        "model_name": "tiny",
+        "batch_size": 1,
+        "tensor_parallel_degree": 1,
+        "profiling_precision": "FP16",
+        "num_prefill_tokens": 256,
+        "num_decode_tokens": 3,
+        "scheduling_mode": "sync",
+        "schedule_ms": 0.1,
+        "prepare_inputs_ms": 0.2,
+        "sampler_ms": 0.3,
+        "process_model_outputs_ms": 0.4,
+        "step_wall_time_ms": 1.0,
+    }
+    replay_file.write_text(json.dumps(record) + "\n", encoding="utf-8")
+    digest = hashlib.sha256(replay_file.read_bytes()).hexdigest()
+    parent_json = tmp_path / "parent.json"
+    parent_json.write_text(json.dumps({"vllm_version": "v0.28.0"}), encoding="utf-8")
+    out_root = tmp_path / "out"
+
+    base_argv = [
+        "cpu_overhead",
+        "--backend", "vllm",
+        "--vllm-version", "v0.28.0",
+        "--vllm_cpu_overhead_input_file", str(replay_file),
+        "--parent_evidence", str(parent_json),
+        "--parent_input_sha256", digest,
+        "--models", "tiny",
+        "--num_tensor_parallel_workers", "1",
+        "--batch_sizes", "1",
+        "--precision", "FP16",
+        "--output_dir", str(out_root),
+    ]
+    monkeypatch.setattr(sys, "argv", base_argv)
+    cpu_main.main()
+    assert list(out_root.glob("cpu_overhead/*/tiny/cpu_overhead.csv"))
+
+    # Missing parent evidence or wrong sha256 fails closed before writing CSVs.
+    bad_out = tmp_path / "bad_out"
+    monkeypatch.setattr(sys, "argv", [
+        *base_argv[:-1], str(bad_out), "--parent_input_sha256", "0" * 64,
+    ])
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        cpu_main.main()
+    assert not list(bad_out.glob("cpu_overhead/*/tiny/cpu_overhead.csv"))
+
+    monkeypatch.setattr(sys, "argv", [
+        *base_argv[:-1], str(tmp_path / "missing_out"), "--parent_evidence", str(tmp_path / "missing.json"),
+    ])
+    with pytest.raises(FileNotFoundError, match="Parent evidence file"):
+        cpu_main.main()
+
+
+def test_nixl_read_profile_parent_evidence_and_expected_nodes(tmp_path):
+    from frontier.attention.memory import AttentionKVCacheSelection, get_attention_kv_transfer_payload
+    from frontier.attention.step5_memory import resolve_step5_kv_cache_capacity
+    from frontier.config import ReplicaConfig
+    from frontier.kv_cache_transfer.nixl_read_cost import NixlReadCost
+    from tests.integration.step5_pd import nixl_read_profile
+    from tests.integration.step5_pd.frontier_workload import CASES, DEVICES, MODEL
+
+    topology = CASES["h200_32"]
+    device, network_device = DEVICES[topology["gpu_type"]]
+    tp, dp, block = nixl_read_profile.ENGINE["tensor_parallel_size"], topology["data_parallel_size"], nixl_read_profile.ENGINE["block_size"]
+    replica = ReplicaConfig(
+        model_name=MODEL, device=device, network_device=network_device,
+        attn_tensor_parallel_size=tp, attn_dp=dp, moe_tensor_parallel_size=1,
+        moe_expert_parallel_size=tp * dp, attention_backend="STEP5_DSA", kv_cache_dtype="auto",
+    )
+    capacity = resolve_step5_kv_cache_capacity(
+        replica.model_config, block, AttentionKVCacheSelection.from_replica(replica, block_size=block)
+    )
+    prompt_tokens = 6144
+    prefix = (prompt_tokens - 1) // block * block
+    payload = get_attention_kv_transfer_payload(
+        replica.model_config, capacity, prompt_tokens=prefix, tensor_parallel_size=tp,
+        target_reserved_blocks=len(capacity.groups) * (prefix // block),
+    )
+    avg_mib = round(payload.transfer_bytes_per_rank / 2**20, 3)
+
+    logs_dir = tmp_path / "nodes"
+    for node in ("n0", "n1"):
+        node_dir = logs_dir / node
+        node_dir.mkdir(parents=True)
+        (node_dir / "server.log").write_text(
+            f"[metrics.py:1] KV Transfer metrics: Num successful transfers=4, "
+            f"Num failed transfers=0, Avg xfer time (ms)=3.5, Avg MB per transfer={avg_mib}\n"
+        )
+    parent = tmp_path / "parent.json"
+    parent.write_text(json.dumps({"worker": "ok"}))
+    deployment = tmp_path / "engine.json"
+    deployment.write_text(json.dumps({"tensor_parallel_size": 8}))
+    out = tmp_path / "nixl_read_cost.json"
+
+    rc = nixl_read_profile.main([
+        "--case", "h200_32",
+        "--server-logs", str(logs_dir),
+        "--prompt-tokens", str(prompt_tokens),
+        "--profile-identity", "fixture-id",
+        "--vllm-version", "step-5-preview",
+        "--expected-nodes", "2",
+        "--parent-evidence", str(parent),
+        "--deployment-record", str(deployment),
+        "--output", str(out),
+    ])
+    assert rc == 0
+    doc = json.loads(out.read_text())
+    assert doc["parent_provenance"]["vllm_version"] == "step-5-preview"
+    assert doc["parent_provenance"]["expected_nodes"] == 2
+    assert doc["parent_provenance"]["observed_nodes"] == 2
+    assert len(doc["parent_provenance"]["server_logs"]) == 2
+    assert len(doc["parent_provenance"]["parent_evidence"]) == 1
+    assert doc["parent_provenance"]["deployment_record"]["path"] == str(deployment)
+    NixlReadCost.from_file(out)
+
+    with pytest.raises(ValueError, match="Expected 4 node server.log"):
+        nixl_read_profile.main([
+            "--case", "h200_32", "--server-logs", str(logs_dir),
+            "--prompt-tokens", str(prompt_tokens), "--profile-identity", "fixture-id",
+            "--expected-nodes", "4", "--output", str(tmp_path / "missing_nodes.json"),
+        ])
+
+    with pytest.raises(SystemExit) as bad_nodes:
+        nixl_read_profile.main([
+            "--case", "h200_32", "--server-logs", str(logs_dir),
+            "--prompt-tokens", str(prompt_tokens), "--profile-identity", "fixture-id",
+            "--expected-nodes", "0", "--output", str(tmp_path / "bad_nodes.json"),
+        ])
+    assert bad_nodes.value.code == 2
+
+
+def _parse_json_stdout(stdout: str) -> dict:
+    import re
+    match = re.search(r"^\{", stdout, re.MULTILINE)
+    assert match is not None, f"No JSON object found in stdout:\n{stdout}"
+    return json.loads(stdout[match.start():])
+
+
+@pytest.mark.parametrize("module,base_argv,absent_version", [
+    ("frontier.profiling.linear_op.main", ["--models", "qwen2_dense_test", "--num_tensor_parallel_workers", "1", "--num_tokens_list", "16"], DEFAULT_VLLM_VERSION),
+    ("frontier.profiling.moe.main", ["--device", "h200", "--models", "Qwen3-30B-A3B-tiny", "--num_tensor_parallel_workers", "1", "--num_tokens_list", "16"], DEFAULT_VLLM_VERSION),
+    ("frontier.profiling.attention.main", ["--models", "qwen2_dense_test", "--num_tensor_parallel_workers", "1", "--max_seq_len", "64", "--max_model_len", "64", "--precision", "BF16"], None),
+    ("frontier.profiling.collectives.main", ["--num_gpus", "4", "--num_workers_per_node_combinations", "2", "4"], DEFAULT_VLLM_VERSION),
+])
+def test_all_four_families_dry_run_pure_cpu_with_blocked_torch_and_vllm(
+    tmp_path, module, base_argv, absent_version
+):
+    dry_root = tmp_path / "unused_output"
+    for extra, expected_version in (
+        ([], absent_version),
+        (["--vllm_version", "v0.28.0"], "v0.28.0"),
+        (["--vllm-version", "step-5-preview"], "step-5-preview"),
+    ):
+        result = _run_blocked_module(module, [*base_argv, "--output_dir", str(dry_root), "--dry_run", *extra])
+        assert result.returncode == 0, result.stderr
+        payload = _parse_json_stdout(result.stdout)
+        steps = payload["profiled_steps"] if "profiled_steps" in payload else sum(
+            model_plan["profiled_steps"] for model_plan in payload["models"].values()
+        )
+        assert steps > 0
+        if "vllm_version" in payload:
+            assert payload["vllm_version"] == expected_version
+        assert not dry_root.exists()
+
+    if absent_version is None:
+        omitted = _run_blocked_module(module, [*base_argv, "--dry_run"])
+        assert omitted.returncode == 0, omitted.stderr
+        omitted_payload = _parse_json_stdout(omitted.stdout)
+        assert omitted_payload["vllm_version"] is None
+        assert omitted_payload["output_dir"] is None
+
+    empty = _run_blocked_module(module, [*base_argv, "--dry_run", "--vllm-version", ""])
+    assert empty.returncode == 2
+

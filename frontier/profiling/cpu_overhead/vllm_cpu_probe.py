@@ -111,6 +111,7 @@ import pandas as pd
 
 from frontier.config.precision_type import PrecisionType
 from frontier.logger import init_logger
+from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.cpu_overhead.schema import (
     CPU_OVERHEAD_ENGINE_IDLE_COLUMN,
     CPU_OVERHEAD_PIPELINE_STAGE_COLUMN,
@@ -450,8 +451,9 @@ def cpu_overhead_tables(
     }
 
 
-def main(argv: Sequence[str] | None = None) -> None:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    add_vllm_version_argument(parser, default=None)
     parser.add_argument("--cpu_probe_logs", type=Path, nargs="+", action="append", required=True,
                         help="the engine logs of one serving instance, one per DP engine in DP rank order; repeat "
                              "the flag for each instance of the engine configuration, e.g. a PD prefill and a PD "
@@ -467,6 +469,11 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--scheduling_mode", required=True, choices=VALID_SCHEDULING_MODES)
     parser.add_argument("--eager_output_file", type=Path, required=True)
     parser.add_argument("--kernel_only_output_file", type=Path, required=True)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = build_parser()
     args = parser.parse_args(argv)
     edges = args.engine_idle_edges_ms
     if edges is not None and (edges[0] != 0 or any(b <= a for a, b in zip(edges, edges[1:]))):

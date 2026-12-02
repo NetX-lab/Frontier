@@ -18,6 +18,7 @@ from frontier.profiling.other_overhead.engine_step_ops.schema import (
     ACTIVITY_COLUMNS, NEW_ROW_ENTRIES, SAMPLING_COLUMNS, LOGITS_PROCESSING_OFF, LOGITS_PROCESSING_ON,
     KV_CACHE_BLOCKS_TABLE, INPUT_PREPARATION_TABLE, SAMPLING_TABLE,
 )
+from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.other_overhead.engine_step_ops.dsv4_kv_cache_blocks import BlockGrid
 from frontier.profiling.other_overhead.engine_step_ops.dsv4_rows import COST, write_replay_report
 
@@ -175,8 +176,9 @@ def reduce_replay_rows(raw_dir, attention_path, run_tag, needs_logits_processing
     return result, inputs, comparisons
 
 
-def main(argv=None):
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    add_vllm_version_argument(parser, default=None)
     commands = parser.add_subparsers(dest="command", required=True)
     block = commands.add_parser("block", help="reduce one block-operator run into the block table")
     block.add_argument("--block_dir", type=Path, required=True)
@@ -191,8 +193,14 @@ def main(argv=None):
     replay.add_argument("--sampling_run_tag")
     replay.add_argument(f"--sampling_{SAMPLING_COLUMNS[0]}", type=int, choices=branches)
     for command in (block, replay):
+        add_vllm_version_argument(command, default=argparse.SUPPRESS)
         command.add_argument("--run_tag", required=True)
         command.add_argument("--output_dir", type=Path, required=True)
+    return parser
+
+
+def main(argv=None):
+    parser = build_parser()
     args = parser.parse_args(argv)
     if args.command == "block":
         rows, _ = reduce_block_rows(args.block_dir, args.grid, args.run_tag)
