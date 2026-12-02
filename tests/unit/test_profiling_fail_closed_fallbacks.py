@@ -912,11 +912,11 @@ def test_pure_cpu_dry_run_and_plan_entrypoints_succeed_without_torch_or_vllm(tmp
     cases = [
         (
             "linear_op",
-            ["module", "frontier.profiling.linear_op.main", "--dry_run", "--models", "qwen2_dense_test"],
+            ["module", "frontier.profiling.linear_op.main", "--vllm_version", "v0.10.2", "--dry_run", "--models", "qwen2_dense_test"],
         ),
         (
             "moe",
-            ["module", "frontier.profiling.moe.main", "--device", "h200", "--dry_run"],
+            ["module", "frontier.profiling.moe.main", "--vllm_version", "v0.10.2", "--device", "h200", "--dry_run"],
         ),
         (
             "step5_attn",
