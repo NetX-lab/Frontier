@@ -73,7 +73,8 @@ TP_SIZES="1"
 PYTHON_BIN="${PYTHON_BIN:-python}"
 
 # Output directory root passed to profiling CLIs.
-DATA_DIR_BASE="${DATA_DIR_BASE:-$PROJECT_ROOT/data/profiling/vllm/v0.10.2}"
+VLLM_VERSION="${VLLM_VERSION-v0.10.2}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-$PROJECT_ROOT/data/profiling/vllm/$VLLM_VERSION}"
 
 # Linear operation-specific parameters
 PROFILE_METHOD="cuda_event"
@@ -254,6 +255,7 @@ echo "  Output: $OUTPUT_DIR"
 echo ""
 
 cd "$PROJECT_ROOT" && PYTHONPATH="$PROJECT_ROOT:$PYTHONPATH" "$PYTHON_BIN" -m frontier.profiling.linear_op.main \
+    --vllm_version "$VLLM_VERSION" \
     --disable_ray \
     --models $MODEL \
     --num_gpus $NUM_GPUS \
