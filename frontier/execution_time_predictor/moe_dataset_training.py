@@ -63,7 +63,7 @@ def position_moe_operator_facts(frame, replica_config):
     """Bind producer contexts and source groups before any legacy family helpers."""
     from frontier.operators.families import get_moe_profiling_operators
     from frontier.operators.binding import bind_operator_query
-    from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
+    from frontier.measurement_contracts.routed_layer_groups import resolve_routed_layer_groups
     from frontier.moe_load_imbalance import MOE_OPERATOR_CURVE_FEATURES, moe_native_binding_context
     from frontier.config import PrecisionType
     from frontier.moe_gating_runtime import get_moe_gating_prediction_model_name

@@ -28,7 +28,7 @@ from frontier.model_architectures import LayerKind, ResolvedLayerContract
 from frontier.moe_gating_runtime import get_moe_gating_base_model_name
 from frontier.operators.binding import bind_operator_query
 from frontier.operators.spec import TensorParallelMode
-from frontier.profiling.common.runtime_identity import canonical_json
+from frontier.measurement_contracts.runtime_identity import canonical_json
 from frontier.types import ClusterType, MeasurementType
 from sklearn.base import BaseEstimator
 from typing import Any, Dict, List, Mapping, Optional, Tuple

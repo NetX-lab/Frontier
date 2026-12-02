@@ -31,7 +31,7 @@ from frontier.profiling.attention.dsv4_attn.rows import routing_columns
 from frontier.profiling.attention.dsv4_attn.replay_rows import (
     DSV4_REPLAY_OP_NAME, DSV4_REPLAY_ROW_SCHEMA_VERSION, GAP_STATS_PREFIX,
 )
-from frontier.profiling.common.runtime_identity import canonical_json
+from frontier.measurement_contracts.runtime_identity import canonical_json
 from frontier.profiling.moe.moe_profile_identity import BALANCED_ROUTING_SHA256
 from frontier.types import MeasurementType
 

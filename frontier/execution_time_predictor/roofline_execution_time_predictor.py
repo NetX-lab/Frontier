@@ -40,7 +40,7 @@ from frontier.operators.binding import build_operator_manifest
 from frontier.operators.deepseek_v4_axes import select_deepseek_v4_operator_tp
 from frontier.operators.families import DEEPSEEK_V4_MHC_FAMILY, MOE_FAMILY
 from frontier.operators.spec import ResourceClass
-from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
+from frontier.measurement_contracts.routed_layer_groups import resolve_routed_layer_groups
 from frontier.spec_decode.mtp_registry import is_target_embedded_mtp_method
 from frontier.types import CCBackendType, ClusterType, KVCacheTransferType, M2NTransferType, MeasurementType
 
@@ -59,6 +59,7 @@ _COMMUNICATION_BACKEND_TYPES = (
     CCBackendType.ASTRA_SIM_ANALYTICAL,
     CCBackendType.COLLECTIVE_SIM,
 )
+_COLLECTIVE_SIM_SINGLE_SERVER_PRICE_SOURCES = ("htsim",)
 _KV_CACHE_TRANSFER_TYPES = (KVCacheTransferType.ANALYTICAL,)
 _M2N_TRANSFER_TYPES = (M2NTransferType.ANALYTICAL,)
 # The linear attention operators the trained predictor lists for every model.
@@ -106,6 +107,12 @@ def validate_roofline_run(
             cluster_config.cc_backend_config.get_type(),
             _COMMUNICATION_BACKEND_TYPES,
         )
+        if cluster_config.cc_backend_config.get_type() == CCBackendType.COLLECTIVE_SIM:
+            _require_allowed(
+                f"collective_sim_cc_backend_config single_server_price_source of the {cluster_type.name} cluster",
+                cluster_config.cc_backend_config.single_server_price_source,
+                _COLLECTIVE_SIM_SINGLE_SERVER_PRICE_SOURCES,
+            )
         if cluster_config.replica_config.moe_skip_padding:
             raise ValueError(
                 f"replica_config moe_skip_padding=True on the {cluster_type.name} cluster prices a "

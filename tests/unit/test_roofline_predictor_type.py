@@ -340,6 +340,119 @@ def test_simulator_rejects_a_roofline_run_before_it_builds_a_cluster(
     cluster.assert_not_called()
 
 
+def _trap_measured_cc_reads(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    import builtins
+    import os
+    from frontier.cc_backend.backends import measured_cc_backend as measured_cc_module
+
+    calls: list[str] = []
+    real_open = builtins.open
+    profiling_root = os.path.abspath(str(REPO_ROOT / "data/profiling"))
+
+    def fail_measured_init(*args, **kwargs):
+        calls.append("MeasuredCCBackend.__init__")
+        raise AssertionError("MeasuredCCBackend must not be constructed")
+
+    def trap_open(file, *args, **kwargs):
+        if isinstance(file, (str, bytes, os.PathLike)):
+            resolved = os.path.abspath(os.fsdecode(file))
+            if (
+                resolved == profiling_root
+                or resolved.startswith(profiling_root + os.sep)
+                or resolved.endswith(os.sep + "summary.csv")
+            ):
+                calls.append(f"open:{resolved}")
+                raise AssertionError(f"Measured table must not be opened: {resolved}")
+        return real_open(file, *args, **kwargs)
+
+    monkeypatch.setattr(measured_cc_module.MeasuredCCBackend, "__init__", fail_measured_init)
+    monkeypatch.setattr(builtins, "open", trap_open)
+    return calls
+
+
+def test_start_up_check_allows_collective_sim_htsim_without_measured_reads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _trap_measured_cc_reads(monkeypatch)
+    config = _roofline_config(
+        tmp_path,
+        monkeypatch,
+        DENSE_CO_LOCATION,
+        {
+            "--cc_backend_config_type": "collective_sim",
+            "--collective_sim_cc_backend_config_single_server_price_source": "htsim",
+        },
+    )
+
+    validate_roofline_run(config, config.get_clusters())
+    assert calls == []
+
+
+def test_start_up_check_rejects_collective_sim_measured_single_cluster(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = _trap_measured_cc_reads(monkeypatch)
+    cluster = Mock()
+    monkeypatch.setattr(simulator_module, "Cluster", cluster)
+    config = _roofline_config(
+        tmp_path,
+        monkeypatch,
+        DENSE_CO_LOCATION,
+        {
+            "--cc_backend_config_type": "collective_sim",
+            "--collective_sim_cc_backend_config_single_server_price_source": "measured",
+        },
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="collective_sim_cc_backend_config single_server_price_source of the MONOLITHIC cluster=measured",
+    ):
+        validate_roofline_run(config, config.get_clusters())
+
+    with pytest.raises(
+        ValueError,
+        match="collective_sim_cc_backend_config single_server_price_source of the MONOLITHIC cluster=measured",
+    ):
+        Simulator(config)
+
+    cluster.assert_not_called()
+    assert calls == []
+
+
+def test_start_up_check_rejects_collective_sim_measured_role_override_in_multi_cluster(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from dataclasses import replace as dc_replace
+    from frontier.cc_backend.cc_backend_config import CollectiveSimCCBackendConfig
+
+    calls = _trap_measured_cc_reads(monkeypatch)
+    config = _roofline_config(
+        tmp_path,
+        monkeypatch,
+        MOE_PDD,
+        {
+            "--cc_backend_config_type": "analytical",
+            "--cluster_config_decode_cc_backend_config_type": "collective_sim",
+        },
+    )
+    cluster_configs = config.get_clusters()
+    decode_cc = cluster_configs[ClusterType.DECODE].cc_backend_config
+    assert isinstance(decode_cc, CollectiveSimCCBackendConfig)
+    cluster_configs[ClusterType.DECODE] = dc_replace(
+        cluster_configs[ClusterType.DECODE],
+        cc_backend_config=dc_replace(decode_cc, single_server_price_source="measured"),
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="collective_sim_cc_backend_config single_server_price_source of the DECODE cluster=measured",
+    ):
+        validate_roofline_run(config, cluster_configs)
+
+    assert calls == []
+
+
 def test_simulator_builds_no_model_manager_for_a_roofline_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

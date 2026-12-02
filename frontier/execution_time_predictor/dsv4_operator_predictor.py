@@ -24,7 +24,7 @@ from frontier.operators.typed_contracts import (
     TYPED_OPERATOR_CONTRACTS_COLUMN, matches_resolved_layer_contract,
     validate_typed_operator_contracts,
 )
-from frontier.profiling.moe.moe_rank_plan import CLASS_COLUMNS
+from frontier.measurement_contracts.moe_routing import CLASS_COLUMNS
 from frontier.types import MeasurementType
 from frontier.profiling.other_overhead.engine_step_ops.schema import (
     ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE, KV_CACHE_BLOCKS_TABLE,

@@ -10,8 +10,8 @@ from frontier.execution_time_predictor.step5_cost import step5_layer_metadata, s
 from frontier.moe_gating_runtime import get_moe_gating_prediction_model_name
 from frontier.moe_load_imbalance import require_operator_curves, moe_source_local_features
 from frontier.operators.families import get_comm_operator, get_moe_profiling_operators
-from frontier.profiling.collectives.vllm_forward_collectives import DTYPE_BYTES, step5_dispatch_row
-from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
+from frontier.measurement_contracts.routed_layer_groups import resolve_routed_layer_groups
+from frontier.measurement_contracts.step5_collectives import DTYPE_BYTES, step5_dispatch_row
 from frontier.types import MeasurementType
 
 

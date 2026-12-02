@@ -28,7 +28,7 @@ from frontier.operators.families import (
     resolve_moe_operator_tp_key,
 )
 from frontier.operators.sequence_parallel_moe import moe_dispatch
-from frontier.profiling.collectives.vllm_forward_collectives import (
+from frontier.measurement_contracts.step5_collectives import (
     DTYPE_BYTES,
     bytes_per_row,
     step5_dispatch_row,

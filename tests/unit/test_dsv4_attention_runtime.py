@@ -192,6 +192,7 @@ def synthetic_replay(tmp_path, plan):
 
 
 def test_sklearn_owner_trains_single_rows_reuses_cache_and_prices_replay(plan, tmp_path, monkeypatch, caplog):
+    import logging
     from frontier.config.quantization_manager import QuantizationManager
 
     monkeypatch.setattr(QuantizationManager, "_instance", None)
@@ -203,7 +204,16 @@ def test_sklearn_owner_trains_single_rows_reuses_cache_and_prices_replay(plan, t
     owner._attention_input_file = str(path.with_name("attention_kernel_only.csv"))
     loaded = owner._load_attention_df(owner._attention_input_file)
     assert owner._replica_config.kv_cache_dtype == "fp8"
-    owner._models = owner._train_attention_layer_models()
+    frontier_logger = logging.getLogger("frontier")
+    attached = caplog.handler not in frontier_logger.handlers
+    if attached:
+        frontier_logger.addHandler(caplog.handler)
+    try:
+        with caplog.at_level(logging.INFO, logger="frontier"):
+            owner._models = owner._train_attention_layer_models()
+    finally:
+        if attached:
+            frontier_logger.removeHandler(caplog.handler)
     hashes = {name: fitted._frontier_model_hash for name, fitted in owner._models.items()}
     estimator_count = owner.estimators
     assert estimator_count == len(owner._models) > 0

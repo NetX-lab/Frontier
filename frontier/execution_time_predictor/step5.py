@@ -31,8 +31,8 @@ from frontier.operators.typed_contracts import (
     parse_typed_operator_contracts,
     validate_typed_operator_metadata,
 )
-from frontier.profiling.attention.step5_attn.rows import operator_contracts
-from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
+from frontier.measurement_contracts.routed_layer_groups import resolve_routed_layer_groups
+from frontier.measurement_contracts.step5_attention import operator_contracts
 from frontier.types import MeasurementType
 
 

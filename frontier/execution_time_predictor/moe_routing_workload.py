@@ -33,7 +33,7 @@ logger = init_logger(__name__)
 def validate_position_moe_source_row(row):
     """Compare retained producer census with the one position-count owner."""
     import pandas as pd
-    from frontier.profiling.moe.inputs import routing_profile_cell
+    from frontier.measurement_contracts.moe_routing import routing_profile_cell
     from frontier.moe_routing_policy import position_cyclic_expert_counts, TokenInterval, source_lane_index_for_ep
     scope = row.moe_frame_scope
     cell = routing_profile_cell(dict(routing_input=json.loads(row.routing_input),
@@ -121,7 +121,7 @@ class MoeRoutingWorkload(Step5MoEOperatorCurves):
         """Select from complete group facts for this predictor's fixed model."""
         groups = getattr(self, "_step5_routed_layer_groups", None)
         if groups is None:
-            from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
+            from frontier.measurement_contracts.routed_layer_groups import resolve_routed_layer_groups
             groups = resolve_routed_layer_groups(self._model_config)
             self._step5_routed_layer_groups = groups
         return next(group for group in groups if layer_id in group.layer_ids)

@@ -251,7 +251,10 @@ def test_source_and_destination_timing_use_distinct_physical_rows(predictor):
     ep_calls = [value for _, value in predictor._cc_backend.calls
                 if value["comm_domain"] == "MOE_EP"]
     # Dispatch gathers max(r_d) = 3 rows; combine reduces 8 TP x 8 DP x 3 rows.
-    assert [value["data_size_bytes"] for value in ep_calls] == [3 * 8264, 192 * 8192]
+    assert len(ep_calls) == 2
+    assert ep_calls[0]["tensor_bytes"] == (3 * 8192, 3 * 24, 3 * 48)
+    assert sum(ep_calls[0]["tensor_bytes"]) == 3 * 8264
+    assert ep_calls[1]["data_size_bytes"] == 192 * 8192
 
 
 def test_full_43_layer_stage_preserves_every_canonical_physical_scope(predictor):
