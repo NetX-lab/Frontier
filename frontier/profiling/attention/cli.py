@@ -9,9 +9,9 @@ from frontier.profiling.common.profile_method import EXPORTABLE_PROFILE_METHOD_C
 from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
 
 
-def parse_args():
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="Attention Profiling")
-    add_vllm_version_argument(parser)
+    add_vllm_version_argument(parser, default=None)
     parser.add_argument("--sweep_file", type=Path, help="Listed per-request attention batches (JSON)")
     parser.add_argument(
         "--disable_ray",
@@ -357,8 +357,14 @@ def parse_args():
         choices=EXPORTABLE_PROFILE_METHOD_CHOICES,
         help="Profiling method: cuda_event (wall-clock GPU time) or record_function (pure kernel time via profiler trace)",
     )
-    args = parser.parse_args()
-    resolve_output_root(args)
+    parser.add_argument(
+        "--dry_run",
+        action="store_true",
+        help="Print the profiling plan as JSON and exit without torch, vllm, or GPUs.",
+    )
+    args = parser.parse_args(argv)
+    if args.output_dir is not None or args.vllm_version is not None:
+        resolve_output_root(args)
     args.profile_method = normalize_profile_method(args.profile_method)
 
     return args

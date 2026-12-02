@@ -1,9 +1,12 @@
 import argparse
 import datetime
 import gc
+import hashlib
+import json
 import os
 from itertools import product
-from typing import Any, List
+from pathlib import Path
+from typing import Any, List, Sequence
 
 import pandas as pd
 
@@ -39,7 +42,7 @@ def _require_tqdm():
     return tqdm
 
 
-def parse_args():
+def parse_args(argv: Sequence[str] | None = None):
     parser = argparse.ArgumentParser(description="CPU Overhead Profiling")
     add_vllm_version_argument(parser)
     parser.add_argument(
@@ -131,7 +134,37 @@ def parse_args():
             "Required when backend=vllm."
         ),
     )
-    args = parser.parse_args()
+    parser.add_argument(
+        "--parent_evidence",
+        type=str,
+        nargs="+",
+        default=None,
+        help=(
+            "Optional parent provenance or engine-identity JSON file(s) from the "
+            "original recording run for --backend vllm."
+        ),
+    )
+    parser.add_argument(
+        "--parent_input_sha256",
+        type=str,
+        default=None,
+        help=(
+            "Optional expected SHA-256 hex digest of --vllm_cpu_overhead_input_file "
+            "for offline --backend vllm replay verification."
+        ),
+    )
+    args = parser.parse_args(argv)
+    if args.vllm_cpu_overhead_input_file is not None and not args.vllm_cpu_overhead_input_file.strip():
+        parser.error("--vllm_cpu_overhead_input_file must not be empty")
+    if args.backend != "vllm" and (args.parent_evidence is not None or args.parent_input_sha256 is not None):
+        parser.error("--parent_evidence and --parent_input_sha256 require --backend vllm")
+    if args.parent_evidence is not None and any(not path.strip() for path in args.parent_evidence):
+        parser.error("--parent_evidence entries must be non-empty paths")
+    if args.parent_input_sha256 is not None:
+        digest = args.parent_input_sha256.strip()
+        if len(digest) != 64 or any(ch not in "0123456789abcdefABCDEF" for ch in digest):
+            parser.error("--parent_input_sha256 must be a 64-character hex digest")
+        args.parent_input_sha256 = digest.lower()
 
     args.default_output = args.output_dir is None
     args.output_dir = (
@@ -223,9 +256,33 @@ def profile_model(
     df.to_csv(f"{output_dir}/{model_name}/cpu_overhead.csv")
 
 
+def _validate_vllm_replay_parent_evidence(args: argparse.Namespace) -> None:
+    if args.backend != "vllm":
+        return
+    for raw_path in args.parent_evidence or ():
+        evidence_path = Path(raw_path)
+        if not evidence_path.is_file():
+            raise FileNotFoundError(f"Parent evidence file does not exist: {evidence_path}")
+        payload = json.loads(evidence_path.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError(f"Parent evidence file must contain a JSON object: {evidence_path}")
+    if args.parent_input_sha256 is not None:
+        if not args.vllm_cpu_overhead_input_file:
+            raise ValueError("--parent_input_sha256 requires --vllm_cpu_overhead_input_file")
+        input_path = Path(args.vllm_cpu_overhead_input_file)
+        if not input_path.is_file():
+            raise FileNotFoundError(f"vLLM CPU overhead input file does not exist: {input_path}")
+        actual = hashlib.sha256(input_path.read_bytes()).hexdigest().lower()
+        if actual != args.parent_input_sha256:
+            raise ValueError(
+                f"--vllm_cpu_overhead_input_file SHA-256 mismatch: expected {args.parent_input_sha256}, got {actual}"
+            )
+
+
 def main():
     args = parse_args()
     os.makedirs(args.output_dir, exist_ok=not args.default_output)
+    _validate_vllm_replay_parent_evidence(args)
     backend = create_cpu_overhead_backend(
         args.backend,
         vllm_cpu_overhead_input_file=args.vllm_cpu_overhead_input_file,

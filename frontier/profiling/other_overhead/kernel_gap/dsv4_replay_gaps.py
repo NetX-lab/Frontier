@@ -36,6 +36,7 @@ from frontier.profiling.other_overhead.kernel_gap.schema import (
     TENSOR_PARALLEL_COLUMN,
 )
 from frontier.profiling.common.output_paths import build_profiling_output_path
+from frontier.profiling.common.version_args import add_vllm_version_argument
 
 HOLD_DIAGNOSTICS = "hold_by_step_mode_and_case"
 NUM_GAPS_COLUMN, CHAIN_COLUMN, GPU_NAME_COLUMN = "num_gaps", "chain", "gpu_name"
@@ -154,14 +155,19 @@ def reduce_dsv4_gaps(records: Sequence[ReplayRecords]) -> GapReduction:
     return GapReduction(values, identity, diagnostics, tuple(reasons))
 
 
-def main(argv: list[str] | None = None) -> int:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    add_vllm_version_argument(parser, default=None)
     parser.add_argument("--raw_files", type=Path, nargs="+", required=True)
     parser.add_argument("--output_dir", type=Path, required=True)
     parser.add_argument("--device", required=True)
     parser.add_argument("--model", required=True)
     parser.add_argument("--diagnostics_path", type=Path, required=True)
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
     try:
         reduction = reduce_dsv4_gaps(read_replay_records(args.raw_files))
     except (OSError, ValueError, KeyError, TypeError) as error:
