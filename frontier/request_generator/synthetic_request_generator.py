@@ -110,11 +110,15 @@ class SyntheticRequestGenerator(BaseRequestGenerator):
         if self.config.duration is not None:
             while current_time < self.config.duration:
                 request = self._generate_next_request(current_time)
+                if request is None:
+                    break
                 current_time = request.arrived_at
                 requests.append(request)
         elif self.config.num_requests is not None:
             for _ in range(self.config.num_requests):
                 request = self._generate_next_request(current_time)
+                if request is None:
+                    break
                 current_time = request.arrived_at
                 requests.append(request)
         else:
