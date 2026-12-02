@@ -28,6 +28,10 @@ from frontier.profiling.common.parallel_utils.tensor_parallel_layers import (
 from frontier.profiling.common.utils import raise_if_fp8_requested
 from frontier.profiling.common.vllm_compat import ensure_vllm_single_rank_parallel_state
 from frontier.profiling.moe.balanced_routing import balanced_topk
+from frontier.profiling.moe.moe_vllm_kernel import (
+    ROUTING_ID_DTYPE_NAMES,
+    get_routing_id_dtype as _kernel_get_routing_id_dtype,
+)
 from frontier.profiling.moe.runners import get_active_moe_runner
 from frontier.profiling.vllm_adapters import validate_supported_vllm_version
 
@@ -409,15 +413,13 @@ def get_routing_runtime_metadata(
 # Runtime dtype policy is separate from metadata: routing_runtime_path already
 # identifies it in CSV rows. Naive DP/EP leaves balanced_topk indices_type=None.
 ROUTING_ID_DTYPES = {
-    "balanced_topk": torch.int64,
-    "grouped_topk_sigmoid": torch.int32,
-    "standard_fused_topk": torch.int32,
-    "uniform_topk": torch.int32,
+    path: getattr(torch, dtype_name)
+    for path, dtype_name in ROUTING_ID_DTYPE_NAMES.items()
 }
 
 
 def get_routing_id_dtype(routing_runtime_path: str) -> torch.dtype:
-    return ROUTING_ID_DTYPES[routing_runtime_path]
+    return _kernel_get_routing_id_dtype(routing_runtime_path, torch_module=torch)
 
 
 class MoETokenShuffler(nn.Module):

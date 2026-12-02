@@ -62,7 +62,7 @@ def test_mxfp4_preserves_type_platform_api_guard_order(
         error_type, message = ValueError, "MXFP4/AITER profiling requires ROCm"
     elif vllm_version is None:
         error_type = RuntimeError
-        message = "No active vLLM op adapter is bound"
+        message = "No active vLLM operator adapter is bound"
     elif vllm_version == "v0.10.2":
         error_type = NotImplementedError
         message = "MXFP4 profiling requires current vLLM's modular fused MoE API."

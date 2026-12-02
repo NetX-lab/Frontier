@@ -1094,11 +1094,11 @@ def profile_fused_moe_modular(
     """Execute modular BF16, block-FP8, or MXFP4 MoE expert timing."""
 
     import torch
-    from frontier.profiling.moe.moe_impl import get_routing_id_dtype
     from frontier.profiling.moe.moe_vllm_kernel import (
         _collect_cuda_event_stats,
         _collect_record_function_stats,
         _validate_block_shape,
+        get_routing_id_dtype,
         plan_mxfp4_weight_layout,
         validate_moe_quantization_mode,
         validate_mxfp4_quantization,
@@ -1207,7 +1207,7 @@ def profile_fused_moe_modular(
     ).contiguous()
     functional_topk_ids = topk_ids.to(
         device=device,
-        dtype=get_routing_id_dtype(routing_runtime_path),
+        dtype=get_routing_id_dtype(routing_runtime_path, torch_module=torch),
     ).contiguous()
 
     if mxfp4_weight_source == "checkpoint":

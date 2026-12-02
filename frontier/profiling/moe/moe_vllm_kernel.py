@@ -31,6 +31,23 @@ FP8_E4M3_MAX = 448.0
 
 MXFP4_WEIGHT_SOURCES = ("checkpoint", "online")
 
+ROUTING_ID_DTYPE_NAMES = {
+    "balanced_topk": "int64",
+    "grouped_topk_sigmoid": "int32",
+    "standard_fused_topk": "int32",
+    "uniform_topk": "int32",
+}
+
+
+def get_routing_id_dtype(
+    routing_runtime_path: str, *, torch_module: Any = None
+) -> Any:
+    """Return the native top-k expert-id dtype for a routing runtime path."""
+
+    dtype_name = ROUTING_ID_DTYPE_NAMES[routing_runtime_path]
+    resolved_torch = _get_torch() if torch_module is None else torch_module
+    return getattr(resolved_torch, dtype_name)
+
 
 def _get_torch() -> Any:
     override = globals().get("torch")
@@ -503,11 +520,13 @@ __all__ = [
     "FP8_E4M3_MAX",
     "KERNEL_IDENTITY_COLUMNS",
     "MXFP4_WEIGHT_SOURCES",
+    "ROUTING_ID_DTYPE_NAMES",
     "_collect_cuda_event_stats",
     "_collect_record_function_stats",
     "_validate_block_shape",
     "block_size_m_ranges",
     "generate_expert_weights",
+    "get_routing_id_dtype",
     "plan_mxfp4_weight_layout",
     "prepared_moe_profile_scopes",
     "profile_fused_moe_kernel",
