@@ -11,8 +11,8 @@ from typing import Dict, Optional, Tuple
 
 # Use direct import to avoid circular import through frontier.config.__init__
 from frontier.config.base_poly_config import BasePolyConfig
+from frontier.config.calibration_presets import collective_scaling_preset
 from frontier.config.global_vars import get_vllm_version
-from frontier.config.vllm_versions import VLLM_VERSIONS
 from frontier.types import CCBackendType, ClusterType
 
 # Collective operations a CC backend prices.
@@ -152,7 +152,7 @@ class BaseCCBackendConfig(BasePolyConfig):
             return 1.0
         factors = self.collective_scaling_factors
         if factors is None:
-            factors = VLLM_VERSIONS[get_vllm_version()].collective_scaling_factors
+            factors = collective_scaling_preset(get_vllm_version())
         return factors.get(collective_scaling_key(cluster_type, comm_domain, operation), 1.0)
 
 

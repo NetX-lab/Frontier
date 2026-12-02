@@ -3,7 +3,7 @@
 Each entry is keyed by the label given to ``--vllm_version``. The label also
 names the version's profiling data directory under ``data/profiling/vllm/``.
 
-An entry holds three kinds of content:
+An entry holds four kinds of content:
 
 - ``variants`` names the behavior the version uses for one component. The
   component reads its own variant name and looks the implementation up in its
@@ -15,20 +15,50 @@ An entry holds three kinds of content:
   the run gives none.
 - ``collective_scaling_factors`` holds the factors that multiply the predicted
   time of the version's collectives where the run gives no table of its own
-  (``BaseCCBackendConfig.collective_scaling_factors``).
+  (``BaseCCBackendConfig.collective_scaling_factors``), sourced from
+  ``frontier.config.calibration_presets``.
+- ``known_deviations`` records documented behavioral differences and
+  qualification limits relative to native vLLM execution.
 
 The attention-family settings (``attention_backend``, ``kv_cache_dtype``,
 ``indexer_kv_cache_dtype``) are not here: their defaults come from the model
 registry.
 """
 
+from __future__ import annotations
+
 from dataclasses import dataclass
-from typing import Mapping, Optional, Tuple, TypeVar
+from typing import Any, Mapping, Optional, Tuple, TypeVar
+
+# Direct submodule import keeps this module pure-CPU stdlib without importing
+# frontier.config.__init__.
+from frontier.config.calibration_presets import collective_scaling_preset
 
 
 PROFILING_DATA_ROOT = "data/profiling/vllm"
 
 Implementation = TypeVar("Implementation")
+
+
+class _UnsetType:
+    """Sentinel distinguishing an omitted setting from an explicit ``None``."""
+
+    __slots__ = ()
+
+    def __repr__(self) -> str:
+        return "UNSET"
+
+    def __copy__(self) -> "_UnsetType":
+        return self
+
+    def __deepcopy__(self, _memo: object) -> "_UnsetType":
+        return self
+
+    def __reduce__(self) -> str:
+        return "UNSET"
+
+
+UNSET = _UnsetType()
 
 
 @dataclass(frozen=True)
@@ -37,16 +67,54 @@ class VersionSetting:
 
     ``default`` is the value an unset setting takes where its component is
     active. For a setting whose field default already is the version's value,
-    it repeats that default.
+    it repeats that default. ``inactive`` is returned when resolving ``UNSET``
+    while ``active=False`` and no explicit ``inactive_value`` is supplied.
     """
 
     default: Optional[str]
     allowed: Tuple[Optional[str], ...]
+    inactive: Optional[str] = None
+
+    def validate(self, value: Optional[str], *, label: str, name: str) -> None:
+        """Stop when ``value`` is outside what the version allows."""
+        if value not in self.allowed:
+            raise ValueError(
+                f"{name}={value!r} is not available in vLLM {label}; allowed: "
+                f"{', '.join(repr(entry) for entry in self.allowed)}."
+            )
+
+    def resolve(
+        self,
+        value: Any = UNSET,
+        *,
+        active: bool = True,
+        inactive_value: Any = UNSET,
+        label: str = "",
+        name: str = "",
+    ) -> Optional[str]:
+        """Validate explicit values or resolve ``UNSET`` based on ``active``."""
+        if value is not UNSET:
+            self.validate(value, label=label, name=name)
+            return value
+        if active:
+            return self.default
+        if inactive_value is not UNSET:
+            return inactive_value
+        return self.inactive
 
 
 @dataclass(frozen=True)
-class VllmVersion:
-    """One vLLM release or fork that Frontier simulates."""
+class KnownDeviation:
+    """Documented behavioral difference or qualification limit against vLLM."""
+
+    component: str
+    summary: str
+    doc_path: Optional[str] = None
+
+
+@dataclass(frozen=True)
+class VllmSimulatorSpec:
+    """Pure-CPU simulator specification for one vLLM release or fork."""
 
     label: str
     #: Expected ``vllm.__version__`` of a native profiling run or native run.
@@ -55,6 +123,63 @@ class VllmVersion:
     settings: Mapping[str, VersionSetting]
     #: Factor of a collective's predicted time, keyed ``<role>_<domain>_<operation>``.
     collective_scaling_factors: Mapping[str, float]
+    #: Documented simulator-vs-vLLM deviations or qualification limits.
+    known_deviations: Tuple[KnownDeviation, ...] = ()
+
+    @property
+    def profiling_data_root(self) -> str:
+        """Return the relative profiling data directory for this version."""
+        return profiling_data_dir(self.label)
+
+    def profiling_data_dir(self) -> str:
+        """Return the profiling data directory of this vLLM version."""
+        return self.profiling_data_root
+
+    def variant(self, component: str) -> str:
+        """Return the behavior this version uses for a component."""
+        if component not in self.variants:
+            raise ValueError(
+                f"vLLM {self.label} has no {component} behavior; it selects "
+                f"{', '.join(sorted(self.variants))}."
+            )
+        return self.variants[component]
+
+    def _setting(self, name: str) -> VersionSetting:
+        if name not in self.settings:
+            raise ValueError(
+                f"vLLM {self.label} has no setting {name!r}; declared settings: "
+                f"{', '.join(sorted(self.settings))}."
+            )
+        return self.settings[name]
+
+    def setting_default(self, name: str) -> Optional[str]:
+        """Return the value a setting takes where its component is active."""
+        return self._setting(name).default
+
+    def check_setting(self, name: str, value: Optional[str]) -> None:
+        """Stop when a given setting value is outside what this version allows."""
+        self._setting(name).validate(value, label=self.label, name=name)
+
+    def resolve_setting(
+        self,
+        name: str,
+        value: Any = UNSET,
+        *,
+        active: bool = True,
+        inactive_value: Any = UNSET,
+    ) -> Optional[str]:
+        """Resolve one setting for this version using ``UNSET`` and ``active`` rules."""
+        return self._setting(name).resolve(
+            value,
+            active=active,
+            inactive_value=inactive_value,
+            label=self.label,
+            name=name,
+        )
+
+
+#: Backward-compatible alias preserved for existing callers and tests.
+VllmVersion = VllmSimulatorSpec
 
 
 #: vLLM v0.28.0 admits the NIXL connector, the sequence-parallel MoE
@@ -64,10 +189,17 @@ _V0_28_0_SETTINGS = {
     "decode_cuda_graph_mode": VersionSetting(
         default="full_and_piecewise",
         allowed=("none", "full_decode_only", "piecewise", "full_and_piecewise"),
+        inactive="none",
     ),
-    "kv_connector": VersionSetting(default="none", allowed=("none", "p2p_nccl", "nixl")),
+    "kv_connector": VersionSetting(
+        default="none",
+        allowed=("none", "p2p_nccl", "nixl"),
+        inactive="none",
+    ),
     "moe_all2all_backend": VersionSetting(
-        default=None, allowed=(None, "allgather_reducescatter"),
+        default=None,
+        allowed=(None, "allgather_reducescatter"),
+        inactive=None,
     ),
 }
 
@@ -75,7 +207,7 @@ _V0_28_0_SETTINGS = {
 VLLM_VERSIONS = {
     entry.label: entry
     for entry in (
-        VllmVersion(
+        VllmSimulatorSpec(
             label="v0.10.2",
             installed_version="0.10.2",
             variants={
@@ -85,14 +217,42 @@ VLLM_VERSIONS = {
             },
             settings={
                 "decode_cuda_graph_mode": VersionSetting(
-                    default="none", allowed=("none", "full_decode_only", "piecewise"),
+                    default="none",
+                    allowed=("none", "full_decode_only", "piecewise"),
+                    inactive="none",
                 ),
-                "kv_connector": VersionSetting(default="none", allowed=("none", "p2p_nccl")),
-                "moe_all2all_backend": VersionSetting(default=None, allowed=(None,)),
+                "kv_connector": VersionSetting(
+                    default="none",
+                    allowed=("none", "p2p_nccl"),
+                    inactive="none",
+                ),
+                "moe_all2all_backend": VersionSetting(
+                    default=None,
+                    allowed=(None,),
+                    inactive=None,
+                ),
             },
-            collective_scaling_factors={},
+            collective_scaling_factors=collective_scaling_preset("v0.10.2"),
+            known_deviations=(
+                KnownDeviation(
+                    component="decode_cuda_graph_mode",
+                    summary=(
+                        "Defaults to 'none'; 'full_and_piecewise' is not supported "
+                        "under v0.10.2."
+                    ),
+                    doc_path="docs/general/vllm-v0.10.2.md",
+                ),
+                KnownDeviation(
+                    component="dp_placement",
+                    summary=(
+                        "Uses weighted_waiting lane placement and explicit_only "
+                        "cudagraph capture sizes without NIXL engine-step completion."
+                    ),
+                    doc_path="docs/general/vllm-v0.10.2.md",
+                ),
+            ),
         ),
-        VllmVersion(
+        VllmSimulatorSpec(
             label="v0.28.0",
             installed_version="0.28.0",
             variants={
@@ -102,9 +262,28 @@ VLLM_VERSIONS = {
                 "dp_finish_check": "every_32_steps",
             },
             settings=_V0_28_0_SETTINGS,
-            collective_scaling_factors={},
+            collective_scaling_factors=collective_scaling_preset("v0.28.0"),
+            known_deviations=(
+                KnownDeviation(
+                    component="sampling_and_pd",
+                    summary=(
+                        "Measured DeepSeek-V4 execution covers MONOLITHIC, PREFILL, "
+                        "and unified DECODE on H200; sampling uses PREFILL without "
+                        "min_tokens vs DECODE/MONOLITHIC with min_tokens=max_tokens."
+                    ),
+                    doc_path="docs/general/vllm-v0.28.0.md",
+                ),
+                KnownDeviation(
+                    component="dp_finish_check",
+                    summary=(
+                        "Checks DP dummy-forward completion every 32 steps rather "
+                        "than checking on the first step."
+                    ),
+                    doc_path="docs/general/vllm-v0.28.0.md",
+                ),
+            ),
         ),
-        VllmVersion(
+        VllmSimulatorSpec(
             label="step-5-preview",
             installed_version="0.1.dev22912+g8224bb82f",
             variants={
@@ -114,15 +293,41 @@ VLLM_VERSIONS = {
                 "dp_finish_check": "first_step_then_every_16_steps",
             },
             settings=_V0_28_0_SETTINGS,
-            # Rare long stalls and queue waits that a collective's price omits.
-            # Measured decode traces at attention DP 2 and 4 show such waits in
-            # the attention-DP MoE dispatch all-gather.
-            collective_scaling_factors={"decode_dp_allgather": 1.05},
+            collective_scaling_factors=collective_scaling_preset("step-5-preview"),
+            known_deviations=(
+                KnownDeviation(
+                    component="compute_tables",
+                    summary=(
+                        "Checked-in compute tables for Step-5-Preview remain deferred "
+                        "to native table intake; non-dummy simulation runs roofline."
+                    ),
+                    doc_path="docs/general/vllm-step-5-preview.md",
+                ),
+                KnownDeviation(
+                    component="collective_scaling_factors",
+                    summary=(
+                        "Applies calibrated 1.05x scaling on decode_dp_allgather "
+                        "while leaving other collectives unscaled (1.0x)."
+                    ),
+                    doc_path="docs/general/vllm-step-5-preview.md",
+                ),
+            ),
         ),
     )
 }
 
+VLLM_SPECS = VLLM_VERSIONS
 DEFAULT_VLLM_VERSION = "v0.10.2"
+
+
+def get_vllm_simulator_spec(label: str) -> VllmSimulatorSpec:
+    """Return the simulator specification for ``label`` or raise ValueError."""
+    if label not in VLLM_VERSIONS:
+        raise ValueError(
+            f"vllm_version={label!r} is not a known version; "
+            f"known versions: {', '.join(VLLM_VERSIONS)}."
+        )
+    return VLLM_VERSIONS[label]
 
 
 def profiling_data_dir(label: str) -> str:
@@ -132,13 +337,7 @@ def profiling_data_dir(label: str) -> str:
 
 def variant(label: str, component: str) -> str:
     """Return the behavior one version uses for a component."""
-    variants = VLLM_VERSIONS[label].variants
-    if component not in variants:
-        raise ValueError(
-            f"vLLM {label} has no {component} behavior; it selects "
-            f"{', '.join(sorted(variants))}."
-        )
-    return variants[component]
+    return VLLM_VERSIONS[label].variant(component)
 
 
 def registered_variant(
@@ -154,17 +353,29 @@ def registered_variant(
 
 def setting_default(label: str, name: str) -> Optional[str]:
     """Return the value a setting takes under one version where it is active."""
-    return VLLM_VERSIONS[label].settings[name].default
+    return VLLM_VERSIONS[label].setting_default(name)
 
 
 def check_setting(label: str, name: str, value: Optional[str]) -> None:
     """Stop when a given setting value is outside what the version allows."""
-    allowed = VLLM_VERSIONS[label].settings[name].allowed
-    if value not in allowed:
-        raise ValueError(
-            f"{name}={value!r} is not available in vLLM {label}; allowed: "
-            f"{', '.join(repr(entry) for entry in allowed)}."
-        )
+    VLLM_VERSIONS[label].check_setting(name, value)
+
+
+def resolve_setting(
+    label: str,
+    name: str,
+    value: Any = UNSET,
+    *,
+    active: bool = True,
+    inactive_value: Any = UNSET,
+) -> Optional[str]:
+    """Resolve one setting under ``label`` using ``UNSET`` and ``active`` rules."""
+    return get_vllm_simulator_spec(label).resolve_setting(
+        name,
+        value,
+        active=active,
+        inactive_value=inactive_value,
+    )
 
 
 def setting_values(name: str) -> Tuple[Optional[str], ...]:

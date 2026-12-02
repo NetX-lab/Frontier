@@ -50,9 +50,10 @@ from frontier.spec_decode.proposer_profile import (
 from frontier.config.utils import dataclass_to_dict
 from frontier.config.vllm_versions import (
     DEFAULT_VLLM_VERSION,
+    UNSET,
     VLLM_VERSIONS,
-    check_setting,
-    setting_default,
+    VllmSimulatorSpec,
+    get_vllm_simulator_spec,
     setting_values,
 )
 from frontier.types.cluster_type import SYS_ARCH_CHOICES
@@ -413,6 +414,13 @@ class SimulationConfig(ABC):
             "JSONL request snapshot.",
         },
     )
+    _vllm_spec: Optional[VllmSimulatorSpec] = field(
+        default=None,
+        init=False,
+        repr=False,
+        compare=False,
+        metadata={"include_in_cli": False},
+    )
 
     def __post_init__(self):
         self._resolve_vllm_version()
@@ -674,43 +682,49 @@ class SimulationConfig(ABC):
                     f"thinking_depth - 1 ({expected_hidden_rounds})."
                 )
 
+    def _get_vllm_spec(self) -> VllmSimulatorSpec:
+        """Return the cached simulator spec, resolving it when uninitialized."""
+        spec = getattr(self, "_vllm_spec", None)
+        if spec is None or spec.label != self.vllm_version:
+            spec = get_vllm_simulator_spec(self.vllm_version)
+            self._vllm_spec = spec
+        return spec
+
     def _resolve_vllm_version(self) -> None:
-        """Select the version entry and resolve the settings it decides.
+        """Select the version spec and resolve the settings it decides.
 
         A value the run gives is only checked; an unset setting takes the
         version's default where its component is active.
         """
         from frontier.config import global_vars
 
-        if self.vllm_version not in VLLM_VERSIONS:
-            raise ValueError(
-                f"vllm_version={self.vllm_version!r} is not a known version; "
-                f"known versions: {', '.join(VLLM_VERSIONS)}."
-            )
+        spec = get_vllm_simulator_spec(self.vllm_version)
+        self._vllm_spec = spec
         global_vars.set_vllm_version(self.vllm_version)
         self.decode_cuda_graph_mode = self._resolve_decode_cuda_graph_mode()
 
     def _resolve_decode_cuda_graph_mode(self) -> str:
         """Resolve the decode CUDA Graph mode of co-location and PDD replicas."""
-        if self.decode_cuda_graph_mode is not None:
-            check_setting(
-                self.vllm_version, "decode_cuda_graph_mode", self.decode_cuda_graph_mode
-            )
-            return self.decode_cuda_graph_mode
+        spec = self._get_vllm_spec()
+        value = UNSET if self.decode_cuda_graph_mode is None else self.decode_cuda_graph_mode
         # The PD-AF roles and the global CUDA Graph path capture their steps
         # through use_cuda_graph and leave the decode mode off.
-        if self.use_cuda_graph or self.sys_arch == "pd-af-disaggregation":
-            return "none"
-        return setting_default(self.vllm_version, "decode_cuda_graph_mode")
+        active = not (self.use_cuda_graph or self.sys_arch == "pd-af-disaggregation")
+        resolved = spec.resolve_setting(
+            "decode_cuda_graph_mode",
+            value,
+            active=active,
+            inactive_value="none",
+        )
+        assert resolved is not None
+        return resolved
 
     def _validate_version_settings(self) -> None:
         """Check the child-config settings whose values the version decides."""
-        check_setting(
-            self.vllm_version, "kv_connector", self.kv_cache_transfer_config.kv_connector
-        )
+        spec = self._get_vllm_spec()
+        spec.check_setting("kv_connector", self.kv_cache_transfer_config.kv_connector)
         for replica_config in _role_replica_configs(self.cluster_config):
-            check_setting(
-                self.vllm_version,
+            spec.check_setting(
                 "moe_all2all_backend",
                 replica_config.moe_all2all_backend,
             )
