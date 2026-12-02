@@ -28,6 +28,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
+from frontier.measurement_contracts.runtime_identity import canonical_json
+
 WEIGHT_SOURCE_DUMMY = "dummy"
 
 # Distributions whose versions decide kernel selection on the worker.
@@ -98,10 +100,6 @@ def collect_driver_version() -> str:
 
 def file_sha256(path: str | Path) -> str:
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-
-
-def canonical_json(value: Any) -> str:
-    return json.dumps(value, sort_keys=True, separators=(",", ":"))
 
 
 def step5_measurement_columns() -> dict[str, str]:

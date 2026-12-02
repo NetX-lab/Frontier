@@ -2,6 +2,10 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
+
+from frontier.operator_work.attention import DECODE_KERNEL_WORK_COUNTS
+
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     MeasurementType,
     SklearnExecutionTimePredictor,
@@ -27,67 +31,18 @@ class _DummyPredictorImpl(SklearnExecutionTimePredictor):
         raise RuntimeError("Not used in this unit test")
 
 
-def test_attention_layer_prediction_builds_decode_cache_for_monolithic_eager_family() -> None:
+@pytest.mark.parametrize("cluster_type", [ClusterType.MONOLITHIC, ClusterType.DECODE])
+def test_eager_decode_cache_preserves_measured_rows_and_trained_feature_order(cluster_type):
     predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
-    predictor._cluster_type = ClusterType.MONOLITHIC
+    predictor._cluster_type = cluster_type
     predictor._active_measurement_type = MeasurementType.CUDA_EVENT
     predictor._model_config = _dense_model_config()
-    predictor._models = {"attn_decode": object()}
-    predictor._config = SimpleNamespace(
-        prediction_max_batch_size=2,
-        prediction_max_tokens_per_request=128,
-        prediction_max_prefill_chunk_size=128,
-        kv_cache_prediction_granularity=64,
-    )
+    fit = SimpleNamespace(_frontier_feature_names=list(DECODE_KERNEL_WORK_COUNTS),
+                          _frontier_exact_lookup={(1, 65, 0): 0.1})
+    predictor._models = {"attn_decode": fit}
 
-    captured = {}
+    record = predictor._predict_for_attention_layer_models()["attn_decode"]
 
-    def _fake_get_model_prediction(model_name, _model, features_df):
-        captured["model_name"] = model_name
-        captured["feature_columns"] = list(features_df.columns)
-        captured["num_rows"] = len(features_df)
-        return {(1, 0): 0.1}
-
-    predictor._get_model_prediction = _fake_get_model_prediction  # type: ignore[attr-defined]
-
-    predictions = predictor._predict_for_attention_layer_models()
-
-    assert "attn_decode" in predictions
-    assert captured == {
-        "model_name": "attn_decode",
-        "feature_columns": ["batch_size", "kv_cache_size"],
-        "num_rows": 6,
-    }
-
-
-def test_attention_layer_prediction_builds_decode_cache_for_pd_decode_eager_family() -> None:
-    predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
-    predictor._cluster_type = ClusterType.DECODE
-    predictor._active_measurement_type = MeasurementType.CUDA_EVENT
-    predictor._model_config = _dense_model_config()
-    predictor._models = {"attn_decode": object()}
-    predictor._config = SimpleNamespace(
-        prediction_max_batch_size=2,
-        prediction_max_tokens_per_request=128,
-        prediction_max_prefill_chunk_size=128,
-        kv_cache_prediction_granularity=64,
-    )
-
-    captured = {}
-
-    def _fake_get_model_prediction(model_name, _model, features_df):
-        captured["model_name"] = model_name
-        captured["feature_columns"] = list(features_df.columns)
-        captured["num_rows"] = len(features_df)
-        return {(1, 0): 0.1}
-
-    predictor._get_model_prediction = _fake_get_model_prediction  # type: ignore[attr-defined]
-
-    predictions = predictor._predict_for_attention_layer_models()
-
-    assert "attn_decode" in predictions
-    assert captured == {
-        "model_name": "attn_decode",
-        "feature_columns": ["batch_size", "kv_cache_size"],
-        "num_rows": 6,
-    }
+    assert record["_model"] is fit
+    assert record["_feature_names"] == list(DECODE_KERNEL_WORK_COUNTS)
+    assert record["_exact_lookup"] == {(1, 65, 0): 0.1}

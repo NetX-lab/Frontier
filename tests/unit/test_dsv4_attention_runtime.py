@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 from sklearn.dummy import DummyRegressor
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 from frontier.config import (
     MetricsConfig, RandomForrestExecutionTimePredictorConfig, ReplicaConfig,
     VllmV1SchedulerConfig,
@@ -190,6 +192,7 @@ def synthetic_replay(tmp_path, plan):
 
 
 def test_sklearn_owner_trains_single_rows_reuses_cache_and_prices_replay(plan, tmp_path, monkeypatch, caplog):
+    import logging
     from frontier.config.quantization_manager import QuantizationManager
 
     monkeypatch.setattr(QuantizationManager, "_instance", None)
@@ -201,7 +204,16 @@ def test_sklearn_owner_trains_single_rows_reuses_cache_and_prices_replay(plan, t
     owner._attention_input_file = str(path.with_name("attention_kernel_only.csv"))
     loaded = owner._load_attention_df(owner._attention_input_file)
     assert owner._replica_config.kv_cache_dtype == "fp8"
-    owner._models = owner._train_attention_layer_models()
+    frontier_logger = logging.getLogger("frontier")
+    attached = caplog.handler not in frontier_logger.handlers
+    if attached:
+        frontier_logger.addHandler(caplog.handler)
+    try:
+        with caplog.at_level(logging.INFO, logger="frontier"):
+            owner._models = owner._train_attention_layer_models()
+    finally:
+        if attached:
+            frontier_logger.removeHandler(caplog.handler)
     hashes = {name: fitted._frontier_model_hash for name, fitted in owner._models.items()}
     estimator_count = owner.estimators
     assert estimator_count == len(owner._models) > 0
@@ -215,9 +227,10 @@ def test_sklearn_owner_trains_single_rows_reuses_cache_and_prices_replay(plan, t
     threshold = int(loaded.multi_stream_gemm_token_threshold.iloc[0])
     assert all(fitted._frontier_dsv4_multi_stream_gemm_token_threshold == threshold
                for fitted in owner._models.values())
-    owner._predictions = owner._predict_for_attention_layer_models()
-    assert set(owner._predictions) == {"dsv4_attention"}
-    assert owner._predictions["dsv4_attention"].multi_stream_gemm_token_threshold == threshold
+    predictions = owner._predict_for_attention_layer_models()
+    owner._operator_costs = trained_costs(owner, predictions)
+    assert set(predictions) == {"dsv4_attention"}
+    assert owner._operator_costs.dsv4_multi_stream_threshold() == threshold
     seen = set()
     for _, row in loaded.iterrows():
         batch = row_batch(row)

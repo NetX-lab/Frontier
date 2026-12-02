@@ -118,7 +118,7 @@ def validate_moe_prediction_coverage_rows(df):
     """Validate declarations before any group, family or native-binding filter."""
     import json
     from frontier.moe_load_imbalance import require_operator_curves
-    from frontier.profiling.moe.inputs import MoERoutingProfileInput, MoESourceFrame
+    from frontier.measurement_contracts.moe_routing import MoERoutingProfileInput, MoESourceFrame
     if "moe_prediction_coverage" not in df:
         if "routing_input" in df or ("routing_runtime_path" in df and df.routing_runtime_path.eq("position_cyclic").any()):
             raise ValueError("Source MoE measurements require declared operator_curves coverage")

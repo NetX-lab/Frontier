@@ -1,0 +1,2542 @@
+{
+ "seed": 0,
+ "plateau": {
+  "attn_prefill": 256,
+  "attn_decode": 384,
+  "moe_grouped_gemm": 128
+ },
+ "settings": [
+  {
+   "name": "Qwen3-235B-A22B-attention-tp2",
+   "model": "Qwen3-235B-A22B",
+   "tp": 2,
+   "ep": 0,
+   "table": "attention.csv",
+   "rows": 480,
+   "old_rows": 35252,
+   "method": "cuda_event",
+   "folds": "folds-89de2a0491e21409.csv",
+   "old_digest": "bddcf532fdefa5e8e42c3f1b9969ab76553f2afefb0ec585a3d16149c6c50495",
+   "kinds": {
+    "single": 18,
+    "multi_prefill": 37,
+    "decode": 14,
+    "mixed": 160,
+    "mixed_cached": 251
+   },
+   "ranges": {
+    "prefill_requests": [
+     0,
+     64
+    ],
+    "query_tokens": [
+     0,
+     16384
+    ],
+    "key_tokens": [
+     0,
+     262144
+    ],
+    "query_key_pairs": [
+     0,
+     67108864
+    ],
+    "causal_query_key_pairs": [
+     0,
+     65019904
+    ],
+    "decode_requests": [
+     0,
+     64
+    ],
+    "decode_context_tokens": [
+     0,
+     262080
+    ]
+   },
+   "old_ranges": {
+    "prefill_requests": [
+     0,
+     3
+    ],
+    "query_tokens": [
+     0,
+     12288
+    ],
+    "key_tokens": [
+     0,
+     12288
+    ],
+    "query_key_pairs": [
+     0,
+     50331648
+    ],
+    "causal_query_key_pairs": [
+     0,
+     25171968
+    ],
+    "decode_requests": [
+     0,
+     64
+    ],
+    "decode_context_tokens": [
+     0,
+     262080
+    ]
+   },
+   "identities": 480,
+   "above_threshold": 2048,
+   "old_sides": {
+    "random_80": [
+     28240,
+     7012
+    ],
+    "random_20": [
+     7096,
+     28156
+    ],
+    "above": [
+     11856,
+     23396
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     392,
+     88
+    ],
+    "random_20": [
+     103,
+     377
+    ],
+    "above": [
+     227,
+     253
+    ]
+   }
+  },
+  {
+   "name": "Qwen3-235B-A22B-attention-tp8",
+   "model": "Qwen3-235B-A22B",
+   "tp": 8,
+   "ep": 0,
+   "table": "attention.csv",
+   "rows": 480,
+   "old_rows": 35252,
+   "method": "cuda_event",
+   "folds": "folds-89de2a0491e21409.csv",
+   "old_digest": "bddcf532fdefa5e8e42c3f1b9969ab76553f2afefb0ec585a3d16149c6c50495",
+   "kinds": {
+    "single": 18,
+    "multi_prefill": 37,
+    "decode": 14,
+    "mixed": 160,
+    "mixed_cached": 251
+   },
+   "ranges": {
+    "prefill_requests": [
+     0,
+     64
+    ],
+    "query_tokens": [
+     0,
+     16384
+    ],
+    "key_tokens": [
+     0,
+     262144
+    ],
+    "query_key_pairs": [
+     0,
+     67108864
+    ],
+    "causal_query_key_pairs": [
+     0,
+     65019904
+    ],
+    "decode_requests": [
+     0,
+     64
+    ],
+    "decode_context_tokens": [
+     0,
+     262080
+    ]
+   },
+   "old_ranges": {
+    "prefill_requests": [
+     0,
+     3
+    ],
+    "query_tokens": [
+     0,
+     12288
+    ],
+    "key_tokens": [
+     0,
+     12288
+    ],
+    "query_key_pairs": [
+     0,
+     50331648
+    ],
+    "causal_query_key_pairs": [
+     0,
+     25171968
+    ],
+    "decode_requests": [
+     0,
+     64
+    ],
+    "decode_context_tokens": [
+     0,
+     262080
+    ]
+   },
+   "identities": 480,
+   "above_threshold": 2048,
+   "old_sides": {
+    "random_80": [
+     28240,
+     7012
+    ],
+    "random_20": [
+     7096,
+     28156
+    ],
+    "above": [
+     11856,
+     23396
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     392,
+     88
+    ],
+    "random_20": [
+     103,
+     377
+    ],
+    "above": [
+     227,
+     253
+    ]
+   }
+  },
+  {
+   "name": "Qwen3-235B-A22B-attention_kernel_only-tp2",
+   "model": "Qwen3-235B-A22B",
+   "tp": 2,
+   "ep": 0,
+   "table": "attention_kernel_only.csv",
+   "rows": 480,
+   "old_rows": 35252,
+   "method": "kernel_only",
+   "folds": "folds-89de2a0491e21409.csv",
+   "old_digest": "b19e0c99f8a935f046efb9224fd206dba620cba83cd0f1f7f5abc6c15db7fe94",
+   "kinds": {
+    "single": 18,
+    "multi_prefill": 37,
+    "decode": 14,
+    "mixed": 160,
+    "mixed_cached": 251
+   },
+   "ranges": {
+    "prefill_requests": [
+     0,
+     64
+    ],
+    "query_tokens": [
+     0,
+     16384
+    ],
+    "key_tokens": [
+     0,
+     262144
+    ],
+    "query_key_pairs": [
+     0,
+     67108864
+    ],
+    "causal_query_key_pairs": [
+     0,
+     65019904
+    ],
+    "decode_requests": [
+     0,
+     64
+    ],
+    "decode_context_tokens": [
+     0,
+     262080
+    ]
+   },
+   "old_ranges": {
+    "prefill_requests": [
+     0,
+     3
+    ],
+    "query_tokens": [
+     0,
+     12288
+    ],
+    "key_tokens": [
+     0,
+     12288
+    ],
+    "query_key_pairs": [
+     0,
+     50331648
+    ],
+    "causal_query_key_pairs": [
+     0,
+     25171968
+    ],
+    "decode_requests": [
+     0,
+     64
+    ],
+    "decode_context_tokens": [
+     0,
+     262080
+    ]
+   },
+   "identities": 480,
+   "above_threshold": 2048,
+   "old_sides": {
+    "random_80": [
+     28240,
+     7012
+    ],
+    "random_20": [
+     7096,
+     28156
+    ],
+    "above": [
+     11856,
+     23396
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     392,
+     88
+    ],
+    "random_20": [
+     103,
+     377
+    ],
+    "above": [
+     227,
+     253
+    ]
+   }
+  },
+  {
+   "name": "Qwen3-235B-A22B-attention_kernel_only-tp8",
+   "model": "Qwen3-235B-A22B",
+   "tp": 8,
+   "ep": 0,
+   "table": "attention_kernel_only.csv",
+   "rows": 480,
+   "old_rows": 35252,
+   "method": "kernel_only",
+   "folds": "folds-89de2a0491e21409.csv",
+   "old_digest": "b19e0c99f8a935f046efb9224fd206dba620cba83cd0f1f7f5abc6c15db7fe94",
+   "kinds": {
+    "single": 18,
+    "multi_prefill": 37,
+    "decode": 14,
+    "mixed": 160,
+    "mixed_cached": 251
+   },
+   "ranges": {
+    "prefill_requests": [
+     0,
+     64
+    ],
+    "query_tokens": [
+     0,
+     16384
+    ],
+    "key_tokens": [
+     0,
+     262144
+    ],
+    "query_key_pairs": [
+     0,
+     67108864
+    ],
+    "causal_query_key_pairs": [
+     0,
+     65019904
+    ],
+    "decode_requests": [
+     0,
+     64
+    ],
+    "decode_context_tokens": [
+     0,
+     262080
+    ]
+   },
+   "old_ranges": {
+    "prefill_requests": [
+     0,
+     3
+    ],
+    "query_tokens": [
+     0,
+     12288
+    ],
+    "key_tokens": [
+     0,
+     12288
+    ],
+    "query_key_pairs": [
+     0,
+     50331648
+    ],
+    "causal_query_key_pairs": [
+     0,
+     25171968
+    ],
+    "decode_requests": [
+     0,
+     64
+    ],
+    "decode_context_tokens": [
+     0,
+     262080
+    ]
+   },
+   "identities": 480,
+   "above_threshold": 2048,
+   "old_sides": {
+    "random_80": [
+     28240,
+     7012
+    ],
+    "random_20": [
+     7096,
+     28156
+    ],
+    "above": [
+     11856,
+     23396
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     392,
+     88
+    ],
+    "random_20": [
+     103,
+     377
+    ],
+    "above": [
+     227,
+     253
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     128,
+     16
+    ],
+    [
+     129,
+     32768,
+     64
+    ]
+   ],
+   "padding_source": "vLLM BF16 default",
+   "name": "Qwen3-235B-A22B-moe-tp1-ep1",
+   "model": "Qwen3-235B-A22B",
+   "tp": 1,
+   "ep": 1,
+   "table": "moe.csv",
+   "rows": 214,
+   "old_rows": 0,
+   "method": "cuda_event",
+   "folds": "folds-65942388de73e55f.csv",
+   "old_digest": "9ebe5edf1a9c0b0713d7d57c07249fff7269d55074b831b7ac5ec403c9b63860",
+   "kinds": {
+    "balanced": 85,
+    "skewed": 73,
+    "padding_edge": 1,
+    "concentrated": 1,
+    "frozen_balanced": 40,
+    "frozen_hot": 14
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     8,
+     262144
+    ],
+    "active_local_experts": [
+     8,
+     128
+    ],
+    "local_padded_rows": [
+     128,
+     270208
+    ]
+   },
+   "old_ranges": {},
+   "identities": 214,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     0,
+     0
+    ],
+    "random_20": [
+     0,
+     0
+    ],
+    "above": [
+     0,
+     0
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     167,
+     47
+    ],
+    "random_20": [
+     50,
+     164
+    ],
+    "above": [
+     176,
+     38
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     64,
+     16
+    ],
+    [
+     65,
+     32768,
+     64
+    ]
+   ],
+   "padding_source": "vLLM BF16 default",
+   "name": "Qwen3-235B-A22B-moe-tp1-ep2",
+   "model": "Qwen3-235B-A22B",
+   "tp": 1,
+   "ep": 2,
+   "table": "moe.csv",
+   "rows": 428,
+   "old_rows": 0,
+   "method": "cuda_event",
+   "folds": "folds-afb1d28772508896.csv",
+   "old_digest": "9ebe5edf1a9c0b0713d7d57c07249fff7269d55074b831b7ac5ec403c9b63860",
+   "kinds": {
+    "balanced": 170,
+    "skewed": 146,
+    "padding_edge": 2,
+    "concentrated": 2,
+    "frozen_balanced": 80,
+    "frozen_hot": 28
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     0,
+     262144
+    ],
+    "active_local_experts": [
+     0,
+     64
+    ],
+    "local_padded_rows": [
+     0,
+     262144
+    ]
+   },
+   "old_ranges": {},
+   "identities": 214,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     0,
+     0
+    ],
+    "random_20": [
+     0,
+     0
+    ],
+    "above": [
+     0,
+     0
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     362,
+     66
+    ],
+    "random_20": [
+     84,
+     344
+    ],
+    "above": [
+     352,
+     76
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     32,
+     16
+    ],
+    [
+     33,
+     32768,
+     64
+    ]
+   ],
+   "padding_source": "H200 table",
+   "name": "Qwen3-235B-A22B-moe-tp1-ep4",
+   "model": "Qwen3-235B-A22B",
+   "tp": 1,
+   "ep": 4,
+   "table": "moe.csv",
+   "rows": 428,
+   "old_rows": 1804,
+   "method": "cuda_event",
+   "folds": "folds-6b40a9f89d46ee9b.csv",
+   "old_digest": "9ebe5edf1a9c0b0713d7d57c07249fff7269d55074b831b7ac5ec403c9b63860",
+   "kinds": {
+    "balanced": 170,
+    "skewed": 146,
+    "padding_edge": 2,
+    "concentrated": 2,
+    "frozen_balanced": 80,
+    "frozen_hot": 28
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     0,
+     262144
+    ],
+    "active_local_experts": [
+     0,
+     32
+    ],
+    "local_padded_rows": [
+     0,
+     262144
+    ]
+   },
+   "old_ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     3,
+     65536
+    ],
+    "active_local_experts": [
+     3,
+     32
+    ],
+    "local_padded_rows": [
+     128,
+     65536
+    ]
+   },
+   "identities": 214,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     1448,
+     356
+    ],
+    "random_20": [
+     384,
+     1420
+    ],
+    "above": [
+     1292,
+     512
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     348,
+     80
+    ],
+    "random_20": [
+     92,
+     336
+    ],
+    "above": [
+     352,
+     76
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     40,
+     16
+    ],
+    [
+     41,
+     56,
+     32
+    ],
+    [
+     57,
+     192,
+     16
+    ],
+    [
+     193,
+     384,
+     32
+    ],
+    [
+     385,
+     768,
+     64
+    ],
+    [
+     769,
+     1792,
+     128
+    ],
+    [
+     1793,
+     2560,
+     64
+    ],
+    [
+     2561,
+     16384,
+     128
+    ]
+   ],
+   "padding_source": "H200 table",
+   "name": "Qwen3-235B-A22B-moe-tp8-ep1",
+   "model": "Qwen3-235B-A22B",
+   "tp": 8,
+   "ep": 1,
+   "table": "moe.csv",
+   "rows": 214,
+   "old_rows": 1548,
+   "method": "cuda_event",
+   "folds": "folds-0a04e997b7d87329.csv",
+   "old_digest": "9ebe5edf1a9c0b0713d7d57c07249fff7269d55074b831b7ac5ec403c9b63860",
+   "kinds": {
+    "balanced": 82,
+    "skewed": 76,
+    "padding_edge": 1,
+    "concentrated": 1,
+    "frozen_balanced": 40,
+    "frozen_hot": 14
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     131072
+    ],
+    "local_routed_rows": [
+     8,
+     131072
+    ],
+    "active_local_experts": [
+     8,
+     128
+    ],
+    "local_padded_rows": [
+     128,
+     147328
+    ]
+   },
+   "old_ranges": {
+    "domain_routed_rows": [
+     8,
+     131072
+    ],
+    "local_routed_rows": [
+     8,
+     131072
+    ],
+    "active_local_experts": [
+     8,
+     128
+    ],
+    "local_padded_rows": [
+     128,
+     139392
+    ]
+   },
+   "identities": 214,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     1210,
+     338
+    ],
+    "random_20": [
+     286,
+     1262
+    ],
+    "above": [
+     1292,
+     256
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     170,
+     44
+    ],
+    "random_20": [
+     49,
+     165
+    ],
+    "above": [
+     192,
+     22
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     64,
+     16
+    ],
+    [
+     65,
+     16384,
+     64
+    ]
+   ],
+   "padding_source": "vLLM BF16 default",
+   "name": "Qwen3-235B-A22B-moe-tp8-ep2",
+   "model": "Qwen3-235B-A22B",
+   "tp": 8,
+   "ep": 2,
+   "table": "moe.csv",
+   "rows": 428,
+   "old_rows": 0,
+   "method": "cuda_event",
+   "folds": "folds-4d240e9af77c256f.csv",
+   "old_digest": "9ebe5edf1a9c0b0713d7d57c07249fff7269d55074b831b7ac5ec403c9b63860",
+   "kinds": {
+    "balanced": 164,
+    "skewed": 152,
+    "padding_edge": 2,
+    "concentrated": 2,
+    "frozen_balanced": 80,
+    "frozen_hot": 28
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     131072
+    ],
+    "local_routed_rows": [
+     0,
+     131072
+    ],
+    "active_local_experts": [
+     0,
+     64
+    ],
+    "local_padded_rows": [
+     0,
+     131072
+    ]
+   },
+   "old_ranges": {},
+   "identities": 214,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     0,
+     0
+    ],
+    "random_20": [
+     0,
+     0
+    ],
+    "above": [
+     0,
+     0
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     356,
+     72
+    ],
+    "random_20": [
+     100,
+     328
+    ],
+    "above": [
+     384,
+     44
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     32,
+     16
+    ],
+    [
+     33,
+     16384,
+     64
+    ]
+   ],
+   "padding_source": "vLLM BF16 default",
+   "name": "Qwen3-235B-A22B-moe-tp8-ep4",
+   "model": "Qwen3-235B-A22B",
+   "tp": 8,
+   "ep": 4,
+   "table": "moe.csv",
+   "rows": 428,
+   "old_rows": 0,
+   "method": "cuda_event",
+   "folds": "folds-be944ca27d9a3285.csv",
+   "old_digest": "9ebe5edf1a9c0b0713d7d57c07249fff7269d55074b831b7ac5ec403c9b63860",
+   "kinds": {
+    "balanced": 164,
+    "skewed": 152,
+    "padding_edge": 2,
+    "concentrated": 2,
+    "frozen_balanced": 80,
+    "frozen_hot": 28
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     131072
+    ],
+    "local_routed_rows": [
+     0,
+     131072
+    ],
+    "active_local_experts": [
+     0,
+     32
+    ],
+    "local_padded_rows": [
+     0,
+     131072
+    ]
+   },
+   "old_ranges": {},
+   "identities": 214,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     0,
+     0
+    ],
+    "random_20": [
+     0,
+     0
+    ],
+    "above": [
+     0,
+     0
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     346,
+     82
+    ],
+    "random_20": [
+     104,
+     324
+    ],
+    "above": [
+     384,
+     44
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     128,
+     16
+    ],
+    [
+     129,
+     32768,
+     64
+    ]
+   ],
+   "padding_source": "vLLM BF16 default",
+   "name": "Qwen3-235B-A22B-moe_kernel_only-tp1-ep1",
+   "model": "Qwen3-235B-A22B",
+   "tp": 1,
+   "ep": 1,
+   "table": "moe_kernel_only.csv",
+   "rows": 214,
+   "old_rows": 0,
+   "method": "kernel_only",
+   "folds": "folds-65942388de73e55f.csv",
+   "old_digest": "2252292e2d92f1163263e90c11988eb6ee94d0dbe419989ac23fcdaf897fa052",
+   "kinds": {
+    "balanced": 85,
+    "skewed": 73,
+    "padding_edge": 1,
+    "concentrated": 1,
+    "frozen_balanced": 40,
+    "frozen_hot": 14
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     8,
+     262144
+    ],
+    "active_local_experts": [
+     8,
+     128
+    ],
+    "local_padded_rows": [
+     128,
+     270208
+    ]
+   },
+   "old_ranges": {},
+   "identities": 214,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     0,
+     0
+    ],
+    "random_20": [
+     0,
+     0
+    ],
+    "above": [
+     0,
+     0
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     167,
+     47
+    ],
+    "random_20": [
+     50,
+     164
+    ],
+    "above": [
+     176,
+     38
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     64,
+     16
+    ],
+    [
+     65,
+     32768,
+     64
+    ]
+   ],
+   "padding_source": "vLLM BF16 default",
+   "name": "Qwen3-235B-A22B-moe_kernel_only-tp1-ep2",
+   "model": "Qwen3-235B-A22B",
+   "tp": 1,
+   "ep": 2,
+   "table": "moe_kernel_only.csv",
+   "rows": 428,
+   "old_rows": 0,
+   "method": "kernel_only",
+   "folds": "folds-afb1d28772508896.csv",
+   "old_digest": "2252292e2d92f1163263e90c11988eb6ee94d0dbe419989ac23fcdaf897fa052",
+   "kinds": {
+    "balanced": 170,
+    "skewed": 146,
+    "padding_edge": 2,
+    "concentrated": 2,
+    "frozen_balanced": 80,
+    "frozen_hot": 28
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     0,
+     262144
+    ],
+    "active_local_experts": [
+     0,
+     64
+    ],
+    "local_padded_rows": [
+     0,
+     262144
+    ]
+   },
+   "old_ranges": {},
+   "identities": 214,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     0,
+     0
+    ],
+    "random_20": [
+     0,
+     0
+    ],
+    "above": [
+     0,
+     0
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     362,
+     66
+    ],
+    "random_20": [
+     84,
+     344
+    ],
+    "above": [
+     352,
+     76
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     32,
+     16
+    ],
+    [
+     33,
+     32768,
+     64
+    ]
+   ],
+   "padding_source": "H200 table",
+   "name": "Qwen3-235B-A22B-moe_kernel_only-tp1-ep4",
+   "model": "Qwen3-235B-A22B",
+   "tp": 1,
+   "ep": 4,
+   "table": "moe_kernel_only.csv",
+   "rows": 428,
+   "old_rows": 902,
+   "method": "kernel_only",
+   "folds": "folds-6b40a9f89d46ee9b.csv",
+   "old_digest": "2252292e2d92f1163263e90c11988eb6ee94d0dbe419989ac23fcdaf897fa052",
+   "kinds": {
+    "balanced": 170,
+    "skewed": 146,
+    "padding_edge": 2,
+    "concentrated": 2,
+    "frozen_balanced": 80,
+    "frozen_hot": 28
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     0,
+     262144
+    ],
+    "active_local_experts": [
+     0,
+     32
+    ],
+    "local_padded_rows": [
+     0,
+     262144
+    ]
+   },
+   "old_ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     3,
+     65536
+    ],
+    "active_local_experts": [
+     3,
+     32
+    ],
+    "local_padded_rows": [
+     128,
+     65536
+    ]
+   },
+   "identities": 214,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     724,
+     178
+    ],
+    "random_20": [
+     192,
+     710
+    ],
+    "above": [
+     646,
+     256
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     348,
+     80
+    ],
+    "random_20": [
+     92,
+     336
+    ],
+    "above": [
+     352,
+     76
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     40,
+     16
+    ],
+    [
+     41,
+     56,
+     32
+    ],
+    [
+     57,
+     192,
+     16
+    ],
+    [
+     193,
+     384,
+     32
+    ],
+    [
+     385,
+     768,
+     64
+    ],
+    [
+     769,
+     1792,
+     128
+    ],
+    [
+     1793,
+     2560,
+     64
+    ],
+    [
+     2561,
+     16384,
+     128
+    ]
+   ],
+   "padding_source": "H200 table",
+   "name": "Qwen3-235B-A22B-moe_kernel_only-tp8-ep1",
+   "model": "Qwen3-235B-A22B",
+   "tp": 8,
+   "ep": 1,
+   "table": "moe_kernel_only.csv",
+   "rows": 214,
+   "old_rows": 774,
+   "method": "kernel_only",
+   "folds": "folds-0a04e997b7d87329.csv",
+   "old_digest": "2252292e2d92f1163263e90c11988eb6ee94d0dbe419989ac23fcdaf897fa052",
+   "kinds": {
+    "balanced": 82,
+    "skewed": 76,
+    "padding_edge": 1,
+    "concentrated": 1,
+    "frozen_balanced": 40,
+    "frozen_hot": 14
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     131072
+    ],
+    "local_routed_rows": [
+     8,
+     131072
+    ],
+    "active_local_experts": [
+     8,
+     128
+    ],
+    "local_padded_rows": [
+     128,
+     147328
+    ]
+   },
+   "old_ranges": {
+    "domain_routed_rows": [
+     8,
+     131072
+    ],
+    "local_routed_rows": [
+     8,
+     131072
+    ],
+    "active_local_experts": [
+     8,
+     128
+    ],
+    "local_padded_rows": [
+     128,
+     139392
+    ]
+   },
+   "identities": 214,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     605,
+     169
+    ],
+    "random_20": [
+     143,
+     631
+    ],
+    "above": [
+     646,
+     128
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     170,
+     44
+    ],
+    "random_20": [
+     49,
+     165
+    ],
+    "above": [
+     192,
+     22
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     64,
+     16
+    ],
+    [
+     65,
+     16384,
+     64
+    ]
+   ],
+   "padding_source": "vLLM BF16 default",
+   "name": "Qwen3-235B-A22B-moe_kernel_only-tp8-ep2",
+   "model": "Qwen3-235B-A22B",
+   "tp": 8,
+   "ep": 2,
+   "table": "moe_kernel_only.csv",
+   "rows": 428,
+   "old_rows": 0,
+   "method": "kernel_only",
+   "folds": "folds-4d240e9af77c256f.csv",
+   "old_digest": "2252292e2d92f1163263e90c11988eb6ee94d0dbe419989ac23fcdaf897fa052",
+   "kinds": {
+    "balanced": 164,
+    "skewed": 152,
+    "padding_edge": 2,
+    "concentrated": 2,
+    "frozen_balanced": 80,
+    "frozen_hot": 28
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     131072
+    ],
+    "local_routed_rows": [
+     0,
+     131072
+    ],
+    "active_local_experts": [
+     0,
+     64
+    ],
+    "local_padded_rows": [
+     0,
+     131072
+    ]
+   },
+   "old_ranges": {},
+   "identities": 214,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     0,
+     0
+    ],
+    "random_20": [
+     0,
+     0
+    ],
+    "above": [
+     0,
+     0
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     356,
+     72
+    ],
+    "random_20": [
+     100,
+     328
+    ],
+    "above": [
+     384,
+     44
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     32,
+     16
+    ],
+    [
+     33,
+     16384,
+     64
+    ]
+   ],
+   "padding_source": "vLLM BF16 default",
+   "name": "Qwen3-235B-A22B-moe_kernel_only-tp8-ep4",
+   "model": "Qwen3-235B-A22B",
+   "tp": 8,
+   "ep": 4,
+   "table": "moe_kernel_only.csv",
+   "rows": 428,
+   "old_rows": 0,
+   "method": "kernel_only",
+   "folds": "folds-be944ca27d9a3285.csv",
+   "old_digest": "2252292e2d92f1163263e90c11988eb6ee94d0dbe419989ac23fcdaf897fa052",
+   "kinds": {
+    "balanced": 164,
+    "skewed": 152,
+    "padding_edge": 2,
+    "concentrated": 2,
+    "frozen_balanced": 80,
+    "frozen_hot": 28
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     131072
+    ],
+    "local_routed_rows": [
+     0,
+     131072
+    ],
+    "active_local_experts": [
+     0,
+     32
+    ],
+    "local_padded_rows": [
+     0,
+     131072
+    ]
+   },
+   "old_ranges": {},
+   "identities": 214,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     0,
+     0
+    ],
+    "random_20": [
+     0,
+     0
+    ],
+    "above": [
+     0,
+     0
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     346,
+     82
+    ],
+    "random_20": [
+     104,
+     324
+    ],
+    "above": [
+     384,
+     44
+    ]
+   }
+  },
+  {
+   "name": "Qwen3-30B-A3B-tiny-attention-tp1",
+   "model": "Qwen3-30B-A3B-tiny",
+   "tp": 1,
+   "ep": 0,
+   "table": "attention.csv",
+   "rows": 480,
+   "old_rows": 35252,
+   "method": "cuda_event",
+   "folds": "folds-89de2a0491e21409.csv",
+   "old_digest": "08ae987500eacde736be07d1404d402be5ce66ec41d0c15dd11ad562fa27e774",
+   "kinds": {
+    "single": 18,
+    "multi_prefill": 37,
+    "decode": 14,
+    "mixed": 160,
+    "mixed_cached": 251
+   },
+   "ranges": {
+    "prefill_requests": [
+     0,
+     64
+    ],
+    "query_tokens": [
+     0,
+     16384
+    ],
+    "key_tokens": [
+     0,
+     262144
+    ],
+    "query_key_pairs": [
+     0,
+     67108864
+    ],
+    "causal_query_key_pairs": [
+     0,
+     65019904
+    ],
+    "decode_requests": [
+     0,
+     64
+    ],
+    "decode_context_tokens": [
+     0,
+     262080
+    ]
+   },
+   "old_ranges": {
+    "prefill_requests": [
+     0,
+     3
+    ],
+    "query_tokens": [
+     0,
+     12288
+    ],
+    "key_tokens": [
+     0,
+     12288
+    ],
+    "query_key_pairs": [
+     0,
+     50331648
+    ],
+    "causal_query_key_pairs": [
+     0,
+     25171968
+    ],
+    "decode_requests": [
+     0,
+     64
+    ],
+    "decode_context_tokens": [
+     0,
+     262080
+    ]
+   },
+   "identities": 480,
+   "above_threshold": 2048,
+   "old_sides": {
+    "random_80": [
+     28240,
+     7012
+    ],
+    "random_20": [
+     7096,
+     28156
+    ],
+    "above": [
+     11856,
+     23396
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     392,
+     88
+    ],
+    "random_20": [
+     103,
+     377
+    ],
+    "above": [
+     227,
+     253
+    ]
+   }
+  },
+  {
+   "name": "Qwen3-30B-A3B-tiny-attention_kernel_only-tp1",
+   "model": "Qwen3-30B-A3B-tiny",
+   "tp": 1,
+   "ep": 0,
+   "table": "attention_kernel_only.csv",
+   "rows": 480,
+   "old_rows": 35252,
+   "method": "kernel_only",
+   "folds": "folds-89de2a0491e21409.csv",
+   "old_digest": "36129ca5efc6a9443b5ab0ba85368b3b95934c204086e049b5543c75028d3203",
+   "kinds": {
+    "single": 18,
+    "multi_prefill": 37,
+    "decode": 14,
+    "mixed": 160,
+    "mixed_cached": 251
+   },
+   "ranges": {
+    "prefill_requests": [
+     0,
+     64
+    ],
+    "query_tokens": [
+     0,
+     16384
+    ],
+    "key_tokens": [
+     0,
+     262144
+    ],
+    "query_key_pairs": [
+     0,
+     67108864
+    ],
+    "causal_query_key_pairs": [
+     0,
+     65019904
+    ],
+    "decode_requests": [
+     0,
+     64
+    ],
+    "decode_context_tokens": [
+     0,
+     262080
+    ]
+   },
+   "old_ranges": {
+    "prefill_requests": [
+     0,
+     3
+    ],
+    "query_tokens": [
+     0,
+     12288
+    ],
+    "key_tokens": [
+     0,
+     12288
+    ],
+    "query_key_pairs": [
+     0,
+     50331648
+    ],
+    "causal_query_key_pairs": [
+     0,
+     25171968
+    ],
+    "decode_requests": [
+     0,
+     64
+    ],
+    "decode_context_tokens": [
+     0,
+     262080
+    ]
+   },
+   "identities": 480,
+   "above_threshold": 2048,
+   "old_sides": {
+    "random_80": [
+     28240,
+     7012
+    ],
+    "random_20": [
+     7096,
+     28156
+    ],
+    "above": [
+     11856,
+     23396
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     392,
+     88
+    ],
+    "random_20": [
+     103,
+     377
+    ],
+    "above": [
+     227,
+     253
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     16,
+     16
+    ],
+    [
+     17,
+     32768,
+     64
+    ]
+   ],
+   "padding_source": "H200 table",
+   "name": "Qwen3-30B-A3B-tiny-moe-tp1-ep1",
+   "model": "Qwen3-30B-A3B-tiny",
+   "tp": 1,
+   "ep": 1,
+   "table": "moe.csv",
+   "rows": 160,
+   "old_rows": 1804,
+   "method": "cuda_event",
+   "folds": "folds-b0e8aa07a9d4e4db.csv",
+   "old_digest": "8a265ec39015563907939b0aeb991be84461d834fb0f276d520867aa8a4c3ebe",
+   "kinds": {
+    "balanced": 85,
+    "skewed": 73,
+    "padding_edge": 1,
+    "concentrated": 1
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     8,
+     262144
+    ],
+    "active_local_experts": [
+     8,
+     16
+    ],
+    "local_padded_rows": [
+     128,
+     263104
+    ]
+   },
+   "old_ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     8,
+     262144
+    ],
+    "active_local_experts": [
+     8,
+     16
+    ],
+    "local_padded_rows": [
+     128,
+     262720
+    ]
+   },
+   "identities": 160,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     1414,
+     390
+    ],
+    "random_20": [
+     330,
+     1474
+    ],
+    "above": [
+     1292,
+     512
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     125,
+     35
+    ],
+    "random_20": [
+     33,
+     127
+    ],
+    "above": [
+     122,
+     38
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     8,
+     16
+    ],
+    [
+     9,
+     32768,
+     64
+    ]
+   ],
+   "padding_source": "H200 table",
+   "name": "Qwen3-30B-A3B-tiny-moe-tp1-ep2",
+   "model": "Qwen3-30B-A3B-tiny",
+   "tp": 1,
+   "ep": 2,
+   "table": "moe.csv",
+   "rows": 320,
+   "old_rows": 1804,
+   "method": "cuda_event",
+   "folds": "folds-bef22e3a9128639f.csv",
+   "old_digest": "8a265ec39015563907939b0aeb991be84461d834fb0f276d520867aa8a4c3ebe",
+   "kinds": {
+    "balanced": 170,
+    "skewed": 146,
+    "padding_edge": 2,
+    "concentrated": 2
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     0,
+     262144
+    ],
+    "active_local_experts": [
+     0,
+     8
+    ],
+    "local_padded_rows": [
+     0,
+     262144
+    ]
+   },
+   "old_ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     6,
+     131072
+    ],
+    "active_local_experts": [
+     6,
+     8
+    ],
+    "local_padded_rows": [
+     128,
+     131072
+    ]
+   },
+   "identities": 160,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     1474,
+     330
+    ],
+    "random_20": [
+     386,
+     1418
+    ],
+    "above": [
+     1292,
+     512
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     276,
+     44
+    ],
+    "random_20": [
+     70,
+     250
+    ],
+    "above": [
+     244,
+     76
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     4,
+     16
+    ],
+    [
+     5,
+     32768,
+     64
+    ]
+   ],
+   "padding_source": "vLLM BF16 default",
+   "name": "Qwen3-30B-A3B-tiny-moe-tp1-ep4",
+   "model": "Qwen3-30B-A3B-tiny",
+   "tp": 1,
+   "ep": 4,
+   "table": "moe.csv",
+   "rows": 320,
+   "old_rows": 0,
+   "method": "cuda_event",
+   "folds": "folds-fdddb7688d9a30a3.csv",
+   "old_digest": "8a265ec39015563907939b0aeb991be84461d834fb0f276d520867aa8a4c3ebe",
+   "kinds": {
+    "balanced": 170,
+    "skewed": 146,
+    "padding_edge": 2,
+    "concentrated": 2
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     0,
+     131072
+    ],
+    "active_local_experts": [
+     0,
+     4
+    ],
+    "local_padded_rows": [
+     0,
+     131072
+    ]
+   },
+   "old_ranges": {},
+   "identities": 160,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     0,
+     0
+    ],
+    "random_20": [
+     0,
+     0
+    ],
+    "above": [
+     0,
+     0
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     254,
+     66
+    ],
+    "random_20": [
+     64,
+     256
+    ],
+    "above": [
+     244,
+     76
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     16,
+     16
+    ],
+    [
+     17,
+     32768,
+     64
+    ]
+   ],
+   "padding_source": "H200 table",
+   "name": "Qwen3-30B-A3B-tiny-moe_kernel_only-tp1-ep1",
+   "model": "Qwen3-30B-A3B-tiny",
+   "tp": 1,
+   "ep": 1,
+   "table": "moe_kernel_only.csv",
+   "rows": 160,
+   "old_rows": 902,
+   "method": "kernel_only",
+   "folds": "folds-b0e8aa07a9d4e4db.csv",
+   "old_digest": "fd4bc355dc50012a0ac2bc60b625a2343ef8cb0b5a51726172f93222339c00bd",
+   "kinds": {
+    "balanced": 85,
+    "skewed": 73,
+    "padding_edge": 1,
+    "concentrated": 1
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     8,
+     262144
+    ],
+    "active_local_experts": [
+     8,
+     16
+    ],
+    "local_padded_rows": [
+     128,
+     263104
+    ]
+   },
+   "old_ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     8,
+     262144
+    ],
+    "active_local_experts": [
+     8,
+     16
+    ],
+    "local_padded_rows": [
+     128,
+     262720
+    ]
+   },
+   "identities": 160,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     707,
+     195
+    ],
+    "random_20": [
+     165,
+     737
+    ],
+    "above": [
+     646,
+     256
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     125,
+     35
+    ],
+    "random_20": [
+     33,
+     127
+    ],
+    "above": [
+     122,
+     38
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     8,
+     16
+    ],
+    [
+     9,
+     32768,
+     64
+    ]
+   ],
+   "padding_source": "H200 table",
+   "name": "Qwen3-30B-A3B-tiny-moe_kernel_only-tp1-ep2",
+   "model": "Qwen3-30B-A3B-tiny",
+   "tp": 1,
+   "ep": 2,
+   "table": "moe_kernel_only.csv",
+   "rows": 320,
+   "old_rows": 902,
+   "method": "kernel_only",
+   "folds": "folds-bef22e3a9128639f.csv",
+   "old_digest": "fd4bc355dc50012a0ac2bc60b625a2343ef8cb0b5a51726172f93222339c00bd",
+   "kinds": {
+    "balanced": 170,
+    "skewed": 146,
+    "padding_edge": 2,
+    "concentrated": 2
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     0,
+     262144
+    ],
+    "active_local_experts": [
+     0,
+     8
+    ],
+    "local_padded_rows": [
+     0,
+     262144
+    ]
+   },
+   "old_ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     6,
+     131072
+    ],
+    "active_local_experts": [
+     6,
+     8
+    ],
+    "local_padded_rows": [
+     128,
+     131072
+    ]
+   },
+   "identities": 160,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     737,
+     165
+    ],
+    "random_20": [
+     193,
+     709
+    ],
+    "above": [
+     646,
+     256
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     276,
+     44
+    ],
+    "random_20": [
+     70,
+     250
+    ],
+    "above": [
+     244,
+     76
+    ]
+   }
+  },
+  {
+   "block_size_m_ranges": [
+    [
+     1,
+     4,
+     16
+    ],
+    [
+     5,
+     32768,
+     64
+    ]
+   ],
+   "padding_source": "vLLM BF16 default",
+   "name": "Qwen3-30B-A3B-tiny-moe_kernel_only-tp1-ep4",
+   "model": "Qwen3-30B-A3B-tiny",
+   "tp": 1,
+   "ep": 4,
+   "table": "moe_kernel_only.csv",
+   "rows": 320,
+   "old_rows": 0,
+   "method": "kernel_only",
+   "folds": "folds-fdddb7688d9a30a3.csv",
+   "old_digest": "fd4bc355dc50012a0ac2bc60b625a2343ef8cb0b5a51726172f93222339c00bd",
+   "kinds": {
+    "balanced": 170,
+    "skewed": 146,
+    "padding_edge": 2,
+    "concentrated": 2
+   },
+   "ranges": {
+    "domain_routed_rows": [
+     8,
+     262144
+    ],
+    "local_routed_rows": [
+     0,
+     131072
+    ],
+    "active_local_experts": [
+     0,
+     4
+    ],
+    "local_padded_rows": [
+     0,
+     131072
+    ]
+   },
+   "old_ranges": {},
+   "identities": 160,
+   "above_threshold": 8192,
+   "old_sides": {
+    "random_80": [
+     0,
+     0
+    ],
+    "random_20": [
+     0,
+     0
+    ],
+    "above": [
+     0,
+     0
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     254,
+     66
+    ],
+    "random_20": [
+     64,
+     256
+    ],
+    "above": [
+     244,
+     76
+    ]
+   }
+  },
+  {
+   "name": "llama2_7b_dense_example-attention-tp1",
+   "model": "llama2_7b_dense_example",
+   "tp": 1,
+   "ep": 0,
+   "table": "attention.csv",
+   "rows": 480,
+   "old_rows": 35183,
+   "method": "cuda_event",
+   "folds": "folds-17a8647a71d03ee4.csv",
+   "old_digest": "b4fcdc3640c646c13788a2eeb3f6f2daee063864185bee160006abe9e69c29c2",
+   "kinds": {
+    "single": 18,
+    "multi_prefill": 37,
+    "decode": 14,
+    "mixed": 160,
+    "mixed_cached": 251
+   },
+   "ranges": {
+    "prefill_requests": [
+     0,
+     64
+    ],
+    "query_tokens": [
+     0,
+     16384
+    ],
+    "key_tokens": [
+     0,
+     262144
+    ],
+    "query_key_pairs": [
+     0,
+     67108864
+    ],
+    "causal_query_key_pairs": [
+     0,
+     65019904
+    ],
+    "decode_requests": [
+     0,
+     64
+    ],
+    "decode_context_tokens": [
+     0,
+     262080
+    ]
+   },
+   "old_ranges": {
+    "prefill_requests": [
+     0,
+     3
+    ],
+    "query_tokens": [
+     0,
+     12288
+    ],
+    "key_tokens": [
+     0,
+     12288
+    ],
+    "query_key_pairs": [
+     0,
+     50331648
+    ],
+    "causal_query_key_pairs": [
+     0,
+     25171968
+    ],
+    "decode_requests": [
+     0,
+     64
+    ],
+    "decode_context_tokens": [
+     0,
+     254016
+    ]
+   },
+   "identities": 480,
+   "above_threshold": 2048,
+   "old_sides": {
+    "random_80": [
+     28186,
+     6997
+    ],
+    "random_20": [
+     7081,
+     28102
+    ],
+    "above": [
+     11856,
+     23327
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     392,
+     88
+    ],
+    "random_20": [
+     103,
+     377
+    ],
+    "above": [
+     227,
+     253
+    ]
+   }
+  },
+  {
+   "name": "llama2_7b_dense_example-attention_kernel_only-tp1",
+   "model": "llama2_7b_dense_example",
+   "tp": 1,
+   "ep": 0,
+   "table": "attention_kernel_only.csv",
+   "rows": 480,
+   "old_rows": 35183,
+   "method": "kernel_only",
+   "folds": "folds-17a8647a71d03ee4.csv",
+   "old_digest": "bf9ce7c5097de0199b4cfc12e0ec7b26c1e697b9ce987915ea9d3a5008b877cc",
+   "kinds": {
+    "single": 18,
+    "multi_prefill": 37,
+    "decode": 14,
+    "mixed": 160,
+    "mixed_cached": 251
+   },
+   "ranges": {
+    "prefill_requests": [
+     0,
+     64
+    ],
+    "query_tokens": [
+     0,
+     16384
+    ],
+    "key_tokens": [
+     0,
+     262144
+    ],
+    "query_key_pairs": [
+     0,
+     67108864
+    ],
+    "causal_query_key_pairs": [
+     0,
+     65019904
+    ],
+    "decode_requests": [
+     0,
+     64
+    ],
+    "decode_context_tokens": [
+     0,
+     262080
+    ]
+   },
+   "old_ranges": {
+    "prefill_requests": [
+     0,
+     3
+    ],
+    "query_tokens": [
+     0,
+     12288
+    ],
+    "key_tokens": [
+     0,
+     12288
+    ],
+    "query_key_pairs": [
+     0,
+     50331648
+    ],
+    "causal_query_key_pairs": [
+     0,
+     25171968
+    ],
+    "decode_requests": [
+     0,
+     64
+    ],
+    "decode_context_tokens": [
+     0,
+     254016
+    ]
+   },
+   "identities": 480,
+   "above_threshold": 2048,
+   "old_sides": {
+    "random_80": [
+     28186,
+     6997
+    ],
+    "random_20": [
+     7081,
+     28102
+    ],
+    "above": [
+     11856,
+     23327
+    ]
+   },
+   "new_sides": {
+    "random_80": [
+     392,
+     88
+    ],
+    "random_20": [
+     103,
+     377
+    ],
+    "above": [
+     227,
+     253
+    ]
+   }
+  }
+ ]
+}

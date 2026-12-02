@@ -29,6 +29,13 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from typing import Iterable
 
+from frontier.measurement_contracts.step5_collectives import (
+    DTYPE_BYTES,
+    TOPK_WEIGHTS_DTYPE,
+    bytes_per_row,
+    ceil_div,
+    step5_dispatch_row,
+)
 from frontier.model_architectures import (
     ALLGATHER_REDUCESCATTER_BACKEND,
     ModelArchitectureProfile,
@@ -40,9 +47,6 @@ VLLM_DEFAULT_ALL2ALL_BACKEND = ALLGATHER_REDUCESCATTER_BACKEND
 # Backends for which ParallelConfig.use_sequence_parallel_moe can be true and
 # whose dispatch/combine are all_gatherv/reduce_scatterv (all2all.py:44).
 SEQUENCE_PARALLEL_ALL2ALL_BACKENDS = (ALLGATHER_REDUCESCATTER_BACKEND,)
-# Router outputs: fused_topk_bias_router.py returns float32 weights. The id
-# dtype is the model architecture profile's gathered_topk_ids_dtype.
-TOPK_WEIGHTS_DTYPE = "float32"
 # dp_utils._run_ar all-reduces an int32 tensor of shape [4, dp_size].
 DP_SYNC_ROWS = 4
 # Step5 image v1/worker/gpu/dp_utils.py:67 (V2 model runner, always host-side).
@@ -50,9 +54,6 @@ STEP5_DP_SYNC_ROWS = 6
 DP_SYNC_DTYPE = "int32"
 # vocab_parallel_embedding.DEFAULT_VOCAB_PADDING_SIZE.
 VOCAB_PADDING_SIZE = 64
-
-DTYPE_BYTES = {"bfloat16": 2, "float16": 2, "float32": 4, "int32": 4, "int64": 8,
-               "float8_e4m3fn": 1}
 
 # ``all_reduce`` etc. go through vLLM's GroupCoordinator, which picks the
 # communicator. ``device_group_all_reduce`` and ``cpu_all_reduce`` are plain
@@ -63,31 +64,6 @@ DTYPE_BYTES = {"bfloat16": 2, "float16": 2, "float32": 4, "int32": 4, "int64": 8
 OPS = ("all_reduce", "reduce_scatter", "all_gather", "all_gatherv",
        "reduce_scatterv", "reduce_scatterv_into_output", "device_group_all_reduce",
        "cpu_all_reduce", "sp_all_gather", "sp_reduce_scatter")
-
-
-def ceil_div(a: int, b: int) -> int:
-    return -(-a // b)
-
-
-def bytes_per_row(columns: Iterable[int], dtypes: Iterable[str]) -> int:
-    return sum(c * DTYPE_BYTES[d] for c, d in zip(columns, dtypes))
-
-
-def step5_dispatch_row(hidden_size: int, num_experts_per_tok: int,
-                       activation_dtype: str, fp8_group_size: int | None,
-                       architecture_profile: ModelArchitectureProfile):
-    """Columns and dtypes of one row of Step5's DP dispatch AllGatherV.
-
-    FP8 routed layers quantize activations before the gather and send one
-    float32 scale per fp8_group_size columns (naive_dp_ep.py:prepare); BF16
-    layers send activations. Both send the top-k weights and ids.
-    """
-    k = num_experts_per_tok
-    topk_ids_dtype = architecture_profile.require_gathered_topk_ids_dtype()
-    if fp8_group_size is None:
-        return (hidden_size, k, k), (activation_dtype, TOPK_WEIGHTS_DTYPE, topk_ids_dtype)
-    return ((hidden_size, k, k, ceil_div(hidden_size, fp8_group_size)),
-            ("float8_e4m3fn", TOPK_WEIGHTS_DTYPE, topk_ids_dtype, "float32"))
 
 
 def _layer_indices(value: str | Iterable[int] | None) -> tuple[int, ...] | None:

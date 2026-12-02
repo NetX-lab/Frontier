@@ -52,6 +52,8 @@ DSV4_FEATURE_COLUMNS = {
 class DeepSeekV4BatchFeatures:
     phase: str
     values: dict[str, int]
+    # Query and context length of each request; a dummy forward has none. Not a trained feature.
+    query_and_context_lengths: tuple[tuple[int, int], ...] = ()
 
 
 def dsv4_feature_columns(scope: str, phase: str) -> tuple[str, ...]:
@@ -126,7 +128,7 @@ def build_dsv4_features(
         "min_query_len": min(query_lengths), "max_query_len": max(query_lengths),
         "min_context_len": min(context_lengths), "max_context_len": max(context_lengths),
         "max_key_len": max(c + q for q, c in pairs),
-    })
+    }, pairs)
 
 
 def dsv4_request_is_decoding(batch) -> list[bool]:

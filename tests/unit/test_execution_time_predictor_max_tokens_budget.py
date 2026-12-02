@@ -27,6 +27,8 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 from frontier.model_architectures import ModelArchitectureProfile
 
 
@@ -218,234 +220,16 @@ def test_prefill_max_tokens_covers_prediction_prefill_chunk_size(tmp_path: Path)
     assert predictor._max_tokens >= predictor_config.prediction_max_prefill_chunk_size
 
 
-def test_decode_attention_prediction_grid_covers_model_context_length() -> None:
-    from frontier.config import RandomForrestExecutionTimePredictorConfig
-    from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-        SklearnExecutionTimePredictor,
-    )
-    from frontier.types import ClusterType, MeasurementType
-
-    class _DummyPredictorImpl(SklearnExecutionTimePredictor):
-        def _get_grid_search_params(self):
-            return {}
-
-        def _get_estimator(self):
-            raise RuntimeError("Not used in this unit test")
-
-    predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
-    predictor._cluster_type = ClusterType.DECODE_ATTN
-    predictor._active_measurement_type = MeasurementType.KERNEL_ONLY
-    predictor._model_config = _dense_model_config()
-    predictor._model_config.max_position_embeddings = 16384
-    predictor._config = RandomForrestExecutionTimePredictorConfig(
-        prediction_max_batch_size=1,
-        prediction_max_tokens_per_request=4096,
-        kv_cache_prediction_granularity=64,
-    )
-    predictor._models = {"attn_decode": object()}
-
-    observed_max_kv_cache_size: list[int] = []
-
-    def _capture_prediction(_name: str, _model: object, features: pd.DataFrame):
-        observed_max_kv_cache_size.append(int(features["kv_cache_size"].max()))
-        return {}
-
-    predictor._get_model_prediction = _capture_prediction  # type: ignore[method-assign]
-
-    predictor._predict_for_attention_layer_models()
-
-    assert observed_max_kv_cache_size == [16384]
-
-
-def test_prefill_attention_prediction_uses_on_demand_model_for_large_context() -> None:
-    from frontier.config import RandomForrestExecutionTimePredictorConfig
-    from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-        SklearnExecutionTimePredictor,
-    )
-    from frontier.types import ClusterType, MeasurementType
-
-    class _DummyPredictorImpl(SklearnExecutionTimePredictor):
-        def _get_grid_search_params(self):
-            return {}
-
-        def _get_estimator(self):
-            raise RuntimeError("Not used in this unit test")
-
-    predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
-    predictor._cluster_type = ClusterType.MONOLITHIC
-    predictor._active_measurement_type = MeasurementType.CUDA_EVENT
-    predictor._model_config = _dense_model_config()
-    predictor._model_config.max_position_embeddings = 262144
-    predictor._config = RandomForrestExecutionTimePredictorConfig(
-        prediction_max_tokens_per_request=4096,
-        prediction_max_prefill_chunk_size=4096,
-        kv_cache_prediction_granularity=64,
-    )
-    prefill_model = SimpleNamespace(
-        n_features_in_=2,
-        _frontier_feature_names=[
-            "kv_cache_size",
-            "prefill_chunk_size_squared",
-        ],
-    )
-    predictor._models = {"attn_prefill": prefill_model}
-
-    def _reject_prefill_grid(*_args, **_kwargs):
-        raise AssertionError("attn_prefill must not materialize a Cartesian grid")
-
-    predictor._get_model_prediction = _reject_prefill_grid  # type: ignore[method-assign]
-
-    predictions = predictor._predict_for_attention_layer_models()
-
-    assert predictions["attn_prefill"] == {
-        "_on_demand_prediction": True,
-        "_n_features": 2,
-        "_model": prefill_model,
-        "_feature_names": [
-            "kv_cache_size",
-            "prefill_chunk_size_squared",
-        ],
-        "_exact_lookup": {},
-    }
-
-
-def test_attention_prefill_execution_time_uses_on_demand_prediction() -> None:
-    from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-        SklearnExecutionTimePredictor,
-    )
-    from frontier.types import ClusterType
-
-    class _DummyPredictorImpl(SklearnExecutionTimePredictor):
-        def _get_grid_search_params(self):
-            return {}
-
-        def _get_estimator(self):
-            raise RuntimeError("Not used in this unit test")
-
-    predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
-    predictor._cluster_type = ClusterType.MONOLITHIC
-    predictor._config = SimpleNamespace(kv_cache_prediction_granularity=64)
-    predictor._attention_prefill_batching_overhead_fraction = 0.0
-    predictor._supports_operation = lambda _operation: True
-    predictor._predictions = {
-        "attn_prefill": {
-            "_on_demand_prediction": True,
-            "_n_features": 2,
-            "_model": object(),
-            "_feature_names": [
-                "kv_cache_size",
-                "prefill_chunk_size_squared",
-            ],
-        }
-    }
-    predictor._get_batch_prefill_attention_params = lambda _batch: [(262144, 2)]
-    observed: list[tuple[str, dict[str, float]]] = []
-
-    def _predict(model_name: str, features: dict[str, float]) -> float:
-        observed.append((model_name, dict(features)))
-        return 2.5
-
-    predictor._get_on_demand_prediction = _predict
-    batch = SimpleNamespace(
-        id=1,
-        num_prefill_tokens=2,
-        num_tokens=[2],
-        requests=[object()],
-    )
-
-    assert predictor._get_attention_prefill_execution_time(batch) == 2.5
-    assert observed == [
-        (
-            "attn_prefill",
-            {
-                "kv_cache_size": 262144,
-                "prefill_chunk_size_squared": 4,
-            },
-        )
-    ]
-
-
-def test_spec_verify_attention_prefill_uses_on_demand_prediction() -> None:
-    from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-        SklearnExecutionTimePredictor,
-    )
-    from frontier.types import ClusterType
-
-    class _DummyPredictorImpl(SklearnExecutionTimePredictor):
-        def _get_grid_search_params(self):
-            return {}
-
-        def _get_estimator(self):
-            raise RuntimeError("Not used in this unit test")
-
-    predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
-    predictor._cluster_type = ClusterType.MONOLITHIC
-    predictor._config = SimpleNamespace(kv_cache_prediction_granularity=64)
-    predictor._supports_operation = lambda _operation: True
-    predictor._predictions = {
-        "attn_prefill": {
-            "_on_demand_prediction": True,
-            "_n_features": 2,
-            "_model": object(),
-            "_feature_names": [
-                "kv_cache_size",
-                "prefill_chunk_size_squared",
-            ],
-        }
-    }
-    observed: list[tuple[str, dict[str, float]]] = []
-
-    def _predict(model_name: str, features: dict[str, float]) -> float:
-        observed.append((model_name, dict(features)))
-        return 7.0
-
-    predictor._get_on_demand_prediction = _predict
-    request = SimpleNamespace(
-        id=9,
-        is_prefill_complete=True,
-        is_decoding=True,
-        is_recomputing=False,
-        num_processed_tokens=262143,
-        num_context_tokens=262143,
-    )
-    metadata = SimpleNamespace(
-        verify_tokens_per_request=[3],
-        validate=lambda request_count: request_count == 1,
-    )
-    batch = SimpleNamespace(
-        requests=[request],
-        request_is_decoding=[True],
-        spec_decode_metadata=metadata,
-    )
-
-    assert predictor._get_spec_verify_attention_prefill_execution_time(batch) == 7.0
-    assert observed == [
-        (
-            "attn_prefill",
-            {
-                "kv_cache_size": 262144,
-                "prefill_chunk_size_squared": 9,
-            },
-        )
-    ]
-
-
-def test_decode_attention_context_includes_unprocessed_handoff_token() -> None:
+def test_cache_write_decode_context_includes_unprocessed_handoff_token() -> None:
     from types import SimpleNamespace
 
-    from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-        SklearnExecutionTimePredictor,
-    )
+    from frontier.types import MeasurementType
+    from frontier.operator_work.attention import BatchKVCacheSaveWork
+    from frontier.execution_time_predictor.operator_cost_source import TrainedOperatorCosts
 
-    class _DummyPredictorImpl(SklearnExecutionTimePredictor):
-        def _get_grid_search_params(self):
-            return {}
-
-        def _get_estimator(self):
-            raise RuntimeError("Not used in this unit test")
-
-    predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
-    predictor._config = SimpleNamespace(kv_cache_prediction_granularity=64)
+    costs = TrainedOperatorCosts(lambda *args: None, predictor_config=SimpleNamespace(kv_cache_prediction_granularity=64))
+    costs.set_family(MeasurementType.CUDA_EVENT, {}, {"attn_kv_cache_save": {"_on_demand_prediction": True}})
+    costs._time_for_features = lambda name, features: features["kv_cache_size"]
     request = SimpleNamespace(
         _is_prefill_complete=True,
         is_decoding=True,
@@ -455,9 +239,10 @@ def test_decode_attention_context_includes_unprocessed_handoff_token() -> None:
         num_processed_decode_tokens=0,
         num_emitted_decode_tokens=1,
     )
-    batch = SimpleNamespace(requests=[request], request_is_decoding=[True])
+    batch = SimpleNamespace(requests=[request], request_is_decoding=[True], num_decode_tokens=1, total_num_tokens=1)
 
-    assert predictor._get_batch_decode_attention_params(batch) == (1, 576)
+    assert costs.time_ms("attn_kv_cache_save", BatchKVCacheSaveWork(batch)) == 576
+    assert batch._mean_cache_write_decode_context == 513
 
     no_handoff_request = SimpleNamespace(
         _is_prefill_complete=True,
@@ -468,33 +253,24 @@ def test_decode_attention_context_includes_unprocessed_handoff_token() -> None:
         num_processed_decode_tokens=0,
         num_emitted_decode_tokens=0,
     )
-    assert predictor._get_batch_decode_attention_params(
-        SimpleNamespace(requests=[no_handoff_request], request_is_decoding=[True])
-    ) == (1, 512)
+    batch.requests = [no_handoff_request]
+    del batch._mean_cache_write_decode_context
+    assert costs.time_ms("attn_kv_cache_save", BatchKVCacheSaveWork(batch)) == 512
+    assert batch._mean_cache_write_decode_context == 512
 
 
 @pytest.mark.parametrize(
     ("processed_decode_tokens", "emitted_decode_tokens"),
     [(-1, 0), (2, 1)],
 )
-def test_decode_attention_context_rejects_invalid_token_counters(
+def test_cache_write_decode_context_rejects_invalid_token_counters(
     processed_decode_tokens: int,
     emitted_decode_tokens: int,
 ) -> None:
     from types import SimpleNamespace
 
-    from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-        SklearnExecutionTimePredictor,
-    )
+    from frontier.operator_work.attention import cache_write_decode_context
 
-    class _DummyPredictorImpl(SklearnExecutionTimePredictor):
-        def _get_grid_search_params(self):
-            return {}
-
-        def _get_estimator(self):
-            raise RuntimeError("Not used in this unit test")
-
-    predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
     request = SimpleNamespace(
         num_processed_tokens=512,
         num_processed_decode_tokens=processed_decode_tokens,
@@ -502,293 +278,7 @@ def test_decode_attention_context_rejects_invalid_token_counters(
     )
 
     with pytest.raises(ValueError, match="(?i)decode token"):
-        predictor._get_decode_attention_context_tokens(request)
-
-
-def test_attention_layer_training_includes_mixed_prefill_model_when_features_exist() -> None:
-    from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-        SklearnExecutionTimePredictor,
-    )
-
-    class _DummyPredictorImpl(SklearnExecutionTimePredictor):
-        def _get_grid_search_params(self):
-            return {}
-
-        def _get_estimator(self):
-            raise RuntimeError("Not used in this unit test")
-
-    predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
-    predictor._attention_input_file = "unused.csv"
-    predictor._model_config = _dense_model_config()
-
-    predictor._load_attention_df = lambda _path: pd.DataFrame(  # type: ignore[attr-defined]
-        {
-            "prefill_chunk_size": [2048, 2048, 0],
-            "batch_size": [1, 4, 4],
-            "kv_cache_size": [0, 0, 2048],
-            "total_tokens": [2048, 8192, 4],
-            "avg_seq_len": [2048.0, 2048.0, 1.0],
-            "min_seq_len": [2048, 2048, 1],
-            "max_seq_len": [2048, 2048, 1],
-            "seq_len_variance": [0.0, 0.0, 0.0],
-            "seq_len_cv": [0.0, 0.0, 0.0],
-            "time_stats.attn_prefill.median": [1.0, 1.2, 0.0],
-            "time_stats.attn_decode.median": [0.0, 0.0, 0.2],
-        }
-    )
-
-    captured: list[tuple[str, list[str], int]] = []
-
-    def _fake_train_model(
-        model_name: str,
-        df: pd.DataFrame,
-        feature_cols,
-        target_col: str,
-        **_kwargs,
-    ):
-        del target_col
-        captured.append((model_name, list(feature_cols), len(df)))
-        return object()
-
-    predictor._train_model = _fake_train_model  # type: ignore[attr-defined]
-
-    models = predictor._train_attention_layer_models()
-
-    assert "attn_prefill" in models
-    assert "attn_decode" in models
-    assert "attn_prefill_mixed" in models
-
-    mixed_record = next(x for x in captured if x[0] == "attn_prefill_mixed")
-    assert mixed_record[1] == [
-        "avg_seq_len",
-        "batch_cv_interaction",
-        "batch_size",
-        "batch_variance_interaction",
-        "kv_cache_size",
-        "max_seq_len",
-        "min_seq_len",
-        "seq_len_cv",
-        "seq_len_range",
-        "seq_len_variance",
-        "total_tokens",
-        "total_tokens_squared",
-    ]
-    assert mixed_record[2] == 1
-
-
-def test_attention_layer_training_honors_is_prefill_for_mixed_rows() -> None:
-    from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-        SklearnExecutionTimePredictor,
-    )
-
-    class _DummyPredictorImpl(SklearnExecutionTimePredictor):
-        def _get_grid_search_params(self):
-            return {}
-
-        def _get_estimator(self):
-            raise RuntimeError("Not used in this unit test")
-
-    predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
-    predictor._attention_input_file = "unused.csv"
-    predictor._model_config = _dense_model_config()
-
-    predictor._load_attention_df = lambda _path: pd.DataFrame(  # type: ignore[attr-defined]
-        {
-            "is_prefill": [True, True, False],
-            "prefill_chunk_size": [2048, 0, 0],
-            "batch_size": [1, 2, 2],
-            "kv_cache_size": [0, 1024, 1024],
-            "total_tokens": [2048, 3584, 2],
-            "avg_seq_len": [2048.0, 1792.0, 1.0],
-            "min_seq_len": [2048, 1536, 1],
-            "max_seq_len": [2048, 2048, 1],
-            "seq_len_variance": [0.0, 65536.0, 0.0],
-            "seq_len_cv": [0.0, 0.1433, 0.0],
-            "time_stats.attn_prefill.median": [1.0, 1.1, 0.0],
-            "time_stats.attn_decode.median": [0.0, 0.0, 0.2],
-        }
-    )
-
-    captured: list[tuple[str, int]] = []
-
-    def _fake_train_model(
-        model_name: str,
-        df: pd.DataFrame,
-        feature_cols,
-        target_col: str,
-        **_kwargs,
-    ):
-        del feature_cols, target_col
-        captured.append((model_name, len(df)))
-        return object()
-
-    predictor._train_model = _fake_train_model  # type: ignore[attr-defined]
-
-    models = predictor._train_attention_layer_models()
-
-    assert "attn_prefill" in models
-    assert "attn_decode" in models
-    assert "attn_prefill_mixed" in models
-
-    trained_sizes = {name: size for name, size in captured}
-    assert trained_sizes["attn_prefill"] == 1
-    assert trained_sizes["attn_decode"] == 1
-    assert trained_sizes["attn_prefill_mixed"] == 1
-
-
-def test_attention_layer_training_includes_decode_in_mixed_model_when_true_mixed_rows_exist() -> None:
-    from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-        SklearnExecutionTimePredictor,
-    )
-
-    class _DummyPredictorImpl(SklearnExecutionTimePredictor):
-        def _get_grid_search_params(self):
-            return {}
-
-        def _get_estimator(self):
-            raise RuntimeError("Not used in this unit test")
-
-    predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
-    predictor._attention_input_file = "unused.csv"
-    predictor._model_config = _dense_model_config()
-
-    predictor._load_attention_df = lambda _path: pd.DataFrame(  # type: ignore[attr-defined]
-        {
-            "is_prefill": [True, False, True],
-            "is_true_mixed_batch": [False, False, True],
-            "prefill_chunk_size": [2048, 0, 0],
-            "batch_size": [1, 2, 3],
-            "kv_cache_size": [0, 1024, 0],
-            "num_prefill_seqs": [0, 0, 1],
-            "num_decode_seqs": [0, 0, 2],
-            "total_batch_size": [1, 2, 3],
-            "total_prefill_tokens": [0, 0, 1024],
-            "total_tokens": [2048, 2, 1026],
-            "decode_avg_kv_cache_size": [0, 1024, 1024],
-            "batch_composition_ratio": [0.0, 0.0, 1.0 / 3.0],
-            "time_stats.attn_prefill.median": [1.0, 0.0, 1.1],
-            "time_stats.attn_decode.median": [0.0, 0.2, 0.15],
-        }
-    )
-
-    captured: list[tuple[str, list[str], int]] = []
-
-    def _fake_train_model(
-        model_name: str,
-        df: pd.DataFrame,
-        feature_cols,
-        target_col: str,
-        **_kwargs,
-    ):
-        del target_col
-        captured.append((model_name, list(feature_cols), len(df)))
-        return object()
-
-    predictor._train_model = _fake_train_model  # type: ignore[attr-defined]
-
-    models = predictor._train_attention_layer_models()
-
-    assert "attn_decode_in_mixed" in models
-    decode_mixed_record = next(x for x in captured if x[0] == "attn_decode_in_mixed")
-    assert decode_mixed_record[1] == [
-        "decode_batch_size",
-        "decode_avg_kv_cache_size",
-        "num_prefill_seqs",
-        "total_prefill_tokens",
-        "total_batch_size",
-        "batch_composition_ratio",
-        "total_tokens",
-    ]
-    assert decode_mixed_record[2] == 1
-
-
-def test_attention_decode_execution_time_mixed_batch_requires_decode_in_mixed_model() -> None:
-    from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-        SklearnExecutionTimePredictor,
-    )
-    from frontier.types import ClusterType
-
-    class _DummyPredictorImpl(SklearnExecutionTimePredictor):
-        def _get_grid_search_params(self):
-            return {}
-
-        def _get_estimator(self):
-            raise RuntimeError("Not used in this unit test")
-
-    predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
-    predictor._cluster_type = ClusterType.MONOLITHIC
-    predictor._attention_decode_batching_overhead_fraction = 0.1
-    predictor._predictions = {
-        "attn_decode": {(2, 1024): 0.123},
-    }
-    predictor._supports_operation = lambda _op: True  # type: ignore[attr-defined]
-    predictor._get_batch_decode_attention_params = lambda _batch: (2, 1024)  # type: ignore[attr-defined]
-
-    batch = SimpleNamespace(
-        id=99,
-        num_prefill_tokens=1024,
-        num_decode_tokens=2,
-    )
-
-    with pytest.raises(ValueError, match="attn_decode_in_mixed"):
-        predictor._get_attention_decode_execution_time(batch)
-
-
-def test_attention_decode_execution_time_mixed_batch_uses_decode_in_mixed_prediction() -> None:
-    from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-        SklearnExecutionTimePredictor,
-    )
-    from frontier.types import ClusterType
-
-    class _DummyPredictorImpl(SklearnExecutionTimePredictor):
-        def _get_grid_search_params(self):
-            return {}
-
-        def _get_estimator(self):
-            raise RuntimeError("Not used in this unit test")
-
-    predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
-    predictor._cluster_type = ClusterType.MONOLITHIC
-    predictor._attention_decode_batching_overhead_fraction = 0.1
-    predictor._predictions = {
-        "attn_decode": {(2, 1024): 0.5},
-        "attn_decode_in_mixed": {
-            "_on_demand_prediction": True,
-            "_feature_names": [
-                "decode_batch_size",
-                "decode_avg_kv_cache_size",
-                "num_prefill_seqs",
-                "total_prefill_tokens",
-                "total_batch_size",
-                "batch_composition_ratio",
-                "total_tokens",
-            ],
-            "_model": object(),
-        },
-    }
-    predictor._supports_operation = lambda _op: True  # type: ignore[attr-defined]
-    predictor._get_batch_decode_attention_params = lambda _batch: (2, 1024)  # type: ignore[attr-defined]
-    predictor._get_batch_decode_mixed_features = lambda _batch: {  # type: ignore[attr-defined]
-        "decode_batch_size": 2,
-        "decode_avg_kv_cache_size": 1024,
-        "num_prefill_seqs": 1,
-        "total_prefill_tokens": 1024,
-        "total_batch_size": 3,
-        "batch_composition_ratio": 1.0 / 3.0,
-        "total_tokens": 1026,
-    }
-    predictor._get_on_demand_prediction = lambda model_name, _features: (  # type: ignore[attr-defined]
-        0.042 if model_name == "attn_decode_in_mixed" else 0.0
-    )
-
-    batch = SimpleNamespace(
-        id=100,
-        num_prefill_tokens=1024,
-        num_decode_tokens=2,
-    )
-
-    predicted = predictor._get_attention_decode_execution_time(batch)
-    assert predicted == 0.042
+        cache_write_decode_context(request)
 
 
 def test_attention_decode_execution_time_mixed_batch_fail_fast_for_non_monolithic_cluster() -> None:
@@ -806,26 +296,6 @@ def test_attention_decode_execution_time_mixed_batch_fail_fast_for_non_monolithi
 
     predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
     predictor._cluster_type = ClusterType.DECODE
-    predictor._attention_decode_batching_overhead_fraction = 0.1
-    predictor._predictions = {
-        "attn_decode": {(2, 1024): 0.123},
-        "attn_decode_in_mixed": {
-            "_on_demand_prediction": True,
-            "_feature_names": [
-                "decode_batch_size",
-                "decode_avg_kv_cache_size",
-                "num_prefill_seqs",
-                "total_prefill_tokens",
-                "total_batch_size",
-                "batch_composition_ratio",
-                "total_tokens",
-            ],
-            "_model": object(),
-        },
-    }
-    predictor._supports_operation = lambda _op: True  # type: ignore[attr-defined]
-    predictor._get_batch_decode_attention_params = lambda _batch: (2, 1024)  # type: ignore[attr-defined]
-
     batch = SimpleNamespace(
         id=101,
         num_prefill_tokens=1024,
@@ -834,50 +304,6 @@ def test_attention_decode_execution_time_mixed_batch_fail_fast_for_non_monolithi
 
     with pytest.raises(ValueError, match="co-location"):
         predictor._get_attention_decode_execution_time(batch)
-
-
-def test_prefill_mixed_on_demand_prediction_uses_model_feature_names() -> None:
-    from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
-        SklearnExecutionTimePredictor,
-    )
-    from frontier.types import ClusterType
-
-    class _DummyPredictorImpl(SklearnExecutionTimePredictor):
-        def _get_grid_search_params(self):
-            return {}
-
-        def _get_estimator(self):
-            raise RuntimeError("Not used in this unit test")
-
-    model = SimpleNamespace(
-        n_features_in_=3,
-        _frontier_feature_names=[
-            "z_feature",
-            "a_feature",
-            "m_feature",
-        ],
-    )
-
-    predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
-    predictor._cluster_type = ClusterType.MONOLITHIC
-    predictor._model_config = _dense_model_config()
-    predictor._models = {"attn_prefill_mixed": model}
-    predictor._config = SimpleNamespace(
-        prediction_max_batch_size=2,
-        prediction_max_tokens_per_request=128,
-        prediction_max_prefill_chunk_size=128,
-        kv_cache_prediction_granularity=64,
-    )
-    predictor._get_model_prediction = lambda *_args, **_kwargs: {}  # type: ignore[attr-defined]
-
-    predictions = predictor._predict_for_attention_layer_models()
-
-    assert predictions["attn_prefill_mixed"]["_on_demand_prediction"] is True
-    assert predictions["attn_prefill_mixed"]["_feature_names"] == [
-        "z_feature",
-        "a_feature",
-        "m_feature",
-    ]
 
 
 def test_on_demand_prediction_uses_dataframe_feature_names() -> None:
@@ -896,7 +322,7 @@ def test_on_demand_prediction_uses_dataframe_feature_names() -> None:
         def _get_estimator(self):
             raise RuntimeError("Not used in this unit test")
 
-    feature_names = ["decode_batch_size", "decode_avg_kv_cache_size"]
+    feature_names = ["request_count", "context"]
     training_df = pd.DataFrame(
         [[1.0, 128.0], [2.0, 256.0]],
         columns=feature_names,
@@ -907,22 +333,21 @@ def test_on_demand_prediction_uses_dataframe_feature_names() -> None:
     predictor = _DummyPredictorImpl.__new__(_DummyPredictorImpl)
     predictor._active_measurement_type = None
     predictor._measurement_family_name = lambda _measurement_type: "eager"  # type: ignore[method-assign]
-    predictor._runtime_cache = {"eager": {"attn_decode_in_mixed": {}}}
-    predictor._predictions = {
-        "attn_decode_in_mixed": {
+    predictor._operator_costs = trained_costs(predictor, {
+        "operator": {
             "_on_demand_prediction": True,
             "_feature_names": feature_names,
             "_model": model,
         }
-    }
+    })
 
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        prediction = predictor._get_on_demand_prediction(
-            "attn_decode_in_mixed",
+        prediction = predictor._operator_costs._time_for_features(
+            "operator",
             {
-                "decode_batch_size": 1.0,
-                "decode_avg_kv_cache_size": 128.0,
+                "request_count": 1.0,
+                "context": 128.0,
             },
         )
 

@@ -1,0 +1,44 @@
+{
+ "routes": [
+  {
+   "num_tokens": 1,
+   "route_id": "cyclic",
+   "distribution": "balanced",
+   "active_experts": 128,
+   "local_choices": 8,
+   "remote_start": 128,
+   "hot_tokens": 0,
+   "ranks": {
+    "hottest": 0,
+    "coldest": 3
+   }
+  },
+  {
+   "num_tokens": 2,
+   "route_id": "hot",
+   "distribution": "skewed",
+   "active_experts": 128,
+   "local_choices": 8,
+   "remote_start": 128,
+   "hot_tokens": 2,
+   "ranks": {
+    "hottest": 0,
+    "coldest": 3
+   }
+  },
+  {
+   "route_id": "frozen-a8-r2-balanced",
+   "num_tokens": 16,
+   "active_experts": 8,
+   "local_choices": 2,
+   "remote_start": 32,
+   "hot_tokens": 0,
+   "distribution": "frozen_balanced",
+   "frozen_split": "calibration",
+   "ranks": {
+    "hottest": 0,
+    "coldest": 3
+   }
+  }
+ ]
+}

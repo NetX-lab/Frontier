@@ -20,14 +20,6 @@ from frontier.moe_ep_workload import (
     resolve_ep_lane_workload,
     resolve_routing_details,
 )
-from frontier.moe_load_imbalance import (
-    MOE_GROUPED_GEMM_PADDED_FEATURES,
-    MOE_LOAD_IMBALANCE_FEATURES,
-    MoELoadImbalanceInput,
-    block_size_m_for_tokens,
-    moe_grouped_gemm_schema,
-    num_tokens_post_padded,
-)
 from frontier.moe_routing_runtime import resolve_moe_gating_routing_runtime_path
 from frontier.moe_routing_policy import WaveRoutingSource, resolve_routing_count_policy
 from frontier.execution_time_predictor.step5_moe_curves import Step5MoEOperatorCurves
@@ -41,7 +33,7 @@ logger = init_logger(__name__)
 def validate_position_moe_source_row(row):
     """Compare retained producer census with the one position-count owner."""
     import pandas as pd
-    from frontier.profiling.moe.inputs import routing_profile_cell
+    from frontier.measurement_contracts.moe_routing import routing_profile_cell
     from frontier.moe_routing_policy import position_cyclic_expert_counts, TokenInterval, source_lane_index_for_ep
     scope = row.moe_frame_scope
     cell = routing_profile_cell(dict(routing_input=json.loads(row.routing_input),
@@ -129,7 +121,7 @@ class MoeRoutingWorkload(Step5MoEOperatorCurves):
         """Select from complete group facts for this predictor's fixed model."""
         groups = getattr(self, "_step5_routed_layer_groups", None)
         if groups is None:
-            from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
+            from frontier.measurement_contracts.routed_layer_groups import resolve_routed_layer_groups
             groups = resolve_routed_layer_groups(self._model_config)
             self._step5_routed_layer_groups = groups
         return next(group for group in groups if layer_id in group.layer_ids)
@@ -588,103 +580,6 @@ class MoeRoutingWorkload(Step5MoEOperatorCurves):
                 f"descriptors={len(lane_workloads)}, predictor={lane_count}"
             )
         return lane_workloads
-
-    def _build_moe_load_imbalance_features(
-        self,
-        lane_workload: EPLaneWorkload,
-        *,
-        batch: Optional[Batch] = None,
-    ) -> Dict[str, float]:
-        lane_workload = resolve_ep_lane_workload(lane_workload, required=True)
-        assert lane_workload is not None
-
-        expert_token_counts = [int(v) for v in lane_workload.local_token_counts]
-
-        total_routed_tokens = int(sum(expert_token_counts))
-        if lane_workload.router_topk <= 0:
-            raise ValueError(f"Invalid router_topk={lane_workload.router_topk}")
-
-        source_num_tokens = self._get_moe_pre_routing_token_count(batch)
-
-        load_input = MoELoadImbalanceInput(
-            num_tokens=source_num_tokens,
-            num_experts_per_device=lane_workload.local_expert_width,
-            hidden_dim=int(self._model_config.embedding_dim),
-            expert_hidden_dim=int(self._model_config.mlp_hidden_dim),
-            router_topk=int(lane_workload.router_topk),
-            expert_token_counts=expert_token_counts,
-            load_distribution="runtime",
-        )
-        features = load_input.to_features_dict()
-        features.pop("load_distribution", None)
-        features.pop("seed", None)
-        missing_features = [
-            name
-            for name in MOE_LOAD_IMBALANCE_FEATURES
-            if name not in features
-        ]
-        if missing_features:
-            raise ValueError(
-                "MoE load-imbalance feature construction is missing canonical "
-                f"features: {missing_features}"
-            )
-        unexpected_features = sorted(
-            set(features) - set(MOE_LOAD_IMBALANCE_FEATURES)
-        )
-        if unexpected_features:
-            raise ValueError(
-                "MoE load-imbalance feature construction produced unexpected "
-                f"features: {unexpected_features}"
-            )
-        return {
-            name: features[name]
-            for name in MOE_LOAD_IMBALANCE_FEATURES
-        }
-
-    def _build_grouped_gemm_features(
-        self,
-        lane_workload: EPLaneWorkload,
-        *,
-        batch: Optional[Batch] = None,
-        native_context=None,
-        native_binding=None,
-    ) -> Dict[str, float]:
-        """Features of the on-demand grouped-GEMM model for one EP lane.
-
-        A model trained on a table with moe_align_block_size's padded count
-        (decision T33-C2-F) takes the lane's routed token count and the padded
-        count. Each rank pads every expert of the EP domain (decision T43-PAD)
-        with the BLOCK_SIZE_M that vLLM's kernel config selects at the step's
-        pre-routing token count, from the ranges the profiler recorded. Other
-        models take the load-imbalance features.
-        """
-        if lane_workload.routing_source is not None:
-            if native_context is None:
-                raise ValueError("Position expert features require the actual selected native context")
-            model, _ = self._step5_ffn_model("moe_grouped_gemm", context=native_context, native_binding=native_binding)
-            from frontier.moe_load_imbalance import moe_operator_curve_features
-            moe_grouped_gemm_schema(model._frontier_feature_names, native_context=native_context)
-            contract = self._model_config.get_model_architecture_profile().resolve_layer_contract(
-                self._model_config, layer_id=self._step5_measured_layer_metadata.attention_spec.global_layer_id,
-                operator_name="moe_grouped_gemm", moe_tp_size=self._moe_tp_size,
-                expert_parallel_size=self._moe_ep_size)
-            return moe_operator_curve_features(physical_rows=lane_workload.routing_source.gathered_physical_rows,
-                expert_token_counts=lane_workload.local_token_counts, hidden_dim=self._model_config.embedding_dim,
-                expert_hidden_dim=contract.effective_ffn_width, router_topk=self._router_topk)
-        model_info = self._predictions["moe_grouped_gemm"]
-        schema = moe_grouped_gemm_schema(model_info["_feature_names"])
-        if schema is None:
-            return self._build_moe_load_imbalance_features(lane_workload, batch=batch)
-        block_size_m = block_size_m_for_tokens(
-            model_info["_model"]._frontier_block_size_m_ranges,
-            self._get_moe_pre_routing_token_count(batch),
-        )
-        return {
-            "total_routed_tokens": lane_workload.routed_token_count,
-            "num_tokens_post_padded": num_tokens_post_padded(
-                lane_workload.global_token_counts, block_size_m
-            ),
-        }
 
     def _simulate_routing_per_layer(
         self, batches: List[Batch], stage_id: int

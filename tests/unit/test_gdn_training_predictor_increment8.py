@@ -8,7 +8,7 @@ import pytest
 
 from frontier.attention.gdn import GatedDeltaNetConfig
 from frontier.attention.gdn.features import GDNBatchFeatures
-from frontier.config.config import BaseExecutionTimePredictorConfig
+from frontier.config.execution_time_predictor_config import TrainedPredictorConfig
 from frontier.execution_time_predictor.gdn_predictor import GDNPredictor
 from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
@@ -179,7 +179,7 @@ def test_gdn_extrapolation_uses_estimator_without_clipping(tmp_path: Path, caplo
 
 
 def test_gdn_input_path_is_public_but_kernel_only_path_is_absent() -> None:
-    config = BaseExecutionTimePredictorConfig()
+    config = TrainedPredictorConfig()
     assert config.gdn_input_file.endswith("/{DEVICE}/{MODEL}/gdn.csv")
     assert not hasattr(config, "gdn_kernel_only_input_file")
 

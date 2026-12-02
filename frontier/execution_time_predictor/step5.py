@@ -31,8 +31,8 @@ from frontier.operators.typed_contracts import (
     parse_typed_operator_contracts,
     validate_typed_operator_metadata,
 )
-from frontier.profiling.attention.step5_attn.rows import operator_contracts
-from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
+from frontier.measurement_contracts.routed_layer_groups import resolve_routed_layer_groups
+from frontier.measurement_contracts.step5_attention import operator_contracts
 from frontier.types import MeasurementType
 
 
@@ -96,7 +96,8 @@ def _lengths(value, name: str, minimum: int) -> tuple[int, ...]:
     return tuple(values)
 
 
-def _row_workload(row) -> Step5AttentionWorkload:
+def step5_workload_of_row(row) -> Step5AttentionWorkload:
+    """Build the attention workload recorded in a Step5 profiling row."""
     queries = _lengths(row["query_lens"], "query_lens", 1)
     contexts = _lengths(row["context_lens"], "context_lens", 0)
     if len(queries) != len(contexts):
@@ -126,7 +127,7 @@ def step5_row_features(row) -> dict[str, float]:
         features[name] = float(value)
     if features["has_attention_metadata"] not in (0., 1.):
         raise ValueError("Step has_attention_metadata must be 0 or 1")
-    workload = _row_workload(row)
+    workload = step5_workload_of_row(row)
     kind = validate_step5_input_row(row, workload)
     queries = workload.query_lengths
     contexts = tuple(length - query for length, query in zip(workload.sequence_lengths, queries))
@@ -280,7 +281,7 @@ def load_step5_attention_rows(path, replica_config, scheduler_config, measuremen
             raise ValueError("Step residual_dtype conflicts with source metadata")
         if row["max_model_len"] != scheduler_config.max_model_len:
             raise ValueError("Step measured max_model_len differs from requested serving context")
-        scopes = metadata.attention_scopes(_row_workload(row))
+        scopes = metadata.attention_scopes(step5_workload_of_row(row))
         if json.loads(row["fusion"]) != [[name, list(work)] for name, work in scopes]:
             raise ValueError("Step fusion scopes differ from source physical ownership")
         active = json.loads(row["active_operators"])

@@ -602,6 +602,13 @@ def test_raw_model_profile_resolution_callsites_are_allowlisted() -> None:
             "_step5_collectives",
             "helper",
         ): 1,
+        # The standalone trainer has no runtime snapshot: it resolves the
+        # profile of the named model, or the one its table records.
+        (
+            "frontier/training/moe_trainer.py",
+            "MoETrainer._grouped_gemm_contract",
+            "helper",
+        ): 1,
     }
     observed_call_counts: dict[tuple[str, str, str], int] = {}
 

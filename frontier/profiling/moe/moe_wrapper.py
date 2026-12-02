@@ -4,6 +4,7 @@ MoE profiling wrapper.
 This module wraps MoE operations for profiling, following the same pattern as the linear-op wrapper.
 """
 
+import hashlib
 import operator
 import os
 import math
@@ -30,6 +31,8 @@ from frontier.moe_ep_workload import (
 )
 from frontier.profiling.moe.moe_profile_identity import balanced_routing_columns
 from frontier.profiling.moe.moe_rank_plan import CLASS_COLUMNS
+from frontier.profiling.moe.route_sweep import expert_ids, route_identity
+from frontier.operator_work.grouped_gemm import BLOCK_SIZE_M_COLUMN, LOCAL_PADDED_ROWS_COLUMN, num_tokens_post_padded
 from frontier.model_architectures import LayerKind, ResolvedLayerContract
 from frontier.operators.families import MOE_FAMILY
 from frontier.profiling.moe.moe_impl import (
@@ -273,7 +276,11 @@ class MoEWrapper:
                 **self.gating.routing_policy_metadata(),
             }
 
-        self._evict_l2 = l2_cache_eviction()
+        if (
+            routing_runtime_path == "position_cyclic"
+            or self.profile_method != ProfileMethod.RECORD_FUNCTION.value
+        ):
+            self._evict_l2 = l2_cache_eviction()
         if routing_runtime_path == "position_cyclic":
             for param in self.gating.parameters():
                 torch.nn.init.xavier_uniform_(param) if param.dim() >= 2 else torch.nn.init.zeros_(param)
@@ -490,6 +497,7 @@ class MoEWrapper:
         seed: Optional[int] = None,
         expert_token_counts: Optional[List[int]] = None,
         profiled_ep_rank: str = "first",
+        route=None,
     ) -> dict:
         """``profiled_ep_rank`` selects the EP rank whose local experts run:
         ``first`` is the wrapper's EP rank, ``last_routed`` the rank of the
@@ -509,35 +517,23 @@ class MoEWrapper:
         profiling_expert_map: Optional[torch.Tensor] = None
         ep_rank = self.rank
 
-        if self.expert_parallel_size > 1:
+        if route is None:
             topk_weights, topk_ids = generate_expert_routing(
-                num_tokens=num_tokens,
-                num_experts=self.num_experts,
-                top_k=self.router_topk,
-                load_distribution=load_distribution,
-                seed=seed,
+                num_tokens=num_tokens, num_experts=self.num_experts, top_k=self.router_topk,
+                load_distribution=load_distribution, seed=seed,
                 dtype=torch.float32 if self.routing_runtime_path == "balanced_topk" else torch.float16,
             )
+        else:
+            topk_ids = torch.as_tensor(expert_ids(route, self.num_experts, self.router_topk), device="cuda")
+            topk_weights = torch.full(topk_ids.shape, 1 / self.router_topk, device="cuda", dtype=torch.float32)
+        if self.expert_parallel_size > 1:
             if profiled_ep_rank == "last_routed":
                 ep_rank = int(topk_ids.max()) // self.num_experts_per_device
-            generated_expert_token_counts = self._compute_local_expert_token_counts(
-                topk_ids, ep_rank
-            )
+            generated_expert_token_counts = self._compute_local_expert_token_counts(topk_ids, ep_rank)
             profiling_global_num_experts = self.num_experts
             profiling_expert_map = self._build_local_expert_map(topk_ids.device, ep_rank)
         else:
-            topk_weights, topk_ids = generate_expert_routing(
-                num_tokens=num_tokens,
-                num_experts=self.num_experts_per_device,
-                top_k=self.router_topk,
-                load_distribution=load_distribution,
-                seed=seed,
-                dtype=torch.float32 if self.routing_runtime_path == "balanced_topk" else torch.float16,
-            )
-            generated_expert_token_counts = compute_expert_token_counts(
-                topk_ids,
-                self.num_experts_per_device,
-            )
+            generated_expert_token_counts = compute_expert_token_counts(topk_ids, self.num_experts_per_device)
 
         topk_ids = topk_ids.to(dtype=get_routing_id_dtype(self.routing_runtime_path))
 
@@ -631,8 +627,8 @@ class MoEWrapper:
 
             record_function_tracer = RecordFunctionTracer(self.output_dir)
             with record_function_tracer:
-                self._evict_l2()
-                self._run_gating_with_runtime_context(hidden_states)
+                for _ in range(ACTIVE_STEPS):
+                    self._run_gating_with_runtime_context(hidden_states)
 
             time_stats = record_function_tracer.get_operation_time_stats()
         else:
@@ -725,13 +721,13 @@ class MoEWrapper:
 
             record_function_tracer = RecordFunctionTracer(self.output_dir)
             with record_function_tracer:
-                self._evict_l2()
-                self.shuffler(
-                    hidden_states,
-                    selected_experts,
-                    global_num_experts=global_num_experts,
-                    expert_map=expert_map,
-                )
+                for _ in range(ACTIVE_STEPS):
+                    self.shuffler(
+                        hidden_states,
+                        selected_experts,
+                        global_num_experts=global_num_experts,
+                        expert_map=expert_map,
+                    )
 
             time_stats = record_function_tracer.get_operation_time_stats()
         else:
@@ -946,7 +942,6 @@ class MoEWrapper:
 
             record_function_tracer = RecordFunctionTracer(self.output_dir)
             with record_function_tracer:
-                self._evict_l2()
                 self.grouped_gemm(hidden_states, expert_allocation)
 
             time_stats = record_function_tracer.get_operation_time_stats()
@@ -1157,6 +1152,8 @@ class MoEWrapper:
         *,
         routing_cell=None,
         profiled_ep_rank: str = "first",
+        route=None,
+        rank_role=None,
     ):
         """
         Main profiling entry point that profiles all MoE operations.
@@ -1187,6 +1184,7 @@ class MoEWrapper:
             load_distribution=load_distribution,
             seed=seed,
             profiled_ep_rank=profiled_ep_rank,
+            **({"route": route} if route is not None else {}),
         )
         gate_rows = num_tokens if gating_num_tokens is None else gating_num_tokens
         gating_stats = self.profile_gating(gate_rows)
@@ -1216,7 +1214,16 @@ class MoEWrapper:
             if key not in stats and key != "time_stats":
                 stats[key] = value
         ep_rank = routing_inputs["ep_rank"]
-        stats["moe_ep_rank"] = ep_rank
+        route_id = (route["route_id"] if route is not None else
+                    hashlib.sha256(routing_inputs["topk_ids"].detach().cpu().numpy().tobytes()).hexdigest())
+        stats.update(route_id=route_id, route_identity=route_identity(route_id, self.expert_parallel_size, num_tokens),
+                     domain_routed_rows=num_tokens * self.router_topk, moe_ep_rank=ep_rank, rank_role=rank_role)
+        if route is not None:
+            stats.update(expert_assignment_source="listed_topk_ids", expert_weight_policy="uniform_1_over_topk")
+            counters = combined_time_stats["moe_grouped_gemm"]
+            expected = num_tokens_post_padded(routing_inputs["expert_token_counts"], counters[BLOCK_SIZE_M_COLUMN.split(".")[-1]])
+            if counters[LOCAL_PADDED_ROWS_COLUMN.split(".")[-1]] != expected:
+                raise ValueError(f"Aligned blocks disagree with routed experts on {stats['route_identity']} rank {ep_rank}")
         if load_distribution == "balanced":
             rank_class = materialize_balanced_rank_classes(
                 routing_token_count=num_tokens, router_topk=self.router_topk,

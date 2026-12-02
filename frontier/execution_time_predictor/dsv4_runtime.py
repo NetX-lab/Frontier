@@ -6,7 +6,7 @@ from frontier.attention.families import DEEPSEEK_V4_ATTENTION_FAMILY
 from frontier.execution_time_predictor.dsv4_composition import compose_attention_phase, segment_class
 from frontier.operators.deepseek_v4_axes import DEEPSEEK_V4_OPERATOR_AXES
 from frontier.operators.families import COMM_FAMILY
-from frontier.profiling.other_overhead.kernel_gap.schema import EAGER_PREPARATION
+from frontier.measurement_contracts.kernel_gap import EAGER_PREPARATION
 from frontier.profiling.other_overhead.engine_step_ops.schema import ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE
 
 # All attention scopes use segment_class (including PIECEWISE eager breaks).
@@ -72,7 +72,7 @@ def add_engine_step_ops(predictor, batch, layer_id, *, include_attention, includ
         if predictor._enable_dummy_mode:
             times[name] = predictor._dummy_execution_time
         else:
-            result = prediction or predictor._predictions["dsv4_operators"].engine_step(name, coordinate)
+            result = prediction or predictor._operator_costs.dsv4_engine_step(name, coordinate)
             times[name], counts[name] = result.time_ms, result.kernel_count
         workloads[name] = coordinate
 
@@ -93,7 +93,7 @@ def add_engine_step_ops(predictor, batch, layer_id, *, include_attention, includ
             writes = batch.kv_block_table_writes
             if writes is not None and (writes.w_c, writes.r) != (0, 0):
                 prediction = (None if predictor._enable_dummy_mode else
-                              predictor._predictions["dsv4_operators"].block_table_writes(writes))
+                              predictor._operator_costs.dsv4_block_table_writes(writes))
                 price(WRITE_SCOPE, {"w_c": writes.w_c, "r": writes.r,
                                     "continuing_entries": writes.continuing_entries,
                                     "new_rows": writes.new_rows}, prediction)

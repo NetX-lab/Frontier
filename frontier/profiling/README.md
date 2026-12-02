@@ -59,6 +59,10 @@ The lower-level profiling CLIs default to `record_function`, which writes
 that default with `cuda_event` and write simulator-ready `CUDA_EVENT` rows.
 Choose the method explicitly when invoking a lower-level CLI.
 
+For ordinary routed-expert observations, `record_function` keeps L2 and
+`cuda_event` evicts before each timed call. Step-5 `position_cyclic` cells
+evict in both methods. See [Measurement methods](../../docs/profiling/README.md#measurement-methods).
+
 The simulator prices a step from the event tables (`CUDA_EVENT`, or
 `DEVICE_EVENT` on ROCm) by default. It uses the kernel-only tables for decode
 steps that replay a CUDA graph, for the PD-AF decode roles, and for the device

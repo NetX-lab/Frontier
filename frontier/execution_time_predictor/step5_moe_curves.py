@@ -10,13 +10,21 @@ from frontier.execution_time_predictor.step5_cost import step5_layer_metadata, s
 from frontier.moe_gating_runtime import get_moe_gating_prediction_model_name
 from frontier.moe_load_imbalance import require_operator_curves, moe_source_local_features
 from frontier.operators.families import get_comm_operator, get_moe_profiling_operators
-from frontier.profiling.collectives.vllm_forward_collectives import DTYPE_BYTES, step5_dispatch_row
-from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
+from frontier.measurement_contracts.routed_layer_groups import resolve_routed_layer_groups
+from frontier.measurement_contracts.step5_collectives import DTYPE_BYTES, step5_dispatch_row
 from frontier.types import MeasurementType
 
 
 class Step5MoEOperatorCurves:
     """Bind measured source and expert curves for each role after shared training."""
+
+    def _step5_grouped_gemm_features(self, lane_workload, native_context, native_binding):
+        if native_context is None:
+            raise ValueError("Position expert features require the actual selected native context")
+        model, _ = self._step5_ffn_model("moe_grouped_gemm", context=native_context, native_binding=native_binding)
+        return self._operator_costs.step5_grouped_gemm_features(
+            model, lane_workload, native_context, self._step5_measured_layer_metadata.attention_spec.global_layer_id,
+        )
 
     def _step5_native_expert_models(self, family, group):
         metadata = step5_layer_metadata(self, group.layer_ids[0])
@@ -139,7 +147,7 @@ class Step5MoEOperatorCurves:
             raise ValueError("Step expert curve requires one unique measured native binding at this width")
         model, binding = selected[0]
         context = binding["native_context"]
-        features = self._build_grouped_gemm_features(lane, native_context=context, native_binding=binding)
+        features = self._step5_grouped_gemm_features(lane, context, binding)
         times = {}
         for op in get_moe_profiling_operators(context):
             query = moe_source_local_features(op.name, physical_rows=local.physical_rows,

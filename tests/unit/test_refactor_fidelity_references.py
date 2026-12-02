@@ -578,12 +578,15 @@ def _scheduler_configs(case: ReferenceCase) -> dict[str, dict]:
     """The scheduler part of one case's config at the head the Step port starts from, and after the port."""
 
     roles = ("prefill", "decode") if case.case_id in REWRITTEN_CASES else ()
+    predictor = {"execution_time_predictor_config": {"name": "random_forrest"}}
     return {
         "baseline": {"cluster_config": {
+            **predictor,
             "replica_scheduler_config": {"name": "vllm_v1"},
             **{ROLE_CAPACITY.format(role=role): 2 for role in roles},
         }},
         "candidate": {"cluster_config": {
+            **predictor,
             "replica_scheduler_config": {"name": "vllm_v1", "async_scheduling": False},
             **{ROLE_ASYNC_SCHEDULING.format(role=role): True for role in roles},
         }},

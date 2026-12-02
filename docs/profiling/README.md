@@ -4,6 +4,10 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-11-30 | Documented the L2 cache state for ordinary MoE observations and Step-5 position cells. |
+| 2026-11-27 | Listed the longest decode context among the counts a listed attention row records. |
+| 2026-11-28 | Added the active experts of a lane to the grouped GEMM work counts. |
+| 2026-11-27 | Described when measured padding identifies the lane work of every grouped GEMM in a training slice. |
 | 2026-11-14 | Documented the profilers' `--vllm_version`, their default output directories and the `VLLM_VERSION` wrapper override, and linked the version coverage pages. |
 | 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
 | 2026-10-14 | Documented the measurement methods and their output files, the kernel-gap and CPU-overhead producers, the full input taxonomy, and the checked-in H200 tables. |
@@ -141,6 +145,14 @@ rows sum the device time of the operator's kernels and also record a
 `kernel_count`. The simulator prices eager steps from the `CUDA_EVENT` tables,
 and CUDA Graph decode steps and the PD-AF decode roles from the kernel-only
 tables. ROCm rejects `cuda_event`, and CUDA rejects `device_event`.
+
+For ordinary MoE gating, shuffling and grouped GEMM, `record_function` keeps
+the L2 cache: the profiler does no eviction read before a timed call. Small
+operators run back to back in a decode step, so their weights are usually
+still in L2. `cuda_event` reads twice the L2 size before each observation,
+outside the timed interval. With the cache kept, the event interval would
+also include the host's launch gap. Step-5 `position_cyclic` cells retain
+the eviction before every observation in both methods, including trace replays.
 
 ## Operator Coverage
 
@@ -358,12 +370,17 @@ three kernel-config columns:
   `[first_num_tokens, last_num_tokens, block_size_m]` ranges of the same lookup
   from 1 token to the row's `num_tokens`.
 
-When the padded count is present, the grouped-GEMM model trains on the routed
-and padded token counts. At runtime the simulator pads each expert with the
-BLOCK_SIZE_M that the ranges give at the step's token count, because vLLM's
-default threshold and its tuned-config keys can change the block between two
-profiled rows. Training rejects a padded table without the ranges column;
-re-profile it.
+When every row of the training slice has a known local padded count, the
+simulator fits grouped GEMM time to the domain's routed rows (`num_tokens ×
+router_topk`) and the lane's padded rows, and to the lane's active experts
+(`expert_utilization × num_experts_per_device`) when the rows of the slice can
+separate that count (see the training guide). At EP1 the recorded domain padding
+is also the lane padding. At EP>1 a balanced route can supply the lane count
+exactly; a uniform route needs a recorded local count. If any row lacks that
+count, the entire slice keeps the forest on local routed rows and domain
+padded rows. Both schemas require the recorded ranges to select BLOCK_SIZE_M
+between measured sizes, and refuse queries above the largest profiled token count.
+Tables without the padded counter retain their load-imbalance or token-only features.
 
 ### Standard GDN on ROCm
 
@@ -560,3 +577,16 @@ separate semantic TP grids. Pass them through the public wrapper after `--`.
 | E2E loading reports an architecture profile or typed contract mismatch. | The CSV was collected for a different model profile, operator owner, TP domain, or TP size. | Regenerate the profile with the target model config and matching TP-domain grids. |
 | GDN producer rejects `cuda_event` on ROCm. | ROCm timing must use the standard device event family. | Pass `--profile-method device_event`; do not alias the row to `CUDA_EVENT`. |
 | SGLang artifact is missing from standard training. | Experimental replay and Kineto outputs are deliberately outside the standard CSV taxonomy. | Use a standard vLLM producer to create `gdn.csv`, or inspect the experimental artifact directly. |
+
+Dense attention trains the prefill and decode kernels on per-request lengths in the
+profiling table. Include standard rows in the merged table and record true mixed
+rows to price a decode call beside prefill; decode-only measurements cannot price
+that work. See `frontier/profiling/attention/standalone/README_MIXED_BATCH.md`.
+
+### Profiling listed attention calls and expert routes
+
+The [H200 measurement sweep](../../tests/comparison/calibration/measurement_sweep/README.md) contains complete examples for vLLM 0.10.2. Run each listed attention setting on one GPU (`--disable_ray --num_gpus 1`), with one model and one TP size. `--sweep_file FILE` replaces the input grid. The JSON `rows` array gives each call a `sweep_row_id`, `prefill_seq_lens` (new tokens), `prefill_kv_cache_sizes` and `decode_kv_cache_sizes`. The first two lists have equal length. Either phase may be empty; a decode request adds one query. The existing attention batch builder consumes the lists in prefill-then-decode order. The standard attention CSV retains them and records `prefill_requests`, `query_tokens`, `key_tokens`, `query_key_pairs`, `causal_query_key_pairs`, `decode_requests`, `decode_context_tokens` and `longest_decode_context_tokens`. A table written before the last count existed needs no conversion: training derives every count from the lists. Use the lists for heterogeneous chunks; there is no single chunk boundary for a call with several prefill requests.
+
+For MoE, use `--routing_input_file FILE --profiled_ep_rank extremes` with a single EP size. Each entry of `routes` fixes the token count, the assignment of distinct top-k IDs per token, and the physical ranks. At EP1 there is one lane; at higher EP the rank with most routed rows and the rank with fewest are measured separately, including zero-load ranks. Ties select the lowest hottest and highest coldest rank. These are local kernel measurements on one GPU; they include no communication. The gating operation still uses its selected router, while shuffling and grouped GEMM consume the listed IDs and equal weights. `--dry_run` prints the rank tasks without GPU dependencies.
+
+A listed MoE row records `route_id`, `route_identity` (`ID:epE:nN`), `moe_ep_rank`, `rank_role`, `domain_routed_rows`, and `time_stats.moe_grouped_gemm.local_padded_rows`. The last value counts aligned blocks with a local expert in the valid prefix of the kernel's block list, multiplied by `BLOCK_SIZE_M`. The existing `num_tokens_post_padded` is a **domain** counter and can be positive on an empty lane. Active listed operators carry `time_stats.<operator>.{min,median,max,std,count}`: times and population standard deviation in milliseconds, and the actual number of timed calls. The trainer's target remains `median`. Historical CSVs need no conversion.

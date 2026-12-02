@@ -44,7 +44,7 @@ def profile(label, call, output):
     interesting = {"read_csv", "load_step5_attention_rows", "load_step5_attention_input_union",
                    "step5_row_features", "_validate_targets", "operator_contracts",
                    "parse_typed_operator_contracts", "validate_typed_operator_metadata",
-                   "describe_step5_layer", "validate_step5_config", "_row_workload",
+                   "describe_step5_layer", "validate_step5_config", "step5_workload_of_row",
                    "asdict", "attention_scopes", "_get_model_hash", "to_json",
                    "_load_model_from_cache", "_fit_single_model", "fit",
                    "_train_attn_models_for_cluster", "train_step5_attention_models"}

@@ -7,9 +7,8 @@ from dataclasses import asdict, dataclass
 from collections import Counter
 from collections.abc import Iterator
 
+from frontier.measurement_contracts.moe_routing import CLASS_COLUMNS
 from frontier.moe_ep_workload import materialize_balanced_rank_classes
-
-CLASS_COLUMNS = ("local_routed_rows", "local_experts_with_extra_row", "base_rows_per_expert")
 
 
 def parse_dp_lane_local_rows(value: str) -> tuple[int, ...]:

@@ -6,6 +6,8 @@ import pandas as pd
 import pytest
 from sklearn.linear_model import LinearRegression
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 from frontier.config.model_config import BaseModelConfig
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import SklearnExecutionTimePredictor
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import SklearnMoEExecutionTimePredictor
@@ -54,6 +56,7 @@ def test_training_skips_only_fused_shuffle(tmp_path, monkeypatch, backend, fused
     predictor._replica_config = SimpleNamespace(
         moe_tensor_parallel_size=1, moe_expert_parallel_size=32,
         attn_tensor_parallel_size=8, model_name="deepseek-v3",
+        attn_dp=1, num_pipeline_stages=1,
     )
     predictor._moe_input_file = str(path)
     predictor._moe_routing_distribution_type = "balanced"
@@ -68,11 +71,11 @@ def test_training_skips_only_fused_shuffle(tmp_path, monkeypatch, backend, fused
     predictor._models = trained
     predictor._max_tokens = 8
     monkeypatch.setattr(SklearnExecutionTimePredictor, "_predict_for_compute_models", lambda _: {})
-    predictor._predictions = predictor._predict_for_compute_models()
+    predictor._operator_costs = trained_costs(predictor, predictor._predict_for_compute_models())
     if fused:
         assert predictor._get_moe_shuffling_time(SimpleNamespace()) == 0.0
     else:
-        assert "moe_shuffling" not in predictor._predictions
+        assert not predictor._operator_costs.has_operator("moe_shuffling")
 
 
 def test_mixed_permutation_ownership_is_not_one_model():

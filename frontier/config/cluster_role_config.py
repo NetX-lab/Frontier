@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, Tuple
 
 from frontier.config.execution_time_predictor_config import (
     BaseExecutionTimePredictorConfig,
+    TrainedPredictorConfig,
 )
 from frontier.config.replica_config import ReplicaConfig
 from frontier.types import ClusterType
@@ -298,6 +299,16 @@ class ClusterRoleConfigBuilder:
 
         if not override_values:
             return base_config
+        if not isinstance(base_config, TrainedPredictorConfig):
+            override_fields = [
+                f"{cluster_prefix}_execution_time_predictor_config_{calibration_field}"
+                for calibration_field in override_values
+            ]
+            raise ValueError(
+                f"ClusterConfig fields {override_fields} scale times trained from profiling "
+                f"tables and cannot be set with execution_time_predictor_config type "
+                f"{base_config.get_type()}"
+            )
 
         return replace(base_config, **override_values)
 

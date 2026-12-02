@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Final
 
+from frontier.measurement_contracts.kernel_gap import EAGER_PREPARATION
+
 # One row per execution mode and TP size: eager kernel launches, or the replay of a CUDA graph.
 EXECUTION_MODES: Final[tuple[str, ...]] = ("eager", "cuda_graph")
 EXECUTION_MODE_COLUMN: Final[str] = "execution_mode"
@@ -16,7 +18,6 @@ KERNEL_GAP_US_COLUMN: Final[str] = "kernel_gap_us"
 CUDA_GRAPH: Final[str] = "cuda_graph"
 CUDA_GRAPH_PIECEWISE: Final[str] = "cuda_graph_piecewise"
 EAGER: Final[str] = "eager"
-EAGER_PREPARATION: Final[str] = "eager_preparation"
 DSV4_EXECUTION_MODES: Final[tuple[str, ...]] = (
     CUDA_GRAPH, CUDA_GRAPH_PIECEWISE, EAGER, EAGER_PREPARATION,
 )

@@ -53,6 +53,17 @@ from typing import Any, Dict, List, Optional, cast
 logger = init_logger(__name__)
 
 
+def dense_attention_rows(df: pd.DataFrame) -> pd.DataFrame:
+    """Normalize the row layout flags, including tables recorded before mixed profiling."""
+    rows = df.copy()
+    rows["is_prefill"] = (coerce_truthy_bool(df["is_prefill"]) if "is_prefill" in df
+                          else df["prefill_chunk_size"] != 0)
+    for flag in ("is_mixed_batch", "is_true_mixed_batch"):
+        rows[flag] = coerce_truthy_bool(df[flag]) if flag in df else False
+    rows["num_tokens"] = df[["prefill_chunk_size", "batch_size"]].max(axis=1)
+    return rows
+
+
 def load_cpu_overhead_dataframe(file_path: str, replica_config, *, sys_arch: str) -> pd.DataFrame:
     """Validate a CPU table and return only the run's model, attention TP and layout."""
     if not os.path.exists(file_path):
@@ -559,38 +570,6 @@ class ProfilingDataFrameLoaders:
         logger.info(f"After filtering: {len(filtered_df)} rows")
         return filtered_df
 
-    # Feature columns for mixed-batch attention prefill model
-    # These features capture batch heterogeneity characteristics together with
-    # the uniform KV-cache context used by MixedAttentionInput profiling.
-    # Reference: frontier/training/attention_trainer.py lines 362-375 (authoritative source)
-    ATTN_PREFILL_MIXED_FEATURES = [
-        # Core features (7)
-        "batch_size",               # Number of sequences in batch
-        "kv_cache_size",            # Uniform KV cache context for the mixed batch
-        "total_tokens",             # Total tokens across all sequences
-        "avg_seq_len",              # Average sequence length
-        "min_seq_len",              # Minimum sequence length
-        "max_seq_len",              # Maximum sequence length
-        "total_tokens_squared",     # Computational complexity proxy
-        # Heterogeneity features (3)
-        "seq_len_variance",         # Variance of sequence lengths
-        "seq_len_cv",               # Coefficient of variation (std/mean)
-        "seq_len_range",            # max_seq_len - min_seq_len
-        # Interaction features (2)
-        "batch_variance_interaction",   # batch_size * seq_len_variance
-        "batch_cv_interaction",         # batch_size * seq_len_cv
-    ]
-
-    ATTN_DECODE_IN_MIXED_FEATURES = [
-        "decode_batch_size",
-        "decode_avg_kv_cache_size",
-        "num_prefill_seqs",
-        "total_prefill_tokens",
-        "total_batch_size",
-        "batch_composition_ratio",
-        "total_tokens",
-    ]
-
     def _load_moe_df(
         self,
         file_path: str,
@@ -842,113 +821,6 @@ class ProfilingDataFrameLoaders:
             )
 
         return filtered_df
-
-    def _get_attention_df_with_derived_features(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Add derived features to attention dataframe.
-
-        Standard features for attn_prefill and attn_decode:
-            - num_tokens: max(prefill_chunk_size, batch_size)
-            - is_decode: derived from is_prefill when available, else prefill_chunk_size == 0
-            - prefill_chunk_size_squared: prefill_chunk_size ** 2
-
-        Mixed-batch features for attn_prefill_mixed (12 features):
-            Reference: frontier/training/attention_trainer.py lines 362-375
-            These features capture batch heterogeneity for accurate prefill time prediction.
-        """
-        df_with_derived_features = df.copy()
-
-        # Standard attention features
-        df_with_derived_features["num_tokens"] = df_with_derived_features[["prefill_chunk_size", "batch_size"]].max(axis=1)
-        if "is_prefill" in df_with_derived_features.columns:
-            normalized_prefill_values = coerce_truthy_bool(
-                df_with_derived_features["is_prefill"]
-            )
-            df_with_derived_features["is_decode"] = ~normalized_prefill_values
-        else:
-            df_with_derived_features["is_decode"] = (df_with_derived_features["prefill_chunk_size"] == 0)
-        df_with_derived_features["prefill_chunk_size_squared"] = (df_with_derived_features["prefill_chunk_size"] ** 2)
-
-        def _normalize_bool_series(series: pd.Series) -> pd.Series:
-            return coerce_truthy_bool(series)
-
-        if "is_mixed_batch" in df_with_derived_features.columns:
-            df_with_derived_features["is_mixed_batch"] = _normalize_bool_series(
-                df_with_derived_features["is_mixed_batch"]
-            )
-        else:
-            df_with_derived_features["is_mixed_batch"] = False
-
-        if "is_true_mixed_batch" in df_with_derived_features.columns:
-            df_with_derived_features["is_true_mixed_batch"] = _normalize_bool_series(
-                df_with_derived_features["is_true_mixed_batch"]
-            )
-        else:
-            df_with_derived_features["is_true_mixed_batch"] = False
-
-        # Mixed-batch features for attn_prefill_mixed (if applicable)
-        # Check if the profiling data contains mixed-batch specific columns
-        has_mixed_batch_data = "total_tokens" in df_with_derived_features.columns
-
-        if has_mixed_batch_data:
-            logger.info("Adding mixed-batch derived features for attn_prefill_mixed")
-
-            # total_tokens_squared for computational complexity
-            if "total_tokens" in df_with_derived_features.columns:
-                df_with_derived_features["total_tokens_squared"] = (
-                    df_with_derived_features["total_tokens"] ** 2
-                )
-
-            # seq_len_range = max_seq_len - min_seq_len
-            if "max_seq_len" in df_with_derived_features.columns and "min_seq_len" in df_with_derived_features.columns:
-                df_with_derived_features["seq_len_range"] = (
-                    df_with_derived_features["max_seq_len"] -
-                    df_with_derived_features["min_seq_len"]
-                )
-
-            # Interaction features: batch_size * heterogeneity metrics
-            if "seq_len_variance" in df_with_derived_features.columns:
-                df_with_derived_features["batch_variance_interaction"] = (
-                    df_with_derived_features["batch_size"] *
-                    df_with_derived_features["seq_len_variance"]
-                )
-
-            if "seq_len_cv" in df_with_derived_features.columns:
-                df_with_derived_features["batch_cv_interaction"] = (
-                    df_with_derived_features["batch_size"] *
-                    df_with_derived_features["seq_len_cv"]
-                )
-
-            if {
-                "num_prefill_seqs",
-                "num_decode_seqs",
-            }.issubset(df_with_derived_features.columns) and (
-                "total_batch_size" not in df_with_derived_features.columns
-            ):
-                df_with_derived_features["total_batch_size"] = (
-                    df_with_derived_features["num_prefill_seqs"]
-                    + df_with_derived_features["num_decode_seqs"]
-                )
-
-            if {
-                "num_prefill_seqs",
-                "total_batch_size",
-            }.issubset(df_with_derived_features.columns) and (
-                "batch_composition_ratio" not in df_with_derived_features.columns
-            ):
-                total_batch_size = df_with_derived_features["total_batch_size"].replace(0, pd.NA)
-                df_with_derived_features["batch_composition_ratio"] = (
-                    df_with_derived_features["num_prefill_seqs"] / total_batch_size
-                ).fillna(0.0)
-
-            if (
-                "num_decode_seqs" in df_with_derived_features.columns
-                and "decode_batch_size" not in df_with_derived_features.columns
-            ):
-                df_with_derived_features["decode_batch_size"] = df_with_derived_features[
-                    "num_decode_seqs"
-                ]
-
-        return df_with_derived_features
 
     def _get_all_reduce_df_with_derived_features(self, df: pd.DataFrame, replica_config) -> pd.DataFrame:
         df_with_derived_features = df.copy()

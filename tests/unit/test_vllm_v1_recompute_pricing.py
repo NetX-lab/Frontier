@@ -23,6 +23,7 @@ from frontier.scheduler.replica_scheduler.vllm_v1_engine_replica_scheduler impor
 from frontier.scheduler.replica_stage_scheduler.stage_execution_context import (
     StageExecutionContext,
 )
+from frontier.operator_work.attention import attention_work_of_batch
 from frontier.types import ClusterType
 
 
@@ -77,9 +78,8 @@ def test_recompute_row_is_priced_as_prefill_at_the_cursor() -> None:
     )
     assert stage.request_num_prefill_tokens == [width]
 
-    predictor = _Predictor.__new__(_Predictor)
-    predictor._config = SimpleNamespace(kv_cache_prediction_granularity=64)
-    assert predictor._get_batch_prefill_attention_params(batch) == [(64, width)]
+    work = attention_work_of_batch(batch)
+    assert (work.query_tokens, work.key_tokens, work.query_key_pairs) == (width, width + cursor, width * (width + cursor))
 
 
 def test_final_recompute_chunk_commits_one_token_and_decodes_again() -> None:
@@ -124,10 +124,8 @@ def test_a_decode_row_keeps_its_scheduled_phase_after_a_later_preemption() -> No
     assert batch.request_is_decoding == [True]
     assert batch.num_prefill_tokens == 0
     assert batch.num_decode_tokens == 1
-    predictor = _Predictor.__new__(_Predictor)
-    predictor._config = SimpleNamespace(kv_cache_prediction_granularity=1)
-    assert predictor._get_batch_prefill_attention_params(batch) == []
-    assert predictor._get_batch_decode_attention_params(batch) == (1, 40)
+    work = attention_work_of_batch(batch)
+    assert (work.prefill_requests, work.decode_requests, work.decode_context_tokens) == (0, 1, 40)
     shape = SklearnExecutionTimePredictor._get_mla_batch_runtime_shape_components(batch)
     assert shape["prefill_active_token_counts"] == []
     assert shape["decode_active_token_counts"] == [1]

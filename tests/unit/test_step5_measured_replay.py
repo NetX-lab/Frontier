@@ -1,11 +1,12 @@
 """Actual shared fit/cache/cost replay on explicitly unadmitted CPU rows."""
 
-from collections import defaultdict
 import json
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+
+from tests.unit.predictor_cache_fixtures import trained_costs
 
 from frontier.attention.step5 import describe_step5_layer
 from frontier.config.model_config import BaseModelConfig
@@ -32,13 +33,13 @@ def _predictor(model, models, method):
     predictor._block_size = _scheduler().block_size
     predictor._step5_max_model_len = _scheduler().max_model_len
     predictor._kernel_gap_ms = {"eager": .001, "cuda_graph": .002}
-    predictor._runtime_cache = defaultdict(lambda: defaultdict(dict))
+    predictor._operator_costs = trained_costs(predictor, {})
     predictor._step_measurement_type = MeasurementType.CUDA_EVENT
     for suffix, measurement in (("eager", MeasurementType.CUDA_EVENT),
                                 ("kernel_only", MeasurementType.KERNEL_ONLY)):
         selected = models if measurement is method else {}
         setattr(predictor, f"_models_{suffix}", selected)
-        setattr(predictor, f"_predictions_{suffix}", step5_predictions(selected, measurement))
+        predictor._operator_costs.set_family(measurement, selected, step5_predictions(selected, measurement))
         for kind in ("compute", "attention", "moe", "cpu_overhead"):
             setattr(predictor, f"_{kind}_input_file_{suffix}", "")
     predictor._activate_measurement_type(MeasurementType.CUDA_EVENT)

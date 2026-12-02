@@ -30,11 +30,21 @@ from frontier.moe_gating_runtime import (
 from frontier.moe_load_imbalance import (
     MOE_GROUPED_GEMM_PADDED_FEATURES,
     MOE_LOAD_IMBALANCE_FEATURES,
+    MOE_SHUFFLING_FEATURES,
+    MOE_SHUFFLING_WORK_COUNT,
     MOE_SOURCE_LOCAL_FEATURES,
     block_size_m_for_tokens,
+    moe_grouped_gemm_schema,
+    moe_operator_curve_features,
+    moe_shuffling_smallest_calls,
 )
 from frontier.moe_routing_policy import resolve_routing_count_policy
 from frontier.moe_routing_runtime import filter_moe_gating_routing_topk_rows, moe_permutation_is_fused
+from frontier.operator_work.grouped_gemm import (
+    BLOCK_SIZE_M_COLUMN, NUM_TOKENS_POST_PADDED_COLUMN,
+    domain_routed_rows_of_profiling_rows, grouped_gemm_lane_work_of_profiling_rows, grouped_gemm_smallest_calls,
+    grouped_gemm_work_counts_to_fit, local_padded_rows_known,
+)
 from frontier.operators.families import MOE_FAMILY, get_family_profiling_names
 from frontier.operators.typed_contracts import (
     TYPED_OPERATOR_CONTRACTS_COLUMN,
@@ -46,8 +56,6 @@ from typing import Any, Dict, List, Optional
 
 logger = init_logger(__name__)
 
-NUM_TOKENS_POST_PADDED_COLUMN = "time_stats.moe_grouped_gemm.num_tokens_post_padded"
-BLOCK_SIZE_M_COLUMN = "time_stats.moe_grouped_gemm.block_size_m"
 BLOCK_SIZE_M_RANGES_COLUMN = "time_stats.moe_grouped_gemm.block_size_m_ranges"
 
 
@@ -55,7 +63,7 @@ def position_moe_operator_facts(frame, replica_config):
     """Bind producer contexts and source groups before any legacy family helpers."""
     from frontier.operators.families import get_moe_profiling_operators
     from frontier.operators.binding import bind_operator_query
-    from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
+    from frontier.measurement_contracts.routed_layer_groups import resolve_routed_layer_groups
     from frontier.moe_load_imbalance import MOE_OPERATOR_CURVE_FEATURES, moe_native_binding_context
     from frontier.config import PrecisionType
     from frontier.moe_gating_runtime import get_moe_gating_prediction_model_name
@@ -105,23 +113,35 @@ def position_moe_operator_facts(frame, replica_config):
     return bound
 
 
+def recorded_grouped_gemm_padding(rows: pd.DataFrame) -> pd.Series:
+    padded = rows[NUM_TOKENS_POST_PADDED_COLUMN]
+    unpadded_rows = int(padded.isna().sum())
+    if unpadded_rows:
+        raise ValueError(
+            f"{unpadded_rows} of {len(rows)} MoE rows lack {NUM_TOKENS_POST_PADDED_COLUMN}; "
+            "the grouped GEMM needs it on every row or on none"
+        )
+    return padded
+
+
 def select_moe_operator_features(
     model_name: str, op_df: pd.DataFrame, *, operator_facts=None,
 ) -> tuple[pd.DataFrame, List[str]]:
     """Return the training rows and feature columns of one MoE operator model.
 
-    The grouped GEMM trains on the routed and padded token counts when the table
-    records moe_align_block_size's padded count (decision T33-C2-F), else on the
-    full load-imbalance feature set, else on ``num_tokens``; a partial
-    load-imbalance set is an inconsistent table. Shuffling uses the full
-    load-imbalance set when present. Every other operator uses ``num_tokens``.
+    With the padded counter, the grouped GEMM uses the lane work counts the
+    slice can separate when they are known throughout it, else the legacy
+    routed and padded counts. Without
+    the counter it uses the full load-imbalance set or ``num_tokens``;
+    a partial load-imbalance set is an inconsistent table. With the full
+    load-imbalance set, shuffling uses the routed rows of the domain and that
+    set. Every other operator uses ``num_tokens``.
     """
     if operator_facts is not None:
         if model_name != operator_facts["model_name"]:
             raise ValueError("MoE feature selection conflicts with bound model context")
         features = list(operator_facts["feature_columns"])
         if not operator_facts["spec"].ep_agnostic:
-            from frontier.moe_load_imbalance import moe_grouped_gemm_schema, moe_operator_curve_features
             moe_grouped_gemm_schema(features, native_context=operator_facts["native_context"])
             if "native_binding" in op_df:
                 from frontier.execution_time_predictor.step5_cost import step5_native_expert_features
@@ -143,14 +163,18 @@ def select_moe_operator_features(
     has_load_features = len(load_features) == len(MOE_LOAD_IMBALANCE_FEATURES)
     if model_name == "moe_grouped_gemm":
         if NUM_TOKENS_POST_PADDED_COLUMN in op_df.columns:
-            unpadded_rows = int(op_df[NUM_TOKENS_POST_PADDED_COLUMN].isna().sum())
-            if unpadded_rows:
-                raise ValueError(
-                    f"{unpadded_rows} of {len(op_df)} MoE rows lack {NUM_TOKENS_POST_PADDED_COLUMN}; "
-                    "the grouped GEMM needs it on every row or on none"
-                )
-            padded_df = op_df.assign(num_tokens_post_padded=op_df[NUM_TOKENS_POST_PADDED_COLUMN])
-            from frontier.moe_load_imbalance import moe_grouped_gemm_schema
+            padded = recorded_grouped_gemm_padding(op_df)
+            if local_padded_rows_known(op_df).all():
+                work = grouped_gemm_lane_work_of_profiling_rows(op_df)
+                schema = moe_grouped_gemm_schema(grouped_gemm_work_counts_to_fit(work))
+                if "active_local_experts" not in schema.features:
+                    logger.info(
+                        "%s omits active_local_experts: a call is priced by its routed and padded rows "
+                        "whatever the number of experts that hold them",
+                        model_name,
+                    )
+                return op_df.assign(**{name: work[name] for name in schema.features}), list(schema.features)
+            padded_df = op_df.assign(num_tokens_post_padded=padded)
             return padded_df, list(moe_grouped_gemm_schema(MOE_GROUPED_GEMM_PADDED_FEATURES).features)
         if load_features and not has_load_features:
             missing = [name for name in MOE_LOAD_IMBALANCE_FEATURES if name not in op_df.columns]
@@ -158,7 +182,10 @@ def select_moe_operator_features(
                 f"Partial load imbalance features found ({len(load_features)}/"
                 f"{len(MOE_LOAD_IMBALANCE_FEATURES)}) for {model_name}. Missing: {missing}."
             )
-    if model_name in ("moe_grouped_gemm", "moe_shuffling") and has_load_features:
+    if model_name == "moe_shuffling" and has_load_features:
+        domain_routed_rows = domain_routed_rows_of_profiling_rows(op_df)
+        return op_df.assign(**{MOE_SHUFFLING_WORK_COUNT: domain_routed_rows}), list(MOE_SHUFFLING_FEATURES)
+    if model_name == "moe_grouped_gemm" and has_load_features:
         return op_df, load_features
     return op_df, ["num_tokens"]
 
@@ -199,6 +226,35 @@ def block_size_m_ranges(op_df: pd.DataFrame) -> tuple[tuple[int, int, int], ...]
             f"{BLOCK_SIZE_M_RANGES_COLUMN} of the {int(largest_row['num_tokens'])}-token row {list(ranges)}"
         )
     return ranges
+
+
+def train_moe_operator(
+    train, *, model_name, df, feature_cols, target_col, permutation_fused,
+    native_context=None, resolve_layer_contract=None, input_file=None, **kwargs,
+):
+    """Fit the selected schema and bind the profiled block sizes on cache hits and misses."""
+    schema = moe_grouped_gemm_schema(feature_cols, native_context=native_context)
+    ranges = block_size_m_ranges(df) if schema and schema.uses_block_size_m_ranges else None
+    per_unit_time_fit = {}
+    if schema and schema.per_unit_time_fit:
+        per_unit_time_fit["smallest_calls"] = grouped_gemm_smallest_calls(
+            int(df.router_topk.iloc[0]), int(df.expert_parallel_size.iloc[0]), block_size_m_for_tokens(ranges, 1),
+        )
+    elif tuple(feature_cols) == MOE_SHUFFLING_FEATURES:
+        per_unit_time_fit["smallest_calls"] = moe_shuffling_smallest_calls(int(df.router_topk.iloc[0]))
+        per_unit_time_fit["ratio_only_columns"] = len(MOE_LOAD_IMBALANCE_FEATURES)
+    if per_unit_time_fit:
+        kwargs.update(per_unit_time_fit)
+        if resolve_layer_contract is not None:
+            kwargs["layer_contract"] = resolve_layer_contract(model_name)
+        if input_file is not None:
+            kwargs["input_file"] = input_file
+    model = train(model_name=model_name, df=df, feature_cols=feature_cols, target_col=target_col, **kwargs)
+    if ranges is not None:
+        model._frontier_block_size_m_ranges = ranges
+    if model_name == "moe_grouped_gemm" and permutation_fused:
+        model._frontier_moe_permutation_fused = True
+    return model
 
 
 def _validate_moe_columns(moe_df: pd.DataFrame) -> None:
@@ -243,15 +299,16 @@ def _validate_moe_columns(moe_df: pd.DataFrame) -> None:
 class MoeDatasetTraining:
     """MoE profiling dataset admission and per-operator training."""
 
-    def _train_model(self, model_name, df, feature_cols, target_col, persist_exact_lookup=True):
+    def _train_model(self, model_name, df, feature_cols, target_col, persist_exact_lookup=True, **fit_arguments):
         if (model_name != "moe_grouped_gemm"
                 or not getattr(getattr(self, "_replica_config", None), "moe_skip_padding", False)):
-            return super()._train_model(model_name, df, feature_cols, target_col, persist_exact_lookup)
+            return super()._train_model(model_name, df, feature_cols, target_col, persist_exact_lookup, **fit_arguments)
         from frontier.execution_time_predictor.moe_empty_launch import split_empty_launch_rows
         loaded, table = split_empty_launch_rows(df)
         self._moe_empty_training_table = table
         try:
-            model = super()._train_model(model_name, loaded, feature_cols, target_col, persist_exact_lookup)
+            model = super()._train_model(
+                model_name, loaded, feature_cols, target_col, persist_exact_lookup, **fit_arguments)
         finally:
             self._moe_empty_training_table = None
         model._frontier_moe_empty_launch_table = table
@@ -542,18 +599,11 @@ class MoeDatasetTraining:
             op_df, feature_cols = select_moe_operator_features(model_name, op_df)
             logger.info(f"  {model_name}: features {feature_cols} (TP={moe_tp_key})")
 
-            models[model_name] = self._train_model(
-                model_name=model_name,
-                df=op_df,
-                feature_cols=feature_cols,
-                target_col=target_col,
+            models[model_name] = train_moe_operator(
+                self._train_model, model_name=model_name, df=op_df, feature_cols=feature_cols,
+                target_col=target_col, permutation_fused=permutation_fused,
+                resolve_layer_contract=self._resolve_typed_linear_contract, input_file=self._moe_input_file,
             )
-            if model_name == "moe_grouped_gemm" and permutation_fused:
-                models[model_name]._frontier_moe_permutation_fused = True
-            from frontier.moe_load_imbalance import moe_grouped_gemm_schema
-            schema = moe_grouped_gemm_schema(feature_cols)
-            if schema is not None and schema.uses_block_size_m_ranges:
-                models[model_name]._frontier_block_size_m_ranges = block_size_m_ranges(op_df)
             logger.info(f"Trained MoE model: {model_name}")
 
         return models

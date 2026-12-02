@@ -258,6 +258,9 @@ def _batch(*, phase: str) -> SimpleNamespace:
     if phase == "prefill":
         return SimpleNamespace(
             id=11,
+            spec_decode_metadata=None,
+            request_is_decoding=[False],
+            num_context_tokens=[0],
             size=1,
             num_tokens=[16],
             total_num_tokens=16,
@@ -274,6 +277,9 @@ def _batch(*, phase: str) -> SimpleNamespace:
         )
     return SimpleNamespace(
         id=12,
+        spec_decode_metadata=None,
+        request_is_decoding=[True],
+        num_context_tokens=[128],
         size=1,
         num_tokens=[1],
         total_num_tokens=1,
@@ -308,8 +314,6 @@ def _build_predictor(config: BaseModelConfig, gdn: GDNPredictor):
     )
     predictor._num_layers_per_pipeline_stage = config.num_layers
     predictor._moe_routing_distribution_type = "synthetic"
-    predictor._attention_decode_batching_overhead_fraction = 0.0
-    predictor._attention_prefill_batching_overhead_fraction = 0.0
     predictor._log_architecture_attention_shape = lambda _batch: None
     predictor._supports_operation = lambda _operation: True
     predictor._require_predictions_for_measurement_type = lambda *_args: None
@@ -329,7 +333,7 @@ def _build_predictor(config: BaseModelConfig, gdn: GDNPredictor):
         "_get_attention_layer_post_proj_execution_time",
         "_get_attention_rope_execution_time",
     ):
-        setattr(predictor, method_name, lambda _batch: 0.1)
+        setattr(predictor, method_name, lambda _batch, *work: 0.1)
     return predictor
 
 
@@ -614,13 +618,6 @@ def test_hybrid_gdn_real_simulator_cpu_e2e(tmp_path: Path, monkeypatch) -> None:
     predictor._replica_config = replica
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._num_layers_per_pipeline_stage = model.num_layers
-    predictor._monolithic_routing_details = {
-        request_id: {
-            layer_id: {expert_id: 1.0 / 8.0 for expert_id in range(8)}
-            for layer_id in range(model.num_layers)
-        }
-        for request_id in range(32)
-    }
 
     def fake_internal(
         *args,
@@ -734,7 +731,15 @@ def test_hybrid_gdn_real_simulator_cpu_e2e(tmp_path: Path, monkeypatch) -> None:
         lambda *_args, **_kwargs: prepared_manager,
     )
 
-    Simulator(config).run()
+    simulator = Simulator(config)
+    predictor._monolithic_routing_details = {
+        replica_id: {
+            layer_id: {expert_id: 1.0 / 8.0 for expert_id in range(8)}
+            for layer_id in range(model.num_layers)
+        }
+        for replica_id in simulator._clusters[ClusterType.MONOLITHIC].replicas
+    }
+    simulator.run()
 
     final_dir = output_root / model._model_name / "offline_batch" / "hybrid_sim"
     request_metrics = final_dir / "request_metrics.csv"

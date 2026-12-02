@@ -12,7 +12,6 @@ import os
 import numpy as np
 import pandas as pd
 
-from frontier.execution_time_predictor.profiling_dataframe_loaders import load_cpu_overhead_dataframe
 from frontier.attention.families import (
     DENSE_ATTENTION_FAMILY,
     DENSE_ATTENTION_KV_CACHE_EXTRACT,
@@ -31,8 +30,18 @@ from frontier.attention.string_coercion import coerce_truthy_int
 from frontier.config import global_vars
 from frontier.execution_time_predictor.kernel_gap import KernelCountTraining
 from frontier.execution_time_predictor.moe_dataset_training import (
-    block_size_m_ranges,
+    train_moe_operator,
     select_moe_operator_features,
+)
+from frontier.execution_time_predictor.per_unit_times import (
+    EstimatorUndefined,
+    PerUnitTimeRegressor,
+    SmallestCalls,
+    work_counts_of_calls,
+)
+from frontier.execution_time_predictor.profiling_dataframe_loaders import (
+    dense_attention_rows,
+    load_cpu_overhead_dataframe,
 )
 from frontier.execution_time_predictor.prediction_model_identity import (
     _add_layer_contract_to_training_context,
@@ -46,6 +55,12 @@ from frontier.execution_time_predictor.prediction_model_identity import (
     _resolve_model_architecture_profile,
     _resolve_model_architecture_profile_id,
     _serialize_selected_layer_cache_identity,
+)
+from frontier.operator_work.attention import (
+    attention_smallest_calls,
+    attention_work_of_profiling_rows,
+    decode_work_counts_to_fit,
+    prefill_work_counts_to_fit,
 )
 from frontier.logger import init_logger
 from frontier.model_architectures import ResolvedLayerContract
@@ -78,6 +93,139 @@ from typing import Any, Dict, List, Optional, Tuple
 
 
 logger = init_logger(__name__)
+
+
+def operator_training_rows(
+    model_name: str, df: pd.DataFrame, feature_cols: List[str], target_col: str,
+    smallest_calls: Optional[SmallestCalls],
+) -> pd.DataFrame:
+    """The rows a model is trained on: those without a missing feature or measured time.
+
+    A per-unit fit keeps a row without a measured time: it refuses to train on one instead of leaving it out.
+    """
+    required_cols = feature_cols + ([target_col] if smallest_calls is None else [])
+    nan_row_mask = df[required_cols].isna().any(axis=1)
+    nan_row_count = int(nan_row_mask.sum())
+    if nan_row_count > 0:
+        logger.warning(
+            "Dropping %d/%d rows with NaN feature/target values before training %s "
+            "(target=%s).",
+            nan_row_count,
+            len(df),
+            model_name,
+            target_col,
+        )
+        df = df.loc[~nan_row_mask].copy()
+    if len(df) == 0:
+        raise ValueError(
+            f"Training data for model {model_name} is empty after dropping NaN rows "
+            f"(target={target_col})."
+        )
+    return df
+
+
+def fit_operator_model(
+    model_name: str, features: pd.DataFrame, target: pd.Series, model_hash: str,
+    estimator_and_params: Tuple[BaseEstimator, Dict[str, Any]], get_scorer,
+    k_fold_cv_splits: int, num_training_job_threads: int,
+    *, smallest_calls: Optional[SmallestCalls] = None, ratio_only_columns: int = 0,
+    input_file: Optional[str] = None,
+) -> BaseEstimator:
+    """Fit the predictor type's regressor to an operator's measured time.
+
+    With ``smallest_calls`` the features are work counts, but for the last
+    ``ratio_only_columns``, and the model is a ``PerUnitTimeRegressor``: the
+    regressor is fitted to the ratio of the measured time to the time the
+    per-unit times give, and a table the per-unit times are undefined on stops
+    the training.
+    """
+    estimator, grid_search_params = estimator_and_params
+
+    def fit_regressor(rows, values):
+        if len(rows) == 1:
+            # Cross-validation needs two rows, and every grid candidate fitted on one row predicts that row's value.
+            fitted = estimator.fit(rows, values)
+            logger.info(f"✓ Trained model {model_name} on its single row")
+            return fitted
+        grid_search = GridSearchCV(
+            estimator=estimator, param_grid=grid_search_params, scoring=get_scorer(),
+            cv=min(k_fold_cv_splits, len(rows)), n_jobs=num_training_job_threads,
+        )
+        grid_search.fit(rows, values)
+        logger.info(f"✓ Trained model {model_name} with MAPE {-grid_search.score(rows, values)}%")
+        return grid_search.best_estimator_
+
+    if smallest_calls is None:
+        model = fit_regressor(features, target)
+    else:
+        measured_time = target.to_numpy(dtype=float)
+        work_counts = features.columns[: len(features.columns) - ratio_only_columns]
+        calls = work_counts_of_calls(smallest_calls, work_counts)
+        try:
+            model = PerUnitTimeRegressor.from_work_counts(
+                features, measured_time, calls, fit_regressor, model_name, ratio_only_columns,
+            )
+        except EstimatorUndefined as undefined:
+            raise EstimatorUndefined(f"{model_name} ({input_file}): {undefined}") from undefined
+        model.per_unit_times.log_best_fits(model_name, features[work_counts], measured_time, work_counts)
+    # Persist feature metadata for runtime on-demand prediction (e.g., moe_grouped_gemm load imbalance mode).
+    model._frontier_feature_names = list(features.columns)
+    model._frontier_target_col = target.name
+    # Tie the trained estimator to its cache hash so prediction caches can include model identity.
+    model._frontier_model_hash = model_hash
+    return model
+
+
+def dense_attention_kernel_fits(rows: pd.DataFrame, measurement_type: MeasurementType):
+    """Yield each kernel's measured rows, counts and smallest calls in table order."""
+    mixed = rows["is_true_mixed_batch"]
+    prefill = ~mixed & rows["is_prefill"]
+    decode = ~mixed & ~rows["is_prefill"]
+    event = measurement_type in (MeasurementType.CUDA_EVENT, MeasurementType.DEVICE_EVENT)
+    if not event and measurement_type != MeasurementType.KERNEL_ONLY:
+        raise ValueError(f"Unsupported measurement_type={measurement_type!r}")
+    standard_prefill = prefill & (rows["prefill_chunk_size"] > 0)
+    if (event or prefill.any()) and not standard_prefill.any():
+        raise ValueError("No standard prefill rows (prefill_chunk_size > 0) found in attention profiling data.")
+    if not event and not decode.any():
+        raise ValueError("No standard decode rows found in kernel-only attention profiling data.")
+    multi_prefill = prefill & (rows["is_mixed_batch"] | (rows["batch_size"] > 1))
+    for role, selected in (
+        (AttentionOperatorRole.PREFILL_KERNEL, standard_prefill | multi_prefill | mixed),
+        (AttentionOperatorRole.DECODE_KERNEL, decode | mixed),
+    ):
+        is_prefill = role is AttentionOperatorRole.PREFILL_KERNEL
+        if not selected.any() or (is_prefill and not standard_prefill.any()):
+            continue
+        name = get_enabled_predictor_metric_name_by_role(DENSE_ATTENTION_FAMILY, role)
+        target = f"time_stats.{name}.median"
+        if not is_prefill and event and target not in rows:
+            continue
+        measured = rows.loc[selected].dropna(subset=[target])
+        if measured.empty:
+            raise ValueError(f"No measured {name} times in the selected attention rows (target={target}).")
+        work = attention_work_of_profiling_rows(measured)
+        columns = list((prefill_work_counts_to_fit if is_prefill else decode_work_counts_to_fit)(work))
+        if is_prefill:
+            for count, consequence in (
+                ("prefill_requests", "a call has one fixed time whatever its number of requests"),
+                ("key_tokens", "cached context is priced through query_key_pairs alone"),
+            ):
+                if count not in columns:
+                    logger.info("%s omits %s: %s", name, count, consequence)
+        elif "longest_decode_context_tokens" not in columns:
+            logger.info(
+                "%s omits longest_decode_context_tokens: a call is priced by its summed context "
+                "whatever the lengths of its requests",
+                name,
+            )
+        yield dict(
+            model_name=name,
+            df=measured.assign(**{c: work[c] for c in columns}),
+            feature_cols=columns,
+            target_col=target,
+            smallest_calls=attention_smallest_calls(work, columns),
+        )
 
 
 class PredictionFamilyTrainers(KernelCountTraining):
@@ -417,19 +565,11 @@ class PredictionFamilyTrainers(KernelCountTraining):
                         training_context=op_training_context,
                     )
                     train_kwargs.update(_layer_contract_kwargs(op_layer_contract))
-                    models[model_name] = self._train_single_model(
-                        **train_kwargs,
-                    )
-                    if model_name == "moe_grouped_gemm" and permutation_fused:
-                        models[model_name]._frontier_moe_permutation_fused = True
-                    from frontier.moe_load_imbalance import moe_grouped_gemm_schema
-                    schema = moe_grouped_gemm_schema(op_feature_cols,
+                    models[model_name] = train_moe_operator(
+                        self._train_single_model, **train_kwargs, permutation_fused=permutation_fused,
                         native_context=operator_facts[model_name]["native_context"]
-                        if position and not operator_facts[model_name]["spec"].ep_agnostic else None)
-                    if schema is not None and schema.uses_block_size_m_ranges:
-                        models[model_name]._frontier_block_size_m_ranges = block_size_m_ranges(
-                            op_moe_df
-                        )
+                        if position and not operator_facts[model_name]["spec"].ep_agnostic else None,
+                    )
                     trained_model_signatures.add(model_signature)
                     logger.info(f"Trained {model_name} for {cluster_type} with features: {op_feature_cols}")
 
@@ -963,7 +1103,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
             trained_model_signatures.add(attention_signature)
             return models
 
-        attention_df = self._get_attention_df_with_derived_features(attention_df)
+        attention_df = dense_attention_rows(attention_df)
         logger.info(f"Loaded {len(attention_df)} rows for attention core training")
         measurement_type = self._active_measurement_type
         dense_attention_model_names = get_enabled_predictor_metric_names(
@@ -1009,192 +1149,22 @@ class PredictionFamilyTrainers(KernelCountTraining):
             trained_model_signatures.add(kv_cache_model_signature)
             logger.info(f"Trained {kv_cache_model_name} for {cluster_type}")
 
-        # Split data for prefill and decode.
-        # Mixed-batch prefill rows in attention_combined.csv use prefill_chunk_size=0,
-        # so standard prefill training must keep only rows with positive chunk size.
-        true_mixed_df = attention_df[attention_df["is_true_mixed_batch"]].copy()
-        standard_df = attention_df[~attention_df["is_true_mixed_batch"]].copy()
-        prefill_df = standard_df[~standard_df["is_decode"]].copy()
-        decode_df = standard_df[standard_df["is_decode"]].copy()
-        is_event = measurement_type in (MeasurementType.CUDA_EVENT, MeasurementType.DEVICE_EVENT)
-        if not is_event and measurement_type != MeasurementType.KERNEL_ONLY:
-            raise ValueError(f"Unsupported measurement_type={measurement_type!r}")
-        family_name = self._measurement_family_name(measurement_type)
-        # Event tables always profile prefill attention. Kernel-only tables
-        # profile it for two-stream eager pricing, whose eager steps take their
-        # device stream from kernel-only operator tables.
-        trains_prefill = is_event or not prefill_df.empty
-        if trains_prefill:
-            if "prefill_chunk_size" not in prefill_df.columns:
-                raise ValueError(
-                    "Missing required column 'prefill_chunk_size' in attention profiling data."
-                )
-            standard_prefill_df = prefill_df[prefill_df["prefill_chunk_size"] > 0].copy()
-
-            prefill_model_name = get_enabled_predictor_metric_name_by_role(
-                DENSE_ATTENTION_FAMILY,
-                AttentionOperatorRole.PREFILL_KERNEL,
+        for fit in dense_attention_kernel_fits(attention_df, measurement_type):
+            name = fit["model_name"]
+            models[name] = self._train_single_model(
+                **fit, execution_time_predictor_config=execution_time_predictor_config, training_context=training_context,
             )
-            prefill_model_signature = f"{prefill_model_name}_{attention_signature}"
-            if prefill_model_signature not in trained_model_signatures:
-                if len(standard_prefill_df) == 0:
-                    raise ValueError(
-                        "No standard prefill rows (prefill_chunk_size > 0) found in "
-                        f"{family_name} attention profiling data."
-                    )
-                models[prefill_model_name] = self._train_single_model(
-                    model_name=prefill_model_name,
-                    df=standard_prefill_df,
-                    feature_cols=list(dense_attention_feature_columns[prefill_model_name]),
-                    target_col=dense_attention_target_columns[prefill_model_name],
-                    execution_time_predictor_config=execution_time_predictor_config,
-                    training_context=training_context,
-                )
-                trained_model_signatures.add(prefill_model_signature)
-                logger.info(f"Trained {family_name} {prefill_model_name} for {cluster_type}")
+            trained_model_signatures.add(f"{name}_{attention_signature}")
 
-            extract_model_signature = f"{DENSE_ATTENTION_KV_CACHE_EXTRACT.name}_{attention_signature}"
-            if (
-                global_vars.get_kv_connector() == "p2p_nccl"
-                and extract_model_signature not in trained_model_signatures
-            ):
-                models.update(
-                    self._train_kv_cache_extract_model(
-                        standard_prefill_df,
-                        replica_scheduler_config.block_size,
-                        execution_time_predictor_config,
-                        training_context,
-                    )
-                )
-                trained_model_signatures.add(extract_model_signature)
-
-        decode_model_name = get_enabled_predictor_metric_name_by_role(
-            DENSE_ATTENTION_FAMILY,
-            AttentionOperatorRole.DECODE_KERNEL,
-        )
-        decode_model_signature = f"{decode_model_name}_{attention_signature}"
-        if is_event:
-            if decode_model_signature not in trained_model_signatures:
-                if len(decode_df) == 0:
-                    logger.info(
-                        "Skipping eager %s training for %s - no standard decode rows",
-                        decode_model_name,
-                        cluster_type,
-                    )
-                else:
-                    decode_feature_cols = list(
-                        dense_attention_feature_columns[decode_model_name]
-                    )
-                    missing_decode_cols = [
-                        col
-                        for col in [
-                            *decode_feature_cols,
-                            dense_attention_target_columns[decode_model_name],
-                        ]
-                        if col not in decode_df.columns
-                    ]
-                    if missing_decode_cols:
-                        logger.info(
-                            "Skipping eager %s training for %s - missing decode feature columns %s",
-                            decode_model_name,
-                            cluster_type,
-                            missing_decode_cols,
-                        )
-                    else:
-                        models[decode_model_name] = self._train_single_model(
-                            model_name=decode_model_name,
-                            df=decode_df,
-                            feature_cols=decode_feature_cols,
-                            target_col=dense_attention_target_columns[decode_model_name],
-                            execution_time_predictor_config=execution_time_predictor_config,
-                            training_context=training_context,
-                        )
-                        trained_model_signatures.add(decode_model_signature)
-                        logger.info(f"Trained eager {decode_model_name} for {cluster_type}")
-        else:
-            if decode_model_signature not in trained_model_signatures:
-                if len(decode_df) == 0:
-                    raise ValueError(
-                        "No standard decode rows found in kernel-only attention profiling data."
-                    )
-                models[decode_model_name] = self._train_single_model(
-                    model_name=decode_model_name,
-                    df=decode_df,
-                    feature_cols=list(dense_attention_feature_columns[decode_model_name]),
-                    target_col=dense_attention_target_columns[decode_model_name],
-                    execution_time_predictor_config=execution_time_predictor_config,
-                    training_context=training_context,
-                )
-                trained_model_signatures.add(decode_model_signature)
-                logger.info(f"Trained {decode_model_name} for {cluster_type}")
-
-        # ========== Part 3: Mixed-batch prefill model (optional, high-dimensional) ==========
-        # attn_prefill_mixed uses 12 features and requires on-demand prediction at runtime
-        # Check if profiling data contains mixed-batch features
-        mixed_batch_model_signature = f"attn_prefill_mixed_{attention_signature}"
-        if trains_prefill and mixed_batch_model_signature not in trained_model_signatures:
-            # Check for mixed-batch specific columns in the dataframe
-            required_mixed_features = self.ATTN_PREFILL_MIXED_FEATURES
-            has_mixed_batch_data = all(feat in prefill_df.columns for feat in required_mixed_features)
-            
-            if has_mixed_batch_data:
-                logger.info(f"Training attn_prefill_mixed with {len(required_mixed_features)} features for {cluster_type}")
-                
-                # Filter for mixed-prefill rows (exclude true mixed prefill+decode rows)
-                mixed_batch_df = prefill_df[
-                    prefill_df["is_mixed_batch"] | (prefill_df["batch_size"] > 1)
-                ].copy()
-                
-                if len(mixed_batch_df) > 0:
-                    models["attn_prefill_mixed"] = self._train_single_model(
-                        model_name="attn_prefill_mixed",
-                        df=mixed_batch_df,
-                        feature_cols=required_mixed_features,
-                        target_col="time_stats.attn_prefill.median",  # Same target column as attn_prefill
-                        execution_time_predictor_config=execution_time_predictor_config,
-                        training_context=training_context,
-                        persist_exact_lookup=True,
-                    )
-                    trained_model_signatures.add(mixed_batch_model_signature)
-                    logger.info(f"Trained attn_prefill_mixed with {len(mixed_batch_df)} samples for {cluster_type}")
-                else:
-                    logger.warning(f"No mixed-batch data (batch_size > 1) available for attn_prefill_mixed in {cluster_type}")
-            else:
-                missing_features = [f for f in required_mixed_features if f not in prefill_df.columns]
-                logger.info(f"Skipping attn_prefill_mixed for {cluster_type} - missing features: {missing_features}")
-
-        decode_in_mixed_signature = f"attn_decode_in_mixed_{attention_signature}"
-        if decode_in_mixed_signature not in trained_model_signatures:
-            required_decode_mixed_features = self.ATTN_DECODE_IN_MIXED_FEATURES
-            has_decode_mixed_data = all(
-                feat in true_mixed_df.columns for feat in required_decode_mixed_features
-            )
-            if has_decode_mixed_data:
-                if len(true_mixed_df) > 0:
-                    models["attn_decode_in_mixed"] = self._train_single_model(
-                        model_name="attn_decode_in_mixed",
-                        df=true_mixed_df,
-                        feature_cols=required_decode_mixed_features,
-                        target_col="time_stats.attn_decode.median",
-                        execution_time_predictor_config=execution_time_predictor_config,
-                        training_context=training_context,
-                        persist_exact_lookup=True,
-                    )
-                    trained_model_signatures.add(decode_in_mixed_signature)
-                    logger.info(
-                        f"Trained attn_decode_in_mixed with {len(true_mixed_df)} samples for {cluster_type}"
-                    )
-                else:
-                    logger.info(
-                        f"Skipping attn_decode_in_mixed for {cluster_type} - no true mixed rows"
-                    )
-            else:
-                missing_features = [
-                    f for f in required_decode_mixed_features if f not in true_mixed_df.columns
-                ]
-                logger.info(
-                    f"Skipping attn_decode_in_mixed for {cluster_type} - missing features: {missing_features}"
-                )
+        if global_vars.get_kv_connector() == "p2p_nccl":
+            standard_prefill = attention_df[
+                attention_df.is_prefill & ~attention_df.is_true_mixed_batch & (attention_df.prefill_chunk_size > 0)
+            ]
+            if not standard_prefill.empty:
+                models.update(self._train_kv_cache_extract_model(
+                    standard_prefill, replica_scheduler_config.block_size, execution_time_predictor_config,
+                    training_context,
+                ))
 
         trained_model_signatures.add(attention_signature)
         return models
@@ -1241,7 +1211,6 @@ class PredictionFamilyTrainers(KernelCountTraining):
         return {model_name: model}
 
     @staticmethod
-
     def _is_mla_family(model_config) -> bool:
         """Return True when the model binds to the latent-MLA attention family."""
         if model_config is None:
@@ -1658,6 +1627,8 @@ class PredictionFamilyTrainers(KernelCountTraining):
         persist_exact_lookup: bool = True,
         layer_contract: Optional[ResolvedLayerContract] = None,
         count_kernels: bool = True,
+        smallest_calls: Optional[SmallestCalls] = None,
+        ratio_only_columns: int = 0,
     ) -> BaseEstimator:
         """Train a single model and register it under the active measurement family.
 
@@ -1695,7 +1666,10 @@ class PredictionFamilyTrainers(KernelCountTraining):
                 persist_exact_lookup=persist_exact_lookup,
                 layer_contract=layer_contract,
             )
-            model, profiling_precision = fit(model_name, frame, feature_cols, target_col)
+            model, profiling_precision = fit(
+                model_name, frame, feature_cols, target_col,
+                smallest_calls=smallest_calls, ratio_only_columns=ratio_only_columns,
+            )
             self._store_model_precision(
                 model_name, profiling_precision, model, **_layer_contract_kwargs(layer_contract),
             )
@@ -1738,6 +1712,8 @@ class PredictionFamilyTrainers(KernelCountTraining):
         training_context: Optional[Dict[str, Any]],
         persist_exact_lookup: bool,
         layer_contract: Optional[ResolvedLayerContract],
+        smallest_calls: Optional[SmallestCalls] = None,
+        ratio_only_columns: int = 0,
     ) -> Tuple[BaseEstimator, str]:
         """Load or fit one model; return it with its profiling precision."""
         empty_launch_table = None
@@ -1766,25 +1742,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
 
             raise Exception(f"Training data for model {model_name} is empty.{context_info}")
 
-        required_cols = feature_cols + [target_col]
-        nan_row_mask = df[required_cols].isna().any(axis=1)
-        nan_row_count = int(nan_row_mask.sum())
-        if nan_row_count > 0:
-            logger.warning(
-                "Dropping %d/%d rows with NaN feature/target values before training %s "
-                "(target=%s).",
-                nan_row_count,
-                len(df),
-                model_name,
-                target_col,
-            )
-            df = df.loc[~nan_row_mask].copy()
-        if len(df) == 0:
-            raise ValueError(
-                f"Training data for model {model_name} is empty after dropping NaN rows "
-                f"(target={target_col})."
-            )
-
+        df = operator_training_rows(model_name, df, feature_cols, target_col, smallest_calls)
         profiling_precision = self._get_profiling_precision_from_df(df)
         measurement_type = self._validate_active_measurement_type(df)
         measured_scope = training_context and (
@@ -1808,10 +1766,10 @@ class PredictionFamilyTrainers(KernelCountTraining):
             profiling_precision,
             measurement_type,
         )
-        model_hash = self._get_model_hash(
-            *hash_args,
-            **_layer_contract_kwargs(layer_contract),
-        )
+        hash_kwargs = _layer_contract_kwargs(layer_contract)
+        if smallest_calls is not None:
+            hash_kwargs["per_unit_time_fit"] = (feature_cols, target_col, smallest_calls, ratio_only_columns)
+        model_hash = self._get_model_hash(*hash_args, **hash_kwargs)
         cached_model = self._load_model_from_cache(model_name, model_hash)
         if cached_model is not None:
             if empty_launch_table is not None:
@@ -1907,7 +1865,6 @@ class PredictionFamilyTrainers(KernelCountTraining):
         # initialization to generate missing cache files.
         # ============================================================
 
-        estimator, grid_search_params = self._create_estimator_and_params(execution_time_predictor_config)
         fit_frame = df
         if curve_count_fit:
             from frontier.execution_time_predictor.moe_operator_curves import moe_curve_active_rows
@@ -1916,27 +1873,13 @@ class PredictionFamilyTrainers(KernelCountTraining):
                 fit_frame = active
         X, y = fit_frame[feature_cols], fit_frame[target_col]
 
-        if len(fit_frame) == 1:
-            # Cross-validation needs two rows, and every grid candidate fitted
-            # on one row predicts that row's value.
-            best_estimator = estimator.fit(X, y)
-            logger.info(f"✓ Trained model {model_name} on its single row")
-        else:
-            grid_search = GridSearchCV(
-                estimator=estimator,
-                param_grid=grid_search_params,
-                scoring=self._get_scorer(),
-                cv=min(execution_time_predictor_config.k_fold_cv_splits, len(fit_frame)),
-                n_jobs=execution_time_predictor_config.num_training_job_threads,
-            )
-            grid_search.fit(X, y)
-            logger.info(f"✓ Trained model {model_name} with MAPE {-grid_search.score(X, y)}%")
-            best_estimator = grid_search.best_estimator_
-        # Persist feature metadata for runtime on-demand prediction (e.g., moe_grouped_gemm load imbalance mode).
-        setattr(best_estimator, "_frontier_feature_names", list(feature_cols))
-        setattr(best_estimator, "_frontier_target_col", target_col)
-        # Tie the trained estimator to its cache hash so prediction caches can include model identity.
-        setattr(best_estimator, "_frontier_model_hash", model_hash)
+        best_estimator = fit_operator_model(
+            model_name, X, y, model_hash, self._create_estimator_and_params(execution_time_predictor_config),
+            self._get_scorer, execution_time_predictor_config.k_fold_cv_splits,
+            execution_time_predictor_config.num_training_job_threads,
+            smallest_calls=smallest_calls, ratio_only_columns=ratio_only_columns,
+            input_file=(training_context or {}).get("input_file"),
+        )
         if empty_launch_table is not None:
             best_estimator._frontier_moe_empty_launch_table = empty_launch_table
         if layer_contract is not None:

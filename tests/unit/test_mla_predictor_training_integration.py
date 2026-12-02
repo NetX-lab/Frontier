@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from collections import defaultdict
 from types import SimpleNamespace
 
 import pandas as pd
@@ -117,7 +116,6 @@ def _build_mla_predictor(
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._active_measurement_type = measurement_type
     predictor._block_size = 64
-    predictor._runtime_cache = defaultdict(lambda: defaultdict(dict))
     predictor._replica_config = SimpleNamespace(attn_tensor_parallel_size=1)
     predictor._model_config = SimpleNamespace(
         use_mla=True,

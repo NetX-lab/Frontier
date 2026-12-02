@@ -117,7 +117,7 @@ def test_event_statistics_match_shared_population_contract(event_runtime, monkey
     result = kernel._collect_cuda_event_stats(Mock(), active_steps=2)
 
     assert result == pytest.approx({
-        "min": 1.0, "max": 3.0, "mean": 2.0, "median": 2.0, "std": 1.0,
+        "min": 1.0, "max": 3.0, "mean": 2.0, "median": 2.0, "std": 1.0, "count": 2,
     })
 
 
@@ -128,7 +128,7 @@ def test_device_events_reach_legacy_low_level_kernel(event_runtime, monkeypatch)
     monkeypatch.setattr(kernel, "get_config_dtype_str", lambda dtype, **flags: "float16", raising=False)
     monkeypatch.setattr(kernel, "try_get_optimal_moe_config", lambda **kwargs: {"BLOCK_SIZE_M": 16}, raising=False)
     monkeypatch.setattr(kernel, "moe_align_block_size",
-                        lambda *args, **kwargs: (None, None, torch.tensor([32])), raising=False)
+                        lambda *args, **kwargs: (None, torch.tensor([0, -1, 7]), torch.tensor([32])), raising=False)
     iteration = Mock()
     monkeypatch.setattr(kernel, "_run_fused_moe_iteration", iteration)
 
@@ -138,6 +138,7 @@ def test_device_events_reach_legacy_low_level_kernel(event_runtime, monkeypatch)
     assert result["mean"] == pytest.approx(2.5)
     assert result["block_size_m"] == 16
     assert result["num_tokens_post_padded"] == 32
+    assert result["local_padded_rows"] == 16
     assert json.loads(result["block_size_m_ranges"]) == [[1, 2, 16]]
 
 

@@ -1,0 +1,61 @@
+{
+ "rows": [
+  {
+   "sweep_row_id": "a218d415e2bad8460074f108",
+   "prefill_seq_lens": [
+    1
+   ],
+   "prefill_kv_cache_sizes": [
+    0
+   ],
+   "decode_kv_cache_sizes": []
+  },
+  {
+   "sweep_row_id": "041c667bcb631108df760b94",
+   "prefill_seq_lens": [
+    1,
+    1
+   ],
+   "prefill_kv_cache_sizes": [
+    0,
+    0
+   ],
+   "decode_kv_cache_sizes": []
+  },
+  {
+   "sweep_row_id": "7002eb9f33599b45b82ba062",
+   "prefill_seq_lens": [],
+   "prefill_kv_cache_sizes": [],
+   "decode_kv_cache_sizes": [
+    1
+   ]
+  },
+  {
+   "sweep_row_id": "806df4722aa0ee69f4942a00",
+   "prefill_seq_lens": [
+    1
+   ],
+   "prefill_kv_cache_sizes": [
+    0
+   ],
+   "decode_kv_cache_sizes": [
+    1
+   ]
+  },
+  {
+   "sweep_row_id": "245a93c36f7f2125fb06cb79",
+   "prefill_seq_lens": [
+    3,
+    1
+   ],
+   "prefill_kv_cache_sizes": [
+    2,
+    5
+   ],
+   "decode_kv_cache_sizes": [
+    7,
+    1
+   ]
+  }
+ ]
+}

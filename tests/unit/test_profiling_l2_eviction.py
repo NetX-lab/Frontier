@@ -58,7 +58,7 @@ def test_event_eviction_precedes_each_start_event(monkeypatch):
     assert "kernel_count" not in result
 
 
-def test_native_trace_eviction_is_after_prime_and_outside_each_scope(monkeypatch):
+def test_fused_kernel_trace_keeps_l2_for_each_scope(monkeypatch):
     calls, scopes = [], []
     class Tracer:
         def __init__(self, output):
@@ -76,27 +76,21 @@ def test_native_trace_eviction_is_after_prime_and_outside_each_scope(monkeypatch
         yield
         calls.append("scope_exit")
         scopes.pop()
-    def evict():
-        assert not scopes
-        calls.append("evict")
     def step():
         assert scopes == ["vidur_moe_grouped_gemm"]
         calls.append("operator")
     monkeypatch.setattr(record_function_tracer, "RecordFunctionTracer", Tracer)
-    monkeypatch.setattr(kernel, "l2_cache_eviction", lambda: evict)
+    monkeypatch.setattr(kernel, "l2_cache_eviction", lambda: lambda: calls.append("evict"))
     monkeypatch.setattr(kernel, "torch", SimpleNamespace(profiler=SimpleNamespace(record_function=scope)))
     result = kernel._collect_record_function_stats(step, 3, "unused_cpu_path", "moe_grouped_gemm")
-    assert calls == ["trace_enter", "prime"] + ["evict", "scope_enter", "operator", "scope_exit"] * 3 + ["trace_end"]
+    assert calls == ["trace_enter", "prime"] + ["scope_enter", "operator", "scope_exit"] * 3 + ["trace_end"]
     assert result == {"median": 2.5, "kernel_count": 7, "count": 3}
 
 
 @pytest.mark.parametrize("method", ["cuda_event", "record_function"])
-def test_hot_router_keeps_prefix_between_eviction_and_router(monkeypatch, method):
+@pytest.mark.parametrize("operator", ["gating", "shuffling", "grouped_gemm"])
+def test_moe_observation_cache_state(monkeypatch, method, operator):
     calls = []
-    class Gate:
-        linear_backend = "cpu_fixture"
-        def __call__(self, hidden):
-            calls.append("router")
     class Tracer:
         def __init__(self, output):
             pass
@@ -110,21 +104,40 @@ def test_hot_router_keeps_prefix_between_eviction_and_router(monkeypatch, method
     wrapper.profile_method = method
     wrapper.output_dir = "unused_cpu_path"
     wrapper._evict_l2 = lambda: calls.append("evict")
-    wrapper._materialize_gating_hidden_states = lambda _: object()
-    wrapper._run_prefill_hot_gating_prefix = lambda hidden: calls.append("prefix")
-    wrapper.gating = Gate()
-    wrapper.gating_runtime_context = PREFILL_HOT_MOE_GATING_RUNTIME_CONTEXT
     wrapper.timer_stats_store = SimpleNamespace(clear_stats=lambda: calls.append("clear"), get_stats=lambda: {})
-    wrapper.routing_runtime_metadata = wrapper.gating_runtime_context_metadata = {}
-    wrapper.hidden_dim, wrapper.num_experts, wrapper.router_topk = 16, 8, 2
+    wrapper.hidden_dim = 16
+    wrapper.num_experts = wrapper.num_experts_per_device = wrapper.router_topk = 1
     wrapper.num_tensor_parallel_workers = 1
+    wrapper._dtype = torch.float16
     monkeypatch.setattr(moe, "RecordFunctionTracer", Tracer)
     monkeypatch.setattr(torch.cuda, "synchronize", lambda: calls.append("sync"))
-    wrapper.profile_gating(1)
-    warmups = 1 if method == "record_function" else moe.WARMUP_STEPS
-    expected = ["prefix", "router"] * warmups + ["sync", "clear"]
-    if method == "record_function":
-        expected += ["trace_enter", "prime", "evict", "prefix", "router", "trace_end"]
+    monkeypatch.setattr(torch, "randn", lambda *args, **kwargs: object())
+    monkeypatch.setattr(torch, "tensor", lambda *args, **kwargs: object())
+
+    def observe(*args, **kwargs):
+        calls.append(operator)
+
+    if operator == "gating":
+        wrapper._materialize_gating_hidden_states = lambda _: object()
+        wrapper._run_prefill_hot_gating_prefix = lambda hidden: calls.append("prefix")
+        wrapper.gating_runtime_context = PREFILL_HOT_MOE_GATING_RUNTIME_CONTEXT
+        wrapper.routing_runtime_metadata = wrapper.gating_runtime_context_metadata = {}
+        observe.linear_backend = "cpu_fixture"
+        wrapper.gating = observe
+        wrapper.profile_gating(1)
+    elif operator == "shuffling":
+        wrapper.shuffler = observe
+        wrapper.profile_shuffling(1, routing_inputs=dict(
+            topk_ids=[[0]], expert_token_counts=[1], global_num_experts=1, expert_map=None,
+        ))
     else:
-        expected += ["evict", "prefix", "router"] * moe.ACTIVE_STEPS + ["sync"]
+        wrapper.grouped_gemm = observe
+        wrapper._profile_with_loop([1])
+
+    step = ["prefix", operator] if operator == "gating" else [operator]
+    if method == "record_function":
+        repeats = 1 if operator == "grouped_gemm" else moe.ACTIVE_STEPS
+        expected = step + ["sync", "clear", "trace_enter", "prime"] + step * repeats + ["trace_end"]
+    else:
+        expected = step * moe.WARMUP_STEPS + ["sync", "clear"] + (["evict"] + step) * moe.ACTIVE_STEPS + ["sync"]
     assert calls == expected + ["clear"]
