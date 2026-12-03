@@ -55,7 +55,7 @@ def clean_row(**changes):
 def sample_table(tmp_path, rows):
     directory = tmp_path/'v0.28.0/network/h200_dgx'
     directory.mkdir(parents=True)
-    return _write_table(directory/'summary.csv', rows)
+    return _write_table(directory/'summary.csv', rows, device_sku='h200')
 
 
 def price(path, tmp_path, **settings):

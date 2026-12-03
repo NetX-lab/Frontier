@@ -413,7 +413,7 @@ def load_step5_attention_input_union(
                 continue
             resolved = resolve_measurement_input_paths(
                 config, measurement_type, device=replica.device,
-                model=replica.model_config.get_name(), network_device=replica.network_device,
+                model=replica.model_config.get_name(), network_device=getattr(replica, "network_device", None),
                 cluster_type=role,
                 vllm_spec=(
                     getattr(config, "_vllm_spec", None)
@@ -455,7 +455,7 @@ def load_step5_attention_input_union(
                 producer_family="step5_attention",
                 include_provenance=True,
                 compute_sku=replica.device,
-                network_sku=replica.network_device or replica.device,
+                network_sku=getattr(replica, "network_device", None) or replica.device,
                 uniformity_digest=getattr(manager, "_uniformity_digest", None),
                 include_manifest_identity=(effective_admission_snapshot is not None),
             )
