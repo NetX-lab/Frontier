@@ -129,6 +129,7 @@ from frontier.profiling.cpu_overhead.schema import (
     VALID_SCHEDULING_MODES,
 )
 from frontier.profiling.cpu_overhead.validation import validate_cpu_overhead_dataframe
+from frontier.provenance import StagedGenerationPublisher
 from frontier.types import MeasurementType
 
 logger = init_logger(__name__)
@@ -601,21 +602,34 @@ def main(argv: Sequence[str] | None = None) -> None:
 
     outputs = {MeasurementType.CUDA_EVENT: args.eager_output_file,
                MeasurementType.KERNEL_ONLY: args.kernel_only_output_file}
-    written: list[tuple[MeasurementType, Path]] = []
+    present = [(family, path) for family, path in outputs.items() if family in tables]
     for family, path in outputs.items():
         if family not in tables:
             logger.info("No %s tuples; %s is not written.", family.value, path)
-            continue
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tables[family].to_csv(path, index=False)
-        written.append((family, path))
-        logger.info("Wrote %d %s rows to %s.", len(tables[family]), family.value, path)
-
-    written_paths = tuple(p for _, p in written)
-    for family, path in written:
-        write_offline_provenance_sidecar(
-            primary_artifact_path=path,
-            artifact_paths=written_paths,
+    if not present:
+        return
+    publisher = StagedGenerationPublisher(args.eager_output_file.parent, "cpu_overhead")
+    staged_entries: list[tuple[MeasurementType, Path, Path]] = []
+    seen_relpaths: set[str] = set()
+    for family, flat_path in present:
+        relpath = flat_path.name if flat_path.name not in seen_relpaths else f"{family.value}_{flat_path.name}"
+        seen_relpaths.add(relpath)
+        staged_csv = publisher.register_artifact(
+            relpath,
+            relpath,
+            family.value,
+            flat_path=flat_path,
+        )
+        tables[family].to_csv(staged_csv, index=False)
+        staged_entries.append((family, staged_csv, flat_path))
+    staged_paths = tuple(staged_csv for _, staged_csv, _ in staged_entries)
+    commit_provenance = None
+    for family, staged_csv, flat_path in staged_entries:
+        flat_sidecar = sidecar_path_for(flat_path)
+        staged_sidecar = publisher.staged_path(flat_sidecar.name)
+        provenance_env, written_sidecar = write_offline_provenance_sidecar(
+            primary_artifact_path=staged_csv,
+            artifact_paths=staged_paths,
             lineage=lineage,
             producer_family="cpu_overhead",
             op_family="cpu_overhead",
@@ -630,7 +644,17 @@ def main(argv: Sequence[str] | None = None) -> None:
                 "measurement_type": family.value,
                 "engine_fingerprint": lineage.declared_instrumentation.engine_fingerprint,
             },
+            sidecar_output_path=staged_sidecar,
         )
+        publisher.register_mirror(written_sidecar.name, flat_sidecar)
+        if commit_provenance is None:
+            commit_provenance = provenance_env
+    publisher.commit(
+        provenance=commit_provenance,
+        expected_cases=tuple(f"{args.model_name}:{family.value}" for family, _, _ in staged_entries),
+    )
+    for family, _, flat_path in staged_entries:
+        logger.info("Wrote %d %s rows to %s.", len(tables[family]), family.value, flat_path)
 
 
 if __name__ == "__main__":

@@ -43,6 +43,7 @@ from frontier.profiling.common.worker_attestation import (
     write_unverified_debug_quarantine,
     write_verified_provenance_sidecar,
 )
+from frontier.provenance import StagedGenerationPublisher
 from frontier.provenance.contract import DeclaredInstrumentation, LaunchTopology
 
 SCHEMA = "dsa_full_dummy.v1"
@@ -362,13 +363,21 @@ def main(argv: list[str] | None = None) -> None:
                              "engine_tensor_parallel": 1}, graph_mode="FULL").to_json()
         payload.update(result)
         payload["gpu_execution_observed"] = True
-        output.parent.mkdir(parents=True, exist_ok=True)
-        with output.open("x", encoding="utf-8") as handle:
-            json.dump(payload, handle, indent=2)
-            handle.write("\n")
-        write_verified_provenance_sidecar(
-            primary_artifact_path=output,
-            artifact_paths=(output,),
+        if output.exists() or output.is_symlink():
+            raise FileExistsError(f"Output already exists: {output}")
+        publisher = StagedGenerationPublisher(output.parent, "dsa_attention")
+        staged_output = publisher.stage_text(
+            output.name,
+            json.dumps(payload, indent=2) + "\n",
+            logical_name=output.name,
+            measurement_family="CUDA_EVENT",
+            flat_path=output,
+        )
+        flat_sidecar = sidecar_path_for(output)
+        staged_sidecar = publisher.staged_path(flat_sidecar.name)
+        provenance_env, written_sidecar = write_verified_provenance_sidecar(
+            primary_artifact_path=staged_output,
+            artifact_paths=(staged_output,),
             vllm_version_label=args.vllm_version,
             platform=platform,
             op_family="dsa_attention",
@@ -386,6 +395,12 @@ def main(argv: list[str] | None = None) -> None:
             kernel_provenance="standalone_dsa_full_dummy",
             allow_shared_device_uuid=(world_size == 1),
             v1_sidecar=payload,
+            sidecar_output_path=staged_sidecar,
+        )
+        publisher.register_mirror(written_sidecar.name, flat_sidecar)
+        publisher.commit(
+            provenance=provenance_env,
+            expected_cases=(f"{args.model_name}:full_dummy",),
         )
         return
     output.parent.mkdir(parents=True, exist_ok=True)

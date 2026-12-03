@@ -111,6 +111,7 @@ from frontier.profiling.attention.runners.v0_10_2_standalone import (
     _attest_ray_attention_wrappers,
 )
 from frontier.profiling.vllm_adapters import bind_vllm_op_adapter
+from frontier.provenance import StagedGenerationPublisher
 from frontier.provenance.contract import get_operation_contract
 
 
@@ -227,11 +228,12 @@ def _write_attention_sidecar(
     quant_signature: str,
     precision_str: str,
     measurement_type: str,
-) -> None:
+    sidecar_output_path: Optional[Path] = None,
+):
     executed_provider, standalone_stamp = _resolve_attention_executed_provider(
         args.attention_backend
     )
-    write_verified_provenance_sidecar(
+    return write_verified_provenance_sidecar(
         primary_artifact_path=primary_artifact_path,
         artifact_paths=artifact_paths,
         vllm_version_label=args.vllm_version,
@@ -260,6 +262,7 @@ def _write_attention_sidecar(
             "standalone_stamp": standalone_stamp,
             "kernel_provenance": standalone_stamp,
         },
+        sidecar_output_path=sidecar_output_path,
     )
 
 
@@ -672,12 +675,26 @@ def _run_vllm_mla_profile_import(args: argparse.Namespace) -> Path:
             suppressed_production_paths=suppressed_paths,
         )
 
-    output_file.parent.mkdir(parents=True, exist_ok=True)
-    df.to_csv(output_file, index=False)
-    comparison_df.to_csv(comparison_file, index=False)
-    write_offline_provenance_sidecar(
-        primary_artifact_path=output_file,
-        artifact_paths=(output_file, comparison_file),
+    publisher = StagedGenerationPublisher(output_file.parent, "attention")
+    staged_output = publisher.register_artifact(
+        output_file.name,
+        output_file.name,
+        measurement_type,
+        flat_path=output_file,
+    )
+    staged_comparison = publisher.register_artifact(
+        comparison_file.name,
+        comparison_file.name,
+        measurement_type,
+        flat_path=comparison_file,
+    )
+    df.to_csv(staged_output, index=False)
+    comparison_df.to_csv(staged_comparison, index=False)
+    flat_sidecar = sidecar_path_for(output_file)
+    staged_sidecar = publisher.staged_path(flat_sidecar.name)
+    provenance_env, written_sidecar = write_offline_provenance_sidecar(
+        primary_artifact_path=staged_output,
+        artifact_paths=(staged_output, staged_comparison),
         lineage=lineage,
         producer_family="attention",
         op_family="attention",
@@ -694,6 +711,16 @@ def _run_vllm_mla_profile_import(args: argparse.Namespace) -> Path:
             "measurement_type": measurement_type,
             "comparison_file": comparison_file.name,
         },
+        sidecar_output_path=staged_sidecar,
+    )
+    publisher.register_mirror(written_sidecar.name, flat_sidecar)
+    publisher.commit(
+        provenance=provenance_env,
+        expected_cases=(f"{model}:mla_import:{measurement_type}",),
+        allow_extrapolated=(
+            provenance_env.verification_status == "extrapolated"
+            or provenance_env.extrapolation.has_extrapolated_rows
+        ),
     )
     print(f"Saved vLLM MLA imported attention results to {output_file}")
     print(f"Saved vLLM MLA groundtruth comparison to {comparison_file}")
@@ -1067,8 +1094,6 @@ def main():
         "suppressed_paths": suppressed_paths,
     }
 
-    os.makedirs(args.output_dir, exist_ok=True)
-
     # Display execution mode
     if args.disable_ray:
         available_gpus = _get_available_gpus(args.num_gpus)
@@ -1137,11 +1162,19 @@ def main():
         )
         path = build_profile_method_output_path(output_root=args.output_dir, profiling_type="compute",
             hardware=args.device, model_name=model, op_name="attention", profile_method=args.profile_method)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        rows.to_csv(path, index=False)
-        _write_attention_sidecar(
-            primary_artifact_path=path,
-            artifact_paths=(path,),
+        publisher = StagedGenerationPublisher(path.parent, "attention")
+        staged_csv = publisher.register_artifact(
+            path.name,
+            path.name,
+            measurement_type,
+            flat_path=path,
+        )
+        rows.to_csv(staged_csv, index=False)
+        flat_sidecar = sidecar_path_for(path)
+        staged_sidecar = publisher.staged_path(flat_sidecar.name)
+        provenance_env, written_sidecar = _write_attention_sidecar(
+            primary_artifact_path=staged_csv,
+            artifact_paths=(staged_csv,),
             attestation_state=attestation_state,
             args=args,
             model_name=model,
@@ -1149,6 +1182,12 @@ def main():
             quant_signature=quant_signature,
             precision_str=precision_str,
             measurement_type=measurement_type,
+            sidecar_output_path=staged_sidecar,
+        )
+        publisher.register_mirror(written_sidecar.name, flat_sidecar)
+        publisher.commit(
+            provenance=provenance_env,
+            expected_cases=(f"{model}:sweep:{measurement_type}",),
         )
         return
 
@@ -1364,14 +1403,6 @@ def main():
                 op_name="attention",
                 profile_method=args.profile_method,
             ).parent
-            model_output_dir.mkdir(parents=True, exist_ok=True)
-            with (Path(args.output_dir) / "compute" / args.device / "attention_config.yaml").open(
-                "w",
-                encoding="utf-8",
-            ) as config_file:
-                import yaml
-
-                yaml.dump(vars(args), config_file)
 
             # Load model config for metadata columns
             model_config = model_configs[model]
@@ -1383,9 +1414,9 @@ def main():
             quant_signature = model_config.get_quant_signature()
             measurement_type = profile_method_to_measurement_type(args.profile_method).value
 
-            emitted_csvs: list[Path] = []
+            staged_tables: list[tuple[Path, pd.DataFrame, str]] = []
 
-            # Save standard attention results
+            # Prepare standard attention results
             if not result_df.empty:
                 result_df = _prepare_standard_attention_output_dataframe(
                     result_df,
@@ -1403,11 +1434,11 @@ def main():
                     op_name="attention",
                     profile_method=args.profile_method,
                 )
-                result_df.to_csv(output_file, index=False)
-                emitted_csvs.append(output_file)
-                print(f"\nSaved standard attention results to {output_file}")
+                staged_tables.append(
+                    (output_file, result_df, f"\nSaved standard attention results to {output_file}")
+                )
 
-            # Save mixed-batch results separately
+            # Prepare mixed-batch results separately
             if not mixed_result_df.empty:
                 mixed_result_df = _attach_attention_output_metadata(
                     mixed_result_df,
@@ -1425,11 +1456,11 @@ def main():
                     op_name="attention_mixed",
                     profile_method=args.profile_method,
                 )
-                mixed_result_df.to_csv(mixed_output_file, index=False)
-                emitted_csvs.append(mixed_output_file)
-                print(f"Saved mixed-batch attention results to {mixed_output_file}")
+                staged_tables.append(
+                    (mixed_output_file, mixed_result_df, f"Saved mixed-batch attention results to {mixed_output_file}")
+                )
 
-            # Save true mixed-batch results separately
+            # Prepare true mixed-batch results separately
             if not true_mixed_result_df.empty:
                 true_mixed_result_df = _attach_attention_output_metadata(
                     true_mixed_result_df,
@@ -1447,11 +1478,12 @@ def main():
                     op_name="attention_true_mixed",
                     profile_method=args.profile_method,
                 )
-                true_mixed_result_df.to_csv(true_mixed_output_file, index=False)
-                emitted_csvs.append(true_mixed_output_file)
-                print(
-                    "Saved true mixed-batch attention results to "
-                    f"{true_mixed_output_file}"
+                staged_tables.append(
+                    (
+                        true_mixed_output_file,
+                        true_mixed_result_df,
+                        f"Saved true mixed-batch attention results to {true_mixed_output_file}",
+                    )
                 )
 
             # Always export a combined file when any partition is available.
@@ -1469,15 +1501,40 @@ def main():
                     op_name="attention_combined",
                     profile_method=args.profile_method,
                 )
-                combined_df.to_csv(combined_output_file, index=False)
-                emitted_csvs.append(combined_output_file)
-                print(f"Saved combined results to {combined_output_file}")
+                staged_tables.append(
+                    (combined_output_file, combined_df, f"Saved combined results to {combined_output_file}")
+                )
 
-            if emitted_csvs and "last_receipts" in attestation_state:
-                for csv_path in emitted_csvs:
-                    _write_attention_sidecar(
-                        primary_artifact_path=csv_path,
-                        artifact_paths=tuple(emitted_csvs),
+            if staged_tables and attestation_state.get("last_receipts") is not None:
+                import yaml
+
+                publisher = StagedGenerationPublisher(model_output_dir, "attention")
+                config_flat = Path(args.output_dir) / "compute" / args.device / "attention_config.yaml"
+                publisher.stage_text(
+                    "attention_config.yaml",
+                    yaml.dump(vars(args)),
+                    logical_name="attention_config.yaml",
+                    measurement_family=measurement_type,
+                    flat_path=config_flat,
+                )
+                staged_csv_pairs: list[tuple[Path, Path]] = []
+                for csv_path, df_to_write, _ in staged_tables:
+                    staged_csv = publisher.register_artifact(
+                        csv_path.name,
+                        csv_path.name,
+                        measurement_type,
+                        flat_path=csv_path,
+                    )
+                    df_to_write.to_csv(staged_csv, index=False)
+                    staged_csv_pairs.append((staged_csv, csv_path))
+                staged_csv_paths = tuple(staged_csv for staged_csv, _ in staged_csv_pairs)
+                commit_provenance = None
+                for staged_csv, flat_csv in staged_csv_pairs:
+                    flat_sidecar = sidecar_path_for(flat_csv)
+                    staged_sidecar = publisher.staged_path(flat_sidecar.name)
+                    provenance_env, written_sidecar = _write_attention_sidecar(
+                        primary_artifact_path=staged_csv,
+                        artifact_paths=staged_csv_paths,
                         attestation_state=attestation_state,
                         args=args,
                         model_name=model,
@@ -1485,7 +1542,22 @@ def main():
                         quant_signature=quant_signature,
                         precision_str=precision_str,
                         measurement_type=measurement_type,
+                        sidecar_output_path=staged_sidecar,
                     )
+                    publisher.register_mirror(written_sidecar.name, flat_sidecar)
+                    if commit_provenance is None:
+                        commit_provenance = provenance_env
+                publisher.commit(
+                    provenance=commit_provenance,
+                    expected_cases=tuple(
+                        f"{model}:{flat_csv.stem}:{measurement_type}"
+                        for _, flat_csv in staged_csv_pairs
+                    ),
+                )
+                for _, _, message in staged_tables:
+                    print(message)
+            elif staged_tables:
+                raise RuntimeError("Attention worker attestation did not produce participant receipts")
     except _QuarantineWritten:
         return
     finally:

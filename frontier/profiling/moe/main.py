@@ -76,11 +76,13 @@ from frontier.profiling.common.worker_attestation import (
     detect_platform,
     ensure_unverified_runtime_output_allowed,
     run_preflight_version_and_dependency_checks,
+    sidecar_path_for,
     validate_worker_payloads_or_quarantine,
     write_unverified_debug_quarantine,
     write_verified_provenance_sidecar,
 )
 from frontier.profiling.vllm_adapters import bind_vllm_op_adapter
+from frontier.provenance import StagedGenerationPublisher
 from frontier.provenance.contract import LaunchTopology
 from frontier.profiling.common.output_paths import build_profile_method_output_path
 from frontier.profiling.common.profile_method import (
@@ -1620,15 +1622,6 @@ def main():
             if attestation_state["quarantine_path"] is not None:
                 print(f"Quarantined unverified MoE run to: {attestation_state['quarantine_path']}")
                 return
-            if not config_written:
-                device_dir.mkdir(parents=True, exist_ok=True)
-                config_payload = vars(args).copy()
-                config_payload[
-                    "resolved_expert_parallel_sizes_by_model"
-                ] = resolved_ep_sizes_by_model
-                with (device_dir / "moe_config.yaml").open("w", encoding="utf-8") as config_file:
-                    yaml.dump(config_payload, config_file)
-                config_written = True
             output_file = build_profile_method_output_path(
                 output_root=args.output_dir,
                 profiling_type="compute",
@@ -1637,7 +1630,6 @@ def main():
                 op_name="moe",
                 profile_method=args.profile_method,
             )
-            output_file.parent.mkdir(parents=True, exist_ok=True)
             model_arch = _resolve_model_arch_for_metadata(model_config)
             model_architecture_profile = (
                 model_config.get_model_architecture_profile().profile_id
@@ -1660,12 +1652,33 @@ def main():
                 result_df = _attach_runtime_identity(
                     result_df, args, model, quant_signature
                 )
-            result_df.to_csv(output_file, index=False)
             if attestation_state["last_receipts"] is None:
                 raise RuntimeError("MoE worker attestation did not produce participant receipts")
-            write_verified_provenance_sidecar(
-                primary_artifact_path=output_file,
-                artifact_paths=(output_file,),
+            publisher = StagedGenerationPublisher(output_file.parent, "moe")
+            staged_csv = publisher.register_artifact(
+                output_file.name,
+                output_file.name,
+                measurement_type,
+                flat_path=output_file,
+            )
+            result_df.to_csv(staged_csv, index=False)
+            if not config_written:
+                config_payload = vars(args).copy()
+                config_payload[
+                    "resolved_expert_parallel_sizes_by_model"
+                ] = resolved_ep_sizes_by_model
+                publisher.stage_text(
+                    "moe_config.yaml",
+                    yaml.dump(config_payload),
+                    logical_name="moe_config.yaml",
+                    measurement_family=measurement_type,
+                    flat_path=device_dir / "moe_config.yaml",
+                )
+            flat_sidecar = sidecar_path_for(output_file)
+            staged_sidecar = publisher.staged_path(flat_sidecar.name)
+            provenance_env, written_sidecar = write_verified_provenance_sidecar(
+                primary_artifact_path=staged_csv,
+                artifact_paths=(staged_csv,),
                 vllm_version_label=args.vllm_version,
                 platform=attestation_state["last_platform"],
                 op_family="moe",
@@ -1679,7 +1692,14 @@ def main():
                 model_architecture_profile=model_architecture_profile,
                 quant_signature=quant_signature,
                 source_revision=args.source_revision,
+                sidecar_output_path=staged_sidecar,
             )
+            publisher.register_mirror(written_sidecar.name, flat_sidecar)
+            publisher.commit(
+                provenance=provenance_env,
+                expected_cases=(f"{model}:{measurement_type}",),
+            )
+            config_written = True
             print(f"✓ Saved MoE profiling data to: {output_file}")
     finally:
         if ray_initialized_by_main and ray is not None and ray.is_initialized():

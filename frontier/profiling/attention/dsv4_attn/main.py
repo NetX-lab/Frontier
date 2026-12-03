@@ -81,6 +81,7 @@ from frontier.profiling.common.worker_attestation import (
     run_preflight_version_and_dependency_checks,
     sidecar_path_for,
 )
+from frontier.provenance import StagedGenerationPublisher, atomic_write_text
 
 _RAW_FILE_PATTERN = "dsv4_raw_e*.jsonl"
 _RUNNER_MODULES = {
@@ -152,8 +153,7 @@ def _plan_command(args: argparse.Namespace) -> None:
     print(json.dumps(plan.summary(), indent=2))
     if args.output:
         output = Path(args.output)
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(json.dumps(plan.to_json(), indent=2) + "\n", encoding="utf-8")
+        atomic_write_text(output, json.dumps(plan.to_json(), indent=2) + "\n")
         print(f"[dsv4] wrote plan {output}")
 
 
@@ -313,24 +313,38 @@ def _aggregate_command(args: argparse.Namespace) -> None:
             profile_method=_PROFILE_METHOD_BY_MEASUREMENT[measurement],
         )
         written_paths.append((measurement, path))
+    if not written_paths:
+        raise ValueError("No DSV4 measurement rows produced for aggregation")
+    publisher = StagedGenerationPublisher(written_paths[0][1].parent, "dsv4_attention")
+    staged_written_paths: list[tuple[str, Path]] = []
     for measurement, path in written_paths:
         measurement_rows = rows[measurement]
-        write_rows_csv(measurement_rows, identity, path)
+        staged_csv = publisher.register_artifact(
+            path.name,
+            path.name,
+            measurement,
+            flat_path=path,
+        )
+        write_rows_csv(measurement_rows, identity, staged_csv)
+        staged_written_paths.append((measurement, staged_csv))
         written[measurement] = {"path": str(path), "rows": len(measurement_rows)}
-        print(f"[dsv4] wrote {len(measurement_rows)} {measurement} rows to {path}")
-    _write_aggregate_provenance(
+    emitted_sidecars = _write_aggregate_provenance(
         args=args,
         plan=plan,
         engines=engines,
-        written_paths=written_paths,
+        written_paths=staged_written_paths,
         identity=identity,
         op_family="dsv4_attention",
         executed_provider="dsv4_aggregate",
         model_config=model_config,
         raw_paths=raw_paths,
         lineage=lineage,
+        sidecar_dir=publisher.gen_dir,
     )
-    summary_path.write_text(
+    for (_, flat_path), (_, written_sidecar) in zip(written_paths, emitted_sidecars):
+        publisher.register_mirror(written_sidecar.name, sidecar_path_for(flat_path))
+    publisher.stage_text(
+        summary_path.name,
         json.dumps(
             {
                 "plan": plan.summary(),
@@ -341,8 +355,23 @@ def _aggregate_command(args: argparse.Namespace) -> None:
             indent=2,
         )
         + "\n",
-        encoding="utf-8",
+        logical_name=summary_path.name,
+        measurement_family=written_paths[0][0],
+        flat_path=summary_path,
     )
+    if lineage.verification_status == "partial":
+        publisher.commit_partial(
+            provenance=emitted_sidecars[0][0],
+            expected_cases=tuple(f"engine_{e.engine_index}" for e in plan.engines),
+            observed_cases=tuple(f"engine_{idx}" for idx in sorted(engine_indices)),
+        )
+    else:
+        publisher.commit(
+            provenance=emitted_sidecars[0][0],
+            expected_cases=tuple(f"{args.model_name}:{m}" for m, _ in written_paths),
+        )
+    for measurement, path in written_paths:
+        print(f"[dsv4] wrote {written[measurement]['rows']} {measurement} rows to {path}")
 
 
 def build_parser() -> argparse.ArgumentParser:

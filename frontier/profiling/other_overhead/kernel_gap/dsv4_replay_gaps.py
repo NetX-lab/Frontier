@@ -48,6 +48,7 @@ from frontier.profiling.common.worker_attestation import (
     ensure_unverified_runtime_output_allowed,
     sidecar_path_for,
 )
+from frontier.provenance import StagedGenerationPublisher, atomic_write_text
 
 HOLD_DIAGNOSTICS = "hold_by_step_mode_and_case"
 NUM_GAPS_COLUMN, CHAIN_COLUMN, GPU_NAME_COLUMN = "num_gaps", "chain", "gpu_name"
@@ -248,13 +249,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         reduction = reduce_dsv4_gaps(replay_records)
     except (OSError, ValueError, KeyError, TypeError) as error:
-        args.diagnostics_path.parent.mkdir(parents=True, exist_ok=True)
-        args.diagnostics_path.write_text(json.dumps({"reasons": [str(error)]}, indent=2) + "\n", encoding="utf-8")
+        atomic_write_text(args.diagnostics_path, json.dumps({"reasons": [str(error)]}, indent=2) + "\n")
         print(f"[dsv4_gaps] {error}")
         return 1
-    args.diagnostics_path.parent.mkdir(parents=True, exist_ok=True)
-    args.diagnostics_path.write_text(json.dumps(reduction.diagnostics, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    diagnostics_text = json.dumps(reduction.diagnostics, indent=2, allow_nan=False) + "\n"
     if reduction.reasons:
+        atomic_write_text(args.diagnostics_path, diagnostics_text)
         for reason in reduction.reasons:
             print(f"[dsv4_gaps] {reason}")
         return 1
@@ -266,11 +266,26 @@ def main(argv: list[str] | None = None) -> int:
              CHAIN_COLUMN: f"dsv4_graph_replay:{args.model}:tp{tp}", GPU_NAME_COLUMN: identity[DEVICE_NAME],
              DRIVER_VERSION: identity[DRIVER_VERSION], TORCH_VERSION_COLUMN: identity[TORCH_VERSION],
              CUDA_VERSION_COLUMN: identity[TORCH_CUDA]} for segment in DSV4_EXECUTION_MODES]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows, columns=CSV_COLUMNS).to_csv(path, index=False)
-    write_offline_provenance_sidecar(
-        primary_artifact_path=path,
-        artifact_paths=(path,),
+    publisher = StagedGenerationPublisher(path.parent, "kernel_gap")
+    staged_csv = publisher.register_artifact(
+        path.name,
+        path.name,
+        "KERNEL_ONLY",
+        flat_path=path,
+    )
+    pd.DataFrame(rows, columns=CSV_COLUMNS).to_csv(staged_csv, index=False)
+    publisher.stage_text(
+        args.diagnostics_path.name,
+        diagnostics_text,
+        logical_name=args.diagnostics_path.name,
+        measurement_family="KERNEL_ONLY",
+        flat_path=args.diagnostics_path,
+    )
+    flat_sidecar = sidecar_path_for(path)
+    staged_sidecar = publisher.staged_path(flat_sidecar.name)
+    provenance_env, written_sidecar = write_offline_provenance_sidecar(
+        primary_artifact_path=staged_csv,
+        artifact_paths=(staged_csv,),
         lineage=lineage,
         producer_family="kernel_gap",
         op_family="kernel_gap",
@@ -278,6 +293,12 @@ def main(argv: list[str] | None = None) -> int:
         measurement_family="KERNEL_ONLY",
         model_name=args.model,
         v1_sidecar={"model": args.model, "device": args.device, "tp_size": int(tp), "rows": len(rows)},
+        sidecar_output_path=staged_sidecar,
+    )
+    publisher.register_mirror(written_sidecar.name, flat_sidecar)
+    publisher.commit(
+        provenance=provenance_env,
+        expected_cases=tuple(f"{args.model}:tp{tp}:{segment}" for segment in DSV4_EXECUTION_MODES),
     )
     print(f"[dsv4_gaps] wrote {path}: {dict(reduction.values_us)}")
     return 0

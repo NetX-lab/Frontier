@@ -649,7 +649,7 @@ def test_all_ten_offline_reducers_run_pure_cpu_with_positive_lineage_and_extrapo
                 "--parent_evidence", str(gap_parent),
             ]
         ) == 0
-        gap_csv, = gap_out.rglob("kernel_gap.csv")
+        gap_csv, = [p for p in gap_out.rglob("kernel_gap.csv") if "generations" not in p.parts]
         _assert_valid_offline_sidecar(
             gap_csv,
             expected_vllm_version="v0.28.0",
@@ -937,7 +937,7 @@ def test_dsa_and_dsv4_offline_lineage_pure_cpu(monkeypatch, tmp_path):
                 "--model_config_revision", "rev",
             ]
         )
-        dsa_csv, = dsa_out.rglob("attention.csv")
+        dsa_csv, = [p for p in dsa_out.rglob("attention.csv") if "generations" not in p.parts]
         _assert_valid_offline_sidecar(
             dsa_csv,
             expected_vllm_version="v0.28.0",
@@ -1003,7 +1003,7 @@ def test_dsa_and_dsv4_offline_lineage_pure_cpu(monkeypatch, tmp_path):
                 "--model_config_revision", "rev",
             ]
         )
-        dsv4_csv, = dsv4_out.rglob("*.csv")
+        dsv4_csv, = [p for p in dsv4_out.rglob("*.csv") if "generations" not in p.parts]
         _assert_valid_offline_sidecar(
             dsv4_csv,
             expected_vllm_version="v0.28.0",

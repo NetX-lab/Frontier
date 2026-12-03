@@ -235,7 +235,7 @@ def _cli_args(tmp_path, paths):
 def test_cli_writes_complete_csv_at_canonical_path_and_reader_accepts(tmp_path):
     paths = write_records(tmp_path, complete_records())
     assert replay.main(_cli_args(tmp_path, paths)) == 0
-    csv, = (tmp_path / "output").rglob("kernel_gap.csv")
+    csv, = [p for p in (tmp_path / "output").rglob("kernel_gap.csv") if "generations" not in p.parts]
     table = pd.read_csv(csv)
     assert tuple(table.columns) == replay.CSV_COLUMNS
     assert table["execution_mode"].tolist() == list(DSV4_EXECUTION_MODES)

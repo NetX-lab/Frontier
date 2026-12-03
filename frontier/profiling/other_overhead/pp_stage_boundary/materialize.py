@@ -23,6 +23,7 @@ from frontier.profiling.common.offline_provenance import (
 )
 from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.common.worker_attestation import ensure_unverified_runtime_output_allowed
+from frontier.provenance import StagedGenerationPublisher
 
 from frontier.profiling.other_overhead.pp_stage_boundary.backends.vllm_pp_stage_boundary_mapping import (
     _pairing_key,
@@ -386,16 +387,24 @@ def _run_pp_materialization_with_provenance(
         )
         return pd.DataFrame()
 
-    output_csv.parent.mkdir(parents=True, exist_ok=True)
-    validated.to_csv(output_csv, index=False)
     model_name = (
         str(validated["model_name"].iloc[0])
         if "model_name" in validated.columns and len(validated) > 0
         else None
     )
-    write_offline_provenance_sidecar(
-        primary_artifact_path=output_csv,
-        artifact_paths=(output_csv,),
+    publisher = StagedGenerationPublisher(output_csv.parent, "pp_stage_boundary")
+    staged_csv = publisher.register_artifact(
+        output_csv.name,
+        output_csv.name,
+        "PP_STAGE_BOUNDARY",
+        flat_path=output_csv,
+    )
+    validated.to_csv(staged_csv, index=False)
+    flat_sidecar = sidecar_path_for(output_csv)
+    staged_sidecar = publisher.staged_path(flat_sidecar.name)
+    provenance_env, written_sidecar = write_offline_provenance_sidecar(
+        primary_artifact_path=staged_csv,
+        artifact_paths=(staged_csv,),
         lineage=lineage,
         producer_family="pp_stage_boundary",
         op_family="pp_stage_boundary",
@@ -403,6 +412,12 @@ def _run_pp_materialization_with_provenance(
         measurement_family="PP_STAGE_BOUNDARY",
         model_name=model_name,
         v1_sidecar={"kind": kind, "rows": int(len(validated))},
+        sidecar_output_path=staged_sidecar,
+    )
+    publisher.register_mirror(written_sidecar.name, flat_sidecar)
+    publisher.commit(
+        provenance=provenance_env,
+        expected_cases=(f"{model_name or 'pp'}:{kind}",),
     )
     return validated
 

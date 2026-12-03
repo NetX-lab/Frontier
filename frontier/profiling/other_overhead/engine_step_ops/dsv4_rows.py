@@ -7,6 +7,7 @@ forthcoming V4 operator loader, not an execution-time consumer activation.
 from __future__ import annotations
 
 import csv
+import io
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -15,6 +16,7 @@ from frontier.profiling.attention.dsa.rows import _stat_columns
 from frontier.profiling.other_overhead.engine_step_ops.schema import (
     INPUT_SCOPE, LOGITS_SCOPE, SAMPLING_SCOPE, WRITE_SCOPE, ZERO_SCOPE, is_step_scope,
 )
+from frontier.provenance import atomic_write_text
 
 ROW_SCHEMA = "dsv4_model_runner.v1"
 ACTIVITY_CLASSES = ("attention_scope", "step_scope", "model_forward", "unowned")
@@ -106,10 +108,11 @@ def write_csv(path, rows):
     if not rows:
         raise ValueError("Runner profiling produced no rows")
     fields = list(dict.fromkeys(name for row in rows for name in row))
-    with Path(path).open("w", newline="", encoding="utf-8") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(rows)
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=fields)
+    writer.writeheader()
+    writer.writerows(rows)
+    atomic_write_text(Path(path), buf.getvalue())
 
 
 def write_replay_report(raw_path):
@@ -122,6 +125,6 @@ def write_replay_report(raw_path):
             else:
                 {"step": steps, "call": calls, "interval": intervals}[row["kind"]].append(row)
     report = ownership_report(steps, intervals)
-    Path(raw_path).with_suffix(".ownership.json").write_text(json.dumps(report, indent=2) + "\n")
+    atomic_write_text(Path(raw_path).with_suffix(".ownership.json"), json.dumps(report, indent=2) + "\n")
     rows = replay_operator_rows(engine, steps, calls, intervals)
     write_csv(Path(raw_path).with_suffix(".runner.csv"), rows)

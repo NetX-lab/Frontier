@@ -25,6 +25,7 @@ from frontier.profiling.common.worker_attestation import (
     write_unverified_debug_quarantine,
     write_verified_provenance_sidecar,
 )
+from frontier.provenance import StagedGenerationPublisher, atomic_write_text
 from frontier.provenance.contract import LaunchTopology
 
 
@@ -151,7 +152,11 @@ def main(argv=None):
     written_gpu_active_rows = 0
     complete = False
     quarantined = False
+    published = False
     validated_receipts = ()
+    publisher: StagedGenerationPublisher | None = None
+    staged_output: Path | None = None
+    staged_gpu_active_output: Path | None = None
     topology = LaunchTopology(
         launcher="single_process",
         world_size=1,
@@ -161,6 +166,24 @@ def main(argv=None):
         logical_tp_emulation=(int(args.tensor_parallel_size) > 1),
     )
     platform = "cuda"
+
+    def _build_summary(is_complete: bool) -> dict:
+        return {
+            "expected_rows": len(cells),
+            "actual_rows": written_rows,
+            "complete": is_complete,
+            "csv": str(output),
+            "gpu_active_csv": str(gpu_active_output),
+            "gpu_active_rows": written_gpu_active_rows,
+            "expected_gpu_active_rows": sum(c.graph_mode == "none" for c in cells),
+            "stable_rows": (
+                sum(bool(row["stability_pass"]) for row in rows[:written_rows] if row["graph_mode"] != "none")
+                + sum(bool(row["stability_pass"]) for row in gpu_active_rows[:written_gpu_active_rows])
+            ),
+            "admitted": False,
+            "limits": "Development measurements; full-grid qualification and typed admission remain open.",
+        }
+
     try:
         for layer_id, graph_mode in sorted({(c.global_layer_id, c.graph_mode) for c in cells}):
             with VllmStep5AttentionWrapper(
@@ -215,7 +238,10 @@ def main(argv=None):
                 if qpath is not None:
                     quarantined = True
                     return
-                output.parent.mkdir(parents=True, exist_ok=True)
+                if publisher is None:
+                    publisher = StagedGenerationPublisher(output.parent, "step5_attention")
+                    staged_output = publisher.staged_path(output.name)
+                    staged_gpu_active_output = publisher.staged_path(gpu_active_output.name)
                 for cell in (c for c in cells if c.global_layer_id == layer_id and c.graph_mode == graph_mode):
                     result = wrapper.profile(
                         cell, warmup_iterations=args.warmup_iterations,
@@ -232,59 +258,89 @@ def main(argv=None):
                     rows.append(result.event_row)
                     if result.gpu_active_row is not None:
                         gpu_active_rows.append(result.gpu_active_row)
-                    rows_to_dataframe(rows).to_csv(output, index=False)
+                    rows_to_dataframe(rows).to_csv(staged_output, index=False)
                     if gpu_active_rows:
                         rows_to_dataframe(gpu_active_rows, measurement_type="KERNEL_ONLY").to_csv(
-                            gpu_active_output, index=False)
+                            staged_gpu_active_output, index=False)
                     written_rows = len(rows)
                     written_gpu_active_rows = len(gpu_active_rows)
                     print("STEP5_CELL_DONE", len(rows), cell, flush=True)
         complete = True
-    finally:
-        if not quarantined:
-            summary = {"expected_rows": len(cells), "actual_rows": written_rows,
-                       "complete": complete, "csv": str(output),
-                        "gpu_active_csv": str(gpu_active_output),
-                        "gpu_active_rows": written_gpu_active_rows,
-                        "expected_gpu_active_rows": sum(c.graph_mode == "none" for c in cells),
-                        "stable_rows": sum(bool(row["stability_pass"]) for row in rows[:written_rows]
-                                           if row["graph_mode"] != "none")
-                                       + sum(bool(row["stability_pass"]) for row in gpu_active_rows[:written_gpu_active_rows]),
-                       "admitted": False,
-                       "limits": "Development measurements; full-grid qualification and typed admission remain open."}
-            summary_path.parent.mkdir(parents=True, exist_ok=True)
-            summary_path.write_text(json.dumps(summary, indent=2) + "\n")
-            print("STEP5_SUMMARY", json.dumps(summary), flush=True)
-    if complete and not quarantined and validated_receipts:
-        emitted: list[tuple[Path, str]] = []
-        if output.is_file():
-            emitted.append((output, "CUDA_EVENT"))
-        if gpu_active_output.is_file():
-            emitted.append((gpu_active_output, "KERNEL_ONLY"))
-        all_paths = tuple(p for p, _ in emitted)
-        for path, measurement_family in emitted:
-            write_verified_provenance_sidecar(
-                primary_artifact_path=path,
-                artifact_paths=all_paths,
-                vllm_version_label=args.vllm_version,
-                platform=platform,
-                op_family="step5_attention",
-                producer_family="step5_attention",
-                execution_mode="native",
-                measurement_family=measurement_family,
-                launch_topology=topology,
-                participant_receipts=validated_receipts,
-                device_sku=args.device,
-                model_name=args.model,
-                verification_status="development_only",
-                allow_shared_device_uuid=True,
-                v1_sidecar={
-                    "model_name": args.model,
-                    "device": args.device,
-                    "admitted": False,
-                    "measurement_type": measurement_family,
-                },
+        if publisher is not None and validated_receipts:
+            summary = _build_summary(True)
+            emitted: list[tuple[Path, Path, str]] = []
+            if staged_output is not None and staged_output.is_file():
+                publisher.register_artifact(
+                    output.name,
+                    output.name,
+                    "CUDA_EVENT",
+                    flat_path=output,
+                )
+                emitted.append((staged_output, output, "CUDA_EVENT"))
+            if staged_gpu_active_output is not None and staged_gpu_active_output.is_file():
+                publisher.register_artifact(
+                    gpu_active_output.name,
+                    gpu_active_output.name,
+                    "KERNEL_ONLY",
+                    flat_path=gpu_active_output,
+                )
+                emitted.append((staged_gpu_active_output, gpu_active_output, "KERNEL_ONLY"))
+            all_staged = tuple(staged for staged, _, _ in emitted)
+            primary_family = emitted[0][2] if emitted else "CUDA_EVENT"
+            publisher.stage_text(
+                summary_path.name,
+                json.dumps(summary, indent=2) + "\n",
+                logical_name=summary_path.name,
+                measurement_family=primary_family,
+                flat_path=summary_path,
             )
+            commit_provenance = None
+            for staged_csv, flat_csv, measurement_family in emitted:
+                flat_sidecar = sidecar_path_for(flat_csv)
+                staged_sidecar = publisher.staged_path(flat_sidecar.name)
+                provenance_env, written_sidecar = write_verified_provenance_sidecar(
+                    primary_artifact_path=staged_csv,
+                    artifact_paths=all_staged,
+                    vllm_version_label=args.vllm_version,
+                    platform=platform,
+                    op_family="step5_attention",
+                    producer_family="step5_attention",
+                    execution_mode="native",
+                    measurement_family=measurement_family,
+                    launch_topology=topology,
+                    participant_receipts=validated_receipts,
+                    device_sku=args.device,
+                    model_name=args.model,
+                    verification_status="development_only",
+                    allow_shared_device_uuid=True,
+                    v1_sidecar={
+                        "model_name": args.model,
+                        "device": args.device,
+                        "admitted": False,
+                        "measurement_type": measurement_family,
+                    },
+                    sidecar_output_path=staged_sidecar,
+                )
+                publisher.register_mirror(written_sidecar.name, flat_sidecar)
+                if commit_provenance is None:
+                    commit_provenance = provenance_env
+            publisher.commit(
+                provenance=commit_provenance,
+                expected_cases=tuple(
+                    f"{args.model}:cell_{idx}:{c.global_layer_id}:{c.graph_mode}"
+                    for idx, c in enumerate(cells)
+                )
+                or (f"{args.model}:step5_attention",),
+                admitted=False,
+            )
+            published = True
+            print("STEP5_SUMMARY", json.dumps(summary), flush=True)
+    finally:
+        if not quarantined and not published:
+            summary = _build_summary(False)
+            summary_path.parent.mkdir(parents=True, exist_ok=True)
+            atomic_write_text(summary_path, json.dumps(summary, indent=2) + "\n")
+            print("STEP5_SUMMARY", json.dumps(summary), flush=True)
 
 
 if __name__ == "__main__":

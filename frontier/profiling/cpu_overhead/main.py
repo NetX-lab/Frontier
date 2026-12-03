@@ -27,6 +27,7 @@ from frontier.profiling.common.worker_attestation import (
     write_unverified_debug_quarantine,
     write_verified_provenance_sidecar,
 )
+from frontier.provenance import StagedGenerationPublisher, atomic_write_text
 from frontier.provenance.contract import LaunchTopology
 from frontier.provenance.envelope import ExtrapolationMetadata, least_trusted_status
 from frontier.config.precision_type import PrecisionType
@@ -327,7 +328,6 @@ def profile_model(
         )
 
     df = pd.DataFrame(results)
-    os.makedirs(f"{output_dir}/{model_name}", exist_ok=True)
     df["profiling_precision"] = precision
     if "cpu_overhead_source" not in df.columns:
         df["cpu_overhead_source"] = "measured"
@@ -364,10 +364,19 @@ def profile_model(
             verification_status=effective_status,
             extrapolation=extrap_meta,
         )
-        df.to_csv(csv_path)
-        write_offline_provenance_sidecar(
-            primary_artifact_path=csv_path,
-            artifact_paths=(csv_path,),
+        publisher = StagedGenerationPublisher(csv_path.parent, "cpu_overhead")
+        staged_csv = publisher.register_artifact(
+            csv_path.name,
+            csv_path.name,
+            "VLLM_CPU_OVERHEAD_REPLAY",
+            flat_path=csv_path,
+        )
+        df.to_csv(staged_csv)
+        flat_sidecar = sidecar_path_for(csv_path)
+        staged_sidecar = publisher.staged_path(flat_sidecar.name)
+        provenance_env, written_sidecar = write_offline_provenance_sidecar(
+            primary_artifact_path=staged_csv,
+            artifact_paths=(staged_csv,),
             lineage=final_lineage,
             producer_family="cpu_overhead",
             op_family="cpu_overhead",
@@ -381,14 +390,33 @@ def profile_model(
                 "extrapolated_row_count": extrap_count,
                 "engine_fingerprint": final_lineage.declared_instrumentation.engine_fingerprint,
             },
+            sidecar_output_path=staged_sidecar,
+        )
+        publisher.register_mirror(written_sidecar.name, flat_sidecar)
+        publisher.commit(
+            provenance=provenance_env,
+            expected_cases=tuple(f"{model_name}:tp{int(tp)}" for tp in sorted(tensor_parallel_degrees)),
+            allow_extrapolated=(
+                provenance_env.verification_status == "extrapolated"
+                or provenance_env.extrapolation.has_extrapolated_rows
+            ),
         )
         return
 
-    df.to_csv(csv_path)
     if backend.name != "vllm" and vllm_version is not None and last_validated_receipts and last_topology is not None:
-        write_verified_provenance_sidecar(
-            primary_artifact_path=csv_path,
-            artifact_paths=(csv_path,),
+        publisher = StagedGenerationPublisher(csv_path.parent, "cpu_overhead")
+        staged_csv = publisher.register_artifact(
+            csv_path.name,
+            csv_path.name,
+            "SARATHI_CPU_OVERHEAD",
+            flat_path=csv_path,
+        )
+        df.to_csv(staged_csv)
+        flat_sidecar = sidecar_path_for(csv_path)
+        staged_sidecar = publisher.staged_path(flat_sidecar.name)
+        provenance_env, written_sidecar = write_verified_provenance_sidecar(
+            primary_artifact_path=staged_csv,
+            artifact_paths=(staged_csv,),
             vllm_version_label=vllm_version,
             platform="cpu",
             op_family="cpu_overhead",
@@ -405,7 +433,15 @@ def profile_model(
                 "precision": precision,
                 "backend": backend.name,
             },
+            sidecar_output_path=staged_sidecar,
         )
+        publisher.register_mirror(written_sidecar.name, flat_sidecar)
+        publisher.commit(
+            provenance=provenance_env,
+            expected_cases=tuple(f"{model_name}:tp{int(tp)}" for tp in sorted(tensor_parallel_degrees)),
+        )
+    else:
+        atomic_write_text(csv_path, df.to_csv())
 
 
 def _extract_vllm_replay_inline_metadata(input_path: Path) -> list[dict[str, Any]]:
@@ -528,8 +564,6 @@ def main():
         )
     except _CpuOverheadQuarantined:
         return
-    if args.backend == "vllm":
-        os.makedirs(args.output_dir, exist_ok=True)
     backend = create_cpu_overhead_backend(
         args.backend,
         vllm_cpu_overhead_input_file=args.vllm_cpu_overhead_input_file,

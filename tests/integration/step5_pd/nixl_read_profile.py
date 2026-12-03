@@ -34,6 +34,7 @@ from frontier.profiling.common.offline_provenance import (
     validate_offline_lineage,
     write_offline_provenance_sidecar,
 )
+from frontier.provenance import StagedGenerationPublisher
 from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.common.worker_attestation import ensure_unverified_runtime_output_allowed
 from tests.integration.step5_pd.frontier_workload import CASES, DEVICES, MODEL
@@ -234,11 +235,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         "parent_evidence": parent_records,
         "deployment_record": deployment_evidence,
     }
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(document, indent=2) + "\n")
-    write_offline_provenance_sidecar(
-        primary_artifact_path=args.output,
-        artifact_paths=(args.output,),
+    publisher = StagedGenerationPublisher(args.output.parent, "nixl_kv_read")
+    staged_output = publisher.stage_text(
+        args.output.name,
+        json.dumps(document, indent=2) + "\n",
+        logical_name=args.output.name,
+        measurement_family="NIXL_KV_READ",
+        flat_path=args.output,
+    )
+    flat_sidecar = sidecar_path_for(args.output)
+    staged_sidecar = publisher.staged_path(flat_sidecar.name)
+    provenance_env, written_sidecar = write_offline_provenance_sidecar(
+        primary_artifact_path=staged_output,
+        artifact_paths=(staged_output,),
         lineage=lineage,
         producer_family="nixl_kv_read",
         op_family="nixl_kv_read",
@@ -251,6 +260,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             "expected_nodes": args.expected_nodes,
             "observed_nodes": len(log_paths),
         },
+        sidecar_output_path=staged_sidecar,
+    )
+    publisher.register_mirror(written_sidecar.name, flat_sidecar)
+    publisher.commit(
+        provenance=provenance_env,
+        expected_cases=(f"{args.case}:{args.profile_identity or 'nixl_kv_read'}",),
     )
     print(json.dumps(dict(intervals=len(intervals), reads=int(reads), time_ms=time_ms,
                           transfer_bytes_per_rank=payload.transfer_bytes_per_rank,

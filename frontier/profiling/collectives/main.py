@@ -42,6 +42,7 @@ from frontier.profiling.common.worker_attestation import (
     write_verified_provenance_sidecar,
 )
 from frontier.profiling.collectives.collectives_input import get_collectives_inputs
+from frontier.provenance import StagedGenerationPublisher, atomic_write_text
 from frontier.provenance.contract import DeclaredInstrumentation, LaunchTopology
 
 logger = init_logger(__name__)
@@ -374,7 +375,12 @@ def _profile_locally(
     return all_results, best_receipts, best_topology, None
 
 
-def _write_results(all_results: list[dict], args) -> str:
+def _write_results(
+    all_results: list[dict],
+    args,
+    *,
+    output_dir: str | Path | None = None,
+) -> str:
     if not all_results:
         raise RuntimeError("No valid collective profiling configurations were generated.")
     frame = pd.DataFrame(all_results)
@@ -384,10 +390,10 @@ def _write_results(all_results: list[dict], args) -> str:
         .join(frame.drop(columns=["time_stats"]))
     )
     frame["profiling_precision"] = args.precision
-    output_path = os.path.join(args.output_dir, f"{args.collective}.csv")
-    os.makedirs(args.output_dir, exist_ok=True)
-    frame.to_csv(output_path, index=False)
-    return output_path
+    target_dir = Path(args.output_dir if output_dir is None else output_dir)
+    output_path = target_dir / f"{args.collective}.csv"
+    atomic_write_text(output_path, frame.to_csv(index=False))
+    return str(output_path)
 
 
 def _dry_run(args: argparse.Namespace) -> dict[str, Any]:
@@ -537,11 +543,22 @@ def main():
             return
         all_results = _profile_with_ray(collectives_inputs, runner_pool)
 
-    output_path = _write_results(all_results, args)
     if validated_receipts and topology is not None:
-        write_verified_provenance_sidecar(
-            primary_artifact_path=output_path,
-            artifact_paths=(output_path,),
+        out_dir = Path(args.output_dir)
+        publisher = StagedGenerationPublisher(out_dir, "collectives")
+        staged_csv = Path(_write_results(all_results, args, output_dir=publisher.gen_dir))
+        flat_csv = out_dir / f"{args.collective}.csv"
+        publisher.register_artifact(
+            flat_csv.name,
+            flat_csv.name,
+            "KINETO",
+            flat_path=flat_csv,
+        )
+        flat_sidecar = sidecar_path_for(flat_csv)
+        staged_sidecar = publisher.staged_path(flat_sidecar.name)
+        provenance_env, written_sidecar = write_verified_provenance_sidecar(
+            primary_artifact_path=staged_csv,
+            artifact_paths=(staged_csv,),
             vllm_version_label=args.vllm_version,
             platform=platform,
             op_family="collectives",
@@ -557,7 +574,16 @@ def main():
                 "precision": args.precision,
                 "num_workers_per_node_combinations": list(args.num_workers_per_node_combinations),
             },
+            sidecar_output_path=staged_sidecar,
         )
+        publisher.register_mirror(written_sidecar.name, flat_sidecar)
+        publisher.commit(
+            provenance=provenance_env,
+            expected_cases=(f"{args.collective}:{args.precision}",),
+        )
+        output_path = str(flat_csv)
+    else:
+        output_path = _write_results(all_results, args)
     logger.info("Wrote collective profiling results to %s", output_path)
 
 

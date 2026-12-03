@@ -18,6 +18,7 @@ indexer, so their rows carry no indexer timing. All times are milliseconds.
 from __future__ import annotations
 
 import csv
+import io
 import json
 import statistics
 from collections import defaultdict
@@ -34,6 +35,7 @@ from frontier.profiling.attention.dsa.plan import (
     DsaProfilePlan,
     require_scope_timing,
 )
+from frontier.provenance import atomic_write_text
 from frontier.profiling.common.runtime_identity import (
     RuntimeIdentity,
     attach_identity_columns,
@@ -401,11 +403,11 @@ def write_rows_csv(
             if name not in columns:
                 columns.append(name)
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=columns, restval="")
-        writer.writeheader()
-        writer.writerows(attached)
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=columns, restval="")
+    writer.writeheader()
+    writer.writerows(attached)
+    atomic_write_text(path, buf.getvalue())
     return path
 
 
