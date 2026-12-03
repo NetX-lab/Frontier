@@ -26,6 +26,7 @@ from test_measurement_family_selector import _make_predictor
 @pytest.fixture(autouse=True)
 def _runtime_config(monkeypatch):
     for name, value in (
+        ("VLLM_VERSION", "step-5-preview"),
         ("SYS_ARCH", "pd-disaggregation"),
         ("SIMULATION_MODE", "online"),
         ("USE_CUDA_GRAPH", False),
@@ -57,7 +58,7 @@ def _predictor(*, role=ClusterType.PREFILL, step=True, synthetic=False,
         SimpleNamespace(cache_dir="/data/ycfeng/tmp"),
     )
     predictor._dsv4_measurement_type = dsv4_measurement_type(predictor._model_config)
-    assert predictor.requires_forward_start_agreement is (step and not synthetic)
+    assert predictor.uses_step5_role_measurement_families is (step and not synthetic)
     return predictor
 
 
@@ -185,11 +186,12 @@ def test_eager_prefill_keeps_step_and_operator_policy(monkeypatch, mixed, two_st
 @pytest.mark.parametrize("step,synthetic", [(True, True), (False, False)],
                          ids=["synthetic_step", "default_model"])
 @pytest.mark.parametrize("bound", [False, True], ids=["unbound", "bound_full"])
-def test_nonmeasured_step_prefill_keeps_default_family(step, synthetic, bound):
+def test_generic_dummy_uses_applied_graph_family(step, synthetic, bound):
     predictor = _predictor(step=step, synthetic=synthetic)
     dummy = _bound_dummy() if bound else DummyForwardBatch(0, 0, 1)
 
-    assert predictor._select_measurement_type_for_batch(dummy) == MeasurementType.CUDA_EVENT
+    expected = MeasurementType.KERNEL_ONLY if bound else MeasurementType.CUDA_EVENT
+    assert predictor._select_measurement_type_for_batch(dummy) == expected
 
 
 @pytest.mark.parametrize("role,expected", [

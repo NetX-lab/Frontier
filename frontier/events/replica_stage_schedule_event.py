@@ -11,6 +11,7 @@ from frontier.scheduler import BaseClusterScheduler
 from frontier.scheduler.replica_stage_scheduler import ReplicaStageScheduler
 from frontier.scheduler.utils.dp_dummy_forward import (
     defer_first_layer,
+    launch_forward_connector,
     runs_dp_rendezvous,
     start_dummy_forward,
 )
@@ -82,10 +83,7 @@ class ReplicaStageScheduleEvent(BaseEvent):
                 f"queue_batches={[b.id for b in queue_batches]}"
             )
 
-        batch = stage_scheduler.take_forward_start_batch()
-        resuming_forward = batch is not None
-        if batch is None:
-            batch = stage_scheduler.pop_batch_if_not_busy()
+        batch = stage_scheduler.pop_batch_if_not_busy()
         stale_drops = stage_scheduler.consume_last_stale_drops()
         stale_drop_count = len(stale_drops)
         replica_scheduler = None
@@ -117,15 +115,6 @@ class ReplicaStageScheduleEvent(BaseEvent):
                 self._stage_id,
                 stale_drop_count,
                 replica_scheduler.num_running_batches,
-            )
-        if batch is not None and not resuming_forward and getattr(
-            stage_scheduler._execution_time_predictor, "requires_forward_start_agreement", False
-        ):
-            from frontier.scheduler.utils.forward_start_agreement import hold_forward_start
-
-            return hold_forward_start(
-                cluster_scheduler, stage_scheduler, batch, time=self.time,
-                replica_id=self._replica_id, stage_id=self._stage_id,
             )
         return self._schedule_popped_batch(
             metrics_store,
@@ -179,16 +168,6 @@ class ReplicaStageScheduleEvent(BaseEvent):
             )
             return []
 
-        if self._cluster_type == ClusterType.DECODE and not (
-            isinstance(batch, DummyForwardBatch) and batch.issued_with_empty_batch_queue
-        ):
-            # The engine step starts: its KV connector checks and posts the
-            # lane's NIXL READs. A dummy forward issued with an empty batch
-            # queue ran its connector step at issue.
-            lane = cluster_scheduler.get_replica_scheduler(self._replica_id, self._replica_local_id)
-            if hasattr(lane, "on_engine_step_start"):
-                lane.on_engine_step_start(self.time, batch)
-
         if isinstance(batch, DummyForwardBatch):
             return start_dummy_forward(
                 cluster_scheduler, self.time, self._replica_id, self._stage_id, batch
@@ -207,6 +186,14 @@ class ReplicaStageScheduleEvent(BaseEvent):
 
         replica = cluster_scheduler.get_replica(self._replica_id)
         is_moe = replica.is_moe
+        if (
+            getattr(batch, "forward_dispatch", None) is not None
+            and not batch.forward_dispatch.runner.legacy
+            and getattr(batch, "forward_start_descriptor", None) is None
+            and (not is_moe or not runs_dp_rendezvous(cluster_scheduler))
+        ):
+            from frontier.scheduler.utils.forward_start_agreement import bind_forward_start
+            bind_forward_start([batch], group_id=getattr(batch, "_forward_cohort_provisional_id", batch.id))
         is_monolithic_prefill_moe = (
             self._cluster_type == ClusterType.MONOLITHIC
             and is_moe
@@ -587,6 +574,9 @@ class ReplicaStageScheduleEvent(BaseEvent):
                     batch._forward_launch_start_time = self.time + preparation_time
                     batch._forward_launch_time = execution_time.forward_launch_time * 1e-3
 
+                    launch_forward_connector(cluster_scheduler, self._replica_id, self._replica_local_id,
+                                             self._stage_id, batch, batch._forward_launch_start_time, batch._forward_launch_time)
+
                     # Predictor single-layer attention component is in milliseconds;
                     # event queue timestamps are in seconds.
                     attention_time_ms = (
@@ -751,6 +741,13 @@ class ReplicaStageScheduleEvent(BaseEvent):
                     cluster_type=self._cluster_type,
                     num_layers=num_layers,  # All layers in one shot
                 )
+
+                if self._stage_id == 0 and getattr(batch, "has_connector_output", False):
+                    launch_forward_connector(
+                        cluster_scheduler, self._replica_id, self._replica_local_id, self._stage_id,
+                        batch, self.time + execution_time.forward_preparation_time * 1e-3,
+                        execution_time.forward_launch_time * 1e-3,
+                    )
 
                 # Create batch stage
                 from frontier.entities import BatchStage

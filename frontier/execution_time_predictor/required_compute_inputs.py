@@ -221,12 +221,13 @@ def validate_manager_compute_inputs(manager):
 
 
 def validate_predictor_compute_inputs(role, replica, config, event_measurement_type,
-                                      should_load_event, should_load_kernel_only, *, overrides=None):
+                                      should_load_event, should_load_kernel_only, *, overrides=None, families=None):
     """Validate exactly the families selected by the independent predictor."""
     admitted = tuple(measurement for measurement, enabled in (
         (event_measurement_type, should_load_event),
         (MeasurementType.KERNEL_ONLY, should_load_kernel_only),
     ) if enabled)
     validate_required_compute_inputs(required_compute_inputs(
-        role, replica, config, admitted, admitted, overrides=overrides, independent=True,
+        role, replica, config, families.compute if families else admitted,
+        families.attention if families else admitted, overrides=overrides, independent=True,
     ))

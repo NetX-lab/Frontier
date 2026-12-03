@@ -8,7 +8,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from frontier.config import ClusterConfig, MetricsConfig, ReplicaConfig, SimulationConfig
+from frontier.config import (
+    ClusterConfig,
+    MetricsConfig,
+    RandomForrestExecutionTimePredictorConfig,
+    ReplicaConfig,
+    SimulationConfig,
+)
 from frontier.entities import ExecutionTime, StageExecutionTime
 from frontier.metrics.constants import OperationMetrics
 from frontier.metrics.metrics_store import MetricsStore
@@ -485,7 +491,12 @@ def test_system_memory_export_preserves_source_and_legacy_numeric_metadata(
         moe_expert_parallel_size=ep, num_pipeline_stages=1,
         moe_all2all_backend="allgather_reducescatter",
     )
-    cluster = ClusterConfig(replica_config=replica)
+    cluster = ClusterConfig(
+        replica_config=replica,
+        execution_time_predictor_config=RandomForrestExecutionTimePredictorConfig(
+            enable_dummy_mode=True,
+        ),
+    )
     config = SimulationConfig(
         cluster_config=cluster, vllm_version="v0.28.0",
         metrics_config=MetricsConfig(

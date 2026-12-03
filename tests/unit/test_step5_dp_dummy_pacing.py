@@ -48,10 +48,10 @@ def cluster(monkeypatch, role=ClusterType.PREFILL, *, async_scheduling=True, agr
             **scheduler_fields):
     """One Step role cluster of four DP lanes on the PD lifecycle fixture.
 
-    `agreement` selects the measured Step path, which agrees the graph mode at
-    the forward start. Otherwise a dummy forward reads the general path's
-    metadata, which a PREFILL lane does not stamp.
+    `agreement` selects measured Step role pricing. Both policies enter the room.
     """
+    monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", policy)
+    monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", CAPTURE_SIZES)
     config_class = VllmV1SchedulerConfig
     with monkeypatch.context() as patch:
         patch.setattr(pd, "VllmV1SchedulerConfig", lambda **kwargs: config_class(**{
@@ -63,9 +63,7 @@ def cluster(monkeypatch, role=ClusterType.PREFILL, *, async_scheduling=True, agr
         source = pd._scheduler(role, role_fields=role_fields or {}, replica=replica)
     if agreement:
         predictor = next(iter(source._replica_schedulers.values()))._predictor
-        predictor.requires_forward_start_agreement = True
-    monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", policy)
-    monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", CAPTURE_SIZES)
+        predictor.uses_step5_role_measurement_families = True
     return source
 
 
@@ -330,21 +328,20 @@ def test_cohort_with_a_real_batch_holds_its_dummy_lanes(monkeypatch):
         assert peer.on_dummy_forward_end(.03) and peer._last_iteration_end == .03
 
 
-def test_dummy_issued_behind_a_real_batch_blocks_and_leaves_its_connector_step_to_admission(monkeypatch):
+def test_dummy_issued_behind_a_real_batch_blocks_without_a_connector_step(monkeypatch):
     # T2 and R3.
     engines = lanes(cluster(monkeypatch, agreement=True, policy="full_and_piecewise"))
     for engine in engines:
-        engine._nixl_reads_unposted = [read(engine._replica_local_id, 2.0)]
+        engine.register_nixl_read(read(engine._replica_local_id, 2.0))
     engines[0]._in_flight_batch_ids.append(-1)  # A real batch of the lane is still in flight.
     [behind] = engines[0]._issue_dummy_pass(0)
     assert not behind.issued_with_empty_batch_queue
     assert engines[0]._forward_issues[0].dummy_graph_mode is None
-    assert len(engines[0]._nixl_reads_unposted) == 1 and engines[0]._nixl_reads_posted == []
+    assert len(engines[0]._nixl_reads_requested) == 1 and engines[0]._nixl_reads_posted == []
     for peer in engines[1:]:
         [dummy] = peer._issue_dummy_pass(0)
         assert dummy.issued_with_empty_batch_queue
-        # The connector step at issue posted the lane's READ.
-        assert peer._nixl_reads_unposted == [] and peer.next_nixl_read_end == .002
+        assert len(peer._nixl_reads_requested) == 1 and peer.next_nixl_read_end is None
     assert all(engine._host_returns_at is None and engine._released_dummy_parts == {} for engine in engines)
 
 
@@ -416,13 +413,36 @@ def test_zero_price_prefill_waiting_on_a_kv_transfer_suspends_until_its_release(
     assert formed[0] == release
 
 
-def test_default_path_keeps_the_recorded_event_times(monkeypatch):
+@pytest.mark.parametrize("version", ["v0.28.0", "step-5-preview"])
+@pytest.mark.parametrize("depth", [1, 2])
+def test_first_zero_output_pop_relative_to_blocking_dummy(monkeypatch, version, depth):
+    monkeypatch.setattr(global_vars, "VLLM_VERSION", version)
+    lane, *peers = lanes(cluster(monkeypatch, ClusterType.DECODE, async_scheduling=depth == 2))
+    transfer = read(91, 0)
+    lane.register_nixl_read(transfer)
+    [dummy] = lane.on_schedule(1.)
+    assert dummy.issued_with_empty_batch_queue and lane._dummy_forwards_in_flight == 1
+    if depth == 1:
+        assert not lane._engine_batch_queue and lane.consume_found_nixl_reads() == [transfer]
+        return
+    [finder] = lane._engine_batch_queue
+    assert finder.found == [transfer] and not finder.consumed
+    assert lane.on_schedule(1.001) == [] and lane.consume_found_nixl_reads() == []
+    for peer in peers:
+        peer.on_schedule(1.)
+        peer.on_dummy_forward_end(1.002)
+        peer.on_schedule(1.002)
+    lane.on_dummy_forward_end(1.002)
+    lane.on_schedule(1.002)
+    assert finder.consumed and lane.consume_found_nixl_reads() == [transfer]
+
+
+def test_zero_span_read_reports_on_the_next_ordinary_output(monkeypatch):
     # With graph mode none no dummy forward is released. The real lane wakes
     # every peer at time 0, before any attention work. Four dense layers cost
     # 2 ms each and 88 routed layers cost 4 ms each: every forward lasts
-    # 360 ms. NIXL posts the READ in the step from .36 to .72 and reports it
-    # in the step from .72 to 1.08. Two decode outputs then complete at 1.44
-    # and 1.80.
+    # 360 ms. A zero-token worker call submits at .36 and the next polls
+    # at .72. The synthetic forward already issued at that instant still drains.
     execution = Trace(cluster(monkeypatch, async_scheduling=False))
     request = execution.arrival()
     execution.finish()
@@ -431,7 +451,7 @@ def test_default_path_keeps_the_recorded_event_times(monkeypatch):
     assert [execution.ends(ClusterType.PREFILL, lane) for lane in range(1, 4)] == [
         [(.36000000000000026, 0, False)]] * 3
     assert request.prefill_completed_at == .36000000000000026
-    assert request.kv_cache_transfer_end_time == 1.0799999999999963
+    assert request.kv_cache_transfer_end_time == pytest.approx(.72)
     assert [(time, role, lane) for time, _, role, lane in execution.metrics.outputs] == [
         (.36000000000000026, ClusterType.PREFILL, 0),
         (1.4399999999999762, ClusterType.DECODE, 0),
@@ -448,22 +468,27 @@ def connector_steps(monkeypatch):
     A connector-only step has no forward index.
     """
     rows = []
-    original = VLLMv1EngineReplicaScheduler.on_engine_step_start
+    indices, submissions = {}, {}
+    cls = VLLMv1EngineReplicaScheduler
+    issue, post, poll = cls._issue_connector_outputs, cls._post_nixl_reads, cls._poll_nixl_reads
 
-    def posted(lane):
-        return [(request_id, wire_end) for wire_end, info in lane._nixl_reads_posted
-                for request_id in request_ids([info])]
+    def issue_outputs(self, batches, time, *, zero_output):
+        indices.update({b.id: b.forward_index for b in batches})
+        issue(self, batches, time, zero_output=zero_output)
 
-    def on_engine_step_start(self, time, step=None):
-        before = posted(self)
-        original(self, time, step)
-        after = posted(self)
+    def submit(self, output, time):
+        submissions[id(output)] = [(rid, time + read.transfer_time_ms * .001)
+            for read in output.claimed for rid in request_ids([read])]
+        post(self, output, time)
+
+    def find(self, output, time):
+        poll(self, output, time)
         rows.append((time, self._cluster_type, self._replica_local_id,
-                     getattr(step, "forward_index", None),
-                     [request_id for request_id, _ in before if request_id not in dict(after)],
-                     [row for row in after if row[0] not in dict(before)]))
+                     indices.get(output.batch_id), request_ids(output.found), submissions.pop(id(output))))
 
-    monkeypatch.setattr(VLLMv1EngineReplicaScheduler, "on_engine_step_start", on_engine_step_start)
+    monkeypatch.setattr(cls, "_issue_connector_outputs", issue_outputs)
+    monkeypatch.setattr(cls, "_post_nixl_reads", submit)
+    monkeypatch.setattr(cls, "_poll_nixl_reads", find)
     return rows
 
 
@@ -504,7 +529,7 @@ def test_read_whose_wire_ends_during_the_peer_hold_is_found_by_the_next_issue(
             ReplicaScheduleEvent(.010, replica, ClusterType.DECODE, lane) for lane in late_lanes])
         execution.finish()
         finds = [(time, lane, index) for time, role, lane, index, found, _ in connector_steps if found]
-        assert finds == [(.010, 0, 1)]
+        assert finds == [(.010, 0, None)]
         assert reports == [(.010, 0, 7)]
         issues = [execution.issues(ClusterType.DECODE, lane) for lane in range(4)]
         assert issues[0][:2] == [(.005, 0, True), (.010, 1, True)]
@@ -565,14 +590,13 @@ def test_read_registered_while_released_decode_dummies_queue_completes_once(
         if second.id in dict(posted)]
     # The lane's next issue posts the READ, at its registration.
     assert post_time == registered_at
-    assert (registered_at, post_index, True) in execution.issues(ClusterType.DECODE, lane)
+    assert post_index is None
     [(find_time, find_index)] = [(time, index) for time, _, _, index, found, _ in steps
                                  if second.id in found]
     # The lane's first connector step at or after the wire end finds it.
     assert find_time == min(time for time, *_ in steps if time >= wire_end)
     [transfer_end] = [time for time, ids in transfer_ends if ids == [second.id]]
-    # The finding forward's output reports it.
-    assert (transfer_end, find_index, False) in execution.ends(ClusterType.DECODE, lane)
+    assert find_index is None and transfer_end == find_time
     assert any(role == ClusterType.DECODE and not dummy and second in batch.requests and time >= transfer_end
                for time, role, _, _, dummy, batch in execution.formations)
     assert max(time for time, role in execution.wave_ends if role == ClusterType.DECODE) >= transfer_end
@@ -599,9 +623,9 @@ def check_nixl_step_order(execution, requests, claims, connector_steps, reports,
     for lane, rows in steps.items():
         times = [row[0] for _, row in rows]
         assert times == sorted(times)
-        # Each forward runs one connector step, in issue order.
+        # Each ordinary forward runs one connector step, in issue order.
         assert [row[3] for _, row in rows if row[3] is not None] == sorted(
-            index for owner, index in issued if owner == lane)
+            index for (owner, index), (_, dummy) in issued.items() if owner == lane and not dummy)
     seen = set()
     for request in requests:
         [(position, lane, owner, in_flight)] = [
@@ -611,8 +635,7 @@ def check_nixl_step_order(execution, requests, claims, connector_steps, reports,
         positions = [row_position for row_position, _ in steps[lane]]
         [post] = [k for k, row in enumerate(rows) if request.id in dict(row[5])]
         if owner is None:
-            # A pass that formed no batch leaves the READ to the lane's next step of any kind.
-            assert post == min(k for k, row_position in enumerate(positions) if row_position >= position)
+            assert rows[post][3] is None and positions[post] >= position
             seen.add("empty pass with a batch in flight" if in_flight else "empty pass")
         else:
             assert rows[post][3] == owner
@@ -620,18 +643,17 @@ def check_nixl_step_order(execution, requests, claims, connector_steps, reports,
                 seen.add("batch held before its step")
         wire_end = dict(rows[post][5])[request.id]
         [find] = [k for k, row in enumerate(rows) if request.id in row[4]]
-        assert find > post and rows[find][0] >= wire_end
+        assert find >= post and rows[find][0] >= wire_end
         assert all(row[0] < wire_end for row in rows[post + 1:find])
         finder = rows[find][3]
         [(report_time, report_lane)] = [(time, lane) for time, lane, request_id in reports
                                         if request_id == request.id]
         assert report_lane == lane
         if finder is None:
-            assert report_time == rows[find][0]
+            assert report_time >= rows[find][0]
             seen.add("found by a connector-only step")
         elif issued[lane, finder][1]:
-            assert (report_time, lane, finder) in batch_ends
-            seen.add("found by a dummy forward")
+            pytest.fail("a synthetic dummy cannot find a READ")
         else:
             assert report_time >= max(time for time, owner, index in batch_ends
                                       if (owner, index) == (lane, finder))
@@ -650,14 +672,14 @@ def test_nixl_reads_follow_each_lane_step_order(monkeypatch, connector_steps, tr
     decode = cluster(monkeypatch, ClusterType.DECODE, agreement=True, policy="full_and_piecewise")
     execution = Trace(prefill, decode)
     claims, reports, batch_ends = [], [], []
-    claim = VLLMv1EngineReplicaScheduler._claim_nixl_reads
+    claim = VLLMv1EngineReplicaScheduler._issue_connector_outputs
 
-    def claim_nixl_reads(self, batches):
+    def claim_nixl_reads(self, batches, time, *, zero_output):
         if self._cluster_type == ClusterType.DECODE and self._nixl_reads_requested:
             claims.append((len(connector_steps), self._replica_local_id,
                            batches[0].forward_index if batches else None,
                            request_ids(self._nixl_reads_requested), bool(self._in_flight_batch_ids)))
-        claim(self, batches)
+        claim(self, batches, time, zero_output=zero_output)
 
     report = kv_cache_transfer_end_event.report_nixl_reads
 
@@ -673,7 +695,7 @@ def test_nixl_reads_follow_each_lane_step_order(monkeypatch, connector_steps, tr
             batch_ends.append((self.time, self._replica_local_id, self._batch.forward_index))
         return stage_end(self, scheduler, metrics_store)
 
-    monkeypatch.setattr(VLLMv1EngineReplicaScheduler, "_claim_nixl_reads", claim_nixl_reads)
+    monkeypatch.setattr(VLLMv1EngineReplicaScheduler, "_issue_connector_outputs", claim_nixl_reads)
     monkeypatch.setattr(kv_cache_transfer_end_event, "report_nixl_reads", report_nixl_reads)
     monkeypatch.setattr(BatchStageEndEvent, "handle_event", handle_event)
     requests = []
@@ -690,8 +712,10 @@ def test_nixl_reads_follow_each_lane_step_order(monkeypatch, connector_steps, tr
         assert not engine._pending_kv_transfer_start_events
     seen = check_nixl_step_order(execution, requests, claims, connector_steps, reports,
                                  transfer_ends, batch_ends)
-    assert seen >= {"batch held before its step", "empty pass with a batch in flight",
-                    "found by a batch", "found by a dummy forward"}
+    # The staggered trace has both forwarding and zero-token finders. The
+    # queued zero-token claim behind an outstanding batch is forced separately
+    # in test_worker_submits_polls_and_reports_in_issue_order.
+    assert seen >= {"batch held before its step", "found by a batch", "found by a connector-only step"}
 
 
 def test_decode_preemption_behind_a_released_dummy_tail_drains(monkeypatch):
@@ -741,14 +765,12 @@ def test_decode_preemption_behind_a_released_dummy_tail_drains(monkeypatch):
         assert not engine._pending_kv_transfer_start_events
 
 
-def test_arrival_on_a_dummy_lane_of_a_mixed_full_cohort_joins_at_its_device_end(monkeypatch):
+def test_read_reported_at_dummy_issue_joins_after_that_dummy_drains(monkeypatch):
     # T12, limit 1: a DECODE lane decodes one request with lookahead, so its
     # peers issue dummy forwards into mixed FULL cohorts, which keep their
-    # hosts waiting for the device end. The dummy lane's engine steps post
-    # and find the READ of a second request, whose KV transfer therefore ends
-    # at the device end of such a forward. The request takes the lane's next
-    # ordinal at that device end. Natively the dummy lane's host had already
-    # issued that ordinal.
+    # hosts waiting for the device end. An ordinary zero-token output polls for the second
+    # request. The engine has already issued a dummy by the time the transfer
+    # end is applied, so the request joins at that dummy's device end.
     decode_role = ClusterType.DECODE
     prefill = cluster(monkeypatch)
     decode = cluster(monkeypatch, decode_role, agreement=True, policy="full_and_piecewise")
@@ -769,7 +791,9 @@ def test_arrival_on_a_dummy_lane_of_a_mixed_full_cohort_joins_at_its_device_end(
     cohort = {owner: batch for _, _, owner, row_index, _, batch in rows if row_index == index}
     assert not isinstance(cohort[real_lane], DummyForwardBatch)
     assert {batch.get_decode_cuda_graph_runtime_mode() for batch in cohort.values()} == {"FULL"}
-    assert joins[0] == (end, lane, index + 1)
+    assert (end, index + 1, True) in execution.issues(decode_role, lane)
+    [(dummy_end, _, _)] = [r for r in execution.ends(decode_role, lane) if r[1] == index + 1]
+    assert joins[0] == (dummy_end, lane, index + 2)
     # The real lane issued that ordinal before the transfer ended.
     [(lookahead, _, _)] = [row for row in execution.issues(decode_role, real_lane) if row[1] == index + 1]
     assert lookahead < arrived

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 from frontier.moe_routing_policy import resolve_routing_count_policy
 
+from frontier.config.vllm_versions import ModelRunner
 from frontier.config.device_sku_config import BaseDeviceSKUConfig
 from frontier.config.model_config import BaseModelConfig
 from frontier.config.node_sku_config import BaseNodeSKUConfig
@@ -300,3 +301,19 @@ class ReplicaConfig:
                 int(self.world_size) > int(self.node_config.num_devices_per_node)
             ),
         )
+
+    @property
+    def model_runner(self) -> Optional[ModelRunner]:
+        return getattr(self, "_model_runner", None)
+
+    @model_runner.setter
+    def model_runner(self, value: Optional[ModelRunner]) -> None:
+        self._model_runner = value
+
+    @property
+    def resolved_decode_cuda_graph_mode(self) -> Optional[str]:
+        return getattr(self, "_resolved_decode_cuda_graph_mode", None)
+
+    @resolved_decode_cuda_graph_mode.setter
+    def resolved_decode_cuda_graph_mode(self, value: Optional[str]) -> None:
+        self._resolved_decode_cuda_graph_mode = value

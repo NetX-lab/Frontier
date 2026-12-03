@@ -79,6 +79,7 @@ VLLM_VERSIONS = {
             label="v0.10.2",
             installed_version="0.10.2",
             variants={
+                "model_runner": "v1_only",
                 "dp_placement": "weighted_waiting",
                 "cudagraph_capture_sizes": "explicit_only",
                 "dp_finish_check": "every_32_steps",
@@ -96,8 +97,11 @@ VLLM_VERSIONS = {
             label="v0.28.0",
             installed_version="0.28.0",
             variants={
+                "model_runner": "v2_for_supported_models",
+                "v2_row_rule": "no_prefilling_row",
                 "dp_placement": "inflight_floor",
                 "nixl_read_completion": "engine_step",
+                "nixl_submission": "pre_forward",
                 "cudagraph_capture_sizes": "token_grid",
                 "dp_finish_check": "every_32_steps",
             },
@@ -108,8 +112,11 @@ VLLM_VERSIONS = {
             label="step-5-preview",
             installed_version="0.1.dev22912+g8224bb82f",
             variants={
+                "model_runner": "v2_unless_unsupported",
+                "v2_row_rule": "allow_one_token_prompt_extension",
                 "dp_placement": "inflight_floor",
                 "nixl_read_completion": "engine_step",
+                "nixl_submission": "async_post_forward",
                 "cudagraph_capture_sizes": "token_grid_and_decode_widths",
                 "dp_finish_check": "first_step_then_every_16_steps",
             },
@@ -175,3 +182,58 @@ def setting_values(name: str) -> Tuple[Optional[str], ...]:
             if value not in values:
                 values.append(value)
     return tuple(values)
+
+
+@dataclass(frozen=True)
+class ModelRunner:
+    name: str
+    row_rule: str
+    legacy: bool = False
+    mode_first: bool = False
+
+
+LEGACY_RUNNER = ModelRunner("V1", "request_phase", legacy=True)
+UPSTREAM_V2 = ModelRunner("V2", "no_prefilling_row")
+STEP_V2 = ModelRunner("V2", "allow_one_token_prompt_extension", mode_first=True)
+_V2_ARCHITECTURES = frozenset({
+    "DeepseekV2ForCausalLM", "DeepseekV4ForCausalLM", "GraniteMoeForCausalLM",
+    "InklingForCausalLM", "InklingForConditionalGeneration", "KimiK3ForConditionalGeneration",
+    "LongcatFlashNgramForCausalLM", "Qwen2MoeForCausalLM",
+})
+
+
+def _supported_runner(replica, method):
+    model = replica.model_config
+    architectures = _V2_ARCHITECTURES
+    if replica.device_config.gpu_platform == "rocm":
+        architectures = architectures - {"DeepseekV4ForCausalLM"}
+    supported = bool(architectures.intersection(model.architectures or ())) or (
+        not model.is_moe and not model.get_num_gdn_layers()
+    )
+    if (supported and method in (None, "eagle", "eagle3", "mtp")
+            and not (method == "eagle3" and replica.num_pipeline_stages > 1)):
+        return UPSTREAM_V2
+    return ModelRunner("V1", "query_length")
+
+
+_RUNNERS = {
+    "v1_only": lambda replica, method: LEGACY_RUNNER,
+    "v2_for_supported_models": _supported_runner,
+    "v2_unless_unsupported": lambda replica, method: (
+        ModelRunner("V1", "no_prefilling_row") if method == "medusa" else STEP_V2
+    ),
+}
+
+
+def resolve_model_runner(version, replica):
+    rule = variant(version, "model_runner")
+    spec = getattr(replica, "speculative_decoding_config", None)
+    method = spec.method if spec and spec.enabled else None
+    # qwen3_moe_mtp is native on the legacy line. This mapping on modern
+    # engines chooses the target runner only; it does not validate a drafter.
+    if rule != "v1_only" and method in {"deepseek_mtp", "ernie_mtp", "qwen3_moe_mtp", "qwen3_next_mtp"}:
+        method = "mtp"
+    runner = registered_variant("model_runner", rule, _RUNNERS)(replica, method)
+    if runner.name == "V2":
+        return ModelRunner("V2", variant(version, "v2_row_rule"), mode_first=runner.mode_first)
+    return runner

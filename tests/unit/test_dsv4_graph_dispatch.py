@@ -5,7 +5,8 @@ import pytest
 from frontier.attention.deepseek_v4 import CSA_VARIANT
 from frontier.attention.dsv4_features import build_dsv4_features, dsv4_request_is_decoding
 from frontier.config import global_vars
-from frontier.scheduler.utils.dp_dummy_forward import _synchronize_dp_descriptors
+from frontier.scheduler.utils.forward_start_agreement import bind_forward_start
+from frontier.config.vllm_versions import LEGACY_RUNNER
 from frontier.types import ClusterType
 from test_dsv4_dp_sync import (
     decode_lane, dummy_lane, lane_scheduler, native_graphs,
@@ -34,7 +35,7 @@ def test_runtime_first_tail_with_decodes_dispatches_piecewise(native_graphs):
     owner = policy()
     for lane in (batch, peer):
         lane.decode_cuda_graph_metadata = owner._build_decode_cuda_graph_metadata(lane)
-    _synchronize_dp_descriptors(lane_scheduler(owner), 0, {0: batch, 1: peer})
+    bind_forward_start([batch, peer], group_id=0)
     assert features(batch).phase == "first_tail"
     assert batch.get_decode_cuda_graph_runtime_mode() == "PIECEWISE"
     assert peer.get_decode_cuda_graph_runtime_mode() == "PIECEWISE"
@@ -46,23 +47,14 @@ def test_first_tail_clears_the_forward_uniform_count(native_graphs, decodes, wit
     batch = decode_lane(decodes, first_tails=1)
     lanes = {0: batch, 1: dummy_lane() if with_dummy else decode_lane(5)}
     owner = policy()
-    calls = []
-    dispatch = owner.dispatch_full_and_piecewise
-
-    def record_dispatch(num_reqs, tokens, uniform):
-        calls.append(uniform)
-        return dispatch(num_reqs, tokens, uniform)
-
-    owner.dispatch_full_and_piecewise = record_dispatch
     for lane in lanes.values():
         lane._cluster_type = ClusterType.DECODE
         lane.decode_cuda_graph_metadata = owner._build_decode_cuda_graph_metadata(lane)
     assert batch.decode_cuda_graph_metadata.is_mixed_batch
     assert batch.decode_cuda_graph_metadata.original_decode_batch_size == decodes
     assert batch.get_decode_cuda_graph_runtime_mode() == "PIECEWISE"
-    calls.clear()
-    _synchronize_dp_descriptors(lane_scheduler(owner), 0, lanes)
-    assert calls == [None, None]
+    bind_forward_start(lanes.values(), group_id=0)
+    assert all(lane.forward_start_descriptor.uniform_token_count is None for lane in lanes.values())
     assert [lane.get_decode_cuda_graph_runtime_mode() for lane in lanes.values()] == ["PIECEWISE"] * 2
     assert padded_num_reqs(batch) == batch.size
     assert features(batch).phase == "first_tail"
@@ -88,7 +80,8 @@ def test_steady_decodes_keep_their_mode(native_graphs, monkeypatch, mode, expect
     assert metadata.runtime_mode == expected
     assert not metadata.is_mixed_batch
     assert metadata.original_decode_batch_size == 5
-    assert metadata.padded_decode_batch_size == metadata.padded_total_tokens == 8
+    assert metadata.padded_total_tokens == 8
+    assert metadata.padded_decode_batch_size == (8 if expected == "FULL" else 5)
 
 
 @pytest.mark.parametrize("mode,expected", [("full_decode_only", "FULL"), ("piecewise", "PIECEWISE")])
@@ -96,7 +89,9 @@ def test_steady_decodes_keep_their_mode(native_graphs, monkeypatch, mode, expect
 def test_other_runners_keep_request_level_first_tail_flags(native_graphs, monkeypatch, mode, expected, decodes):
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", mode)
     batch = decode_lane(decodes, first_tails=1)
-    metadata = policy()._build_decode_cuda_graph_metadata(batch)
+    owner = policy()
+    owner._replica_config.model_runner = LEGACY_RUNNER
+    metadata = owner._build_decode_cuda_graph_metadata(batch)
     assert metadata.runtime_mode == expected
     assert not metadata.is_mixed_batch
     assert metadata.original_decode_batch_size == batch.size
@@ -106,4 +101,6 @@ def test_other_runners_keep_request_level_first_tail_flags(native_graphs, monkey
 @pytest.mark.parametrize("mode", ["full_decode_only", "piecewise"])
 def test_other_runners_keep_prefill_role_excluded(native_graphs, monkeypatch, mode):
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", mode)
-    assert policy(ClusterType.PREFILL)._build_decode_cuda_graph_metadata(prefill_lane(1)) is None
+    owner = policy(ClusterType.PREFILL)
+    owner._replica_config.model_runner = LEGACY_RUNNER
+    assert owner._build_decode_cuda_graph_metadata(prefill_lane(1)) is None

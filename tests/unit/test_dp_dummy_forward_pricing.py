@@ -71,7 +71,7 @@ def test_dummy_graph_pricing_waits_for_the_peer_shape(monkeypatch):
         _predictor=SimpleNamespace(
             _num_layers_per_pipeline_stage=78,
             predict_stage_execution_time=predict,
-            requires_forward_start_agreement=False,
+            uses_step5_role_measurement_families=False,
         ),
         get_pipeline_stage_layer_bounds=lambda *a: (0, 78),
     )
@@ -122,7 +122,7 @@ def test_dummy_first_layer_uses_dp_mode_and_projection_width(runtime, width, con
         _sync_kind="forward",
         _replica_dp_size=2,
         _predictor=SimpleNamespace(
-            predict_stage_execution_time=predict, requires_forward_start_agreement=False,
+            predict_stage_execution_time=predict, uses_step5_role_measurement_families=False,
         ),
     )
     room = {"batches": {0: real, 1: dummy}, "arrival_times": {0: 1.01, 1: 1.0}}
@@ -149,7 +149,7 @@ def test_an_eager_peer_disables_dummy_graph_even_with_other_graph_peers():
         _sync_kind="forward",
         _replica_dp_size=3,
         _predictor=SimpleNamespace(
-            requires_forward_start_agreement=False,
+            uses_step5_role_measurement_families=False,
             predict_stage_execution_time=lambda *a, **kw: SimpleNamespace(
                 forward_launch_time=0.0, forward_preparation_time=0.0,
                 get_single_layer_pre_dp_time=lambda: 0.0,
@@ -220,11 +220,11 @@ def test_full_dummy_attention_has_one_actual_zero_context_request(runtime, scope
 
 
 @pytest.mark.parametrize("dp_size,agreement,expected", [(1, False, False), (2, False, True),
-                                                       (4, False, True), (2, True, False)])
-def test_dp_peers_and_existing_agreement_alone_select_the_rendezvous(dp_size, agreement, expected):
+                                                       (4, False, True), (2, True, True)])
+def test_dp_peers_select_one_room_for_both_measurement_policies(dp_size, agreement, expected):
     scheduler = SimpleNamespace(
         _replica_dp_size=dp_size,
-        _predictor=SimpleNamespace(requires_forward_start_agreement=agreement),
+        _predictor=SimpleNamespace(uses_step5_role_measurement_families=agreement),
     )
     assert runs_dp_rendezvous(scheduler) is expected
 
@@ -249,7 +249,7 @@ def test_missing_dummy_metadata_makes_the_dp_descriptor_eager(role, config_mode,
     scheduler = SimpleNamespace(
         _cluster_type=role, _sync_kind=role.name.lower(),
         _predictor=SimpleNamespace(
-            predict_stage_execution_time=predict, requires_forward_start_agreement=False,
+            predict_stage_execution_time=predict, uses_step5_role_measurement_families=False,
         ),
     )
     real._prefill_model_execution_components_ms_by_stage = {0: []}

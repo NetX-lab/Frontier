@@ -10,9 +10,11 @@ from collections import deque
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
-from frontier.attention.dsv4_features import dsv4_request_is_decoding
 from frontier.config import global_vars
-from frontier.config.graph_policy import graph_policy, resolve_capture_size
+from frontier.config.graph_policy import graph_policy, resolve_capture_size, replica_graph_mode
+from frontier.config.replica_scheduler_config import supports_phase_aware_thinking_profile
+from frontier.config.vllm_versions import resolve_model_runner
+from frontier.scheduler.utils.forward_start_agreement import ForwardDispatch
 from frontier.entities.batch import (
     Batch,
     DecodeCudaGraphMetadata,
@@ -46,19 +48,25 @@ class IterationSchedulingPolicy:
     def _build_decode_cuda_graph_metadata(
         self, batch: Batch
     ) -> Optional[DecodeCudaGraphMetadata]:
-        config_mode = global_vars.get_decode_cuda_graph_mode()
-        # DeepSeek V4 is served by the vLLM V2 runner.
-        v4_full_and_piecewise = (
-            config_mode == "full_and_piecewise"
-            and self._replica_config.model_config.get_model_architecture_profile().profile_id
-            == "deepseek_v4"
-        )
+        replica = getattr(self, "_replica_config", None)
+        config_mode = replica_graph_mode(replica)
+        runner = getattr(replica, "model_runner", None) or resolve_model_runner(global_vars.get_vllm_version(), replica)
         graph_roles = (ClusterType.MONOLITHIC, ClusterType.DECODE)
-        if v4_full_and_piecewise:
-            # The V2 runner dispatches every forward, a prefill engine's included.
+        if not runner.legacy:
             graph_roles += (ClusterType.PREFILL,)
         if self._cluster_type not in graph_roles:
             return None
+        if not runner.legacy:
+            width = 1 + (self._spec_decode_config.num_speculative_tokens if getattr(self, "_spec_decode_enabled", False) else 0)
+            # A thinking phase can change this iteration's limits without recapturing graphs.
+            cfg = getattr(self, "_config", None)
+            capture_cap = (int(cfg.batch_size_cap) if getattr(cfg, "batch_size_cap", None) is not None
+                           else int(self._max_num_running_reqs))
+            dispatch = ForwardDispatch(
+                runner, config_mode, tuple(self._cudagraph_capture_sizes or ()), capture_cap, width,
+                getattr(getattr(self, "_predictor", None), "uses_step5_role_measurement_families", False),
+            )
+            return dispatch.snapshot(batch)
         if (
             getattr(self, "_spec_decode_enabled", False)
             and not global_vars.get_allow_spec_decode_cuda_graph_diagnostic()
@@ -75,14 +83,7 @@ class IterationSchedulingPolicy:
         capture_hit, capture_size = self._resolve_decode_cuda_graph_capture_size(
             batch.total_num_tokens
         )
-        # V2 classifies runner rows, including the NIXL prompt's last token,
-        # independently of the request's semantic prefill completion
-        # (gpu/model_runner.py:1077-1099; worker/utils.py:601-607).
-        decoding_rows = (
-            dsv4_request_is_decoding(batch)
-            if v4_full_and_piecewise
-            else [request.is_decoding for request in batch.requests]
-        )
+        decoding_rows = [request.is_decoding for request in batch.requests]
         # vLLM's `execute_dummy_batch` runs `_dummy_run(1, uniform_decode=True)`.
         is_dummy_forward = isinstance(batch, DummyForwardBatch)
         decode_query_lens = [1] if is_dummy_forward else [
@@ -114,27 +115,6 @@ class IterationSchedulingPolicy:
         )
         is_mixed_batch = not is_uniform_decode_batch
 
-        if v4_full_and_piecewise:
-            runtime_mode, padded_total_tokens, padded_num_reqs = (
-                self.dispatch_full_and_piecewise(
-                    batch.size,
-                    batch.total_num_tokens,
-                    uniform_decode_query_len if is_uniform_decode_batch else None,
-                )
-            )
-            return DecodeCudaGraphMetadata(
-                config_mode=config_mode,
-                runtime_mode=runtime_mode,
-                is_mixed_batch=is_mixed_batch,
-                original_total_tokens=batch.total_num_tokens,
-                padded_total_tokens=padded_total_tokens,
-                original_decode_batch_size=original_decode_batch_size,
-                # FULL pads requests with one-token decode rows.
-                padded_decode_batch_size=(
-                    original_decode_batch_size + padded_num_reqs - batch.size
-                ),
-            )
-
         policy = graph_policy(config_mode)
         runtime_mode = (
             policy.uniform_decode if is_uniform_decode_batch else policy.other
@@ -158,29 +138,6 @@ class IterationSchedulingPolicy:
             original_decode_batch_size=original_decode_batch_size,
             padded_decode_batch_size=padded_decode_batch_size,
         )
-
-    def dispatch_full_and_piecewise(
-        self, num_reqs: int, num_tokens: int, uniform_token_count: Optional[int]
-    ) -> Tuple[str, int, int]:
-        """Dispatch like the vLLM V2 runner's FULL_AND_PIECEWISE graph manager.
-
-        Returns the runtime mode, padded tokens and padded requests. A batch
-        runs the graph of the smallest capture size holding its tokens: FULL,
-        with requests padded to that size, when every request decodes one
-        token and the size is within max_num_seqs; PIECEWISE, with tokens
-        padded only, otherwise; eager above the largest capture size
-        (v1/worker/gpu/cudagraph_utils.py, _init_candidates and dispatch).
-        No captured descriptor bounds the max query length, so it is not an
-        input.
-        """
-        capture_hit, capture_size = self._resolve_decode_cuda_graph_capture_size(
-            num_tokens
-        )
-        if not capture_hit:
-            return "NONE", num_tokens, num_reqs
-        if uniform_token_count == 1 and capture_size <= self._max_num_running_reqs:
-            return "FULL", capture_size, capture_size
-        return "PIECEWISE", capture_size, num_reqs
 
     def _resolve_decode_cuda_graph_capture_size(self, total_tokens: int) -> Tuple[bool, int]:
         cudagraph_capture_sizes = self._cudagraph_capture_sizes
@@ -378,7 +335,7 @@ class IterationSchedulingPolicy:
         return self._config.scheduling_policy
 
     def _get_iteration_phase_aware_waiting_requests(self) -> List[Request]:
-        if self._cluster_type not in (ClusterType.MONOLITHIC, ClusterType.PREFILL):
+        if not supports_phase_aware_thinking_profile(self._cluster_type):
             return []
         return list(self._preempted_requests) + list(self._request_queue)
 

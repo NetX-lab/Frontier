@@ -11,17 +11,56 @@ class GraphPolicy:
     uniform_decode: str
     other: str
 
-    def resolve_capture(self, total_tokens, capture_sizes, *, uniform_decode, request_capacity):
-        """Select a no-MTP graph whose token and request dimensions were captured."""
-        candidates = (self.uniform_decode, self.other) if uniform_decode else (self.other,)
-        for mode in candidates:
-            if mode == "NONE":
+    def dispatch(self, tokens, sizes, query_len, request_capacity, runner, *, max_mode="FULL", decode_width=1):
+        """Return physical mode and token width; only FULL pads request rows."""
+        if runner.name == "V2" and not runner.mode_first:
+            return self._dispatch_upstream_v2(tokens, sizes, query_len, request_capacity, max_mode, decode_width)
+
+        choices = []
+        if runner.name == "V1" and not runner.legacy and self.uniform_decode == "FULL" and decode_width > 1:
+            sizes = rounded_full_sizes(sizes, decode_width, v1=True)
+        for mode in ((self.uniform_decode, self.other) if query_len else (self.other,)):
+            if mode == "NONE" or GRAPH_MODE_ORDER[mode] > GRAPH_MODE_ORDER[max_mode]:
                 continue
-            sizes = (size for size in capture_sizes if mode != "FULL" or size <= request_capacity)
-            hit, width = resolve_capture_size(total_tokens, sizes)
+            candidates = sizes
+            if mode == "FULL":
+                candidates = [s for s in rounded_full_sizes(sizes, query_len) if s <= request_capacity * query_len]
+            hit, width = resolve_capture_size(tokens, candidates)
             if hit:
-                return mode, width
-        return "NONE", int(total_tokens)
+                choices.append((width, -GRAPH_MODE_ORDER[mode], mode))
+                if runner.mode_first:
+                    break
+        if choices:
+            width, _, mode = min(choices)
+            return mode, width
+        return "NONE", tokens
+
+    def _dispatch_upstream_v2(self, tokens, sizes, query_len, request_capacity, max_mode, decode_width):
+        # v0.28.0 CudaGraphManager indexes tokens by the nearest captured
+        # bucket. An incompatible descriptor cannot fall through to a later bucket.
+        uniform_sizes = set()
+        if self.uniform_decode == "FULL":
+            uniform_sizes = {
+                s for s in rounded_full_sizes(sizes, decode_width)
+                if s <= request_capacity * decode_width
+            }
+        elif self.uniform_decode != "NONE":
+            uniform_sizes = set(sizes)
+        other_sizes = set()
+        if self.other != "NONE":
+            other_sizes = {s for s in sizes if self.other != "FULL" or s <= request_capacity}
+
+        bucket = min((s for s in uniform_sizes | other_sizes if s >= tokens), default=None)
+        if bucket is None:
+            return "NONE", int(tokens)
+
+        ceiling = GRAPH_MODE_ORDER[max_mode]
+        if query_len and bucket in uniform_sizes and GRAPH_MODE_ORDER[self.uniform_decode] <= ceiling:
+            if self.uniform_decode != "FULL" or (bucket % query_len == 0 and bucket <= request_capacity * query_len):
+                return self.uniform_decode, bucket
+        if bucket in other_sizes and GRAPH_MODE_ORDER[self.other] <= ceiling:
+            return self.other, bucket
+        return "NONE", int(tokens)
 
 
 GRAPH_POLICIES = {
@@ -73,10 +112,8 @@ def _token_grid_capture_sizes(
 
     Inputs Frontier has no field for keep their vLLM defaults: no
     max_cudagraph_capture_size, no interactivity performance mode and no
-    compilation sequence parallelism. The V1 model runner's later rounding to
-    multiples of the decode query length under speculative decoding with FULL
-    decode graphs is left out: Frontier prices decode graphs with speculative
-    decoding only under the diagnostic opt-in.
+    compilation sequence parallelism. GraphPolicy applies runner-specific
+    rounding to these buckets at the configured speculative decode width.
     """
     if explicit is not None:
         return sorted({size for size in explicit if size <= max_num_batched_tokens})
@@ -155,3 +192,61 @@ def engine_capture_sizes(replica_config, scheduler_config, num_speculative_token
             replica_config.device_config.default_max_cudagraph_capture_size
         ),
     )
+
+
+# Target attention only, with default compilation/splitting and breakable
+# capture off. v0.28.0 attention/backends/{flashinfer.py:979,flash_attn.py:364}.
+_MULTI_TOKEN_FULL = {
+    ("v0.28.0", backend, device): supported
+    for backend, supported in (("FLASHINFER", False), ("FLASH_ATTN", True))
+    for device in ("h200", "h800")
+}
+# v0.28.0 model_executor/models/llama.py: LlamaAttention, plain full attention.
+_PLAIN_ATTENTION_MODELS = {"meta-llama/Llama-2-7b-hf"}
+
+
+def resolve_replica_graph_mode(version, replica, block_size, requested):
+    """Resolve target attention capability before either loader or scheduler runs."""
+    spec = replica.speculative_decoding_config
+    if not spec.enabled or requested == "none":
+        return requested
+    if replica.device_config.gpu_platform != "cuda":
+        raise ValueError(f"Speculative graph diagnostics require CUDA_EVENT; device={replica.device}")
+    if not spec.num_speculative_tokens or graph_policy(requested).uniform_decode != "FULL":
+        return requested
+    backend, device = replica.attention_backend, replica.device.lower()
+    key = (version, backend, device)
+    if key not in _MULTI_TOKEN_FULL:
+        raise ValueError(f"Missing multi-token FULL target attention entry: {key!r}")
+    model = replica.model_config
+    head = model.get_head_dim()
+    checks = {
+        "model": (replica.model_name, replica.model_name in _PLAIN_ATTENTION_MODELS),
+        "torch_dtype": (model.torch_dtype, model.torch_dtype in ("float16", "bfloat16")),
+        "kv_cache_dtype": (replica.kv_cache_dtype, replica.kv_cache_dtype in (None, "auto", model.torch_dtype)),
+        "block_size": (block_size, block_size > 0 and block_size % 16 == 0),
+        "head_dim": (head, head in (64, 128, 256, 512) if backend == "FLASHINFER"
+                     else 0 < head <= 256 and head % 8 == 0),
+    }
+    failures = [f"{name}={value!r}" for name, (value, ok) in checks.items() if not ok]
+    if failures:
+        raise ValueError(f"Unsupported {backend} target attention: " + ", ".join(failures))
+    return requested if _MULTI_TOKEN_FULL[key] else "piecewise"
+
+
+def replica_graph_mode(replica):
+    mode = getattr(replica, "resolved_decode_cuda_graph_mode", None)
+    if mode is not None:
+        return mode
+    return global_vars.get_decode_cuda_graph_mode()
+
+
+def rounded_full_sizes(sizes, query_len, *, v1=False):
+    ceiling = max(sizes, default=0)
+    rounded = sorted({((size + query_len - 1) // query_len) * query_len for size in sizes})
+    result = [size for size in rounded if size <= ceiling]
+    if v1 and not result:
+        if query_len > ceiling:
+            raise ValueError(f"uniform query length {query_len} exceeds maximum capture size {ceiling}")
+        return [query_len]
+    return result

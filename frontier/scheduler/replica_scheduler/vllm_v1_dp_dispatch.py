@@ -20,7 +20,6 @@ from typing import Dict, List, Optional, Tuple
 
 from frontier.config.graph_policy import GRAPH_MODE_ORDER
 from frontier.entities.batch import DummyForwardBatch
-from frontier.scheduler.utils.forward_start_agreement import local_forward_mode
 
 
 @dataclass(frozen=True)
@@ -72,21 +71,6 @@ class DataParallelDispatchBarrier:
             lane._released_dummy_parts[forward_index] = lane._num_stages
             lane._host_returns_at = host_return
             self._dp_dispatch_host_ticks.append((lane._replica_local_id, host_return))
-
-    def _dummy_graph_mode(self, dummy_forward: DummyForwardBatch) -> str:
-        """The graph mode this lane's dummy forward resolves on its own.
-
-        It reads the source the device prices from: the measured Step path
-        agrees the mode at the forward start, and every other predictor reads
-        the metadata stamped on the dummy forward at issue.
-        """
-        if getattr(self._predictor, "requires_forward_start_agreement", False):
-            return local_forward_mode(
-                dummy_forward,
-                request_capacity=self._config.batch_size_cap,
-                capture_sizes=self._cudagraph_capture_sizes,
-            )
-        return dummy_forward.get_decode_cuda_graph_runtime_mode()
 
     def _dp_dispatch_host_ready(self, time: float) -> bool:
         if self._host_returns_at is None:

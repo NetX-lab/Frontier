@@ -6,6 +6,7 @@ import numpy as np
 from sklearn.base import BaseEstimator
 from sklearn.metrics import make_scorer
 
+from frontier.execution_time_predictor.forward_measurement_families import forward_families
 from frontier.config import MetricsConfig, ClusterConfig, global_vars
 from frontier.attention.model_binding import resolve_runtime_attention_family
 from frontier.attention.families import STEP5_ATTENTION_FAMILY
@@ -199,7 +200,7 @@ class ExecutionTimePredictionModelManager(
         
         for cluster_type, cluster_config in self._cluster_configs.items():
             replica_config = cluster_config.replica_config
-            replica_scheduler_config = cluster_config.replica_scheduler_config
+            replica_scheduler_config = self._scheduler_config_for_cluster(cluster_type)
             
             # Determine what capabilities each cluster needs
             if cluster_type in [ClusterType.PREFILL, ClusterType.DECODE_ATTN, ClusterType.MONOLITHIC]:
@@ -280,9 +281,24 @@ class ExecutionTimePredictionModelManager(
             return use_cuda_graph
         raise ValueError(f"Unsupported cluster_type={cluster_type!r}")
 
+    def _scheduler_config_for_cluster(self, role):
+        from frontier.config.replica_scheduler_config import resolve_replica_scheduler_config
+
+        return resolve_replica_scheduler_config(self._cluster_configs[role], role)
+
+    def _forward_families(self, role, replica):
+        cluster = getattr(self, "_cluster_configs", {}).get(role)
+        if getattr(cluster, "replica_scheduler_config", None) is None:
+            return None
+        return forward_families(role, replica, self._scheduler_config_for_cluster(role),
+                                self._event_measurement_type_for_replica(replica), role in self._two_stream_eager_clusters)
+
     def _get_measurement_types_for_cluster(
         self, cluster_type: ClusterType, replica_config
     ) -> List[MeasurementType]:
+        families = self._forward_families(cluster_type, replica_config)
+        if families:
+            return list(families.all)
         compute, attention = self.get_training_measurement_types_for_cluster(cluster_type, replica_config)
         return list(dict.fromkeys((*compute, *attention)))
 
@@ -290,6 +306,9 @@ class ExecutionTimePredictionModelManager(
         self, cluster_type: ClusterType, replica_config,
     ) -> Tuple[List[MeasurementType], List[MeasurementType]]:
         """Compute and attention families consumed by this cluster's trainers."""
+        families = self._forward_families(cluster_type, replica_config)
+        if families:
+            return list(families.compute), list(families.attention)
         special = dsv4_measurement_type(replica_config.model_config)
         if special is not None:
             return [special], [special]
@@ -447,7 +466,7 @@ class ExecutionTimePredictionModelManager(
         for cluster_type, cluster_config in self._cluster_configs.items():
             replica_config = cluster_config.replica_config
             execution_time_predictor_config = cluster_config.execution_time_predictor_config
-            replica_scheduler_config = cluster_config.replica_scheduler_config
+            replica_scheduler_config = self._scheduler_config_for_cluster(cluster_type)
             model_config = replica_config.model_config
             is_moe_model = model_config.is_moe
 
@@ -472,6 +491,7 @@ class ExecutionTimePredictionModelManager(
             generic_types, attention_types = self.get_training_measurement_types_for_cluster(
                 cluster_type, replica_config,
             )
+            families = self._forward_families(cluster_type, replica_config)
             is_step5 = resolve_runtime_attention_family(model_config).family_id == STEP5_ATTENTION_FAMILY.family_id
 
             for measurement_type in self._get_measurement_types_for_cluster(
@@ -529,7 +549,7 @@ class ExecutionTimePredictionModelManager(
                         replica_config,
                         execution_time_predictor_config,
                         replica_scheduler_config,
-                        linear_ops_file,
+                        linear_ops_file if train_generic or is_step5 else None,
                         attn_file,
                         trained_model_signatures=trained_model_signatures,
                     )
@@ -593,7 +613,7 @@ class ExecutionTimePredictionModelManager(
                         cluster_config.cc_backend_config.get_name(),
                     )
 
-                if train_generic:
+                if (measurement_type in families.cpu if families else train_generic):
                     cpu_overhead_models = self._train_cpu_overhead_models_for_cluster(
                         cluster_type,
                         replica_config,

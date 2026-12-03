@@ -343,7 +343,7 @@ def load_step5_attention_input_union(
             replica, scheduler, config, resolved = replica_config, scheduler_config, predictor_config, path
         else:
             cluster = declared[role]
-            replica, scheduler, config = (cluster.replica_config, cluster.replica_scheduler_config,
+            replica, scheduler, config = (cluster.replica_config, manager._scheduler_config_for_cluster(role),
                                           cluster.execution_time_predictor_config)
             if resolve_runtime_attention_family(replica.model_config).family_id != STEP5_ATTENTION_FAMILY.family_id:
                 continue

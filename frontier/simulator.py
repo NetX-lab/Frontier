@@ -164,15 +164,11 @@ class Simulator:
         for cluster_type, cluster_config in cluster_configs.items():
             cluster = self._clusters[cluster_type]
             model_manager = self._execution_time_prediction_model_manager
-            self._predictors[cluster_type] = ExecutionTimePredictorRegistry.get(
-                cluster_config.execution_time_predictor_config.get_type(),
-                predictor_config=cluster_config.execution_time_predictor_config,
-                replica_config=cluster_config.replica_config,
-                replica_scheduler_config=cluster_config.replica_scheduler_config,
+            self._predictors[cluster_type] = ExecutionTimePredictorRegistry.get_for_cluster(
+                cluster_type, cluster_config,
                 metrics_config=self._config.metrics_config,
                 cluster_config=self._config.cluster_config,
                 model_manager=model_manager,
-                cluster_type=cluster_type,
                 training_file_paths=(
                     model_manager.get_training_file_paths(cluster_type)
                     if model_manager is not None else None

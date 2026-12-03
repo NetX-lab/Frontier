@@ -594,6 +594,8 @@ class Batch(BaseEntity):
         self._is_idle = is_idle
         self._is_moe = is_moe
         self.decode_cuda_graph_metadata: Optional[DecodeCudaGraphMetadata] = None
+        self.forward_dispatch = None
+        self.local_forward_metadata = None
         # Set when this forward's mode and width came from the DP-lane
         # agreement instead of this batch's own admission. A dummy lane of an
         # agreed forward also carries the MRv2 input descriptor it runs.
@@ -858,11 +860,6 @@ class Batch(BaseEntity):
         return self.total_num_tokens - self.num_prefill_tokens
 
     def get_decode_cuda_graph_runtime_mode(self) -> str:
-        # The DP-lane agreement writes the descriptor and this metadata together
-        # with one agreed mode (forward_start_agreement.bind_forward_start), and
-        # the sites that rewrite a runtime mode afterwards are reachable only for
-        # the DP rendezvous, which never runs with the agreement. So the
-        # metadata is the single source of the mode.
         if self.decode_cuda_graph_metadata is None:
             return "NONE"
         return self.decode_cuda_graph_metadata.runtime_mode
@@ -889,13 +886,9 @@ class Batch(BaseEntity):
         # Import here to avoid circular imports
         from frontier.types import ClusterType
 
-        # An agreed forward also prices the PREFILL role at its physical width;
-        # bind_forward_start sets the descriptor's width to the agreed capture
-        # width, or to the batch's own tokens when the agreed mode is NONE,
-        # which is what get_effective_total_tokens_for_compute returns.
         graph_roles = (ClusterType.MONOLITHIC, ClusterType.DECODE)
-        if self.forward_start_descriptor is not None:
-            graph_roles += (ClusterType.PREFILL,)
+        if self.forward_start_descriptor is not None and cluster_type in (*graph_roles, ClusterType.PREFILL):
+            return self.forward_start_descriptor.num_tokens
         if cluster_type in graph_roles and self.decode_cuda_graph_metadata is not None:
             return (
                 self.decode_cuda_graph_metadata.get_effective_total_tokens_for_compute()
@@ -1399,15 +1392,15 @@ class Batch(BaseEntity):
 class DummyForwardBatch(Batch):
     """One pipeline stage's part of vLLM's attention-DP dummy pass.
 
-    In the V1 runner, a DP engine core whose step executed no batch runs
-    ``execute_dummy_batch``, ``_dummy_run(1, uniform_decode=True)`` on every
-    pipeline stage. Eager and piecewise execution have no attention metadata;
+    A DP engine whose step executed no batch runs a dummy on every stage.
+    On v0.10.2 its query has one token; modern runners use one plus the
+    configured draft width. In V1 eager and piecewise execution have no attention metadata;
     FULL replay builds metadata
     for one actual request slot with seq_len=1. Graph forwards pad projections
     and MoE input to the DP-wide capture width. Dummy slot mappings are -1, so
     no real KV page is written. The forward carries no serving request.
 
-    The V2 / DeepSeek-V4 runner uses the synchronized descriptor's rows and
+    The V2 runner uses the synchronized descriptor's rows and
     requests: FULL pads requests to the descriptor, while PIECEWISE and NONE
     keep one request. Each request's sequence length equals its query length,
     every row is padding, and the forward has dummy attention metadata. FULL
@@ -1424,13 +1417,13 @@ class DummyForwardBatch(Batch):
         pipeline_stage_id: int,
         forward_index: int,
         issued_with_empty_batch_queue: bool = False,
+        query_len: int = 1,
     ) -> None:
-        super().__init__(replica_id, requests=[], num_tokens=[1], is_moe=True)
+        super().__init__(replica_id, requests=[], num_tokens=[query_len], is_moe=True)
         self.pipeline_stage_id = pipeline_stage_id
         # Position among the lane's forwards; each stage runs them in this order.
         self.forward_index = forward_index
-        # Issued while no batch of its lane was in flight: its KV connector
-        # step ran at issue, not at device admission.
+        # Used to decide whether the host can release an all-dummy FULL cohort.
         self.issued_with_empty_batch_queue = issued_with_empty_batch_queue
         self.stage_start_time: Optional[float] = None
 

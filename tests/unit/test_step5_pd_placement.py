@@ -43,7 +43,7 @@ class _StageCosts:
         self._model_config = replica.model_config
         self._num_layers_per_pipeline_stage = self._model_config.num_layers // replica.num_pipeline_stages
         # Dummy-mode default of the real predictor; Step agreement tests set it True.
-        self.requires_forward_start_agreement = False
+        self.uses_step5_role_measurement_families = False
         routing = {expert: 1 / replica.total_expert_num for expert in range(replica.total_expert_num)}
         self._prefill_routing_details = self._decode_routing_details = self._monolithic_routing_details = {
             replica_id: {layer: routing for layer in range(self._model_config.num_layers)}

@@ -41,7 +41,7 @@ from frontier.scheduler.replica_scheduler.vllm_v1_kv_allocation import KvBlockAl
 from frontier.scheduler.replica_scheduler.vllm_v1_mtp_wait import (
     TargetEmbeddedMtpWaitPolicy,
 )
-from frontier.scheduler.replica_scheduler.vllm_v1_nixl_reads import NixlReadCompletion
+from frontier.scheduler.replica_scheduler.vllm_v1_nixl_reads import ConnectorOutput, NixlReadCompletion
 from frontier.scheduler.replica_scheduler.vllm_v1_pp_terminal_release import (
     PipelineTerminalRelease,
 )
@@ -142,29 +142,22 @@ class VLLMv1EngineReplicaScheduler(
         self._active_batch_request_counts: Dict[int, int] = {}
         self._preemption_followup_poll_pending = False
 
-        # The EngineCore batch queue: in-flight batch ids in admission order,
-        # and the oldest one the engine blocks on once a pass leaves work in
-        # flight. The PD-AF roles schedule micro-batches in their own loops.
+        # EngineCore queues ordinary outputs in issue order. Only real batch
+        # IDs represent device work; connector-only futures occupy queue slots.
+        # The PD-AF roles schedule micro-batches in their own loops.
         self._has_engine_batch_queue = self._cluster_type in (
             ClusterType.MONOLITHIC,
             ClusterType.PREFILL,
             ClusterType.DECODE,
         )
+        self._engine_batch_queue: Deque[int | ConnectorOutput] = deque()
         self._in_flight_batch_ids: Deque[int] = deque()
+        self._held_batch_outputs: Dict[int, Callable[[float], List]] = {}
         self._blocking_batch_id: Optional[int] = None
         self._init_dp_busy_loop()
-        # NIXL READs this DECODE lane pulls when engine steps complete them
-        # (the engine_step NIXL read completion, NixlReadCompletion): requested
-        # at P end, claimed by the next schedule pass, posted with their wire
-        # end when the pass's step starts, and found complete at a later step
-        # start, whose output reports them.
-        self._nixl_reads_requested: List = []
-        self._nixl_reads_claimed: Dict[int, List] = {}
-        self._nixl_reads_unposted: List = []
-        self._nixl_reads_posted: List[Tuple[float, object]] = []
-        self._nixl_reads_found_by_batch: Dict[int, List] = {}
-        self._nixl_reads_found_by_dummy_forward: List = []
-        self._nixl_reads_reported: List = []
+        # READs are claimed at issue, submitted and polled in worker order,
+        # and reported on consumption of the output that found them.
+        self._init_nixl_reads()
 
         # Configuration mapping from vLLM v1 parameters
         self._max_num_running_reqs = self._config.batch_size_cap
@@ -468,12 +461,12 @@ class VLLMv1EngineReplicaScheduler(
                 },
             )
             self._pending_cache_zero_block_ids.clear()
-        metadata = self._build_decode_cuda_graph_metadata(batch)
-        if metadata is not None:
-            batch.decode_cuda_graph_metadata = metadata
         spec_metadata = self._build_spec_decode_batch_metadata(batch)
         if spec_metadata is not None:
             batch.spec_decode_metadata = spec_metadata
+        metadata = self._build_decode_cuda_graph_metadata(batch)
+        if metadata is not None:
+            batch.decode_cuda_graph_metadata = metadata
         self._record_monolithic_pp_mtp_near_full_prefill_slices(batch)
         self._mark_batch_requests_active(batch)
         return batch
@@ -550,10 +543,7 @@ class VLLMv1EngineReplicaScheduler(
             ).discard(request.id)
 
     def on_schedule(self, time: float = 0.0) -> List[Batch]:
-        # vLLM runs iterations until its batch queue is full or an iteration
-        # schedules nothing, then blocks on the oldest in-flight batch
-        # (`EngineCore.step_with_batch_queue`). A request that arrives during
-        # the block waits for that batch's output.
+        # Arrivals during an EngineCore wait cannot start a new iteration.
         if not self._has_engine_batch_queue:
             return super().on_schedule(time)
         if not self._dp_dispatch_host_ready(time):
@@ -566,30 +556,83 @@ class VLLMv1EngineReplicaScheduler(
             return []
         if self._runs_dp_dummy_passes:
             return self._run_dp_iterations(time)
-        batches = self._start_iterations(super().on_schedule(time), time)
-        self._claim_nixl_reads(batches)
+        return self._run_batch_queue(time)
+
+    def _queue_batch_outputs(self, batches, time, *, zero_output):
+        self._engine_batch_queue.extend(batch.id for batch in batches)
+        self._issue_connector_outputs(batches, time, zero_output=zero_output)
         self._in_flight_batch_ids.extend(batch.id for batch in batches)
-        if self._in_flight_batch_ids:
-            self._blocking_batch_id = self._in_flight_batch_ids[0]
-            self._clear_followup_polls()
-        else:
-            # An iteration that schedules nothing still runs the KV connector
-            # (`kv_connector_no_forward`).
-            self.on_engine_step_start(time)
-        return batches
+
+    def _engine_step_needs_pop(self, issued: bool, model_executed: bool) -> bool:
+        if not self._engine_batch_queue:
+            return False
+        if self._held_batch_outputs and not self._runs_nixl_connector:
+            # The real-batch loop takes an already finished oldest batch.
+            return True
+        if not issued or len(self._engine_batch_queue) >= self._max_concurrent_batches:
+            return True
+        return not (model_executed or self.has_unfinished_requests)
+
+    def _take_oldest_output(self, time: float) -> bool:
+        """Apply the engine's oldest output, or block until its real batch ends."""
+        oldest = self._engine_batch_queue[0]
+        if isinstance(oldest, ConnectorOutput):
+            self._engine_batch_queue.popleft()
+            oldest.consumed = True
+            self._drain_connector_outputs()
+            return True
+        apply_output = self._held_batch_outputs.pop(oldest, None)
+        if apply_output is not None:
+            self._popped_output_events.extend(apply_output(time))
+            return True
+        self._blocking_batch_id = oldest
+        self._clear_followup_polls()
+        return False
+
+    def _run_batch_queue(self, time: float) -> List[Batch]:
+        """Issue non-DP engine steps until a real batch, READ or arrival must wake us."""
+        batches = []
+        while True:
+            queued = len(self._engine_batch_queue)
+            # BaseReplicaScheduler can form several real batches in one call.
+            # Leave space for any zero-token futures still waiting for a pop.
+            self._iteration_running_limit = self._num_running_batches + self._max_concurrent_batches - queued
+            formed = self._start_iterations(super().on_schedule(time), time)
+            self._iteration_running_limit = float("inf")
+            batches.extend(formed)
+            real_slots = queued + len(formed)
+            self._queue_batch_outputs(formed, time, zero_output=real_slots < self._max_concurrent_batches)
+            # A bulk call that stopped short attempted a final, empty iteration.
+            # That iteration only issued a future if it ran a connector step.
+            issued_zero = len(self._engine_batch_queue) > real_slots
+            if self._engine_step_needs_pop(issued_zero, False) and not self._take_oldest_output(time):
+                return batches
+            if not self._engine_batch_queue or self._nixl_reads_reported:
+                return batches
+            if (not self._in_flight_batch_ids and self.has_unfinished_requests
+                    and not self._connector_step_has_work(time)):
+                return batches
+
+    @property
+    def _unpopped_outputs(self):
+        """Completed real outputs still waiting for their engine pop."""
+        return self._held_batch_outputs.values()
 
     def hold_batch_output(self, apply_output: Callable[[float], List]) -> bool:
-        """Keep the output of a batch that just ended while the host waits at the DP sync.
+        """Defer a device completion unless the engine is taking that real output.
 
-        vLLM applies a batch's output (`Scheduler.update_from_output`) only
-        when an iteration pops it from the batch queue. Its effects on
-        requests, KV blocks and metrics wait for that pop, where
-        `apply_output(pop_time)` applies them and returns its events. Return
-        whether the output is held.
+        Real batches finish the lane's last stage in issue order. The engine
+        may still be at its DP sync, executing a dummy, or taking an earlier
+        zero-token output. Its next pop applies the held callback at pop time.
         """
-        if not self._waits_at_dp_sync:
+        if not self._waits_at_dp_sync and not self._runs_nixl_connector:
             return False
-        self._unpopped_outputs.append(apply_output)
+        if not self._has_engine_batch_queue or not self._in_flight_batch_ids:
+            return False
+        batch_id = next(i for i in self._in_flight_batch_ids if i not in self._held_batch_outputs)
+        if batch_id == self._blocking_batch_id:
+            return False
+        self._held_batch_outputs[batch_id] = apply_output
         return True
 
     def consume_popped_output_events(self) -> List:
@@ -597,13 +640,27 @@ class VLLMv1EngineReplicaScheduler(
         events, self._popped_output_events = self._popped_output_events, []
         return events
 
+    def on_stale_batch_drop(self, batch: Batch) -> None:
+        super().on_stale_batch_drop(batch)
+        if getattr(batch, "has_connector_output", False):
+            self.discard_connector_output(batch)
+        if self._has_engine_batch_queue:
+            self._remove_batch_from_queue(batch.id)
+
+    def _remove_batch_from_queue(self, batch_id: int) -> None:
+        if batch_id in self._engine_batch_queue:
+            self._engine_batch_queue.remove(batch_id)
+        if batch_id in self._in_flight_batch_ids:
+            self._in_flight_batch_ids.remove(batch_id)
+        self._held_batch_outputs.pop(batch_id, None)
+        if batch_id == self._blocking_batch_id:
+            self._blocking_batch_id = None
+
     def _pop_batch_output(self, batch: Batch) -> None:
         """Take a batch's output from the engine: its queue slot and its requests are free."""
         self._num_running_batches -= 1
         if self._has_engine_batch_queue:
-            self._in_flight_batch_ids.remove(batch.id)
-            if batch.id == self._blocking_batch_id:
-                self._blocking_batch_id = None
+            self._remove_batch_from_queue(batch.id)
         self._release_batch_requests_active(batch)
         self._report_nixl_reads_of_batch(batch)
 
