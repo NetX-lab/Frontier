@@ -18,7 +18,9 @@ from frontier.types import MeasurementType
 from frontier.config import (
     SimulationConfig,
     SpeculativeDecodingConfig,
+    global_vars,
 )
+from frontier.config.quantization_manager import QuantizationManager
 from frontier.execution_time_predictor.step5 import (
     load_step5_attention_input_union,
     load_step5_attention_rows,
@@ -55,6 +57,23 @@ from tests.helpers.provenance_fixtures import (
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ALLOWLIST_PATH = REPO_ROOT / "data" / "profiling" / "vllm" / HISTORICAL_ALLOWLIST_FILENAME
+
+
+@pytest.fixture(autouse=True)
+def _reset_simulation_globals():
+    """Reset process-wide config and quantization singletons around every test."""
+
+    def _reset() -> None:
+        global_vars.reset_global_vars()
+        QuantizationManager._instance = None
+        QuantizationManager._initialized = False
+        global_vars.QUANTIZATION_MANAGER = None
+
+    _reset()
+    try:
+        yield
+    finally:
+        _reset()
 
 
 def _write_csv(path: Path, text: str) -> Path:
