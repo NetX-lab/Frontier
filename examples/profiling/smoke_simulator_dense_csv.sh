@@ -146,6 +146,7 @@ CMD=(
   --sys_arch co-location
   --cluster_config_num_replicas 1
   --replica_config_model_name "$MODEL"
+  --replica_config_device "$DEVICE"
   --replica_config_attn_tensor_parallel_size 1
   --replica_config_num_pipeline_stages 1
   --cc_backend_config_type "$CC_BACKEND_CONFIG_TYPE"

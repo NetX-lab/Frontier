@@ -318,7 +318,7 @@ def test_nondummy_cli_reports_complete_error(tmp_path, missing_count):
     linear, attention = tmp_path / "missing-linear.csv", tmp_path / "attention.csv"
     if missing_count == 1:
         attention.write_text("Existing file must never be trained before admission")
-        stage_existing_test_files([attention], producer_family="attention", vllm_version_label="v0.10.2")
+        stage_existing_test_files([attention], producer_family="attention", vllm_version_label="v0.10.2", device_sku="h200")
     command = [sys.executable, "-m", "frontier.main", "--sys_arch", "co-location",
         "--cc_backend_config_type", "analytical", "--vllm_version", "v0.10.2",
         "--decode_cuda_graph_mode", "none", "--replica_config_device", "h200",

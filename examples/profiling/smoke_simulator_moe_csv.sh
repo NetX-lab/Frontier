@@ -154,6 +154,7 @@ CMD=(
   --sys_arch co-location
   --cluster_config_num_replicas 1
   --replica_config_model_name "$MODEL"
+  --replica_config_device "$DEVICE"
   --replica_config_attn_tensor_parallel_size 1
   --replica_config_moe_tensor_parallel_size 1
   --replica_config_moe_expert_parallel_size 1
