@@ -91,8 +91,8 @@ def test_attention_standard_output_uses_profile_method_output_path() -> None:
     source = (Path(__file__).resolve().parents[2] / "frontier/profiling/attention/main.py").read_text(
         encoding="utf-8"
     )
-    standard_save_block = source.split("# Save standard attention results", 1)[1].split(
-        "# Save mixed-batch results separately", 1
+    standard_save_block = source.split("# Prepare standard attention results", 1)[1].split(
+        "# Prepare mixed-batch results separately", 1
     )[0]
 
     assert "build_profile_method_output_path" in standard_save_block

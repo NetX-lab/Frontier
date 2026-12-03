@@ -359,6 +359,18 @@ class PredictionModelRegistry:
     def _cluster_precision_store(self) -> Dict[Tuple[str, ClusterType, str], Dict[Tuple[str, Optional[Any]], BaseEstimator]]:
         return self.__dict__.setdefault("_cluster_precision_models_by_family", {})
 
+    def _has_isolated_cluster_views(self, family_name: str) -> bool:
+        return (
+            len(
+                {
+                    ct
+                    for fam, ct in self._cluster_models_store()
+                    if fam == family_name
+                }
+            )
+            > 1
+        )
+
     def _signature_bindings_store(self) -> Dict[str, List[Tuple[str, str, Optional[Any], str, BaseEstimator]]]:
         return self.__dict__.setdefault("_signature_model_bindings", {})
 
@@ -493,7 +505,7 @@ class PredictionModelRegistry:
         include_native: bool = True,
         cluster_type: Optional[ClusterType] = None,
     ) -> Optional[BaseEstimator]:
-        if cluster_type is not None:
+        if cluster_type is not None and self._has_isolated_cluster_views(family_name):
             cluster_source = (
                 self._cluster_precision_store().get((family_name, cluster_type, precision_key.upper()), {})
                 if precision_key is not None

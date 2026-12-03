@@ -84,14 +84,14 @@ def _smallest_size(measured, key):
     return next(d["byte_range"][0] for d in measured.describe_curves() if d["key"] == key)
 
 
-def _write_table(path, rows):
+def _write_table(path, rows, *, device_sku="h800"):
     from tests.helpers.provenance_fixtures import stage_existing_test_files
 
     with path.open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=dict.fromkeys(key for row in rows for key in row))
         writer.writeheader()
         writer.writerows(rows)
-    stage_existing_test_files([path], producer_family="collectives", measurement_family="CUDA_EVENT")
+    stage_existing_test_files([path], producer_family="collectives", measurement_family="CUDA_EVENT", device_sku=device_sku)
     return path
 
 
