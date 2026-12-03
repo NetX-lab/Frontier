@@ -59,12 +59,15 @@ class RMSNorm(nn.Module):
             if self._impl is not None:
                 return self._impl(x, residual)
             if residual is None:
-                return self._rms_norm_op(
-                    x, self.weight.data, self.variance_epsilon
+                out = torch.empty_like(x)
+                self._rms_norm_op(
+                    out, x, self.weight.data, self.variance_epsilon
                 )
-            return self._fused_add_rms_norm_op(
+                return out
+            self._fused_add_rms_norm_op(
                 x, residual, self.weight.data, self.variance_epsilon
             )
+            return x, residual
 
 
 class GemmaRMSNorm(nn.Module):
