@@ -70,6 +70,7 @@ from frontier.profiling.common.worker_attestation import (
     write_unverified_debug_quarantine,
     write_verified_provenance_sidecar,
 )
+from frontier.provenance import StagedGenerationPublisher
 from frontier.provenance.contract import DeclaredInstrumentation, LaunchTopology
 from frontier.profiling.other_overhead.kernel_gap.schema import (EXECUTION_MODE_COLUMN, EXECUTION_MODES, KERNEL_GAP_US_COLUMN,
                                                 TENSOR_PARALLEL_COLUMN)
@@ -537,14 +538,22 @@ def main() -> None:
         "torch_version": torch.__version__,
         "cuda_version": torch.version.cuda,
     } for mode, mode_gaps in gaps.items()]
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    pd.DataFrame(rows).to_csv(output_path, index=False)
+    publisher = StagedGenerationPublisher(output_path.parent, "kernel_gap")
+    staged_csv = publisher.register_artifact(
+        output_path.name,
+        output_path.name,
+        "CUDA_GRAPH_AND_EAGER",
+        flat_path=output_path,
+    )
+    pd.DataFrame(rows).to_csv(staged_csv, index=False)
     cuda_graph_receipts = attestation_ctx.get("cuda_graph_receipts") or validated_eager_receipts
     cuda_graph_topology = attestation_ctx.get("cuda_graph_topology") or eager_topology
     sidecar_mode = "graph_replay" if "cuda_graph_receipts" in attestation_ctx else "native"
-    write_verified_provenance_sidecar(
-        primary_artifact_path=output_path,
-        artifact_paths=(output_path,),
+    flat_sidecar = sidecar_path_for(output_path)
+    staged_sidecar = publisher.staged_path(flat_sidecar.name)
+    provenance_env, written_sidecar = write_verified_provenance_sidecar(
+        primary_artifact_path=staged_csv,
+        artifact_paths=(staged_csv,),
         vllm_version_label=args.vllm_version,
         platform=attestation_ctx.get("platform", platform),
         op_family="kernel_gap",
@@ -562,6 +571,15 @@ def main() -> None:
             "eager_driver_receipt": validated_eager_receipts[0].to_dict(),
             "cuda_graph_worker_receipts": [r.to_dict() for r in cuda_graph_receipts],
         },
+        sidecar_output_path=staged_sidecar,
+    )
+    publisher.register_mirror(written_sidecar.name, flat_sidecar)
+    publisher.commit(
+        provenance=provenance_env,
+        expected_cases=(
+            tuple(f"{args.model}:tp{args.num_tensor_parallel_workers}:{mode}" for mode in gaps)
+            or (f"{args.model}:kernel_gap",)
+        ),
     )
     print(f"Wrote {len(rows)} kernel-gap rows to {output_path}")
 

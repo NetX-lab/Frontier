@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -30,6 +31,7 @@ from frontier.profiling.common.version_args import add_vllm_version_argument
 from frontier.profiling.common.worker_attestation import ensure_unverified_runtime_output_allowed
 from frontier.profiling.other_overhead.engine_step_ops.dsv4_kv_cache_blocks import BlockGrid
 from frontier.profiling.other_overhead.engine_step_ops.dsv4_rows import COST, write_replay_report
+from frontier.provenance import StagedGenerationPublisher, atomic_write_text
 
 SAMPLING_BRANCH_KERNEL = "_bias_kernel"
 
@@ -45,11 +47,11 @@ def write_table(path, rows):
     if not rows:
         raise ValueError(f"No runner rows for {path}")
     columns = list(dict.fromkeys(column for row in rows for column in row))
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    with Path(path).open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=columns, lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=columns, lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    atomic_write_text(Path(path), buf.getvalue())
 
 
 def _counts(counter):
@@ -281,16 +283,31 @@ def main(argv=None):
                 suppressed_production_paths=suppressed,
             )
             return 0
-        write_table(out_csv, rows)
-        write_offline_provenance_sidecar(
-            primary_artifact_path=out_csv,
-            artifact_paths=(out_csv,),
+        publisher = StagedGenerationPublisher(args.output_dir, "engine_step_ops")
+        staged_csv = publisher.register_artifact(
+            out_csv.name,
+            out_csv.name,
+            "RECORD_FUNCTION",
+            flat_path=out_csv,
+        )
+        write_table(staged_csv, rows)
+        flat_sidecar = sidecar_path_for(out_csv)
+        staged_sidecar = publisher.staged_path(flat_sidecar.name)
+        provenance_env, written_sidecar = write_offline_provenance_sidecar(
+            primary_artifact_path=staged_csv,
+            artifact_paths=(staged_csv,),
             lineage=lineage,
             producer_family="engine_step_ops",
             op_family="engine_step_ops",
             executed_provider="dsv4_tables_reduction",
             measurement_family="RECORD_FUNCTION",
             v1_sidecar={"command": "block", "run_tag": args.run_tag, "rows": len(rows)},
+            sidecar_output_path=staged_sidecar,
+        )
+        publisher.register_mirror(written_sidecar.name, flat_sidecar)
+        publisher.commit(
+            provenance=provenance_env,
+            expected_cases=(f"block:{args.run_tag}",),
         )
         return 0
 
@@ -356,27 +373,45 @@ def main(argv=None):
         )
         return 0
 
-    written_paths: list[tuple[str, Path, list[dict]]] = []
+    publisher = StagedGenerationPublisher(args.output_dir, "engine_step_ops")
+    staged_entries: list[tuple[str, Path, Path, list[dict]]] = []
     for scope, filename in ((INPUT_SCOPE, INPUT_PREPARATION_TABLE), (SAMPLING_SCOPE, SAMPLING_TABLE)):
         # Raw reports have one union header for all scopes, including diagnostic scopes.
         stage_rows = [{k: v for k, v in row.items() if not k.startswith(("time_stats.", "kernel_stats.", "memcpy_stats."))
                        or k.split(".")[1] == scope}
                       for row in rows if row["operator"] == scope]
         out_path = args.output_dir / filename
-        write_table(out_path, stage_rows)
-        written_paths.append((scope, out_path, stage_rows))
-    all_out = tuple(p for _, p, _ in written_paths)
-    for scope, out_path, stage_rows in written_paths:
-        write_offline_provenance_sidecar(
-            primary_artifact_path=out_path,
-            artifact_paths=all_out,
+        staged_csv = publisher.register_artifact(
+            out_path.name,
+            out_path.name,
+            "RECORD_FUNCTION",
+            flat_path=out_path,
+        )
+        write_table(staged_csv, stage_rows)
+        staged_entries.append((scope, staged_csv, out_path, stage_rows))
+    all_staged = tuple(staged_csv for _, staged_csv, _, _ in staged_entries)
+    commit_provenance = None
+    for scope, staged_csv, flat_path, stage_rows in staged_entries:
+        flat_sidecar = sidecar_path_for(flat_path)
+        staged_sidecar = publisher.staged_path(flat_sidecar.name)
+        provenance_env, written_sidecar = write_offline_provenance_sidecar(
+            primary_artifact_path=staged_csv,
+            artifact_paths=all_staged,
             lineage=lineage,
             producer_family="engine_step_ops",
             op_family="engine_step_ops",
             executed_provider="dsv4_tables_reduction",
             measurement_family="RECORD_FUNCTION",
             v1_sidecar={"command": "replay", "scope": scope, "run_tag": args.run_tag, "rows": len(stage_rows)},
+            sidecar_output_path=staged_sidecar,
         )
+        publisher.register_mirror(written_sidecar.name, flat_sidecar)
+        if commit_provenance is None:
+            commit_provenance = provenance_env
+    publisher.commit(
+        provenance=commit_provenance,
+        expected_cases=tuple(f"replay:{scope}:{args.run_tag}" for scope, _, _, _ in staged_entries),
+    )
     return 0
 
 

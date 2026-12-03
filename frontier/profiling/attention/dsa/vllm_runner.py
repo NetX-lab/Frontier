@@ -38,6 +38,7 @@ import math
 import os
 import random
 import re
+import tempfile
 from dataclasses import asdict, dataclass, field
 from functools import wraps
 from pathlib import Path
@@ -84,6 +85,7 @@ from frontier.profiling.common.worker_attestation import (
     write_unverified_debug_quarantine,
     write_verified_provenance_sidecar,
 )
+from frontier.provenance import StagedGenerationPublisher
 from frontier.provenance.contract import (
     DeclaredInstrumentation,
     LaunchTopology,
@@ -1027,6 +1029,7 @@ def measure_engine(
         )
     inventory_for_record = dict(inventory)
     attestation_ctx = inventory_for_record.pop("_attestation_context", None)
+    capture_artifact = inventory_for_record.pop("_capture_artifact", None)
     device_name, device_capability = collect_device_identity()
     engine_record = {
         "kind": "engine",
@@ -1051,23 +1054,42 @@ def measure_engine(
         cases = tuple(case for case in cases if case.case_id in case_ids)
     rng = random.Random(seed)
     trace_dir.mkdir(parents=True, exist_ok=True)
-    raw_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(raw_path, "w", encoding="utf-8") as handle:
-        handle.write(json.dumps(engine_record) + "\n")
-        for case in cases:
-            for measurement in measurements:
-                records = run_case(
-                    llm, plan, case, measurement, rng, vocab_size, trace_dir, keep_traces, trace_calls
-                )
-                handle.writelines(json.dumps(record) + "\n" for record in records)
-                handle.flush()
-                print(f"[{log_label}] engine {engine_index} {case.case_id} {measurement}: "
-                      f"{sum(r['kind'] == 'step' for r in records)} steps", flush=True)
     if attestation_ctx is not None:
         measurement_family = measurements[0] if len(measurements) == 1 else "+".join(measurements)
-        write_verified_provenance_sidecar(
-            primary_artifact_path=raw_path,
-            artifact_paths=(raw_path,),
+        publisher = StagedGenerationPublisher(raw_path.parent, attestation_ctx["producer_family"])
+        staged_raw = publisher.register_artifact(
+            raw_path.name,
+            raw_path.name,
+            measurement_family,
+            flat_path=raw_path,
+        )
+        staged_artifacts = [staged_raw]
+        if capture_artifact is not None:
+            capture_path, capture_text = capture_artifact
+            staged_capture = publisher.stage_text(
+                Path(capture_path).name,
+                capture_text,
+                logical_name=Path(capture_path).name,
+                measurement_family=measurement_family,
+                flat_path=capture_path,
+            )
+            staged_artifacts.append(staged_capture)
+        with open(staged_raw, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(engine_record) + "\n")
+            for case in cases:
+                for measurement in measurements:
+                    records = run_case(
+                        llm, plan, case, measurement, rng, vocab_size, trace_dir, keep_traces, trace_calls
+                    )
+                    handle.writelines(json.dumps(record) + "\n" for record in records)
+                    handle.flush()
+                    print(f"[{log_label}] engine {engine_index} {case.case_id} {measurement}: "
+                          f"{sum(r['kind'] == 'step' for r in records)} steps", flush=True)
+        flat_sidecar = sidecar_path_for(raw_path)
+        staged_sidecar = publisher.staged_path(flat_sidecar.name)
+        provenance_env, written_sidecar = write_verified_provenance_sidecar(
+            primary_artifact_path=staged_raw,
+            artifact_paths=tuple(staged_artifacts),
             vllm_version_label=attestation_ctx["vllm_version_label"],
             platform=attestation_ctx["platform"],
             op_family=attestation_ctx["op_family"],
@@ -1086,7 +1108,36 @@ def measure_engine(
                 "device_capability": device_capability,
                 "worker_receipts": [r.to_dict() for r in attestation_ctx["receipts"]],
             },
+            sidecar_output_path=staged_sidecar,
         )
+        publisher.register_mirror(written_sidecar.name, flat_sidecar)
+        publisher.commit(
+            provenance=provenance_env,
+            expected_cases=tuple(case.case_id for case in cases) or (f"engine:{engine_index}",),
+        )
+        return
+
+    raw_path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{raw_path.name}.tmp.", dir=str(raw_path.parent))
+    tmp_raw = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(engine_record) + "\n")
+            for case in cases:
+                for measurement in measurements:
+                    records = run_case(
+                        llm, plan, case, measurement, rng, vocab_size, trace_dir, keep_traces, trace_calls
+                    )
+                    handle.writelines(json.dumps(record) + "\n" for record in records)
+                    handle.flush()
+                    print(f"[{log_label}] engine {engine_index} {case.case_id} {measurement}: "
+                          f"{sum(r['kind'] == 'step' for r in records)} steps", flush=True)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_raw, raw_path)
+    except BaseException:
+        tmp_raw.unlink(missing_ok=True)
+        raise
 
 
 def run_engine(

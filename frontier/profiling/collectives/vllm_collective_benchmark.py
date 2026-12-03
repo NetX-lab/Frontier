@@ -30,6 +30,7 @@ rewrites those three files from the raw logs of a finished run.
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import random
@@ -62,6 +63,7 @@ from frontier.profiling.common.worker_attestation import (
     write_unverified_debug_quarantine,
     write_verified_provenance_sidecar,
 )
+from frontier.provenance import StagedGenerationPublisher, atomic_write_text
 from frontier.provenance.contract import DeclaredInstrumentation, LaunchTopology
 from frontier.profiling.collectives.all_to_allv import (
     all_to_allv_plan, case_manifest, fingerprint, index_cases, prepare_exchange,
@@ -964,10 +966,11 @@ def write_csv(path: Path, rows: list[dict]) -> None:
     if not rows:
         return
     fields = list(dict.fromkeys(key for row in rows for key in row))
-    with path.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=fields)
-        writer.writeheader()
-        writer.writerows(rows)
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=fields)
+    writer.writeheader()
+    writer.writerows(rows)
+    atomic_write_text(Path(path), buf.getvalue())
 
 
 def _model_shape_plan(model, parallel, grid, *, dp_rail_isolation=False):
@@ -1161,28 +1164,47 @@ def resummarize(
             suppressed_production_paths=suppressed,
         )
 
-    write_csv(output / "summary.csv", summary)
-    write_csv(output / "forward_totals.csv", totals)
-    write_csv(output / "all_reduce.csv", all_reduce_rows)
-    artifacts = tuple(
-        output / name
-        for name in ("summary.csv", "forward_totals.csv", "all_reduce.csv")
-        if (output / name).is_file()
+    publisher = StagedGenerationPublisher(output, "collectives")
+    write_csv(publisher.staged_path("summary.csv"), summary)
+    write_csv(publisher.staged_path("forward_totals.csv"), totals)
+    write_csv(publisher.staged_path("all_reduce.csv"), all_reduce_rows)
+    staged_artifacts: list[Path] = []
+    for name in ("summary.csv", "forward_totals.csv", "all_reduce.csv"):
+        staged_file = publisher.gen_dir / name
+        if staged_file.is_file():
+            publisher.register_artifact(
+                name,
+                name,
+                "CUDA_EVENT",
+                flat_path=output / name,
+            )
+            staged_artifacts.append(staged_file)
+    staged_sidecar = publisher.staged_path("summary_provenance.json")
+    primary_staged = (
+        publisher.gen_dir / "summary.csv"
+        if (publisher.gen_dir / "summary.csv").is_file()
+        else staged_artifacts[0]
     )
-    write_offline_provenance_sidecar(
-        primary_artifact_path=output / "summary.csv",
-        artifact_paths=artifacts,
+    provenance_env, written_sidecar = write_offline_provenance_sidecar(
+        primary_artifact_path=primary_staged,
+        artifact_paths=tuple(staged_artifacts),
         lineage=lineage,
         producer_family="collectives",
         op_family="collectives",
         executed_provider="collectives_resummarize",
         measurement_family="CUDA_EVENT",
-        sidecar_output_path=sidecar_path,
+        sidecar_output_path=staged_sidecar,
         v1_sidecar={
             "cases": len(kernels),
             "gpus_per_node": gpus_per_node,
             "evidence_kind": "offline_resummarize",
         },
+    )
+    publisher.register_mirror(written_sidecar.name, sidecar_path)
+    expected_resum_cases = observed_cells or tuple(expected_cells) or ("collectives:resummarize",)
+    publisher.commit(
+        provenance=provenance_env,
+        expected_cases=expected_resum_cases,
     )
     return None
 
@@ -1435,9 +1457,13 @@ def main() -> None:
                 sidecar.write(json.dumps(manifest) + "\n")
         log = (output / "measurements.jsonl").open("a")
     sequence_runner = None
+    seq_publisher = None
     if sequences:
         from frontier.profiling.collectives.step5_decode_sequence_runner import SequenceRunner
         sequence_runner = SequenceRunner(runner, sequences, output)
+        if runner.rank == 0 and validated_receipts and topology is not None:
+            seq_publisher = StagedGenerationPublisher(output, "step5_decode_sequence")
+            sequence_runner.staged_output = seq_publisher.gen_dir
         sequence_runner.preflight()
     tuning_log = None
     if runner.rank == 0 and settings["record_tuning_spans"]:
@@ -1498,30 +1524,52 @@ def main() -> None:
                                               "communicator": actual_communicator(call.op, names),
                                               "kernels": names, **evidence[scenario.name,call.name]}) + "\n")
         if local_records:
-            (output/"local_work.jsonl").write_text("".join(json.dumps(r)+"\n" for r in local_records))
-        write_summaries(output, records, kernels, int(config["gpus_per_node"]))
+            atomic_write_text(output / "local_work.jsonl", "".join(json.dumps(r) + "\n" for r in local_records))
         if validated_receipts and topology is not None:
-            artifact_candidates = [
-                output / name
-                for name in (
-                    "summary.csv",
-                    "forward_totals.csv",
-                    "all_reduce.csv",
-                    "case_manifest.json",
-                    "plan.json",
-                    "measurements.jsonl",
-                    "kernels.jsonl",
-                )
-                if (output / name).is_file()
-            ]
+            coll_publisher = StagedGenerationPublisher(output, "collectives")
+            write_summaries(coll_publisher.gen_dir, records, kernels, int(config["gpus_per_node"]))
+            coll_staged_artifacts: list[Path] = []
+            for name in ("summary.csv", "forward_totals.csv", "all_reduce.csv"):
+                staged_file = coll_publisher.gen_dir / name
+                flat_file = output / name
+                if staged_file.is_file():
+                    coll_publisher.register_artifact(
+                        name,
+                        name,
+                        "CUDA_EVENT",
+                        flat_path=flat_file,
+                    )
+                    coll_staged_artifacts.append(staged_file)
+                elif flat_file.is_file():
+                    coll_staged_artifacts.append(
+                        coll_publisher.stage_copy(
+                            flat_file,
+                            name,
+                            logical_name=name,
+                            measurement_family="CUDA_EVENT",
+                            flat_path=flat_file,
+                        )
+                    )
+            for name in ("case_manifest.json", "plan.json", "measurements.jsonl", "kernels.jsonl"):
+                flat_raw = output / name
+                if flat_raw.is_file():
+                    coll_staged_artifacts.append(
+                        coll_publisher.stage_copy(
+                            flat_raw,
+                            name,
+                            logical_name=name,
+                            measurement_family="CUDA_EVENT",
+                        )
+                    )
             primary_art = (
-                output / "summary.csv"
-                if (output / "summary.csv").is_file()
-                else output / "plan.json"
+                coll_publisher.gen_dir / "summary.csv"
+                if (coll_publisher.gen_dir / "summary.csv").is_file()
+                else (coll_publisher.gen_dir / "plan.json" if (coll_publisher.gen_dir / "plan.json").is_file() else coll_staged_artifacts[0])
             )
-            write_verified_provenance_sidecar(
+            coll_staged_sidecar = coll_publisher.staged_path("summary_provenance.json")
+            coll_provenance_env, coll_written_sidecar = write_verified_provenance_sidecar(
                 primary_artifact_path=primary_art,
-                artifact_paths=tuple(artifact_candidates),
+                artifact_paths=tuple(coll_staged_artifacts),
                 vllm_version_label=args.vllm_version,
                 platform=platform,
                 op_family="collectives",
@@ -1532,40 +1580,79 @@ def main() -> None:
                 participant_receipts=validated_receipts,
                 device_sku=validated_receipts[0].device_name,
                 allow_shared_device_uuid=(len(validated_receipts) == 1),
-                sidecar_output_path=output / "summary_provenance.json",
+                sidecar_output_path=coll_staged_sidecar,
                 v1_sidecar={
                     "cases": len(plan),
                     "world_size": topology.world_size,
                     "evidence_kind": "native_measurement" if native_mode else "collective_measurement",
                 },
             )
-            if sequences and (output / "sequence_checks.json").is_file():
-                seq_artifacts = tuple(
-                    output / name
-                    for name in ("sequence_summary.csv", "sequence_totals.csv", "sequence_checks.json")
-                    if (output / name).is_file()
-                )
-                seq_primary = (
-                    output / "sequence_summary.csv"
-                    if (output / "sequence_summary.csv").is_file()
-                    else output / "sequence_checks.json"
-                )
-                write_verified_provenance_sidecar(
-                    primary_artifact_path=seq_primary,
-                    artifact_paths=seq_artifacts,
-                    vllm_version_label=args.vllm_version,
-                    platform=platform,
-                    op_family="collectives",
-                    producer_family="step5_decode_sequence",
-                    execution_mode="native",
-                    measurement_family="CUDA_EVENT",
-                    launch_topology=topology,
-                    participant_receipts=validated_receipts,
-                    device_sku=validated_receipts[0].device_name,
-                    allow_shared_device_uuid=(len(validated_receipts) == 1),
-                    sidecar_output_path=output / "sequence_summary_provenance.json",
-                    v1_sidecar={"sequence_cases": len(sequences)},
-                )
+            coll_publisher.register_mirror(coll_written_sidecar.name, output / "summary_provenance.json")
+            coll_cases = tuple(dict.fromkeys(f"{s.name}:{c.name}" for s, c in plan)) or ("collectives:run",)
+            coll_publisher.commit(
+                provenance=coll_provenance_env,
+                expected_cases=coll_cases,
+            )
+            if seq_publisher is not None:
+                seq_staged_artifacts: list[Path] = []
+                for name in ("sequence_summary.csv", "sequence_totals.csv", "sequence_checks.json"):
+                    staged_seq = seq_publisher.gen_dir / name
+                    flat_seq = output / name
+                    if staged_seq.is_file():
+                        seq_publisher.register_artifact(
+                            name,
+                            name,
+                            "CUDA_EVENT",
+                            flat_path=flat_seq,
+                        )
+                        seq_staged_artifacts.append(staged_seq)
+                    elif flat_seq.is_file():
+                        seq_staged_artifacts.append(
+                            seq_publisher.stage_copy(
+                                flat_seq,
+                                name,
+                                logical_name=name,
+                                measurement_family="CUDA_EVENT",
+                                flat_path=flat_seq,
+                            )
+                        )
+                if (seq_publisher.gen_dir / "sequence_checks.json").is_file():
+                    seq_primary = (
+                        seq_publisher.gen_dir / "sequence_summary.csv"
+                        if (seq_publisher.gen_dir / "sequence_summary.csv").is_file()
+                        else seq_publisher.gen_dir / "sequence_checks.json"
+                    )
+                    seq_staged_sidecar = seq_publisher.staged_path("sequence_summary_provenance.json")
+                    seq_provenance_env, seq_written_sidecar = write_verified_provenance_sidecar(
+                        primary_artifact_path=seq_primary,
+                        artifact_paths=tuple(seq_staged_artifacts),
+                        vllm_version_label=args.vllm_version,
+                        platform=platform,
+                        op_family="collectives",
+                        producer_family="step5_decode_sequence",
+                        execution_mode="native",
+                        measurement_family="CUDA_EVENT",
+                        launch_topology=topology,
+                        participant_receipts=validated_receipts,
+                        device_sku=validated_receipts[0].device_name,
+                        allow_shared_device_uuid=(len(validated_receipts) == 1),
+                        sidecar_output_path=seq_staged_sidecar,
+                        v1_sidecar={"sequence_cases": len(sequences)},
+                    )
+                    seq_publisher.register_mirror(
+                        seq_written_sidecar.name,
+                        output / "sequence_summary_provenance.json",
+                    )
+                    seq_cases = (
+                        tuple(dict.fromkeys(getattr(seq_case, "key", f"seq_{idx}") for idx, seq_case in enumerate(sequences)))
+                        or ("step5_decode_sequence:run",)
+                    )
+                    seq_publisher.commit(
+                        provenance=seq_provenance_env,
+                        expected_cases=seq_cases,
+                    )
+        else:
+            write_summaries(output, records, kernels, int(config["gpus_per_node"]))
     runner.torch.distributed.barrier(group=runner.instance_cpu)
 
 

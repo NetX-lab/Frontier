@@ -287,7 +287,7 @@ def test_aggregate_writes_replay_filename_schema_and_graph_identity(plan, tmp_pa
     main.main(["aggregate", *PLAN_ARGS, *bridge.graph_mode_flags(MODE, (1, 2, 4, 8)),
                "--raw_dir", str(raw), "--output_root", str(tmp_path / "output"), "--device", "h200",
                "--source_revision", "source", "--model_config_revision", "config", "--allow_partial_engines"])
-    path, = (tmp_path / "output").rglob("*.csv")
+    path, = [p for p in (tmp_path / "output").rglob("*.csv") if "generations" not in p.parts]
     assert path.name == "attention_graph_replay_kernel_only.csv"
     with path.open() as handle:
         rows = list(csv.DictReader(handle))

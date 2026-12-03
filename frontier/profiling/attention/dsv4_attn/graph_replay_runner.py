@@ -58,6 +58,7 @@ from frontier.profiling.other_overhead.engine_step_ops.schema import (
     STEP_LAYER_ID, ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE, LOGITS_SCOPE,
 )
 from frontier.profiling.common.runtime_identity import collect_driver_version
+from frontier.provenance import atomic_write_text
 
 CUDAGRAPH_DISPATCH_KEY = "cudagraph_dispatch"
 NUM_TOKENS_ACROSS_DP = "num_tokens_across_dp"
@@ -617,8 +618,7 @@ def run_engine(
         if quarantine_path is not None:
             return
     capture = llm.collective_rpc(recapture_graphs, args=(mode, sizes))[0]
-    raw_path.parent.mkdir(parents=True, exist_ok=True)
-    capture_path.write_text(json.dumps(capture, indent=2) + "\n", encoding="utf-8")
+    capture_text = json.dumps(capture, indent=2) + "\n"
     record = CaptureRecord.from_json(capture["record"])
     inventory["cudagraph_capture"] = capture["summary"]
     inventory["runner_layout"] = llm.collective_rpc(_runner_layout)[0]
@@ -626,6 +626,9 @@ def run_engine(
     inventory[TARGET_TENSOR_PARALLEL_SIZE_KEY] = plan.shape.target_tensor_parallel_size
     if attestation_ctx is not None:
         inventory["_attestation_context"] = attestation_ctx
+        inventory["_capture_artifact"] = (capture_path, capture_text)
+    else:
+        atomic_write_text(capture_path, capture_text)
     case_runner.measure_engine(
         llm=llm, plan=plan, engine_index=engine_index, inventory=inventory,
         vocab_size=vocab_size, seed=seed, expected_attention_backend=expected_attention_backend,

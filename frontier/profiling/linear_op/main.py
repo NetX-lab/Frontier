@@ -84,9 +84,11 @@ from frontier.profiling.common.worker_attestation import (
     detect_platform,
     ensure_unverified_runtime_output_allowed,
     run_preflight_version_and_dependency_checks,
+    sidecar_path_for,
     validate_worker_payloads_or_quarantine,
     write_verified_provenance_sidecar,
 )
+from frontier.provenance import StagedGenerationPublisher
 from frontier.provenance.contract import LaunchTopology
 from frontier.profiling.linear_op.ray_setup_hook import (
     disable_ray_datasets_serializers,
@@ -1385,12 +1387,6 @@ def main():
         if attestation_state["quarantine_path"] is not None:
             print(f"Quarantined unverified linear-op run to: {attestation_state['quarantine_path']}")
             return
-        if not config_written:
-            config_dir = Path(args.output_dir) / "compute" / args.device
-            config_dir.mkdir(parents=True, exist_ok=True)
-            with (config_dir / "linear_op_config.yaml").open("w", encoding="utf-8") as config_file:
-                yaml.dump(vars(args), config_file)
-            config_written = True
 
         # Filter out MLP columns if is_moe is set
         if args.is_moe:
@@ -1422,14 +1418,31 @@ def main():
             op_name="linear_op",
             profile_method=args.profile_method,
         )
-        output_file.parent.mkdir(parents=True, exist_ok=True)
         result_df = _serialize_linear_op_output(result_df)
-        result_df.to_csv(output_file, index=False)
         if attestation_state["last_receipts"] is None:
             raise RuntimeError("Linear-op worker attestation did not produce participant receipts")
-        write_verified_provenance_sidecar(
-            primary_artifact_path=output_file,
-            artifact_paths=(output_file,),
+        publisher = StagedGenerationPublisher(output_file.parent, "linear_op")
+        staged_csv = publisher.register_artifact(
+            output_file.name,
+            output_file.name,
+            measurement_type,
+            flat_path=output_file,
+        )
+        result_df.to_csv(staged_csv, index=False)
+        if not config_written:
+            config_dir = Path(args.output_dir) / "compute" / args.device
+            publisher.stage_text(
+                "linear_op_config.yaml",
+                yaml.dump(vars(args)),
+                logical_name="linear_op_config.yaml",
+                measurement_family=measurement_type,
+                flat_path=config_dir / "linear_op_config.yaml",
+            )
+        flat_sidecar = sidecar_path_for(output_file)
+        staged_sidecar = publisher.staged_path(flat_sidecar.name)
+        provenance_env, written_sidecar = write_verified_provenance_sidecar(
+            primary_artifact_path=staged_csv,
+            artifact_paths=(staged_csv,),
             vllm_version_label=args.vllm_version,
             platform=attestation_state["last_platform"],
             op_family="linear_op",
@@ -1443,7 +1456,14 @@ def main():
             model_architecture_profile=model_config.get_model_architecture_profile().profile_id,
             quant_signature=model_config.get_quant_signature(),
             source_revision=args.source_revision,
+            sidecar_output_path=staged_sidecar,
         )
+        publisher.register_mirror(written_sidecar.name, flat_sidecar)
+        publisher.commit(
+            provenance=provenance_env,
+            expected_cases=(f"{model}:{measurement_type}",),
+        )
+        config_written = True
         print(f"✓ Saved linear-op profiling data to: {output_file}")
 
 

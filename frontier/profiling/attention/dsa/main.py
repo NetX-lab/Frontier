@@ -67,6 +67,7 @@ from frontier.profiling.common.worker_attestation import (
     run_preflight_version_and_dependency_checks,
     sidecar_path_for,
 )
+from frontier.provenance import StagedGenerationPublisher, atomic_write_text
 
 GRAPH_MODE_EAGER = "eager"
 _PROFILE_METHOD_BY_MEASUREMENT = {CUDA_EVENT: "cuda_event", KERNEL_ONLY: "record_function"}
@@ -170,8 +171,7 @@ def _plan_command(args: argparse.Namespace) -> None:
     print(json.dumps(plan.summary(), indent=2))
     if args.output:
         output = Path(args.output)
-        output.parent.mkdir(parents=True, exist_ok=True)
-        output.write_text(json.dumps(plan.to_json(), indent=2) + "\n", encoding="utf-8")
+        atomic_write_text(output, json.dumps(plan.to_json(), indent=2) + "\n")
         print(f"[dsa] wrote plan {output}")
 
 
@@ -324,7 +324,8 @@ def _write_aggregate_provenance(
     model_config: Any,
     raw_paths: list[Path] | tuple[Path, ...] = (),
     lineage: ValidatedOfflineLineage | None = None,
-) -> None:
+    sidecar_dir: Path | None = None,
+) -> list[tuple[Any, Path]]:
     """Emit validated ``ProvenanceEnvelopeV2`` sidecars for aggregated CSVs."""
     resolved_raw_paths = tuple(
         Path(p) for p in (raw_paths or sorted(Path(args.raw_dir).glob(_RAW_FILE_PATTERN)))
@@ -341,8 +342,14 @@ def _write_aggregate_provenance(
     quant_sig = model_config.get_quant_signature()
     config_sha = file_sha256(args.model_config_path)
     all_paths = tuple(path for _, path in written_paths)
+    emitted_sidecars: list[tuple[Any, Path]] = []
     for measurement, path in written_paths:
-        write_offline_provenance_sidecar(
+        sidecar_target = (
+            sidecar_dir / sidecar_path_for(path).name
+            if sidecar_dir is not None
+            else None
+        )
+        provenance_env, written_sidecar = write_offline_provenance_sidecar(
             primary_artifact_path=path,
             artifact_paths=all_paths,
             lineage=lineage,
@@ -359,7 +366,10 @@ def _write_aggregate_provenance(
                 "measurement": measurement,
                 "raw_engine_worker_receipts": list(lineage.raw_engine_receipts),
             },
+            sidecar_output_path=sidecar_target,
         )
+        emitted_sidecars.append((provenance_env, written_sidecar))
+    return emitted_sidecars
 
 
 def _aggregate_command(args: argparse.Namespace) -> None:
@@ -449,24 +459,38 @@ def _aggregate_command(args: argparse.Namespace) -> None:
             profile_method=_PROFILE_METHOD_BY_MEASUREMENT[measurement],
         )
         written_paths.append((measurement, path))
+    if not written_paths:
+        raise ValueError("No DSA measurement rows produced for aggregation")
+    publisher = StagedGenerationPublisher(written_paths[0][1].parent, "dsa_attention")
+    staged_written_paths: list[tuple[str, Path]] = []
     for measurement, path in written_paths:
         measurement_rows = rows[measurement]
-        write_rows_csv(measurement_rows, identity, path)
+        staged_csv = publisher.register_artifact(
+            path.name,
+            path.name,
+            measurement,
+            flat_path=path,
+        )
+        write_rows_csv(measurement_rows, identity, staged_csv)
+        staged_written_paths.append((measurement, staged_csv))
         written[measurement] = {"path": str(path), "rows": len(measurement_rows)}
-        print(f"[dsa] wrote {len(measurement_rows)} {measurement} rows to {path}")
-    _write_aggregate_provenance(
+    emitted_sidecars = _write_aggregate_provenance(
         args=args,
         plan=plan,
         engines=engines,
-        written_paths=written_paths,
+        written_paths=staged_written_paths,
         identity=identity,
         op_family="dsa_attention",
         executed_provider="dsa_aggregate",
         model_config=model_config,
         raw_paths=raw_paths,
         lineage=lineage,
+        sidecar_dir=publisher.gen_dir,
     )
-    summary_path.write_text(
+    for (_, flat_path), (_, written_sidecar) in zip(written_paths, emitted_sidecars):
+        publisher.register_mirror(written_sidecar.name, sidecar_path_for(flat_path))
+    publisher.stage_text(
+        summary_path.name,
         json.dumps(
             {
                 "plan": plan.summary(),
@@ -477,8 +501,23 @@ def _aggregate_command(args: argparse.Namespace) -> None:
             indent=2,
         )
         + "\n",
-        encoding="utf-8",
+        logical_name=summary_path.name,
+        measurement_family=written_paths[0][0],
+        flat_path=summary_path,
     )
+    if lineage.verification_status == "partial":
+        publisher.commit_partial(
+            provenance=emitted_sidecars[0][0],
+            expected_cases=tuple(f"engine_{e.engine_index}" for e in plan.engines),
+            observed_cases=tuple(f"engine_{idx}" for idx in sorted(engine_indices)),
+        )
+    else:
+        publisher.commit(
+            provenance=emitted_sidecars[0][0],
+            expected_cases=tuple(f"{args.model_name}:{m}" for m, _ in written_paths),
+        )
+    for measurement, path in written_paths:
+        print(f"[dsa] wrote {written[measurement]['rows']} {measurement} rows to {path}")
 
 
 def build_parser() -> argparse.ArgumentParser:

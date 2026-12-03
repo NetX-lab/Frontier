@@ -26,6 +26,7 @@ from frontier.profiling.common.worker_attestation import (
     write_unverified_debug_quarantine,
     write_verified_provenance_sidecar,
 )
+from frontier.provenance import StagedGenerationPublisher
 from frontier.provenance.contract import LaunchTopology
 
 
@@ -277,11 +278,20 @@ def main() -> None:
         GATED_DELTA_NET_ATTENTION_FAMILY,
         measurement_type=dataframe["measurement_type"].iloc[0],
     )
-    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-    dataframe.to_csv(output_path, index=False)
-    write_verified_provenance_sidecar(
-        primary_artifact_path=output_path,
-        artifact_paths=(output_path,),
+    output_target = Path(output_path)
+    publisher = StagedGenerationPublisher(output_target.parent, "gdn_attention")
+    staged_csv = publisher.register_artifact(
+        output_target.name,
+        output_target.name,
+        measurement_type.value,
+        flat_path=output_target,
+    )
+    dataframe.to_csv(staged_csv, index=False)
+    flat_sidecar = sidecar_path_for(output_target)
+    staged_sidecar = publisher.staged_path(flat_sidecar.name)
+    provenance_env, written_sidecar = write_verified_provenance_sidecar(
+        primary_artifact_path=staged_csv,
+        artifact_paths=(staged_csv,),
         vllm_version_label=args.vllm_version,
         platform="rocm",
         op_family="gdn_attention",
@@ -300,6 +310,12 @@ def main() -> None:
             "tensor_parallel_size": int(args.tensor_parallel_size),
             "measurement_type": measurement_type.value,
         },
+        sidecar_output_path=staged_sidecar,
+    )
+    publisher.register_mirror(written_sidecar.name, flat_sidecar)
+    publisher.commit(
+        provenance=provenance_env,
+        expected_cases=(f"{args.model}:{measurement_type.value}",),
     )
     print(f"Wrote {len(dataframe)} GDN profiling rows to {output_path}")
 

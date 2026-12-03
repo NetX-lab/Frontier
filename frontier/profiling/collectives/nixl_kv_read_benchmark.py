@@ -49,6 +49,7 @@ from frontier.profiling.common.worker_attestation import (
     write_unverified_debug_quarantine,
     write_verified_provenance_sidecar,
 )
+from frontier.provenance import StagedGenerationPublisher
 from frontier.provenance.contract import DeclaredInstrumentation, LaunchTopology
 
 NIXL_MEMORY_TYPE = "VRAM"
@@ -507,26 +508,55 @@ def main(argv: Sequence[str] | None = None) -> None:
         return
 
     rows = []
+    publisher = None
+    staged_plan = None
+    staged_reads = None
     if peer.rank == 0:
-        output.mkdir(parents=True, exist_ok=True)
-        (output / "nixl_plan.json").write_text(json.dumps(
-            {"config": config, "cases": len(cases), "environment": peer.environment},
-            indent=2, default=str))
+        publisher = StagedGenerationPublisher(output, "nixl_kv_read")
+        staged_plan = publisher.stage_text(
+            "nixl_plan.json",
+            json.dumps(
+                {"config": config, "cases": len(cases), "environment": peer.environment},
+                indent=2,
+                default=str,
+            ),
+            logical_name="nixl_plan.json",
+            measurement_family="NIXL_READ",
+            flat_path=output / "nixl_plan.json",
+        )
+        staged_reads = publisher.staged_path("nixl_reads.jsonl")
     for pass_index in range(settings["passes"]):
         for case in pass_order(cases, settings["shuffle_seed"], pass_index):
             record = peer.run_case(case, settings, pass_index)
             if record is not None:
-                with (output / "nixl_reads.jsonl").open("a") as log:
+                reads_target = staged_reads if staged_reads is not None else (output / "nixl_reads.jsonl")
+                with reads_target.open("a") as log:
                     log.write(json.dumps(record) + "\n")
                 rows.append(summarize_case(record))
-    if peer.rank == 0:
+    if peer.rank == 0 and publisher is not None:
         summary_csv = output / "nixl_summary.csv"
-        write_csv(summary_csv, rows)
-        primary = summary_csv if summary_csv.is_file() else (output / "nixl_plan.json")
+        staged_summary_csv = publisher.staged_path("nixl_summary.csv")
+        write_csv(staged_summary_csv, rows)
+        if staged_summary_csv.is_file():
+            publisher.register_artifact(
+                "nixl_summary.csv",
+                "nixl_summary.csv",
+                "NIXL_READ",
+                flat_path=summary_csv,
+            )
+        if staged_reads is not None and staged_reads.is_file():
+            publisher.register_artifact(
+                "nixl_reads.jsonl",
+                "nixl_reads.jsonl",
+                "NIXL_READ",
+                flat_path=output / "nixl_reads.jsonl",
+            )
+        primary = staged_summary_csv if staged_summary_csv.is_file() else staged_plan
         artifacts = tuple(
-            p for p in (summary_csv, output / "nixl_plan.json") if p.is_file()
+            p for p in (staged_summary_csv, staged_plan, staged_reads) if p is not None and p.is_file()
         )
-        write_verified_provenance_sidecar(
+        staged_sidecar = publisher.staged_path("nixl_summary_provenance.json")
+        provenance_env, written_sidecar = write_verified_provenance_sidecar(
             primary_artifact_path=primary,
             artifact_paths=artifacts,
             vllm_version_label=args.vllm_version,
@@ -539,12 +569,18 @@ def main(argv: Sequence[str] | None = None) -> None:
             participant_receipts=validated_receipts,
             device_sku=validated_receipts[0].device_name,
             allow_shared_device_uuid=(world_size == 1),
-            sidecar_output_path=output / "nixl_summary_provenance.json",
+            sidecar_output_path=staged_sidecar,
             v1_sidecar={
                 "cases": len(cases),
                 "pairs": pairs,
                 "environment": peer.environment,
             },
+        )
+        publisher.register_mirror(written_sidecar.name, output / "nixl_summary_provenance.json")
+        case_keys = tuple(dict.fromkeys(str(r.get("case", idx)) for idx, r in enumerate(rows)))
+        publisher.commit(
+            provenance=provenance_env,
+            expected_cases=case_keys or ("nixl_kv_read:plan",),
         )
     peer.close()
 

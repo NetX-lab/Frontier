@@ -23,6 +23,7 @@ from frontier.profiling.collectives.vllm_collective_benchmark import (
     collective_runtime_policy, pass_order, write_csv,
 )
 from frontier.profiling.collectives.vllm_forward_collectives import call_bytes
+from frontier.provenance import atomic_write_text
 
 # Design §3.6 numerical tolerance: exact gathers and BF16 relative 1e-2 sums.
 SUM_RELATIVE_TOLERANCE = 1e-2
@@ -52,6 +53,7 @@ class SequenceRunner:
     def __init__(self, runner, cases, output: Path):
         self.runner, self.torch = runner, runner.torch
         self.cases, self.output = cases, output
+        self.staged_output = Path(output)
         self.prepared = {}
         self.preflight_complete = False
         self.checks = {"preflight": None, "numerical": {}, "runtime": {}, "errors": []}
@@ -341,12 +343,17 @@ class SequenceRunner:
                         marker = "ReduceScatter" if row["call"] == EXPORTED_CALLS[2] else "AllGather"
                         row["kernels"] = ";".join(name for name in names if marker in name)
                         row["communicator"] = "nccl"
-                write_csv(self.output / "sequence_summary.csv", self.summary)
-                write_csv(self.output / "sequence_totals.csv", self.totals)
+                staged_dir = Path(self.staged_output)
+                staged_dir.mkdir(parents=True, exist_ok=True)
+                write_csv(staged_dir / "sequence_summary.csv", self.summary)
+                write_csv(staged_dir / "sequence_totals.csv", self.totals)
         finally:
             if runner.rank == 0 and not getattr(self, "_quarantined", False):
                 if self.measurements:
                     self.measurements.close()
                 if self.profiled:
                     self.profiled.close()
-                (self.output / "sequence_checks.json").write_text(json.dumps(self.checks, indent=2) + "\n")
+                atomic_write_text(
+                    Path(self.staged_output) / "sequence_checks.json",
+                    json.dumps(self.checks, indent=2) + "\n",
+                )

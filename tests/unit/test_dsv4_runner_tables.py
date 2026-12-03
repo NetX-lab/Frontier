@@ -137,13 +137,29 @@ def test_replay_command_joins_the_sampling_run_of_the_other_branch(tmp_path, cap
     assert [int(row['activity_count']) for row in rows] == [61, 10, 9]
     from pathlib import Path
     from frontier.profiling.common.offline_provenance import sidecar_path_for
+    from frontier.provenance import resolve_current_generation, resolve_logical_file_in_root
 
     assert sorted(path.name for path in (tmp_path / 'tables').iterdir()) == sorted([
         INPUT_PREPARATION_TABLE,
         sidecar_path_for(Path(INPUT_PREPARATION_TABLE)).name,
         SAMPLING_TABLE,
         sidecar_path_for(Path(SAMPLING_TABLE)).name,
+        "current.engine_step_ops",
+        "generations",
     ])
+    resolved = resolve_current_generation(tmp_path / "tables", "engine_step_ops")
+    assert resolved is not None
+    manifest, manifest_file, _ = resolved
+    assert INPUT_PREPARATION_TABLE in manifest.expected_files
+    assert SAMPLING_TABLE in manifest.expected_files
+    assert (manifest_file.parent / INPUT_PREPARATION_TABLE).is_file()
+    assert (manifest_file.parent / SAMPLING_TABLE).is_file()
+    assert resolve_logical_file_in_root(
+        tmp_path / "tables", INPUT_PREPARATION_TABLE, producer_family="engine_step_ops"
+    ).file_path.is_file()
+    assert resolve_logical_file_in_root(
+        tmp_path / "tables", SAMPLING_TABLE, producer_family="engine_step_ops"
+    ).file_path.is_file()
     argv[argv.index('--sampling_needs_logits_processing') + 1] = '1'
     with pytest.raises(SystemExit):
         main(argv)

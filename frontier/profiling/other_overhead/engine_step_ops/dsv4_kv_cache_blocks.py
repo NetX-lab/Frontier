@@ -26,6 +26,7 @@ from frontier.profiling.common.worker_attestation import (
     write_unverified_debug_quarantine,
     write_verified_provenance_sidecar,
 )
+from frontier.provenance import StagedGenerationPublisher, atomic_write_text
 from frontier.provenance.contract import DeclaredInstrumentation, LaunchTopology
 from frontier.attention.deepseek_v4 import deepseek_v4_kv_cache_groups
 from frontier.profiling.attention.dsv4_attn.plan import _native_compress_ratios, _variant_of_ratio
@@ -198,7 +199,7 @@ def measure_worker(worker, grid_payload, hf_config, output_dir):
     root.mkdir(parents=True, exist_ok=True)
     hold_cycles, cycles_per_us = _calibrate_hold(torch, grid_payload["step_hold_us"])
     layout["hold_cycles_per_us"] = cycles_per_us
-    (root / "layout.json").write_text(json.dumps(layout, indent=2) + "\n")
+    atomic_write_text(root / "layout.json", json.dumps(layout, indent=2) + "\n")
     result = []
     for coordinate in grid.rows():
         operator, method = coordinate["operator"], coordinate["profile_method"]
@@ -256,7 +257,10 @@ def measure_worker(worker, grid_payload, hf_config, output_dir):
             copies.append(sum(row.end_us - row.start_us for row in owned if row.activity == "memcpy") / 1000)
         # Keep every interval, with activity/kind/owner/grid and launch times.
         from dataclasses import asdict
-        trace_path.with_suffix(".intervals.json").write_text(json.dumps([asdict(row) for row in intervals], indent=2) + "\n")
+        atomic_write_text(
+            trace_path.with_suffix(".intervals.json"),
+            json.dumps([asdict(row) for row in intervals], indent=2) + "\n",
+        )
         event_ms = [start.elapsed_time(end) for start, end in events] if method == "cuda_event" else None
         row = timing_row(operator, COST, {k: v for k, v in coordinate.items() if k not in ("operator", "profile_method")},
                          method, layout, kernel, copies, event_ms)
@@ -387,15 +391,45 @@ def main(argv=None):
     )
     if qpath is not None:
         return 0
-    measure_results = llm.collective_rpc(measure_worker, args=(grid.payload, hf, str(args.output_dir)))
+    out_dir = Path(args.output_dir)
+    publisher = StagedGenerationPublisher(out_dir, "engine_step_ops")
+    measure_results = llm.collective_rpc(measure_worker, args=(grid.payload, hf, str(publisher.gen_dir)))
     if not measure_results:
         raise RuntimeError("measure_worker collective_rpc returned no results")
     result = measure_results[0]
-    primary_art = csv_path if csv_path.is_file() else layout_path
-    artifacts = tuple(p for p in (csv_path, layout_path) if p.is_file())
-    write_verified_provenance_sidecar(
+    staged_artifacts: list[Path] = []
+    for name, flat_dst in (("block_operators.csv", csv_path), ("layout.json", layout_path)):
+        staged_file = publisher.gen_dir / name
+        if staged_file.is_file():
+            publisher.register_artifact(
+                name,
+                name,
+                "CUDA_EVENT_AND_KERNEL_ONLY",
+                flat_path=flat_dst,
+            )
+            staged_artifacts.append(staged_file)
+        elif flat_dst.is_file():
+            staged_artifacts.append(
+                publisher.stage_copy(
+                    flat_dst,
+                    name,
+                    logical_name=name,
+                    measurement_family="CUDA_EVENT_AND_KERNEL_ONLY",
+                    flat_path=flat_dst,
+                )
+            )
+    for trace_file in sorted(publisher.gen_dir.glob("*.trace.json")):
+        publisher.register_mirror(trace_file.name, out_dir / trace_file.name)
+    for interval_file in sorted(publisher.gen_dir.glob("*.trace.intervals.json")):
+        publisher.register_mirror(interval_file.name, out_dir / interval_file.name)
+    staged_csv = publisher.gen_dir / csv_path.name
+    staged_layout = publisher.gen_dir / layout_path.name
+    primary_art = staged_csv if staged_csv.is_file() else staged_layout
+    flat_sidecar = sidecar_path_for(csv_path)
+    staged_sidecar = publisher.staged_path(flat_sidecar.name)
+    provenance_env, written_sidecar = write_verified_provenance_sidecar(
         primary_artifact_path=primary_art,
-        artifact_paths=artifacts,
+        artifact_paths=tuple(staged_artifacts),
         vllm_version_label=args.vllm_version,
         platform=platform,
         op_family="engine_step_ops",
@@ -406,8 +440,13 @@ def main(argv=None):
         participant_receipts=validated_receipts,
         device_sku=validated_receipts[0].device_name,
         allow_shared_device_uuid=(world_size == 1),
-        sidecar_output_path=sidecar_path_for(csv_path),
+        sidecar_output_path=staged_sidecar,
         v1_sidecar={"layout": result.get("layout"), "row_count": result.get("row_count")},
+    )
+    publisher.register_mirror(written_sidecar.name, flat_sidecar)
+    publisher.commit(
+        provenance=provenance_env,
+        expected_cases=tuple(f"row_{idx}" for idx in range(len(grid.rows()))) or ("engine_step_ops:kv_cache_blocks",),
     )
     print(json.dumps(result, indent=2))
     return 0
