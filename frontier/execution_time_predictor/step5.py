@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass, replace
 import json
 import math
 from numbers import Real
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -33,6 +34,8 @@ from frontier.operators.typed_contracts import (
 )
 from frontier.measurement_contracts.routed_layer_groups import resolve_routed_layer_groups
 from frontier.measurement_contracts.step5_attention import operator_contracts
+from frontier.provenance.admission import has_admitted_or_present_input
+from frontier.utils.admitted_io import read_admitted_csv
 from frontier.types import MeasurementType
 
 
@@ -198,15 +201,44 @@ def _validate_targets(frame: pd.DataFrame) -> None:
             raise ValueError("Step timing statistics require matching sample counts")
 
 
-def load_step5_attention_rows(path, replica_config, scheduler_config, measurement_type) -> pd.DataFrame:
+def load_step5_attention_rows(
+    path,
+    replica_config,
+    scheduler_config,
+    measurement_type,
+    *,
+    admission_policy=None,
+    admission_snapshot=None,
+) -> pd.DataFrame:
     """Select and validate producer rows before shared-cache attention fitting."""
     measurement = (measurement_type if isinstance(measurement_type, MeasurementType)
                    else MeasurementType.from_string(measurement_type))
     if measurement not in _TIMING_BASES:
         raise ValueError(f"Step measured attention does not support {measurement.value}")
-    if not Path(path).is_file():
+    policy = (
+        admission_policy
+        if admission_policy is not None
+        else getattr(replica_config, "_admission_policy", None)
+    )
+    snapshot = (
+        admission_snapshot
+        if admission_snapshot is not None
+        else getattr(replica_config, "_admission_snapshot", None)
+    )
+    present, _ = has_admitted_or_present_input(
+        path,
+        policy=policy,
+        snapshot=snapshot,
+        producer_family="step5_attention",
+    )
+    if not present:
         raise FileNotFoundError(f"Step measured attention coverage file does not exist: {path}")
-    frame = pd.read_csv(path).drop_duplicates()
+    frame = read_admitted_csv(
+        path,
+        policy=policy,
+        snapshot=snapshot,
+        producer_family="step5_attention",
+    ).drop_duplicates()
     schema = replace(STEP5_ATTENTION_FAMILY, execution_enabled=True)
     validate_attention_profiling_dataframe(frame, schema, measurement_type=measurement)
     required = {
@@ -321,12 +353,43 @@ def load_step5_attention_rows(path, replica_config, scheduler_config, measuremen
 
 
 def load_step5_attention_input_union(
-    manager, cluster_type, replica_config, scheduler_config, predictor_config, path, measurement_type,
+    manager,
+    cluster_type,
+    replica_config,
+    scheduler_config,
+    predictor_config,
+    path,
+    measurement_type,
+    *,
+    admission_policy=None,
+    admission_snapshot=None,
 ):
     """Load each declared role's actual compatible attention input before one fit."""
+    effective_admission_policy = (
+        admission_policy
+        if admission_policy is not None
+        else getattr(manager, "_admission_policy", None)
+        or getattr(replica_config, "_admission_policy", None)
+    )
+    effective_admission_snapshot = (
+        admission_snapshot
+        if admission_snapshot is not None
+        else getattr(manager, "_admission_snapshot", None)
+        or getattr(replica_config, "_admission_snapshot", None)
+    )
     declared = getattr(manager, "_cluster_configs", None)
     if not declared:
-        return load_step5_attention_rows(path, replica_config, scheduler_config, measurement_type), predictor_config
+        return (
+            load_step5_attention_rows(
+                path,
+                replica_config,
+                scheduler_config,
+                measurement_type,
+                admission_policy=effective_admission_policy,
+                admission_snapshot=effective_admission_snapshot,
+            ),
+            predictor_config,
+        )
 
     from frontier.attention.model_binding import resolve_runtime_attention_family
     from frontier.config import global_vars
@@ -383,9 +446,14 @@ def load_step5_attention_input_union(
     inputs, source_keys, fingerprints = [], {}, {}
     for role in sorted(sources, key=str):
         replica, scheduler, _, resolved = sources[role]
-        source = str(Path(resolved).resolve())
+        source = os.path.abspath(os.fspath(resolved))
         if source not in fingerprints:
-            fingerprints[source] = dataset_fingerprint(source)
+            fingerprints[source] = dataset_fingerprint(
+                source,
+                policy=effective_admission_policy,
+                snapshot=effective_admission_snapshot,
+                producer_family="step5_attention",
+            )
         policy = {name: getattr(scheduler, name) for name in (
             "block_size", "max_model_len", "max_tokens_in_batch", "batch_size_cap",
             "long_prefill_token_threshold", "enable_chunked_prefill",
@@ -418,7 +486,14 @@ def load_step5_attention_input_union(
         replica, scheduler, _, resolved = sources[role]
         source_key = source_keys[role]
         if source_key not in frames:
-            frames[source_key] = load_step5_attention_rows(resolved, replica, scheduler, measurement_type)
+            frames[source_key] = load_step5_attention_rows(
+                resolved,
+                replica,
+                scheduler,
+                measurement_type,
+                admission_policy=effective_admission_policy,
+                admission_snapshot=effective_admission_snapshot,
+            )
         frame = frames[source_key]
         actual = frame.attrs["measurement_identity"]
         if identity is None:

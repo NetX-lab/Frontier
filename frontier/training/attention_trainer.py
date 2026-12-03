@@ -7,7 +7,6 @@ This module provides a trainer for Attention-specific models, including:
 - Common models (input_layernorm, add)
 """
 
-import os
 from typing import Dict, List
 
 import pandas as pd
@@ -33,6 +32,7 @@ from frontier.logger import init_logger
 from frontier.operators.binding import resolve_operator_query_tp_mode
 from frontier.operators.spec import TensorParallelMode
 from frontier.training.base_trainer import BaseTrainer
+from frontier.utils.admitted_io import read_admitted_csv
 
 logger = init_logger(__name__)
 
@@ -152,7 +152,12 @@ class AttentionTrainer(BaseTrainer):
             return pd.DataFrame()
 
         logger.info(f"Loading compute data from: {self.compute_dataset_path}")
-        df = pd.read_csv(self.compute_dataset_path)
+        df = read_admitted_csv(
+            self.compute_dataset_path,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+            producer_family="linear_op",
+        )
         self._set_dataset_metadata(df, source="compute_dataset")
 
         logger.info(f"Original compute data: {len(df)} rows, {len(df.columns)} columns")
@@ -207,7 +212,12 @@ class AttentionTrainer(BaseTrainer):
             Filtered layer dataframe with derived features
         """
         logger.info(f"Loading layer data from: {self.layer_dataset_path}")
-        df = pd.read_csv(self.layer_dataset_path)
+        df = read_admitted_csv(
+            self.layer_dataset_path,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+            producer_family="attention",
+        )
         self._set_dataset_metadata(df, source="layer_dataset")
         df = df.drop_duplicates()
         enforce_mixed_attention_input_contract(self.layer_dataset_path, df.columns)

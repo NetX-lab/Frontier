@@ -9,7 +9,6 @@ import hashlib
 import json
 from dataclasses import replace
 import numpy as np
-import os
 import pandas as pd
 
 from frontier.execution_time_predictor.prediction_model_identity import (
@@ -50,6 +49,8 @@ from frontier.operators.typed_contracts import (
     TYPED_OPERATOR_CONTRACTS_COLUMN,
     validate_typed_operator_contracts,
 )
+from frontier.provenance.admission import has_admitted_or_present_input
+from frontier.utils.admitted_io import read_admitted_csv
 from sklearn.base import BaseEstimator
 from typing import Any, Dict, List, Optional
 
@@ -444,12 +445,25 @@ class MoeDatasetTraining:
         """
         models = {}
         moe_input_file = getattr(self, "_moe_input_file", "/synthetic/moe.csv")
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
 
-        if not os.path.exists(moe_input_file):
+        present, _ = has_admitted_or_present_input(
+            moe_input_file,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="moe",
+        )
+        if not present:
             logger.warning(f"MoE input file does not exist: {moe_input_file}")
             return models
 
-        moe_df = pd.read_csv(moe_input_file)
+        moe_df = read_admitted_csv(
+            moe_input_file,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="moe",
+        )
         from frontier.moe_routing_runtime import validate_moe_prediction_coverage_rows
         validate_moe_prediction_coverage_rows(moe_df)
         if "moe_prediction_coverage" in moe_df or resolve_routing_count_policy(
@@ -610,10 +624,17 @@ class MoeDatasetTraining:
 
     def _register_additional_profiling_metadata_from_files(self) -> None:
         moe_input_file = self._moe_input_file
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
         if resolve_routing_count_policy(getattr(self, "_moe_routing_distribution_type", "balanced")).requires_source:
             from frontier.moe_routing_runtime import filter_moe_operator_rows
 
-            rows = pd.read_csv(moe_input_file)
+            rows = read_admitted_csv(
+                moe_input_file,
+                policy=policy,
+                snapshot=snapshot,
+                producer_family="moe",
+            )
             for group in position_moe_operator_facts(rows, self._replica_config):
                 for name, facts in group.items():
                     selected = filter_moe_operator_rows(rows, operator_facts=facts,
@@ -626,10 +647,22 @@ class MoeDatasetTraining:
             model_config=self._model_config,
         ):
             include_prefill_hot_models = False
-            try:
-                moe_df = pd.read_csv(moe_input_file)
-            except FileNotFoundError:
-                moe_df = None
+            present, _ = has_admitted_or_present_input(
+                moe_input_file,
+                policy=policy,
+                snapshot=snapshot,
+                producer_family="moe",
+            )
+            moe_df = (
+                read_admitted_csv(
+                    moe_input_file,
+                    policy=policy,
+                    snapshot=snapshot,
+                    producer_family="moe",
+                )
+                if present
+                else None
+            )
             if moe_df is not None:
                 if TYPED_OPERATOR_CONTRACTS_COLUMN in moe_df.columns:
                     moe_df[TYPED_OPERATOR_CONTRACTS_COLUMN].map(

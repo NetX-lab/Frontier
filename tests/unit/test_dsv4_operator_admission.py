@@ -10,6 +10,7 @@ from frontier.execution_time_predictor.dsv4_operator_predictor import (
     load_dsv4_moe_dataframe, load_dsv4_operator_dataframe,
 )
 from test_dsv4_operator_consumer import TABLES, replica
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 @pytest.mark.parametrize('column,value,match', [
@@ -29,6 +30,7 @@ def test_linear_loader_rejects_uncovered_identity_or_targets(tmp_path, column, v
     rows.loc[0, column] = value
     path = tmp_path / 'linear.csv'
     rows.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family='linear_op', measurement_family='KERNEL_ONLY', vllm_version_label='v0.28.0')
     with pytest.raises(DeepSeekV4CoverageError, match=match):
         load_dsv4_operator_dataframe(path, r.model_config, r)
 
@@ -49,6 +51,7 @@ def test_moe_loader_rejects_uncovered_rank_backend_or_targets(tmp_path, column, 
     rows.loc[0, column] = value
     path = tmp_path / 'moe.csv'
     rows.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family='moe', measurement_family='KERNEL_ONLY', vllm_version_label='v0.28.0')
     with pytest.raises(DeepSeekV4CoverageError, match=match):
         load_dsv4_moe_dataframe(path, r.model_config, r)
 
@@ -62,6 +65,7 @@ def test_shared_expert_keeps_layer_contract_and_qualified_linear_backend(tmp_pat
     rows.loc[index, 'linear_backends'] = json.dumps(backends)
     path = tmp_path / 'shared.csv'
     rows.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family='linear_op', measurement_family='KERNEL_ONLY', vllm_version_label='v0.28.0')
     with pytest.raises(DeepSeekV4CoverageError, match='share_expert_up_proj.*backend'):
         load_dsv4_operator_dataframe(path, r.model_config, r)
     rows = pd.read_csv(TABLES / 'linear_op_kernel_only.csv', float_precision='round_trip')
@@ -69,5 +73,6 @@ def test_shared_expert_keeps_layer_contract_and_qualified_linear_backend(tmp_pat
     contracts['share_expert_up_proj']['selected_tensor_parallel_size'] = 2
     rows.loc[index, 'typed_operator_contracts'] = json.dumps(contracts)
     rows.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family='linear_op', measurement_family='KERNEL_ONLY', vllm_version_label='v0.28.0')
     with pytest.raises(DeepSeekV4CoverageError, match='share_expert_up_proj'):
         load_dsv4_operator_dataframe(path, r.model_config, r)

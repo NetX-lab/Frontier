@@ -189,6 +189,8 @@ def test_measured_sequence_parallel_collective_scales_once(tmp_path):
         writer = csv.DictWriter(stream, fieldnames=dict.fromkeys(key for row in rows for key in row))
         writer.writeheader()
         writer.writerows(rows)
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
+    stage_existing_test_files([path], producer_family="collectives", measurement_family="CUDA_EVENT")
     factors = {collective_scaling_key(ClusterType.PREFILL, "EP", "allgather"): 2.0}
     cc = MeasuredCCBackend(
         MeasuredCCBackendConfig(summary_csv_path=str(path), collective_scaling_factors=factors),

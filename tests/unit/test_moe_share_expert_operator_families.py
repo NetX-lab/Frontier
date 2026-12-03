@@ -4,6 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.helpers.provenance_fixtures import stage_existing_test_files
+
 from frontier.config.model_config import BaseModelConfig
 from frontier.execution_time_predictor.moe_dataset_training import (
     _validate_moe_columns,
@@ -288,6 +290,7 @@ def test_sklearn_moe_training_uses_moe_family_profiling_names(
             "time_stats.moe_family_second.median": [2.0],
         }
     ).to_csv(csv_path, index=False)
+    stage_existing_test_files([csv_path], producer_family="moe")
 
     predictor = object.__new__(_ConcreteSklearnMoEExecutionTimePredictor)
     predictor._moe_input_file = str(csv_path)
@@ -412,6 +415,7 @@ def test_shared_manager_validates_moe_training_names_from_moe_family(
 
     moe_csv = tmp_path / "moe.csv"
     moe_csv.write_text("moe_family_validation_marker\n", encoding="utf-8")
+    stage_existing_test_files([moe_csv], producer_family="moe")
 
     manager = object.__new__(ExecutionTimePredictionModelManager)
     manager._measurement_family_name = lambda measurement_type: "cuda_event"
@@ -482,6 +486,7 @@ def test_shared_manager_moe_dataset_contract_uses_pdd_legacy_auxiliary_tp_key(
             },
         ]
     ).to_csv(csv_path, index=False)
+    stage_existing_test_files([csv_path], producer_family="moe")
 
     manager = object.__new__(ExecutionTimePredictionModelManager)
     replica_config = SimpleNamespace(

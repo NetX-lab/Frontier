@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-import hashlib
 import json
 import os
 import pickle
 import tempfile
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
+
+from frontier.provenance.admission import (
+    AdmissionPolicy,
+    RunAdmissionSnapshot,
+    admitted_dataset_fingerprint,
+)
 
 
 @contextmanager
@@ -58,11 +63,20 @@ def atomic_json_dump(value: Any, cache_file: str | os.PathLike[str]) -> None:
         json.dump(value, stream, indent=2, sort_keys=True)
 
 
-def dataset_fingerprint(path: str | os.PathLike[str]) -> str:
-    """Identify the exact source bytes to validate reuse of fitted artifacts."""
+def dataset_fingerprint(
+    path: str | os.PathLike[str],
+    *,
+    policy: AdmissionPolicy | None = None,
+    snapshot: RunAdmissionSnapshot | None = None,
+    producer_family: str | Sequence[str] | None = None,
+    expected_vllm_version: str | None = None,
+) -> str:
+    """Identify the exact admitted source bytes to validate reuse of fitted artifacts."""
 
-    digest = hashlib.sha256()
-    with Path(path).open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    return admitted_dataset_fingerprint(
+        path,
+        policy=policy,
+        snapshot=snapshot,
+        producer_family=producer_family,
+        expected_vllm_version=expected_vllm_version,
+    )

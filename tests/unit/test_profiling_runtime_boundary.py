@@ -629,3 +629,340 @@ assert set(rows["sys_arch"]) == {"co-location", "pd-disaggregation"}
         capture_output=True, text=True, timeout=300,
     )
     assert result.returncode == 0, result.stderr
+
+
+_RAW_READ_WRITE_ONLY_MODES = frozenset({
+    "w", "wb", "wt", "a", "ab", "at", "x", "xb", "xt",
+})
+_RAW_READ_ATTR_METHODS = frozenset({
+    "open",
+    "read_csv",
+    "read_json",
+    "read_parquet",
+    "read_feather",
+    "read_excel",
+    "read_table",
+    "read_text",
+    "read_bytes",
+    "loadtxt",
+    "genfromtxt",
+    "fromfile",
+})
+_OPEN_WITH_PATH_ARG1_MODULES = frozenset({"io", "codecs", "gzip", "bz2", "lzma"})
+
+# Audited warm-cache pickle / manifest readers under runtime frontier/.
+WARM_CACHE_RAW_READ_ALLOWLIST: dict[str, dict[str, frozenset[str]]] = {
+    "frontier/cc_backend/backends/vidur_cc_backend.py": {
+        "VidurCCBackend._load_model_from_cache": frozenset({"open"}),
+        "VidurCCBackend._load_prediction_cache": frozenset({"open"}),
+    },
+    "frontier/execution_time_predictor/gdn_predictor.py": {
+        "GDNPredictor.from_directory": frozenset({".open"}),
+    },
+    "frontier/execution_time_predictor/prediction_model_registry.py": {
+        "PredictionModelRegistry._load_model_from_cache": frozenset({"open"}),
+    },
+    "frontier/execution_time_predictor/sklearn_execution_time_predictor.py": {
+        "SklearnExecutionTimePredictor._load_model_from_cache": frozenset({"open"}),
+        "SklearnExecutionTimePredictor._load_model_predication_cache": frozenset({"open"}),
+    },
+    "frontier/training/base_trainer.py": {
+        "BaseTrainer._load_model_from_cache": frozenset({"open"}),
+    },
+}
+
+# Audited non-profiling readers (HF model configs, workload traces, trace calibration,
+# expected session fixtures, and standalone CLI precision diagnostics).
+NON_PROFILING_RAW_READ_ALLOWLIST: dict[str, dict[str, frozenset[str]]] = {
+    "frontier/config/model_config.py": {
+        "BaseModelConfig._create_from_hf_json": frozenset({"open"}),
+    },
+    "frontier/config/speculative_decoding_config.py": {
+        "SpeculativeDecodingConfig._load_trace_calibration_payload": frozenset({"open"}),
+        "SpeculativeDecodingConfig._load_acceptance_trace_payload": frozenset({"open"}),
+    },
+    "frontier/execution_time_predictor/dsa_full_dummy_input.py": {
+        "load_full_dummy_rows": frozenset({".read_bytes"}),
+    },
+    "frontier/request_generator/trace_replay_request_generator.py": {
+        "TraceReplayRequestGenerator.__init__": frozenset({".read_csv"}),
+    },
+    "frontier/request_generator/trace_request_interval_generator.py": {
+        "TraceRequestIntervalGenerator.__init__": frozenset({".read_csv"}),
+    },
+    "frontier/request_generator/trace_request_length_generator.py": {
+        "TraceRequestLengthGenerator.__init__": frozenset({".read_csv"}),
+    },
+    "frontier/scheduler/utils/prefix_cache.py": {
+        "validate_prefix_cache_config": frozenset({".open"}),
+    },
+    "frontier/simulator.py": {
+        "Simulator._load_checkpoint_expected_session_ids": frozenset({"open"}),
+    },
+    "frontier/spec_decode/mtp_runtime.py": {
+        "_load_structural_model_config_from_json": frozenset({"open"}),
+    },
+    "frontier/utils/check_profiling_precision.py": {
+        "scan_profiling_files": frozenset({"open"}),
+    },
+}
+
+RAW_READ_ALLOWLIST: dict[str, dict[str, frozenset[str]]] = {
+    **WARM_CACHE_RAW_READ_ALLOWLIST,
+    **NON_PROFILING_RAW_READ_ALLOWLIST,
+}
+
+
+def _iter_admission_enforced_runtime_files(repo_root: Path) -> list[Path]:
+    files: list[Path] = []
+    for path in _iter_runtime_python_files(repo_root):
+        rel = path.relative_to(repo_root).as_posix()
+        if rel.startswith("frontier/provenance/") or rel == "frontier/utils/admitted_io.py":
+            continue
+        files.append(path)
+    return files
+
+
+def _static_open_mode(call: ast.Call, pos_idx: int) -> str | None:
+    for kw in call.keywords:
+        if (
+            kw.arg == "mode"
+            and isinstance(kw.value, ast.Constant)
+            and isinstance(kw.value.value, str)
+        ):
+            return kw.value.value
+    if (
+        len(call.args) > pos_idx
+        and isinstance(call.args[pos_idx], ast.Constant)
+        and isinstance(call.args[pos_idx].value, str)
+    ):
+        return call.args[pos_idx].value
+    return None
+
+
+def _extract_raw_file_reads(path: Path) -> dict[str, set[str]]:
+    """Return ``{qualified_scope: {read_call_kinds}}`` for non-write file reads in ``path``."""
+    tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+    reads: dict[str, set[str]] = {}
+
+    def walk(node: ast.AST, scope: str) -> None:
+        next_scope = scope
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            next_scope = f"{scope}.{node.name}" if scope else node.name
+        if isinstance(node, ast.Call):
+            fn = node.func
+            hit: str | None = None
+            if isinstance(fn, ast.Name) and fn.id == "open":
+                if _static_open_mode(node, 1) not in _RAW_READ_WRITE_ONLY_MODES:
+                    hit = "open"
+            elif isinstance(fn, ast.Attribute) and fn.attr == "open":
+                pos = (
+                    1
+                    if (isinstance(fn.value, ast.Name) and fn.value.id in _OPEN_WITH_PATH_ARG1_MODULES)
+                    else 0
+                )
+                if _static_open_mode(node, pos) not in _RAW_READ_WRITE_ONLY_MODES:
+                    hit = ".open"
+            elif isinstance(fn, ast.Attribute) and fn.attr in (_RAW_READ_ATTR_METHODS - {"open"}):
+                hit = f".{fn.attr}"
+            elif (
+                isinstance(fn, ast.Attribute)
+                and fn.attr == "load"
+                and isinstance(fn.value, ast.Name)
+                and fn.value.id in {"np", "numpy", "torch"}
+            ):
+                hit = f"{fn.value.id}.load"
+            if hit is not None:
+                reads.setdefault(next_scope or "<module>", set()).add(hit)
+        for child in ast.iter_child_nodes(node):
+            walk(child, next_scope)
+
+    walk(tree, "")
+    return reads
+
+
+def _find_raw_file_read_violations(
+    repo_root: Path,
+    allowlist: Mapping[str, Mapping[str, frozenset[str]]] = RAW_READ_ALLOWLIST,
+) -> list[str]:
+    violations: list[str] = []
+    seen_files: set[str] = set()
+    for path in _iter_admission_enforced_runtime_files(repo_root):
+        rel = path.relative_to(repo_root).as_posix()
+        seen_files.add(rel)
+        actual = {
+            scope: frozenset(kinds)
+            for scope, kinds in _extract_raw_file_reads(path).items()
+        }
+        expected = dict(allowlist.get(rel, {}))
+        if actual != expected:
+            violations.append(f"{rel}: raw_reads={actual!r} != allowlist={expected!r}")
+    for rel in sorted(set(allowlist) - seen_files):
+        violations.append(f"{rel}: stale raw-read allowlist entry (file not found)")
+    return violations
+
+
+def _find_provenance_non_stdlib_imports(repo_root: Path) -> list[str]:
+    violations: list[str] = []
+    provenance_root = repo_root / "frontier/provenance"
+    stdlib = sys.stdlib_module_names | {"__future__"}
+    for path in sorted(provenance_root.rglob("*.py")):
+        rel = path.relative_to(repo_root).as_posix()
+        imports = _extract_module_symbols(path, repo_root)
+        for module in sorted(imports):
+            if module == "frontier.provenance" or module.startswith("frontier.provenance."):
+                continue
+            top = module.split(".")[0]
+            if top not in stdlib:
+                violations.append(f"{rel}: forbidden non-stdlib import {module!r}")
+    return violations
+
+
+def _find_admission_bypass_switch_violations(admission_path: Path) -> list[str]:
+    source = admission_path.read_text(encoding="utf-8")
+    tree = ast.parse(source, filename=str(admission_path))
+    violations: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and node.attr in {"environ", "getenv"}:
+            violations.append(f"line {node.lineno}: forbidden attribute .{node.attr}")
+        if isinstance(node, ast.Name) and node.id in {"environ", "getenv"}:
+            violations.append(f"line {node.lineno}: forbidden name {node.id}")
+        if isinstance(node, ast.Global):
+            violations.append(f"line {node.lineno}: forbidden global statement {node.names!r}")
+    forbidden_switch_tokens = (
+        "BYPASS",
+        "DISABLE_ADMISSION",
+        "SKIP_ADMISSION",
+        "ALLOW_UNVERIFIED",
+        "UNSAFE_OVERRIDE",
+    )
+    for stmt in tree.body:
+        targets: list[str] = []
+        if isinstance(stmt, ast.Assign):
+            targets = [t.id for t in stmt.targets if isinstance(t, ast.Name)]
+        elif isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
+            targets = [stmt.target.id]
+        for name in targets:
+            upper = name.upper()
+            if any(tok in upper for tok in forbidden_switch_tokens):
+                violations.append(f"line {stmt.lineno}: forbidden module switch {name!r}")
+    return violations
+
+
+def _find_unverified_policy_flag_violations(repo_root: Path) -> list[str]:
+    violations: list[str] = []
+    for path in _iter_admission_enforced_runtime_files(repo_root):
+        rel = path.relative_to(repo_root).as_posix()
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            for kw in node.keywords:
+                if kw.arg in {"allow_development_only", "allow_extrapolated"}:
+                    if isinstance(kw.value, ast.Constant) and kw.value.value is False:
+                        continue
+                    violations.append(
+                        f"{rel}:{node.lineno}: passes {kw.arg}={ast.dump(kw.value)}"
+                    )
+    return violations
+
+
+def test_allowlisted_raw_read_files_exist_and_cli_diagnostic_is_isolated() -> None:
+    for rel in RAW_READ_ALLOWLIST:
+        assert (REPO_ROOT / rel).is_file(), f"Missing allowlisted file: {rel}"
+    for path in _iter_runtime_python_files(REPO_ROOT):
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        if rel == "frontier/utils/check_profiling_precision.py":
+            continue
+        imports = _extract_module_symbols(path, REPO_ROOT)
+        assert "frontier.utils.check_profiling_precision" not in imports, rel
+        assert not (
+            "frontier.utils" in imports
+            and "check_profiling_precision" in imports["frontier.utils"]
+        ), rel
+
+
+def test_runtime_raw_file_reads_strictly_limited_to_allowlist() -> None:
+    violations = _find_raw_file_read_violations(REPO_ROOT)
+    assert not violations, "\n".join(violations)
+
+
+@pytest.mark.parametrize(
+    ("target_relpath", "injected_call"),
+    (
+        (
+            "frontier/execution_time_predictor/sklearn_execution_time_predictor.py",
+            "\ndef _planted_raw_read(p):\n    return open(p, 'r').read()\n",
+        ),
+        (
+            "frontier/execution_time_predictor/kernel_gap.py",
+            "\ndef _planted_csv(p):\n    import pandas as pd\n    return pd.read_csv(p)\n",
+        ),
+        (
+            "frontier/cc_backend/backends/measured_cc_backend.py",
+            "\ndef _planted_read_text(p):\n    from pathlib import Path\n    return Path(p).read_text()\n",
+        ),
+    ),
+)
+def test_planted_raw_file_reads_fail_runtime_boundary_check(
+    tmp_path: Path, target_relpath: str, injected_call: str
+) -> None:
+    synthetic_root = tmp_path / "repo"
+    for path in _iter_runtime_python_files(REPO_ROOT):
+        dest = synthetic_root / path.relative_to(REPO_ROOT)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    target = synthetic_root / target_relpath
+    target.write_text(target.read_text(encoding="utf-8") + injected_call, encoding="utf-8")
+
+    violations = _find_raw_file_read_violations(synthetic_root)
+    assert any(target_relpath in item for item in violations), violations
+
+
+def test_provenance_package_is_pure_stdlib_and_planted_non_stdlib_fails(tmp_path: Path) -> None:
+    assert not _find_provenance_non_stdlib_imports(REPO_ROOT)
+
+    synthetic_root = tmp_path / "repo"
+    for path in sorted((REPO_ROOT / "frontier/provenance").rglob("*.py")):
+        dest = synthetic_root / path.relative_to(REPO_ROOT)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    admission = synthetic_root / "frontier/provenance/admission.py"
+    admission.write_text("import pandas as pd\n" + admission.read_text(encoding="utf-8"), encoding="utf-8")
+    violations = _find_provenance_non_stdlib_imports(synthetic_root)
+    assert any("frontier/provenance/admission.py" in item and "pandas" in item for item in violations), violations
+
+
+def test_admission_module_has_zero_env_or_mutable_bypass_switches(tmp_path: Path) -> None:
+    admission_path = REPO_ROOT / "frontier/provenance/admission.py"
+    assert not _find_admission_bypass_switch_violations(admission_path)
+
+    planted = tmp_path / "admission_planted.py"
+    planted.write_text(
+        admission_path.read_text(encoding="utf-8") + "\n_BYPASS_FLAG = os.getenv('ALLOW_ALL')\n",
+        encoding="utf-8",
+    )
+    violations = _find_admission_bypass_switch_violations(planted)
+    joined = "\n".join(violations)
+    assert "getenv" in joined and "_BYPASS_FLAG" in joined, violations
+
+
+def test_runtime_modules_never_pass_allow_development_or_extrapolated_flags(tmp_path: Path) -> None:
+    violations = _find_unverified_policy_flag_violations(REPO_ROOT)
+    assert not violations, "\n".join(violations)
+
+    synthetic_root = tmp_path / "repo"
+    for path in _iter_runtime_python_files(REPO_ROOT):
+        dest = synthetic_root / path.relative_to(REPO_ROOT)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    planted = synthetic_root / "frontier/execution_time_predictor/planted_policy.py"
+    planted.write_text(
+        "from frontier.provenance import AdmissionPolicy\n"
+        "P1 = AdmissionPolicy(allow_development_only=True)\n"
+        "P2 = AdmissionPolicy(allow_extrapolated=True)\n",
+        encoding="utf-8",
+    )
+    planted_violations = _find_unverified_policy_flag_violations(synthetic_root)
+    assert any("allow_development_only" in v for v in planted_violations), planted_violations
+    assert any("allow_extrapolated" in v for v in planted_violations), planted_violations

@@ -23,6 +23,7 @@ from frontier.profiling.attention.dsv4_attn.replay_rows import build_dsv4_replay
 from frontier.profiling.common.runtime_identity import canonical_json
 from frontier.profiling.moe.moe_profile_identity import BALANCED_ROUTING_SHA256
 from frontier.types import MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from test_dsa_predictor import _fit
 from test_dsv4_attention_profiling import PLAN_ARGS
 from test_dsv4_graph_bridge_check import bridge
@@ -115,8 +116,14 @@ def aggregate(tmp_path, plan, specs=None, *, routing=None):
     main.main(["aggregate", *("fp8_ds_mla" if arg == "fp8" else arg for arg in PLAN_ARGS), *bridge.graph_mode_flags(MODE, (1, 2, 4, 8)),
                "--raw_dir", str(raw), "--output_root", str(tmp_path / "output"), "--device", "h200",
                "--source_revision", "source", "--model_config_revision", "config", "--allow_partial_engines"])
-    path, = (tmp_path / "output").glob("**/*.csv")
+    path, = (p for p in (tmp_path / "output").glob("**/*.csv") if "generations" not in p.parts)
     assert len(expected) == len(pd.read_csv(path))
+    stage_existing_test_files(
+        [path],
+        producer_family="dsv4_attention",
+        measurement_family="KERNEL_ONLY",
+        vllm_version_label="v0.28.0",
+    )
     return path
 
 
@@ -321,6 +328,12 @@ def test_loader_rejections_name_file_and_column(table, model, replica, column, v
     else:
         df[column] = value
     df.to_csv(table, index=False)
+    stage_existing_test_files(
+        [table],
+        producer_family="dsv4_attention",
+        measurement_family="KERNEL_ONLY",
+        vllm_version_label="v0.28.0",
+    )
     with pytest.raises(ValueError, match=column) as error:
         load(table, model, replica)
     assert str(table) in str(error.value)
@@ -339,6 +352,12 @@ def test_loader_requires_nan_for_absent_family_scopes(table, model, replica):
     df = pd.read_csv(table, float_precision="round_trip")
     df["operator_scopes"] = df.operator_scopes.map(lambda value: json.dumps({Q: [Q], OUT: [OUT]}))
     df.to_csv(table, index=False)
+    stage_existing_test_files(
+        [table],
+        producer_family="dsv4_attention",
+        measurement_family="KERNEL_ONLY",
+        vllm_version_label="v0.28.0",
+    )
     with pytest.raises(DeepSeekV4CoverageError, match="time_stats.*absent scope"):
         load(table, model, replica)
 
@@ -395,6 +414,12 @@ def test_balanced_loader_accepts_package_origins_and_preserves_descriptors(
         supplement = dict(balanced_routing, origin="/supplement/package/balanced_routing.py")
         rows.loc[rows.index[0], "moe_routing"] = canonical_json(supplement)
     rows.to_csv(table, index=False)
+    stage_existing_test_files(
+        [table],
+        producer_family="dsv4_attention",
+        measurement_family="KERNEL_ONLY",
+        vllm_version_label="v0.28.0",
+    )
     replica.moe_gating_routing_runtime_path = "balanced_topk"
     loaded = load(table, model, replica)
     assert loaded.moe_routing.nunique() == package_count
@@ -411,6 +436,12 @@ def test_balanced_loader_rejects_different_routing_identities(
     routing_columns(different)
     rows.loc[rows.index[0], "moe_routing"] = canonical_json(different)
     rows.to_csv(table, index=False)
+    stage_existing_test_files(
+        [table],
+        producer_family="dsv4_attention",
+        measurement_family="KERNEL_ONLY",
+        vllm_version_label="v0.28.0",
+    )
     replica.moe_gating_routing_runtime_path = "balanced_topk"
     with pytest.raises(DeepSeekV4CoverageError, match="missing/ambiguous moe_routing") as error:
         load(table, model, replica)
@@ -426,6 +457,12 @@ def test_balanced_loader_reads_tracked_rows_beside_version_only_rows(
         "vllm/envs.py": dict(origin="/native/vllm/envs.py", sha256="0" * 64)})
     rows.loc[rows.index[0], "moe_routing"] = canonical_json(tracked)
     rows.to_csv(table, index=False)
+    stage_existing_test_files(
+        [table],
+        producer_family="dsv4_attention",
+        measurement_family="KERNEL_ONLY",
+        vllm_version_label="v0.28.0",
+    )
     replica.moe_gating_routing_runtime_path = "balanced_topk"
     loaded = load(table, model, replica)
     assert loaded.moe_routing.nunique() == 2
@@ -440,6 +477,12 @@ def test_balanced_loader_rejects_missing_descriptor(table, model, replica, balan
     else:
         rows.loc[rows.index[0], "moe_routing"] = None
     rows.to_csv(table, index=False)
+    stage_existing_test_files(
+        [table],
+        producer_family="dsv4_attention",
+        measurement_family="KERNEL_ONLY",
+        vllm_version_label="v0.28.0",
+    )
     replica.moe_gating_routing_runtime_path = "balanced_topk"
     with pytest.raises(DeepSeekV4CoverageError, match="missing/ambiguous moe_routing"):
         load(table, model, replica)
@@ -458,6 +501,12 @@ def test_balanced_loader_validates_each_package_descriptor(
         different["sha256"] = "1" * len(BALANCED_ROUTING_SHA256)
     rows.loc[rows.index[0], "moe_routing"] = "invalid JSON" if invalid == "json" else canonical_json(different)
     rows.to_csv(table, index=False)
+    stage_existing_test_files(
+        [table],
+        producer_family="dsv4_attention",
+        measurement_family="KERNEL_ONLY",
+        vllm_version_label="v0.28.0",
+    )
     replica.moe_gating_routing_runtime_path = "balanced_topk"
     with pytest.raises(DeepSeekV4CoverageError, match=r"routing identity mismatch \(moe_routing\)"):
         load(table, model, replica)

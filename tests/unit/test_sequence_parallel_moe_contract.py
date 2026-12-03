@@ -7,6 +7,7 @@ import pytest
 
 from dataclasses import replace
 from tests.unit.predictor_cache_fixtures import trained_costs
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 from frontier.config.model_config import BaseModelConfig
 from frontier.model_architectures import ModelArchitectureProfile, _default_layer_contracts
@@ -89,6 +90,7 @@ def test_dsa_shared_expert_csv_selects_replicated_sp_row(tmp_path):
         })
     path = tmp_path / "linear_op.csv"
     pd.DataFrame(rows).to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="linear_op", vllm_version_label="v0.28.0")
     manager = object.__new__(ExecutionTimePredictionModelManager)
     loaded = manager._load_linear_op_df(
         str(path), selected.tensor_parallel_size,

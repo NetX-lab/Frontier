@@ -24,6 +24,7 @@ from test_dsv4_operator_consumer import trained, config, replica, OTHER_OVERHEAD
 from frontier.execution_time_predictor.random_forrest_execution_time_predictor import RandomForrestExecutionTimePredictor
 from frontier.config import MetricsConfig, VllmV1SchedulerConfig, global_vars
 from test_dsv4_source_execution import RecordingCCBackend
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 def real_forward(role, *, first_tail=False):
@@ -111,6 +112,7 @@ def test_runner_activity_mismatch_names_coordinate(tmp_path):
     duplicate['kernel_count'], duplicate['activity_count'] = 2, 3
     target = tmp_path / KV_CACHE_BLOCKS_TABLE
     pd.concat([rows, duplicate]).to_csv(target, index=False)
+    stage_existing_test_files([target], producer_family='engine_step_ops', measurement_family='KERNEL_ONLY', vllm_version_label='v0.28.0')
     with pytest.raises(DeepSeekV4CoverageError, match='activity count varies.*kv_cache_block_zero'):
         load_dsv4_engine_step_table(target)
 
@@ -255,6 +257,7 @@ def test_sampling_activity_counts_are_constant_per_branch_and_b(tmp_path):
     selected['activity_count'] = selected['activity_count'].astype(int) + 1
     path = tmp_path / SAMPLING_TABLE
     pd.concat([rows, selected]).to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family='engine_step_ops', measurement_family='KERNEL_ONLY', vllm_version_label='v0.28.0')
     with pytest.raises(DeepSeekV4CoverageError, match='activity count varies.*dsv4_sampling'):
         load_dsv4_engine_step_table(path)
 
@@ -268,5 +271,6 @@ def test_sampling_coordinate_loader_rejects_invalid_branch_or_b(tmp_path, column
     rows.loc[index, column] = value
     path = tmp_path / SAMPLING_TABLE
     rows.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family='engine_step_ops', measurement_family='KERNEL_ONLY', vllm_version_label='v0.28.0')
     with pytest.raises(DeepSeekV4CoverageError, match=f'dsv4_sampling.*{column}'):
         load_dsv4_engine_step_table(path)

@@ -25,7 +25,9 @@ from frontier.operators.typed_contracts import (
     validate_typed_operator_contracts,
 )
 from frontier.measurement_contracts.moe_routing import CLASS_COLUMNS
+from frontier.provenance.admission import has_admitted_or_present_input
 from frontier.types import MeasurementType
+from frontier.utils.admitted_io import read_admitted_csv
 from frontier.profiling.other_overhead.engine_step_ops.schema import (
     ZERO_SCOPE, WRITE_SCOPE, INPUT_SCOPE, SAMPLING_SCOPE, KV_CACHE_BLOCKS_TABLE,
     PREPARATION_COLUMNS, ACTIVITY_COLUMNS, NEW_ROW_ENTRIES, SAMPLING_COLUMNS,
@@ -49,11 +51,46 @@ def _positive_integer(value, operator, column, *, allow_zero=False):
     return int(value)
 
 
-def _read_rows(path, model, replica, measurement):
+def _read_rows(
+    path,
+    model,
+    replica,
+    measurement,
+    *,
+    producer_family=("linear_op", "moe"),
+    admission_policy=None,
+    admission_snapshot=None,
+):
     if measurement is not MeasurementType.KERNEL_ONLY:
         _reject(path, "operator tables require KERNEL_ONLY")
+    policy = (
+        admission_policy
+        if admission_policy is not None
+        else getattr(replica, "_admission_policy", None)
+    )
+    snapshot = (
+        admission_snapshot
+        if admission_snapshot is not None
+        else getattr(replica, "_admission_snapshot", None)
+    )
+    present, _ = has_admitted_or_present_input(
+        path,
+        policy=policy,
+        snapshot=snapshot,
+        producer_family=producer_family,
+    )
+    if not present:
+        raise DeepSeekV4CoverageError(
+            f"V4 measured table cannot be read: {path}: file does not exist"
+        ) from FileNotFoundError(path)
     try:
-        rows = pd.read_csv(path, float_precision="round_trip")
+        rows = read_admitted_csv(
+            path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family=producer_family,
+            float_precision="round_trip",
+        )
     except (FileNotFoundError, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
         raise DeepSeekV4CoverageError(f"V4 measured table cannot be read: {path}: {exc}") from exc
     for column in (TYPED_OPERATOR_CONTRACTS_COLUMN, "runtime_fingerprint",
@@ -117,9 +154,25 @@ def _targets(row, name):
     return {target: row[target], count: row[count]}
 
 
-def load_dsv4_operator_dataframe(path, model, replica, measurement=MeasurementType.KERNEL_ONLY):
+def load_dsv4_operator_dataframe(
+    path,
+    model,
+    replica,
+    measurement=MeasurementType.KERNEL_ONLY,
+    *,
+    admission_policy=None,
+    admission_snapshot=None,
+):
     """Normalize each admitted operator using its typed row axis and selected TP."""
-    rows = _read_rows(path, model, replica, measurement)
+    rows = _read_rows(
+        path,
+        model,
+        replica,
+        measurement,
+        producer_family="linear_op",
+        admission_policy=admission_policy,
+        admission_snapshot=admission_snapshot,
+    )
     normalized = []
     for _, row in rows.iterrows():
         contracts = _contracts(row, model, replica, ep=replica.moe_expert_parallel_size)
@@ -145,11 +198,27 @@ def load_dsv4_operator_dataframe(path, model, replica, measurement=MeasurementTy
     return pd.DataFrame(normalized)
 
 
-def load_dsv4_moe_dataframe(path, model, replica, measurement=MeasurementType.KERNEL_ONLY):
+def load_dsv4_moe_dataframe(
+    path,
+    model,
+    replica,
+    measurement=MeasurementType.KERNEL_ONLY,
+    *,
+    admission_policy=None,
+    admission_snapshot=None,
+):
     """Admit balanced MARLIN rows and the producer's shared rank-class algebra."""
     from frontier.execution_time_predictor.dsv4_predictor import validate_balanced_routing
 
-    rows = _read_rows(path, model, replica, measurement)
+    rows = _read_rows(
+        path,
+        model,
+        replica,
+        measurement,
+        producer_family="moe",
+        admission_policy=admission_policy,
+        admission_snapshot=admission_snapshot,
+    )
     # MoE rows retain the routing identity columns, without attention's moe_routing blob.
     validate_balanced_routing(rows, require_descriptor=False)
     for _, row in rows.iterrows():
@@ -208,10 +277,32 @@ def train_dsv4_operator_models(operators, moe, train):
     return models
 
 
-def load_dsv4_engine_step_table(path):
+def load_dsv4_engine_step_table(
+    path,
+    *,
+    admission_policy=None,
+    admission_snapshot=None,
+):
     """Admit promoted scope medians and constant activity counts, including H2D."""
+    present, _ = has_admitted_or_present_input(
+        path,
+        policy=admission_policy,
+        snapshot=admission_snapshot,
+        producer_family="engine_step_ops",
+    )
+    if not present:
+        raise DeepSeekV4CoverageError(
+            f"V4 measured engine-step table cannot be read: {path}: file does not exist"
+        )
     try:
-        rows = pd.read_csv(path, float_precision="round_trip", keep_default_na=False)
+        rows = read_admitted_csv(
+            path,
+            policy=admission_policy,
+            snapshot=admission_snapshot,
+            producer_family="engine_step_ops",
+            float_precision="round_trip",
+            keep_default_na=False,
+        )
     except (FileNotFoundError, pd.errors.EmptyDataError, pd.errors.ParserError) as exc:
         raise DeepSeekV4CoverageError(f"V4 measured engine-step table cannot be read: {path}: {exc}") from exc
     seen = {}

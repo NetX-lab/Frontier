@@ -1,7 +1,6 @@
 """Exact, input-bound NIXL READ costs for the measured KV cache transfer."""
 
 from dataclasses import dataclass
-import json
 from math import isfinite
 from numbers import Real
 from pathlib import Path
@@ -13,6 +12,12 @@ from frontier.attention.memory import (
 )
 from frontier.entities.kv_cache_transfer_info import NixlTransferCoverage, ReplicaTopology
 from frontier.model_architectures import get_model_architecture_profile
+from frontier.provenance.admission import (
+    AdmissionPolicy,
+    RunAdmissionSnapshot,
+    has_admitted_or_present_input,
+    read_admitted_json,
+)
 
 SCHEMA = "nixl_read_cost.v2"
 
@@ -112,12 +117,36 @@ class NixlReadCost:
         }
 
     @classmethod
-    def from_file(cls, path: str | Path) -> "NixlReadCost":
-        path = Path(path)
-        if not path.is_file():
+    def from_file(
+        cls,
+        path: str | Path,
+        *,
+        admission_policy: AdmissionPolicy | None = None,
+        admission_snapshot: RunAdmissionSnapshot | None = None,
+    ) -> "NixlReadCost":
+        policy = (
+            admission_policy
+            if admission_policy is not None
+            else (
+                admission_snapshot.policy
+                if admission_snapshot is not None
+                else AdmissionPolicy.strict()
+            )
+        )
+        present, _ = has_admitted_or_present_input(
+            path,
+            policy=policy,
+            snapshot=admission_snapshot,
+            producer_family="nixl_kv_read",
+        )
+        if not present:
             raise FileNotFoundError(f"Measured NIXL READ table {path} does not exist")
-        with path.open() as stream:
-            document = json.load(stream)
+        document, _ = read_admitted_json(
+            path,
+            policy=policy,
+            snapshot=admission_snapshot,
+            producer_family="nixl_kv_read",
+        )
         try:
             if document["schema"] != SCHEMA:
                 raise ValueError(

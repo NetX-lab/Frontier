@@ -11,6 +11,7 @@ import pytest
 from frontier.execution_time_predictor.kernel_gap import read_dsv4_kernel_gap_ms
 from frontier.profiling.common.runtime_identity import file_sha256
 from frontier.profiling.other_overhead.kernel_gap.schema import DSV4_EXECUTION_MODES
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
 FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
@@ -105,5 +106,6 @@ def test_v4_gap_reader_rejects_unqualified_rows(tmp_path, change):
         table["num_tensor_parallel_workers"] = 8.5
     path = tmp_path / "kernel_gap.csv"
     table.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="kernel_gap", measurement_family="KERNEL_ONLY")
     with pytest.raises(ValueError, match="needs one finite, non-negative"):
         read_dsv4_kernel_gap_ms(str(path), 8)

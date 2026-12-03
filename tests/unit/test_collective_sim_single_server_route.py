@@ -85,10 +85,13 @@ def _smallest_size(measured, key):
 
 
 def _write_table(path, rows):
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
+
     with path.open("w", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=dict.fromkeys(key for row in rows for key in row))
         writer.writeheader()
         writer.writerows(rows)
+    stage_existing_test_files([path], producer_family="collectives", measurement_family="CUDA_EVENT")
     return path
 
 
@@ -261,8 +264,11 @@ def test_rank_lists_that_do_not_name_a_whole_group_are_rejected(tmp_path, htsim_
     {"group_ranks": json.dumps([list(range(8))]), "participating_ranks": "0/x"},
 ])
 def test_unreadable_rank_fields_name_their_line_in_the_file(tmp_path, htsim_calls, ranks):
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
+
     table = _write_table(tmp_path / "summary.csv", [dict(_row(), **ranks)])
     table.write_text(table.read_text().replace("\n", "\n\n", 1))
+    stage_existing_test_files([table], producer_family="collectives", measurement_family="CUDA_EVENT")
     with pytest.raises(ValueError, match="summary.csv:3: unreadable group_ranks"):
         _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
 
@@ -289,6 +295,8 @@ def test_a_table_error_names_its_line_in_the_file(tmp_path, htsim_calls):
     spanning = dict(_row(), group_ranks=json.dumps([[0, 1, 2, 3, 8, 9, 10, 11]]))
     table = _write_table(tmp_path / "summary.csv", [spanning, _row(size=200, time_us=0.0)])
     table.write_text(table.read_text().replace("\n", "\n\n", 1))
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
+    stage_existing_test_files([table], producer_family="collectives", measurement_family="CUDA_EVENT")
     with pytest.raises(ValueError, match="summary.csv:4: invalid measured row"):
         _htsim(tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured")
 

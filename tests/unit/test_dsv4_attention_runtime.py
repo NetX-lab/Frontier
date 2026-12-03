@@ -20,6 +20,7 @@ from frontier.profiling.attention.dsv4_attn.replay_rows import build_dsv4_replay
 from frontier.profiling.attention.dsa.rows import write_rows_csv
 from frontier.profiling.common.runtime_identity import RuntimeIdentity
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from test_dsv4_attention_profiling import _metadata
 from test_dsv4_attention_workload import model, replica, source_batch, workload
 from test_dsv4_predictor import options
@@ -188,6 +189,12 @@ def synthetic_replay(tmp_path, plan):
     )
     path = tmp_path / "attention_graph_replay_kernel_only.csv"
     write_rows_csv(build_dsv4_replay_rows(plan, [record]), identity, path)
+    stage_existing_test_files(
+        [path],
+        producer_family="dsv4_attention",
+        measurement_family="KERNEL_ONLY",
+        vllm_version_label="v0.28.0",
+    )
     return path
 
 

@@ -16,6 +16,7 @@ from unittest.mock import patch
 import pytest
 
 from tests.unit.predictor_cache_fixtures import trained_costs
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 from frontier.execution_time_predictor.moe_dataset_training import (
     BLOCK_SIZE_M_COLUMN,
@@ -415,6 +416,7 @@ def test_moe_loader_derives_family_once_without_skipping_unselected_rows(tmp_pat
     rows = pd.concat([rows, rows.iloc[:1].assign(moe_layer_ids="3")], ignore_index=True)
     path = tmp_path / "moe.csv"
     rows.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="moe")
     fact = facts["moe_input_quantize"]
     replica = SimpleNamespace(model_config=model)
     loader = ProfilingDataFrameLoaders()
@@ -431,6 +433,7 @@ def test_moe_loader_derives_family_once_without_skipping_unselected_rows(tmp_pat
         typed["moe_gating_linear"]["tensor_parallel_mode"] = "invalid"
         rows.loc[2, "typed_operator_contracts"] = json.dumps(typed)
         rows.to_csv(path, index=False)
+        stage_existing_test_files([path], producer_family="moe")
         derive.reset_mock()
         with pytest.raises(ValueError, match="tensor_parallel_mode"):
             loader._load_moe_df(str(path), replica, tensor_parallel_size=1,
@@ -452,8 +455,10 @@ def test_selected_sources_reach_real_preflights_loader_and_both_trainers_before_
     linear_rows = pd.read_csv(linear)
     linear_rows["measurement_type"] = "CUDA_EVENT"
     linear_rows.to_csv(linear, index=False)
+    stage_existing_test_files([linear], producer_family="linear_op", vllm_version_label="step-5-preview")
     rows, facts = _position_source_rows(model)
     rows.to_csv(moe, index=False)
+    stage_existing_test_files([moe], producer_family="moe", vllm_version_label="step-5-preview")
     manager = _manager(tmp_path / "selected", MeasurementType.CUDA_EVENT)
     manager._cluster_configs = {ClusterType.MONOLITHIC: SimpleNamespace(replica_config=replica)}
     def forbidden(*args, **kwargs):

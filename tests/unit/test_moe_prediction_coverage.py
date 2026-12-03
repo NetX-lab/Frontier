@@ -18,6 +18,7 @@ from frontier.profiling.moe.inputs import (
 )
 from frontier.profiling.moe import main as moe_main
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from tests.integration import step5_measured_compute_fixture as fixture
 from tests.unit.test_step5_measured_ffn import _config
 from tests.unit.test_step5_measured_training import _manager
@@ -133,6 +134,12 @@ def test_position_training_rejects_missing_or_retired_declaration(curve_rows, de
         return json.dumps(source)
     rows["routing_input"] = rows.routing_input.map(declared)
     rows.to_csv(paths[1], index=False)
+    stage_existing_test_files(
+        [paths[1]],
+        producer_family="moe",
+        measurement_family="KERNEL_ONLY",
+        vllm_version_label="step-5-preview",
+    )
     manager = _manager(paths[1].parent / "cache")
     with pytest.raises(ValueError, match="operator_curves"):
         manager._train_ffn_models_for_cluster(ClusterType.DECODE, replica, _config(),

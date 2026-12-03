@@ -411,6 +411,7 @@ def test_observer_records_graph_key_from_real_measured_backend(tools, tmp_path):
     from frontier.cc_backend import MeasuredCCBackend, MeasuredCCBackendConfig
     from frontier.operators.spec import CollectiveImplementation
     from frontier.types import ClusterType
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
 
     summary = tmp_path / "summary.csv"
     fields = [
@@ -429,6 +430,7 @@ def test_observer_records_graph_key_from_real_measured_backend(tools, tmp_path):
             "cuda_graph": "True", "tokens_per_dp_rank": "8/8",
             "launch_median_us": 20.0,
         })
+    stage_existing_test_files([summary], producer_family="collectives", measurement_family="CUDA_EVENT")
     backend = MeasuredCCBackend(
         MeasuredCCBackendConfig(summary_csv_path=str(summary)),
         ClusterType.DECODE, "a10", "a10_pairwise_nvlink", 8,

@@ -18,7 +18,9 @@ from frontier.execution_time_predictor.step5_cost import step5_measurements_for_
 from frontier.execution_time_predictor.prediction_model_identity import (
     _serialize_selected_layer_cache_identity,
 )
+from frontier.provenance import AdmissionPolicy
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from test_step5_measured_training import _manager, _replica, _row, _scheduler, _write
 from test_step5_mrv2_inputs import producer_row
 from frontier.attention.step5_inputs import MRv2DummyDescriptor
@@ -58,6 +60,12 @@ def test_normal_manager_fits_both_required_p_attention_families(tmp_path, monkey
     pd.DataFrame({"execution_mode": ["eager", "cuda_graph"],
                   "num_tensor_parallel_workers": [8, 8],
                   "kernel_gap_us": [1., 2.]}).to_csv(gap, index=False)
+    stage_existing_test_files(
+        [gap],
+        producer_family="kernel_gap",
+        measurement_family="CUDA_EVENT",
+        vllm_version_label="step-5-preview",
+    )
     predictor_config = RandomForrestExecutionTimePredictorConfig(
         enable_dummy_mode=False, skip_cpu_overhead_modeling=True,
         atten_input_file=str(event_path),
@@ -93,7 +101,11 @@ def test_normal_manager_fits_both_required_p_attention_families(tmp_path, monkey
         monkeypatch.setattr(ExecutionTimePredictionModelManager, name, generic)
     monkeypatch.setattr(ExecutionTimePredictionModelManager, "_should_train_communication_models",
                         lambda *_: False)
-    manager = ExecutionTimePredictionModelManager({ClusterType.PREFILL: cluster}, metrics)
+    manager = ExecutionTimePredictionModelManager(
+        {ClusterType.PREFILL: cluster},
+        metrics,
+        admission_policy=AdmissionPolicy(allow_development_only=True),
+    )
     assert calls == [MeasurementType.CUDA_EVENT] * 4 + [MeasurementType.KERNEL_ONLY] * 4
     models = manager.get_models_for_cluster(ClusterType.PREFILL)
     assert set(models["kernel_only"]) == {"step5_layer_e2e", "step5_layer_e2e_kernel_count"}
@@ -139,6 +151,12 @@ def _complete_prefill_cluster(tmp_path, monkeypatch, mode, kernel_compute=True):
     pd.DataFrame({"execution_mode": ["eager", "cuda_graph"],
                   "num_tensor_parallel_workers": [8, 8],
                   "kernel_gap_us": [1., 2.]}).to_csv(gap, index=False)
+    stage_existing_test_files(
+        [gap],
+        producer_family="kernel_gap",
+        measurement_family="CUDA_EVENT",
+        vllm_version_label="step-5-preview",
+    )
     config = RandomForrestExecutionTimePredictorConfig(
         enable_dummy_mode=False, skip_cpu_overhead_modeling=True,
         linear_op_input_file=str(linear), moe_input_file=str(moe),
@@ -181,6 +199,7 @@ def test_normal_manager_fits_complete_cpu_fixture_and_records_the_gap_file(
     cluster, replica, kernel_moe, gap = _complete_prefill_cluster(tmp_path, monkeypatch, mode, kernel_compute)
     manager = ExecutionTimePredictionModelManager(
         {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / "cache")),
+        admission_policy=AdmissionPolicy(allow_development_only=True),
     )
     views = manager.get_models_for_cluster(ClusterType.PREFILL)
     assert {"step5_layer_e2e", "step5_layer_e2e_kernel_count"} <= set(views["kernel_only"])
@@ -211,6 +230,12 @@ def test_normal_manager_fits_complete_cpu_fixture_and_records_the_gap_file(
     assert precisions("kernel_only") == ({"BF16", "FP8", "FP32"} if kernel_compute else {"BF16"})
     pd.DataFrame({"execution_mode": ["eager", "cuda_graph"], "num_tensor_parallel_workers": [8, 8],
                   "kernel_gap_us": [1., 3.]}).to_csv(gap, index=False)
+    stage_existing_test_files(
+        [gap],
+        producer_family="kernel_gap",
+        measurement_family="CUDA_EVENT",
+        vllm_version_label="step-5-preview",
+    )
     with pytest.raises(ValueError, match="kernel-gap file changed after its models were trained"):
         manager.get_models_for_cluster(ClusterType.PREFILL)
 
@@ -233,6 +258,7 @@ def test_two_evidence_kinds_in_one_role_and_family_stop_the_manager(tmp_path, mo
     with pytest.raises(ValueError, match=r"kernel_only mixes evidence kinds: \['cpu_fixture', 'native_measurement'\]"):
         ExecutionTimePredictionModelManager(
             {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / "cache")),
+            admission_policy=AdmissionPolicy(allow_development_only=True),
         )
 
 
@@ -251,6 +277,12 @@ def test_default_path_template_and_explicit_path_bind_the_same_gap_file(tmp_path
     assert not resolved.is_absolute() and "{" not in str(resolved)
     resolved.parent.mkdir(parents=True)
     resolved.write_bytes(gap.read_bytes())
+    stage_existing_test_files(
+        [resolved],
+        producer_family="kernel_gap",
+        measurement_family="CUDA_EVENT",
+        vllm_version_label="step-5-preview",
+    )
     expected = (os.path.abspath(resolved), dataset_fingerprint(resolved))
     assert expected[0] != str(gap)
 
@@ -258,6 +290,7 @@ def test_default_path_template_and_explicit_path_bind_the_same_gap_file(tmp_path
         config.kernel_gap_input_file = value
         manager = ExecutionTimePredictionModelManager(
             {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / f"cache_{label}")),
+            admission_policy=AdmissionPolicy(allow_development_only=True),
         )
         assert manager._kernel_gap_ms == pytest.approx({"eager": .001, "cuda_graph": .002})
         assert manager._step5_kernel_gap_file_sha256 == {ClusterType.PREFILL: expected}
@@ -269,6 +302,7 @@ def test_a_role_without_the_gap_file_records_no_checksum(tmp_path, monkeypatch):
     cluster.execution_time_predictor_config.kernel_gap_input_file = str(tmp_path / "absent_kernel_gap.csv")
     manager = ExecutionTimePredictionModelManager(
         {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / "cache")),
+        admission_policy=AdmissionPolicy(allow_development_only=True),
     )
     assert manager._kernel_gap_ms is None
     assert manager._step5_kernel_gap_file_sha256 == {}
@@ -321,6 +355,7 @@ def test_synthetic_prefill_does_not_fit_captured_compute(tmp_path, monkeypatch):
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
     manager = ExecutionTimePredictionModelManager(
         {ClusterType.PREFILL: cluster}, SimpleNamespace(cache_dir=str(tmp_path / "cache")),
+        admission_policy=AdmissionPolicy(allow_development_only=True),
     )
 
     assert manager._get_compute_measurement_types_for_cluster(ClusterType.PREFILL, replica) == [

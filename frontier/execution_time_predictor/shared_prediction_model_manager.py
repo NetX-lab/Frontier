@@ -22,6 +22,11 @@ from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_
 from frontier.execution_time_predictor.dsv4_training import train_dsv4_for_manager
 from frontier.execution_time_predictor.cache_io import dataset_fingerprint
 from frontier.logger import init_logger
+from frontier.provenance.admission import (
+    AdmissionPolicy,
+    admitted_dataset_fingerprint,
+    has_admitted_or_present_input,
+)
 
 
 from frontier.execution_time_predictor.layer_contract_resolution import (
@@ -66,6 +71,8 @@ class ExecutionTimePredictionModelManager(
         metrics_config: MetricsConfig,
         *,
         vllm_spec=None,
+        admission_policy=None,
+        admission_snapshot=None,
     ):
         self._cluster_configs = cluster_configs
         self._metrics_config = metrics_config
@@ -79,6 +86,38 @@ class ExecutionTimePredictionModelManager(
                 if vllm_spec is not None:
                     break
         self._vllm_spec = vllm_spec
+        if admission_snapshot is None:
+            for cluster_config in cluster_configs.values():
+                admission_snapshot = getattr(cluster_config, "_admission_snapshot", None) or getattr(
+                    getattr(cluster_config, "execution_time_predictor_config", None),
+                    "_admission_snapshot",
+                    None,
+                )
+                if admission_snapshot is not None:
+                    break
+        self._admission_snapshot = admission_snapshot
+        if admission_policy is None:
+            for cluster_config in cluster_configs.values():
+                admission_policy = getattr(cluster_config, "_admission_policy", None) or getattr(
+                    getattr(cluster_config, "execution_time_predictor_config", None),
+                    "_admission_policy",
+                    None,
+                )
+                if admission_policy is not None:
+                    break
+        self._admission_policy = (
+            admission_policy
+            if admission_policy is not None
+            else (
+                self._admission_snapshot.policy
+                if self._admission_snapshot is not None
+                else AdmissionPolicy.strict(
+                    expected_vllm_version=(
+                        self._vllm_spec.label if self._vllm_spec is not None else None
+                    )
+                )
+            )
+        )
         self._cache_dir = metrics_config.cache_dir
         os.makedirs(self._cache_dir, exist_ok=True)
         self._attention_tp_warning_cache: Set[str] = set()
@@ -147,9 +186,22 @@ class ExecutionTimePredictionModelManager(
             if resolve_runtime_attention_family(replica.model_config).family_id != STEP5_ATTENTION_FAMILY.family_id:
                 continue
             path = self.get_training_file_paths(role)["kernel_gap_input_file"]
-            if os.path.exists(path):
-                path = os.path.abspath(path)
-                self._step5_kernel_gap_file_sha256[role] = (path, dataset_fingerprint(path))
+            present, admitted_gap = has_admitted_or_present_input(
+                path,
+                policy=getattr(self, "_admission_policy", None),
+                snapshot=getattr(self, "_admission_snapshot", None),
+                producer_family="kernel_gap",
+            )
+            if present and admitted_gap is not None:
+                self._step5_kernel_gap_file_sha256[role] = (
+                    os.path.abspath(path),
+                    admitted_dataset_fingerprint(
+                        path,
+                        policy=getattr(self, "_admission_policy", None),
+                        snapshot=getattr(self, "_admission_snapshot", None),
+                        producer_family="kernel_gap",
+                    ),
+                )
             for method in self._get_measurement_types_for_cluster(role, replica):
                 family = self._measurement_family_name(method)
                 kinds = {
@@ -183,6 +235,8 @@ class ExecutionTimePredictionModelManager(
             cpu_overhead_file,
             sys_arch=global_vars.get_sys_arch(),
             replica_config=replica_config,
+            admission_policy=getattr(self, "_admission_policy", None),
+            admission_snapshot=getattr(self, "_admission_snapshot", None),
         )
 
     def _should_train_communication_models(self, cluster_config: ClusterConfig) -> bool:
@@ -657,7 +711,13 @@ class ExecutionTimePredictionModelManager(
                 or getattr(execution_time_predictor_config, "_vllm_spec", None)
             ),
         )
-        if not os.path.isfile(gdn_file):
+        present, _ = has_admitted_or_present_input(
+            gdn_file,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+            producer_family="gdn_attention",
+        )
+        if not present:
             raise FileNotFoundError(
                 "Hybrid GDN configuration requires a standard gdn.csv input; "
                 f"file does not exist: {gdn_file}"
@@ -669,6 +729,8 @@ class ExecutionTimePredictionModelManager(
             tensor_parallel_size=replica_config.attn_tensor_parallel_size,
             measurement_type=measurement_type,
             dataset_path=gdn_file,
+            admission_policy=getattr(self, "_admission_policy", None),
+            admission_snapshot=getattr(self, "_admission_snapshot", None),
         )
         existing = self._gdn_predictors.get(cluster_type)
         if existing is not None and existing.identity != predictor.identity:
@@ -705,7 +767,15 @@ class ExecutionTimePredictionModelManager(
 
         if cluster_type in self._step5_kernel_gap_file_sha256:
             path, sha256 = self._step5_kernel_gap_file_sha256[cluster_type]
-            if dataset_fingerprint(path) != sha256:
+            if (
+                admitted_dataset_fingerprint(
+                    path,
+                    policy=getattr(self, "_admission_policy", None),
+                    snapshot=getattr(self, "_admission_snapshot", None),
+                    producer_family="kernel_gap",
+                )
+                != sha256
+            ):
                 raise ValueError(f"Step {cluster_type} kernel-gap file changed after its models were trained: {path}")
         replica_config = self._cluster_configs[cluster_type].replica_config
         measurement_types = self._get_measurement_types_for_cluster(cluster_type, replica_config)

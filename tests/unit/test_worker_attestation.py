@@ -1471,6 +1471,8 @@ def test_measured_cc_backend_and_training_cli_reject_unverified_debug_json(tmp_p
     from frontier.cc_backend.cc_backend_config import MeasuredCCBackendConfig
     from frontier.types import ClusterType
 
+    from frontier.provenance.admission import AdmissionError
+
     with pytest.raises((FileNotFoundError, ValueError, Exception)):
         MeasuredCCBackend(
             MeasuredCCBackendConfig(summary_csv_path=str(quarantine)),
@@ -1479,7 +1481,7 @@ def test_measured_cc_backend_and_training_cli_reject_unverified_debug_json(tmp_p
             "h200_dgx",
             8,
         )
-    with pytest.raises(FileNotFoundError):
+    with pytest.raises((FileNotFoundError, AdmissionError)):
         MeasuredCCBackend(
             MeasuredCCBackendConfig(summary_csv_path=str(tmp_path / "summary.csv")),
             ClusterType.DECODE,

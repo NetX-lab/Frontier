@@ -12,7 +12,6 @@ operator's time model prices it.
 from __future__ import annotations
 
 import math
-import os
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterator, Sequence
@@ -28,7 +27,13 @@ from frontier.profiling.other_overhead.kernel_gap.schema import (
     KERNEL_GAP_US_COLUMN,
     TENSOR_PARALLEL_COLUMN,
 )
+from frontier.provenance.admission import (
+    AdmissionPolicy,
+    RunAdmissionSnapshot,
+    has_admitted_or_present_input,
+)
 from frontier.types import MeasurementType
+from frontier.utils.admitted_io import read_admitted_csv
 
 logger = init_logger(__name__)
 
@@ -43,20 +48,57 @@ def kernel_count_column(target_column: str) -> str | None:
     return f"time_stats.{parts[1]}.{KERNEL_COUNT_STAT}"
 
 
-def read_kernel_gap_ms(path: str, tensor_parallel_size: int) -> dict[str, float]:
+def read_kernel_gap_ms(
+    path: str,
+    tensor_parallel_size: int,
+    *,
+    admission_policy: AdmissionPolicy | None = None,
+    admission_snapshot: RunAdmissionSnapshot | None = None,
+) -> dict[str, float]:
     """Mean device gap before a kernel, in milliseconds, by execution mode, at one attention TP size."""
-    return _read_gap_rows_ms(path, tensor_parallel_size, EXECUTION_MODES)
+    return _read_gap_rows_ms(
+        path,
+        tensor_parallel_size,
+        EXECUTION_MODES,
+        admission_policy=admission_policy,
+        admission_snapshot=admission_snapshot,
+    )
 
 
-def read_dsv4_kernel_gap_ms(path: str, tensor_parallel_size: int) -> dict[str, float]:
+def read_dsv4_kernel_gap_ms(
+    path: str,
+    tensor_parallel_size: int,
+    *,
+    admission_policy: AdmissionPolicy | None = None,
+    admission_snapshot: RunAdmissionSnapshot | None = None,
+) -> dict[str, float]:
     """Read all four V4 segment gaps at the target deployment's TP size."""
-    return _read_gap_rows_ms(path, tensor_parallel_size, DSV4_EXECUTION_MODES, float_precision="round_trip")
+    return _read_gap_rows_ms(
+        path,
+        tensor_parallel_size,
+        DSV4_EXECUTION_MODES,
+        float_precision="round_trip",
+        admission_policy=admission_policy,
+        admission_snapshot=admission_snapshot,
+    )
 
 
 def _read_gap_rows_ms(
-    path: str, tensor_parallel_size: int, modes: Sequence[str], *, float_precision: str | None = None,
+    path: str,
+    tensor_parallel_size: int,
+    modes: Sequence[str],
+    *,
+    float_precision: str | None = None,
+    admission_policy: AdmissionPolicy | None = None,
+    admission_snapshot: RunAdmissionSnapshot | None = None,
 ) -> dict[str, float]:
-    table = pd.read_csv(path, float_precision=float_precision)
+    table = read_admitted_csv(
+        path,
+        policy=admission_policy,
+        snapshot=admission_snapshot,
+        producer_family="kernel_gap",
+        float_precision=float_precision,
+    )
     if TENSOR_PARALLEL_COLUMN not in table.columns:
         raise ValueError(f"{path} has no {TENSOR_PARALLEL_COLUMN} column, the TP size each row was measured at")
     table = table[table[TENSOR_PARALLEL_COLUMN] == tensor_parallel_size]
@@ -84,18 +126,52 @@ def _priced_outside_kernel_counting(replica_config: Any, sys_arch: str) -> str |
 
 
 def load_kernel_gap_ms(
-    config: Any, kernel_gap_input_file: str, replica_config: Any, *, sys_arch: str,
+    config: Any,
+    kernel_gap_input_file: str,
+    replica_config: Any,
+    *,
+    sys_arch: str,
+    admission_policy: AdmissionPolicy | None = None,
+    admission_snapshot: RunAdmissionSnapshot | None = None,
 ) -> dict[str, float] | None:
     """The kernel gap that prices kernel-only steps, or None when kernel_gap.csv is absent."""
-    if config.enable_dummy_mode or not os.path.exists(kernel_gap_input_file):
+    if config.enable_dummy_mode:
+        return None
+    policy = (
+        admission_policy
+        if admission_policy is not None
+        else getattr(config, "_admission_policy", None) or getattr(replica_config, "_admission_policy", None)
+    )
+    snapshot = (
+        admission_snapshot
+        if admission_snapshot is not None
+        else getattr(config, "_admission_snapshot", None) or getattr(replica_config, "_admission_snapshot", None)
+    )
+    present, _ = has_admitted_or_present_input(
+        kernel_gap_input_file,
+        policy=policy,
+        snapshot=snapshot,
+        producer_family="kernel_gap",
+    )
+    if not present:
         return None
     from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
 
     if dsv4_measurement_type(replica_config.model_config) is not None:
-        return read_dsv4_kernel_gap_ms(kernel_gap_input_file, replica_config.attn_tensor_parallel_size)
+        return read_dsv4_kernel_gap_ms(
+            kernel_gap_input_file,
+            replica_config.attn_tensor_parallel_size,
+            admission_policy=policy,
+            admission_snapshot=snapshot,
+        )
     unsupported = _priced_outside_kernel_counting(replica_config, sys_arch)
     if unsupported is None:
-        return read_kernel_gap_ms(kernel_gap_input_file, replica_config.attn_tensor_parallel_size)
+        return read_kernel_gap_ms(
+            kernel_gap_input_file,
+            replica_config.attn_tensor_parallel_size,
+            admission_policy=policy,
+            admission_snapshot=snapshot,
+        )
     raise ValueError(
         f"{kernel_gap_input_file} prices the gap before every kernel of a kernel-only step, "
         f"which {unsupported} does not support; remove the file to price steps without it."

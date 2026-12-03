@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from predictor_cache_fixtures import CacheFixturePredictor, cache_model
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 from frontier.config import global_vars
 from frontier.entities import Batch, Request, SpecDecodeBatchMetadata
@@ -243,13 +244,16 @@ def test_mtp_same_model_reuses_target_inputs(monkeypatch, tmp_path, label):
     del predictor._discover_mtp_model_training_file_paths
     monkeypatch.setattr(global_vars, "VLLM_VERSION", label)
     expected = {}
-    for key, attr, filename in (("compute_input_file", "_compute_input_file", "linear_op.csv"),
-                               ("attention_input_file", "_attention_input_file", "attention.csv"),
-                               ("moe_input_file", "_moe_input_file", "moe.csv"),
-                               ("cpu_overhead_input_file", "_cpu_overhead_input_file", "cpu_overheads.csv")):
+    for key, attr, filename, family in (
+        ("compute_input_file", "_compute_input_file", "linear_op.csv", "linear_op"),
+        ("attention_input_file", "_attention_input_file", "attention.csv", "attention"),
+        ("moe_input_file", "_moe_input_file", "moe.csv", "moe"),
+        ("cpu_overhead_input_file", "_cpu_overhead_input_file", "cpu_overheads.csv", "cpu_overhead"),
+    ):
         path = tmp_path / "explicit-target" / filename
         path.parent.mkdir(exist_ok=True)
         path.write_text("latency_ms\n1.0\n")
+        stage_existing_test_files([path], producer_family=family, vllm_version_label=label)
         setattr(predictor, attr, str(path))
         expected[key] = str(path)
     assert predictor._discover_mtp_model_training_file_paths() == expected

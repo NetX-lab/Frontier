@@ -8,6 +8,7 @@ import pandas as pd
 import pytest
 
 from frontier.profiling.moe import main as moe_main
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 def test_worker_forwards_the_same_serialized_cell_without_legacy_scalar_unpacking(monkeypatch):
@@ -189,6 +190,12 @@ def test_automatic_position_training_requires_supplied_source_before_estimators(
     if damage == "absent": rows = rows.drop(columns="routing_input")
     else: rows["routing_input"] = "{}"
     rows.to_csv(paths[1], index=False)
+    stage_existing_test_files(
+        [paths[1]],
+        producer_family="moe",
+        measurement_family="CUDA_EVENT",
+        vllm_version_label="step-5-preview",
+    )
     def forbidden(*args, **kwargs): pytest.fail("Unvalidated source reached estimator or legacy helper")
     if trainer == "shared":
         monkeypatch.setattr(manager, "_train_single_model", forbidden)

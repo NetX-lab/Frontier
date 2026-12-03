@@ -17,6 +17,7 @@ from frontier.execution_time_predictor.measurement_input_paths import (
     ENGINE_STEP_TABLE_STEMS, resolve_common_input_path, resolve_measurement_input_paths,
     substitute_input_path,
 )
+from frontier.provenance.admission import AdmissionPolicy, has_admitted_or_present_input
 from frontier.types import ClusterType, MeasurementType
 
 
@@ -225,10 +226,48 @@ class MissingComputeInputsError(FileNotFoundError):
     """Complete startup diagnostic, preserved through predictor factories."""
 
 
-def validate_required_compute_inputs(inputs, *, vllm_version=None):
+_KIND_TO_PRODUCER_FAMILY = {
+    "compute": "linear_op",
+    "moe": "moe",
+    "attention": "attention",
+    "dsa_attention": "dsa_attention",
+    "dsv4_attention": "dsv4_attention",
+    "step5_attention": "step5_attention",
+    "gdn": "gdn_attention",
+    **{stem: "engine_step_ops" for stem in ENGINE_STEP_TABLE_STEMS},
+}
+
+
+def validate_required_compute_inputs(
+    inputs,
+    *,
+    vllm_version=None,
+    admission_policy=None,
+    admission_snapshot=None,
+):
+    base_policy = (
+        admission_policy
+        if admission_policy is not None
+        else (
+            admission_snapshot.policy
+            if admission_snapshot is not None
+            else AdmissionPolicy.strict(expected_vllm_version=vllm_version)
+        )
+    )
     missing = {}
     for entry in inputs:
-        if not entry.path or not Path(entry.path).is_file():
+        if not entry.path:
+            missing.setdefault(entry.path, entry)
+            continue
+        producer_family = _KIND_TO_PRODUCER_FAMILY.get(entry.kind)
+        present, _ = has_admitted_or_present_input(
+            entry.path,
+            policy=base_policy,
+            snapshot=admission_snapshot,
+            producer_family=producer_family,
+            expected_vllm_version=entry.vllm_version or vllm_version,
+        )
+        if not present:
             missing.setdefault(entry.path, entry)
     if not missing:
         return
@@ -269,18 +308,54 @@ def validate_manager_compute_inputs(manager):
         inputs += required_compute_inputs(
             role, replica, config, compute, attention, vllm_version=vllm_version,
         )
-    validate_required_compute_inputs(inputs)
+    manager_snapshot = getattr(manager, "_admission_snapshot", None)
+    manager_policy = getattr(manager, "_admission_policy", None)
+    validate_required_compute_inputs(
+        inputs,
+        vllm_version=manager_spec.label if manager_spec is not None else None,
+        admission_policy=manager_policy,
+        admission_snapshot=manager_snapshot,
+    )
 
 
 def validate_predictor_compute_inputs(role, replica, config, event_measurement_type,
                                       should_load_event, should_load_kernel_only, *, overrides=None,
-                                      vllm_version=None, vllm_spec=None):
+                                      vllm_version=None, vllm_spec=None,
+                                      admission_policy=None, admission_snapshot=None):
     """Validate exactly the families selected by the independent predictor."""
     admitted = tuple(measurement for measurement, enabled in (
         (event_measurement_type, should_load_event),
         (MeasurementType.KERNEL_ONLY, should_load_kernel_only),
     ) if enabled)
-    validate_required_compute_inputs(required_compute_inputs(
-        role, replica, config, admitted, admitted, overrides=overrides, independent=True,
-        vllm_version=vllm_version, vllm_spec=vllm_spec,
-    ))
+    resolved_spec = (
+        vllm_spec
+        if vllm_spec is not None
+        else getattr(config, "_vllm_spec", None)
+        or getattr(replica, "_vllm_spec", None)
+    )
+    resolved_version = (
+        str(vllm_version)
+        if vllm_version is not None
+        else (resolved_spec.label if resolved_spec is not None else None)
+    )
+    policy = (
+        admission_policy
+        if admission_policy is not None
+        else getattr(config, "_admission_policy", None)
+        or getattr(replica, "_admission_policy", None)
+    )
+    snapshot = (
+        admission_snapshot
+        if admission_snapshot is not None
+        else getattr(config, "_admission_snapshot", None)
+        or getattr(replica, "_admission_snapshot", None)
+    )
+    validate_required_compute_inputs(
+        required_compute_inputs(
+            role, replica, config, admitted, admitted, overrides=overrides, independent=True,
+            vllm_version=vllm_version, vllm_spec=vllm_spec,
+        ),
+        vllm_version=resolved_version,
+        admission_policy=policy,
+        admission_snapshot=snapshot,
+    )

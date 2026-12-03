@@ -10,6 +10,7 @@ import pytest
 from tests.analysis.v4_attention_windows import C1, repeat_windows
 from test_dsv4_predictor import aggregate, balanced_routing, load, model, replica
 from test_dsv4_replay_rows import plan
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
 FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
@@ -76,6 +77,7 @@ def test_synthetic_supplement_merge_loads_with_different_package_origin(
     replica.moe_gating_routing_runtime_path = "balanced_topk"
     base_rows, supplement_rows = load(base, model, replica), load(supplement, model, replica)
     assert promotion.union_csv([base, supplement], merged) == len(base_rows) + len(supplement_rows)
+    stage_existing_test_files([merged], producer_family="dsv4_attention", measurement_family="KERNEL_ONLY", vllm_version_label="v0.28.0")
     loaded = load(merged, model, replica)
     assert loaded.runtime_fingerprint.nunique() == 1
     assert loaded.moe_routing.nunique() == 2

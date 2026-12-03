@@ -18,6 +18,7 @@ from frontier.cc_backend import (
     MeasuredCCOutOfRangeError,
 )
 from frontier.types import ClusterType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -52,6 +53,12 @@ def _backend(tmp_path, rows):
         writer = csv.DictWriter(stream, fieldnames=rows[0])
         writer.writeheader()
         writer.writerows(rows)
+    stage_existing_test_files(
+        [path],
+        producer_family="collectives",
+        measurement_family="CUDA_EVENT",
+        vllm_version_label="step-5-preview",
+    )
     return MeasuredCCBackend(
         MeasuredCCBackendConfig(summary_csv_path=str(path)),
         ClusterType.PREFILL, "h800", "h800_dgx", 32,
@@ -476,12 +483,22 @@ def test_pooled_summary_keeps_each_jobs_dp_curves_and_tp_sizes(tmp_path, network
     jobs = dict.fromkeys(row["job"] for row in rows)
     assert len(jobs) == 2
     deviations = []
+    job_sources = {}
     for job in jobs:
-        source = tmp_path / f"{job}.csv"
+        job_dir = tmp_path / job.replace("/", "_")
+        job_dir.mkdir(parents=True, exist_ok=True)
+        source = job_dir / f"{job}.csv"
+        job_sources[job] = source
         with source.open("w", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=list(rows[0])[1:], extrasaction="ignore")
             writer.writeheader()
             writer.writerows(row for row in rows if row["job"] == job)
+        stage_existing_test_files(
+            [source],
+            producer_family="collectives",
+            measurement_family="CUDA_EVENT",
+            vllm_version_label="step-5-preview",
+        )
         alone = load(source)
         assert {key[1] for key in alone._curves} == {"tp"}
         for key, curve in alone._curves.items():
@@ -490,7 +507,7 @@ def test_pooled_summary_keeps_each_jobs_dp_curves_and_tp_sizes(tmp_path, network
             deviations += [abs(points[size] / time - 1) for size, time in zip(curve.sizes, curve.times_us)]
         assert alone._dp_curves == {key: pooled._dp_curves[key] for key in alone._dp_curves}
     assert pooled._dp_curves.keys() == {
-        key for job in jobs for key in load(tmp_path / f"{job}.csv")._dp_curves
+        key for job in jobs for key in load(job_sources[job])._dp_curves
     }
     assert max(deviations) <= POOLING_BOUNDS[network_device]
 

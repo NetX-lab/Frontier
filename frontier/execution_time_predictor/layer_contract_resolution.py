@@ -40,6 +40,7 @@ from frontier.spec_decode.mtp_registry import (
 )
 from frontier.spec_decode.runtime import is_target_embedded_mtp_enabled
 from frontier.types import ClusterType
+from frontier.utils.admitted_io import read_admitted_csv
 from typing import List, Optional, Tuple
 
 
@@ -396,7 +397,12 @@ class LayerContractResolution:
         *, operator_facts=None,
     ) -> None:
         """Validate op-level MoE profiling key coverage before model training."""
-        df = pd.read_csv(file_path)
+        df = read_admitted_csv(
+            file_path,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+            producer_family="moe",
+        )
         if operator_facts is not None:
             if not operator_facts:
                 raise ValueError("MoE preflight requires nonempty selected operator_facts")

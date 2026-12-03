@@ -23,6 +23,7 @@ from frontier.execution_time_predictor.roofline_execution_time_predictor import 
 )
 from frontier.simulator import Simulator
 from frontier.types import ClusterType, KVCacheTransferType, M2NTransferType
+from tests.helpers.provenance_fixtures import write_external_qualified_receipt
 from tests.unit.test_simulator_transfer_predictor_lifecycle import _capture_simulator_argv
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -273,6 +274,12 @@ def test_start_up_check_rejects_a_measured_proposer_latency_profile(
             }
         ),
         encoding="utf-8",
+    )
+    write_external_qualified_receipt(
+        profile,
+        artifact_kind="proposer_profile",
+        vllm_version_label="v0.10.2",
+        device_sku="h100",
     )
     config = _roofline_config(
         tmp_path,

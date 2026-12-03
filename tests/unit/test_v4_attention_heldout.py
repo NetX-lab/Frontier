@@ -13,6 +13,7 @@ from test_dsa_predictor import _fit
 from test_dsv4_attention_runtime import h200_replica, synthetic_replay
 from test_dsv4_replay_rows import plan
 from frontier.cc_backend.backends.measured_cc_backend import _Curve
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from v4_attention_heldout import (
     A6_MEDIAN_LIMIT, A6_P90_LIMIT, assign_units, collective_heldout, error_stats, evaluate_attention,
     gate, row_features, runtime_scopes, workload_coordinate,
@@ -135,6 +136,7 @@ def test_admitted_middle_workload_has_runtime_statistics_and_same_old_prediction
         cases.append(case)
     path = tmp_path / "attention_graph_replay_kernel_only.csv"
     pd.concat(cases, ignore_index=True).to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="dsv4_attention", measurement_family="KERNEL_ONLY", vllm_version_label="v0.28.0")
     rows = load_dsv4_attention_dataframe(str(path), model, replica, 256, MeasurementType.KERNEL_ONLY)
     result = evaluate_attention(rows, model, replica, folds=3, seed=1234,
                                 trainer_factory=lambda fold: _fit)

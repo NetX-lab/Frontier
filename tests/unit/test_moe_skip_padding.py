@@ -26,6 +26,7 @@ from frontier.moe_ep_workload import (
 from frontier.scheduler.utils.layer_workload import materialize_layer_workload
 from frontier.types import ClusterType, MeasurementType
 from tests.unit.predictor_cache_fixtures import trained_costs
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from tests.unit.test_step5_measured_ffn import _config, _tables, _replica
 from tests.unit.test_step5_measured_ffn_replay import _predictor
 from tests.unit.test_step5_measured_training import _manager
@@ -380,6 +381,12 @@ def test_step_selected_empty_launch_uses_precision_and_records_measured_cost(tmp
     zeros.total_routed_tokens = 0
     zeros[DURATION_COLUMN] = [.01 if precision == "bf16" else .04 for precision in zeros.moe_routed_precision]
     pd.concat([frame, zeros]).to_csv(paths[1], index=False)
+    stage_existing_test_files(
+        [paths[1]],
+        producer_family="moe",
+        measurement_family="KERNEL_ONLY",
+        vllm_version_label="step-5-preview",
+    )
     manager = _manager(tmp_path / "cache")
     replica = _replica(model_config)
     replica.moe_skip_padding = True

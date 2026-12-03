@@ -500,3 +500,13 @@ resolved it for every call read the stored value. The planned splits above are
 unchanged.
 
 With both changes merged on `operator-cost-models` the module has 6,606 lines.
+
+## Consumer Admission Gateway Routing (Ticket 15, 2026-12-03)
+
+Against trunk (`02df635d`), one module above the limit changes.
+
+| Module | Before (`02df635d`) | After | Change |
+| --- | ---: | ---: | --- |
+| `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 6,626 | 6,701 | Forwards `_admission_policy` and `_admission_snapshot` across predictor initialization and helper calls, and routes the remaining raw `pd.read_csv` and `os.path.exists` profiling input checks through `frontier.utils.admitted_io.read_admitted_csv` and `frontier.provenance.admission.has_admitted_or_present_input`. |
+
+The edit keeps all admission logic in `frontier/provenance/admission.py` and `frontier/utils/admitted_io.py`; no new parsing or validation responsibility enters the predictor. The planned splits above remain unchanged.

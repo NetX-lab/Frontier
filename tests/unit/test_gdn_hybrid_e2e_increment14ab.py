@@ -14,6 +14,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.helpers.provenance_fixtures import stage_existing_test_files
+
 from frontier.attention import bind_layer_attention
 from frontier.attention.gdn.features import GDNBatchFeatures
 from frontier.config import (
@@ -111,6 +113,11 @@ def _train_gdn(
         .replace("DEVICE_EVENT,qwen3_5_moe,none,cpu,", f"{measurement_type},qwen3_5_moe,none,{device},"),
         encoding="utf-8",
     )
+    stage_existing_test_files(
+        [dataset_path],
+        producer_family="gdn_attention",
+        measurement_family=measurement_type,
+    )
     output = tmp_path / "gdn_models"
     GDNTrainer(
         str(dataset_path),
@@ -177,6 +184,11 @@ def _write_production_profile_fixture(
         writer = csv.DictWriter(handle, fieldnames=linear_fields)
         writer.writeheader()
         writer.writerows(linear_rows)
+    stage_existing_test_files(
+        [linear_path],
+        producer_family="linear_op",
+        measurement_family=measurement_type,
+    )
 
     attention_rows = []
     for prefill_chunk_size, is_prefill, kv_cache_size in (
@@ -212,6 +224,11 @@ def _write_production_profile_fixture(
         writer = csv.DictWriter(handle, fieldnames=attention_fields)
         writer.writeheader()
         writer.writerows(attention_rows)
+    stage_existing_test_files(
+        [attention_path],
+        producer_family="attention",
+        measurement_family=measurement_type,
+    )
 
     moe_rows = []
     for num_tokens in (1, 4, 16, 32):
@@ -250,6 +267,11 @@ def _write_production_profile_fixture(
         writer = csv.DictWriter(handle, fieldnames=moe_fields)
         writer.writeheader()
         writer.writerows(moe_rows)
+    stage_existing_test_files(
+        [moe_path],
+        producer_family="moe",
+        measurement_family=measurement_type,
+    )
 
     return linear_path, attention_path, moe_path
 
@@ -454,7 +476,7 @@ def test_fresh_model_manager_loads_hybrid_gdn_artifact(tmp_path: Path) -> None:
         device="cpu",
         attn_tensor_parallel_size=1,
     )
-    predictor_config = SimpleNamespace(gdn_input_file=str(GDN_FIXTURE))
+    predictor_config = SimpleNamespace(gdn_input_file=str(tmp_path / "gdn.csv"))
 
     manager._load_gdn_predictor_for_cluster(
         ClusterType.MONOLITHIC,
@@ -566,7 +588,7 @@ def test_hybrid_gdn_real_simulator_cpu_e2e(tmp_path: Path, monkeypatch) -> None:
     )
     predictor_config = RandomForrestExecutionTimePredictorConfig(
         enable_dummy_mode=False,
-        gdn_input_file=str(GDN_FIXTURE),
+        gdn_input_file=str(tmp_path / "gdn" / "gdn.csv"),
         linear_op_input_file="unused",
         atten_input_file="unused",
         moe_input_file="unused",

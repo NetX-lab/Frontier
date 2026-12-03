@@ -20,7 +20,9 @@ from frontier.execution_time_predictor.step5 import (
 from frontier.execution_time_predictor.step5_cost import predict_step5_attention_time
 from frontier.execution_time_predictor import step5, cache_io
 from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
+from frontier.provenance import AdmissionPolicy
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from test_step5_measured_replay import _predictor
 from test_step5_measured_training import _manager, _row, _write
 
@@ -142,6 +144,14 @@ def test_union_identity_tracks_second_input_and_warm_cache(declared, tmp_path, m
     for stat in ("min", "max", "mean", "median"):
         frame[f"time_stats.step5_layer_e2e.{stat}"] += .5
     frame.to_csv(path, index=False)
+    stage_existing_test_files(
+        [path],
+        producer_family="step5_attention",
+        measurement_family=MeasurementType.KERNEL_ONLY.value,
+        verification_status="development_only",
+        admitted=False,
+    )
+    cold._admission_snapshot = None
     updated = _fit(cold, configs, ClusterType.PREFILL, signatures)
     assert len(signatures) == 2
     assert updated["step5_layer_e2e"]._frontier_model_hash != original["step5_layer_e2e"]._frontier_model_hash
@@ -197,13 +207,13 @@ def test_same_manager_roles_reuse_validated_union_and_hash(declared, tmp_path, m
     loads, fingerprints, hashes = [], [], []
     load, fingerprint, model_hash = step5.load_step5_attention_rows, cache_io.dataset_fingerprint, manager._get_model_hash
 
-    def counted_load(path, *args):
+    def counted_load(path, *args, **kwargs):
         loads.append(str(path))
-        return load(path, *args)
+        return load(path, *args, **kwargs)
 
-    def counted_fingerprint(path):
+    def counted_fingerprint(path, *args, **kwargs):
         fingerprints.append(str(path))
-        return fingerprint(path)
+        return fingerprint(path, *args, **kwargs)
 
     def counted_hash(*args, **kwargs):
         hashes.append(args[0])
@@ -243,11 +253,25 @@ def test_same_manager_source_content_restore_and_malformed_changes(declared, tmp
     for stat in ("min", "max", "mean", "median"):
         source[f"time_stats.step5_layer_e2e.{stat}"] += .5
     source.to_csv(path, index=False)
+    stage_existing_test_files(
+        [path],
+        producer_family="step5_attention",
+        measurement_family=MeasurementType.KERNEL_ONLY.value,
+        verification_status="development_only",
+        admitted=False,
+    )
     changed = _fit(manager, configs, ClusterType.PREFILL, set())["step5_layer_e2e"]
     assert changed._frontier_model_hash != original._frontier_model_hash
     assert changed._frontier_measurement_identity != original._frontier_measurement_identity
     assert changed._frontier_step5_coverage == original._frontier_step5_coverage
     path.write_bytes(original_bytes)
+    stage_existing_test_files(
+        [path],
+        producer_family="step5_attention",
+        measurement_family=MeasurementType.KERNEL_ONLY.value,
+        verification_status="development_only",
+        admitted=False,
+    )
     monkeypatch.setattr(manager, "_create_estimator_and_params", lambda *_: pytest.fail("restored source refitted"))
     restored = _fit(manager, configs, ClusterType.DECODE, set())["step5_layer_e2e"]
     assert restored._frontier_model_hash == original._frontier_model_hash
@@ -256,6 +280,13 @@ def test_same_manager_source_content_restore_and_malformed_changes(declared, tmp
     source = pd.read_csv(path)
     source["time_stats.step5_layer_e2e.kernel_count"] = 0
     source.to_csv(path, index=False)
+    stage_existing_test_files(
+        [path],
+        producer_family="step5_attention",
+        measurement_family=MeasurementType.KERNEL_ONLY.value,
+        verification_status="development_only",
+        admitted=False,
+    )
     with pytest.raises(ValueError, match="kernel coverage missing"):
         _fit(manager, configs, ClusterType.PREFILL, set())
 
@@ -275,6 +306,13 @@ def test_same_manager_changed_source_identity_is_not_reused(declared, tmp_path, 
     frame = pd.read_csv(path)
     frame[column] = value
     frame.to_csv(path, index=False)
+    stage_existing_test_files(
+        [path],
+        producer_family="step5_attention",
+        measurement_family=MeasurementType.KERNEL_ONLY.value,
+        verification_status="development_only",
+        admitted=False,
+    )
     manager._train_single_model = lambda **_: pytest.fail("changed invalid identity reached fitting")
     with pytest.raises(ValueError, match=message):
         _fit(manager, configs, ClusterType.PREFILL, set())
@@ -354,9 +392,17 @@ def test_real_manager_initialization_releases_validated_frames(declared, tmp_pat
     monkeypatch.setattr(cls, "_check_step5_measurements", measurement_check)
     if failure:
         with pytest.raises(ValueError, match=f"{failure} failed"):
-            manager.__init__(configs, MetricsConfig(cache_dir=str(tmp_path / "cache")))
+            manager.__init__(
+                configs,
+                MetricsConfig(cache_dir=str(tmp_path / "cache")),
+                admission_policy=AdmissionPolicy(allow_development_only=True),
+            )
     else:
-        manager.__init__(configs, MetricsConfig(cache_dir=str(tmp_path / "cache")))
+        manager.__init__(
+            configs,
+            MetricsConfig(cache_dir=str(tmp_path / "cache")),
+            admission_policy=AdmissionPolicy(allow_development_only=True),
+        )
     gc.collect()
     assert observed and all(frame() is None for frame in observed)
     assert "_step5_attention_inputs" not in manager.__dict__
@@ -403,6 +449,13 @@ def test_union_rejects_incompatible_source_identity_before_fit(declared, tmp_pat
     frame = pd.read_csv(path)
     frame[column] = value
     frame.to_csv(path, index=False)
+    stage_existing_test_files(
+        [path],
+        producer_family="step5_attention",
+        measurement_family=MeasurementType.KERNEL_ONLY.value,
+        verification_status="development_only",
+        admitted=False,
+    )
     manager = _manager(tmp_path / "cache")
     manager._cluster_configs = configs
     manager._train_single_model = lambda **_: pytest.fail("incompatible union reached fitting")

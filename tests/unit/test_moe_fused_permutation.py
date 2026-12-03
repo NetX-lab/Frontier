@@ -14,6 +14,7 @@ from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor impo
 from frontier.moe_routing_runtime import moe_permutation_is_fused
 from frontier.moe_load_imbalance import MoELoadImbalanceInput
 from frontier.types import ClusterType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 class Predictor(SklearnMoEExecutionTimePredictor):
@@ -50,6 +51,7 @@ def test_training_skips_only_fused_shuffle(tmp_path, monkeypatch, backend, fused
         rows.append(row)
     path = tmp_path / "moe.csv"
     pd.DataFrame(rows).to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="moe", vllm_version_label="v0.10.2")
     predictor = Predictor.__new__(Predictor)
     predictor._model_config = model
     predictor._cluster_type = ClusterType.PREFILL

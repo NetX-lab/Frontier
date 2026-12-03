@@ -22,7 +22,9 @@ from frontier.cc_backend.cc_backend_config import AnalyticalCCBackendConfig
 from frontier.config import AnalyticalKVCacheTransferConfig, ClusterConfig, global_vars
 from frontier.config.cluster_role_config import _get_cc_backend_configs
 from frontier.entities.cluster import Cluster
+from frontier.provenance.admission import AdmissionError
 from frontier.types import CCBackendType, ClusterType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 ROOT = Path(__file__).resolve().parents[2]
 GLM_H800 = ROOT / "data/profiling/vllm/v0.28.0/network/h800_dgx/summary.csv"
@@ -50,6 +52,7 @@ def _backend(tmp_path, rows):
         writer = csv.DictWriter(stream, fieldnames=dict.fromkeys(key for row in rows for key in row))
         writer.writeheader()
         writer.writerows(rows)
+    stage_existing_test_files([path], producer_family="collectives", measurement_family="CUDA_EVENT")
     return MeasuredCCBackend(
         MeasuredCCBackendConfig(summary_csv_path=str(path)),
         ClusterType.PREFILL, "h800", "h800_dgx", 32,
@@ -367,7 +370,7 @@ def test_missing_columns_and_no_curves_fail(tmp_path):
     row.update(group="dp", op="cpu_all_reduce")
     with pytest.raises(ValueError, match="no device collective curves"):
         _backend(tmp_path, [row])
-    with pytest.raises(FileNotFoundError):
+    with pytest.raises((FileNotFoundError, AdmissionError)):
         MeasuredCCBackend(
             MeasuredCCBackendConfig(summary_csv_path=str(tmp_path / "missing.csv")),
             ClusterType.DECODE, "h800", "h800_dgx", 32,

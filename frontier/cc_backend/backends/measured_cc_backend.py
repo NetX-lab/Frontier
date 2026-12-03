@@ -26,6 +26,7 @@ family, and `_unequal_rows_bytes` only orders the points inside one family.
 import csv
 import json
 import math
+import os
 from bisect import bisect_left
 from collections import defaultdict
 from dataclasses import dataclass
@@ -43,6 +44,7 @@ from frontier.config.parallel_semantics import sequence_parallel_moe_token_width
 from frontier.config.precision_type import PrecisionType
 from frontier.operators.spec import CollectiveImplementation
 from frontier.logger import init_logger
+from frontier.provenance.admission import has_admitted_or_present_input, open_admitted_text
 from frontier.types import CCBackendType, ClusterType
 
 logger = init_logger(__name__)
@@ -207,6 +209,8 @@ class MeasuredCCBackend(BaseCCBackend):
         single_server_rows_only: bool = False,
         *,
         vllm_spec=None,
+        admission_policy=None,
+        admission_snapshot=None,
     ) -> None:
         super().__init__(
             config,
@@ -215,6 +219,8 @@ class MeasuredCCBackend(BaseCCBackend):
             network_device,
             num_devices,
             vllm_spec=vllm_spec,
+            admission_policy=admission_policy,
+            admission_snapshot=admission_snapshot,
         )
         # Set when only the rows measured inside one server may price. A server is a node
         # of this run's network device, which also names the default table directory.
@@ -222,7 +228,7 @@ class MeasuredCCBackend(BaseCCBackend):
             BaseNodeSKUConfig.create_from_type_string(network_device).num_devices_per_node
             if single_server_rows_only else None
         )
-        self._source_path = str(Path(self._resolve_path(config.summary_csv_path)).resolve())
+        self._source_path = os.path.abspath(self._resolve_path(config.summary_csv_path))
         self._holdouts = []
         self._exact_sp_times = {}
         self._curves, self._dp_curves = self._load_curves()
@@ -230,7 +236,23 @@ class MeasuredCCBackend(BaseCCBackend):
                     self.describe_curves(), len(self._holdouts))
 
     def _load_curves(self):
-        with open(self._source_path, newline="") as stream:
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
+        present, _ = has_admitted_or_present_input(
+            self._source_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family=("collectives", "step5_decode_sequence"),
+        )
+        if not present:
+            raise FileNotFoundError(self._source_path)
+        with open_admitted_text(
+            self._source_path,
+            newline="",
+            policy=policy,
+            snapshot=snapshot,
+            producer_family=("collectives", "step5_decode_sequence"),
+        ) as stream:
             reader = csv.DictReader(stream)
             missing = _REQUIRED_COLUMNS.difference(reader.fieldnames or ())
             rows = [(reader.line_num, row) for row in reader]

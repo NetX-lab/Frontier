@@ -26,8 +26,15 @@ class MeasuredKVCacheTransferPredictor(BaseKVCacheTransferPredictor):
         config: "MeasuredKVCacheTransferConfig",
         *,
         vllm_spec: Optional["VllmSimulatorSpec"] = None,
+        admission_policy=None,
+        admission_snapshot=None,
     ) -> None:
-        super().__init__(config, vllm_spec=vllm_spec)
+        super().__init__(
+            config,
+            vllm_spec=vllm_spec,
+            admission_policy=admission_policy,
+            admission_snapshot=admission_snapshot,
+        )
         self._config: "MeasuredKVCacheTransferConfig" = config
         self._tables: dict[str, NixlReadCost] = {}
 
@@ -45,7 +52,18 @@ class MeasuredKVCacheTransferPredictor(BaseKVCacheTransferPredictor):
             vllm_spec=vllm_spec,
         )
         if path not in self._tables:
-            self._tables[path] = NixlReadCost.from_file(path)
+            kwargs = {}
+            policy = getattr(self, "_admission_policy", None) or getattr(
+                self._config, "_admission_policy", None
+            )
+            snapshot = getattr(self, "_admission_snapshot", None) or getattr(
+                self._config, "_admission_snapshot", None
+            )
+            if policy is not None:
+                kwargs["admission_policy"] = policy
+            if snapshot is not None:
+                kwargs["admission_snapshot"] = snapshot
+            self._tables[path] = NixlReadCost.from_file(path, **kwargs)
         return self._tables[path]
 
     def get_measured_nixl_coverage(

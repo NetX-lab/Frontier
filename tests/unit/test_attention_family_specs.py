@@ -40,6 +40,7 @@ from frontier.profiling.attention.standalone.operation_metrics import (
     OperationMetrics as ProfilingOperationMetrics,
 )
 from frontier.types import MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 DENSE_CORE_OPS = (
@@ -645,6 +646,7 @@ def test_attention_trainer_loader_fills_role_derived_cache_column(
             "num_tensor_parallel_workers": [1],
         }
     ).to_csv(trainer.layer_dataset_path, index=False)
+    stage_existing_test_files([trainer.layer_dataset_path], producer_family="attention", vllm_version_label="v0.10.2")
 
     filtered = trainer._load_layer_dataset()
 

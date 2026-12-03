@@ -12,9 +12,15 @@ Model structure categories:
 
 import argparse
 import sys
-from pathlib import Path
 
 from frontier.logger import init_logger
+from frontier.provenance.admission import (
+    AdmissionError,
+    AdmissionPolicy,
+    build_run_admission_snapshot,
+    has_admitted_or_present_input,
+)
+from frontier.provenance.contract import SUPPORTED_VLLM_VERSIONS
 from frontier.training.moe_trainer import MoETrainer, create_moe_trainer_from_model_config
 from frontier.training.linear_op_trainer import LinearOpTrainer, create_linear_op_trainer_from_model_config
 from frontier.training.attention_trainer import AttentionTrainer, create_attention_trainer_from_model_config
@@ -217,6 +223,13 @@ Examples:
         default=[2, 5, 10],
         help="Min samples split for Random Forest (default: [2, 5, 10])"
     )
+    moe_parser.add_argument(
+        "--vllm_version",
+        type=str,
+        choices=sorted(SUPPORTED_VLLM_VERSIONS),
+        default=None,
+        help="Optional expected simulated vLLM version for strict provenance admission",
+    )
 
     # Linear Operation subcommand
     linear_op_parser = subparsers.add_parser("linear_op", help="Train Linear Operation models (MLP, LayerNorm, etc.)")
@@ -316,6 +329,13 @@ Examples:
         default=[2, 5, 10],
         help="Min samples split for Random Forest (default: [2, 5, 10])"
     )
+    linear_op_parser.add_argument(
+        "--vllm_version",
+        type=str,
+        choices=sorted(SUPPORTED_VLLM_VERSIONS),
+        default=None,
+        help="Optional expected simulated vLLM version for strict provenance admission",
+    )
 
     # Backward compatibility: 'mlp' as alias for 'linear_op'
     mlp_parser = subparsers.add_parser("mlp", help="[DEPRECATED] Alias for 'linear_op' - Train Linear Operation models")
@@ -357,6 +377,13 @@ Examples:
     gdn_parser.add_argument("--num_estimators", type=int, nargs="+", default=[32])
     gdn_parser.add_argument("--max_depth", type=int, nargs="+", default=[16])
     gdn_parser.add_argument("--min_samples_split", type=int, nargs="+", default=[2])
+    gdn_parser.add_argument(
+        "--vllm_version",
+        type=str,
+        choices=sorted(SUPPORTED_VLLM_VERSIONS),
+        default=None,
+        help="Optional expected simulated vLLM version for strict provenance admission",
+    )
     attention_parser.add_argument(
         "--output_dir",
         type=str,
@@ -455,8 +482,37 @@ Examples:
         default=[2, 5, 10],
         help="Min samples split for Random Forest (default: [2, 5, 10])"
     )
+    attention_parser.add_argument(
+        "--vllm_version",
+        type=str,
+        choices=sorted(SUPPORTED_VLLM_VERSIONS),
+        default=None,
+        help="Optional expected simulated vLLM version for strict provenance admission",
+    )
 
     return parser.parse_args()
+
+
+def _admit_cli_training_inputs(args, required_inputs):
+    """Enforce strict consumer admission and pin all training inputs upfront."""
+    policy = AdmissionPolicy.strict(
+        expected_vllm_version=getattr(args, "vllm_version", None)
+    )
+    for path, family, label in required_inputs:
+        present, _ = has_admitted_or_present_input(
+            path,
+            policy=policy,
+            producer_family=family,
+        )
+        if not present:
+            logger.error(f"{label} not found: {path}")
+            return None, None
+    snapshot = build_run_admission_snapshot(
+        [(path, family) for path, family, _ in required_inputs],
+        policy=policy,
+        vllm_version_label=policy.expected_vllm_version,
+    )
+    return policy, snapshot
 
 
 def train_moe(args):
@@ -465,9 +521,11 @@ def train_moe(args):
     logger.info("MoE Model Training")
     logger.info("=" * 80)
     
-    # Validate dataset path
-    if not Path(args.dataset_path).exists():
-        logger.error(f"Dataset not found: {args.dataset_path}")
+    # Validate & admit dataset path
+    admission_policy, admission_snapshot = _admit_cli_training_inputs(
+        args, [(args.dataset_path, "moe", "Dataset")]
+    )
+    if admission_policy is None:
         sys.exit(1)
     
     # Prepare training parameters
@@ -477,6 +535,8 @@ def train_moe(args):
         "num_estimators": args.num_estimators,
         "max_depth": args.max_depth,
         "min_samples_split": args.min_samples_split,
+        "admission_policy": admission_policy,
+        "admission_snapshot": admission_snapshot,
     }
     
     # Create trainer
@@ -542,9 +602,11 @@ def train_linear_op(args):
     logger.info("Linear Operation Model Training")
     logger.info("=" * 80)
 
-    # Validate dataset path
-    if not Path(args.dataset_path).exists():
-        logger.error(f"Dataset not found: {args.dataset_path}")
+    # Validate & admit dataset path
+    admission_policy, admission_snapshot = _admit_cli_training_inputs(
+        args, [(args.dataset_path, "linear_op", "Dataset")]
+    )
+    if admission_policy is None:
         sys.exit(1)
 
     # Prepare training parameters
@@ -554,6 +616,8 @@ def train_linear_op(args):
         "num_estimators": args.num_estimators,
         "max_depth": args.max_depth,
         "min_samples_split": args.min_samples_split,
+        "admission_policy": admission_policy,
+        "admission_snapshot": admission_snapshot,
     }
 
     # Create trainer using model configuration
@@ -603,18 +667,18 @@ def train_attention(args):
     logger.info("Attention Model Training")
     logger.info("=" * 80)
 
-    # Validate dataset paths
-    # layer_dataset_path is always required
-    if not Path(args.layer_dataset_path).exists():
-        logger.error(f"Layer dataset not found: {args.layer_dataset_path}")
-        sys.exit(1)
-
-    # compute_dataset_path is optional
+    # Validate & admit dataset paths
+    required_inputs = [(args.layer_dataset_path, "attention", "Layer dataset")]
     compute_dataset_path = args.compute_dataset_path
     if compute_dataset_path is not None:
-        if not Path(compute_dataset_path).exists():
-            logger.error(f"Compute dataset not found: {compute_dataset_path}")
-            sys.exit(1)
+        required_inputs.append((compute_dataset_path, "linear_op", "Compute dataset"))
+    admission_policy, admission_snapshot = _admit_cli_training_inputs(
+        args, required_inputs
+    )
+    if admission_policy is None:
+        sys.exit(1)
+
+    if compute_dataset_path is not None:
         logger.info(f"Compute dataset provided: {compute_dataset_path}")
         logger.info("  -> Will train ALL models (compute + layer + common)")
     else:
@@ -629,6 +693,8 @@ def train_attention(args):
         "num_estimators": args.num_estimators,
         "max_depth": args.max_depth,
         "min_samples_split": args.min_samples_split,
+        "admission_policy": admission_policy,
+        "admission_snapshot": admission_snapshot,
     }
 
     # Create trainer using model configuration
@@ -664,8 +730,14 @@ def train_attention(args):
 
 def train_gdn(args):
     """Train the six standard GDN phase/operator estimators."""
-    if not Path(args.dataset_path).is_file():
-        logger.error("GDN dataset not found: %s", args.dataset_path)
+    try:
+        admission_policy, admission_snapshot = _admit_cli_training_inputs(
+            args, [(args.dataset_path, "gdn_attention", "GDN dataset")]
+        )
+    except AdmissionError:
+        logger.exception("GDN dataset admission failed")
+        return 1
+    if admission_policy is None:
         return 1
     trainer = GDNTrainer(
         dataset_path=args.dataset_path,
@@ -683,6 +755,8 @@ def train_gdn(args):
         num_estimators=args.num_estimators,
         max_depth=args.max_depth,
         min_samples_split=args.min_samples_split,
+        admission_policy=admission_policy,
+        admission_snapshot=admission_snapshot,
     )
     try:
         models = trainer.train()

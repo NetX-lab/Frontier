@@ -14,6 +14,7 @@ from frontier.execution_time_predictor.measurement_input_paths import (
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import SklearnExecutionTimePredictor
 from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 class _PathProbePredictor(SklearnExecutionTimePredictor):
@@ -180,9 +181,18 @@ def test_gdn_loading_resolves_the_cluster_role(paths, tmp_path, monkeypatch):
     monkeypatch.setattr(replica.model_config, "get_num_gdn_layers", lambda: 1)
     load = Mock(return_value=SimpleNamespace(identity="source"))
     monkeypatch.setattr(GDNPredictor, "from_directory", load)
-    for role in (ClusterType.PREFILL, ClusterType.DECODE):
+    roles = (ClusterType.PREFILL, ClusterType.DECODE)
+    staged_gdn = []
+    for role in roles:
         path = tmp_path / f"{role}.csv"
         path.touch()
+        staged_gdn.append(path)
+    stage_existing_test_files(
+        staged_gdn,
+        producer_family="gdn_attention",
+        measurement_family="CUDA_EVENT",
+    )
+    for role, path in zip(roles, staged_gdn):
         manager._load_gdn_predictor_for_cluster(role, replica, config, MeasurementType.CUDA_EVENT)
         assert load.call_args.kwargs["dataset_path"] == str(path)
 
@@ -388,9 +398,14 @@ def test_standalone_attention_handoff_preserves_resolved_family_paths(paths, tmp
     config.linear_op_kernel_only_input_file = str(tmp_path / "{DEVICE}" / "{MODEL}" / "linear.kernel.csv")
     config.atten_kernel_only_input_file = str(tmp_path / "{DEVICE}" / "{MODEL}" / "attention.kernel.csv")
     canonical = _canonical(config, replica, measurement_type)
-    for name in (canonical.compute, canonical.attention):
+    for name, fam in ((canonical.compute, "linear_op"), (canonical.attention, "attention")):
         Path(name).parent.mkdir(parents=True, exist_ok=True)
         Path(name).touch()
+        stage_existing_test_files(
+            [name],
+            producer_family=fam,
+            measurement_family=measurement_type.value,
+        )
     captured = Mock(return_value=SimpleNamespace(train=lambda: {}))
     monkeypatch.setattr(cli, "create_attention_trainer_from_model_config", captured)
     monkeypatch.setattr("sys.argv", [

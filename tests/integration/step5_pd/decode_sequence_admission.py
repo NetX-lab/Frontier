@@ -584,15 +584,31 @@ def main() -> int:
         # Compute every candidate before writing any: a failed gate or malformed
         # second base must not produce an apparently complete first candidate.
         from tempfile import TemporaryDirectory
+        from tests.helpers.provenance_fixtures import stage_existing_test_files
         with TemporaryDirectory(prefix="candidate_checks_", dir=output) as staging:
             for geometry, candidate in candidates.items():
-                staged = Path(staging) / f"{geometry}.csv"
+                staged_dir = Path(staging) / geometry
+                staged_dir.mkdir(parents=True, exist_ok=True)
+                staged = staged_dir / "summary.csv"
                 write_csv(staged, candidate)
+                stage_existing_test_files(
+                    [staged],
+                    producer_family="step5_decode_sequence",
+                    measurement_family="CUDA_EVENT",
+                    vllm_version_label="step-5-preview",
+                )
                 result["candidates"][geometry]["backend_checks"] = candidate_backend_checks(
                     bases[geometry], staged, rows[geometry], geometry)
             for geometry, candidate in candidates.items():
                 (output / geometry).mkdir(exist_ok=True)
-                write_csv(output / geometry / "summary.csv", candidate)
+                out_csv = output / geometry / "summary.csv"
+                write_csv(out_csv, candidate)
+                stage_existing_test_files(
+                    [out_csv],
+                    producer_family="step5_decode_sequence",
+                    measurement_family="CUDA_EVENT",
+                    vllm_version_label="step-5-preview",
+                )
                 # The backend checks loaded the staged file; report the durable
                 # candidate path in describe_curves after the same rows publish.
                 for curve in result["candidates"][geometry]["backend_checks"]["describe_curves"]:

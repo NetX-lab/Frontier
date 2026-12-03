@@ -11,6 +11,7 @@ from typing import Optional, TYPE_CHECKING
 from frontier.cc_backend.cc_backend_config import COLLECTIVE_OPERATIONS
 from frontier.config import global_vars
 from frontier.logger import init_logger
+from frontier.provenance.admission import AdmissionPolicy, RunAdmissionSnapshot
 from frontier.types import ClusterType
 
 if TYPE_CHECKING:
@@ -51,6 +52,8 @@ class BaseCCBackend(ABC):
         num_devices: int,
         *,
         vllm_spec: Optional["VllmSimulatorSpec"] = None,
+        admission_policy: Optional[AdmissionPolicy] = None,
+        admission_snapshot: Optional[RunAdmissionSnapshot] = None,
     ) -> None:
         """
         Initialize the CC backend.
@@ -76,6 +79,25 @@ class BaseCCBackend(ABC):
         self._num_devices = num_devices
         self._vllm_spec = (
             vllm_spec if vllm_spec is not None else getattr(config, "_vllm_spec", None)
+        )
+        self._admission_snapshot = (
+            admission_snapshot
+            if admission_snapshot is not None
+            else getattr(config, "_admission_snapshot", None)
+        )
+        self._admission_policy = (
+            admission_policy
+            if admission_policy is not None
+            else getattr(config, "_admission_policy", None)
+            or (
+                self._admission_snapshot.policy
+                if self._admission_snapshot is not None
+                else AdmissionPolicy.strict(
+                    expected_vllm_version=(
+                        self._vllm_spec.label if self._vllm_spec is not None else None
+                    )
+                )
+            )
         )
 
         logger.info(

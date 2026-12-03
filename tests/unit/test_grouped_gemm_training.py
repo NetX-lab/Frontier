@@ -16,6 +16,7 @@ from frontier.moe_load_imbalance import (
 )
 from frontier.training.moe_trainer import create_moe_trainer_from_model_config
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 MODEL = 'Qwen3-30B-A3B-tiny'
 NAME = 'moe_grouped_gemm'
@@ -82,8 +83,13 @@ def grouped_gemm_entry(entry, path, cache, patch, *, ep=1, measurement=Measureme
         'time_stats.post_attention_layernorm.kernel_count': [1], 'profiling_precision': ['BF16'],
         'measurement_type': [measurement.value]})
     patch.setattr(manager, '_load_linear_op_df', lambda *args: norm)
+    linear_dir = cache.parent / '_linear_stub'
+    linear_dir.mkdir(parents=True, exist_ok=True)
+    linear_stub = linear_dir / 'linear_op.csv'
+    linear_stub.write_text('num_tokens\n1\n', encoding='utf-8')
+    stage_existing_test_files([linear_stub], producer_family='linear_op', measurement_family=measurement.value)
     return manager._train_ffn_models_for_cluster(ClusterType.MONOLITHIC, replica, config,
-        str(path), str(path), True, set())[name]
+        str(linear_stub), str(path), True, set())[name]
 
 
 ENTRIES = ('standalone', 'predictor', 'manager')
@@ -93,6 +99,7 @@ def test_three_entries_share_fit_and_cache(tmp_path, monkeypatch):
     path = tmp_path/'moe.csv'
     rows = profiling_rows()
     rows.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family='moe', measurement_family='KERNEL_ONLY')
     fits = [grouped_gemm_entry(entry, path, tmp_path/entry, monkeypatch) for entry in ENTRIES]
     columns = ['domain_routed_rows', 'local_padded_rows']
     probes = pd.DataFrame([[8, 32], [24, 32], [64, 128]], columns=columns)
@@ -127,6 +134,7 @@ def test_three_entries_fit_shuffling_per_domain_routed_row_and_read_the_loads_in
     rows[f'time_stats.{name}.median'] = [2., 4., 7., 9.]
     rows[f'time_stats.{name}.kernel_count'] = [1, 1, 2, 2]
     rows.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family='moe', measurement_family='KERNEL_ONLY')
     fits = [grouped_gemm_entry(entry, path, tmp_path/entry, monkeypatch, name=name) for entry in ENTRIES]
     probes = rows.assign(domain_routed_rows=[12, 24, 48, 64])[list(MOE_SHUFFLING_FEATURES)]
     for fit in fits:
@@ -145,11 +153,13 @@ def test_undefined_grouped_gemm_fit_and_query(tmp_path, monkeypatch, entry):
     rows[PADDED] = rows.total_routed_tokens * 4
     path = tmp_path/'moe.csv'
     rows.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family='moe', measurement_family='KERNEL_ONLY')
     fit = grouped_gemm_entry(entry, path, tmp_path/entry, monkeypatch)
     with pytest.raises(PredictionUndefined, match=NAME):
         fit.predict(pd.DataFrame([[8, 64]], columns=fit._frontier_feature_names))
     rows.loc[0, TARGET] = 0.
     rows.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family='moe', measurement_family='KERNEL_ONLY')
     with pytest.raises(EstimatorUndefined, match=rf'{NAME} \({path}\)'):
         grouped_gemm_entry(entry, path, tmp_path/entry, monkeypatch)
 
@@ -170,6 +180,7 @@ def test_unselected_fit_matches_head(tmp_path, monkeypatch, entry, ep, padded, k
         rows = rows.drop(columns=PADDED)
     path = tmp_path/'moe.csv'
     rows.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family='moe', measurement_family='KERNEL_ONLY')
     model = grouped_gemm_entry(entry, path, tmp_path/entry, monkeypatch, ep=ep)
     assert isinstance(model, RandomForestRegressor) and model.random_state == 0
     assert model._frontier_model_hash == key
@@ -182,6 +193,7 @@ def test_unselected_fit_matches_head(tmp_path, monkeypatch, entry, ep, padded, k
 def test_legacy_and_work_count_models_do_not_load_each_other(tmp_path, monkeypatch, entry, old_key):
     path = tmp_path/'moe.csv'
     profiling_rows().to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family='moe', measurement_family='KERNEL_ONLY')
     cache = tmp_path/entry
     owner = prediction_family_trainers if entry == 'manager' else moe_dataset_training
 
@@ -207,6 +219,7 @@ def test_legacy_and_work_count_models_do_not_load_each_other(tmp_path, monkeypat
 def test_standalone_uses_the_padded_forest_for_a_partly_known_slice(tmp_path, monkeypatch):
     path = tmp_path/'moe.csv'
     profiling_rows(ep=2).to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family='moe', measurement_family='KERNEL_ONLY')
     fit = grouped_gemm_entry('standalone', path, tmp_path/'standalone', monkeypatch, ep=2)
     assert isinstance(fit, RandomForestRegressor) and fit.random_state is None
     assert tuple(fit.feature_names_in_) == MOE_GROUPED_GEMM_PADDED_FEATURES
@@ -217,6 +230,7 @@ def test_scalar_standalone_configuration_and_minimal_work_columns(tmp_path, monk
 
     path = tmp_path/'moe.csv'
     profiling_rows().drop(columns='load_gini_coefficient').to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family='moe', measurement_family='KERNEL_ONLY')
     trainer = MoETrainer(str(path), str(tmp_path/'standalone'), num_experts=16, router_topk=8,
                          hidden_dim=2048, expert_hidden_dim=768, **GRID)
     monkeypatch.setattr(trainer, '_get_model_names', lambda: [NAME])

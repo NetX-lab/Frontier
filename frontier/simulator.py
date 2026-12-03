@@ -68,6 +68,8 @@ class Simulator:
 
         vllm_spec = self._config._get_vllm_spec()
         self._config._propagate_vllm_spec(vllm_spec)
+        self._admission_snapshot = self._config.pin_admission_snapshot()
+        self._admission_policy = self._config._admission_policy
         cluster_configs = self._config.get_clusters()
         for cluster_config in cluster_configs.values():
             cluster_config.replica_config.cluster_num_replicas = int(
@@ -174,6 +176,8 @@ class Simulator:
                     cluster_configs,
                     self._config.metrics_config,
                     vllm_spec=vllm_spec,
+                    admission_policy=self._admission_policy,
+                    admission_snapshot=self._admission_snapshot,
                 )
             )
         else:
@@ -212,6 +216,8 @@ class Simulator:
                 self._config.kv_cache_transfer_config.get_type(),
                 config=self._config.kv_cache_transfer_config,
                 vllm_spec=vllm_spec,
+                admission_policy=self._admission_policy,
+                admission_snapshot=self._admission_snapshot,
             )
 
         m2n_transfer_predictor = None
