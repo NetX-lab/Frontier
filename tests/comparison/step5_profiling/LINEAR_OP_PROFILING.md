@@ -35,8 +35,9 @@ python -m frontier.profiling.linear_op.main \
   --num_tokens_list 1 16 64 --precision BF16 --dry_run
 
 PYTHONPATH=$PWD python tests/comparison/step5_profiling/stage_linear_op_profile.py \
-  --stage /data/ycfeng/tmp/step5_attention_20261020/linear_smoke_stage01 \
-  --dependency-site /data/ycfeng/tmp/step5_attention_20261020/offline_site01 \
+  --stage "${STAGE_DIR:?set STAGE_DIR}" \
+  --dependency-site "${DEPENDENCY_SITE:?set DEPENDENCY_SITE}" \
+  --run-id "${RUN_ID:-linear_smoke_01}" \
   --dry-run
 ```
 
@@ -53,10 +54,15 @@ three sharded FFN rows, for twelve rows in two CSVs. Replicated result
 deduplication must preserve disjoint measured operators, including the merge,
 without replacing earlier measurements of overlapping operators.
 
-The fresh output root is:
+Before staging, export `CLOUD_ROOT` to name an absolute path under
+`/mnt/codesign-exp` that the worker can see and write. `STEPMIND_ENV` selects the
+credential environment script sourced by `submit_with_env.sh`. A relative value
+is resolved against the staging command's working directory; the absolute path
+is recorded in `manifest["credential_env"]`. Unset or blank variables use the
+defaults from `source_package.py`. With that root and `--run-id`, `manifest["cloud_output"]` is:
 
 ```text
-/mnt/codesign-exp/ycfeng/frontier/step5_profiling/linear_smoke_20261020_01
+${CLOUD_ROOT}/${RUN_ID}
 ```
 
 `planned_metadata.json` records the actual producer plan, declared activation

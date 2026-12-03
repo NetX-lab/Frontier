@@ -155,6 +155,379 @@ def test_stage_copies_exact_workload_and_hashes_every_payload(tmp_path):
         job.stage_probe(stage, dependency_site=dependencies)
 
 
+def stage_fixed_probe(tmp_path, monkeypatch, cloud_root):
+    monkeypatch.delenv("STEPMIND_ENV", raising=False)
+    if cloud_root is None:
+        monkeypatch.delenv("CLOUD_ROOT", raising=False)
+    else:
+        monkeypatch.setenv("CLOUD_ROOT", cloud_root)
+    stage, site = tmp_path / "stage", tmp_path / "offline deps"
+    site.mkdir()
+    subprocess.run([sys.executable, "-B", str(SCRIPTS / "stage_profile_package.py"),
+                    "--fixed-workload-probe", "--stage", str(stage), "--dependency-site", str(site),
+                    "--run-id", "cpu probe"], env={**os.environ, "PYTHONPATH": str(job.REPO_ROOT)},
+                   cwd=job.REPO_ROOT, stdout=subprocess.DEVNULL, check=True)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    verifier = stage / "tests/comparison/step5_profiling/verify_fixed_probe.py"
+    return stage, [sys.executable, "-B", str(verifier), "--stage", str(stage)]
+
+
+@pytest.mark.parametrize("root", [None, "/mnt/codesign-exp/reviewer/team profiles"], ids=["default", "override"])
+def test_staged_fixed_probe_verifies_offline(tmp_path, monkeypatch, root):
+    stage, verify = stage_fixed_probe(tmp_path, monkeypatch, root)
+    result = json.loads(subprocess.check_output(verify, text=True))
+    assert result["stage"] == str(stage)
+    assert result["status"] == "PASS" and result["platform_operations"] == 0
+
+
+def test_staged_fixed_probe_rejects_wrong_destinations(tmp_path, monkeypatch):
+    root = "/mnt/codesign-exp/reviewer/team profiles"
+    stage, verify = stage_fixed_probe(tmp_path, monkeypatch, root)
+    path = stage / "manifest.json"
+    manifest = json.loads(path.read_text())
+    submission = shlex.split(manifest["submission_command"])
+    tag = submission.index("--job-tag") + 1
+    run_id = submission[tag]
+    for configured, claimed_run, destination, error in (
+        ("/tmp/out", run_id, f"/tmp/out/{run_id}", "cloud_output must be under"),
+        ("/mnt/codesign-exp/../out", run_id, f"/mnt/codesign-exp/../out/{run_id}", "cloud_output must be under"),
+        (root, run_id, f"relative/{run_id}", "cloud_output must be absolute"),
+        (root, run_id, f"/mnt/codesign-exp/other/{run_id}", "cloud_output must match"),
+        (root, "other run", f"{root}/{run_id}", "cloud_output must match"),
+        (root, "nested/run", f"{root}/nested/run", "run_id must be a single nonempty path component"),
+        (root, "", root, "run_id must be a single nonempty path component"),
+    ):
+        submission[tag] = claimed_run
+        path.write_text(json.dumps({**manifest, "cloud_output": destination, "submission_command": shlex.join(submission)}))
+        result = subprocess.run(verify, env={**os.environ, "CLOUD_ROOT": configured}, text=True, capture_output=True)
+        assert result.returncode != 0 and error in result.stderr, (destination, result.stderr)
+
+
+def test_optimized_verifier_rejects_mismatched_root(tmp_path, monkeypatch):
+    _, verify = stage_fixed_probe(tmp_path, monkeypatch, "/mnt/codesign-exp/reviewer/team profiles")
+    result = subprocess.run(verify, env={**os.environ, "CLOUD_ROOT": "/mnt/codesign-exp/reviewer/other",
+                                         "PYTHONOPTIMIZE": "1"}, text=True, capture_output=True)
+    assert result.returncode != 0 and "cloud_output must match CLOUD_ROOT / run_id" in result.stderr
+
+
+def reject_before_dry_run(stage, monkeypatch, error, *, optimized=False):
+    import verify_fixed_probe
+
+    with monkeypatch.context() as patch:
+        patch.setattr(verify_fixed_probe, "dry_run", lambda *a, **kw: pytest.fail("unexpected dry run"))
+        with pytest.raises(ValueError, match=error):
+            verify_fixed_probe.verify(stage)
+    if optimized:
+        verifier = stage / "tests/comparison/step5_profiling/verify_fixed_probe.py"
+        result = subprocess.run([sys.executable, "-B", str(verifier), "--stage", str(stage)], cwd=stage.parent,
+                                env={**os.environ, "PYTHONOPTIMIZE": "1", "PYTHONPATH": ""},
+                                text=True, capture_output=True)
+        assert result.returncode != 0 and f"ValueError: {error}" in result.stderr, result.stderr
+
+
+def test_fixed_probe_binds_sealed_scripts_to_manifest(tmp_path, monkeypatch):
+    import source_package
+    import submit_profiling_job
+    from verify_fixed_probe import verify
+
+    stage, site, run_id = tmp_path / "stage", tmp_path / "site", "review check"
+    site.mkdir()
+    root_a, root_b = (Path("/mnt/codesign-exp/review") / leaf for leaf in ("a", "b"))
+    monkeypatch.setenv("CLOUD_ROOT", str(root_a))
+    monkeypatch.setattr(job, "CLOUD_ROOT", root_a)
+    monkeypatch.setattr(source_package, "CLOUD_ROOT", root_a)
+    manifest = job.stage_probe(stage, run_id, dependency_site=site)
+    assert submit_profiling_job.parse_args(shlex.split(manifest["submission_command"])[4:]).job_tag == run_id
+    assert verify(stage)["status"] == "PASS"
+
+    path = stage / "manifest.json"
+    for key, value, error in (("credential_env", str(tmp_path / "other.sh"), "submit_with_env.sh differs"),
+                              ("submit_wrapper_command", "bash other.sh", "submit_wrapper_command differs")):
+        path.write_text(json.dumps({**manifest, key: value}))
+        reject_before_dry_run(stage, monkeypatch, error)
+
+    # All metadata agrees on destination B, while the intact and correctly hashed scripts launch A.
+    monkeypatch.setattr(job, "CLOUD_ROOT", root_b)
+    monkeypatch.setattr(source_package, "CLOUD_ROOT", root_b)
+    monkeypatch.setenv("CLOUD_ROOT", str(root_b))
+    other = job.describe_probe(stage, run_id)
+    path.write_text(json.dumps({**other, "sha256": manifest["sha256"]}))
+    reject_before_dry_run(stage, monkeypatch, "submit.sh differs from manifest submission_command", optimized=True)
+
+
+@pytest.mark.parametrize("p0", [True, False], ids=["P0_PREFILL", "fixed"])
+def test_sealed_worker_rejects_extra_producer(tmp_path, monkeypatch, p0):
+    from source_package import render_submit_script
+    from verify_fixed_probe import verify
+
+    stage, site = tmp_path / "stage", tmp_path / "site"
+    site.mkdir()
+    if p0:
+        manifest = job.stage_p0_profiles(stage, "review check", role="PREFILL", dependency_site=site)
+        assert len(manifest["producer_commands"]) == 5
+        assert verify(stage)["status"] == "PASS"
+    else:
+        manifest = job.stage_probe(stage, "review check", dependency_site=site)
+    worker = manifest["worker_command"]
+    linear = next(line for line in worker.splitlines() if " -m frontier.profiling.linear_op.main " in line)
+    manifest["worker_command"] = worker + "\n" + linear.replace("bash tests/", "./tests/", 1)
+    submission = shlex.split(manifest["submission_command"])
+    submission[-1] = manifest["worker_command"]
+    manifest["submission_command"] = shlex.join(submission)
+    script = stage / "submit.sh"
+    script.write_text(render_submit_script(manifest["submission_command"]))
+    manifest["sha256"]["submit.sh"] = hashlib.sha256(script.read_bytes()).hexdigest()
+    (stage / "manifest.json").write_text(json.dumps(manifest))
+    reject_before_dry_run(stage, monkeypatch, "unexpected worker producer invocation", optimized=True)
+
+
+@pytest.mark.parametrize("option,value,error", [
+    ("--job-tag", "-trial", "missing value for --job-tag"),
+    ("--cpus", "4", "profile launcher cpus differs from manifest"),
+    ("--cpus", "not-an-int", "invalid profile launcher arguments"),
+    ("--image", "other", "profile launcher image differs from manifest"),
+])
+def test_sealed_launcher_options_must_parse_and_match_manifest(tmp_path, monkeypatch, option, value, error):
+    stage, site = tmp_path / "stage", tmp_path / "site"
+    site.mkdir()
+    manifest = job.describe_probe(stage, "review check")
+    submission = shlex.split(manifest["submission_command"])
+    submission[submission.index(option) + 1] = value
+    manifest["submission_command"] = shlex.join(submission)
+    job.stage_package(stage, manifest, repo_root=job.REPO_ROOT, dependency_site=site,
+                      additional_paths=(job.WORKLOAD, job.PROBE_INPUTS))
+    reject_before_dry_run(stage, monkeypatch, error)
+
+
+def test_sealed_duplicate_job_tag_is_rejected(tmp_path):
+    from verify_fixed_probe import verify
+
+    stage, site = tmp_path / "stage", tmp_path / "site"
+    site.mkdir()
+    manifest = job.describe_probe(stage, "review check")
+    args = shlex.split(manifest["submission_command"])
+    args[-1:-1] = ["--job-tag", "rerun"]
+    manifest["submission_command"] = shlex.join(args)
+    job.stage_package(stage, manifest, repo_root=job.REPO_ROOT, dependency_site=site,
+                      additional_paths=(job.WORKLOAD, job.PROBE_INPUTS))
+    assert (stage / "submit.sh").read_text().endswith(manifest["submission_command"] + "\n")
+    with pytest.raises(ValueError, match="exactly one explicit --job-tag"):
+        verify(stage)
+
+
+@pytest.mark.parametrize("options", [[], ["--job-tag"], ["--job-tag=rerun"], ["--job-tag", "--gpus", "1"],
+                                     ["--job-tag", "review check", "--job=rerun"]])
+def test_job_tag_must_be_one_unambiguous_launcher_option(options):
+    from verify_fixed_probe import _extract_job_tag
+
+    with pytest.raises(ValueError, match="--job-tag"):
+        _extract_job_tag([*options, "worker mentions --job-tag rerun"])
+
+
+@pytest.mark.parametrize("field", ["attention_arguments", "csv_paths", "attention", "linear", "moe"])
+def test_verifier_rejects_disagreeing_producer_destinations(tmp_path, field):
+    from verify_fixed_probe import verify
+
+    stage, site = tmp_path / "stage", tmp_path / "site"
+    site.mkdir()
+    manifest = job.describe_p0_profiles(stage, "review check", role="PREFILL")
+    output = Path(manifest["cloud_output"])
+    if field == "attention_arguments":
+        args = manifest[field]
+        args[args.index("--output-dir") + 1] = str(output / "other")
+        error = "attention_arguments --output-dir"
+    elif field == "csv_paths":
+        manifest["linear_plan"][field]["record_function"] = str(output / "linear/../other.csv")
+        error = "linear CSV path must be under"
+    else:
+        option = "--output-dir" if field == "attention" else "--output_dir"
+        original = shlex.join([option, str(output / field)])
+        worker = manifest["worker_command"].replace(original, shlex.join([option, str(output / "other")]), 1)
+        assert worker != manifest["worker_command"]
+        manifest["worker_command"] = worker
+        manifest["submission_command"] = shlex.join([*shlex.split(manifest["submission_command"])[:-1], worker])
+        error = f"worker {field} {option}"
+    inputs = manifest["measurement_plan"]["roles"]["PREFILL"]["input_file"]
+    job.stage_package(stage, manifest, repo_root=job.REPO_ROOT, dependency_site=site,
+                      additional_paths=(job.WORKLOAD, inputs))
+    with pytest.raises(ValueError, match=error):
+        verify(stage)
+
+
+def stage_review_probe(tmp_path, role=None):
+    stage, site = tmp_path / "stage", tmp_path / "site"
+    site.mkdir()
+    if role is None:
+        manifest = job.stage_probe(stage, "review check", dependency_site=site)
+    else:
+        manifest = job.stage_p0_profiles(stage, "review check", role=role, dependency_site=site)
+    return stage, manifest
+
+
+def reseal_script(stage, manifest, name, content):
+    (stage / name).write_bytes(content)
+    manifest["sha256"][name] = hashlib.sha256(content).hexdigest()
+    (stage / "manifest.json").write_text(json.dumps(manifest))
+
+
+def reseal_submission(stage, manifest, *, worker=None):
+    from source_package import render_submit_script
+
+    if worker is not None:
+        manifest["worker_command"] = worker
+        manifest["submission_command"] = shlex.join([*shlex.split(manifest["submission_command"])[:-1], worker])
+    reseal_script(stage, manifest, "submit.sh", render_submit_script(manifest["submission_command"]).encode("utf-8"))
+
+
+@pytest.mark.parametrize("role,family,flag", [
+    (None, "attention", "--dry-run"), (None, "attention", "--dr"),
+    (None, "linear", "--dry_run"), (None, "linear", "--dr"),
+    ("PREFILL", "moe", "--dry_run"), ("PREFILL", "moe", "--dr"),
+    ("PREFILL", "linear", "--dry_run"), ("PREFILL", "attention", "--dry-run"),
+])
+def test_sealed_producers_require_measurement_mode(tmp_path, monkeypatch, role, family, flag):
+    stage, manifest = stage_review_probe(tmp_path, role)
+    output_option = "--output-dir" if family == "attention" else "--output_dir"
+    destination = shlex.join([output_option, str(Path(manifest["cloud_output"]) / family)])
+    worker = manifest["worker_command"].replace(destination, f"{flag} {destination}", 1)
+    assert worker != manifest["worker_command"]
+    if family == "attention":
+        args = manifest["attention_arguments"]
+        args.insert(args.index(output_option), flag)
+    if role is not None:
+        args = next(cmd["arguments"] for cmd in manifest["producer_commands"] if cmd["family"] == family)
+        args.insert(args.index(output_option), flag)
+    reseal_submission(stage, manifest, worker=worker)
+    reject_before_dry_run(stage, monkeypatch, f"{family} producer must run in measurement mode", optimized=True)
+
+
+@pytest.mark.parametrize("flag", ["--dry", "--dry-", "--dry_r", "--dr=yes", "-h", "--h", "--he", "--help"])
+def test_measurement_mode_rejects_planning_and_help_aliases(flag):
+    from verify_fixed_probe import _require_measurement_mode
+
+    with pytest.raises(ValueError, match="producer must run in measurement mode"):
+        _require_measurement_mode("linear", [flag])
+
+
+@pytest.mark.parametrize("options", [["--fixed-workload-probe"], ["--p0-role", "PREFILL"]], ids=["fixed", "P0_PREFILL"])
+def test_staged_probe_verifies_with_quoted_newlines(tmp_path, monkeypatch, options):
+    import source_package
+    from verify_fixed_probe import verify
+
+    root = Path("/mnt/codesign-exp/reviewer/team profiles\narchive")
+    monkeypatch.setenv("CLOUD_ROOT", str(root))
+    monkeypatch.setattr(source_package, "CLOUD_ROOT", root)  # Already imported in this interpreter.
+    stage, site = tmp_path / "stage", tmp_path / "site"
+    site.mkdir()
+    subprocess.run([sys.executable, "-B", str(SCRIPTS / "stage_profile_package.py"), *options,
+                    "--stage", str(stage), "--run-id", "review check", "--dependency-site", str(site)],
+                   env={**os.environ, "PYTHONPATH": str(job.REPO_ROOT)}, stdout=subprocess.DEVNULL, check=True)
+    receipt = verify(stage)
+    assert (receipt["status"], receipt["platform_operations"]) == ("PASS", 0)
+
+    verifier = stage / "tests/comparison/step5_profiling/verify_fixed_probe.py"
+    monkeypatch.delenv("PYTHONPATH", raising=False)
+    receipt = json.loads(subprocess.check_output([sys.executable, "-B", str(verifier), "--stage", str(stage)],
+                         cwd=tmp_path, env={**os.environ, "PYTHONOPTIMIZE": "1"}, text=True))
+    assert (receipt["status"], receipt["platform_operations"]) == ("PASS", 0)
+
+
+def test_worker_line_splitter_preserves_quotes_escapes_and_trailing_empty_line():
+    from verify_fixed_probe import _split_unquoted_shell_lines
+
+    lines = [shlex.quote("it's a\npath"), '"line one\\\"\nline two"', "escaped\\\nnewline", ""]
+    assert _split_unquoted_shell_lines("\n".join(lines)) == lines
+    for unfinished in ["'path", '"path', "path\\"]:
+        with pytest.raises(ValueError, match="unterminated quote in worker command"):
+            _split_unquoted_shell_lines(unfinished)
+
+
+@pytest.mark.parametrize("role", [None, "PREFILL", "DECODE"], ids=["fixed", "P0_PREFILL", "P0_DECODE"])
+def test_sealed_worker_requires_ordered_setup(tmp_path, monkeypatch, role):
+    from verify_fixed_probe import verify
+
+    stage, manifest = stage_review_probe(tmp_path, role)
+    assert verify(stage)["status"] == "PASS"
+    lines = manifest["worker_command"].split("\n")
+    assert lines[0] == "set -euo pipefail"
+    for changed in (lines[1:], [lines[1], lines[0], *lines[2:]]):
+        reseal_submission(stage, manifest, worker="\n".join(changed))
+        reject_before_dry_run(stage, monkeypatch, "unexpected or missing worker setup commands", optimized=True)
+
+
+@pytest.mark.parametrize("change,error", [
+    ("mislabel", "P0 moe --profile_method differs from manifest method"),
+    ("duplicate", "unexpected P0 producer sequence"),
+])
+def test_p0_rejects_consistently_resealed_but_wrong_producers(tmp_path, monkeypatch, change, error):
+    stage, manifest = stage_review_probe(tmp_path, "PREFILL")
+    commands, worker = manifest["producer_commands"], manifest["worker_command"]
+    if change == "mislabel":
+        moe = next(c for c in commands if (c["family"], c["method"]) == ("moe", "record_function"))
+        args = moe["arguments"]
+        old = shlex.join(args)
+        assert worker.count(old) == 1
+        args[args.index("--profile_method") + 1] = "cuda_event"
+        worker = worker.replace(old, shlex.join(args))
+    else:
+        linear = next(c for c in commands if c["family"] == "linear")
+        line, = (line for line in worker.splitlines() if shlex.join(linear["arguments"]) in line)
+        commands.append(linear)
+        worker += "\n" + line
+    reseal_submission(stage, manifest, worker=worker)
+    reject_before_dry_run(stage, monkeypatch, error, optimized=True)
+
+
+@pytest.mark.parametrize("module,label", [("linear_op", "linear"), ("moe", "MoE")])
+def test_p0_dry_run_must_report_requested_profile_method(tmp_path, monkeypatch, module, label):
+    import verify_fixed_probe
+
+    stage, _ = stage_review_probe(tmp_path, "PREFILL")
+    real_dry_run = verify_fixed_probe.dry_run
+
+    def wrong_method(command, **kwargs):
+        result, logs = real_dry_run(command, **kwargs)
+        if f"frontier.profiling.{module}.main" in command and result["profile_method"] == "record_function":
+            result["profile_method"] = "cuda_event"
+        return result, logs
+
+    monkeypatch.setattr(verify_fixed_probe, "dry_run", wrong_method)
+    with pytest.raises(ValueError, match=f"{label} dry run profile_method differs from expected method"):
+        verify_fixed_probe.verify(stage)
+
+
+def test_sealed_launcher_rejects_unquoted_newline(tmp_path, monkeypatch):
+    stage, manifest = stage_review_probe(tmp_path)
+    submission = manifest["submission_command"]
+    manifest["submission_command"] = submission.replace(" --gpus", "\n--gpus", 1)
+    assert submission != manifest["submission_command"]
+    assert shlex.split(submission) == shlex.split(manifest["submission_command"])
+    reseal_submission(stage, manifest)
+    reject_before_dry_run(stage, monkeypatch, "submission_command differs from canonical", optimized=True)
+
+
+@pytest.mark.parametrize("name", ["submit.sh", "submit_with_env.sh"])
+def test_fixed_probe_rejects_resealed_crlf(tmp_path, monkeypatch, name):
+    stage, manifest = stage_review_probe(tmp_path)
+    reseal_script(stage, manifest, name, (stage / name).read_bytes().replace(b"\n", b"\r\n"))
+    reject_before_dry_run(stage, monkeypatch, f"{name} differs from manifest", optimized=True)
+
+
+def test_wrapper_retains_literal_carriage_return_in_credential_path(tmp_path, monkeypatch):
+    from source_package import render_submit_with_env_script
+    from verify_fixed_probe import verify
+
+    credentials = tmp_path / "cred\r"
+    monkeypatch.setattr(job, "STEPMIND_ENV", credentials)
+    stage, manifest = stage_review_probe(tmp_path)
+    assert manifest["credential_env"] == str(credentials)
+    wrapper = (stage / "submit_with_env.sh").read_bytes()
+    assert b"cred\r'" in wrapper
+    assert wrapper == render_submit_with_env_script(stage, credentials).encode("utf-8")
+    assert verify(stage)["status"] == "PASS"
+
+
 def test_launcher_materializes_h200_resources_without_platform_imports(tmp_path, monkeypatch, preemptible=False):
     path = job.REPO_ROOT / "tests/comparison/step5_profiling/submit_profiling_job.py"
     spec = importlib.util.spec_from_file_location("step5_submit_cpu_fixture", path)

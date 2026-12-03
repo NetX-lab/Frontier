@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import shlex
 import subprocess
 import sys
 from contextlib import contextmanager, nullcontext
@@ -21,7 +22,7 @@ from frontier.profiling.attention.step5_attn.scopes import NativeScopes, trace_s
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "comparison/step5_profiling"
 sys.path.insert(0, str(SCRIPTS))
-from stage_profile_package import describe_smoke, IMAGE, CLOUD_MOUNT  # noqa: E402
+import stage_profile_package as job  # noqa: E402
 
 
 VLLM_VERSION = "step-5-preview"
@@ -221,25 +222,32 @@ def test_trace_includes_device_copies(tmp_path):
     assert result["memory_copy_time_ms"] == .002
 
 
-def test_smoke_description_uses_locked_image_and_personal_cloud_root(tmp_path):
-    job = describe_smoke(tmp_path / "stage", "attention_smoke_cpu_fixture")
-    assert job["image"] == IMAGE
-    assert IMAGE.endswith("sha256:69308454cff61240995e0a17b7baf62b84d1e5ac49afd224e718715adb6a7f20")
-    assert CLOUD_MOUNT in job["mounts"]
-    assert job["charged_group"] == "codesign" and job["gpu_tag"] == "H800"
-    assert job["cloud_output"].startswith("/mnt/codesign-exp/ycfeng/")
-    assert job["expected_rows"] == 12
-    assert job["expected_gpu_active_rows"] == 8
-    assert job["gpus"] == 1
-    assert "--tensor-parallel-size 8" in job["worker_command"]
-    assert "OFFLINE_DEPENDENCIES_READY" in job["worker_command"]
-    assert "submit_profiling_job.py" in job["submission_command"]
+def test_smoke_description_uses_locked_image_and_personal_cloud_root(tmp_path, monkeypatch):
+    cloud = Path("/mnt/codesign-exp/fixture/attention profiles")
+    credentials = tmp_path / "credential env.sh"
+    monkeypatch.setattr(job, "CLOUD_ROOT", cloud)
+    monkeypatch.setattr(job, "STEPMIND_ENV", credentials)
+    run_id = "attention_smoke_cpu_fixture"
+    manifest = job.describe_smoke(tmp_path / "stage", run_id)
+    assert manifest["image"] == job.IMAGE
+    assert job.IMAGE.endswith("sha256:69308454cff61240995e0a17b7baf62b84d1e5ac49afd224e718715adb6a7f20")
+    assert job.CLOUD_MOUNT in manifest["mounts"]
+    assert manifest["charged_group"] == "codesign" and manifest["gpu_tag"] == "H800"
+    assert manifest["cloud_output"] == str(cloud / run_id)
+    assert manifest["credential_env"] == str(credentials)
+    assert f"--output-dir {shlex.quote(str(cloud / run_id))}" in manifest["worker_command"]
+    assert manifest["expected_rows"] == 12
+    assert manifest["expected_gpu_active_rows"] == 8
+    assert manifest["gpus"] == 1
+    assert "--tensor-parallel-size 8" in manifest["worker_command"]
+    assert "OFFLINE_DEPENDENCIES_READY" in manifest["worker_command"]
+    assert "submit_profiling_job.py" in manifest["submission_command"]
 
 
 @pytest.mark.parametrize("run_id", ["", "../escape", "/absolute", ".", ".."])
 def test_smoke_rejects_cloud_path_escape(tmp_path, run_id):
     with pytest.raises(ValueError):
-        describe_smoke(tmp_path, run_id)
+        job.describe_smoke(tmp_path, run_id)
 
 
 def test_native_metadata_preserves_request_page_ids_between_prefix_and_continuation(monkeypatch):
@@ -757,8 +765,6 @@ def test_native_initialization_keeps_config_until_group_cleanup(config, tmp_path
 
 
 def test_staged_credential_wrapper_sources_environment_before_launcher(tmp_path, monkeypatch):
-    import stage_profile_package as job
-
     root = tmp_path / "repo"
     for name in ("frontier", "data/config", "tests/comparison/step5_profiling"):
         (root / name).mkdir(parents=True)

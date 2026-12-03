@@ -12,10 +12,10 @@ import shlex
 import subprocess
 import sys
 
+import source_package
 from boundary_probe import CONFIG_PATH, describe
-from source_package import IMAGE, describe_job, stage_package
 from stage_profile_package import PROBE_INPUTS, REPO_ROOT, WORKLOAD, describe_probe
-from verify_fixed_probe import dry_run
+from verify_fixed_probe import _option_value, _require, dry_run, verify_launcher_and_scripts
 
 
 RUN_ID = "d18_boundary_probe_h200_01"
@@ -40,18 +40,15 @@ def source_state():
     return commit, not dirty.strip()
 
 
-def description(stage, run_id=RUN_ID):
-    stage = Path(stage).resolve()
-    settings = json.loads(CONFIG_PATH.read_text())
-    plan = describe(settings)
-    # Reuse the existing immutable workload validation and native-policy source.
-    previous = describe_probe(stage, run_id)
-    output = Path(previous["cloud_output"])
-    args = [str(SCRIPTS / "boundary_probe.py"), "--config", str(SCRIPTS / CONFIG_PATH.name),
-            "--model-path", f"/data/ycfeng/tmp/{run_id}/model", "--output-dir", str(output)]
+def _experiment_arguments(output):
+    return [str(SCRIPTS / "boundary_probe.py"), "--config", str(SCRIPTS / CONFIG_PATH.name),
+            "--model-path", f"/data/ycfeng/tmp/{output.name}/model", "--output-dir", str(output)]
+
+
+def _worker_command(stage, output, args):
     q = shlex.quote
-    worker = "\n".join([
-        "set -euo pipefail", f"export TMPDIR={q('/data/ycfeng/tmp/' + run_id)}",
+    return "\n".join([
+        "set -euo pipefail", f"export TMPDIR={q('/data/ycfeng/tmp/' + output.name)}",
         "export PYTHONDONTWRITEBYTECODE=1 VLLM_USE_BREAKABLE_CUDAGRAPH=1",
         'export PYTHONPATH="$PWD:$PWD/offline_site${PYTHONPATH:+:$PYTHONPATH}"',
         shlex.join(["python3", "-B", str(SCRIPTS / "boundary_probe_job.py"), "--stage", str(stage), "--verify"]),
@@ -61,8 +58,20 @@ def description(stage, run_id=RUN_ID):
         shlex.join(["bash", str(SCRIPTS / "run_on_worker.sh"), *args])
             + f" 2>&1 | tee {q(str(output / 'worker.log'))}",
     ])
-    manifest = describe_job(stage, run_id, worker_command=worker, gpus=1,
-                            gpu_tag="H200", charged_group="step_main", timeout_seconds=600)
+
+
+def description(stage, run_id=RUN_ID):
+    stage = Path(stage).resolve()
+    settings = json.loads(CONFIG_PATH.read_text())
+    plan = describe(settings)
+    # Reuse the existing immutable workload validation and native-policy source.
+    previous = describe_probe(stage, run_id)
+    output = Path(previous["cloud_output"])
+    args = _experiment_arguments(output)
+    manifest = source_package.describe_job(
+        stage, run_id, worker_command=_worker_command(stage, output, args), gpus=1,
+        cloud_root=output.parent, credential_env=previous["credential_env"],
+        gpu_tag="H200", charged_group="step_main", timeout_seconds=600)
     commit, clean = source_state()
     return {**manifest, "purpose": "CAUSAL_BOUNDARY_DIAGNOSTIC_ONLY_NOT_PROFILE_ADMISSION",
             "source_commit": commit, "source_clean": clean, "settings": settings, "experiment": plan,
@@ -81,8 +90,8 @@ def stage_experiment(stage, *, dependency_site, run_id=RUN_ID):
     if any(hashlib.sha256((REPO_ROOT / name).read_bytes()).hexdigest() != digest
            for name, digest in manifest["committed_source_sha256"].items()):
         raise ValueError("Current experiment source differs from its committed bytes")
-    return stage_package(stage, manifest, repo_root=REPO_ROOT,
-                          dependency_site=dependency_site, additional_paths=(WORKLOAD, *IMPORTED_FILES))
+    return source_package.stage_package(stage, manifest, repo_root=REPO_ROOT,
+                                        dependency_site=dependency_site, additional_paths=(WORKLOAD, *IMPORTED_FILES))
 
 
 def verify(stage):
@@ -90,30 +99,45 @@ def verify(stage):
     manifest = json.loads((stage / "manifest.json").read_text())
     expected = set(manifest["sha256"]) | {"manifest.json"}
     actual = {str(p.relative_to(stage)) for p in stage.rglob("*") if p.is_file()}
-    if actual != expected:
-        raise ValueError("Staged inventory differs from the sealed manifest")
+    _require(actual == expected, "Staged inventory differs from the sealed manifest")
     for name, digest in manifest["sha256"].items():
-        if hashlib.sha256((stage / name).read_bytes()).hexdigest() != digest:
-            raise ValueError(f"Staged checksum differs: {name}")
-    assert manifest["purpose"] == "CAUSAL_BOUNDARY_DIAGNOSTIC_ONLY_NOT_PROFILE_ADMISSION"
-    assert manifest["image"] == IMAGE
-    assert (manifest["gpus"], manifest["gpu_tag"], manifest["charged_group"], manifest["timeout_seconds"]) == (1, "H200", "step_main", 600)
-    assert manifest["source_clean"] and not manifest["admitted"]
-    assert manifest["source_mount"] == str(stage)
-    assert shlex.split(manifest["submission_command"])[-1] == manifest["worker_command"]
+        _require(hashlib.sha256((stage / name).read_bytes()).hexdigest() == digest, f"Staged checksum differs: {name}")
+    _require(manifest["purpose"] == "CAUSAL_BOUNDARY_DIAGNOSTIC_ONLY_NOT_PROFILE_ADMISSION",
+             "unexpected boundary probe purpose")
+    _require(manifest["image"] == source_package.IMAGE, "unexpected boundary probe image")
+    _require(type(manifest["preemptible"]) is bool and not manifest["preemptible"],
+             "boundary probe must not be preemptible")
+    _require((manifest["gpus"], manifest["gpu_tag"], manifest["charged_group"], manifest["timeout_seconds"])
+             == (1, "H200", "step_main", 600), "unexpected boundary probe resources")
+    _require(manifest["source_clean"] and not manifest["admitted"], "expected a clean, non-admitted experiment")
+    _require(manifest["source_mount"] == str(stage), "source_mount must match stage")
+    # Workers need only the sealed destination, not the submit host's CLOUD_ROOT.
+    output = source_package.validate_cloud_output(manifest["cloud_output"])
+    run_id = output.name
+    source_package.validate_run_id(run_id)
+    args = manifest["experiment_arguments"]
+    _require(_option_value(args, "--output-dir") == str(output), "experiment --output-dir differs from cloud_output")
+    _require(args == _experiment_arguments(output), "unexpected boundary experiment arguments")
+    _require(manifest["worker_command"] == _worker_command(stage, output, args), "unexpected boundary worker command")
+    _require(str(SCRIPTS / "submit_profiling_job.py") in manifest["sha256"], "missing sealed helper: submit_profiling_job.py")
     for name, digest in manifest["committed_source_sha256"].items():
-        assert manifest["sha256"][name] == digest
+        _require(manifest["sha256"][name] == digest, f"Staged source differs from committed bytes: {name}")
+    import submit_profiling_job  # Import only after checking the staged launcher bytes.
+    verify_launcher_and_scripts(stage, manifest, run_id=run_id, cloud_output=output,
+                                source_package_module=source_package, submit_profiling_job_module=submit_profiling_job)
     settings = json.loads((stage / SCRIPTS / CONFIG_PATH.name).read_text())
-    assert settings == manifest["settings"]
+    _require(settings == manifest["settings"], "boundary settings differ from manifest")
     env = {**os.environ, "PYTHONPATH": f"{stage}:{stage / 'offline_site'}",
            "PYTHONDONTWRITEBYTECODE": "1", "VLLM_TARGET_DEVICE": "cpu"}
-    result, logs = dry_run([sys.executable, "-B", *manifest["experiment_arguments"], "--dry-run"],
-                           stage=stage, env=env)
-    assert result == manifest["experiment"]
-    assert (result["measured_replays"], result["trace_replays"], result["event_handles"], result["native_graphs"]) == (300, 30, 18, 1)
-    assert (stage / manifest["workload"]["path"] / "manifest.json").is_file()
+    result, logs = dry_run([sys.executable, "-B", *args, "--dry-run"], stage=stage, env=env)
+    _require(result == manifest["experiment"], "boundary dry run differs from experiment")
+    _require((result["measured_replays"], result["trace_replays"], result["event_handles"], result["native_graphs"])
+             == (300, 30, 18, 1), "unexpected boundary experiment replay counts")
+    workload = stage / manifest["workload"]["path"]
+    _require((workload / "manifest.json").is_file(), "missing workload manifest")
     for name, digest in manifest["workload"]["sha256"].items():
-        assert hashlib.sha256((stage / manifest["workload"]["path"] / name).read_bytes()).hexdigest() == digest
+        _require(hashlib.sha256((workload / name).read_bytes()).hexdigest() == digest,
+                 f"Workload checksum differs: {name}")
     for name in ("submit.sh", "submit_with_env.sh"):
         subprocess.run(["bash", "-n", str(stage / name)], check=True)
     subprocess.run(["bash", "-n"], input=manifest["worker_command"], text=True, check=True)

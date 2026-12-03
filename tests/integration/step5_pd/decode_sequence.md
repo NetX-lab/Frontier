@@ -157,7 +157,7 @@ The same CPU rule path can evaluate the native counterpart:
 ulimit -v 31457280
 timeout 900 env PYTHONPATH="$PWD" PYTHONDONTWRITEBYTECODE=1 \
   python -B -m tests.integration.step5_pd.decode_sequence_admission native \
-  /data/ycfeng/tmp/d31_item5_20261029/dp4_analysis01/load_t0{36,48}_dp{0,1,2,3}.json.gz \
+  "${NATIVE_ANALYSIS_DIR:?set NATIVE_ANALYSIS_DIR}"/load_t0{36,48}_dp{0,1,2,3}.json.gz \
   --model-config data/config/models/stepfun-ai__Step-5-Preview.json \
   --dp-size 4 --tp-size 8 --max-clock-offset-us 6000 \
   --output /path/to/native_counterpart.json

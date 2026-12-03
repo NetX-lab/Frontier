@@ -2,8 +2,10 @@
 
 `run` simulates the formal requests of the frozen trace once, on the topology and engine
 limits of the native run definition, and summarizes them with the native metric
-definitions. `compare` reports the error of each metric against `workload_metrics.py`
-output. Diagnostic ledgers and traces stay off; a run produces request metrics only.
+definitions. `compare --native` reads a flattened native summary JSON, not raw
+`replay/canonical_summary.json`: each entry in `repetitions` contains `ttft_ms`,
+`tpot_ms` and `e2e_ms` directly; `mean_total_thpt_tokens_s` and `mean_output_thpt_tokens_s`
+are top-level fields. Diagnostic ledgers and traces stay off; a run produces request metrics only.
 """
 
 from __future__ import annotations
@@ -205,7 +207,10 @@ def main() -> int:
                      help="Enable native-image MoE padding masking for both P/D roles; requires measured empty-launch rows")
     check = commands.add_parser("compare")
     check.add_argument("--frontier", type=Path, required=True, help="frontier_summary.json from `run`")
-    check.add_argument("--native", type=Path, required=True, help="workload_metrics.py output")
+    check.add_argument("--native", type=Path, required=True,
+                       help="Flattened native summary JSON, not raw replay/canonical_summary.json: "
+                            "repetitions[].{ttft_ms,tpot_ms,e2e_ms} plus top-level mean_total_thpt_tokens_s "
+                            "and mean_output_thpt_tokens_s")
     check.add_argument("--gate", type=float, required=True, help="Relative error limit, e.g. 0.3")
     check.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()

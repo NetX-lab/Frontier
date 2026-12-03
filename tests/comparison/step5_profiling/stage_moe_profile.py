@@ -16,15 +16,16 @@ import json
 import shlex
 from pathlib import Path
 
-from source_package import CLOUD_ROOT, VLLM_VERSION, describe_job, stage_package
+from source_package import CLOUD_ROOT, STEPMIND_ENV, VLLM_VERSION, describe_job, job_output, stage_package
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PLAN = Path(__file__).with_name("h200_profile_plan.json")
 
 
 def describe(stage, run_id, *, expert_parallel_sizes, num_tokens, profiled_ep_rank):
+    cloud_root, credential_env = CLOUD_ROOT, STEPMIND_ENV
+    output = job_output(cloud_root, run_id)
     plan = json.loads(PLAN.read_text())
-    output = CLOUD_ROOT / run_id
     q = shlex.quote
     worker = [
         "set -euo pipefail", f"export TMPDIR={q(f'/data/ycfeng/tmp/step5_p0_profiles/{run_id}')}",
@@ -45,6 +46,7 @@ def describe(stage, run_id, *, expert_parallel_sizes, num_tokens, profiled_ep_ra
             "--output_dir", str(output / "moe"), "--yes",
         ]) + f" 2>&1 | tee {q(str(output / f'moe_{method}_worker.log'))}")
     manifest = describe_job(stage, run_id, worker_command="\n".join(worker), gpus=1,
+                            cloud_root=cloud_root, credential_env=credential_env,
                             gpu_tag=plan["gpu_tag"], charged_group=plan["charged_group"],
                             preemptible=plan["preemptible"], timeout_seconds=plan["timeout_seconds"])
     return {**manifest, "purpose": "MOE_EP_RANK_PROFILE_EXTENDS_ROLE_TABLES",
