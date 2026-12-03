@@ -8,7 +8,6 @@ frame, and hands one model at a time to the shared fitting routine.
 
 import functools
 import json
-import os
 import numpy as np
 import pandas as pd
 
@@ -85,8 +84,10 @@ from frontier.operators.families import (
     get_family_profiling_names,
 )
 from frontier.profiling.cpu_overhead.validation import cpu_overhead_feature_columns, cpu_overhead_model_names
+from frontier.provenance.admission import has_admitted_or_present_input
 from frontier.spec_decode.runtime import is_target_embedded_mtp_enabled
 from frontier.types import ClusterType, MeasurementType
+from frontier.utils.admitted_io import read_admitted_csv
 from sklearn.base import BaseEstimator
 from sklearn.model_selection import GridSearchCV
 from typing import Any, Dict, List, Optional, Tuple
@@ -289,7 +290,13 @@ class PredictionFamilyTrainers(KernelCountTraining):
 
         if operator_facts is None and is_moe_model and resolve_routing_count_policy(getattr(replica_config, "moe_routing_distribution_type", "balanced")).requires_source:
             from frontier.execution_time_predictor.moe_dataset_training import position_moe_operator_facts
-            for facts in position_moe_operator_facts(pd.read_csv(moe_file), replica_config):
+            moe_df = read_admitted_csv(
+                moe_file,
+                policy=getattr(self, "_admission_policy", None),
+                snapshot=getattr(self, "_admission_snapshot", None),
+                producer_family="moe",
+            )
+            for facts in position_moe_operator_facts(moe_df, replica_config):
                 models.update(self._train_ffn_models_for_cluster(cluster_type, replica_config,
                     execution_time_predictor_config, linear_ops_file, moe_file, is_moe_model,
                     trained_model_signatures, operator_facts=facts))
@@ -360,7 +367,15 @@ class PredictionFamilyTrainers(KernelCountTraining):
         # Choose input file based on model type
         if is_moe_model:
             moe_input_file = moe_file
-            if not os.path.exists(moe_input_file):
+            policy = getattr(self, "_admission_policy", None)
+            snapshot = getattr(self, "_admission_snapshot", None)
+            present, _ = has_admitted_or_present_input(
+                moe_input_file,
+                policy=policy,
+                snapshot=snapshot,
+                producer_family="moe",
+            )
+            if not present:
                 raise FileNotFoundError(f"MoE input file {moe_input_file} not found")
             logger.info(f"Loading MoE data for {cluster_type} from: {moe_input_file}")
             training_context['input_file'] = moe_input_file
@@ -378,7 +393,12 @@ class PredictionFamilyTrainers(KernelCountTraining):
                 model_arch=model_arch,
                 model_name=replica_config.model_name,
             ):
-                prefill_hot_probe_df = pd.read_csv(moe_input_file)
+                prefill_hot_probe_df = read_admitted_csv(
+                    moe_input_file,
+                    policy=policy,
+                    snapshot=snapshot,
+                    producer_family="moe",
+                )
                 include_prefill_hot_models = has_prefill_hot_moe_gating_rows(
                     prefill_hot_probe_df
                 )
@@ -577,7 +597,13 @@ class PredictionFamilyTrainers(KernelCountTraining):
             model_config = replica_config.model_config
             if model_config is not None and model_config.supports_share_expert():
                 # share_expert operations are trained from linear_op.csv (not moe.csv)
-                if not os.path.exists(linear_ops_file):
+                present, _ = has_admitted_or_present_input(
+                    linear_ops_file,
+                    policy=policy,
+                    snapshot=snapshot,
+                    producer_family="linear_op",
+                )
+                if not present:
                     raise FileNotFoundError(
                         f"Linear ops input file {linear_ops_file} not found for share_expert"
                     )
@@ -704,7 +730,13 @@ class PredictionFamilyTrainers(KernelCountTraining):
             )
 
         # Pre-FFN normalization (post_attention_layernorm) - always from linear_op.csv
-        if not os.path.exists(linear_ops_file):
+        present, _ = has_admitted_or_present_input(
+            linear_ops_file,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+            producer_family="linear_op",
+        )
+        if not present:
             raise FileNotFoundError(f"Linear ops input file {linear_ops_file} not found for post_attention_layernorm")
         layernorm_tp_key = self._get_linear_op_tp_key(
             "post_attention_layernorm",
@@ -761,7 +793,13 @@ class PredictionFamilyTrainers(KernelCountTraining):
         layer_contract: Optional[ResolvedLayerContract] = None,
     ) -> None:
         """Materialize dense MLP predictors from the linear-op profile."""
-        if not os.path.exists(linear_ops_file):
+        present, _ = has_admitted_or_present_input(
+            linear_ops_file,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+            producer_family="linear_op",
+        )
+        if not present:
             raise FileNotFoundError(f"Linear ops input file {linear_ops_file} not found")
         if (
             layer_contract is None
@@ -914,7 +952,13 @@ class PredictionFamilyTrainers(KernelCountTraining):
 
         # ========== Part 1: Linear operations from linear_op.csv ==========
         # These include: input_layernorm, attn_pre_proj, attn_post_proj, attn_rope
-        if not os.path.exists(linear_ops_file):
+        present, _ = has_admitted_or_present_input(
+            linear_ops_file,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+            producer_family="linear_op",
+        )
+        if not present:
             raise FileNotFoundError(f"Linear ops input file {linear_ops_file} not found")
 
         logger.info(f"Loading sharded attention linear-op data from: {linear_ops_file}")
@@ -1067,7 +1111,13 @@ class PredictionFamilyTrainers(KernelCountTraining):
             models.update(train_dsa_models(attention_df, fit))
             trained_model_signatures.add(attention_signature)
             return models
-        if not os.path.exists(attn_file):
+        present, _ = has_admitted_or_present_input(
+            attn_file,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+            producer_family=("attention", "dsv4_attention", "dsa_attention"),
+        )
+        if not present:
             raise FileNotFoundError(f"Attention input file {attn_file} not found")
 
         logger.info(f"Loading attention data from: {attn_file}")
@@ -1436,7 +1486,13 @@ class PredictionFamilyTrainers(KernelCountTraining):
             logger.info(f"Skipping residual models training for {cluster_type} - already trained with signature {residual_signature}")
             return models
 
-        if not os.path.exists(linear_ops_file):
+        present, _ = has_admitted_or_present_input(
+            linear_ops_file,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+            producer_family="linear_op",
+        )
+        if not present:
             raise FileNotFoundError(f"Linear ops input file {linear_ops_file} not found for residual models")
 
         logger.info(f"Loading linear ops data for residual models from: {linear_ops_file}")
@@ -1579,7 +1635,11 @@ class PredictionFamilyTrainers(KernelCountTraining):
             return models
         
         cpu_overhead_df = load_cpu_overhead_dataframe(
-            cpu_overhead_input_file, replica_config, sys_arch=global_vars.get_sys_arch(),
+            cpu_overhead_input_file,
+            replica_config,
+            sys_arch=global_vars.get_sys_arch(),
+            admission_policy=getattr(self, "_admission_policy", None),
+            admission_snapshot=getattr(self, "_admission_snapshot", None),
         )
         if cpu_overhead_df.empty:
             trained_model_signatures.add(cpu_signature)

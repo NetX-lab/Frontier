@@ -25,7 +25,9 @@ from frontier.cc_backend.base_cc_backend import BaseCCBackend
 from frontier.cc_backend.cc_backend_config import VidurCCBackendConfig
 from frontier.cc_backend.cc_backend_factory import CCBackendFactory
 from frontier.logger import init_logger
+from frontier.provenance.admission import AdmissionError, has_admitted_or_present_input
 from frontier.types import CCBackendType, ClusterType
+from frontier.utils.admitted_io import read_admitted_csv
 
 logger = init_logger(__name__)
 
@@ -53,6 +55,8 @@ class VidurCCBackend(BaseCCBackend):
         num_devices: int,
         *,
         vllm_spec=None,
+        admission_policy=None,
+        admission_snapshot=None,
     ) -> None:
         """
         Initialize the Vidur ML-based CC backend.
@@ -71,6 +75,8 @@ class VidurCCBackend(BaseCCBackend):
             network_device,
             num_devices,
             vllm_spec=vllm_spec,
+            admission_policy=admission_policy,
+            admission_snapshot=admission_snapshot,
         )
 
         self._config: VidurCCBackendConfig = config
@@ -127,8 +133,16 @@ class VidurCCBackend(BaseCCBackend):
 
         Thread-safe: Uses _cache_lock to protect in-memory cache updates.
         """
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
         # Load all_reduce model if profiling data exists
-        if os.path.exists(self._all_reduce_input_file):
+        all_reduce_present, _ = has_admitted_or_present_input(
+            self._all_reduce_input_file,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="collectives",
+        )
+        if all_reduce_present:
             try:
                 all_reduce_df = self._load_all_reduce_df(self._all_reduce_input_file)
                 if len(all_reduce_df) > 0:
@@ -153,6 +167,8 @@ class VidurCCBackend(BaseCCBackend):
                     logger.warning(
                         f"All-reduce profiling data is empty after filtering: {self._all_reduce_input_file}"
                     )
+            except AdmissionError:
+                raise
             except Exception as e:
                 logger.warning(f"Failed to load all_reduce model: {e}")
         else:
@@ -161,7 +177,13 @@ class VidurCCBackend(BaseCCBackend):
             )
 
         # Load send_recv model if profiling data exists
-        if os.path.exists(self._send_recv_input_file):
+        send_recv_present, _ = has_admitted_or_present_input(
+            self._send_recv_input_file,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="collectives",
+        )
+        if send_recv_present:
             try:
                 send_recv_df = self._load_send_recv_df(self._send_recv_input_file)
                 if len(send_recv_df) > 0:
@@ -186,6 +208,8 @@ class VidurCCBackend(BaseCCBackend):
                     logger.warning(
                         f"Send-recv profiling data is empty after filtering: {self._send_recv_input_file}"
                     )
+            except AdmissionError:
+                raise
             except Exception as e:
                 logger.warning(f"Failed to load send_recv model: {e}")
         else:
@@ -211,11 +235,26 @@ class VidurCCBackend(BaseCCBackend):
             FileNotFoundError: If the file does not exist
             ValueError: If the file is corrupted or has invalid format
         """
-        if not os.path.exists(file_path):
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
+        present, _ = has_admitted_or_present_input(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="collectives",
+        )
+        if not present:
             raise FileNotFoundError(f"Profiling data file not found: {file_path}")
 
         try:
-            df = pd.read_csv(file_path)
+            df = read_admitted_csv(
+                file_path,
+                policy=policy,
+                snapshot=snapshot,
+                producer_family="collectives",
+            )
+        except AdmissionError:
+            raise
         except pd.errors.EmptyDataError:
             raise ValueError(f"Profiling data file is empty: {file_path}")
         except pd.errors.ParserError as e:

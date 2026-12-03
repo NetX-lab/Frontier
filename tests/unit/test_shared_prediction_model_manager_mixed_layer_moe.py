@@ -9,6 +9,7 @@ from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
 )
 from frontier.types import ClusterType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 def test_mixed_layer_moe_materializes_moe_and_dense_mlp_predictors(
@@ -21,6 +22,8 @@ def test_mixed_layer_moe_materializes_moe_and_dense_mlp_predictors(
     moe_file = tmp_path / "moe.csv"
     linear_file.write_text("placeholder\n", encoding="utf-8")
     moe_file.write_text("placeholder\n", encoding="utf-8")
+    stage_existing_test_files([linear_file], producer_family="linear_op")
+    stage_existing_test_files([moe_file], producer_family="moe")
 
     model_config = SimpleNamespace(
         is_moe=True,
@@ -160,6 +163,8 @@ def test_mixed_layer_dense_training_does_not_reorder_legacy_share_expert_models(
     moe_file = tmp_path / "moe.csv"
     linear_file.write_text("placeholder\n", encoding="utf-8")
     moe_file.write_text("placeholder\n", encoding="utf-8")
+    stage_existing_test_files([linear_file], producer_family="linear_op")
+    stage_existing_test_files([moe_file], producer_family="moe")
 
     model_config = SimpleNamespace(
         is_moe=True,
@@ -232,6 +237,7 @@ def test_shared_expert_only_profile_skips_standard_dense_mlp_training(
 
     linear_file = tmp_path / "linear_op.csv"
     linear_file.write_text("placeholder\n", encoding="utf-8")
+    stage_existing_test_files([linear_file], producer_family="linear_op")
     model_config = SimpleNamespace(supports_share_expert=lambda: True)
     replica_config = SimpleNamespace(model_config=model_config)
     linear_df = pd.DataFrame(

@@ -16,6 +16,7 @@ from frontier.execution_time_predictor.shared_prediction_model_manager import Ex
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import SklearnExecutionTimePredictor
 from frontier.training.attention_trainer import AttentionTrainer
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 ROOT = Path(__file__).resolve().parents[2] / 'data/profiling/vllm/v0.10.2/compute'
 KERNELS = ('attn_prefill', 'attn_decode')
@@ -54,8 +55,13 @@ def train(entry, path, cache, model, device, measurement, *, count=False):
     fit = manager._train_single_model
     manager._train_single_model = lambda **kwargs: fit(**kwargs) if kwargs['model_name'].startswith(KERNELS) else None
     manager._load_linear_op_df = lambda *args, **kwargs: pd.DataFrame({'num_tokens': [1]})
+    linear_dir = cache.parent / '_linear_stub'
+    linear_dir.mkdir(parents=True, exist_ok=True)
+    linear_stub = linear_dir / 'linear_op.csv'
+    linear_stub.write_text('num_tokens\n1\n', encoding='utf-8')
+    stage_existing_test_files([linear_stub], producer_family='linear_op', measurement_family=measurement.value, vllm_version_label='v0.10.2')
     return manager._train_attn_models_for_cluster(ClusterType.MONOLITHIC, replica, config,
-                                                 SimpleNamespace(block_size=16), str(path), str(path), set())
+                                                 SimpleNamespace(block_size=16), str(linear_stub), str(path), set())
 
 
 def test_entries_share_fitted_counts_exact_answers_and_kernel_count_models(tmp_path, monkeypatch):
@@ -65,6 +71,7 @@ def test_entries_share_fitted_counts_exact_answers_and_kernel_count_models(tmp_p
     sample = table.groupby(['is_prefill', 'is_mixed_batch', 'is_true_mixed_batch'], dropna=False).head(80)
     path = tmp_path/'attention_kernel_only.csv'
     sample.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family='attention', measurement_family='KERNEL_ONLY', vllm_version_label='v0.10.2')
     def trained(entry, directory):
         return train(entry, path, directory, model, device, MeasurementType.KERNEL_ONLY, count=True)
     cold = [trained(entry, tmp_path/entry) for entry in ENTRIES]

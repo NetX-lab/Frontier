@@ -16,6 +16,7 @@ from frontier.attention.memory import (
     get_attention_kv_cache_capacity,
 )
 from frontier.execution_time_predictor.dsv4_measurement import validate_dsv4_host_time
+from frontier.provenance.admission import AdmissionPolicy, RunAdmissionSnapshot
 
 if TYPE_CHECKING:
     from frontier.entities.time_components import AttentionTime, MLPTime, MoETime
@@ -36,6 +37,8 @@ class BaseExecutionTimePredictor(ABC):
         training_file_paths: Optional[Dict[str, str]] = None,
         *,
         vllm_spec=None,
+        admission_policy: Optional[AdmissionPolicy] = None,
+        admission_snapshot: Optional[RunAdmissionSnapshot] = None,
     ) -> None:
         self._config = predictor_config
         self._replica_config = replica_config
@@ -46,6 +49,27 @@ class BaseExecutionTimePredictor(ABC):
             else getattr(predictor_config, "_vllm_spec", None)
             or getattr(replica_scheduler_config, "_vllm_spec", None)
             or getattr(replica_config, "_vllm_spec", None)
+        )
+        self._admission_snapshot = (
+            admission_snapshot
+            if admission_snapshot is not None
+            else getattr(predictor_config, "_admission_snapshot", None)
+            or getattr(replica_config, "_admission_snapshot", None)
+        )
+        self._admission_policy = (
+            admission_policy
+            if admission_policy is not None
+            else getattr(predictor_config, "_admission_policy", None)
+            or getattr(replica_config, "_admission_policy", None)
+            or (
+                self._admission_snapshot.policy
+                if self._admission_snapshot is not None
+                else AdmissionPolicy.strict(
+                    expected_vllm_version=(
+                        self._vllm_spec.label if self._vllm_spec is not None else None
+                    )
+                )
+            )
         )
         validate_dsv4_host_time(
             predictor_config, replica_config, cluster_type=cluster_type, overrides=training_file_paths,

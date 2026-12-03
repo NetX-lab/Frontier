@@ -29,6 +29,7 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
 from frontier.operators.families import COMM_FAMILY
 from frontier.scheduler.utils.expert_parallel import get_ep_phase_times_ms
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from tests.unit.test_stage_finalized_contract import _layer
 from tests.unit.test_stage_reporting_contract import _isolated_simulation_globals, _schedule, _store  # noqa: F401
 
@@ -39,6 +40,7 @@ def _write_gap_table(path, rows, tensor_parallel_size=1):
     table = pd.DataFrame(rows, columns=["execution_mode", "kernel_gap_us"])
     table.insert(1, "num_tensor_parallel_workers", tensor_parallel_size)
     table.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="kernel_gap", measurement_family="KERNEL_ONLY")
     return str(path)
 
 
@@ -72,12 +74,18 @@ def test_gap_table_of_one_model_holds_each_tp_size_rows(tmp_path):
     tp2 = pd.read_csv(_write_gap_table(tmp_path / "tp2.csv", [("eager", 1.5), ("cuda_graph", 0.3)], 2))
     path = tmp_path / "kernel_gap.csv"
     pd.concat([tp8, tp2]).to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="kernel_gap", measurement_family="KERNEL_ONLY")
 
     assert read_kernel_gap_ms(str(path), 8) == pytest.approx({"eager": 0.0012, "cuda_graph": 0.0004})
     assert read_kernel_gap_ms(str(path), 2) == pytest.approx({"eager": 0.0015, "cuda_graph": 0.0003})
     with pytest.raises(ValueError, match="execution_mode=eager and num_tensor_parallel_workers=4"):
         read_kernel_gap_ms(str(path), 4)
     tp8.drop(columns=["num_tensor_parallel_workers"]).to_csv(tmp_path / "untyped.csv", index=False)
+    stage_existing_test_files(
+        [tmp_path / "untyped.csv"],
+        producer_family="kernel_gap",
+        measurement_family="KERNEL_ONLY",
+    )
     with pytest.raises(ValueError, match="has no num_tensor_parallel_workers column"):
         read_kernel_gap_ms(str(tmp_path / "untyped.csv"), 8)
 

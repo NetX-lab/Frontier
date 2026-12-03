@@ -29,7 +29,9 @@ from frontier.execution_time_predictor.shared_prediction_model_manager import (
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import (
     SklearnMoEExecutionTimePredictor,
 )
+from frontier.provenance import AdmissionPolicy
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 import test_step5_measured_ffn as ffn_fixture
 from test_metrics_stage_execution_time import _TraceStore
@@ -96,6 +98,12 @@ def _public_predictor(tmp_path, monkeypatch, *, role=ClusterType.PREFILL,
             True: "TritonOrDeepGemmExperts", False: "TritonExperts",
         })
         frame.to_csv(kernel_moe, index=False)
+        stage_existing_test_files(
+            [kernel_moe],
+            producer_family="moe",
+            measurement_family="KERNEL_ONLY",
+            vllm_version_label="step-5-preview",
+        )
     metadata = ffn_fixture._metadata
     with monkeypatch.context() as context:
         # Generate event-labelled CPU fixtures; never relabel existing measurements.
@@ -111,6 +119,12 @@ def _public_predictor(tmp_path, monkeypatch, *, role=ClusterType.PREFILL,
         "execution_mode": ["eager", "cuda_graph"],
         "num_tensor_parallel_workers": [8, 8], "kernel_gap_us": [1., 2.],
     }).to_csv(gap, index=False)
+    stage_existing_test_files(
+        [gap],
+        producer_family="kernel_gap",
+        measurement_family="CUDA_EVENT",
+        vllm_version_label="step-5-preview",
+    )
     config = RandomForrestExecutionTimePredictorConfig(
         enable_dummy_mode=False, skip_cpu_overhead_modeling=True,
         linear_op_input_file=str(linear), moe_input_file=str(moe),
@@ -123,6 +137,7 @@ def _public_predictor(tmp_path, monkeypatch, *, role=ClusterType.PREFILL,
         num_estimators=[2], max_depth=[3], min_samples_split=[2],
         k_fold_cv_splits=2, num_training_job_threads=1,
     )
+    config._admission_policy = AdmissionPolicy(allow_development_only=True)
     metrics = MetricsConfig(
         output_dir=str(tmp_path / "metrics"), cache_dir=str(tmp_path / "cache"),
         write_metrics=False, enable_chrome_trace=False,

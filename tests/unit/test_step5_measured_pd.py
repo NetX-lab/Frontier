@@ -19,6 +19,7 @@ from frontier.scheduler.cluster_scheduler.vllm_load_balancing_cluster_scheduler 
     VllmLoadBalancingClusterScheduler,
 )
 from frontier.types import ClusterType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from tests.unit.nixl_handoff import published_transfer, transfer_end_event
 from tests.unit.test_step5_pd_placement import _PDExecution, _StageCosts, _scheduler
 from tests.unit.test_step5_structural_pd import (
@@ -103,6 +104,11 @@ def _nixl_read_entry(replica_config, capacity, rows):
 
 def _write_nixl_read_table(path, *entries):
     path.write_text(json.dumps({"schema": "nixl_read_cost.v2", "entries": list(entries)}))
+    stage_existing_test_files(
+        [path],
+        producer_family="nixl_kv_read",
+        measurement_family="CUDA_EVENT",
+    )
     return path
 
 

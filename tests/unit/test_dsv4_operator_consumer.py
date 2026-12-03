@@ -28,6 +28,7 @@ from frontier.execution_time_predictor.dsv4_runtime import (
 )
 from frontier.execution_time_predictor.kernel_gap import load_kernel_gap_ms
 from frontier.execution_time_predictor.random_forrest_execution_time_predictor import RandomForrestExecutionTimePredictor
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import SklearnMoEExecutionTimePredictor
 from frontier.moe_ep_workload import materialize_balanced_ep_workload
@@ -125,6 +126,7 @@ def test_non_layer_tp_contract_mismatch_names_operator(trained, tmp_path, column
     rows.loc[0, 'typed_operator_contracts'] = json.dumps(contracts)
     path = tmp_path / 'invalid.csv'
     rows.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family='linear_op', measurement_family='KERNEL_ONLY', vllm_version_label='v0.28.0')
     with pytest.raises(DeepSeekV4CoverageError, match=name):
         load_dsv4_operator_dataframe(path, p._model_config, p._replica_config)
 
@@ -249,6 +251,7 @@ def test_host_time_errors(trained, tmp_path):
     validate_dsv4_host_time(measured, p._replica_config)
     table = tmp_path / 'cpu.csv'
     table.write_text('present')
+    stage_existing_test_files([table], producer_family='cpu_overhead', measurement_family='CUDA_EVENT', vllm_version_label='v0.28.0')
     for field in ('cpu_overhead_input_file', 'cpu_overhead_kernel_only_input_file'):
         present = replace(measured, **{field: str(table)})
         with pytest.raises(DeepSeekV4CoverageError, match='V4 host time is the explicit zero') as error:
@@ -387,6 +390,7 @@ def test_v4_host_time_checks_resolved_cpu_paths(tmp_path):
     table = tmp_path / global_vars.get_vllm_version() / model.network_device / model.model_config.get_name() / 'cpu.csv'
     table.parent.mkdir(parents=True)
     table.write_text('present')
+    stage_existing_test_files([table], producer_family='cpu_overhead', measurement_family='CUDA_EVENT', vllm_version_label='v0.28.0')
     measured = replace(config(), skip_cpu_overhead_modeling=False, cpu_overhead_input_file=template)
     with pytest.raises(DeepSeekV4CoverageError) as error:
         validate_dsv4_host_time(measured, model)
@@ -399,6 +403,7 @@ def test_v4_host_time_honors_cpu_path_overrides(tmp_path):
 
     table = tmp_path / 'cpu.csv'
     table.write_text('present')
+    stage_existing_test_files([table], producer_family='cpu_overhead', measurement_family='CUDA_EVENT', vllm_version_label='v0.28.0')
     measured = replace(config(), skip_cpu_overhead_modeling=False)
     overrides = {'cpu_overhead_input_file': str(table)}
     with pytest.raises(DeepSeekV4CoverageError, match=str(table)):

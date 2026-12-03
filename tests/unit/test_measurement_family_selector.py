@@ -752,10 +752,14 @@ PROBED_CPU_OVERHEAD_HEADER = (
 
 def _stage_table(path, stages, tensor_parallel_degree=1) -> str:
     """Write a forward_launch table for model m with one row per pipeline stage in ``stages``."""
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
+
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         PROBED_CPU_OVERHEAD_HEADER.replace("\n", ",tensor_parallel_degree,pipeline_stage_id\n")
         + "".join(f"m,7,0.1,0.1,58.0,58.0,{tensor_parallel_degree},{stage}\n" for stage in stages)
     )
+    stage_existing_test_files([path], producer_family="cpu_overhead", measurement_family="CUDA_EVENT")
     return str(path)
 
 
@@ -774,9 +778,13 @@ def _predictor_config(**flags) -> SimpleNamespace:
 
 
 def test_two_stream_eager_pricing_follows_forward_launch_columns(tmp_path) -> None:
-    plain = tmp_path / "plain.csv"
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
+
+    plain = tmp_path / "plain" / "plain.csv"
+    plain.parent.mkdir(parents=True, exist_ok=True)
     plain.write_text(PLAIN_CPU_OVERHEAD_HEADER)
-    probed = _stage_table(tmp_path / "probed.csv", (0,))
+    stage_existing_test_files([plain], producer_family="cpu_overhead", measurement_family="CUDA_EVENT")
+    probed = _stage_table(tmp_path / "probed" / "probed.csv", (0,))
     layout = {"sys_arch": "co-location", "replica_config": _replica(1)}
 
     assert uses_two_stream_eager_pricing(_predictor_config(), str(probed), **layout) is True
@@ -798,9 +806,13 @@ def test_two_stream_eager_pricing_follows_forward_launch_columns(tmp_path) -> No
 
 
 def test_two_stream_eager_pricing_fails_fast_for_pd_af_and_tables_without_stages(tmp_path) -> None:
-    probed = _stage_table(tmp_path / "probed.csv", (0,))
-    unstaged = tmp_path / "unstaged.csv"
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
+
+    probed = _stage_table(tmp_path / "probed" / "probed.csv", (0,))
+    unstaged = tmp_path / "unstaged" / "unstaged.csv"
+    unstaged.parent.mkdir(parents=True, exist_ok=True)
     pd.read_csv(probed).drop(columns="pipeline_stage_id").to_csv(unstaged, index=False)
+    stage_existing_test_files([unstaged], producer_family="cpu_overhead", measurement_family="CUDA_EVENT")
 
     with pytest.raises(ValueError, match="PD-AF"):
         uses_two_stream_eager_pricing(
@@ -813,8 +825,8 @@ def test_two_stream_eager_pricing_fails_fast_for_pd_af_and_tables_without_stages
 
 
 def test_two_stream_eager_pricing_takes_stage_tables_covering_every_stage(tmp_path) -> None:
-    both = _stage_table(tmp_path / "both.csv", (0, 1))
-    first = _stage_table(tmp_path / "first.csv", (0,))
+    both = _stage_table(tmp_path / "both" / "both.csv", (0, 1))
+    first = _stage_table(tmp_path / "first" / "first.csv", (0,))
 
     assert uses_two_stream_eager_pricing(
         _predictor_config(), both, sys_arch="co-location", replica_config=_replica(2)
@@ -1030,10 +1042,14 @@ def test_shared_manager_trains_and_exposes_kernel_only_for_two_stream_clusters()
 
 
 def test_shared_manager_detects_two_stream_from_eager_cpu_overhead_table(tmp_path) -> None:
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
+
     manager = _make_manager()
-    probed = _stage_table(tmp_path / "probed.csv", (0,))
-    plain = tmp_path / "plain.csv"
+    probed = _stage_table(tmp_path / "probed" / "probed.csv", (0,))
+    plain = tmp_path / "plain" / "plain.csv"
+    plain.parent.mkdir(parents=True, exist_ok=True)
     plain.write_text(PLAIN_CPU_OVERHEAD_HEADER)
+    stage_existing_test_files([plain], producer_family="cpu_overhead", measurement_family="CUDA_EVENT")
     cluster_config = manager._cluster_configs[ClusterType.PREFILL]
     replica = SimpleNamespace(**{**vars(cluster_config.replica_config), **vars(_replica(1))})
 
@@ -1056,11 +1072,14 @@ def test_shared_manager_detects_two_stream_from_eager_cpu_overhead_table(tmp_pat
 
 
 def test_two_stream_eager_pricing_selects_layout_before_stage_check(tmp_path):
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
+
     path = tmp_path / "layouts.csv"
     _stage_table(path, (0, 1))
     coloc = pd.read_csv(path).assign(sys_arch="co-location")
     pdd = coloc.iloc[[0]].assign(sys_arch="pd-disaggregation")
     pd.concat([coloc, pdd], ignore_index=True).to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="cpu_overhead", measurement_family="CUDA_EVENT")
     assert uses_two_stream_eager_pricing(_predictor_config(), str(path), sys_arch="co-location",
                                         replica_config=_replica(2))
     assert uses_two_stream_eager_pricing(_predictor_config(), str(path), sys_arch="pd-disaggregation",

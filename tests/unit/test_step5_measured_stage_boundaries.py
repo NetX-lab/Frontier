@@ -12,6 +12,7 @@ from frontier.operators.binding import bind_operator_query
 from frontier.types import ClusterType, MeasurementType
 import test_step5_measured_ffn as compute_fixtures
 from test_step5_measured_training import _manager
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 @pytest.fixture(scope="module")
@@ -98,6 +99,12 @@ def test_explicit_columns_need_no_new_producer_contract_or_other_boundary(model,
         if name not in STEP5_STAGE_BOUNDARY_NAMES
     }))
     frame.to_csv(linear, index=False)
+    stage_existing_test_files(
+        [linear],
+        producer_family="linear_op",
+        measurement_family=measurement.value,
+        vllm_version_label="step-5-preview",
+    )
     models = _fit(_manager(tmp_path / "cache", measurement), model, linear)
     assert set(models) == {"input_layernorm", "input_cast"}
     assert models["input_cast"]._frontier_kernel_count_model._frontier_exact_lookup[(16.,)] == 7
@@ -108,6 +115,12 @@ def test_explicit_duration_requires_counts_only_for_kernel_only_steps(model, mea
     linear, _ = compute_fixtures._tables(tmp_path, model, include_stage_boundaries=True)
     frame = pd.read_csv(linear).drop(columns=[f"time_stats.{name}.kernel_count"])
     frame.to_csv(linear, index=False)
+    stage_existing_test_files(
+        [linear],
+        producer_family="linear_op",
+        measurement_family=measurement.value,
+        vllm_version_label="step-5-preview",
+    )
     manager = _manager(tmp_path / "cache", measurement)
     if measurement is MeasurementType.CUDA_EVENT:
         # Event-timed steps pay no per-kernel gap, so they fit without kernel counts.
@@ -134,6 +147,12 @@ def test_malformed_explicit_stage_targets_are_rejected(model, measurement, tmp_p
     frame = pd.read_csv(linear)
     frame.loc[frame.num_tensor_parallel_workers.eq(1), column] = value
     frame.to_csv(linear, index=False)
+    stage_existing_test_files(
+        [linear],
+        producer_family="linear_op",
+        measurement_family=measurement.value,
+        vllm_version_label="step-5-preview",
+    )
     manager = _manager(tmp_path / "cache", measurement)
     with pytest.raises(ValueError, match=message):
         _fit(manager, model, linear)

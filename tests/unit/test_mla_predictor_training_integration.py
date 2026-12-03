@@ -20,6 +20,7 @@ from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
     build_frontier_mla_profile_dataframe,
 )
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from tests.unit.mla_h800_fixture import h800_mla_mixed_rows
 
 
@@ -162,6 +163,7 @@ def test_mla_load_attention_df_filters_imported_structural_rows(tmp_path) -> Non
         input_file,
         index=False,
     )
+    stage_existing_test_files([input_file], producer_family="attention", vllm_version_label="v0.10.2")
 
     filtered = predictor._load_attention_df(str(input_file))
 
@@ -471,6 +473,7 @@ def test_mla_predictor_training_respects_kernel_only_measurement_type(tmp_path) 
         measurement_type=MeasurementType.KERNEL_ONLY,
     )
     kernel_only_df.to_csv(input_file, index=False)
+    stage_existing_test_files([input_file], producer_family="attention", measurement_family="KERNEL_ONLY", vllm_version_label="v0.10.2")
 
     predictor = _build_mla_predictor(measurement_type=MeasurementType.KERNEL_ONLY)
     filtered = predictor._load_attention_df(str(input_file))

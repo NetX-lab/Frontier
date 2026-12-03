@@ -13,7 +13,6 @@ Note: When is_moe=True, training is skipped because MoE models use expert layers
 instead of dense MLP layers.
 """
 
-import os
 from typing import Dict, List
 
 import pandas as pd
@@ -29,6 +28,8 @@ from frontier.spec_decode.mtp_registry import (
 )
 from frontier.training.base_trainer import BaseTrainer
 from frontier.logger import init_logger
+from frontier.provenance.admission import has_admitted_or_present_input
+from frontier.utils.admitted_io import read_admitted_csv
 
 logger = init_logger(__name__)
 
@@ -151,11 +152,24 @@ class LinearOpTrainer(BaseTrainer):
         Returns:
             Filtered DataFrame ready for training
         """
-        if not os.path.exists(self.dataset_path):
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
+        present, _ = has_admitted_or_present_input(
+            self.dataset_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="linear_op",
+        )
+        if not present:
             raise FileNotFoundError(f"Linear operation dataset not found: {self.dataset_path}")
-        
-        # Load CSV
-        df = pd.read_csv(self.dataset_path)
+
+        # Load CSV through strict consumer admission gateway
+        df = read_admitted_csv(
+            self.dataset_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="linear_op",
+        )
         self._set_dataset_metadata(df)
         logger.info(f"Original linear operation data: {len(df)} rows, {len(df.columns)} columns")
 

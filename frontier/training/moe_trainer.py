@@ -5,7 +5,6 @@ This module provides standalone training for MoE-specific execution time predict
 allowing pre-training and saving of model weights for later use in simulations.
 """
 
-import os
 from types import SimpleNamespace
 from typing import Dict, List
 
@@ -37,6 +36,8 @@ from frontier.operators.typed_contracts import (
     TYPED_OPERATOR_CONTRACTS_COLUMN,
     validate_typed_operator_contracts,
 )
+from frontier.provenance.admission import has_admitted_or_present_input
+from frontier.utils.admitted_io import read_admitted_csv
 
 logger = init_logger(__name__)
 
@@ -198,11 +199,24 @@ class MoETrainer(BaseTrainer):
         Returns:
             Filtered DataFrame ready for training
         """
-        if not os.path.exists(self.dataset_path):
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
+        present, _ = has_admitted_or_present_input(
+            self.dataset_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="moe",
+        )
+        if not present:
             raise FileNotFoundError(f"MoE dataset not found: {self.dataset_path}")
-        
-        # Load CSV
-        df = pd.read_csv(self.dataset_path)
+
+        # Load CSV through strict consumer admission gateway
+        df = read_admitted_csv(
+            self.dataset_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="moe",
+        )
         from frontier.moe_routing_runtime import validate_moe_prediction_coverage_rows
         validate_moe_prediction_coverage_rows(df)
         if "moe_prediction_coverage" in df:

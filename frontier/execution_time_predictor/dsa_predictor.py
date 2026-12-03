@@ -24,7 +24,13 @@ from frontier.attention.string_coercion import coerce_truthy_bool
 from frontier.config import global_vars
 from frontier.entities.batch import DummyForwardBatch
 from frontier.entities.time_components import AttentionOperatorTimes
+from frontier.provenance.admission import (
+    AdmissionPolicy,
+    RunAdmissionSnapshot,
+    has_admitted_or_present_input,
+)
 from frontier.types import MeasurementType
+from frontier.utils.admitted_io import read_admitted_csv
 
 
 _VARIANTS = ("full_index", "shared_index")
@@ -65,11 +71,38 @@ def load_dsa_dataframe(
     attention_file: str, model_config, tensor_parallel_size: int,
     block_size: int, measurement_type: MeasurementType,
     *, replica_config=None, scheduler_config=None, vllm_spec=None,
+    admission_policy: AdmissionPolicy | None = None,
+    admission_snapshot: RunAdmissionSnapshot | None = None,
 ) -> pd.DataFrame:
     if measurement_type not in (MeasurementType.CUDA_EVENT, MeasurementType.KERNEL_ONLY):
         raise ValueError(f"Unsupported DSA measurement type: {measurement_type}")
+    policy = (
+        admission_policy
+        if admission_policy is not None
+        else getattr(scheduler_config, "_admission_policy", None)
+        or getattr(replica_config, "_admission_policy", None)
+    )
+    snapshot = (
+        admission_snapshot
+        if admission_snapshot is not None
+        else getattr(scheduler_config, "_admission_snapshot", None)
+        or getattr(replica_config, "_admission_snapshot", None)
+    )
     path = dsa_input_path(attention_file)
-    df = pd.read_csv(path)
+    present, _ = has_admitted_or_present_input(
+        path,
+        policy=policy,
+        snapshot=snapshot,
+        producer_family="dsa_attention",
+    )
+    if not present:
+        raise FileNotFoundError(f"DSA attention input file not found: {path}")
+    df = read_admitted_csv(
+        path,
+        policy=policy,
+        snapshot=snapshot,
+        producer_family="dsa_attention",
+    )
     expected = {
         "schema_version": DSA_ROW_SCHEMA_VERSION,
         "measurement_type": measurement_type.value,
@@ -113,20 +146,31 @@ def load_dsa_dataframe(
     for name in features[0].values:
         df[name] = [feature.values[name] for feature in features]
     full_dummy = Path(path).with_name("dsa_full_dummy.json")
-    if (measurement_type is MeasurementType.KERNEL_ONLY
-            and global_vars.get_decode_cuda_graph_mode() == "full_decode_only" and full_dummy.exists()):
-        from frontier.execution_time_predictor.dsa_full_dummy_input import load_full_dummy_rows
+    if measurement_type is MeasurementType.KERNEL_ONLY and global_vars.get_decode_cuda_graph_mode() == "full_decode_only":
+        try:
+            full_dummy_present, _ = has_admitted_or_present_input(
+                full_dummy,
+                policy=policy,
+                snapshot=snapshot,
+                expected_artifact_kind="dsa_full_dummy",
+            )
+        except ValueError as error:
+            raise DSACoverageError(f"DSA FULL dummy coverage missing in {full_dummy}: {error}") from error
+        if full_dummy_present:
+            from frontier.execution_time_predictor.dsa_full_dummy_input import load_full_dummy_rows
 
-        spec = (
-            vllm_spec
-            if vllm_spec is not None
-            else getattr(scheduler_config, "_vllm_spec", None)
-            or getattr(replica_config, "_vllm_spec", None)
-        )
-        df.attrs["full_dummy"] = load_full_dummy_rows(
-            full_dummy, model_config, tensor_parallel_size, block_size, replica_config, scheduler_config, df,
-            vllm_spec=spec,
-        )
+            spec = (
+                vllm_spec
+                if vllm_spec is not None
+                else getattr(scheduler_config, "_vllm_spec", None)
+                or getattr(replica_config, "_vllm_spec", None)
+            )
+            df.attrs["full_dummy"] = load_full_dummy_rows(
+                full_dummy, model_config, tensor_parallel_size, block_size, replica_config, scheduler_config, df,
+                vllm_spec=spec,
+                admission_policy=policy,
+                admission_snapshot=snapshot,
+            )
     return df
 
 

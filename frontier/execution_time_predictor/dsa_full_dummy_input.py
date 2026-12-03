@@ -13,6 +13,12 @@ from frontier.attention.dsa_features import DSACoverageError
 from frontier.attention.model_binding import bind_layer_attention
 from frontier.config import global_vars
 from frontier.config.graph_policy import engine_capture_sizes
+from frontier.provenance.admission import (
+    AdmissionPolicy,
+    RunAdmissionSnapshot,
+    read_admitted_external_qualified_json,
+    read_verified_digest_bytes,
+)
 
 
 SCHEMA = "dsa_full_dummy.v1"
@@ -25,14 +31,11 @@ def _require(condition, message):
         raise DSACoverageError(f"DSA FULL dummy coverage missing: {message}")
 
 
-def _read_reference(directory, reference):
-    raw = (directory / reference["path"]).read_bytes()
-    _require(hashlib.sha256(raw).hexdigest() == reference["sha256"], "evidence digest")
-    return raw
-
-
 def load_full_dummy_rows(path: Path, model, tp: int, block_size: int,
-                         replica, scheduler, serving: pd.DataFrame, *, vllm_spec=None) -> list[dict]:
+                         replica, scheduler, serving: pd.DataFrame,
+                         *, vllm_spec=None,
+                         admission_policy: AdmissionPolicy | None = None,
+                         admission_snapshot: RunAdmissionSnapshot | None = None) -> list[dict]:
     """Read externally admitted scopes; this reader never qualifies measurements.
 
     A reviewed admission receipt binds the whole sidecar, effective native config
@@ -40,21 +43,55 @@ def load_full_dummy_rows(path: Path, model, tp: int, block_size: int,
     not a claim that a CPU reader can establish GPU timing correctness.
     """
     try:
-        raw = path.read_bytes()
-        payload = json.loads(raw)
-        _require(payload["schema_version"] == SCHEMA, "schema")
+        path = Path(path)
+        admission_path = path.with_suffix(".admission.json")
+        policy = (
+            admission_policy
+            if admission_policy is not None
+            else getattr(replica, "_admission_policy", None) or AdmissionPolicy.strict()
+        )
+        snapshot = (
+            admission_snapshot
+            if admission_snapshot is not None
+            else getattr(replica, "_admission_snapshot", None)
+        )
+        payload, admitted = read_admitted_external_qualified_json(
+            path,
+            admission_path,
+            policy=policy,
+            snapshot=snapshot,
+            expected_artifact_kind="dsa_full_dummy",
+        )
+        digest = admitted.sha256
+        _require(isinstance(payload, dict) and payload.get("schema_version") == SCHEMA, "schema")
         for field in ("gpu_execution_observed", "kernel_only_qualified", "consumer_admission"):
             _require(payload[field] is True, field)
         _require(payload["measurement_type"] == "KERNEL_ONLY", "timing method")
-        admission_raw = path.with_suffix(".admission.json").read_bytes()
+        admission_sha = admitted.provenance_sha256
+        _require(bool(admission_sha), "external qualification receipt")
+        admission_raw = read_verified_digest_bytes(
+            admission_path,
+            expected_sha256=admission_sha,
+            boundary_root=admission_path.parent,
+        )
         admission = json.loads(admission_raw)
-        digest = hashlib.sha256(raw).hexdigest()
         _require(admission["schema_version"] == SCHEMA and admission["verdict"] == "PASS"
                  and admission["sidecar_sha256"] == digest, "external qualification receipt")
-        native = json.loads(_read_reference(path.parent, admission["native_config"]))
+        native_ref = admission["native_config"]
+        native_raw = read_verified_digest_bytes(
+            path.parent / native_ref["path"],
+            expected_sha256=native_ref["sha256"],
+            boundary_root=path.parent,
+        )
+        native = json.loads(native_raw)
         _require(bool(admission["evidence"]), "qualification evidence")
         for reference in admission["evidence"]:
-            _require(bool(_read_reference(path.parent, reference)), "empty qualification evidence")
+            evidence_raw = read_verified_digest_bytes(
+                path.parent / reference["path"],
+                expected_sha256=reference["sha256"],
+                boundary_root=path.parent,
+            )
+            _require(bool(evidence_raw), "empty qualification evidence")
         identity, plan = payload["identity"], payload["plan"]
         _require(payload["native_revision"] == identity["source_revision"],
                  "native revision metadata")
@@ -206,7 +243,7 @@ def load_full_dummy_rows(path: Path, model, tp: int, block_size: int,
                           "profiling_precision": serving["profiling_precision"].iat[0],
                           "measurement_type": payload["measurement_type"],
                           "sidecar_sha256": digest,
-                          "admission_sha256": hashlib.sha256(admission_raw).hexdigest()})
+                          "admission_sha256": admission_sha})
         expected_keys = {(width, index, scope, repeat) for width in widths
                          for index, variant in layers.items() for scope in SCOPES[variant]
                          for repeat in range(repeats)}

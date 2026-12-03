@@ -6,7 +6,6 @@ when the file carries one, and derives the feature columns training needs.
 """
 
 from dataclasses import replace
-import os
 import pandas as pd
 
 from frontier.attention.families import DENSE_ATTENTION_FAMILY
@@ -46,7 +45,13 @@ from frontier.profiling.cpu_overhead.validation import (
     validate_cpu_overhead_dataframe,
     select_cpu_overhead_rows,
 )
+from frontier.provenance.admission import (
+    AdmissionPolicy,
+    RunAdmissionSnapshot,
+    has_admitted_or_present_input,
+)
 from frontier.types import ClusterType
+from frontier.utils.admitted_io import read_admitted_csv
 from typing import Any, Dict, List, Optional, cast
 
 
@@ -64,15 +69,45 @@ def dense_attention_rows(df: pd.DataFrame) -> pd.DataFrame:
     return rows
 
 
-def load_cpu_overhead_dataframe(file_path: str, replica_config, *, sys_arch: str) -> pd.DataFrame:
+def load_cpu_overhead_dataframe(
+    file_path: str,
+    replica_config,
+    *,
+    sys_arch: str,
+    admission_policy: Optional[AdmissionPolicy] = None,
+    admission_snapshot: Optional[RunAdmissionSnapshot] = None,
+) -> pd.DataFrame:
     """Validate a CPU table and return only the run's model, attention TP and layout."""
-    if not os.path.exists(file_path):
+    policy = (
+        admission_policy
+        if admission_policy is not None
+        else getattr(replica_config, "_admission_policy", None)
+    )
+    snapshot = (
+        admission_snapshot
+        if admission_snapshot is not None
+        else getattr(replica_config, "_admission_snapshot", None)
+    )
+    present, _ = has_admitted_or_present_input(
+        file_path,
+        policy=policy,
+        snapshot=snapshot,
+        producer_family="cpu_overhead",
+    )
+    if not present:
         logger.warning(
             "CPU overhead input file does not exist: %s. CPU overhead is not modeled.", file_path,
         )
         return pd.DataFrame()
     df = apply_cpu_overhead_schema_v2_defaults(
-        pd.read_csv(file_path), warn_fn=logger.warning, context=file_path,
+        read_admitted_csv(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="cpu_overhead",
+        ),
+        warn_fn=logger.warning,
+        context=file_path,
     )
     if not df.empty:
         df = validate_cpu_overhead_dataframe(df)
@@ -123,15 +158,28 @@ class ProfilingDataFrameLoaders:
                 tensor_parallel_size=tensor_parallel_size,
             )
 
-        # Check file existence
-        if not os.path.exists(file_path):
+        # Check file existence & admission
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
+        present, _ = has_admitted_or_present_input(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="linear_op",
+        )
+        if not present:
             raise FileNotFoundError(
                 f"Linear ops input file does not exist: {file_path}\n"
                 f"Please run profiling first to generate this file.\n"
                 f"Suggested command: bash frontier/profiling/example/test_profiling_linear_op.sh"
             )
 
-        df = pd.read_csv(file_path)
+        df = read_admitted_csv(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="linear_op",
+        )
         logger.info(f"Original linear ops data: {len(df)} rows, {len(df.columns)} columns")
         expected_profile = (
             layer_contract.profile_id
@@ -351,12 +399,19 @@ class ProfilingDataFrameLoaders:
             FileNotFoundError: If the input file does not exist
             ValueError: If no data matches filtering criteria
         """
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
         family = resolve_runtime_attention_family(replica_config.model_config)
         if family.family_id == "step5_attention":
             from frontier.execution_time_predictor.step5 import load_step5_attention_rows
 
             return load_step5_attention_rows(
-                file_path, replica_config, replica_scheduler_config, self._active_measurement_type,
+                file_path,
+                replica_config,
+                replica_scheduler_config,
+                self._active_measurement_type,
+                admission_policy=policy,
+                admission_snapshot=snapshot,
             )
         family.require_enabled_for_execution()
         if family.memory_layout is AttentionMemoryLayout.DSA:
@@ -371,16 +426,29 @@ class ProfilingDataFrameLoaders:
                     or getattr(replica_scheduler_config, "_vllm_spec", None)
                     or getattr(replica_config, "_vllm_spec", None)
                 ),
+                admission_policy=policy,
+                admission_snapshot=snapshot,
             )
-        # Check file existence
-        if not os.path.exists(file_path):
+        # Check file existence & admission
+        present, _ = has_admitted_or_present_input(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family=("attention", "dsv4_attention"),
+        )
+        if not present:
             raise FileNotFoundError(
                 f"Attention input file does not exist: {file_path}\n"
                 f"Please run attention profiling first to generate this file.\n"
                 f"Suggested command: bash frontier/profiling/example/test_profiling_attention.sh"
             )
 
-        df = pd.read_csv(file_path)
+        df = read_admitted_csv(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family=("attention", "dsv4_attention"),
+        )
         df = df.drop_duplicates()
         logger.info(f"Original attention data: {len(df)} rows, {len(df.columns)} columns")
 
@@ -492,14 +560,27 @@ class ProfilingDataFrameLoaders:
             FileNotFoundError: If the input file does not exist
             ValueError: If no data matches filtering criteria
         """
-        if not os.path.exists(file_path):
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
+        present, _ = has_admitted_or_present_input(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="collectives",
+        )
+        if not present:
             raise FileNotFoundError(
                 f"All-reduce input file does not exist: {file_path}\n"
                 f"Please run communication profiling first.\n"
                 f"Suggested command: bash frontier/profiling/example/test_profiling_communication.sh"
             )
 
-        df = pd.read_csv(file_path)
+        df = read_admitted_csv(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="collectives",
+        )
         logger.info(f"Original all_reduce data: {len(df)} rows")
 
         # Show filtering conditions
@@ -547,7 +628,15 @@ class ProfilingDataFrameLoaders:
         Raises:
             FileNotFoundError: If the input file does not exist
         """
-        if not os.path.exists(file_path):
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
+        present, _ = has_admitted_or_present_input(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="collectives",
+        )
+        if not present:
             raise FileNotFoundError(
                 f"Send/recv input file does not exist: {file_path}\n"
                 f"Please run communication profiling first.\n"
@@ -563,7 +652,12 @@ class ProfilingDataFrameLoaders:
         else:
             devices_per_node = 2
 
-        df = pd.read_csv(file_path)
+        df = read_admitted_csv(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="collectives",
+        )
         logger.info(f"Original send_recv data: {len(df)} rows")
         logger.info(f"Filtering conditions: collective='send_recv', devices_per_node={devices_per_node}")
 
@@ -635,7 +729,15 @@ class ProfilingDataFrameLoaders:
                 expert_parallel_size=expert_parallel_size,
             )
 
-        if not os.path.exists(file_path):
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
+        present, _ = has_admitted_or_present_input(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="moe",
+        )
+        if not present:
             raise FileNotFoundError(
                 f"MoE input file does not exist: {file_path}\n"
                 f"Please run MoE profiling first.\n"
@@ -647,8 +749,11 @@ class ProfilingDataFrameLoaders:
             if layer_contract is not None
             else infer_single_runtime_profile(self)
         )
-        df = pd.read_csv(
+        df = read_admitted_csv(
             file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="moe",
             float_precision="round_trip" if expected_profile == "step5" else float_precision,
         )
         logger.info(f"Original MoE data: {len(df)} rows, {len(df.columns)} columns")

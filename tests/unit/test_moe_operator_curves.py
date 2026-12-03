@@ -11,6 +11,7 @@ from frontier.execution_time_predictor.moe_operator_curves import (
     MoECountDomain, MoEOperatorCurveSupport, validate_moe_curve_counts,
 )
 from frontier.moe_load_imbalance import moe_operator_curve_features
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 def test_joint_ordered_support_rejects_rectangle_and_feature_alias():
@@ -142,6 +143,12 @@ def test_shared_fit_and_cached_queries_retain_active_empty_counts_and_role(
     expert_rows = rows.moe_frame_scope.eq('dp_gathered')
     rows.loc[expert_rows, target] = np.where(rows.loc[expert_rows, 'total_routed_tokens'] > 0, 7, 1)
     rows.to_csv(paths[1], index=False)
+    stage_existing_test_files(
+        [paths[1]],
+        producer_family="moe",
+        measurement_family="KERNEL_ONLY",
+        vllm_version_label="step-5-preview",
+    )
     facts = next(group for group in position_moe_operator_facts(rows, replica)
         if group['moe_grouped_gemm']['row_metadata']['moe_layer_ids'] == '3-87'
         and group['moe_grouped_gemm']['row_metadata']['gathered_physical_rows'] == 2)

@@ -18,7 +18,9 @@ from frontier.moe_load_imbalance import MoELoadImbalanceInput
 from frontier.profiling.linear_op.profiling_plan import build_profiling_plan
 from frontier.profiling.linear_op.replicated_ops import split_replicated_result
 from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
+from frontier.provenance import AdmissionPolicy
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from tests.unit.test_step5_measured_training import _manager
 
 
@@ -73,6 +75,7 @@ def _replica(model):
         attn_tensor_parallel_size=8, moe_tensor_parallel_size=1, moe_expert_parallel_size=8,
         attn_dp=1, moe_routing_distribution_type="balanced", speculative_decoding_config=None,
         moe_all2all_backend=None,
+        _admission_policy=AdmissionPolicy(allow_development_only=True),
     )
 
 
@@ -115,6 +118,12 @@ def _tables(tmp_path, model, token_counts=(16, 32), *, expert_parallel_size=8,
                 linear.append(physical)
     linear_path = tmp_path / "linear_op.csv"
     pd.json_normalize(linear).drop_duplicates().to_csv(linear_path, index=False)
+    stage_existing_test_files(
+        [linear_path],
+        producer_family="linear_op",
+        vllm_version_label="step-5-preview",
+        measurement_family="KERNEL_ONLY",
+    )
     routed = []
     replica = _replica(model)
     replica.moe_expert_parallel_size = expert_parallel_size
@@ -148,6 +157,12 @@ def _tables(tmp_path, model, token_counts=(16, 32), *, expert_parallel_size=8,
             ).to_features_dict())
     moe_path = tmp_path / "moe.csv"
     pd.json_normalize(routed).to_csv(moe_path, index=False)
+    stage_existing_test_files(
+        [moe_path],
+        producer_family="moe",
+        vllm_version_label="step-5-preview",
+        measurement_family="KERNEL_ONLY",
+    )
     return linear_path, moe_path
 
 
@@ -236,6 +251,12 @@ def test_step_ffn_rejects_unmeasured_counts_and_false_source_contracts(model, tm
     for name, value in mutation.items():
         frame[name] = value
     frame.to_csv(paths[1], index=False)
+    stage_existing_test_files(
+        [paths[1]],
+        producer_family="moe",
+        vllm_version_label="step-5-preview",
+        measurement_family="KERNEL_ONLY",
+    )
     with pytest.raises(ValueError, match=message):
         _ffn(_manager(tmp_path / "cache"), model, paths)
 
@@ -244,6 +265,12 @@ def test_step_input_norm_refuses_sample_count_as_launch_count(model, tmp_path):
     linear, _ = _tables(tmp_path, model)
     frame = pd.read_csv(linear).drop(columns=["time_stats.input_layernorm.kernel_count"])
     frame.to_csv(linear, index=False)
+    stage_existing_test_files(
+        [linear],
+        producer_family="linear_op",
+        vllm_version_label="step-5-preview",
+        measurement_family="KERNEL_ONLY",
+    )
     manager = _manager(tmp_path / "cache")
     with pytest.raises(ValueError, match="actual positive integral kernel coverage"):
         manager._train_step5_input_layernorm_for_cluster(

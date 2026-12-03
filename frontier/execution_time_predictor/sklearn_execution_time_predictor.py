@@ -161,7 +161,9 @@ from frontier.execution_time_predictor.profiling_metadata import (
 )
 from frontier.entities import ExecutionTime, StageExecutionTime
 from frontier.operator_work.attention import AttentionWork, BatchKVCacheSaveWork, attention_work_of_batch
+from frontier.provenance.admission import has_admitted_or_present_input
 from frontier.types import ClusterType, MeasurementType
+from frontier.utils.admitted_io import read_admitted_csv
 
 
 @dataclass(frozen=True)
@@ -305,8 +307,13 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         self._dsv4_measurement_type = dsv4_measurement_type(self._model_config)
 
         self._model_manager = model_manager
-        if getattr(self, "_vllm_spec", None) is None and model_manager is not None:
-            self._vllm_spec = getattr(model_manager, "_vllm_spec", None)
+        if model_manager is not None:
+            if getattr(self, "_vllm_spec", None) is None:
+                self._vllm_spec = getattr(model_manager, "_vllm_spec", None)
+            if self._admission_snapshot is None and getattr(model_manager, "_admission_snapshot", None) is not None:
+                self._admission_snapshot = model_manager._admission_snapshot
+            if getattr(model_manager, "_admission_policy", None) is not None and getattr(predictor_config, "_admission_policy", None) is None:
+                self._admission_policy = model_manager._admission_policy
         self._gdn_predictor = (
             model_manager.get_gdn_predictor(cluster_type)
             if model_manager is not None
@@ -428,6 +435,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             self._cpu_overhead_input_file_eager,
             sys_arch=global_vars.get_sys_arch(),
             replica_config=self._replica_config,
+            admission_policy=self._admission_policy,
+            admission_snapshot=self._admission_snapshot,
         )
         if self._two_stream_eager_pricing:
             logger.info(
@@ -445,6 +454,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             self._kernel_gap_input_file,
             self._replica_config,
             sys_arch=global_vars.get_sys_arch(),
+            admission_policy=self._admission_policy,
+            admission_snapshot=self._admission_snapshot,
         )
         if self._kernel_gap_ms is not None:
             logger.info(
@@ -486,6 +497,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                     event_measurement_type, should_load_event, should_load_kernel_only,
                     overrides=training_file_paths,
                     vllm_spec=getattr(self, "_vllm_spec", None),
+                    admission_policy=self._admission_policy,
+                    admission_snapshot=self._admission_snapshot,
                 )
                 if should_load_event:
                     event_models = self._train_models_for_family(event_measurement_type)
@@ -1294,9 +1307,13 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         if self._get_attention_family().family_id == "deepseek_v4_attention":
             from frontier.execution_time_predictor.dsv4_predictor import load_dsv4_attention_dataframe
 
-            return load_dsv4_attention_dataframe(file_path, self._model_config,
+            return load_dsv4_attention_dataframe(
+                file_path, self._model_config,
                 self._replica_config, self._block_size,
-                self._active_measurement_type)
+                self._active_measurement_type,
+                admission_policy=getattr(self, "_admission_policy", None),
+                admission_snapshot=getattr(self, "_admission_snapshot", None),
+            )
         if self._get_attention_family() is DSA_ATTENTION_FAMILY:
             from frontier.execution_time_predictor.dsa_predictor import load_dsa_dataframe
 
@@ -1304,8 +1321,15 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                                       self._block_size, self._active_measurement_type,
                                       replica_config=self._replica_config,
                                       scheduler_config=self._replica_scheduler_config,
-                                      vllm_spec=getattr(self, "_vllm_spec", None))
-        df = pd.read_csv(file_path)
+                                      vllm_spec=getattr(self, "_vllm_spec", None),
+                                      admission_policy=getattr(self, "_admission_policy", None),
+                                      admission_snapshot=getattr(self, "_admission_snapshot", None))
+        df = read_admitted_csv(
+            file_path,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+            producer_family=("attention", "step5_attention", "dsa_attention", "dsv4_attention"),
+        )
         df = df.drop_duplicates()
 
         enforce_mixed_attention_input_contract(
@@ -1428,7 +1452,12 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         return filtered_df
 
     def _load_pp_stage_boundary_df(self, file_path: str) -> pd.DataFrame:
-        if not os.path.exists(file_path):
+        present, _ = has_admitted_or_present_input(
+            file_path,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+        )
+        if not present:
             logger.warning(
                 "PP stage-boundary overhead input file does not exist: %s. "
                 "PP handoff overhead predictions will default to 0 in this run.",
@@ -1563,7 +1592,12 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         )
 
     def _load_pp_receiver_head_df(self, file_path: str) -> pd.DataFrame:
-        if not os.path.exists(file_path):
+        present, _ = has_admitted_or_present_input(
+            file_path,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+        )
+        if not present:
             logger.warning(
                 "PP receiver-head input file does not exist: %s. "
                 "PP receiver-head predictions will default to 0 in this run.",
@@ -1633,7 +1667,12 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         self._pp_receiver_head_lookup = self._build_pp_receiver_head_lookup(df)
 
     def _load_pp_producer_send_path_df(self, file_path: str) -> pd.DataFrame:
-        if not os.path.exists(file_path):
+        present, _ = has_admitted_or_present_input(
+            file_path,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+        )
+        if not present:
             logger.warning(
                 "PP producer send-path input file does not exist: %s. "
                 "PP producer send-path predictions will default to 0 in this run.",
@@ -1722,7 +1761,12 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         )
 
     def _load_pp_prefill_consumer_active_df(self, file_path: str) -> pd.DataFrame:
-        if not os.path.exists(file_path):
+        present, _ = has_admitted_or_present_input(
+            file_path,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+        )
+        if not present:
             logger.warning(
                 "PP prefill consumer-active input file does not exist: %s. "
                 "PP prefill consumer-active predictions will default to 0 in this run.",
@@ -2156,7 +2200,11 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         return 0.0
 
     def _read_input_file(self, file_path: str) -> pd.DataFrame:
-        df = pd.read_csv(file_path)
+        df = read_admitted_csv(
+            file_path,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+        )
         df = df.drop_duplicates()
         df = parse_typed_operator_contract_column(df)
         return df
@@ -2326,16 +2374,18 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             file_path = dsa_input_path(file_path)
             df = self._load_attention_df(file_path)
         else:
-            if not file_path:
+            policy = getattr(self, "_admission_policy", None)
+            snapshot = getattr(self, "_admission_snapshot", None)
+            present, _ = (
+                has_admitted_or_present_input(file_path, policy=policy, snapshot=snapshot)
+                if file_path
+                else (False, None)
+            )
+            if not present:
                 logger.warning("Profiling file missing: %s", file_path)
                 self._register_missing_profiling_metadata(operation_names, file_path)
                 return
-            try:
-                df = pd.read_csv(file_path)
-            except FileNotFoundError:
-                logger.warning("Profiling file missing: %s", file_path)
-                self._register_missing_profiling_metadata(operation_names, file_path)
-                return
+            df = read_admitted_csv(file_path, policy=policy, snapshot=snapshot)
         metadata = self._get_profiling_metadata(df, file_path)
         self._validate_active_measurement_type(metadata, file_path)
         self._register_profiling_metadata_for_ops(operation_names, metadata, file_path)
@@ -3097,7 +3147,11 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
         models = {}
         cpu_overhead_df = load_cpu_overhead_dataframe(
-            self._cpu_overhead_input_file, self._replica_config, sys_arch=global_vars.get_sys_arch(),
+            self._cpu_overhead_input_file,
+            self._replica_config,
+            sys_arch=global_vars.get_sys_arch(),
+            admission_policy=getattr(self, "_admission_policy", None),
+            admission_snapshot=getattr(self, "_admission_snapshot", None),
         )
         if cpu_overhead_df.empty:
             return {}
@@ -4186,30 +4240,42 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         return step_time_ms
 
     def _discover_mtp_model_training_file_paths(self) -> Dict[str, str]:
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
+
         def _existing_overhead_input_paths() -> Dict[str, str]:
             input_attrs = {
-                "cpu_overhead_input_file": "_cpu_overhead_input_file",
-                "pp_stage_boundary_input_file": "_pp_stage_boundary_input_file",
-                "pp_receiver_head_input_file": "_pp_receiver_head_input_file",
-                "pp_producer_send_path_input_file": "_pp_producer_send_path_input_file",
+                "cpu_overhead_input_file": ("_cpu_overhead_input_file", "cpu_overhead"),
+                "pp_stage_boundary_input_file": ("_pp_stage_boundary_input_file", None),
+                "pp_receiver_head_input_file": ("_pp_receiver_head_input_file", None),
+                "pp_producer_send_path_input_file": ("_pp_producer_send_path_input_file", None),
                 "pp_prefill_consumer_active_input_file": (
-                    "_pp_prefill_consumer_active_input_file"
+                    "_pp_prefill_consumer_active_input_file",
+                    None,
                 ),
             }
             existing_paths = {}
-            for key, attr_name in input_attrs.items():
+            for key, (attr_name, fam) in input_attrs.items():
                 input_path = str(getattr(self, attr_name, ""))
-                if input_path and os.path.exists(input_path):
+                if input_path and has_admitted_or_present_input(
+                    input_path, policy=policy, snapshot=snapshot, producer_family=fam
+                )[0]:
                     existing_paths[key] = input_path
             return existing_paths
 
         compute_input_file = str(getattr(self, "_compute_input_file", ""))
         attention_input_file = str(getattr(self, "_attention_input_file", ""))
         moe_input_file = str(getattr(self, "_moe_input_file", ""))
+        moe_present = (
+            bool(moe_input_file)
+            and has_admitted_or_present_input(
+                moe_input_file, policy=policy, snapshot=snapshot, producer_family="moe"
+            )[0]
+        )
         training_file_paths = {
             "compute_input_file": compute_input_file,
             "attention_input_file": attention_input_file,
-            "moe_input_file": moe_input_file if os.path.exists(moe_input_file) else "",
+            "moe_input_file": moe_input_file if moe_present else "",
         }
         training_file_paths.update(_existing_overhead_input_paths())
         return training_file_paths
@@ -4292,6 +4358,9 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             node_config=getattr(self._replica_config, "node_config", None),
             device=str(getattr(self._replica_config, "device", "")),
             network_device=str(getattr(self._replica_config, "network_device", "")),
+            _vllm_spec=getattr(self, "_vllm_spec", None),
+            _admission_policy=getattr(self, "_admission_policy", None),
+            _admission_snapshot=getattr(self, "_admission_snapshot", None),
         )
         scheduler_config = SimpleNamespace(
             get_type=lambda: self._replica_scheduler_provider,
@@ -5029,7 +5098,13 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
         if metric_name in missing_cache:
             return
-        if not os.path.exists(getattr(self, "_cpu_overhead_input_file", "")):
+        cpu_file = getattr(self, "_cpu_overhead_input_file", "")
+        if not cpu_file or not has_admitted_or_present_input(
+            cpu_file,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+            producer_family="cpu_overhead",
+        )[0]:
             missing_cache.add(metric_name)
             return
 

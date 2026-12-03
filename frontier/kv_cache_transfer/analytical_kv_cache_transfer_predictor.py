@@ -86,8 +86,15 @@ class AnalyticalKVCacheTransferPredictor(BaseKVCacheTransferPredictor):
         config: "AnalyticalKVCacheTransferConfig",
         *,
         vllm_spec: Optional["VllmSimulatorSpec"] = None,
+        admission_policy=None,
+        admission_snapshot=None,
     ) -> None:
-        super().__init__(config, vllm_spec=vllm_spec)
+        super().__init__(
+            config,
+            vllm_spec=vllm_spec,
+            admission_policy=admission_policy,
+            admission_snapshot=admission_snapshot,
+        )
         self._config: "AnalyticalKVCacheTransferConfig" = config
         self._logger = init_logger(__name__)
 

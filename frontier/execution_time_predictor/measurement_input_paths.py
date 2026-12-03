@@ -15,7 +15,13 @@ from frontier.profiling.cpu_overhead.schema import (
     CPU_OVERHEAD_PIPELINE_STAGE_COLUMN,
 )
 from frontier.profiling.cpu_overhead.validation import select_cpu_overhead_rows
+from frontier.provenance.admission import (
+    AdmissionPolicy,
+    RunAdmissionSnapshot,
+    has_admitted_or_present_input,
+)
 from frontier.types import ClusterType, MeasurementType
+from frontier.utils.admitted_io import read_admitted_csv
 
 
 ENGINE_STEP_TABLE_STEMS = (
@@ -228,7 +234,13 @@ def resolve_training_file_paths(
 
 
 def uses_two_stream_eager_pricing(
-    config: Any, cpu_overhead_input_file: str, *, sys_arch: str, replica_config: Any,
+    config: Any,
+    cpu_overhead_input_file: str,
+    *,
+    sys_arch: str,
+    replica_config: Any,
+    admission_policy: AdmissionPolicy | None = None,
+    admission_snapshot: RunAdmissionSnapshot | None = None,
 ) -> bool:
     """Whether eager forward steps are priced as the slower of two streams.
 
@@ -242,16 +254,50 @@ def uses_two_stream_eager_pricing(
     """
     if config.enable_dummy_mode or config.skip_cpu_overhead_modeling:
         return False
-    if not os.path.exists(cpu_overhead_input_file):
+    snapshot = (
+        admission_snapshot
+        if admission_snapshot is not None
+        else getattr(config, "_admission_snapshot", None)
+        or getattr(replica_config, "_admission_snapshot", None)
+    )
+    config_spec = getattr(config, "_vllm_spec", None) or getattr(
+        replica_config, "_vllm_spec", None
+    )
+    policy = (
+        admission_policy
+        if admission_policy is not None
+        else getattr(config, "_admission_policy", None)
+        or getattr(replica_config, "_admission_policy", None)
+        or (
+            snapshot.policy
+            if snapshot is not None
+            else AdmissionPolicy.strict(
+                expected_vllm_version=(config_spec.label if config_spec is not None else None)
+            )
+        )
+    )
+    present, _ = has_admitted_or_present_input(
+        cpu_overhead_input_file,
+        policy=policy,
+        snapshot=snapshot,
+        producer_family="cpu_overhead",
+    )
+    if not present:
         return False
-    columns = pd.read_csv(cpu_overhead_input_file, nrows=0).columns
+    cpu_df = read_admitted_csv(
+        cpu_overhead_input_file,
+        policy=policy,
+        snapshot=snapshot,
+        producer_family="cpu_overhead",
+    )
+    columns = cpu_df.columns
     if not any(column in columns for column in CPU_OVERHEAD_FORWARD_LAUNCH_COLUMNS):
         return False
     model_name = replica_config.model_config.get_name()
     tensor_parallel_degree = replica_config.attn_tensor_parallel_size
     num_pipeline_stages = replica_config.num_pipeline_stages
     rows = select_cpu_overhead_rows(
-        pd.read_csv(cpu_overhead_input_file), model_name=model_name,
+        cpu_df, model_name=model_name,
         tensor_parallel_degree=tensor_parallel_degree, sys_arch=sys_arch,
         file_path=cpu_overhead_input_file,
     )

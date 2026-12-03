@@ -14,7 +14,18 @@ from frontier.execution_time_predictor.required_compute_inputs import (
     COMPUTE_PROFILERS, required_compute_inputs, validate_predictor_compute_inputs,
 )
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from tests.unit.predictor_cache_fixtures import cache_model
+
+_KIND_TO_FAMILY = {
+    "compute": "linear_op",
+    "attention": "attention",
+    "moe": "moe",
+    "dsa_attention": "dsa_attention",
+    "dsv4_attention": "dsv4_attention",
+    "step5_attention": "step5_attention",
+    "gdn": "gdn_attention",
+}
 
 
 @pytest.fixture(autouse=True)
@@ -50,6 +61,12 @@ def test_manager_reports_all_missing_before_training(tmp_path, monkeypatch, miss
     for entry in required[missing_count:]:
         Path(entry.path).parent.mkdir(parents=True, exist_ok=True)
         Path(entry.path).write_text("existing input")
+        stage_existing_test_files(
+            [entry.path],
+            producer_family=_KIND_TO_FAMILY[entry.kind],
+            vllm_version_label=label,
+            measurement_family=entry.measurement_type.value,
+        )
     monkeypatch.setattr(ExecutionTimePredictionModelManager, "_train_all_required_models",
                         lambda *_: pytest.fail("training began before required input resolution"))
     monkeypatch.setattr(ExecutionTimePredictionModelManager, "_load_gdn_predictor_for_cluster",
@@ -70,10 +87,11 @@ def test_manager_reports_all_missing_before_training(tmp_path, monkeypatch, miss
 @pytest.mark.parametrize("startup", ["manager", "independent"])
 def test_new_version_never_uses_existing_old_version_tables(tmp_path, monkeypatch, startup):
     item = cluster(tmp_path)
-    for name in ("linear_op.csv", "attention.csv"):
+    for name, fam in (("linear_op.csv", "linear_op"), ("attention.csv", "attention")):
         path = tmp_path / "v0.10.2/compute/h200/test-model" / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("old version only")
+        stage_existing_test_files([path], producer_family=fam, vllm_version_label="v0.10.2")
     monkeypatch.setattr(global_vars, "get_vllm_version", lambda: "v0.28.0")
     with pytest.raises(FileNotFoundError) as raised:
         metrics = MetricsConfig(cache_dir=str(tmp_path / "cache"), output_dir=str(tmp_path / "metrics"))
@@ -112,6 +130,12 @@ def test_existing_required_inputs_pass_without_optional_tables(tmp_path):
                                         item.execution_time_predictor_config, types, types):
         Path(entry.path).parent.mkdir(parents=True, exist_ok=True)
         Path(entry.path).write_text("existing input")
+        stage_existing_test_files(
+            [entry.path],
+            producer_family=_KIND_TO_FAMILY[entry.kind],
+            vllm_version_label="v0.10.2",
+            measurement_family=entry.measurement_type.value,
+        )
     validate_predictor_compute_inputs(ClusterType.MONOLITHIC, item.replica_config, item.execution_time_predictor_config,
                                           MeasurementType.CUDA_EVENT, True, False)
     item.execution_time_predictor_config.enable_dummy_mode = True
@@ -294,6 +318,7 @@ def test_nondummy_cli_reports_complete_error(tmp_path, missing_count):
     linear, attention = tmp_path / "missing-linear.csv", tmp_path / "attention.csv"
     if missing_count == 1:
         attention.write_text("Existing file must never be trained before admission")
+        stage_existing_test_files([attention], producer_family="attention", vllm_version_label="v0.10.2")
     command = [sys.executable, "-m", "frontier.main", "--sys_arch", "co-location",
         "--cc_backend_config_type", "analytical", "--vllm_version", "v0.10.2",
         "--decode_cuda_graph_mode", "none", "--replica_config_device", "h200",
@@ -369,6 +394,12 @@ def test_independent_predictor_reports_all_missing_before_training(tmp_path, mon
     for entry in entries[missing_count:]:
         Path(entry.path).parent.mkdir(parents=True, exist_ok=True)
         Path(entry.path).write_text("existing input must not be loaded")
+        stage_existing_test_files(
+            [entry.path],
+            producer_family=_KIND_TO_FAMILY[entry.kind],
+            vllm_version_label=label,
+            measurement_family=entry.measurement_type.value,
+        )
     monkeypatch.setattr(IndependentPredictor, "_train_models_for_family", lambda *_: pytest.fail("training started"))
     with pytest.raises(FileNotFoundError) as raised:
         IndependentPredictor(item.execution_time_predictor_config, item.replica_config,
@@ -429,7 +460,7 @@ def test_dsv4_manager_and_admission_consume_only_kernel_tables(tmp_path, monkeyp
     assert compute == attention == [MeasurementType.KERNEL_ONLY]
     assert manager._get_measurement_types_for_cluster(role, replica) == [MeasurementType.KERNEL_ONLY]
     captured = []
-    monkeypatch.setattr(admission, "validate_required_compute_inputs", lambda entries: captured.extend(entries))
+    monkeypatch.setattr(admission, "validate_required_compute_inputs", lambda entries, **_: captured.extend(entries))
     admission.validate_manager_compute_inputs(manager)
     assert {entry.measurement_type for entry in captured} == {MeasurementType.KERNEL_ONLY}
     assert {entry.kind for entry in captured} == {"compute", "moe", "dsv4_attention", "kv_cache_blocks_kernel_only", "input_preparation_kernel_only", "sampling_kernel_only"}

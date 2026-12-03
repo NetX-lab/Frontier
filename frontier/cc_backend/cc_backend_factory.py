@@ -85,6 +85,8 @@ class CCBackendFactory(BaseRegistry):
         num_devices: int,
         *,
         vllm_spec: Optional["VllmSimulatorSpec"] = None,
+        admission_policy=None,
+        admission_snapshot=None,
     ) -> "BaseCCBackend":
         """
         Create a CC backend instance.
@@ -121,13 +123,20 @@ class CCBackendFactory(BaseRegistry):
             f"num_devices={num_devices}"
         )
 
+        extra_kwargs = {}
+        if vllm_spec is not None:
+            extra_kwargs["vllm_spec"] = vllm_spec
+        if admission_policy is not None:
+            extra_kwargs["admission_policy"] = admission_policy
+        if admission_snapshot is not None:
+            extra_kwargs["admission_snapshot"] = admission_snapshot
         return backend_class(
             config=config,
             cluster_type=cluster_type,
             device_type=device_type,
             network_device=network_device,
             num_devices=num_devices,
-            **({"vllm_spec": vllm_spec} if vllm_spec is not None else {}),
+            **extra_kwargs,
         )
 
     @classmethod

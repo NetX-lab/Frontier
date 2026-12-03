@@ -14,6 +14,7 @@ from frontier.entities import Request
 from frontier.entities.batch import DummyForwardBatch
 from frontier.kv_cache_transfer.nixl_read_cost import NixlReadCost
 from frontier.types import ClusterType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from tests.unit.nixl_handoff import transfer_end_event
 from tests.unit.test_step5_measured_pd import (
     NIXL_READ_TABLE, _measured_pd, _measured_predictor, _nixl_read_entry, _write_nixl_read_table,
@@ -148,10 +149,12 @@ def test_table_rejects_another_schema_repeats_and_missing_parts(tmp_path, entry)
         ({"entries": [{**entry, "measurements": entry["measurements"] * 2}]}, "repeats prompt length 6144"),
     ):
         path.write_text(json.dumps({**document, **change}))
+        stage_existing_test_files([path], producer_family="nixl_kv_read", measurement_family="CUDA_EVENT")
         with pytest.raises(ValueError, match=message):
             NixlReadCost.from_file(path)
     del document["entries"][0]["source_topology"]["moe_ep"]
     path.write_text(json.dumps(document))
+    stage_existing_test_files([path], producer_family="nixl_kv_read", measurement_family="CUDA_EVENT")
     with pytest.raises(ValueError, match="Incomplete"):
         NixlReadCost.from_file(path)
     with pytest.raises(FileNotFoundError, match="does not exist"):
@@ -252,6 +255,7 @@ def test_checked_in_h200_table_prices_each_measured_topology(tmp_path, capacity,
         document["entries"].reverse()
     path = tmp_path / NIXL_READ_TABLE
     path.write_text(json.dumps(document))
+    stage_existing_test_files([path], producer_family="nixl_kv_read", measurement_family="CUDA_EVENT")
     costs = NixlReadCost.from_file(path)
     # The 6128-token prefix at attention TP8 on both measured topologies.
     payload = SimpleNamespace(transfer_bytes_per_rank=139_887_104)
@@ -273,5 +277,6 @@ def test_checked_in_h200_table_rejects_a_repeated_topology(tmp_path):
     document["entries"].append(repeated)
     path = tmp_path / NIXL_READ_TABLE
     path.write_text(json.dumps(document))
+    stage_existing_test_files([path], producer_family="nixl_kv_read", measurement_family="CUDA_EVENT")
     with pytest.raises(ValueError, match="repeats the entry .*source h200 TP8 DP2 EP16 PP1"):
         NixlReadCost.from_file(path)

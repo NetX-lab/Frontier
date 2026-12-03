@@ -27,7 +27,9 @@ from frontier.moe_ep_workload import (
     build_contiguous_expert_ownership, generate_moe_routing_ratios, materialize_layer_ep_workload,
 )
 from frontier.moe_load_imbalance import MoELoadImbalanceInput
+from frontier.provenance import AdmissionPolicy
 from frontier.types import CCBackendType, ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from tests.unit import test_step5_measured_ffn as ffn
 from tests.unit.test_step5_measured_training import _scheduler
 
@@ -136,6 +138,12 @@ def compute_tables(directory, model, *, device, expert_parallel_size, measuremen
             ).to_features_dict()
             rows.append({**template.to_dict(), **features, "expert_token_counts": json.dumps(counts)})
     pd.DataFrame(rows).drop_duplicates().to_csv(paths[1], index=False)
+    stage_existing_test_files(
+        [paths[1]],
+        producer_family="moe",
+        measurement_family=measurement.value,
+        vllm_version_label="step-5-preview",
+    )
     return paths
 
 
@@ -235,6 +243,12 @@ def position_compute_tables(directory, model, *, device, measurement):
     frame["typed_operator_contracts"] = [json.dumps(row["typed_operator_contracts"]) for row in rows]
     frame = frame.drop(columns=[name for name in frame if name.startswith("typed_operator_contracts.")])
     frame.to_csv(paths[1],index=False)
+    stage_existing_test_files(
+        [paths[1]],
+        producer_family="moe",
+        measurement_family=measurement.value,
+        vllm_version_label="step-5-preview",
+    )
     return paths, inputs
 
 
@@ -287,6 +301,12 @@ def generate(output: Path, *, device: str, gpus_per_role: int, nixl_read_profile
     for measurement in (MeasurementType.KERNEL_ONLY, MeasurementType.CUDA_EVENT):
         path = output / f"fixture_attention_{measurement.value.lower()}.csv"
         rows_to_dataframe(rows_by_measurement.pop(measurement), measurement_type=measurement).to_csv(path, index=False)
+        stage_existing_test_files(
+            [path],
+            producer_family="step5_attention",
+            measurement_family=measurement.value,
+            vllm_version_label="step-5-preview",
+        )
         inputs[f"attention_{measurement.value}"] = str(path)
     compute = {}
     for measurement in (MeasurementType.KERNEL_ONLY, MeasurementType.CUDA_EVENT):
@@ -298,6 +318,12 @@ def generate(output: Path, *, device: str, gpus_per_role: int, nixl_read_profile
     pd.DataFrame({"execution_mode": ["eager", "cuda_graph"],
                   "num_tensor_parallel_workers": [8, 8],
                   "kernel_gap_us": [1., 2.]}).to_csv(gap, index=False)
+    stage_existing_test_files(
+        [gap],
+        producer_family="kernel_gap",
+        measurement_family="CUDA_EVENT",
+        vllm_version_label="step-5-preview",
+    )
     options = dict(
         enable_dummy_mode=False, skip_cpu_overhead_modeling=True,
         linear_op_input_file=str(compute[MeasurementType.CUDA_EVENT][0]),
@@ -332,6 +358,7 @@ def generate(output: Path, *, device: str, gpus_per_role: int, nixl_read_profile
         manager = ExecutionTimePredictionModelManager(
             {ClusterType.PREFILL: cluster, ClusterType.DECODE: cluster},
             SimpleNamespace(cache_dir=str(output / "cache")),
+            admission_policy=AdmissionPolicy(allow_development_only=True),
         )
     manifest = {
         "schema": "step5_measured_compute_cpu_fixture.v2", "evidence_kind": "cpu_fixture",

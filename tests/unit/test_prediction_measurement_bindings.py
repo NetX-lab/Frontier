@@ -12,6 +12,7 @@ from frontier.execution_time_predictor.moe_dataset_training import position_moe_
 from frontier.moe_load_imbalance import moe_native_binding_context
 from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from tests.integration import step5_measured_compute_fixture as fixture
 from tests.unit.test_step5_measured_ffn import _config
 from tests.unit.test_step5_measured_ffn_replay import _predictor
@@ -33,6 +34,12 @@ def bound(tmp_path, monkeypatch):
     frame = pd.read_csv(paths[1])
     frame = frame.loc[frame.gathered_physical_rows.eq(2)]
     frame.to_csv(paths[1], index=False)
+    stage_existing_test_files(
+        [paths[1]],
+        producer_family="moe",
+        measurement_family="KERNEL_ONLY",
+        vllm_version_label="step-5-preview",
+    )
     facts = position_moe_operator_facts(frame, replica)
     for selected in facts:
         manager._train_ffn_models_for_cluster(ClusterType.MONOLITHIC, replica, _config(),

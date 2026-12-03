@@ -18,6 +18,7 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
 )
 from frontier.config import BaseModelConfig
 from tests.unit.predictor_cache_fixtures import trained_costs, cache_model, predictor_fixture_config
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from frontier.types import ClusterType, MeasurementType
 
 
@@ -64,6 +65,8 @@ def test_shared_manager_trains_eager_attention_decode_for_pd_decode_cluster(
     attn_file = tmp_path / "attention.csv"
     linear_ops_file.write_text("", encoding="utf-8")
     attn_file.write_text("", encoding="utf-8")
+    stage_existing_test_files([linear_ops_file], producer_family="linear_op")
+    stage_existing_test_files([attn_file], producer_family="attention")
 
     manager._load_linear_op_df = lambda *_args, **_kwargs: pd.DataFrame(  # type: ignore[attr-defined]
         {
@@ -122,6 +125,8 @@ def test_shared_manager_dense_physical_attention_models_follow_family_mapping(
     attn_file = tmp_path / "attention.csv"
     linear_ops_file.write_text("", encoding="utf-8")
     attn_file.write_text("", encoding="utf-8")
+    stage_existing_test_files([linear_ops_file], producer_family="linear_op")
+    stage_existing_test_files([attn_file], producer_family="attention")
 
     manager._load_linear_op_df = lambda *_args, **_kwargs: pd.DataFrame(  # type: ignore[attr-defined]
         {
@@ -259,6 +264,8 @@ def test_shared_manager_dense_physical_attention_roles_do_not_depend_on_family_o
     attn_file = tmp_path / "attention.csv"
     linear_ops_file.write_text("", encoding="utf-8")
     attn_file.write_text("", encoding="utf-8")
+    stage_existing_test_files([linear_ops_file], producer_family="linear_op")
+    stage_existing_test_files([attn_file], producer_family="attention")
 
     manager._load_linear_op_df = lambda *_args, **_kwargs: pd.DataFrame(  # type: ignore[attr-defined]
         {

@@ -19,6 +19,7 @@ from frontier.execution_time_predictor.dsa_predictor import (
 )
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import _build_exact_feature_lookup
 from frontier.types import MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from tests.unit.structural_pd_harness import (
     DSA_FIXTURE_NAME,
     DSA_FIXTURE_PATH,
@@ -71,6 +72,12 @@ def _fit(**kwargs):
 def _load(tmp_path, model, rows, measurement=MeasurementType.KERNEL_ONLY):
     file = tmp_path / ("dsa_attention.csv" if measurement is MeasurementType.CUDA_EVENT else "dsa_attention_kernel_only.csv")
     pd.DataFrame(rows).to_csv(file, index=False)
+    stage_existing_test_files(
+        [file],
+        producer_family="dsa_attention",
+        vllm_version_label="v0.28.0",
+        measurement_family=measurement.value,
+    )
     return load_dsa_dataframe(str(file), model, 8, 64, measurement)
 
 
@@ -183,6 +190,12 @@ def test_one_token_context_band_never_expands_through_an_unmeasured_hole(tmp_pat
     rows = [_row(model, [1], [context], variant=variant, prefill=False) for context in sorted(measured_contexts)]
     path = tmp_path / "dsa_attention_kernel_only.csv"
     pd.DataFrame(rows).to_csv(path, index=False)
+    stage_existing_test_files(
+        [path],
+        producer_family="dsa_attention",
+        vllm_version_label="v0.28.0",
+        measurement_family="KERNEL_ONLY",
+    )
     loaded = load_dsa_dataframe(str(path), model, 8, 64, MeasurementType.KERNEL_ONLY)
     predictor = DSAPredictor(train_dsa_models(loaded, _fit))
     for context in range(66):
@@ -394,6 +407,12 @@ def full_dummy_case(tmp_path, model, monkeypatch):
         row.update(runtime_versions=versions, device_name="NVIDIA H800", device_capability="sm90")
     serving = tmp_path / "dsa_attention_kernel_only.csv"
     pd.DataFrame(rows).to_csv(serving, index=False)
+    stage_existing_test_files(
+        [serving],
+        producer_family="dsa_attention",
+        vllm_version_label="v0.28.0",
+        measurement_family="KERNEL_ONLY",
+    )
     path = tmp_path / "dsa_full_dummy.json"
     admission = {"schema_version": SCHEMA, "verdict": "PASS", "evidence": []}
 
@@ -467,6 +486,12 @@ def test_full_dummy_real_loader_training_cache_and_runtime(full_dummy_case, tmp_
             linear[f"time_stats.{op}.kernel_count"] = 1
         linear_file = tmp_path / "linear_op_kernel_only.csv"
         linear.to_csv(linear_file, index=False)
+        stage_existing_test_files(
+            [linear_file],
+            producer_family="linear_op",
+            vllm_version_label="v0.28.0",
+            measurement_family="KERNEL_ONLY",
+        )
         train = lambda: manager._train_attn_models_for_cluster(
             ClusterType.DECODE, case.replica, owner._config, case.scheduler,
             str(linear_file), str(case.serving), set())
@@ -568,6 +593,7 @@ def test_full_dummy_rejects_unqualified_or_incomplete_input(full_dummy_case, fau
 
 
 def test_existing_full_dummy_producer_plan_stays_unqualified(full_dummy_case):
+    import hashlib
     from frontier.profiling.attention.dsa.full_dummy import main
     from tests.unit.test_dsa_full_dummy_profiling import PLAN_ARGS
 
@@ -575,11 +601,15 @@ def test_existing_full_dummy_producer_plan_stays_unqualified(full_dummy_case):
     output = case.path.parent / "event-plan.json"
     main(["plan", *PLAN_ARGS, "--output", str(output)])
     case.path.write_bytes(output.read_bytes())
+    case.admission["sidecar_sha256"] = hashlib.sha256(case.path.read_bytes()).hexdigest()
+    case.path.with_suffix(".admission.json").write_text(json.dumps(case.admission))
     with pytest.raises(DSACoverageError, match="gpu_execution_observed"):
         case.load()
     payload = json.loads(output.read_text())
     payload.update(gpu_execution_observed=True, kernel_only_qualified=True, consumer_admission=True)
     case.path.write_text(json.dumps(payload))
+    case.admission["sidecar_sha256"] = hashlib.sha256(case.path.read_bytes()).hexdigest()
+    case.path.with_suffix(".admission.json").write_text(json.dumps(case.admission))
     with pytest.raises(DSACoverageError, match="timing method"):
         case.load()
 

@@ -275,18 +275,24 @@ def test_v4_reader_rejects_each_invalid_row(tmp_path, mode, change):
         rows[index]["kernel_gap_us"] = {"negative": -1, "nan": float("nan"), "inf": float("inf")}[change]
     path = tmp_path / "kernel_gap.csv"
     pd.DataFrame(rows).to_csv(path, index=False)
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
+    stage_existing_test_files([path], producer_family="kernel_gap", measurement_family="KERNEL_ONLY")
     with pytest.raises(ValueError, match=f"one finite, non-negative.*execution_mode={mode}.*=8"):
         read_dsv4_kernel_gap_ms(str(path), 8)
 
 
 def test_readers_retain_tp_column_and_row_error_messages(tmp_path):
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
+
     path = tmp_path / "kernel_gap.csv"
     pd.DataFrame([{"execution_mode": "eager", "kernel_gap_us": 1}]).to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="kernel_gap", measurement_family="KERNEL_ONLY")
     for reader in (read_dsv4_kernel_gap_ms, read_kernel_gap_ms):
         with pytest.raises(ValueError, match="has no num_tensor_parallel_workers column, the TP size each row was measured at"):
             reader(str(path), 8)
     pd.DataFrame([{"execution_mode": name, "kernel_gap_us": 1, "num_tensor_parallel_workers": 1}
                   for name in DSV4_EXECUTION_MODES]).to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="kernel_gap", measurement_family="KERNEL_ONLY")
     with pytest.raises(ValueError, match="execution_mode=eager and num_tensor_parallel_workers=8"):
         read_kernel_gap_ms(str(path), 8)
 

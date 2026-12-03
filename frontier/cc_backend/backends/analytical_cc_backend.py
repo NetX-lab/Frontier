@@ -47,6 +47,8 @@ class AnalyticalCCBackend(BaseCCBackend):
         num_devices: int,
         *,
         vllm_spec=None,
+        admission_policy=None,
+        admission_snapshot=None,
     ) -> None:
         """
         Initialize the analytical CC backend.
@@ -65,6 +67,8 @@ class AnalyticalCCBackend(BaseCCBackend):
             network_device,
             num_devices,
             vllm_spec=vllm_spec,
+            admission_policy=admission_policy,
+            admission_snapshot=admission_snapshot,
         )
 
         self._bandwidth_gbps = config.network_bandwidth_gbps

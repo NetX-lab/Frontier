@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Any, Dict, List
 from uuid import uuid4
@@ -27,8 +26,10 @@ from frontier.execution_time_predictor.cache_io import (
     dataset_fingerprint,
 )
 from frontier.logger import init_logger
+from frontier.provenance.admission import has_admitted_or_present_input
 from frontier.training.base_trainer import BaseTrainer
 from frontier.types import MeasurementType
+from frontier.utils.admitted_io import read_admitted_csv
 
 
 logger = init_logger(__name__)
@@ -97,9 +98,22 @@ class GDNTrainer(BaseTrainer):
         self.identity: dict[str, Any] = {}
 
     def _load_dataset(self) -> pd.DataFrame:
-        if not os.path.isfile(self.dataset_path):
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
+        present, _ = has_admitted_or_present_input(
+            self.dataset_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="gdn_attention",
+        )
+        if not present:
             raise FileNotFoundError(f"GDN dataset not found: {self.dataset_path}")
-        frame = pd.read_csv(self.dataset_path)
+        frame = read_admitted_csv(
+            self.dataset_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="gdn_attention",
+        )
         validate_attention_profiling_dataframe(
             frame,
             GATED_DELTA_NET_ATTENTION_FAMILY,
@@ -137,7 +151,12 @@ class GDNTrainer(BaseTrainer):
         }
         selected_identity.update(
             model_name=self.model_name,
-            dataset_fingerprint=dataset_fingerprint(self.dataset_path),
+            dataset_fingerprint=dataset_fingerprint(
+                self.dataset_path,
+                policy=policy,
+                snapshot=snapshot,
+                producer_family="gdn_attention",
+            ),
         )
         self.identity = validate_gdn_artifact_identity(selected_identity)
 

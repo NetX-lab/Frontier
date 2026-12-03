@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 from typing import Optional, TYPE_CHECKING
 
 from frontier.attention.memory import get_attention_kv_transfer_payload
+from frontier.provenance.admission import AdmissionPolicy, RunAdmissionSnapshot
 from frontier.types import ClusterType
 
 if TYPE_CHECKING:
@@ -19,10 +20,22 @@ class BaseKVCacheTransferPredictor(ABC):
         config: "BaseKVCacheTransferConfig",
         *,
         vllm_spec: Optional["VllmSimulatorSpec"] = None,
+        admission_policy: Optional[AdmissionPolicy] = None,
+        admission_snapshot: Optional[RunAdmissionSnapshot] = None,
     ) -> None:
         self._config = config
         self._vllm_spec = (
             vllm_spec if vllm_spec is not None else getattr(config, "_vllm_spec", None)
+        )
+        self._admission_snapshot = (
+            admission_snapshot
+            if admission_snapshot is not None
+            else getattr(config, "_admission_snapshot", None)
+        )
+        self._admission_policy = (
+            admission_policy
+            if admission_policy is not None
+            else getattr(config, "_admission_policy", None)
         )
 
     @abstractmethod

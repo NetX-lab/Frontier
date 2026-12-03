@@ -28,7 +28,9 @@ from frontier.execution_time_predictor.step5 import (
 )
 from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput
 from frontier.profiling.attention.step5_attn.rows import build_row, rows_to_dataframe
+from frontier.provenance import AdmissionPolicy
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 # Explicit root fixture launches, independent of sample count and trace totals.
@@ -44,6 +46,7 @@ def _replica(model):
     return SimpleNamespace(
         model_config=model, device="h800", model_name="stepfun-ai/Step-5-Preview",
         attn_tensor_parallel_size=8,
+        _admission_policy=AdmissionPolicy(allow_development_only=True),
     )
 
 
@@ -97,6 +100,13 @@ def _write(tmp_path, rows, measurement=MeasurementType.KERNEL_ONLY):
     frame = rows_to_dataframe(rows, measurement_type=measurement)
     path = tmp_path / "attention.csv"
     frame.to_csv(path, index=False)
+    stage_existing_test_files(
+        [path],
+        producer_family="step5_attention",
+        measurement_family=measurement.value,
+        verification_status="development_only",
+        admitted=False,
+    )
     return path
 
 
@@ -108,6 +118,8 @@ def _manager(cache, measurement=MeasurementType.KERNEL_ONLY):
     manager._all_dummy_mode = False
     manager._kernel_gap_ms = None
     manager._step5_kernel_gap_file_sha256 = {}
+    manager._admission_policy = AdmissionPolicy(allow_development_only=True)
+    manager._admission_snapshot = None
     for family in ("eager", "device_event", "kernel_only"):
         for prefix in ("_trained_models_", "_models_by_precision_", "_model_profiling_precision_"):
             setattr(manager, f"{prefix}{family}", {})
@@ -277,6 +289,13 @@ def test_step_bad_coverage_is_rejected_before_fit(model, tmp_path, change, messa
     for name, value in change.items():
         frame[name] = value
     frame.to_csv(path, index=False)
+    stage_existing_test_files(
+        [path],
+        producer_family="step5_attention",
+        measurement_family=MeasurementType.KERNEL_ONLY.value,
+        verification_status="development_only",
+        admitted=False,
+    )
     manager = _manager(tmp_path / "cache")
     manager._train_single_model = lambda **kwargs: pytest.fail("invalid coverage reached fit")
     with pytest.raises(ValueError, match=message):

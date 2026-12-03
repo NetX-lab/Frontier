@@ -64,6 +64,8 @@ class CollectiveSimCCBackend(BaseCCBackend):
         num_devices: int,
         *,
         vllm_spec=None,
+        admission_policy=None,
+        admission_snapshot=None,
     ) -> None:
         super().__init__(
             config,
@@ -72,6 +74,8 @@ class CollectiveSimCCBackend(BaseCCBackend):
             network_device,
             num_devices,
             vllm_spec=vllm_spec,
+            admission_policy=admission_policy,
+            admission_snapshot=admission_snapshot,
         )
 
         self._config: CollectiveSimCCBackendConfig = config

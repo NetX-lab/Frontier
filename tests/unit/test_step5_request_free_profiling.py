@@ -10,6 +10,8 @@ import pytest
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.attention.step5_attn.inputs import Step5ProfileInput, read_profile_inputs
 from frontier.profiling.attention.step5_attn.vllm_wrapper import VllmStep5AttentionWrapper
+from frontier.provenance import AdmissionPolicy
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 VLLM_VERSION = "step-5-preview"
@@ -114,7 +116,19 @@ def test_isolated_no_metadata_rows_do_not_claim_serving_idle_coverage(tmp_path, 
     path = tmp_path / "idle.csv"
     frame = rows_to_dataframe([row], measurement_type="KERNEL_ONLY")
     frame.to_csv(path, index=False)
-    replica = SimpleNamespace(model_config=config, device="h800", attn_tensor_parallel_size=8)
+    stage_existing_test_files(
+        [path],
+        producer_family="step5_attention",
+        measurement_family="KERNEL_ONLY",
+        verification_status="development_only",
+        admitted=False,
+    )
+    replica = SimpleNamespace(
+        model_config=config,
+        device="h800",
+        attn_tensor_parallel_size=8,
+        _admission_policy=AdmissionPolicy(allow_development_only=True),
+    )
     scheduler = SimpleNamespace(block_size=16, max_model_len=7168)
     assert row["native_workload"] == "isolated_no_metadata"
     assert frame.iloc[0].has_attention_metadata == 0
@@ -126,6 +140,13 @@ def test_isolated_no_metadata_rows_do_not_claim_serving_idle_coverage(tmp_path, 
     }
     frame["physical_scope"] = "native_attention_layer_without_tp_allreduce"
     frame.to_csv(path, index=False)
+    stage_existing_test_files(
+        [path],
+        producer_family="step5_attention",
+        measurement_family="KERNEL_ONLY",
+        verification_status="development_only",
+        admitted=False,
+    )
     with pytest.raises(ValueError, match="physical_scope"):
         load_step5_attention_rows(path, replica, scheduler, "KERNEL_ONLY")
     regular = build_row(config, Step5ProfileInput(layer, (1,), (0,), "decode"), tp=8,

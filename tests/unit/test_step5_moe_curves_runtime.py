@@ -26,7 +26,9 @@ from frontier.scheduler.utils.batch_builders import build_virtual_global_batch
 from frontier.scheduler.utils.ep_wave_inputs import dp_forward_shape, prepare_ep_wave_inputs
 from frontier.scheduler.utils.forward_start_agreement import bind_forward_start
 from frontier.scheduler.utils.layer_workload import materialize_layer_workload
+from frontier.provenance import AdmissionPolicy
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from tests.unit.test_moe_prediction_coverage import curve_rows
 from tests.unit.test_step5_measured_ffn import _config, _tables, _metadata
 from tests.unit.test_step5_measured_training import _row, _write
@@ -127,6 +129,12 @@ def runtime(request, curve_rows, tmp_path, monkeypatch):
         current = observations.copy()
         current['measurement_type'] = method.value
         current.to_csv(moe, index=False)
+        stage_existing_test_files(
+            [moe],
+            producer_family='moe',
+            measurement_family=method.value,
+            vllm_version_label='step-5-preview',
+        )
         attention_dir = directory / 'attention'
         attention_dir.mkdir()
         attention = _write(attention_dir, [_row(model, layer,
@@ -138,7 +146,14 @@ def runtime(request, curve_rows, tmp_path, monkeypatch):
     gap = tmp_path / 'gap.csv'
     pd.DataFrame(dict(execution_mode=['eager', 'cuda_graph'], num_tensor_parallel_workers=[8, 8],
         kernel_gap_us=[1., 2.])).to_csv(gap, index=False)
+    stage_existing_test_files(
+        [gap],
+        producer_family='kernel_gap',
+        measurement_family='CUDA_EVENT',
+        vllm_version_label='step-5-preview',
+    )
     config = _config()
+    config._admission_policy = AdmissionPolicy(allow_development_only=True)
     config.skip_cpu_overhead_modeling = True
     config.prediction_max_tokens_per_request = config.prediction_max_prefill_chunk_size = 32
     config.prediction_max_batch_size = 8

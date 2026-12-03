@@ -120,6 +120,8 @@ class GDNPredictor:
         model_architecture_profile: str | None = None,
         quant_signature: str | None = None,
         dataset_path: str | Path | None = None,
+        admission_policy: Any | None = None,
+        admission_snapshot: Any | None = None,
     ) -> "GDNPredictor":
         directory = Path(directory)
         manifest_path = directory / "gdn_manifest.json"
@@ -142,6 +144,8 @@ class GDNPredictor:
             model_architecture_profile=model_architecture_profile,
             quant_signature=quant_signature,
             dataset_path=dataset_path,
+            admission_policy=admission_policy,
+            admission_snapshot=admission_snapshot,
         )
         tasks = manifest.get("tasks")
         if not isinstance(tasks, list) or not tasks:
@@ -185,6 +189,8 @@ class GDNPredictor:
         model_architecture_profile: str | None,
         quant_signature: str | None,
         dataset_path: str | Path | None,
+        admission_policy: Any | None = None,
+        admission_snapshot: Any | None = None,
     ) -> None:
         expected: dict[str, Any] = {}
         if model_config is not None:
@@ -224,7 +230,12 @@ class GDNPredictor:
         if quant_signature is not None:
             expected["quant_signature"] = quant_signature
         if dataset_path is not None:
-            expected["dataset_fingerprint"] = dataset_fingerprint(dataset_path)
+            expected["dataset_fingerprint"] = dataset_fingerprint(
+                dataset_path,
+                policy=admission_policy,
+                snapshot=admission_snapshot,
+                producer_family="gdn_attention",
+            )
         mismatches = {
             key: (identity.get(key), value)
             for key, value in expected.items()

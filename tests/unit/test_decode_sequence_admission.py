@@ -8,6 +8,7 @@ import pytest
 
 from frontier.cc_backend import MeasuredCCBackend, MeasuredCCBackendConfig
 from frontier.profiling.collectives import step5_decode_sequence as sequence
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from frontier.profiling.collectives.vllm_collective_benchmark import write_csv
 from frontier.profiling.collectives.vllm_forward_collectives import call_bytes, step5_dispatch_row
 from frontier.types import ClusterType
@@ -30,9 +31,17 @@ def job_summary(directory, dp):
     [job] = [source["job"] for source in receipt["sources"] if source["topology"] == f"TP8 DP{dp} EP{8 * dp}"]
     header, *lines = STEP_H200.read_bytes().splitlines(keepends=True)
     prefix = f"{job},".encode()
-    path = directory / f"summary_dp{dp}.csv"
+    sub = directory / f"dp{dp}"
+    sub.mkdir(parents=True, exist_ok=True)
+    path = sub / f"summary_dp{dp}.csv"
     path.write_bytes(header.removeprefix(b"job,") + b"".join(
         line.removeprefix(prefix) for line in lines if line.startswith(prefix)))
+    stage_existing_test_files(
+        [path],
+        producer_family="collectives",
+        measurement_family="CUDA_EVENT",
+        vllm_version_label="step-5-preview",
+    )
     return path
 
 
@@ -183,6 +192,12 @@ def test_candidate_replaces_all_pooled_keys_preserving_tp_and_eager_curves(tmp_p
     assert all(r in candidate for r in untouched)
     path = tmp_path / "summary.csv"
     write_csv(path, candidate)
+    stage_existing_test_files(
+        [path],
+        producer_family="step5_decode_sequence",
+        measurement_family="CUDA_EVENT",
+        vllm_version_label="step-5-preview",
+    )
     original = MeasuredCCBackend(MeasuredCCBackendConfig(summary_csv_path=str(base_path),
                                                          collective_scaling_factors={}),
                                  ClusterType.DECODE, "h200", "h200_dgx", dp * 8)
@@ -333,8 +348,16 @@ def test_postrun_analyzer_reads_real_geometry_outputs_and_builds_both_candidates
         geometry = f"dp{dp}"
         base = job_summary(tmp_path, dp)
         candidate, _ = admission.build_candidate(admission.read_csv(base), rows[geometry])
-        candidate_path = tmp_path / f"candidate_{geometry}.csv"
+        candidate_dir = tmp_path / f"candidate_{geometry}"
+        candidate_dir.mkdir(parents=True, exist_ok=True)
+        candidate_path = candidate_dir / f"candidate_{geometry}.csv"
         write_csv(candidate_path, candidate)
+        stage_existing_test_files(
+            [candidate_path],
+            producer_family="step5_decode_sequence",
+            measurement_family="CUDA_EVENT",
+            vllm_version_label="step-5-preview",
+        )
         checks = admission.candidate_backend_checks(base, candidate_path, rows[geometry], geometry)
         assert checks["passed"]
         assert len(checks["exact_lookups"]) == 21

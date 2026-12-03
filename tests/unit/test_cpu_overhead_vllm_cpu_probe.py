@@ -779,6 +779,7 @@ def test_cpu_layout_receipts_pin_tables_and_original_source_bytes(model, table):
 
 def test_cpu_table_loader_warns_once_for_absence_and_stops_on_uncovered_keys(tmp_path, monkeypatch):
     from frontier.execution_time_predictor.profiling_dataframe_loaders import load_cpu_overhead_dataframe
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
 
     replica = SimpleNamespace(model_config=SimpleNamespace(get_name=lambda: "tiny"), attn_tensor_parallel_size=1)
     warnings = []
@@ -789,6 +790,7 @@ def test_cpu_table_loader_warns_once_for_absence_and_stops_on_uncovered_keys(tmp
     assert len(warnings) == 1 and str(absent) in str(warnings[0])
     path = tmp_path / "layouts.csv"
     _layout_rows().to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="cpu_overhead", measurement_family="CUDA_EVENT")
     for model, tp, layout in (("other", 1, "co-location"), ("tiny", 2, "co-location"),
                               ("tiny", 1, "pd-af-disaggregation")):
         query = SimpleNamespace(model_config=SimpleNamespace(get_name=lambda: model), attn_tensor_parallel_size=tp)
@@ -802,5 +804,6 @@ def test_cpu_table_loader_warns_once_for_absence_and_stops_on_uncovered_keys(tmp
     assert len(warnings) == 1
     empty = _layout_rows().iloc[:0]
     empty.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="cpu_overhead", measurement_family="CUDA_EVENT")
     with pytest.raises(ValueError, match=r"no rows.*Available.*groups: \[\]"):
         load_cpu_overhead_dataframe(str(path), replica, sys_arch="co-location")

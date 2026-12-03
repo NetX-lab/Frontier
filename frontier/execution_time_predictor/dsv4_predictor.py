@@ -33,7 +33,9 @@ from frontier.profiling.attention.dsv4_attn.replay_rows import (
 )
 from frontier.measurement_contracts.runtime_identity import canonical_json
 from frontier.profiling.moe.moe_profile_identity import BALANCED_ROUTING_SHA256
+from frontier.provenance.admission import has_admitted_or_present_input
 from frontier.types import MeasurementType
+from frontier.utils.admitted_io import read_admitted_csv
 
 TIME_STATS_PREFIX = "time_stats"
 TARGET_TIME, TARGET_GAP = "time", "gap"
@@ -50,11 +52,34 @@ _BOOLEAN_TOKENS = frozenset({"1", "true", "t", "yes", "y", "0", "false", "f", "n
 _REQUEST_COLUMNS = ("prefill_seq_lens", "prefill_kv_cache_sizes", "decode_kv_cache_sizes")
 
 
-def load_attention_dataframe(file_path, model, tp, block_size, measurement_type, *,
-                             float_precision=None):
+def load_attention_dataframe(
+    file_path,
+    model,
+    tp,
+    block_size,
+    measurement_type,
+    *,
+    float_precision=None,
+    admission_policy=None,
+    admission_snapshot=None,
+):
     """Read the replay-only V4 schema without passing it to the dense loader."""
+    present, _ = has_admitted_or_present_input(
+        file_path,
+        policy=admission_policy,
+        snapshot=admission_snapshot,
+        producer_family="dsv4_attention",
+    )
+    if not present:
+        raise DeepSeekV4CoverageError(f"V4 attention table missing: {file_path}")
     try:
-        rows = pd.read_csv(file_path, float_precision=float_precision)
+        rows = read_admitted_csv(
+            file_path,
+            policy=admission_policy,
+            snapshot=admission_snapshot,
+            producer_family="dsv4_attention",
+            float_precision=float_precision,
+        )
     except FileNotFoundError as exc:
         raise DeepSeekV4CoverageError(f"V4 attention table missing: {file_path}") from exc
     expected = {
@@ -180,15 +205,36 @@ def _row_features(row, model, path) -> DeepSeekV4BatchFeatures:
 def load_dsv4_attention_dataframe(
     attention_file: str, model_config, replica_config, block_size: int,
     measurement_type: MeasurementType,
+    *,
+    admission_policy=None,
+    admission_snapshot=None,
 ) -> pd.DataFrame:
     """Admit replay identity, layout, physical ownership and actual batch features."""
     path = dsv4_input_path(attention_file)
     if measurement_type is not MeasurementType.KERNEL_ONLY:
         _reject(path, "measurement_type", f"requires {MeasurementType.KERNEL_ONLY.value}, got {measurement_type}")
+    policy = (
+        admission_policy
+        if admission_policy is not None
+        else getattr(replica_config, "_admission_policy", None)
+    )
+    snapshot = (
+        admission_snapshot
+        if admission_snapshot is not None
+        else getattr(replica_config, "_admission_snapshot", None)
+    )
     tp = replica_config.attn_tensor_parallel_size
     try:
-        df = load_attention_dataframe(path, model_config, tp, block_size, measurement_type,
-                                     float_precision="round_trip")
+        df = load_attention_dataframe(
+            path,
+            model_config,
+            tp,
+            block_size,
+            measurement_type,
+            float_precision="round_trip",
+            admission_policy=policy,
+            admission_snapshot=snapshot,
+        )
         validate_measured_identity(df, model_config, replica_config, measurement_type)
         _require_column(df, "engine_cudagraph_mode", path)
         if (df.engine_cudagraph_mode.isna().any() or df.engine_cudagraph_mode.nunique() != 1

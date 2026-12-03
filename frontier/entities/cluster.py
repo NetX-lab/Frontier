@@ -149,6 +149,10 @@ class Cluster(BaseEntity):
 
         if vllm_spec is not None:
             cc_config._vllm_spec = vllm_spec
+        for attr in ("_admission_policy", "_admission_snapshot"):
+            value = getattr(self, attr, None) or getattr(self._config, attr, None)
+            if value is not None:
+                setattr(cc_config, attr, value)
 
         # Create and return the backend
         return CCBackendFactory.create(

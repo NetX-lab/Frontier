@@ -31,14 +31,21 @@ class KVCacheTransferPredictorRegistry(BaseRegistry):
         config: "BaseKVCacheTransferConfig",
         *,
         vllm_spec: Optional["VllmSimulatorSpec"] = None,
+        admission_policy=None,
+        admission_snapshot=None,
     ) -> BaseKVCacheTransferPredictor:
         if predictor_type not in cls._registry:
             raise ValueError(
                 f"KV cache transfer predictor type {predictor_type} is not registered"
             )
+        kwargs = {}
         if vllm_spec is not None:
-            return cls._registry[predictor_type](config, vllm_spec=vllm_spec)
-        return cls._registry[predictor_type](config)
+            kwargs["vllm_spec"] = vllm_spec
+        if admission_policy is not None:
+            kwargs["admission_policy"] = admission_policy
+        if admission_snapshot is not None:
+            kwargs["admission_snapshot"] = admission_snapshot
+        return cls._registry[predictor_type](config, **kwargs)
 
 
 KVCacheTransferPredictorRegistry.register(

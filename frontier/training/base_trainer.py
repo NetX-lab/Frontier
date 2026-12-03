@@ -24,6 +24,7 @@ from frontier.execution_time_predictor.prediction_model_identity import _build_e
 from frontier.execution_time_predictor.prediction_model_registry import PredictionModelRegistry
 from frontier.execution_time_predictor.shared_prediction_model_manager import ExecutionTimePredictionModelManager
 from frontier.logger import init_logger
+from frontier.provenance.admission import AdmissionPolicy, RunAdmissionSnapshot
 from frontier.config.precision_type import PrecisionType
 from frontier.config.config import RandomForrestExecutionTimePredictorConfig, LinearRegressionExecutionTimePredictorConfig
 from frontier.types import MeasurementType
@@ -48,6 +49,9 @@ class BaseTrainer(ABC):
     - _get_target_col(): Return target column name for each model
     """
     
+    _admission_policy: Optional[AdmissionPolicy] = None
+    _admission_snapshot: Optional[RunAdmissionSnapshot] = None
+
     def __init__(
         self,
         dataset_path: str,
@@ -72,6 +76,17 @@ class BaseTrainer(ABC):
         self._profiling_precision_source = None
         self._measurement_type = None
         self._measurement_type_source = None
+        self._admission_snapshot: Optional[RunAdmissionSnapshot] = kwargs.get("admission_snapshot")
+        explicit_policy = kwargs.get("admission_policy")
+        self._admission_policy: AdmissionPolicy = (
+            explicit_policy
+            if explicit_policy is not None
+            else (
+                self._admission_snapshot.policy
+                if self._admission_snapshot is not None
+                else AdmissionPolicy.strict()
+            )
+        )
         expected_measurement_type = kwargs.get("measurement_type")
         self._expected_measurement_type = (
             MeasurementType.from_string(expected_measurement_type)

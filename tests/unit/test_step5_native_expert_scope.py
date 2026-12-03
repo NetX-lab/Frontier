@@ -11,6 +11,7 @@ from frontier.config.model_config import BaseModelConfig
 from frontier.execution_time_predictor.step5 import step5_operator_training_rows
 from frontier.types import ClusterType, MeasurementType
 from tests.unit.predictor_cache_fixtures import trained_costs
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from tests.unit.test_step5_measured_ffn import _tables
 from test_step5_measured_public_predictor import _public_predictor
 from frontier.entities import Batch, EPBatchGroup, Request
@@ -136,6 +137,12 @@ def test_native_scope_invalidates_old_cache_and_reloads_the_new_pair(tmp_path, r
     model, rows = routed_rows
     linear, moe = _tables(tmp_path, model)
     rows.to_csv(moe, index=False)
+    stage_existing_test_files(
+        [moe],
+        producer_family="moe",
+        measurement_family="KERNEL_ONLY",
+        vllm_version_label="step-5-preview",
+    )
     select = step5.step5_operator_training_rows
 
     def old_identity(*args, **kwargs):

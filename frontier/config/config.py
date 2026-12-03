@@ -48,6 +48,11 @@ from frontier.spec_decode.proposer_profile import (
     load_decode_draft_proposer_latency_profile,
 )
 from frontier.config.utils import dataclass_to_dict
+from frontier.provenance.admission import (
+    AdmissionPolicy,
+    RunAdmissionSnapshot,
+    build_run_admission_snapshot,
+)
 from frontier.config.vllm_versions import (
     DEFAULT_VLLM_VERSION,
     UNSET,
@@ -67,6 +72,8 @@ from frontier.types import (
     RequestIntervalGeneratorType,
     RequestLengthGeneratorType,
     CCBackendType,
+    KVCacheTransferType,
+    MeasurementType,
 )
 from frontier.utils.output_paths import (
     build_metrics_run_output_dir,
@@ -165,6 +172,37 @@ def _attach_vllm_spec_to_cluster_config(
         child = getattr(cluster_config, attr_name, None)
         if child is not None:
             child._vllm_spec = spec
+
+
+def _attach_admission_to_cluster_config(
+    cluster_config: Any,
+    policy: Optional[AdmissionPolicy],
+    snapshot: Optional[RunAdmissionSnapshot],
+) -> None:
+    """Propagate consumer admission policy and pinned snapshot privately onto sub-configs."""
+    if cluster_config is None:
+        return
+    cluster_config._admission_policy = policy
+    cluster_config._admission_snapshot = snapshot
+    for attr_name in (
+        "cc_backend_config",
+        "execution_time_predictor_config",
+        "replica_scheduler_config",
+        "cluster_scheduler_config",
+        "replica_config",
+        "prefill_replica_config",
+        "decode_replica_config",
+        "decode_attn_replica_config",
+        "decode_ffn_replica_config",
+    ):
+        child = getattr(cluster_config, attr_name, None)
+        if child is not None:
+            child._admission_policy = policy
+            child._admission_snapshot = snapshot
+            spec_cfg = getattr(child, "speculative_decoding_config", None)
+            if spec_cfg is not None:
+                spec_cfg._admission_policy = policy
+                spec_cfg._admission_snapshot = snapshot
 
 
 def _role_replica_configs(cluster_config: Any) -> List[Any]:
@@ -438,6 +476,20 @@ class SimulationConfig(ABC):
         },
     )
     _vllm_spec: Optional[VllmSimulatorSpec] = field(
+        default=None,
+        init=False,
+        repr=False,
+        compare=False,
+        metadata={"include_in_cli": False},
+    )
+    _admission_policy: Optional[AdmissionPolicy] = field(
+        default=None,
+        init=False,
+        repr=False,
+        compare=False,
+        metadata={"include_in_cli": False},
+    )
+    _admission_snapshot: Optional[RunAdmissionSnapshot] = field(
         default=None,
         init=False,
         repr=False,
@@ -721,6 +773,21 @@ class SimulationConfig(ABC):
             if child is not None:
                 child._vllm_spec = spec
 
+    def _propagate_admission(
+        self,
+        policy: Optional[AdmissionPolicy],
+        snapshot: Optional[RunAdmissionSnapshot],
+    ) -> None:
+        """Attach consumer admission policy and pinned snapshot privately onto sub-configs."""
+        self._admission_policy = policy
+        self._admission_snapshot = snapshot
+        _attach_admission_to_cluster_config(getattr(self, "cluster_config", None), policy, snapshot)
+        for attr_name in ("kv_cache_transfer_config", "m2n_transfer_config"):
+            child = getattr(self, attr_name, None)
+            if child is not None:
+                child._admission_policy = policy
+                child._admission_snapshot = snapshot
+
     def _resolve_vllm_version(self) -> None:
         """Select the version spec and resolve the settings it decides.
 
@@ -732,8 +799,201 @@ class SimulationConfig(ABC):
         spec = get_vllm_simulator_spec(self.vllm_version)
         self._vllm_spec = spec
         self._propagate_vllm_spec(spec)
+        strict_policy = AdmissionPolicy.strict(expected_vllm_version=spec.label)
+        self._propagate_admission(strict_policy, None)
         global_vars.set_vllm_version(self.vllm_version)
         self.decode_cuda_graph_mode = self._resolve_decode_cuda_graph_mode()
+
+    def pin_admission_snapshot(self) -> RunAdmissionSnapshot:
+        """Pin all configured profiling inputs into an immutable ``RunAdmissionSnapshot``."""
+        from pathlib import Path
+        from frontier.attention.model_binding import resolve_runtime_attention_family
+        from frontier.execution_time_predictor.measurement_input_paths import (
+            ENGINE_STEP_TABLE_STEMS,
+            resolve_common_input_path,
+            resolve_event_measurement_type,
+            resolve_measurement_input_paths,
+            substitute_input_path,
+        )
+
+        spec = self._get_vllm_spec()
+        policy = AdmissionPolicy.strict(expected_vllm_version=spec.label)
+        clusters = self.get_clusters()
+        existing = getattr(self, "_admission_snapshot", None)
+        if existing is not None and existing.policy == policy:
+            self._propagate_admission(policy, existing)
+            for cluster_config in clusters.values():
+                _attach_admission_to_cluster_config(cluster_config, policy, existing)
+            return existing
+
+        required_inputs: list[Any] = []
+        optional_inputs: list[Any] = []
+
+        for cluster_type, cluster_config in clusters.items():
+            cc_config = getattr(cluster_config, "cc_backend_config", None)
+            replica = getattr(cluster_config, "replica_config", None)
+            if cc_config is not None:
+                cc_type = cc_config.get_type()
+                cc_prof_dir = str(getattr(cc_config, "profiling_data_dir", "")).replace(
+                    "{VLLM_VERSION}", spec.label
+                )
+                net_dev = replica.network_device if replica is not None else ""
+                if cc_type == CCBackendType.MEASURED:
+                    summary_tmpl = getattr(cc_config, "summary_csv_path", "")
+                    if summary_tmpl:
+                        summary_path = substitute_input_path(
+                            summary_tmpl.replace("{profiling_data_dir}", cc_prof_dir),
+                            device=replica.device if replica is not None else "",
+                            model=replica.model_config.get_name() if replica is not None else "",
+                            network_device=net_dev,
+                            cluster_type=cluster_type,
+                            vllm_spec=spec,
+                        )
+                        required_inputs.append(
+                            (summary_path, ("collectives", "step5_decode_sequence"))
+                        )
+                elif cc_type == CCBackendType.VIDUR and replica is not None:
+                    for attr in ("all_reduce_input_file", "send_recv_input_file"):
+                        tmpl = getattr(cc_config, attr, "")
+                        if tmpl:
+                            resolved_cc = substitute_input_path(
+                                tmpl.replace("{profiling_data_dir}", cc_prof_dir),
+                                device=replica.device,
+                                model=replica.model_config.get_name(),
+                                network_device=net_dev,
+                                cluster_type=cluster_type,
+                                vllm_spec=spec,
+                            )
+                            if resolved_cc:
+                                optional_inputs.append((resolved_cc, "collectives"))
+
+            if replica is None:
+                continue
+
+            spec_cfg = getattr(replica, "speculative_decoding_config", None)
+            proposer_file = getattr(spec_cfg, "decode_draft_proposer_latency_profile_file", "") if spec_cfg else ""
+            if proposer_file:
+                required_inputs.append((proposer_file, None, "proposer_profile"))
+
+            pred_cfg = getattr(cluster_config, "execution_time_predictor_config", None)
+            if (
+                pred_cfg is None
+                or getattr(pred_cfg, "enable_dummy_mode", False)
+                or pred_cfg.get_type() == ExecutionTimePredictorType.ROOFLINE
+            ):
+                continue
+
+            model_cfg = replica.model_config
+            model_name = model_cfg.get_name()
+            attn_family = resolve_runtime_attention_family(model_cfg).family_id
+            attn_family_candidates: Any = (
+                "dsa_attention"
+                if attn_family == "dsa_attention"
+                else (
+                    "dsv4_attention"
+                    if attn_family == "dsv4_attention"
+                    else (
+                        "step5_attention"
+                        if attn_family == "step5_attention"
+                        else "attention"
+                    )
+                )
+            )
+            event_mt = resolve_event_measurement_type(replica)
+            for mt in dict.fromkeys((event_mt, MeasurementType.KERNEL_ONLY)):
+                paths = resolve_measurement_input_paths(
+                    pred_cfg,
+                    mt,
+                    device=replica.device,
+                    model=model_name,
+                    network_device=replica.network_device,
+                    cluster_type=cluster_type,
+                    vllm_spec=spec,
+                )
+                if paths.compute:
+                    optional_inputs.append((paths.compute, "linear_op"))
+                if paths.moe and model_cfg.is_moe:
+                    optional_inputs.append((paths.moe, "moe"))
+                if paths.attention:
+                    if attn_family == "dsa_attention":
+                        from frontier.execution_time_predictor.dsa_predictor import dsa_input_path
+                        attn_path = dsa_input_path(paths.attention)
+                        optional_inputs.append((attn_path, attn_family_candidates))
+                        full_dummy = str(Path(attn_path).with_name("dsa_full_dummy.json"))
+                        optional_inputs.append((full_dummy, None, "dsa_full_dummy"))
+                    elif attn_family == "dsv4_attention":
+                        from frontier.execution_time_predictor.dsv4_predictor import dsv4_input_path
+                        optional_inputs.append((dsv4_input_path(paths.attention), attn_family_candidates))
+                    else:
+                        optional_inputs.append((paths.attention, attn_family_candidates))
+                if paths.all_reduce:
+                    optional_inputs.append((paths.all_reduce, "collectives"))
+                if paths.send_recv:
+                    optional_inputs.append((paths.send_recv, "collectives"))
+                if paths.cpu_overhead and not getattr(pred_cfg, "skip_cpu_overhead_modeling", False):
+                    optional_inputs.append((paths.cpu_overhead, "cpu_overhead"))
+
+            for common_name, common_fam in (
+                ("kernel_gap", "kernel_gap"),
+                ("pp_stage_boundary", "pp_stage_boundary"),
+                ("pp_receiver_head", "pp_stage_boundary"),
+                ("pp_producer_send_path", "pp_stage_boundary"),
+                ("pp_prefill_consumer_active", "pp_stage_boundary"),
+                *((stem, "engine_step_ops") for stem in ENGINE_STEP_TABLE_STEMS),
+            ):
+                common_path = resolve_common_input_path(
+                    pred_cfg,
+                    common_name,
+                    device=replica.device,
+                    model=model_name,
+                    network_device=replica.network_device,
+                    cluster_type=cluster_type,
+                    vllm_spec=spec,
+                )
+                if common_path:
+                    optional_inputs.append((common_path, common_fam))
+
+            if model_cfg.get_num_gdn_layers() > 0:
+                gdn_path = substitute_input_path(
+                    getattr(pred_cfg, "gdn_input_file", ""),
+                    device=replica.device,
+                    model=model_name,
+                    cluster_type=cluster_type,
+                    vllm_spec=spec,
+                )
+                if gdn_path:
+                    optional_inputs.append((gdn_path, "gdn_attention"))
+
+        if self.is_disaggregated_mode():
+            kv_cfg = getattr(self, "kv_cache_transfer_config", None)
+            if kv_cfg is not None and kv_cfg.get_type() == KVCacheTransferType.MEASURED:
+                prefill_replica = (
+                    getattr(self.cluster_config, "prefill_replica_config", None)
+                    or getattr(self.cluster_config, "replica_config", None)
+                )
+                if prefill_replica is not None:
+                    nixl_tmpl = getattr(kv_cfg, "nixl_read_profile", "")
+                    if nixl_tmpl:
+                        nixl_path = substitute_input_path(
+                            nixl_tmpl,
+                            device=prefill_replica.device,
+                            model=prefill_replica.model_config.get_name(),
+                            network_device=prefill_replica.network_device,
+                            vllm_spec=spec,
+                        )
+                        if nixl_path:
+                            required_inputs.append((nixl_path, "nixl_kv_read"))
+
+        snapshot = build_run_admission_snapshot(
+            required_inputs,
+            policy=policy,
+            vllm_version_label=spec.label,
+            optional_inputs=optional_inputs,
+        )
+        self._propagate_admission(policy, snapshot)
+        for cluster_config in clusters.values():
+            _attach_admission_to_cluster_config(cluster_config, policy, snapshot)
+        return snapshot
 
     def _resolve_decode_cuda_graph_mode(self) -> str:
         """Resolve the decode CUDA Graph mode of co-location and PDD replicas."""
@@ -892,6 +1152,11 @@ class SimulationConfig(ABC):
             clusters = {ClusterType.MONOLITHIC: self.cluster_config}
         for cluster_config in clusters.values():
             _attach_vllm_spec_to_cluster_config(cluster_config, spec)
+            _attach_admission_to_cluster_config(
+                cluster_config,
+                getattr(self, "_admission_policy", None),
+                getattr(self, "_admission_snapshot", None),
+            )
         return clusters
 
     def is_disaggregated_mode(self) -> bool:
