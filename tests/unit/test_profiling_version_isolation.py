@@ -1073,3 +1073,145 @@ def test_pure_cpu_subprocess_dry_run_all_four_families(
     assert json_start != -1, f"Expected JSON in stdout for {module_name}, got:\n{proc.stdout}"
     payload = json.loads(proc.stdout[json_start:])
     assert expected_keys <= set(payload.keys())
+
+
+# ---------------------------------------------------------------------------
+# (f) Module-level symtable + AST undefined global/free reference audit
+# ---------------------------------------------------------------------------
+
+_MODULE_DUNDERS = frozenset(
+    {
+        "__class__",
+        "__name__",
+        "__file__",
+        "__doc__",
+        "__package__",
+        "__spec__",
+        "__annotations__",
+        "__builtins__",
+        "__cached__",
+        "__loader__",
+        "__path__",
+        "__all__",
+    }
+)
+
+
+def _collect_ast_target_names(node: ast.AST) -> set[str]:
+    names: set[str] = set()
+    if isinstance(node, ast.Name):
+        names.add(node.id)
+    elif isinstance(node, (ast.Tuple, ast.List)):
+        for elt in node.elts:
+            names.update(_collect_ast_target_names(elt))
+    elif isinstance(node, ast.Starred):
+        names.update(_collect_ast_target_names(node.value))
+    return names
+
+
+def _collect_module_bindings(stmts: list[ast.stmt]) -> set[str]:
+    bound: set[str] = set()
+    for stmt in stmts:
+        if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            bound.add(stmt.name)
+        elif isinstance(stmt, ast.Import):
+            for alias in stmt.names:
+                bound.add(alias.asname or alias.name.split(".", 1)[0])
+        elif isinstance(stmt, ast.ImportFrom):
+            for alias in stmt.names:
+                if alias.name != "*":
+                    bound.add(alias.asname or alias.name)
+        elif isinstance(stmt, ast.Assign):
+            for target in stmt.targets:
+                bound.update(_collect_ast_target_names(target))
+        elif isinstance(stmt, ast.AnnAssign):
+            if stmt.value is not None:
+                bound.update(_collect_ast_target_names(stmt.target))
+        elif isinstance(stmt, ast.AugAssign):
+            bound.update(_collect_ast_target_names(stmt.target))
+        elif isinstance(stmt, ast.If):
+            bound.update(_collect_module_bindings(stmt.body))
+            bound.update(_collect_module_bindings(stmt.orelse))
+        elif isinstance(stmt, ast.Try):
+            bound.update(_collect_module_bindings(stmt.body))
+            for handler in stmt.handlers:
+                if handler.name:
+                    bound.add(handler.name)
+                bound.update(_collect_module_bindings(handler.body))
+            bound.update(_collect_module_bindings(stmt.orelse))
+            bound.update(_collect_module_bindings(stmt.finalbody))
+        elif isinstance(stmt, (ast.With, ast.AsyncWith)):
+            for item in stmt.items:
+                if item.optional_vars is not None:
+                    bound.update(_collect_ast_target_names(item.optional_vars))
+            bound.update(_collect_module_bindings(stmt.body))
+        elif isinstance(stmt, (ast.For, ast.AsyncFor)):
+            bound.update(_collect_ast_target_names(stmt.target))
+            bound.update(_collect_module_bindings(stmt.body))
+            bound.update(_collect_module_bindings(stmt.orelse))
+    return bound
+
+
+def _find_undefined_global_references(rel_path: str, source: str) -> list[str]:
+    import builtins
+    import symtable
+
+    allowed = frozenset(dir(builtins)) | _MODULE_DUNDERS
+    tree = ast.parse(source, filename=rel_path)
+    table = symtable.symtable(source, rel_path, "exec")
+    module_bound = _collect_module_bindings(tree.body)
+    issues: list[str] = []
+
+    def _walk(st: symtable.SymbolTable, defined_above: set[str]) -> None:
+        local_defined = set(defined_above)
+        if st.get_type() != "module":
+            for sym in st.get_symbols():
+                if sym.is_local() or sym.is_parameter() or sym.is_imported():
+                    local_defined.add(sym.get_name())
+        for sym in st.get_symbols():
+            name = sym.get_name()
+            if (
+                sym.is_referenced()
+                and not (sym.is_local() or sym.is_parameter() or sym.is_imported())
+            ):
+                if name in allowed or name in defined_above:
+                    continue
+                if sym.is_global():
+                    if name not in module_bound:
+                        issues.append(
+                            f"{rel_path}:{st.get_lineno()}:{st.get_name()}: undefined global {name!r}"
+                        )
+                elif sym.is_free():
+                    issues.append(
+                        f"{rel_path}:{st.get_lineno()}:{st.get_name()}: undefined free {name!r}"
+                    )
+                elif st.get_type() == "module" and name not in module_bound:
+                    issues.append(
+                        f"{rel_path}:{st.get_lineno()}:{st.get_name()}: undefined module name {name!r}"
+                    )
+        next_defined = defined_above if st.get_type() == "class" else local_defined
+        for child in st.get_children():
+            _walk(child, next_defined)
+
+    _walk(table, set())
+    return issues
+
+
+def test_profiling_modules_have_no_undefined_global_references() -> None:
+    planted = _find_undefined_global_references(
+        "planted/missing_global.py",
+        (
+            "class Block:\n"
+            "    nullcontext = 1\n"
+            "    def forward(self):\n"
+            "        with nullcontext():\n"
+            "            return 1\n"
+        ),
+    )
+    assert any("undefined global 'nullcontext'" in item for item in planted), planted
+
+    issues: list[str] = []
+    for path in _profiling_python_files():
+        rel = path.relative_to(PROFILING_ROOT).as_posix()
+        issues.extend(_find_undefined_global_references(rel, path.read_text(encoding="utf-8")))
+    assert issues == [], "Undefined global/free references:\n" + "\n".join(issues)
