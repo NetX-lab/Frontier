@@ -95,6 +95,18 @@ class VllmV1SchedulerConfig(BaseReplicaSchedulerConfig):
     names: --vllm_v1_scheduler_config_* instead of --v_l_l_mv1_scheduler_config_*
     """
 
+    async_scheduling: bool = field(
+        default=False,
+        metadata={
+            "help": "Model vLLM's async scheduling: the EngineCore batch queue "
+            "holds one batch more than the pipeline stages, and a unified "
+            "DECODE engine schedules a request again while its step is in "
+            "flight. Supported at PP1 for PREFILL, unified DECODE and "
+            "ordinary-cache MONOLITHIC DP1. Off by default (one batch per "
+            "pipeline stage); vLLM enables it unless an incompatible option "
+            "disables it.",
+        },
+    )
     max_tokens_in_batch: int = field(
         default=16384,
         metadata={
@@ -321,6 +333,8 @@ class VllmV1SchedulerConfig(BaseReplicaSchedulerConfig):
     )
 
     def __post_init__(self) -> None:
+        if type(self.async_scheduling) is not bool:
+            raise ValueError("async_scheduling must be a boolean")
         allowed_modes = {"memory_planner", "memory_planner_profiled", "explicit"}
         if self.num_blocks_mode not in allowed_modes:
             raise ValueError(

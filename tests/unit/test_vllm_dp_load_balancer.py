@@ -34,6 +34,7 @@ from frontier.config import (
     StickyLORClusterSchedulerConfig,
     StickyRoundRobinClusterSchedulerConfig,
     SyntheticRequestGeneratorConfig,
+    TraceRequestGeneratorConfig,
     VllmLoadBalancingClusterSchedulerConfig,
     VllmV1SchedulerConfig,
 )
@@ -41,6 +42,7 @@ from frontier.config import global_vars
 from frontier.config.cluster_scheduler_config import BaseClusterSchedulerConfig
 from frontier.config.flat_dataclass import create_flat_dataclass
 from frontier.config.utils import get_all_subclasses
+from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION
 from frontier.entities import Cluster, Request
 from frontier.scheduler.cluster_scheduler.cluster_scheduler_registry import (
     ClusterSchedulerRegistry,
@@ -78,7 +80,7 @@ def reset_simulation_globals():
 
 
 def test_selection_weights_waiting_four_times_against_running() -> None:
-    balancer = VllmDPLoadBalancer(2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     # Engine 0 scores 4*1 + 0 = 4; engine 1 scores 4*0 + 3 = 3.
     balancer.frontend_counts = [RequestLoad(1, 0), RequestLoad(0, 3)]
 
@@ -86,30 +88,30 @@ def test_selection_weights_waiting_four_times_against_running() -> None:
 
 
 def test_selection_weight_is_exactly_four_at_the_boundary() -> None:
-    balancer = VllmDPLoadBalancer(2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     # 4*1 + 0 == 4*0 + 4, so the tie falls to the lowest index.
     balancer.frontend_counts = [RequestLoad(1, 0), RequestLoad(0, 4)]
     assert balancer.select(0.0) == 0
 
-    balancer = VllmDPLoadBalancer(2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     # One more running unit on engine 1 breaks the tie the other way.
     balancer.frontend_counts = [RequestLoad(1, 0), RequestLoad(0, 5)]
     assert balancer.select(0.0) == 0
 
-    balancer = VllmDPLoadBalancer(2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.frontend_counts = [RequestLoad(1, 1), RequestLoad(0, 4)]
     assert balancer.select(0.0) == 1
 
 
 def test_equal_scores_always_choose_the_lowest_engine_index() -> None:
-    balancer = VllmDPLoadBalancer(4)
+    balancer = VllmDPLoadBalancer(4, placement_variant="weighted_waiting")
     balancer.frontend_counts = [RequestLoad(2, 1)] * 4
 
     assert balancer.select(0.0) == 0
 
 
 def test_local_reservations_spread_requests_between_snapshots() -> None:
-    balancer = VllmDPLoadBalancer(2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
 
     # Counts start empty, and nothing is published in between, so the local
     # waiting reservation is the only thing that moves the choice.
@@ -117,7 +119,7 @@ def test_local_reservations_spread_requests_between_snapshots() -> None:
 
 
 def test_a_published_snapshot_replaces_local_reservations() -> None:
-    balancer = VllmDPLoadBalancer(2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.select(0.0)
     balancer.select(0.0)
     assert balancer.frontend_counts == [RequestLoad(1, 0), RequestLoad(1, 0)]
@@ -130,7 +132,7 @@ def test_a_published_snapshot_replaces_local_reservations() -> None:
 
 
 def test_one_engine_always_selects_lane_zero() -> None:
-    balancer = VllmDPLoadBalancer(1)
+    balancer = VllmDPLoadBalancer(1, placement_variant="weighted_waiting")
 
     assert [balancer.select(0.0), balancer.select(0.5), balancer.select(9.0)] == [0] * 3
 
@@ -141,7 +143,7 @@ def test_one_engine_always_selects_lane_zero() -> None:
 
 
 def test_the_first_publish_waits_only_the_collection_interval() -> None:
-    balancer = VllmDPLoadBalancer(2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
 
     # 50 ms, because the reference's `wait_for - elapsed` is deeply negative on
     # its first iteration and `min_timeout` decides.
@@ -149,7 +151,7 @@ def test_the_first_publish_waits_only_the_collection_interval() -> None:
 
 
 def test_changed_counts_republish_after_the_changed_interval() -> None:
-    balancer = VllmDPLoadBalancer(2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 0, 0, RequestLoad(1, 0))
     # First publish consumes the collection wait.
     balancer.select(0.06)
@@ -162,7 +164,7 @@ def test_changed_counts_republish_after_the_changed_interval() -> None:
 
 
 def test_unchanged_counts_republish_after_the_idle_interval() -> None:
-    balancer = VllmDPLoadBalancer(2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 0, 0, RequestLoad(1, 0))
     balancer.select(0.06)
 
@@ -172,7 +174,7 @@ def test_unchanged_counts_republish_after_the_idle_interval() -> None:
 
 
 def test_a_newer_step_latches_the_previous_counts_when_changes_are_pending() -> None:
-    balancer = VllmDPLoadBalancer(2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 0, 0, RequestLoad(1, 0))
     assert balancer.last_step_counts is None
 
@@ -193,7 +195,7 @@ def test_a_newer_step_latches_the_previous_counts_when_changes_are_pending() -> 
 
 
 def test_a_newer_step_without_pending_changes_latches_nothing() -> None:
-    balancer = VllmDPLoadBalancer(2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 0, 0, RequestLoad(1, 0))
     balancer.select(0.06)
     assert balancer.stats_changed is False
@@ -207,7 +209,7 @@ def test_a_newer_step_without_pending_changes_latches_nothing() -> None:
 def test_peer_engines_reporting_one_forward_do_not_latch_a_snapshot() -> None:
     """Both attention-DP lanes of one shared forward carry the same key."""
 
-    balancer = VllmDPLoadBalancer(2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 0, 3, RequestLoad(1, 0))
     assert balancer.last_report_step == 3
 
@@ -220,7 +222,7 @@ def test_peer_engines_reporting_one_forward_do_not_latch_a_snapshot() -> None:
 
 
 def test_an_unchanged_report_changes_nothing_at_all() -> None:
-    balancer = VllmDPLoadBalancer(2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 0, 0, RequestLoad(1, 1))
     before = (
         list(balancer.engine_counts),
@@ -242,7 +244,7 @@ def test_an_unchanged_report_changes_nothing_at_all() -> None:
 
 
 def test_an_out_of_order_step_warns_and_still_applies_the_counts(caplog) -> None:
-    balancer = VllmDPLoadBalancer(2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 0, 7, RequestLoad(1, 0))
 
     with caplog.at_level("WARNING"):
@@ -260,7 +262,7 @@ def test_an_out_of_order_step_warns_and_still_applies_the_counts(caplog) -> None
 
 
 def test_a_report_on_its_deadline_is_processed_before_that_publish() -> None:
-    balancer = VllmDPLoadBalancer(2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 0, 0, RequestLoad(1, 0))
     assert balancer.next_publish_ms == 50
 
@@ -274,7 +276,7 @@ def test_a_report_on_its_deadline_is_processed_before_that_publish() -> None:
 
 
 def test_a_selection_on_a_passed_deadline_sees_the_new_snapshot() -> None:
-    balancer = VllmDPLoadBalancer(2)
+    balancer = VllmDPLoadBalancer(2, placement_variant="weighted_waiting")
     balancer.report(0.0, 1, 0, RequestLoad(0, 6))
     assert balancer.frontend_counts == [RequestLoad(0, 0), RequestLoad(0, 0)]
 
@@ -284,7 +286,7 @@ def test_a_selection_on_a_passed_deadline_sees_the_new_snapshot() -> None:
 
 
 def test_several_reports_inside_one_millisecond_stay_in_one_publish_window() -> None:
-    balancer = VllmDPLoadBalancer(3)
+    balancer = VllmDPLoadBalancer(3, placement_variant="weighted_waiting")
     for engine in range(3):
         balancer.report(0.0001 * engine, engine, 0, RequestLoad(engine + 1, 0))
 
@@ -336,11 +338,23 @@ def _policy_scheduler(
     num_pipeline_stages: int = 1,
     num_layers: int = 4,
     cluster_type: ClusterType = ClusterType.MONOLITHIC,
+    vllm_version: str = DEFAULT_VLLM_VERSION,
     replica_scheduler_config=None,
     cluster_scheduler_config=None,
+    request_generator_config=None,
+    stage_costs=None,
 ):
-    """Build a real cluster scheduler through the real constructor path."""
+    """Build a real cluster scheduler through the real constructor path.
 
+    `stage_costs` is a predictor class built from the replica config and the
+    replica ids; without it the lanes have no predictor and cannot run stages.
+
+    These cases build a `ClusterConfig` instead of a `SimulationConfig`, so the
+    simulated vLLM version is latched here, as `SimulationConfig.__post_init__`
+    latches it in a run.
+    """
+
+    global_vars.set_vllm_version(vllm_version)
     model = _model(is_moe=is_moe, num_layers=num_layers)
     original = BaseModelConfig.create_from_name
     patch.setattr(
@@ -370,7 +384,7 @@ def _policy_scheduler(
         memory_margin_fraction=0.1,
         **moe_fields,
     )
-    generator_config = SyntheticRequestGeneratorConfig(
+    generator_config = request_generator_config or SyntheticRequestGeneratorConfig(
         num_requests=2,
         length_generator_config=FixedRequestLengthGeneratorConfig(
             prefill_tokens=8, decode_tokens=2
@@ -404,7 +418,7 @@ def _policy_scheduler(
         config=cluster_config,
         cluster=cluster,
         request_generator_config=generator_config,
-        predictor=None,
+        predictor=None if stage_costs is None else stage_costs(replica_config, cluster.replicas),
     )
 
 
@@ -545,6 +559,101 @@ def test_the_supported_shapes_construct(
     assert len(scheduler._load_balancer.engine_counts) == attn_dp
 
 
+@pytest.mark.parametrize("is_moe,attn_dp", [(True, 4), (True, 1), (False, 1)])
+def test_decode_pp1_shapes_construct(is_moe, attn_dp) -> None:
+    with pytest.MonkeyPatch.context() as patch:
+        scheduler = _policy_scheduler(
+            patch, cluster_type=ClusterType.DECODE,
+            is_moe=is_moe, attn_dp=attn_dp, moe_ep=attn_dp,
+        )
+    assert len(scheduler._load_balancer.engine_counts) == attn_dp
+
+
+@pytest.mark.parametrize(
+    "kwargs,message",
+    [
+        (dict(cluster_type=ClusterType.PREFILL, num_pipeline_stages=2), "PP1 only"),
+        (dict(cluster_type=ClusterType.DECODE, num_replicas=2), "one DECODE Replica"),
+        (dict(cluster_type=ClusterType.DECODE, num_pipeline_stages=2), "PP1 only"),
+        (dict(cluster_type=ClusterType.DECODE, is_moe=False), "share no stage-0 forward"),
+    ],
+)
+def test_decode_extension_keeps_unsupported_shapes_rejected(kwargs, message) -> None:
+    with pytest.MonkeyPatch.context() as patch:
+        with pytest.raises(ValueError, match=message):
+            _policy_scheduler(patch, **kwargs)
+
+
+def test_decode_admission_holds_its_forward_key_until_completion() -> None:
+    with pytest.MonkeyPatch.context() as patch:
+        scheduler = _policy_scheduler(
+            patch, cluster_type=ClusterType.DECODE,
+            vllm_version="v0.28.0",
+        )
+        request = _request()
+        request._num_processed_tokens = request.num_prefill_tokens
+        request._is_prefill_complete = True
+        request._prefill_completed_at = 0.0
+        request.on_arrival(0.0, ClusterType.DECODE)
+        replica_id, lane_id = scheduler.select_kv_transfer_target(0.0, request)
+        lane = scheduler.get_replica_scheduler(replica_id, lane_id)
+        lane.add_request(request)
+        balancer = scheduler._load_balancer
+
+        [batch] = lane.on_schedule(0.0)
+        assert scheduler._held_key[lane_id] == 0
+        assert balancer.engine_counts[lane_id] == RequestLoad(0, 0)
+        batch.on_batch_end(0.01, ClusterType.DECODE)
+        lane.on_batch_end(batch)
+        scheduler.on_replica_batch_end(0.01, replica_id, lane_id, batch)
+        assert scheduler._held_key[lane_id] is None
+        assert balancer.last_report_step == 0
+        assert balancer.engine_counts[lane_id] == lane.get_request_load()
+        assert balancer.engine_counts[lane_id].running == 1
+        assert balancer.request_owners == {request.id: lane_id}
+
+        [batch] = lane.on_schedule(0.02)
+        batch.on_batch_end(0.03, ClusterType.DECODE)
+        lane.on_batch_end(batch)
+        scheduler.on_replica_batch_end(0.03, replica_id, lane_id, batch)
+        assert request.completed
+        assert balancer.request_owners == {}
+        assert balancer.engine_inflight == [0, 0]
+
+
+@pytest.mark.parametrize("attn_dp", [1, 4])
+def test_prefill_pp1_routes_and_releases_ownership_after_the_final_chunk(attn_dp) -> None:
+    with pytest.MonkeyPatch.context() as patch:
+        scheduler = _policy_scheduler(
+            patch, cluster_type=ClusterType.PREFILL, attn_dp=attn_dp, moe_ep=attn_dp,
+            vllm_version="v0.28.0",
+        )
+        request = _request(tokens=32)
+        request.on_arrival(0.0, ClusterType.PREFILL)
+        scheduler.add_request(request)
+        [(replica_id, lane_id, routed)] = scheduler.schedule_at(0.0)
+        assert routed is request
+        lane = scheduler.get_replica_scheduler(replica_id, lane_id)
+        lane.add_request(request)
+        balancer = scheduler._load_balancer
+
+        [first] = lane.on_schedule(0.0)
+        first.on_batch_end(0.01, ClusterType.PREFILL)
+        lane.on_batch_end(first)
+        scheduler.on_replica_batch_end(0.01, replica_id, lane_id, first)
+        assert not request.is_prefill_complete
+        assert balancer.request_owners == {request.id: lane_id}
+        [last] = lane.on_schedule(0.02)
+        last.on_batch_end(0.03, ClusterType.PREFILL)
+        lane.on_batch_end(last)
+        scheduler.on_replica_batch_end(0.03, replica_id, lane_id, last)
+        assert request.is_prefill_complete
+        assert not request.completed
+        assert balancer.request_owners == {}
+        assert balancer.engine_inflight == [0] * attn_dp
+        assert lane._allocation_map[request.id] > 0
+
+
 def test_routing_without_a_time_is_refused_rather_than_reusing_a_stale_one() -> None:
     with pytest.MonkeyPatch.context() as patch:
         scheduler = _policy_scheduler(patch)
@@ -601,9 +710,10 @@ def test_an_unknown_lane_identity_is_rejected_at_the_report_boundary(seam) -> No
 
 
 class _ScriptedLane:
-    """The two lane readings the policy takes, set by the test."""
+    """The lane readings the policy takes, set by the test."""
 
-    def __init__(self, waiting: int):
+    def __init__(self, waiting: int, queue_capacity: int):
+        self._max_concurrent_batches = queue_capacity
         self.num_running_batches = 0
         self.waiting = waiting
         self.running = 0
@@ -615,10 +725,14 @@ class _ScriptedLane:
 class _ScriptedReplica:
     """Drive one policy scheduler as its lanes and stage 0 would."""
 
-    def __init__(self, patch, *, waiting: list[int], **shape):
+    def __init__(
+        self, patch, *, waiting: list[int], queue_capacity: int | None = None, **shape
+    ):
         self.scheduler = _policy_scheduler(patch, attn_dp=len(waiting), **shape)
         self.replica_id = self.scheduler._serving_replica_id
-        self.lanes = [_ScriptedLane(count) for count in waiting]
+        if queue_capacity is None:
+            queue_capacity = self.scheduler._config.replica_config.num_pipeline_stages
+        self.lanes = [_ScriptedLane(count, queue_capacity) for count in waiting]
         for lane_id, lane in enumerate(self.lanes):
             self.scheduler._replica_schedulers[(self.replica_id, lane_id)] = lane
         self.stage0 = self.scheduler.get_stage_execution_context(self.replica_id, 0)
@@ -688,6 +802,29 @@ def test_pp1_admissions_are_reported_only_with_the_completion_they_join() -> Non
         (1, 1, RequestLoad(1, 1)),
         (0, 2, RequestLoad(0, 1)),
         (1, 2, RequestLoad(0, 1)),
+    ]
+
+
+def test_an_explicit_pp1_queue_capacity_publishes_while_the_queue_has_room() -> None:
+    # An explicit capacity of two at PP1 is the reference's batch_queue_size
+    # of two: the first admission leaves a queue slot and publishes at once;
+    # the second fills the queue and waits for the first completion.
+    with pytest.MonkeyPatch.context() as patch:
+        replica = _ScriptedReplica(patch, waiting=[3, 3], queue_capacity=2)
+        for lane_id in (0, 1):
+            replica.admit(lane_id)
+            replica.admit(lane_id)
+        assert replica.reports == [
+            (lane_id, 0, RequestLoad(2, 1)) for lane_id in (0, 1)
+        ]
+        assert replica.run_stage0_forward(2) == 0
+        for lane_id in (0, 1):
+            replica.complete(lane_id, 0.02)
+
+    # Each held admission is published with the completion, under the key of
+    # the forward it joins.
+    assert replica.reports[2:] == [
+        (lane_id, 1, RequestLoad(1, 2)) for lane_id in (0, 1)
     ]
 
 
@@ -941,3 +1078,277 @@ def test_every_policy_config_round_trips_through_copy_and_dict(config_type) -> N
     # The serialized identity is the selector token, which is what a config
     # artifact has to round-trip through.
     assert dataclass_to_dict(config)["name"] == str(config_type.get_type())
+
+
+def test_v028_low_pressure_counts_waiting_once() -> None:
+    balancer = VllmDPLoadBalancer(2, placement_variant="inflight_floor")
+    balancer.report(0.0, 0, 0, RequestLoad(1, 0, kv_cache_usage=0.5))
+    balancer.report(0.0, 1, 0, RequestLoad(0, 2, kv_cache_usage=1.0))
+
+    # Source oracle A: scores 1 and 2; legacy scores 4 and 2.
+    assert balancer.select(0.06, request_id=100) == 0
+    assert balancer.frontend_counts[0].kv_cache_usage == 0.5
+
+
+def test_load_metadata_keeps_the_legacy_count_sequence_and_equality() -> None:
+    load = RequestLoad(2, 1, kv_cache_usage=0.75)
+
+    assert list(load) == [2, 1]
+    assert tuple(load) == (2, 1)
+    assert load == RequestLoad(2, 1, kv_cache_usage=0.5)
+    assert load.kv_cache_usage == 0.75
+
+
+@pytest.mark.parametrize(("usage", "expected"), [(0.5, 0), (0.75, 1), (1.0, 1)])
+def test_v028_kv_pressure_penalizes_only_waiting_requests(usage, expected) -> None:
+    balancer = VllmDPLoadBalancer(2, placement_variant="inflight_floor")
+    balancer.report(0.0, 0, 0, RequestLoad(2, 1, usage))
+    balancer.report(0.0, 1, 0, RequestLoad(0, 4, 1.0))
+
+    # Source oracle B: lane 0 scores 3, 6, or 9; lane 1 stays at 4.
+    assert balancer.select(0.06, request_id=100) == expected
+
+
+def test_v028_snapshot_replacement_retains_unfinished_request_ownership() -> None:
+    balancer = VllmDPLoadBalancer(2, placement_variant="inflight_floor")
+    balancer.report(0.0, 1, 0, RequestLoad(0, 7))
+    assert balancer.select(0.06, request_id=100) == 0
+    assert balancer.select(0.06, request_id=101) == 0
+
+    # An empty delayed snapshot predates the two requests' engine arrival.
+    balancer.report(0.07, 1, 1, RequestLoad(0, 0))
+    assert [balancer.select(0.16, request_id=i) for i in (102, 103, 104)] == [1, 1, 0]
+    assert balancer.engine_inflight == [3, 2]
+    assert balancer.request_owners == {100: 0, 101: 0, 102: 1, 103: 1, 104: 0}
+
+
+def test_v028_ties_rotate_after_terminal_output_and_fresh_empty_snapshot() -> None:
+    balancer = VllmDPLoadBalancer(2, placement_variant="inflight_floor")
+    choices = []
+    for request_id, time in enumerate((0.06, 5.1, 10.2)):
+        choices.append(balancer.select(time, request_id=request_id))
+        balancer.finish_requests([])
+        assert sum(balancer.engine_inflight) == 1
+        balancer.finish_requests([request_id, request_id, -1])
+        assert balancer.engine_inflight == [0, 0]
+        assert balancer.request_owners == {}
+
+    assert choices == [0, 1, 0]
+
+
+def test_v028_selection_requires_a_real_request_identity() -> None:
+    balancer = VllmDPLoadBalancer(2, placement_variant="inflight_floor")
+    with pytest.raises(ValueError, match="request_id"):
+        balancer.select(0.0)
+
+
+def test_v028_kv_only_changes_do_not_refresh_or_replace_latched_pressure() -> None:
+    balancer = VllmDPLoadBalancer(2, placement_variant="inflight_floor")
+    balancer.report(0.0, 0, 0, RequestLoad(1, 1, 0.5))
+    balancer.report(0.001, 1, 0, RequestLoad(0, 1, 0.75))
+    balancer.report(0.002, 0, 9, RequestLoad(1, 1, 1.0))
+    assert balancer.last_report_step == 0
+    assert balancer.engine_counts[0].kv_cache_usage == 0.5
+
+    balancer.report(0.003, 0, 1, RequestLoad(2, 1, 0.75))
+    balancer.select(0.06, request_id=100)
+    assert [load.kv_cache_usage for load in balancer.frontend_counts] == [0.5, 0.75]
+    balancer.select(0.16, request_id=101)
+    assert balancer.frontend_counts[0].kv_cache_usage == 0.75
+
+    deadline = balancer.next_publish_ms
+    balancer.report(0.17, 0, 10, RequestLoad(2, 1, 1.0))
+    assert balancer.engine_counts[0].kv_cache_usage == 0.75
+    assert balancer.next_publish_ms == deadline
+
+
+@pytest.mark.parametrize("used_blocks", [2, 3])
+@pytest.mark.parametrize("prefix_caching", [False, True])
+def test_load_accessor_reports_allocatable_capacity_usage(used_blocks, prefix_caching) -> None:
+    with pytest.MonkeyPatch.context() as patch:
+        scheduler = _policy_scheduler(
+            patch,
+            replica_scheduler_config=VllmV1SchedulerConfig(
+                num_blocks=4, block_size=16, batch_size_cap=4,
+                max_tokens_in_batch=64, enable_chunked_prefill=True,
+                enable_prefix_caching=prefix_caching,
+            ),
+            request_generator_config=TraceRequestGeneratorConfig(
+                trace_file="examples/fixtures/prefix_cache_shared_session_trace.csv"
+            ) if prefix_caching else None,
+        )
+        lane = scheduler.get_replica_scheduler(scheduler._serving_replica_id, 0)
+        lane.add_request(Request(
+            arrived_at=0.0, num_prefill_tokens=used_blocks * 16, num_decode_tokens=2,
+            session_id=1, block_hash_ids=list(range(used_blocks)),
+        ))
+        [batch] = lane.on_schedule(0.0)
+        assert batch.size == 1
+        assert lane.num_allocated_blocks == used_blocks
+        # Frontier's ordinary pool has four allocatable blocks. Native total
+        # five with one null block has the same 0.5 / 0.75 usage, not used/5.
+        assert lane.get_request_load().kv_cache_usage == used_blocks / 4
+
+
+def test_v028_config_binds_real_requests_and_releases_terminal_outputs() -> None:
+    with pytest.MonkeyPatch.context() as patch:
+        scheduler = _policy_scheduler(
+            patch,
+            vllm_version="v0.28.0",
+        )
+        request = _request(tokens=24)
+        scheduler.add_request(request)
+        [(replica_id, lane_id, assigned)] = scheduler.schedule_at(0.0)
+        assert assigned is request
+        balancer = scheduler._load_balancer
+        assert balancer.placement_variant == "inflight_floor"
+        assert balancer.request_owners == {request.id: lane_id}
+        lane = scheduler.get_replica_scheduler(replica_id, lane_id)
+        lane.add_request(request)
+
+        completions = []
+        for step in range(3):
+            [batch] = lane.on_schedule(step * 0.1)
+            batch.on_schedule(step * 0.1, ClusterType.MONOLITHIC)
+            batch.on_batch_end(step * 0.1 + 0.01, ClusterType.MONOLITHIC)
+            lane.on_batch_end(batch)
+            scheduler.on_replica_batch_end(step * 0.1 + 0.01, replica_id, lane_id, batch)
+            completions.append(request.completed)
+            assert sum(balancer.engine_inflight) == (0 if request.completed else 1)
+
+        assert completions == [False, False, True]
+        assert balancer.request_owners == {}
+        scheduler.on_replica_batch_end(0.3, replica_id, lane_id, batch)
+        assert balancer.engine_inflight == [0, 0]
+
+
+@pytest.mark.parametrize("used_blocks", [2, 3])
+def test_grouped_load_usage_excludes_the_reserved_null_block(used_blocks) -> None:
+    from tests.unit.test_grouped_kv_cache_scheduler import _scheduler
+
+    lane = _scheduler(blocks=5, watermark=0)
+    pool = lane._kv_cache_manager.block_pool
+    allocated = pool.get_new_blocks(used_blocks)
+
+    assert pool.reserved_blocks == 1
+    assert all(block.block_id != 0 for block in allocated.blocks)
+    assert pool.get_num_free_blocks() == 4 - used_blocks
+    assert lane.get_request_load().kv_cache_usage == used_blocks / 4
+
+
+def test_v028_preemption_and_stale_drop_keep_request_ownership() -> None:
+    with pytest.MonkeyPatch.context() as patch:
+        scheduler = _policy_scheduler(
+            patch,
+            vllm_version="v0.28.0",
+        )
+        request = _request(tokens=24)
+        scheduler.add_request(request)
+        [(replica_id, lane_id, _)] = scheduler.schedule_at(0.0)
+        balancer = scheduler._load_balancer
+        lane = scheduler.get_replica_scheduler(replica_id, lane_id)
+        lane.add_request(request)
+        [stale_batch] = lane.on_schedule(0.0)
+        stale_batch.on_schedule(0.0, ClusterType.MONOLITHIC)
+        lane._preempt_request(request, [])
+
+        assert not request.completed
+        assert lane.get_request_load() == RequestLoad(1, 0)
+        lane.on_stale_batch_drop(stale_batch)
+        scheduler.on_replica_batch_end(0.01, replica_id, lane_id, stale_batch)
+        assert balancer.request_owners == {request.id: lane_id}
+        assert sum(balancer.engine_inflight) == 1
+
+
+def test_v028_request_ownership_survives_replayed_prefill_after_preemption() -> None:
+    with pytest.MonkeyPatch.context() as patch:
+        scheduler = _policy_scheduler(
+            patch,
+            vllm_version="v0.28.0",
+        )
+        request = _request(tokens=24)
+        scheduler.add_request(request)
+        [(replica_id, lane_id, _)] = scheduler.schedule_at(0.0)
+        balancer = scheduler._load_balancer
+        lane = scheduler.get_replica_scheduler(replica_id, lane_id)
+        lane.add_request(request)
+        [first] = lane.on_schedule(0.0)
+        first.on_schedule(0.0, ClusterType.MONOLITHIC)
+        first.on_batch_end(0.01, ClusterType.MONOLITHIC)
+        lane.on_batch_end(first)
+        scheduler.on_replica_batch_end(0.01, replica_id, lane_id, first)
+        assert request.num_processed_tokens == 16
+        lane._preempt_request(request, [])
+        assert lane.get_request_load() == RequestLoad(1, 0)
+        assert balancer.request_owners == {request.id: lane_id}
+
+        for step in range(1, 4):
+            [batch] = lane.on_schedule(step * 0.1)
+            batch.on_schedule(step * 0.1, ClusterType.MONOLITHIC)
+            batch.on_batch_end(step * 0.1 + 0.01, ClusterType.MONOLITHIC)
+            lane.on_batch_end(batch)
+            scheduler.on_replica_batch_end(step * 0.1 + 0.01, replica_id, lane_id, batch)
+            assert sum(balancer.engine_inflight) == (0 if request.completed else 1)
+
+        assert request.completed
+        assert balancer.request_owners == {}
+
+
+def test_v028_terminal_preempted_sample_releases_the_request_owner() -> None:
+    from frontier.entities import Batch
+    from tests.unit.test_request_preempted_step import _decode_request
+
+    with pytest.MonkeyPatch.context() as patch:
+        scheduler = _policy_scheduler(
+            patch,
+            vllm_version="v0.28.0",
+        )
+        request = _decode_request(processed=8, prefill=8, decode=1)
+        scheduler.add_request(request)
+        [(replica_id, lane_id, _)] = scheduler.schedule_at(0.0)
+        batch = Batch(replica_id=replica_id, requests=[request], num_tokens=[1], is_moe=True)
+        request.on_preempted(recompute=True, scheduler_num_computed_tokens=8)
+        request.on_enter_waiting_queue(0.05, ClusterType.MONOLITHIC)
+        stopped = batch.apply_preempted_step_samples(0.1, ClusterType.MONOLITHIC)
+        batch.on_batch_end(0.1, ClusterType.MONOLITHIC)
+
+        assert stopped == [(0, request)]
+        assert batch.completed
+        assert request.completed
+        assert batch.completed_requests == []
+        scheduler.on_replica_batch_end(0.1, replica_id, lane_id, batch)
+        assert scheduler._load_balancer.request_owners == {}
+        assert scheduler._load_balancer.engine_inflight == [0, 0]
+
+
+def test_the_selected_vllm_version_picks_the_dp_placement_through_the_cli(monkeypatch) -> None:
+    from copy import deepcopy
+    from frontier.config.utils import dataclass_to_dict
+
+    flat_config = create_flat_dataclass(SimulationConfig)
+    monkeypatch.setattr(sys, "argv", [
+        "frontier.main", "--cluster_scheduler_config_type", "vllm_load_balancing",
+        "--vllm_version", "v0.28.0",
+    ])
+    selected = flat_config.create_from_cli_args().reconstruct_original_dataclass()
+    config = selected.cluster_config.cluster_scheduler_config
+    assert selected.vllm_version == "v0.28.0"
+    assert global_vars.get_vllm_variant("dp_placement") == "inflight_floor"
+    # The policy itself carries no version field, so its serialized identity is
+    # the selector token alone.
+    assert deepcopy(config) == config
+    assert dataclass_to_dict(config) == {
+        "name": str(ClusterSchedulerType.VLLM_LOAD_BALANCING)
+    }
+
+
+def test_default_zero_block_config_resolves_capacity_before_load_sampling() -> None:
+    with pytest.MonkeyPatch.context() as patch:
+        scheduler = _policy_scheduler(
+            patch,
+            replica_scheduler_config=VllmV1SchedulerConfig(num_blocks=0),
+        )
+        lane = scheduler.get_replica_scheduler(scheduler._serving_replica_id, 0)
+        assert lane._config.num_blocks > 0
+        assert lane.get_request_load() == RequestLoad(0, 0)
+        assert lane.get_request_load().kv_cache_usage == 0.0

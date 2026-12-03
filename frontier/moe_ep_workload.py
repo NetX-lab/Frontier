@@ -8,8 +8,9 @@ request accounting.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import lru_cache
 import inspect
 from math import floor, isfinite
 from numbers import Real
@@ -17,6 +18,10 @@ from types import MappingProxyType
 from typing import TypeAlias
 
 import numpy as np
+from frontier.moe_routing_policy import (
+    RATIO_COUNT_POLICY, SourceLaneRouting, WaveRoutingSource, resolve_routing_count_policy,
+    source_lane_index_for_ep,
+)
 
 
 ExpertTokenMap: TypeAlias = Mapping[int, int]
@@ -47,6 +52,8 @@ def generate_moe_routing_ratios(
         raise ValueError("layer_id must be a non-negative int")
 
     normalized_distribution = str(distribution_type).strip().lower()
+    if resolve_routing_count_policy(normalized_distribution).requires_source:
+        raise ValueError("source-based routing has no ratio table")
     rng = np.random.default_rng(seed + layer_id)
     if normalized_distribution == "balanced":
         weights = np.ones(total_expert_num, dtype=float)
@@ -144,6 +151,8 @@ class LayerEPWorkload:
     per_ep_routed_tokens: Mapping[int, int]
     participant_ep_ids: tuple[int, ...]
     expert_to_ep: ExpertOwnership
+    live_routing_token_count: int | None = None
+    routing_source: WaveRoutingSource | None = None
     _lane_descriptors: tuple["EPLaneWorkload", ...] = field(
         init=False,
         repr=False,
@@ -172,10 +181,19 @@ class LayerEPWorkload:
             "total_routed_assignments",
             minimum=0,
         )
-        expected_assignments = routing_token_count * router_topk
+        live_rows = routing_token_count if self.live_routing_token_count is None else self.live_routing_token_count
+        _require_int(live_rows, "live_routing_token_count", minimum=0)
+        if live_rows > routing_token_count:
+            raise ValueError("live_routing_token_count exceeds physical rows")
+        if self.routing_source is not None and (
+            self.routing_source.gathered_physical_rows != routing_token_count or self.routing_source.live_rows != live_rows
+        ):
+            raise ValueError("routing source differs from physical/live rows")
+        object.__setattr__(self, "live_routing_token_count", live_rows)
+        expected_assignments = live_rows * router_topk
         if total_routed_assignments != expected_assignments:
             raise ValueError(
-                "total_routed_assignments must equal routing_token_count * "
+                "total_routed_assignments must equal live_routing_token_count * "
                 f"router_topk: expected={expected_assignments}, "
                 f"got={total_routed_assignments}"
             )
@@ -353,6 +371,7 @@ class LayerEPWorkload:
                     per_expert_tokens=per_ep_tokens[ep_id],
                     global_token_counts=domain_token_counts,
                     router_topk=router_topk,
+                    routing_source=self.routing_source,
                 )
                 for ep_id in participant_ep_ids
             ),
@@ -368,6 +387,33 @@ class LayerEPWorkload:
                 f"ep_id={ep_id} is not present in the materialized EP workload"
             )
         return self._lane_descriptors[ep_id]
+
+    @property
+    def padding_row_count(self) -> int:
+        return self.routing_token_count - self.live_routing_token_count
+
+
+def build_all_to_allv_matrix(
+    source_workloads: Sequence[LayerEPWorkload], bytes_per_token: int,
+) -> tuple[tuple[int, ...], ...]:
+    """Dispatch bytes from one source-local routing result per GPU, in EP rank order.
+
+    per_ep_routed_tokens already sums the assignments to each destination's
+    experts. A gathered workload has lost its sources and cannot supply these rows.
+    Tokens whose expert is on the sending GPU do not enter the exchange.
+    """
+    _require_int(bytes_per_token, "bytes_per_token", minimum=1)
+    if not source_workloads or len(source_workloads) != len(source_workloads[0].participant_ep_ids):
+        raise ValueError("all-to-allv needs one source-local routing result per EP rank")
+    first = source_workloads[0]
+    rows = []
+    for src, workload in enumerate(source_workloads):
+        if (workload.target_replica_id != first.target_replica_id or workload.global_layer_id != first.global_layer_id
+                or workload.expert_to_ep != first.expert_to_ep):
+            raise ValueError("all-to-allv source results must share the replica, layer and expert ownership")
+        rows.append(tuple(0 if src == dst else workload.per_ep_routed_tokens[dst] * bytes_per_token
+                          for dst in first.participant_ep_ids))
+    return tuple(rows)
 
 
 @dataclass(frozen=True)
@@ -385,6 +431,7 @@ class EPLaneWorkload:
     global_token_counts: tuple[int, ...]
     routed_token_count: int
     router_topk: int
+    routing_source: WaveRoutingSource | None = None
 
     def __post_init__(self) -> None:
         if type(self.ep_id) is not int or self.ep_id < 0:
@@ -471,6 +518,18 @@ class EPLaneWorkload:
 
         return self.local_expert_width
 
+    @property
+    def routing_source_lane(self) -> SourceLaneRouting:
+        """Return the request-owner source lane whose DP/TP ranks hold this EP lane."""
+
+        lanes = self.routing_source.source_lanes
+        return lanes[source_lane_index_for_ep(
+            self.ep_id,
+            attention_tp_size=self.moe_expert_parallel_size // len(lanes),
+            source_lane_count=len(lanes),
+            participant_ep_ids=range(self.moe_expert_parallel_size),
+        )]
+
     def materialize_expert_token_counts(self) -> tuple[int, ...]:
         """Return the fixed-width local token vector."""
 
@@ -485,6 +544,7 @@ def _build_lane_descriptor(
     per_expert_tokens: Mapping[int, int],
     global_token_counts: tuple[int, ...],
     router_topk: int,
+    routing_source: WaveRoutingSource | None = None,
 ) -> EPLaneWorkload:
     """Build one descriptor and densify its canonical local expert map."""
 
@@ -535,6 +595,7 @@ def _build_lane_descriptor(
         global_token_counts=global_token_counts,
         routed_token_count=sum(local_token_counts),
         router_topk=router_topk,
+        routing_source=routing_source,
     )
 
 
@@ -809,7 +870,7 @@ def materialize_expert_token_counts(
 
 def materialize_layer_ep_workload(
     *,
-    routing_ratios: Mapping[int, Real],
+    routing_ratios: Mapping[int, Real] | None = None,
     target_replica_id: int,
     global_layer_id: int,
     routing_token_count: int,
@@ -817,6 +878,10 @@ def materialize_layer_ep_workload(
     total_expert_num: int,
     moe_expert_parallel_size: int,
     expert_to_ep: ExpertOwnership,
+    policy_id: str | None = None,
+    routing_source: WaveRoutingSource | None = None,
+    moe_skip_padding: bool = False,
+    live_routing_token_count: int | None = None,
 ) -> LayerEPWorkload:
     """Materialize one exact aggregate workload for a Replica-local EP wave."""
 
@@ -847,11 +912,26 @@ def materialize_layer_ep_workload(
         total_expert_num=total_expert_num,
         moe_expert_parallel_size=moe_expert_parallel_size,
     )
-    total_routed_assignments = routing_token_count * router_topk
-    global_per_expert_tokens = materialize_expert_token_counts(
+    policy = RATIO_COUNT_POLICY if policy_id is None else resolve_routing_count_policy(policy_id)
+    if policy.requires_source and (
+        routing_source is None or routing_source.policy_id != policy_id
+    ):
+        raise ValueError("routing policy requires an explicitly matching source")
+    live_rows = routing_source.live_rows if policy.requires_source else routing_token_count
+    count_inputs = {}
+    if moe_skip_padding and not policy.requires_source:
+        live_rows = _require_int(live_routing_token_count, "live_routing_token_count", minimum=0)
+        if live_rows > routing_token_count:
+            raise ValueError("live_routing_token_count exceeds physical rows")
+        count_inputs["live_routing_token_count"] = live_rows
+    total_routed_assignments = live_rows * router_topk
+    global_per_expert_tokens = policy.count_experts(
         routing_ratios=routing_ratios,
-        total_routed_assignments=total_routed_assignments,
+        routing_source=routing_source,
+        routing_token_count=routing_token_count,
+        router_topk=router_topk,
         total_expert_num=total_expert_num,
+        **count_inputs,
     )
 
     per_ep_per_expert_tokens: dict[int, dict[int, int]] = {
@@ -879,6 +959,55 @@ def materialize_layer_ep_workload(
         per_ep_routed_tokens=per_ep_routed_tokens,
         participant_ep_ids=tuple(range(moe_expert_parallel_size)),
         expert_to_ep=ownership,
+        live_routing_token_count=live_rows,
+        routing_source=routing_source,
+    )
+
+
+
+@lru_cache(maxsize=None, typed=True)
+def materialize_balanced_ep_workload(
+    *, routing_token_count: int, router_topk: int, total_expert_num: int,
+    moe_expert_parallel_size: int,
+) -> LayerEPWorkload:
+    """Use the existing routing algebra for a balanced, contiguous EP forward."""
+    return materialize_layer_ep_workload(
+        routing_ratios=generate_moe_routing_ratios(
+            total_expert_num=total_expert_num, distribution_type="balanced",
+            seed=0, layer_id=0,
+        ),
+        target_replica_id=0, global_layer_id=0,
+        routing_token_count=routing_token_count, router_topk=router_topk,
+        total_expert_num=total_expert_num,
+        moe_expert_parallel_size=moe_expert_parallel_size,
+        expert_to_ep=build_contiguous_expert_ownership(
+            total_expert_num, moe_expert_parallel_size,
+        ),
+    )
+
+
+@lru_cache(maxsize=None, typed=True)
+def materialize_balanced_rank_classes(
+    *, routing_token_count: int, router_topk: int, total_expert_num: int,
+    moe_expert_parallel_size: int,
+) -> tuple[tuple[int, int, int], ...]:
+    """Return (local routed rows, experts with an extra row, base rows) per rank.
+
+    Expert counts and ownership come from the shared Hamilton workload
+    materializer. This identity describes balanced routing, including empty
+    local populations, and can also be used by profile consumers.
+    """
+    workload = materialize_balanced_ep_workload(
+        routing_token_count=routing_token_count, router_topk=router_topk,
+        total_expert_num=total_expert_num,
+        moe_expert_parallel_size=moe_expert_parallel_size,
+    )
+    base = workload.total_routed_assignments // total_expert_num
+    return tuple(
+        (workload.per_ep_routed_tokens[rank],
+         sum(count > base for count in workload.per_ep_per_expert_tokens[rank].values()),
+         base)
+        for rank in workload.participant_ep_ids
     )
 
 
@@ -888,10 +1017,13 @@ __all__ = [
     "ExpertTokenMap",
     "LayerEPWorkload",
     "RoutingDetails",
+    "build_all_to_allv_matrix",
     "build_contiguous_expert_ownership",
     "materialize_expert_token_counts",
     "generate_moe_routing_ratios",
     "materialize_layer_ep_workload",
+    "materialize_balanced_ep_workload",
+    "materialize_balanced_rank_classes",
     "resolve_ep_lane_workload",
     "resolve_routing_details",
     "split_global_expert_tokens_into_lanes",

@@ -36,10 +36,11 @@ from frontier.attention.profiling_mapping import (
 )
 from frontier.training.attention_trainer import AttentionTrainer
 from frontier.metrics.constants import OperationMetrics as E2EOperationMetrics
-from frontier.profiling.common.constants import (
+from frontier.profiling.attention.standalone.operation_metrics import (
     OperationMetrics as ProfilingOperationMetrics,
 )
 from frontier.types import MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 DENSE_CORE_OPS = (
@@ -121,14 +122,22 @@ def test_mla_family_lists_exact_physical_ops_and_projection_ownership() -> None:
     )
 
 
-def test_dsa_family_is_frozen_and_has_no_enabled_operator_targets() -> None:
+def test_dsa_family_enables_measured_execution_and_declares_structural_scopes() -> None:
     family = DSA_ATTENTION_FAMILY
 
     assert family.family_id == "dsa_attention"
-    assert family.dsa_frozen is True
-    assert family.operators == ()
-    with pytest.raises(NotImplementedError, match="DSA attention is frozen"):
-        family.require_enabled_for_execution()
+    assert family.dsa_frozen is False
+    assert family.execution_enabled is True
+    assert family.structural_execution_enabled is True
+    assert tuple(op.name for op in family.operators) == (
+        "attn_dsa_indexer", "attn_dsa_mla",
+    )
+    assert tuple(op.execution_time_attr for op in family.operators) == (
+        "attn_dsa_indexer_time", "attn_dsa_mla_time",
+    )
+    assert family.kv_cache_capacity_resolver is not None
+    family.require_enabled_for_execution(structural=True)
+    family.require_enabled_for_execution()
 
 
 def test_family_lookup_rejects_unknown_family_without_fallback() -> None:
@@ -255,8 +264,8 @@ def test_dense_predictor_median_column_lookup_uses_roles_not_operator_names() ->
 def test_dense_enabled_predictor_feature_columns_come_from_family_spec() -> None:
     assert get_enabled_predictor_feature_columns(DENSE_ATTENTION_FAMILY) == {
         "attn_kv_cache_save": ("num_tokens",),
-        "attn_prefill": ("kv_cache_size", "prefill_chunk_size_squared"),
-        "attn_decode": ("batch_size", "kv_cache_size"),
+        "attn_prefill": ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"),
+        "attn_decode": ("decode_requests", "decode_context_tokens", "longest_decode_context_tokens", "query_tokens"),
     }
 
 
@@ -294,13 +303,13 @@ def test_dense_predictor_feature_columns_use_roles_not_operator_names() -> None:
     )
 
     assert get_enabled_predictor_feature_columns(family) == {
-        "role_prefill": ("kv_cache_size", "prefill_chunk_size_squared"),
-        "role_decode": ("batch_size", "kv_cache_size"),
+        "role_prefill": ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"),
+        "role_decode": ("decode_requests", "decode_context_tokens", "longest_decode_context_tokens", "query_tokens"),
         "role_cache": ("num_tokens",),
     }
     assert get_enabled_shared_predictor_feature_columns(family) == {
-        "role_prefill": ("kv_cache_size", "prefill_chunk_size_squared"),
-        "role_decode": ("batch_size", "kv_cache_size"),
+        "role_prefill": ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"),
+        "role_decode": ("decode_requests", "decode_context_tokens", "longest_decode_context_tokens", "query_tokens"),
         "role_cache": ("total_tokens", "kv_cache_size", "batch_size"),
     }
 
@@ -308,17 +317,16 @@ def test_dense_predictor_feature_columns_use_roles_not_operator_names() -> None:
 def test_dense_enabled_predictor_required_features_are_flattened_from_family_spec() -> None:
     assert get_enabled_predictor_required_feature_columns(DENSE_ATTENTION_FAMILY) == (
         "num_tokens",
-        "kv_cache_size",
-        "prefill_chunk_size_squared",
-        "batch_size",
+        *("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"), "decode_requests", "decode_context_tokens",
+        "longest_decode_context_tokens",
     )
 
 
 def test_dense_shared_predictor_feature_columns_keep_runtime_cache_schema() -> None:
     assert get_enabled_shared_predictor_feature_columns(DENSE_ATTENTION_FAMILY) == {
         "attn_kv_cache_save": ("total_tokens", "kv_cache_size", "batch_size"),
-        "attn_prefill": ("kv_cache_size", "prefill_chunk_size_squared"),
-        "attn_decode": ("batch_size", "kv_cache_size"),
+        "attn_prefill": ("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"),
+        "attn_decode": ("decode_requests", "decode_context_tokens", "longest_decode_context_tokens", "query_tokens"),
     }
 
 
@@ -329,7 +337,8 @@ def test_dense_shared_predictor_required_features_are_flattened_from_family_spec
         "total_tokens",
         "kv_cache_size",
         "batch_size",
-        "prefill_chunk_size_squared",
+        *("prefill_requests", "query_tokens", "key_tokens", "query_key_pairs"), "decode_requests", "decode_context_tokens",
+        "longest_decode_context_tokens",
     )
 
 
@@ -520,7 +529,7 @@ def test_predictor_metric_name_lookup_supports_mla_kernel_roles_and_keeps_dsa_ga
             AttentionOperatorRole.PROJECTION,
         )
 
-    with pytest.raises(NotImplementedError, match="DSA attention is frozen"):
+    with pytest.raises(ValueError, match="Expected exactly one predictor operator"):
         profiling_mapping.get_enabled_predictor_metric_name_by_role(
             DSA_ATTENTION_FAMILY,
             AttentionOperatorRole.DECODE_KERNEL,
@@ -577,10 +586,7 @@ def test_attention_trainer_dense_layer_targets_follow_family_catalog() -> None:
     assert tuple(trainer._get_target_col(name) for name in model_names[:3]) == (
         get_enabled_predictor_median_columns(DENSE_ATTENTION_FAMILY)
     )
-    assert model_names[3:] == [
-        "attn_prefill_mixed",
-        "attn_decode_in_mixed",
-    ]
+    assert len(model_names) == 3
 
 
 def test_attention_trainer_dense_target_columns_use_catalog_mapping(
@@ -600,14 +606,6 @@ def test_attention_trainer_dense_target_columns_use_catalog_mapping(
     assert (
         trainer._get_target_col("attn_decode")
         == "time_stats.catalog_attn_decode.median"
-    )
-    assert (
-        trainer._get_target_col("attn_prefill_mixed")
-        == "time_stats.attn_prefill.median"
-    )
-    assert (
-        trainer._get_target_col("attn_decode_in_mixed")
-        == "time_stats.attn_decode.median"
     )
 
 
@@ -629,7 +627,6 @@ def test_attention_trainer_loader_fills_role_derived_cache_column(
     trainer.block_size = 16
     trainer.tensor_parallel_size = 1
     trainer._set_dataset_metadata = lambda *_args, **_kwargs: None
-    trainer._add_derived_features = lambda df: df
     trainer._verify_layer_dataset_columns = lambda df: None
 
     monkeypatch.setattr(
@@ -641,6 +638,7 @@ def test_attention_trainer_loader_fills_role_derived_cache_column(
 
     pd.DataFrame(
         {
+            "batch_size": [1], "prefill_chunk_size": [16],
             "n_embd": [7168],
             "n_q_head": [64],
             "n_kv_head": [8],
@@ -648,6 +646,7 @@ def test_attention_trainer_loader_fills_role_derived_cache_column(
             "num_tensor_parallel_workers": [1],
         }
     ).to_csv(trainer.layer_dataset_path, index=False)
+    stage_existing_test_files([trainer.layer_dataset_path], producer_family="attention", vllm_version_label="v0.10.2")
 
     filtered = trainer._load_layer_dataset()
 
@@ -671,38 +670,14 @@ def test_attention_trainer_dense_layer_features_return_fresh_lists() -> None:
     feature_cols = trainer._get_feature_cols("attn_decode")
     feature_cols.append("mutated")
 
-    assert trainer._get_feature_cols("attn_decode") == [
-        "batch_size",
-        "kv_cache_size",
-    ]
+    assert trainer._get_feature_cols("attn_decode") == list(("decode_requests", "decode_context_tokens", "longest_decode_context_tokens", "query_tokens"))
 
 
-def test_attention_trainer_layer_column_verification_uses_catalog_required_features(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
+def test_attention_trainer_requires_raw_context_column():
     trainer = AttentionTrainer.__new__(AttentionTrainer)
-    old_required_feature_columns = [
-        "num_tokens",
-        "prefill_chunk_size_squared",
-        "kv_cache_size",
-        "batch_size",
-    ]
-    data_columns = [
-        *old_required_feature_columns,
-        "is_decode",
-        *AttentionTrainer.DENSE_LAYER_TARGET_COLUMNS,
-    ]
-    df = pd.DataFrame({column: [1] for column in data_columns})
-
-    monkeypatch.setattr(
-        AttentionTrainer,
-        "DENSE_LAYER_REQUIRED_FEATURE_COLUMNS",
-        (*old_required_feature_columns, "catalog_required_feature"),
-        raising=False,
-    )
-
-    with pytest.raises(ValueError, match="catalog_required_feature"):
-        trainer._verify_layer_dataset_columns(df)
+    with pytest.raises(ValueError, match="kv_cache_size"):
+        trainer._verify_layer_dataset_columns(pd.DataFrame({"is_prefill": [True], "batch_size": [1],
+            "prefill_chunk_size": [16], trainer.DENSE_LAYER_CACHE_WRITE_TARGET_COLUMN: [0.1]}))
 
 
 def test_mla_enabled_predictor_feature_columns_use_imported_profile_schema() -> None:
@@ -743,14 +718,17 @@ def test_mla_shared_predictor_feature_columns_use_same_imported_schema_contract(
     ) == expected_features
 
 
-def test_dsa_enabled_predictor_feature_columns_remain_frozen() -> None:
-    with pytest.raises(NotImplementedError, match="DSA attention is frozen"):
-        get_enabled_predictor_feature_columns(DSA_ATTENTION_FAMILY)
+def test_dsa_enabled_predictor_feature_columns_use_causal_and_selected_work() -> None:
+    from frontier.attention.dsa_features import dsa_predictor_feature_columns
+
+    assert get_enabled_predictor_feature_columns(DSA_ATTENTION_FAMILY) == dsa_predictor_feature_columns()
 
 
-def test_dsa_enabled_predictor_required_feature_columns_remain_frozen() -> None:
-    with pytest.raises(NotImplementedError, match="DSA attention is frozen"):
-        get_enabled_predictor_required_feature_columns(DSA_ATTENTION_FAMILY)
+def test_dsa_enabled_predictor_required_feature_columns_use_causal_and_selected_work() -> None:
+    assert set(get_enabled_predictor_required_feature_columns(DSA_ATTENTION_FAMILY)) == {
+        "num_query_tokens", "sum_key_len", "sum_causal_key_pairs",
+        "sum_selected_key_len", "sum_selected_causal_key_pairs",
+    }
 
 
 def test_catalog_alignment_fails_fast_when_a_metric_catalog_is_missing_family_op() -> None:
@@ -902,12 +880,12 @@ def test_attention_profiling_feature_schema_rejects_invalid_measurement_type() -
         )
 
 
-def test_attention_profiling_feature_schema_keeps_dsa_frozen() -> None:
-    with pytest.raises(NotImplementedError, match="DSA attention is frozen"):
-        profiling_mapping.get_attention_profiling_feature_schema(
-            DSA_ATTENTION_FAMILY,
-            measurement_type=MeasurementType.CUDA_EVENT,
-        )
+def test_attention_profiling_feature_schema_declares_dsa_lists() -> None:
+    schema = profiling_mapping.get_attention_profiling_feature_schema(
+        DSA_ATTENTION_FAMILY, measurement_type=MeasurementType.CUDA_EVENT,
+    )
+    assert "prefill_seq_lens" in schema.required_columns
+    assert "sum_selected_causal_key_pairs" in schema.predictor_feature_columns
 
 
 def test_profiling_schema_validation_accepts_both_measurement_families() -> None:
@@ -947,5 +925,4 @@ def test_profiling_schema_validation_rejects_missing_columns_and_frozen_dsa() ->
             LATENT_MLA_ATTENTION_FAMILY,
         )
 
-    with pytest.raises(NotImplementedError, match="DSA attention is frozen"):
-        get_required_profiling_columns(DSA_ATTENTION_FAMILY)
+    assert "time_stats.attn_dsa_mla.median" in get_required_profiling_columns(DSA_ATTENTION_FAMILY)

@@ -1,6 +1,7 @@
 """CPU simulation of native MoE preflight and runtime provenance propagation."""
 
 from contextlib import nullcontext
+import sys
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -9,6 +10,8 @@ import torch
 
 from frontier.profiling.moe import moe_vllm_kernel as kernel
 from frontier.profiling.moe.moe_wrapper import MoEWrapper
+from frontier.profiling.moe.runners import _modular_oracle
+from frontier.profiling.vllm_adapters import vllm_op_adapter_context
 
 
 @pytest.fixture
@@ -18,12 +21,10 @@ def native_runtime(monkeypatch):
         cuda=SimpleNamespace(synchronize=Mock()),
         randn=Mock(side_effect=lambda *shape, **kwargs: torch.zeros(*shape, dtype=kwargs["dtype"])),
         bfloat16=torch.bfloat16, float16=torch.float16, float32=torch.float32,
-        int32=torch.int32,
+        int32=torch.int32, int64=torch.int64,
     )
-    monkeypatch.setattr(kernel, "torch", runtime)
-    monkeypatch.setattr(kernel, "VLLM_AVAILABLE", True)
-    monkeypatch.setattr(kernel, "VLLM_API_VERSION", "functional_fused_experts")
-    monkeypatch.setattr("frontier.profiling.common.vllm_compat.vllm_config_context", lambda: nullcontext())
+    monkeypatch.setitem(sys.modules, "torch", runtime)
+    monkeypatch.setattr(_modular_oracle, "vllm_config_context", lambda: nullcontext())
     monkeypatch.setattr(kernel, "_collect_cuda_event_stats", lambda **kwargs: {"mean": 2.5})
     routing = Mock()
     routing.to.return_value = routing
@@ -31,13 +32,14 @@ def native_runtime(monkeypatch):
     args = dict(num_tokens=2, num_experts=2, hidden_dim=64, expert_hidden_dim=256,
                 top_k=1, topk_weights=routing, topk_ids=routing, warmup_steps=0,
                 active_steps=2, profile_method="device_event", use_mxfp4=True,
-                model_type="qwen3_5_moe_text")
+                mxfp4_weight_source="online", model_type="qwen3_5_moe_text")
     state = dict(backend="Mxfp4MoeBackend.AITER_MXFP4_MXFP4",
                  layer=SimpleNamespace(w13_weight=object(), w2_weight=object(), activation="silu"),
                  quant_method=SimpleNamespace(moe_kernel=SimpleNamespace(apply=Mock())))
     build_state = Mock(return_value=state)
-    monkeypatch.setattr(kernel, "_get_functional_mxfp4_state", build_state)
-    return runtime, args, build_state
+    monkeypatch.setattr(_modular_oracle, "_get_functional_mxfp4_state", build_state)
+    with vllm_op_adapter_context("v0.28.0"):
+        yield runtime, args, build_state
 
 
 @pytest.mark.parametrize("updates", [
@@ -66,7 +68,7 @@ def test_cuda_cannot_be_labeled_as_aiter_mxfp4(native_runtime):
 
 def test_unimplemented_functional_fp8_rejects_before_allocation(native_runtime):
     runtime, args, build_state = native_runtime
-    args.update(use_mxfp4=False, use_fp8=True)
+    args.update(use_mxfp4=False, mxfp4_weight_source=None, use_fp8=True)
     with pytest.raises(NotImplementedError, match="FP8 profiling"):
         kernel.profile_fused_moe_kernel(**args)
     runtime.randn.assert_not_called()
@@ -77,12 +79,14 @@ def test_mxfp4_wrapper_exports_actual_backend_outside_numeric_stats(native_runti
     _, args, build_state = native_runtime
     wrapper = object.__new__(MoEWrapper)
     for name, value in dict(
-        model_config=SimpleNamespace(model_type="qwen3_5_moe_text"),
+        model_config=SimpleNamespace(model_type="qwen3_5_moe_text", swiglu_limit=None),
         use_vllm_kernel=True, use_mxfp4=True, use_fp8=False,
+        mxfp4_weight_source="online",
         num_experts=2, num_experts_per_device=2, hidden_dim=64,
         expert_hidden_dim=256, router_topk=1, num_tensor_parallel_workers=1,
         _dtype=torch.bfloat16, per_channel_quant=False, block_shape=None,
         profile_method="device_event", output_dir=None, quantization_mode="mxfp4",
+        routing_runtime_path="standard_fused_topk", activation="silu",
     ).items():
         setattr(wrapper, name, value)
     row = wrapper.profile_grouped_gemm(2, routing_inputs=dict(

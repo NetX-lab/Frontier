@@ -70,8 +70,10 @@ def test_attention_recipe_propagates_profile_and_runtime_context_lengths() -> No
 def test_profiling_scripts_route_outputs_to_compute_taxonomy() -> None:
     for script in EXPECTED_SCRIPTS:
         text = _read(script)
-        assert 'DATA_DIR_BASE="${DATA_DIR_BASE:-$REPO_ROOT/data/profiling}"' in text
-        assert "data/profiling/compute" in text
+        assert '"$PYTHON_BIN" -m frontier.profiling.common.version_args' in text
+        assert "profiling_data_dir(label)" not in text
+        assert "--vllm-version|--vllm_version" in text
+        assert "data/profiling/vllm/<version>/compute" in text
         assert "profiling_outputs" not in text
 
 
@@ -171,9 +173,9 @@ def test_downstream_smoke_scripts_consume_explicit_profile_csvs_without_dummy_pr
     assert "--random_forrest_execution_time_predictor_config_linear_op_input_file" in dense_text
     assert "--random_forrest_execution_time_predictor_config_atten_input_file" in dense_text
     assert "--random_forrest_execution_time_predictor_config_moe_input_file" in moe_text
-    assert "data/profiling/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv" in dense_text
-    assert "data/profiling/compute/rtx_pro_6000/qwen2_dense_test/attention.csv" in dense_text
-    assert "data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv" in moe_text
+    assert "data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv" in dense_text
+    assert "data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/attention.csv" in dense_text
+    assert "data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv" in moe_text
     assert 'CC_BACKEND_CONFIG_TYPE="${CC_BACKEND_CONFIG_TYPE:-astra_sim_analytical}"' in dense_text
     assert 'CC_BACKEND_CONFIG_TYPE="${CC_BACKEND_CONFIG_TYPE:-astra_sim_analytical}"' in moe_text
     assert '--cc_backend_config_type "$CC_BACKEND_CONFIG_TYPE"' in dense_text
@@ -295,7 +297,7 @@ def test_profiling_readme_documents_migration_scope_and_legacy_path() -> None:
     assert "attention" in readme
     assert "moe" in readme
     assert "chunked prefill" in readme.lower()
-    assert "data/profiling/compute" in readme
+    assert "data/profiling/vllm/v0.10.2/compute" in readme
     assert "frontier/profiling/example" in readme
     assert "non-destructive" in readme.lower()
     assert "PROFILE_METHOD=cuda_event" in readme

@@ -60,13 +60,15 @@ class _RecordingQuantizationManager:
 class _DummyBatch:
     id = 1
     size = 4
-    num_tokens = 32
-    total_num_tokens = 32
+    request_is_decoding = [False, False, True, True]
+    num_tokens = [8, 8, 1, 1]
+    num_context_tokens = [0, 0, 16, 16]
+    total_num_tokens = 18
     num_prefill_tokens = 16
-    num_decode_tokens = 16
+    num_decode_tokens = 2
     is_idle = False
     spec_decode_metadata = None
-    requests = [SimpleNamespace(num_prefill_tokens=16)]
+    requests = [SimpleNamespace(num_prefill_tokens=8) for _ in range(4)]
 
 
 def _build_predictor() -> _DummySklearnPredictor:
@@ -75,8 +77,8 @@ def _build_predictor() -> _DummySklearnPredictor:
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._get_attention_rope_execution_time = lambda _batch: 1.0
     predictor._get_attention_kv_cache_save_execution_time = lambda _batch: 2.0
-    predictor._get_attention_decode_execution_time = lambda _batch: 3.0
-    predictor._get_attention_prefill_execution_time = lambda _batch: 4.0
+    predictor._get_attention_decode_execution_time = lambda _batch, _work: 3.0
+    predictor._get_attention_prefill_execution_time = lambda _batch, _work: 4.0
     predictor._get_attention_layer_pre_proj_execution_time = lambda _batch: 5.0
     predictor._get_attention_layer_post_proj_execution_time = lambda _batch: 6.0
     predictor._get_mlp_layer_up_proj_execution_time = lambda _batch: 7.0
@@ -90,9 +92,11 @@ def _build_predictor() -> _DummySklearnPredictor:
     predictor._get_prepare_inputs_e2e_time = lambda _batch, _stage_id: 0.0
     predictor._get_process_model_outputs_time = lambda _batch, _stage_id: 0.0
     predictor._get_ray_comm_time = lambda _batch, _stage_id: 0.0
-    predictor._get_pipeline_parallel_communication_time = lambda _batch: 0.0
+    predictor._get_pipeline_parallel_communication_time = lambda _batch, _stage_id: 0.0
     predictor._get_tensor_parallel_communication_time = lambda _batch: 0.0
-    predictor._select_measurement_type_for_batch = lambda _batch: None
+    predictor._select_measurement_type_for_batch = (
+        lambda _batch: predictor._active_measurement_type
+    )
     predictor._require_predictions_for_measurement_type = (
         lambda *_args, **_kwargs: None
     )

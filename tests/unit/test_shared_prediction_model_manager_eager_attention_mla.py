@@ -29,7 +29,8 @@ from frontier.attention.profiling_mapping import (
 from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
 )
-from frontier.profiling.attention.vllm_mla_profile_importer import (
+from tests.helpers.provenance_fixtures import stage_existing_test_files
+from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
     build_frontier_mla_profile_dataframe,
 )
 from frontier.types import ClusterType, MeasurementType
@@ -121,6 +122,8 @@ def test_shared_manager_trains_six_mla_attention_core_ops(tmp_path) -> None:
     attn_file = tmp_path / "attention.csv"
     linear_ops_file.write_text("", encoding="utf-8")
     attn_file.write_text("", encoding="utf-8")
+    stage_existing_test_files([linear_ops_file], producer_family="linear_op")
+    stage_existing_test_files([attn_file], producer_family="attention")
 
     mla_df = _imported_h800_mla_df()
     manager._load_linear_op_df = _fake_linear_op_df  # type: ignore[attr-defined]
@@ -199,6 +202,7 @@ def test_shared_manager_load_attention_df_filters_mla_structural_rows(tmp_path) 
     mismatched_df["kv_lora_rank"] = 256
     input_file = tmp_path / "attention.csv"
     pd.concat([mismatched_df, mla_df], ignore_index=True).to_csv(input_file, index=False)
+    stage_existing_test_files([input_file], producer_family="attention")
 
     filtered = manager._load_attention_df(
         str(input_file),

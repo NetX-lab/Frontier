@@ -4,34 +4,35 @@ Attention trainer for execution time prediction models.
 This module provides a trainer for Attention-specific models, including:
 - Compute models (attn_pre_proj, attn_post_proj, attn_rope)
 - Layer models (attn_kv_cache_save, attn_prefill, attn_decode)
-- Mixed-batch prefill model (attn_prefill_mixed)
-- True mixed decode model (attn_decode_in_mixed)
 - Common models (input_layernorm, add)
 """
 
-import os
 from typing import Dict, List
 
 import pandas as pd
 from sklearn.base import BaseEstimator
 
 from frontier.attention.families import DENSE_ATTENTION_FAMILY
+from frontier.attention.model_binding import resolve_runtime_attention_family
 from frontier.attention.ops import AttentionOperatorRole
-from frontier.attention.string_coercion import coerce_truthy_bool
+from frontier.execution_time_predictor.profiling_dataframe_loaders import dense_attention_rows
+from frontier.execution_time_predictor.prediction_family_trainers import dense_attention_kernel_fits
 from frontier.attention.profiling_mapping import (
     get_enabled_predictor_feature_columns,
     get_enabled_predictor_median_column_by_role,
     get_enabled_predictor_median_columns,
+    get_enabled_predictor_metric_name_by_role,
     get_enabled_predictor_metric_names,
-    get_enabled_predictor_required_feature_columns,
 )
 from frontier.execution_time_predictor.attention_tp_policy import (
     resolve_effective_attention_tp_size,
 )
+from frontier.execution_time_predictor.attention_dataset_contract import enforce_mixed_attention_input_contract
 from frontier.logger import init_logger
 from frontier.operators.binding import resolve_operator_query_tp_mode
 from frontier.operators.spec import TensorParallelMode
 from frontier.training.base_trainer import BaseTrainer
+from frontier.utils.admitted_io import read_admitted_csv
 
 logger = init_logger(__name__)
 
@@ -41,11 +42,8 @@ class AttentionTrainer(BaseTrainer):
     Trainer for Attention execution time prediction models.
     
     This trainer handles both compute models (from linear_op.csv) and layer models (from attention.csv).
-    It trains up to 11 models in total:
     - 3 compute models: attn_pre_proj, attn_post_proj, attn_rope
     - 3 layer models: attn_kv_cache_save, attn_prefill, attn_decode
-    - 1 mixed-batch model: attn_prefill_mixed (optional, if data available)
-    - 1 true mixed-batch decode model: attn_decode_in_mixed (optional, if data available)
     - 2 common models: input_layernorm, add
     """
     
@@ -65,9 +63,6 @@ class AttentionTrainer(BaseTrainer):
         zip(DENSE_LAYER_MODELS, DENSE_LAYER_TARGET_COLUMNS)
     )
     DENSE_LAYER_FEATURE_COLUMNS = get_enabled_predictor_feature_columns(
-        DENSE_ATTENTION_FAMILY
-    )
-    DENSE_LAYER_REQUIRED_FEATURE_COLUMNS = get_enabled_predictor_required_feature_columns(
         DENSE_ATTENTION_FAMILY
     )
     DENSE_LAYER_CACHE_WRITE_TARGET_COLUMN = (
@@ -104,6 +99,15 @@ class AttentionTrainer(BaseTrainer):
             predictor_type: Type of predictor ("random_forest" or "linear_regression")
             **kwargs: Additional training parameters
         """
+        from frontier.config.model_config import BaseModelConfig
+
+        self.model_config = BaseModelConfig.create_from_name(model_name)
+        resolve_runtime_attention_family(self.model_config).require_enabled_for_execution()
+        if resolve_runtime_attention_family(self.model_config).family_id == "dsa_attention":
+            raise NotImplementedError(
+                "DSA fitting uses the simulator's shared model manager; standalone AttentionTrainer is dense-only"
+            )
+
         # Use layer dataset path as the primary dataset path for base class
         # (compute_dataset_path is now optional)
         super().__init__(layer_dataset_path, output_dir, predictor_type, **kwargs)
@@ -117,10 +121,6 @@ class AttentionTrainer(BaseTrainer):
 
         # Track whether compute models should be trained
         self.train_compute_models = compute_dataset_path is not None
-
-        # Load model configuration
-        from frontier.config.model_config import BaseModelConfig
-        self.model_config = BaseModelConfig.create_from_name(model_name)
 
         logger.info(f"Attention Configuration:")
         logger.info(f"  - model_name: {self.model_name}")
@@ -152,7 +152,12 @@ class AttentionTrainer(BaseTrainer):
             return pd.DataFrame()
 
         logger.info(f"Loading compute data from: {self.compute_dataset_path}")
-        df = pd.read_csv(self.compute_dataset_path)
+        df = read_admitted_csv(
+            self.compute_dataset_path,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+            producer_family="linear_op",
+        )
         self._set_dataset_metadata(df, source="compute_dataset")
 
         logger.info(f"Original compute data: {len(df)} rows, {len(df.columns)} columns")
@@ -207,10 +212,16 @@ class AttentionTrainer(BaseTrainer):
             Filtered layer dataframe with derived features
         """
         logger.info(f"Loading layer data from: {self.layer_dataset_path}")
-        df = pd.read_csv(self.layer_dataset_path)
+        df = read_admitted_csv(
+            self.layer_dataset_path,
+            policy=getattr(self, "_admission_policy", None),
+            snapshot=getattr(self, "_admission_snapshot", None),
+            producer_family="attention",
+        )
         self._set_dataset_metadata(df, source="layer_dataset")
         df = df.drop_duplicates()
-        
+        enforce_mixed_attention_input_contract(self.layer_dataset_path, df.columns)
+
         logger.info(f"Original layer data: {len(df)} rows, {len(df.columns)} columns")
         
         # Fill missing cache-write column for older attention profiling CSVs.
@@ -226,146 +237,30 @@ class AttentionTrainer(BaseTrainer):
         logger.info(f"  - n_q_head == {self.model_config.num_q_heads}")
         logger.info(f"  - n_kv_head == {self.model_config.num_kv_heads}")
         logger.info(f"  - block_size == {self.block_size}")
-        logger.info(f"  - num_tensor_parallel_workers == {self.tensor_parallel_size}")
-        
+        effective_tp = resolve_effective_attention_tp_size(
+            op_name=get_enabled_predictor_metric_name_by_role(DENSE_ATTENTION_FAMILY, AttentionOperatorRole.PREFILL_KERNEL),
+            requested_tp_size=self.tensor_parallel_size,
+            num_kv_heads=self.model_config.num_kv_heads, cluster_type=None, include_linear_ops=False,
+        )
+        logger.info(f"  - num_tensor_parallel_workers == {effective_tp}")
         filtered_df = df[
             (df["n_embd"] == self.model_config.embedding_dim)
             & (df["n_q_head"] == self.model_config.num_q_heads)
             & (df["n_kv_head"] == self.model_config.num_kv_heads)
             & (df["block_size"] == self.block_size)
-            & (df["num_tensor_parallel_workers"] == self.tensor_parallel_size)
+            & (df["num_tensor_parallel_workers"] == effective_tp)
         ]
         
         logger.info(f"After filtering: {len(filtered_df)} rows")
         
         # Add derived features
-        filtered_df = self._add_derived_features(filtered_df)
+        filtered_df = dense_attention_rows(filtered_df)
         
         # Verify required columns
         self._verify_layer_dataset_columns(filtered_df)
         
         return filtered_df
     
-    def _add_derived_features(self, df: pd.DataFrame) -> pd.DataFrame:
-        """
-        Add derived features to layer dataframe.
-
-        Args:
-            df: Original dataframe
-
-        Returns:
-            Dataframe with derived features
-        """
-        df_with_features = df.copy()
-
-        # Standard attention features
-        # num_tokens = max(prefill_chunk_size, batch_size)
-        df_with_features["num_tokens"] = df_with_features[["prefill_chunk_size", "batch_size"]].max(axis=1)
-
-        # is_decode is derived from is_prefill when available.
-        if "is_prefill" in df_with_features.columns:
-            normalized_prefill_values = coerce_truthy_bool(
-                df_with_features["is_prefill"]
-            )
-            df_with_features["is_decode"] = ~normalized_prefill_values
-        else:
-            df_with_features["is_decode"] = (df_with_features["prefill_chunk_size"] == 0)
-
-        # prefill_chunk_size_squared = prefill_chunk_size ** 2
-        df_with_features["prefill_chunk_size_squared"] = (df_with_features["prefill_chunk_size"] ** 2)
-
-        logger.info("Added standard derived features: num_tokens, is_decode, prefill_chunk_size_squared")
-
-        def _normalize_bool_series(series: pd.Series) -> pd.Series:
-            return coerce_truthy_bool(series)
-
-        if "is_mixed_batch" in df_with_features.columns:
-            df_with_features["is_mixed_batch"] = _normalize_bool_series(
-                df_with_features["is_mixed_batch"]
-            )
-        else:
-            df_with_features["is_mixed_batch"] = False
-
-        if "is_true_mixed_batch" in df_with_features.columns:
-            df_with_features["is_true_mixed_batch"] = _normalize_bool_series(
-                df_with_features["is_true_mixed_batch"]
-            )
-        else:
-            df_with_features["is_true_mixed_batch"] = False
-
-        # Mixed-batch specific features (if applicable)
-        if "total_tokens" in df_with_features.columns:
-            # total_tokens_squared for computational complexity
-            df_with_features["total_tokens_squared"] = (
-                df_with_features["total_tokens"] ** 2
-            )
-
-            # Interaction features between batch size and heterogeneity
-            if "seq_len_variance" in df_with_features.columns:
-                df_with_features["batch_variance_interaction"] = (
-                    df_with_features["batch_size"] *
-                    df_with_features["seq_len_variance"]
-                )
-
-            if "seq_len_cv" in df_with_features.columns:
-                df_with_features["batch_cv_interaction"] = (
-                    df_with_features["batch_size"] *
-                    df_with_features["seq_len_cv"]
-                )
-
-                # Normalized variance
-                df_with_features["variance_normalized"] = (
-                    df_with_features["seq_len_variance"] /
-                    (df_with_features["avg_seq_len"] ** 2 + 1e-6)
-                )
-
-            # Length range
-            if "max_seq_len" in df_with_features.columns and "min_seq_len" in df_with_features.columns:
-                df_with_features["seq_len_range"] = (
-                    df_with_features["max_seq_len"] -
-                    df_with_features["min_seq_len"]
-                )
-
-            # Tokens per sequence (average)
-            df_with_features["tokens_per_seq"] = (
-                df_with_features["total_tokens"] /
-                df_with_features["batch_size"]
-            )
-
-            if {
-                "num_prefill_seqs",
-                "num_decode_seqs",
-            }.issubset(df_with_features.columns) and (
-                "total_batch_size" not in df_with_features.columns
-            ):
-                df_with_features["total_batch_size"] = (
-                    df_with_features["num_prefill_seqs"]
-                    + df_with_features["num_decode_seqs"]
-                )
-
-            if {
-                "num_prefill_seqs",
-                "total_batch_size",
-            }.issubset(df_with_features.columns) and (
-                "batch_composition_ratio" not in df_with_features.columns
-            ):
-                total_batch_size = df_with_features["total_batch_size"].replace(0, pd.NA)
-                df_with_features["batch_composition_ratio"] = (
-                    df_with_features["num_prefill_seqs"] / total_batch_size
-                ).fillna(0.0)
-
-            if (
-                "num_decode_seqs" in df_with_features.columns
-                and "decode_batch_size" not in df_with_features.columns
-            ):
-                df_with_features["decode_batch_size"] = df_with_features[
-                    "num_decode_seqs"
-                ]
-
-            logger.info("Added mixed-batch derived features")
-
-        return df_with_features
-
     def _get_required_compute_dataset_columns(self) -> List[str]:
         """Get required compute dataset columns based on model architecture."""
         required_columns = [
@@ -463,9 +358,8 @@ class AttentionTrainer(BaseTrainer):
     def _verify_layer_dataset_columns(self, df: pd.DataFrame):
         """Verify that layer dataset has all required columns."""
         required_columns = [
-            "is_decode",
-            *self.DENSE_LAYER_REQUIRED_FEATURE_COLUMNS,
-            *self.DENSE_LAYER_TARGET_COLUMNS,
+            "is_prefill", "batch_size", "kv_cache_size", "prefill_chunk_size",
+            self.DENSE_LAYER_CACHE_WRITE_TARGET_COLUMN,
         ]
         
         missing_columns = [col for col in required_columns if col not in df.columns]
@@ -487,15 +381,7 @@ class AttentionTrainer(BaseTrainer):
             compute-dependent models (attn_pre_proj, attn_post_proj, attn_rope,
             input_layernorm, add) are excluded.
         """
-        # Layer models (always trained) - 4 models
-        model_names = [
-            # Layer models (3)
-            *self.DENSE_LAYER_MODELS,
-            # Mixed-batch model (1, optional - depends on data availability)
-            "attn_prefill_mixed",
-            # True mixed decode model (1, optional - depends on data availability)
-            "attn_decode_in_mixed",
-        ]
+        model_names = list(self.DENSE_LAYER_MODELS)
 
         # Compute models (only if compute_dataset_path is provided) - 6 models
         if self.train_compute_models:
@@ -531,37 +417,6 @@ class AttentionTrainer(BaseTrainer):
         elif model_name in self.DENSE_LAYER_FEATURE_COLUMNS:
             return list(self.DENSE_LAYER_FEATURE_COLUMNS[model_name])
         
-        elif model_name == "attn_prefill_mixed":
-            # Mixed-batch prefill uses rich feature set
-            return [
-                # Core features
-                "batch_size",
-                "kv_cache_size",
-                "total_tokens",
-                "avg_seq_len",
-                "min_seq_len",
-                "max_seq_len",
-                "total_tokens_squared",
-                # Heterogeneity features
-                "seq_len_variance",
-                "seq_len_cv",
-                "seq_len_range",
-                # Interaction features
-                "batch_variance_interaction",
-                "batch_cv_interaction",
-            ]
-
-        elif model_name == "attn_decode_in_mixed":
-            return [
-                "decode_batch_size",
-                "decode_avg_kv_cache_size",
-                "num_prefill_seqs",
-                "total_prefill_tokens",
-                "total_batch_size",
-                "batch_composition_ratio",
-                "total_tokens",
-            ]
-        
         else:
             raise ValueError(f"Unknown model name: {model_name}")
     
@@ -575,13 +430,6 @@ class AttentionTrainer(BaseTrainer):
         Returns:
             Target column name
         """
-        # Special case: attn_prefill_mixed uses attn_prefill stats in CSV
-        # because profiling records mixed batch results under the same key
-        if model_name == "attn_prefill_mixed":
-            return "time_stats.attn_prefill.median"
-        if model_name == "attn_decode_in_mixed":
-            return "time_stats.attn_decode.median"
-
         if model_name in self.DENSE_LAYER_TARGET_COLUMN_BY_MODEL:
             return self.DENSE_LAYER_TARGET_COLUMN_BY_MODEL[model_name]
 
@@ -594,7 +442,6 @@ class AttentionTrainer(BaseTrainer):
         This method overrides the base class train() to handle dual data sources:
         - Compute models are trained on compute_dataset (linear_op.csv)
         - Layer models are trained on layer_dataset (attention.csv)
-        - Mixed-batch model is trained on mixed-batch subset (if available)
 
         Returns:
             Dictionary mapping model names to trained models
@@ -613,38 +460,19 @@ class AttentionTrainer(BaseTrainer):
         layer_df = self._load_layer_dataset()
         logger.info(f"Loaded {len(layer_df)} rows for layer models")
 
-        if "is_true_mixed_batch" in layer_df.columns:
-            true_mixed_mask = layer_df["is_true_mixed_batch"].fillna(False).astype(bool)
-        else:
-            true_mixed_mask = pd.Series(False, index=layer_df.index)
-
-        if "is_mixed_batch" in layer_df.columns:
-            mixed_batch_mask = layer_df["is_mixed_batch"].fillna(False).astype(bool)
-        else:
-            mixed_batch_mask = (~layer_df["is_decode"]) & (layer_df["batch_size"] > 1)
-
-        mixed_prefill_mask = mixed_batch_mask & (~true_mixed_mask)
-
-        standard_df = layer_df[~mixed_prefill_mask & ~true_mixed_mask].copy()
-        mixed_batch_df = layer_df[mixed_prefill_mask].copy()
-        true_mixed_df = layer_df[true_mixed_mask].copy()
-        prefill_df = standard_df[~standard_df["is_decode"]].copy()
-        decode_df = standard_df[standard_df["is_decode"]].copy()
-
-        logger.info("Split layer data by contract:")
-        logger.info(f"  - Standard data: {len(standard_df)} rows")
-        logger.info(f"  - Mixed prefill data: {len(mixed_batch_df)} rows")
-        logger.info(f"  - True mixed prefill+decode data: {len(true_mixed_df)} rows")
-        logger.info(f"  - Standard prefill rows: {len(prefill_df)}")
-        logger.info(f"  - Decode rows: {len(decode_df)}")
+        standard_df = layer_df[~layer_df.is_mixed_batch & ~layer_df.is_true_mixed_batch]
 
         # Get model names
         model_names = self._get_model_names()
         logger.info(f"\nTraining up to {len(model_names)} models: {model_names}")
 
-        models = {}
+        models = {fit["model_name"]: self._train_single_model(**fit)
+                  for fit in dense_attention_kernel_fits(layer_df, self._measurement_type)}
 
+        cache_write = get_enabled_predictor_metric_name_by_role(DENSE_ATTENTION_FAMILY, AttentionOperatorRole.CACHE_WRITE)
         for model_name in model_names:
+            if model_name in self.DENSE_LAYER_MODELS and model_name != cache_write:
+                continue
             logger.info("\n" + "=" * 80)
             logger.info(f"--- Training {model_name} ---")
 
@@ -657,35 +485,10 @@ class AttentionTrainer(BaseTrainer):
                     f"Using compute dataset ({len(df)} rows, tp={self._get_compute_tp_key(model_name)})"
                 )
 
-            elif model_name == "attn_kv_cache_save":
+            elif model_name == cache_write:
                 # KV cache save uses full standard layer dataset
                 df = standard_df
                 logger.info(f"Using standard layer dataset ({len(df)} rows)")
-
-            elif model_name == "attn_prefill":
-                # Prefill uses standard prefill subset
-                df = prefill_df
-                logger.info(f"Using standard prefill dataset ({len(df)} rows)")
-
-            elif model_name == "attn_decode":
-                # Decode uses standard decode subset
-                df = decode_df
-                logger.info(f"Using standard decode dataset ({len(df)} rows)")
-
-            elif model_name == "attn_prefill_mixed":
-                # Mixed-batch prefill uses mixed-batch data (if available)
-                df = mixed_batch_df
-                if len(df) == 0:
-                    logger.info(f"No mixed-batch data available, skipping attn_prefill_mixed")
-                    continue
-                logger.info(f"Using mixed-batch dataset ({len(df)} rows)")
-
-            elif model_name == "attn_decode_in_mixed":
-                df = true_mixed_df
-                if len(df) == 0:
-                    logger.info("No true mixed-batch data available, skipping attn_decode_in_mixed")
-                    continue
-                logger.info(f"Using true mixed-batch dataset ({len(df)} rows)")
 
             else:
                 raise ValueError(f"Unknown model name: {model_name}")
@@ -759,17 +562,17 @@ def create_attention_trainer_from_model_config(
     Example:
         >>> # Full training (with compute models)
         >>> trainer = create_attention_trainer_from_model_config(
-        ...     layer_dataset_path="data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/attention.csv",
+        ...     layer_dataset_path="data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/attention.csv",
         ...     output_dir="cache",
         ...     model_name="meta-llama/Llama-2-7b-hf",
         ...     device="a100",
-        ...     compute_dataset_path="data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/linear_op.csv",
+        ...     compute_dataset_path="data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/linear_op.csv",
         ... )
         >>> models = trainer.train()  # Trains attention and compute models
 
         >>> # Attention-only training (without compute models)
         >>> trainer = create_attention_trainer_from_model_config(
-        ...     layer_dataset_path="data/profiling/compute/a100/meta-llama/Llama-2-7b-hf/attention.csv",
+        ...     layer_dataset_path="data/profiling/vllm/v0.10.2/compute/a100/meta-llama/Llama-2-7b-hf/attention.csv",
         ...     output_dir="cache",
         ...     model_name="meta-llama/Llama-2-7b-hf",
         ...     device="a100",

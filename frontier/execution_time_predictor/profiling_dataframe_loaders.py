@@ -5,11 +5,12 @@ columns its consumers require, applies the typed operator contract filter
 when the file carries one, and derives the feature columns training needs.
 """
 
-import os
+from dataclasses import replace
 import pandas as pd
 
 from frontier.attention.families import DENSE_ATTENTION_FAMILY
-from frontier.attention.ops import AttentionOperatorRole
+from frontier.attention.model_binding import resolve_runtime_attention_family
+from frontier.attention.ops import AttentionMemoryLayout, AttentionOperatorRole
 from frontier.attention.profiling_mapping import (
     get_enabled_predictor_median_column_by_role,
     get_enabled_predictor_metric_name_by_role,
@@ -34,6 +35,7 @@ from frontier.execution_time_predictor.profiling_metadata import (
 from frontier.logger import init_logger
 from frontier.model_architectures import ResolvedLayerContract
 from frontier.moe_load_imbalance import MOE_LOAD_IMBALANCE_FEATURES
+from frontier.moe_routing_policy import resolve_routing_count_policy
 from frontier.operators.typed_contracts import (
     TYPED_OPERATOR_CONTRACTS_COLUMN,
     validate_typed_operator_contracts,
@@ -41,12 +43,79 @@ from frontier.operators.typed_contracts import (
 from frontier.profiling.cpu_overhead.validation import (
     apply_cpu_overhead_schema_v2_defaults,
     validate_cpu_overhead_dataframe,
+    select_cpu_overhead_rows,
+)
+from frontier.provenance.admission import (
+    AdmissionPolicy,
+    RunAdmissionSnapshot,
+    has_admitted_or_present_input,
 )
 from frontier.types import ClusterType
+from frontier.utils.admitted_io import read_admitted_csv
 from typing import Any, Dict, List, Optional, cast
 
 
 logger = init_logger(__name__)
+
+
+def dense_attention_rows(df: pd.DataFrame) -> pd.DataFrame:
+    """Normalize the row layout flags, including tables recorded before mixed profiling."""
+    rows = df.copy()
+    rows["is_prefill"] = (coerce_truthy_bool(df["is_prefill"]) if "is_prefill" in df
+                          else df["prefill_chunk_size"] != 0)
+    for flag in ("is_mixed_batch", "is_true_mixed_batch"):
+        rows[flag] = coerce_truthy_bool(df[flag]) if flag in df else False
+    rows["num_tokens"] = df[["prefill_chunk_size", "batch_size"]].max(axis=1)
+    return rows
+
+
+def load_cpu_overhead_dataframe(
+    file_path: str,
+    replica_config,
+    *,
+    sys_arch: str,
+    admission_policy: Optional[AdmissionPolicy] = None,
+    admission_snapshot: Optional[RunAdmissionSnapshot] = None,
+) -> pd.DataFrame:
+    """Validate a CPU table and return only the run's model, attention TP and layout."""
+    policy = (
+        admission_policy
+        if admission_policy is not None
+        else getattr(replica_config, "_admission_policy", None)
+    )
+    snapshot = (
+        admission_snapshot
+        if admission_snapshot is not None
+        else getattr(replica_config, "_admission_snapshot", None)
+    )
+    present, _ = has_admitted_or_present_input(
+        file_path,
+        policy=policy,
+        snapshot=snapshot,
+        producer_family="cpu_overhead",
+    )
+    if not present:
+        logger.warning(
+            "CPU overhead input file does not exist: %s. CPU overhead is not modeled.", file_path,
+        )
+        return pd.DataFrame()
+    df = apply_cpu_overhead_schema_v2_defaults(
+        read_admitted_csv(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="cpu_overhead",
+        ),
+        warn_fn=logger.warning,
+        context=file_path,
+    )
+    if not df.empty:
+        df = validate_cpu_overhead_dataframe(df)
+    return select_cpu_overhead_rows(
+        df, model_name=replica_config.model_config.get_name(),
+        tensor_parallel_degree=replica_config.attn_tensor_parallel_size,
+        sys_arch=sys_arch, file_path=file_path,
+    )
 
 
 class ProfilingDataFrameLoaders:
@@ -89,15 +158,28 @@ class ProfilingDataFrameLoaders:
                 tensor_parallel_size=tensor_parallel_size,
             )
 
-        # Check file existence
-        if not os.path.exists(file_path):
+        # Check file existence & admission
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
+        present, _ = has_admitted_or_present_input(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="linear_op",
+        )
+        if not present:
             raise FileNotFoundError(
                 f"Linear ops input file does not exist: {file_path}\n"
                 f"Please run profiling first to generate this file.\n"
                 f"Suggested command: bash frontier/profiling/example/test_profiling_linear_op.sh"
             )
 
-        df = pd.read_csv(file_path)
+        df = read_admitted_csv(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="linear_op",
+        )
         logger.info(f"Original linear ops data: {len(df)} rows, {len(df.columns)} columns")
         expected_profile = (
             layer_contract.profile_id
@@ -157,6 +239,12 @@ class ProfilingDataFrameLoaders:
         )
         if parsed_typed_contracts is not None and layer_contract is not None:
             selected_layer_contract = layer_contract
+            if layer_contract.profile_id == "step5":
+                # A shared layer also owns the separate branch merge; each
+                # producer row labels only the queried operator's family.
+                selected_layer_contract = replace(
+                    layer_contract, operator_family_ids=(layer_contract.operator_family_id,),
+                )
             if not isinstance(operator_name, str) or not operator_name:
                 raise ValueError(
                     "typed profiling loading requires a non-empty operator_name "
@@ -311,15 +399,56 @@ class ProfilingDataFrameLoaders:
             FileNotFoundError: If the input file does not exist
             ValueError: If no data matches filtering criteria
         """
-        # Check file existence
-        if not os.path.exists(file_path):
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
+        family = resolve_runtime_attention_family(replica_config.model_config)
+        if family.family_id == "step5_attention":
+            from frontier.execution_time_predictor.step5 import load_step5_attention_rows
+
+            return load_step5_attention_rows(
+                file_path,
+                replica_config,
+                replica_scheduler_config,
+                self._active_measurement_type,
+                admission_policy=policy,
+                admission_snapshot=snapshot,
+            )
+        family.require_enabled_for_execution()
+        if family.memory_layout is AttentionMemoryLayout.DSA:
+            from frontier.execution_time_predictor.dsa_predictor import load_dsa_dataframe
+
+            return load_dsa_dataframe(
+                file_path, replica_config.model_config, replica_config.attn_tensor_parallel_size,
+                replica_scheduler_config.block_size, self._active_measurement_type,
+                replica_config=replica_config, scheduler_config=replica_scheduler_config,
+                vllm_spec=(
+                    getattr(self, "_vllm_spec", None)
+                    or getattr(replica_scheduler_config, "_vllm_spec", None)
+                    or getattr(replica_config, "_vllm_spec", None)
+                ),
+                admission_policy=policy,
+                admission_snapshot=snapshot,
+            )
+        # Check file existence & admission
+        present, _ = has_admitted_or_present_input(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family=("attention", "dsv4_attention"),
+        )
+        if not present:
             raise FileNotFoundError(
                 f"Attention input file does not exist: {file_path}\n"
                 f"Please run attention profiling first to generate this file.\n"
                 f"Suggested command: bash frontier/profiling/example/test_profiling_attention.sh"
             )
 
-        df = pd.read_csv(file_path)
+        df = read_admitted_csv(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family=("attention", "dsv4_attention"),
+        )
         df = df.drop_duplicates()
         logger.info(f"Original attention data: {len(df)} rows, {len(df.columns)} columns")
 
@@ -431,14 +560,27 @@ class ProfilingDataFrameLoaders:
             FileNotFoundError: If the input file does not exist
             ValueError: If no data matches filtering criteria
         """
-        if not os.path.exists(file_path):
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
+        present, _ = has_admitted_or_present_input(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="collectives",
+        )
+        if not present:
             raise FileNotFoundError(
                 f"All-reduce input file does not exist: {file_path}\n"
                 f"Please run communication profiling first.\n"
                 f"Suggested command: bash frontier/profiling/example/test_profiling_communication.sh"
             )
 
-        df = pd.read_csv(file_path)
+        df = read_admitted_csv(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="collectives",
+        )
         logger.info(f"Original all_reduce data: {len(df)} rows")
 
         # Show filtering conditions
@@ -486,7 +628,15 @@ class ProfilingDataFrameLoaders:
         Raises:
             FileNotFoundError: If the input file does not exist
         """
-        if not os.path.exists(file_path):
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
+        present, _ = has_admitted_or_present_input(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="collectives",
+        )
+        if not present:
             raise FileNotFoundError(
                 f"Send/recv input file does not exist: {file_path}\n"
                 f"Please run communication profiling first.\n"
@@ -502,7 +652,12 @@ class ProfilingDataFrameLoaders:
         else:
             devices_per_node = 2
 
-        df = pd.read_csv(file_path)
+        df = read_admitted_csv(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="collectives",
+        )
         logger.info(f"Original send_recv data: {len(df)} rows")
         logger.info(f"Filtering conditions: collective='send_recv', devices_per_node={devices_per_node}")
 
@@ -514,97 +669,6 @@ class ProfilingDataFrameLoaders:
         logger.info(f"After filtering: {len(filtered_df)} rows")
         return filtered_df
 
-    def _load_cpu_overhead_df(self, file_path: str, replica_config) -> pd.DataFrame:
-        """
-        Load CPU overhead dataframe with model configuration filtering.
-
-        Args:
-            file_path: Path to the CPU overhead profiling CSV file
-            replica_config: Replica configuration
-
-        Returns:
-            Filtered DataFrame
-
-        Raises:
-            FileNotFoundError: If the input file does not exist
-        """
-        if not os.path.exists(file_path):
-            logger.warning(
-                "CPU overhead input file does not exist: %s. "
-                "Skipping CPU overhead model training for this cluster.",
-                file_path,
-            )
-            return pd.DataFrame()
-
-        df = pd.read_csv(file_path)
-        if df.empty:
-            logger.warning(
-                "CPU overhead input file is empty: %s. "
-                "Skipping CPU overhead model training for this cluster.",
-                file_path,
-            )
-            return pd.DataFrame()
-
-        df = apply_cpu_overhead_schema_v2_defaults(
-            df,
-            warn_fn=logger.warning,
-            context=file_path,
-        )
-        df = validate_cpu_overhead_dataframe(df)
-
-        model_config = replica_config.model_config
-
-        logger.info(f"Original CPU overhead data: {len(df)} rows")
-        logger.info(f"Filtering conditions: model_name='{model_config.get_name()}', tensor_parallel_degree={replica_config.attn_tensor_parallel_size}")
-
-        filtered_df = df[
-            (df["model_name"] == model_config.get_name())
-            & (df["tensor_parallel_degree"] == replica_config.attn_tensor_parallel_size)
-        ]
-
-        logger.info(f"After filtering: {len(filtered_df)} rows")
-        if filtered_df.empty:
-            logger.warning(
-                "No CPU overhead profiling rows found for model_name='%s', "
-                "tensor_parallel_degree=%s in file '%s'.",
-                model_config.get_name(),
-                replica_config.attn_tensor_parallel_size,
-                file_path,
-            )
-        return filtered_df
-
-    # Feature columns for mixed-batch attention prefill model
-    # These features capture batch heterogeneity characteristics together with
-    # the uniform KV-cache context used by MixedAttentionInput profiling.
-    # Reference: frontier/training/attention_trainer.py lines 362-375 (authoritative source)
-    ATTN_PREFILL_MIXED_FEATURES = [
-        # Core features (7)
-        "batch_size",               # Number of sequences in batch
-        "kv_cache_size",            # Uniform KV cache context for the mixed batch
-        "total_tokens",             # Total tokens across all sequences
-        "avg_seq_len",              # Average sequence length
-        "min_seq_len",              # Minimum sequence length
-        "max_seq_len",              # Maximum sequence length
-        "total_tokens_squared",     # Computational complexity proxy
-        # Heterogeneity features (3)
-        "seq_len_variance",         # Variance of sequence lengths
-        "seq_len_cv",               # Coefficient of variation (std/mean)
-        "seq_len_range",            # max_seq_len - min_seq_len
-        # Interaction features (2)
-        "batch_variance_interaction",   # batch_size * seq_len_variance
-        "batch_cv_interaction",         # batch_size * seq_len_cv
-    ]
-
-    ATTN_DECODE_IN_MIXED_FEATURES = [
-        "decode_batch_size",
-        "decode_avg_kv_cache_size",
-        "num_prefill_seqs",
-        "total_prefill_tokens",
-        "total_batch_size",
-        "batch_composition_ratio",
-        "total_tokens",
-    ]
-
     def _load_moe_df(
         self,
         file_path: str,
@@ -614,6 +678,8 @@ class ProfilingDataFrameLoaders:
         expert_parallel_size: Optional[int] = None,
         layer_contract: Optional[ResolvedLayerContract] = None,
         operator_name: Optional[str] = None,
+        float_precision: Optional[str] = None,
+        *, operator_facts=None,
     ) -> pd.DataFrame:
         """
         Load MoE dataframe with cluster-specific configuration filtering.
@@ -663,20 +729,34 @@ class ProfilingDataFrameLoaders:
                 expert_parallel_size=expert_parallel_size,
             )
 
-        if not os.path.exists(file_path):
+        policy = getattr(self, "_admission_policy", None)
+        snapshot = getattr(self, "_admission_snapshot", None)
+        present, _ = has_admitted_or_present_input(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="moe",
+        )
+        if not present:
             raise FileNotFoundError(
                 f"MoE input file does not exist: {file_path}\n"
                 f"Please run MoE profiling first.\n"
                 f"Suggested command: bash frontier/profiling/example/test_profiling_moe.sh"
             )
 
-        df = pd.read_csv(file_path)
-        logger.info(f"Original MoE data: {len(df)} rows, {len(df.columns)} columns")
         expected_profile = (
             layer_contract.profile_id
             if layer_contract is not None
             else infer_single_runtime_profile(self)
         )
+        df = read_admitted_csv(
+            file_path,
+            policy=policy,
+            snapshot=snapshot,
+            producer_family="moe",
+            float_precision="round_trip" if expected_profile == "step5" else float_precision,
+        )
+        logger.info(f"Original MoE data: {len(df)} rows, {len(df.columns)} columns")
         if expected_profile is not None and "model_architecture_profile" in df.columns:
             validate_model_architecture_profile(
                 df,
@@ -699,16 +779,28 @@ class ProfilingDataFrameLoaders:
                 )
             # Parse every row before applying scalar filters so malformed metadata
             # cannot be hidden by an unrelated TP, EP, or width selector.
+            architecture_family_id = resolve_runtime_attention_family(
+                replica_config.model_config
+            ).family_id
             parsed_typed_contracts = cast(
                 pd.Series,
                 df[TYPED_OPERATOR_CONTRACTS_COLUMN].map(
                     lambda raw_contracts: validate_typed_operator_contracts(
                         raw_contracts,
                         model_config=replica_config.model_config,
+                        architecture_family_id=architecture_family_id,
                     )
                 ),
             )
 
+        if operator_facts is not None:
+            from frontier.moe_routing_runtime import filter_moe_operator_rows
+            if layer_contract != operator_facts["layer_contract"] or operator_name != operator_facts["spec"].name:
+                raise ValueError("MoE loader arguments conflict with selected operator_facts")
+            return filter_moe_operator_rows(df, operator_facts=operator_facts,
+                requested_runtime_path=operator_facts["native_context"]["routing_runtime_path"], source_name=file_path)
+        if resolve_routing_count_policy(getattr(replica_config, "moe_routing_distribution_type", "balanced")).requires_source:
+            raise ValueError("Position MoE loader requires selected operator_facts before legacy filtering")
         model_config = replica_config.model_config
         training_mode = "load_imbalance (load_imbalance=True)" if load_imbalance else "standard (load_imbalance=False)"
         if tensor_parallel_size is None:
@@ -839,113 +931,6 @@ class ProfilingDataFrameLoaders:
             )
 
         return filtered_df
-
-    def _get_attention_df_with_derived_features(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Add derived features to attention dataframe.
-
-        Standard features for attn_prefill and attn_decode:
-            - num_tokens: max(prefill_chunk_size, batch_size)
-            - is_decode: derived from is_prefill when available, else prefill_chunk_size == 0
-            - prefill_chunk_size_squared: prefill_chunk_size ** 2
-
-        Mixed-batch features for attn_prefill_mixed (12 features):
-            Reference: frontier/training/attention_trainer.py lines 362-375
-            These features capture batch heterogeneity for accurate prefill time prediction.
-        """
-        df_with_derived_features = df.copy()
-
-        # Standard attention features
-        df_with_derived_features["num_tokens"] = df_with_derived_features[["prefill_chunk_size", "batch_size"]].max(axis=1)
-        if "is_prefill" in df_with_derived_features.columns:
-            normalized_prefill_values = coerce_truthy_bool(
-                df_with_derived_features["is_prefill"]
-            )
-            df_with_derived_features["is_decode"] = ~normalized_prefill_values
-        else:
-            df_with_derived_features["is_decode"] = (df_with_derived_features["prefill_chunk_size"] == 0)
-        df_with_derived_features["prefill_chunk_size_squared"] = (df_with_derived_features["prefill_chunk_size"] ** 2)
-
-        def _normalize_bool_series(series: pd.Series) -> pd.Series:
-            return coerce_truthy_bool(series)
-
-        if "is_mixed_batch" in df_with_derived_features.columns:
-            df_with_derived_features["is_mixed_batch"] = _normalize_bool_series(
-                df_with_derived_features["is_mixed_batch"]
-            )
-        else:
-            df_with_derived_features["is_mixed_batch"] = False
-
-        if "is_true_mixed_batch" in df_with_derived_features.columns:
-            df_with_derived_features["is_true_mixed_batch"] = _normalize_bool_series(
-                df_with_derived_features["is_true_mixed_batch"]
-            )
-        else:
-            df_with_derived_features["is_true_mixed_batch"] = False
-
-        # Mixed-batch features for attn_prefill_mixed (if applicable)
-        # Check if the profiling data contains mixed-batch specific columns
-        has_mixed_batch_data = "total_tokens" in df_with_derived_features.columns
-
-        if has_mixed_batch_data:
-            logger.info("Adding mixed-batch derived features for attn_prefill_mixed")
-
-            # total_tokens_squared for computational complexity
-            if "total_tokens" in df_with_derived_features.columns:
-                df_with_derived_features["total_tokens_squared"] = (
-                    df_with_derived_features["total_tokens"] ** 2
-                )
-
-            # seq_len_range = max_seq_len - min_seq_len
-            if "max_seq_len" in df_with_derived_features.columns and "min_seq_len" in df_with_derived_features.columns:
-                df_with_derived_features["seq_len_range"] = (
-                    df_with_derived_features["max_seq_len"] -
-                    df_with_derived_features["min_seq_len"]
-                )
-
-            # Interaction features: batch_size * heterogeneity metrics
-            if "seq_len_variance" in df_with_derived_features.columns:
-                df_with_derived_features["batch_variance_interaction"] = (
-                    df_with_derived_features["batch_size"] *
-                    df_with_derived_features["seq_len_variance"]
-                )
-
-            if "seq_len_cv" in df_with_derived_features.columns:
-                df_with_derived_features["batch_cv_interaction"] = (
-                    df_with_derived_features["batch_size"] *
-                    df_with_derived_features["seq_len_cv"]
-                )
-
-            if {
-                "num_prefill_seqs",
-                "num_decode_seqs",
-            }.issubset(df_with_derived_features.columns) and (
-                "total_batch_size" not in df_with_derived_features.columns
-            ):
-                df_with_derived_features["total_batch_size"] = (
-                    df_with_derived_features["num_prefill_seqs"]
-                    + df_with_derived_features["num_decode_seqs"]
-                )
-
-            if {
-                "num_prefill_seqs",
-                "total_batch_size",
-            }.issubset(df_with_derived_features.columns) and (
-                "batch_composition_ratio" not in df_with_derived_features.columns
-            ):
-                total_batch_size = df_with_derived_features["total_batch_size"].replace(0, pd.NA)
-                df_with_derived_features["batch_composition_ratio"] = (
-                    df_with_derived_features["num_prefill_seqs"] / total_batch_size
-                ).fillna(0.0)
-
-            if (
-                "num_decode_seqs" in df_with_derived_features.columns
-                and "decode_batch_size" not in df_with_derived_features.columns
-            ):
-                df_with_derived_features["decode_batch_size"] = df_with_derived_features[
-                    "num_decode_seqs"
-                ]
-
-        return df_with_derived_features
 
     def _get_all_reduce_df_with_derived_features(self, df: pd.DataFrame, replica_config) -> pd.DataFrame:
         df_with_derived_features = df.copy()

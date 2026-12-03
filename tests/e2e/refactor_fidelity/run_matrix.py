@@ -23,6 +23,11 @@ its own predictor cache inside its own checkout.  The names of the cache files a
 side produces are recorded and compared as well, because a changed training
 identity or cache key would otherwise be invisible: retraining from the same CSV
 yields the same numbers.
+
+A baseline captured at a revision with a config schema map
+(``config_schema_maps.py``) wrote ``config.json`` in an older config schema.
+Its ``config.json`` is migrated through that map before the comparison, and
+the map is first checked against the flat config fields of this checkout.
 """
 
 from __future__ import annotations
@@ -35,10 +40,12 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
-from typing import Sequence
+from typing import Mapping, Protocol, Sequence
 
+from frontier.config.config import SimulationConfig
+from frontier.config.flat_dataclass import create_flat_dataclass
 from tests.e2e.refactor_fidelity.cases import FidelityCase, build_cases, group_counts
 from tests.e2e.refactor_fidelity.compare import (
     MAX_REPORTED_CACHE_FINDINGS_PER_KIND,
@@ -48,14 +55,29 @@ from tests.e2e.refactor_fidelity.compare import (
     list_artifacts,
     substitutions_for,
 )
+from tests.e2e.refactor_fidelity.config_schema_maps import CONFIG_SCHEMA_MAPS
 
 
 DEFAULT_TIMEOUT_SECONDS = 1800
 
 
+class CaseIdentity(Protocol):
+    """What running one case needs of it: its identity and its record.
+
+    ``run_command`` and ``CaseOutcome`` work for the matrix cases of
+    ``cases.py`` and for the version reference cases of
+    ``reference_cases.py``.
+    """
+
+    case_id: str
+
+    def as_record(self) -> dict:
+        ...
+
+
 @dataclass
 class CaseOutcome:
-    case: FidelityCase
+    case: CaseIdentity
     returncode: int
     duration_seconds: float
     artifact_dir: str | None
@@ -143,22 +165,32 @@ def _log_tail(log_path: Path, max_lines: int = 20) -> str:
     return "\n".join(lines[-max_lines:])
 
 
-def _run_case(
-    case: FidelityCase,
+def case_root_of(label_root: Path, case_id: str) -> Path:
+    """Return the directory one case of one label runs in."""
+
+    return label_root / "cases" / case_id
+
+
+def run_command(
+    case: CaseIdentity,
+    command: Sequence[str],
+    env_overrides: Mapping[str, str],
     repo_root: Path,
     label_root: Path,
     python_bin: str,
     timeout_seconds: int,
 ) -> CaseOutcome:
-    case_root = label_root / "cases" / case.case_id
+    """Run one case command from ``repo_root`` and collect its artifacts.
+
+    The case directory is recreated, ``METRICS_OUTPUT_DIR`` points into it,
+    and the artifacts are the files of the run directory written there.
+    """
+
+    case_root = case_root_of(label_root, case.case_id)
     metrics_root = case_root / "metrics"
     if case_root.exists():
         shutil.rmtree(case_root)
     metrics_root.mkdir(parents=True)
-
-    script_path = repo_root / case.script
-    if not script_path.is_file():
-        return CaseOutcome(case, 127, 0.0, None, [], f"missing script: {script_path}")
 
     env = os.environ.copy()
     env.pop("PYTHONSTARTUP", None)
@@ -172,19 +204,14 @@ def _run_case(
         "METRICS_OUTPUT_DIR": str(metrics_root),
         "RUN_ID": case.case_id,
     })
-    env.update(case.env)
-
-    command = ["bash", str(script_path)]
-    if case.extra_args:
-        command.append("--")
-        command.extend(case.extra_args)
+    env.update(env_overrides)
 
     log_path = case_root / "run.log"
     started = time.monotonic()
     with log_path.open("w", encoding="utf-8") as log:
         log.write(f"# command: {' '.join(command)}\n")
         log.write(f"# cwd: {repo_root}\n")
-        log.write("# env overrides: " + json.dumps(dict(case.env), sort_keys=True) + "\n\n")
+        log.write("# env overrides: " + json.dumps(dict(env_overrides), sort_keys=True) + "\n\n")
         log.flush()
         try:
             completed = subprocess.run(
@@ -231,6 +258,26 @@ def _run_case(
         # Keep the evidence with the record: a later re-run of the same case
         # overwrites run.log, which would otherwise erase why it failed.
         log_tail=_log_tail(log_path) if (returncode != 0 or error) else None,
+    )
+
+
+def _run_case(
+    case: FidelityCase,
+    repo_root: Path,
+    label_root: Path,
+    python_bin: str,
+    timeout_seconds: int,
+) -> CaseOutcome:
+    script_path = repo_root / case.script
+    if not script_path.is_file():
+        return CaseOutcome(case, 127, 0.0, None, [], f"missing script: {script_path}")
+
+    command = ["bash", str(script_path)]
+    if case.extra_args:
+        command.append("--")
+        command.extend(case.extra_args)
+    return run_command(
+        case, command, case.env, repo_root, label_root, python_bin, timeout_seconds,
     )
 
 
@@ -424,7 +471,7 @@ def run_label(args: argparse.Namespace) -> int:
     return 0 if not failures or args.continue_on_failure else 1
 
 
-def _load_side(output_root: Path, label: str) -> tuple[dict, dict[str, dict]]:
+def load_side(output_root: Path, label: str) -> tuple[dict, dict[str, dict]]:
     label_root = output_root / label
     manifest = json.loads((label_root / "manifest.json").read_text(encoding="utf-8"))
     results: dict[str, dict] = {}
@@ -499,10 +546,32 @@ def missing_evidence_for(record: dict, label_root: Path) -> str | None:
     return None
 
 
+def populated_by_one_clean_full_run(manifest: dict, full_case_set: set[str]) -> bool:
+    """Return whether one clean run of the whole table populated the cache.
+
+    A cache listing is only a fair comparison when each side's cache was
+    populated by one clean run of the whole table.  A label assembled from a
+    filtered continuation without --clean-cache carries models trained by an
+    earlier case selection, which is not what the other side has.  The filter
+    alone does not settle it: --start and --limit also narrow the executed
+    selection and leave no filter in the manifest, so the executed case ids
+    are checked by name.  A manifest without that list cannot show a full run
+    and is not compared.
+    """
+
+    executed = manifest.get("cases_executed_in_last_run")
+    return bool(
+        manifest.get("cache_clean_before_run")
+        and not manifest.get("case_filter")
+        and executed is not None
+        and set(executed) == full_case_set
+    )
+
+
 def compare_labels(args: argparse.Namespace) -> int:
     output_root = Path(args.output_root).resolve()
-    baseline_manifest, baseline_results = _load_side(output_root, args.baseline_label)
-    candidate_manifest, candidate_results = _load_side(output_root, args.candidate_label)
+    baseline_manifest, baseline_results = load_side(output_root, args.baseline_label)
+    candidate_manifest, candidate_results = load_side(output_root, args.candidate_label)
 
     baseline_root = output_root / args.baseline_label
     candidate_root = output_root / args.candidate_label
@@ -511,6 +580,14 @@ def compare_labels(args: argparse.Namespace) -> int:
     )
     candidate_subs = substitutions_for(
         Path(candidate_manifest["repo_root"]), output_root, args.candidate_label
+    )
+    schema_map = CONFIG_SCHEMA_MAPS.get(baseline_manifest["git_head"])
+    schema_map_findings = (
+        schema_map.flat_field_findings(
+            field.name for field in fields(create_flat_dataclass(SimulationConfig))
+        )
+        if schema_map is not None
+        else []
     )
 
     identical: list[str] = []
@@ -521,6 +598,7 @@ def compare_labels(args: argparse.Namespace) -> int:
     missing_evidence: list[dict] = []
     definition_mismatches: list[dict] = []
 
+    wrapper_args_by_case = {case.case_id: case.wrapper_args for case in build_cases()}
     for case_id in sorted(set(baseline_results) | set(candidate_results)):
         baseline_record = baseline_results.get(case_id)
         candidate_record = candidate_results.get(case_id)
@@ -579,6 +657,11 @@ def compare_labels(args: argparse.Namespace) -> int:
             candidate_root / candidate_record["artifact_dir"],
             baseline_subs,
             candidate_subs,
+            config_schema_map=schema_map,
+            command_args=(
+                *baseline_record.get("wrapper_args", wrapper_args_by_case.get(case_id, ())),
+                *baseline_record.get("extra_args", ()),
+            ),
         )
         if differences:
             mismatched.append({
@@ -593,25 +676,8 @@ def compare_labels(args: argparse.Namespace) -> int:
     # matrix. A filtered or partial run would otherwise report every model the
     # other side trained as a difference.
     full_case_set = {case.case_id for case in build_cases()}
-    # A cache listing is only a fair comparison when each side's cache was
-    # populated by one clean run of the whole table.  A label assembled from a
-    # filtered continuation without --clean-cache carries models trained by an
-    # earlier case selection, which is not what the other side has.  The
-    # filter alone does not settle it: --start and --limit also narrow the
-    # executed selection and leave no filter in the manifest, so the executed
-    # case ids are checked by name.  A manifest without that list cannot show
-    # a full run and is not compared.
-    def populated_by_one_clean_full_run(manifest: dict) -> bool:
-        executed = manifest.get("cases_executed_in_last_run")
-        return bool(
-            manifest.get("cache_clean_before_run")
-            and not manifest.get("case_filter")
-            and executed is not None
-            and set(executed) == full_case_set
-        )
-
     cache_populated_cleanly = all(
-        populated_by_one_clean_full_run(manifest)
+        populated_by_one_clean_full_run(manifest, full_case_set)
         for manifest in (baseline_manifest, candidate_manifest)
     )
     cache_comparable = (
@@ -665,6 +731,8 @@ def compare_labels(args: argparse.Namespace) -> int:
             "repo_root": candidate_manifest["repo_root"],
             "git_head": candidate_manifest["git_head"],
         },
+        "config_schema_map": schema_map.source_revision if schema_map is not None else None,
+        "schema_map_findings": schema_map_findings,
         "identical_cases": identical,
         "mismatched_cases": mismatched,
         "baseline_failures": baseline_failures,
@@ -690,6 +758,10 @@ def compare_labels(args: argparse.Namespace) -> int:
 
     print(f"baseline {args.baseline_label} @ {baseline_manifest['git_head'][:12]}")
     print(f"candidate {args.candidate_label} @ {candidate_manifest['git_head'][:12]}")
+    if schema_map is not None:
+        print(f"config schema map of {schema_map.source_revision[:12]}: {len(schema_map_findings)} findings")
+        for finding in schema_map_findings:
+            print(f"  SCHEMA MAP {finding}")
     print(f"cases compared: {compared} of {len(full_case_set)} in the case table")
     print(f"identical: {len(identical)}")
     print(f"mismatched: {len(mismatched)}")
@@ -788,7 +860,8 @@ def compare_labels(args: argparse.Namespace) -> int:
             "with --clean-cache and without --case-filter, --start or --limit."
         )
     failed = bool(
-        mismatched
+        schema_map_findings
+        or mismatched
         or baseline_failures
         or candidate_only_failures
         or missing

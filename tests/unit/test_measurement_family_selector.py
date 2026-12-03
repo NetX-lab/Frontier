@@ -5,11 +5,17 @@ from __future__ import annotations
 import math
 from types import SimpleNamespace
 
+import pandas as pd
 import pytest
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 from frontier.config import global_vars
+from frontier.config.model_config import BaseModelConfig
 from frontier.config.device_sku_config import H800DeviceSKUConfig
 from frontier.entities import EPBatchGroup
+from frontier.entities.batch import Batch
+from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
 from frontier.execution_time_predictor.measurement_input_paths import (
     uses_two_stream_eager_pricing,
 )
@@ -34,6 +40,8 @@ def _make_predictor(
     class DummyPredictor(SklearnExecutionTimePredictor):
         def __init__(self):
             self._cluster_type = cluster_type
+            self._model_config = BaseModelConfig.create_from_name("meta-llama/Llama-2-7b-hf")
+            self._dsv4_measurement_type = dsv4_measurement_type(self._model_config)
             self._replica_config = SimpleNamespace(device_config=H800DeviceSKUConfig())
             self._two_stream_eager_pricing = two_stream_eager_pricing
             if runtime_mode is not None:
@@ -67,7 +75,9 @@ def _build_scheduler(cluster_type: ClusterType) -> VLLMv1EngineReplicaScheduler:
     scheduler._replica_local_id = 0
     scheduler._max_batch_size = 64
     scheduler._max_num_running_reqs = 64
+    scheduler._cudagraph_capture_sizes = [1, 2, 4, 8, 16]
     scheduler._spec_decode_enabled = True
+    scheduler._uses_output_placeholders = False
     scheduler._spec_decode_config = SimpleNamespace(num_speculative_tokens=2)
     scheduler._build_spec_decode_batch_metadata = lambda _batch: None
     return scheduler
@@ -86,6 +96,8 @@ def _build_spec_request(request_id: int) -> SimpleNamespace:
         execution_signature=(0, 0, 0),
         current_decode_token_index=0,
         num_context_tokens=16,
+        num_processed_tokens=16,
+        num_prefill_tokens=16,
         is_thinking_mode_enabled=False,
         thinking_home_cluster_type=None,
     )
@@ -111,10 +123,20 @@ def test_monolithic_prefill_and_true_mixed_use_eager() -> None:
 UNIFORM_ROUTING = {expert: 1.0 for expert in range(4)}
 
 
+class _ForwardStep(SimpleNamespace):
+    """A forward step known only through the fields the family selector reads.
+
+    It borrows the batch accessor so the selector reads the runtime mode through
+    the same single expression every batch class uses.
+    """
+
+    get_decode_cuda_graph_runtime_mode = Batch.get_decode_cuda_graph_runtime_mode
+
+
 def _forward_step(
     num_prefill_tokens: int, num_decode_tokens: int, runtime_mode: str | None
-) -> SimpleNamespace:
-    return SimpleNamespace(
+) -> _ForwardStep:
+    return _ForwardStep(
         id=1,
         global_id=1,
         replica_id=0,
@@ -129,7 +151,7 @@ def _forward_step(
 
 
 def _ep_lane(
-    step: SimpleNamespace,
+    step: _ForwardStep,
     *,
     ep_id: int,
     routing_ratios: dict[int, float],
@@ -277,6 +299,22 @@ def test_decode_cluster_uses_kernel_only_when_decode_cuda_graph_enabled() -> Non
     assert decode_predictor._select_measurement_type_for_batch(batch) == MeasurementType.KERNEL_ONLY
 
 
+def test_step5_attention_families_do_not_choose_pd_step_family() -> None:
+    global_vars.set_global_vars("online", "pd-disaggregation")
+    global_vars.set_cuda_graph_config(False, [1, 2, 4], "full_and_piecewise")
+    prefill_predictor = _make_predictor(ClusterType.PREFILL)
+    decode_predictor = _make_predictor(ClusterType.DECODE)
+    for predictor in (prefill_predictor, decode_predictor):
+        predictor.requires_forward_start_agreement = True
+    batch = SimpleNamespace(num_prefill_tokens=0, num_decode_tokens=4)
+
+    # Graph-replayed Step attention is CUDA_EVENT; the other operators of a
+    # graph decode step stay kernel-only.
+    assert decode_predictor._should_enable_measurement_family(MeasurementType.CUDA_EVENT) is True
+    assert decode_predictor._select_measurement_type_for_batch(batch) == MeasurementType.KERNEL_ONLY
+    assert prefill_predictor._select_measurement_type_for_batch(batch) == MeasurementType.CUDA_EVENT
+
+
 def test_pd_af_decode_clusters_use_kernel_only_when_cuda_graph_enabled() -> None:
     global_vars.set_cuda_graph_config(True, [1, 2, 4], "none")
     decode_attn_predictor = _make_predictor(ClusterType.DECODE_ATTN)
@@ -318,7 +356,7 @@ def test_monolithic_spec_mixed_batch_uses_eager_when_full_decode_only_cannot_dis
     scheduler = _build_scheduler(ClusterType.MONOLITHIC)
     global_vars.set_cuda_graph_config(
         use_cuda_graph=False,
-        cudagraph_capture_sizes=[1, 2, 4, 8, 16],
+        cudagraph_capture_sizes=None,
         decode_cuda_graph_mode="full_decode_only",
     )
 
@@ -338,7 +376,7 @@ def test_monolithic_spec_batch_stays_eager_under_piecewise_when_spec_decode_disa
     scheduler = _build_scheduler(ClusterType.MONOLITHIC)
     global_vars.set_cuda_graph_config(
         use_cuda_graph=False,
-        cudagraph_capture_sizes=[1, 2, 4, 8, 16],
+        cudagraph_capture_sizes=None,
         decode_cuda_graph_mode="piecewise",
     )
 
@@ -367,7 +405,7 @@ def test_monolithic_spec_batch_uses_kernel_only_under_piecewise_with_diagnostic_
     scheduler = _build_scheduler(ClusterType.MONOLITHIC)
     global_vars.set_cuda_graph_config(
         use_cuda_graph=False,
-        cudagraph_capture_sizes=[1, 2, 4, 8, 16],
+        cudagraph_capture_sizes=None,
         decode_cuda_graph_mode="piecewise",
         allow_spec_decode_cuda_graph_diagnostic=True,
     )
@@ -385,6 +423,9 @@ def test_monolithic_spec_batch_uses_kernel_only_under_piecewise_with_diagnostic_
 
 
 class _DummyModelConfig:
+    num_q_heads = 8
+    num_kv_heads = 8
+
     def get_name(self) -> str:
         return "meta-llama/Llama-2-7b-hf"
 
@@ -420,7 +461,10 @@ def _make_manager():
         linear_op_kernel_only_input_file="compute_kernel/{DEVICE}/{MODEL}.csv",
         atten_kernel_only_input_file="attention_kernel/{DEVICE}/{MODEL}.csv",
         moe_kernel_only_input_file="moe_kernel/{DEVICE}/{MODEL}.csv",
-        kernel_gap_input_file="compute/{DEVICE}/{MODEL}/kernel_gap.csv",
+        kv_cache_blocks_kernel_only_input_file="other_overhead/{DEVICE}/{MODEL}/kv_cache_blocks_kernel_only.csv",
+        input_preparation_kernel_only_input_file="other_overhead/{DEVICE}/{MODEL}/input_preparation_kernel_only.csv",
+        sampling_kernel_only_input_file="other_overhead/{DEVICE}/{MODEL}/sampling_kernel_only.csv",
+        kernel_gap_input_file="other_overhead/{DEVICE}/{MODEL}/kernel_gap.csv",
     )
     cluster_config = SimpleNamespace(
         replica_config=replica_config,
@@ -519,8 +563,9 @@ def test_independent_predictor_uses_active_family_cpu_overhead_path() -> None:
         **vars(cluster_config.replica_config), device_config=H800DeviceSKUConfig()
     )
     predictor._model_config = cluster_config.replica_config.model_config
+    predictor._dsv4_measurement_type = dsv4_measurement_type(predictor._model_config)
     predictor._models_eager = predictor._models_kernel_only = {}
-    predictor._predictions_eager = predictor._predictions_kernel_only = {}
+    predictor._operator_costs = trained_costs(predictor, {})
     predictor._initialize_file_paths()
 
     decode_batch = SimpleNamespace(num_prefill_tokens=0, num_decode_tokens=8)
@@ -555,7 +600,10 @@ def test_shared_manager_returns_complete_training_file_paths() -> None:
         "compute_kernel_only_input_file": "compute_kernel/a100/meta-llama/Llama-2-7b-hf.csv",
         "attention_kernel_only_input_file": "attention_kernel/a100/meta-llama/Llama-2-7b-hf.csv",
         "moe_kernel_only_input_file": "moe_kernel/a100/meta-llama/Llama-2-7b-hf.csv",
-        "kernel_gap_input_file": "compute/a100/meta-llama/Llama-2-7b-hf/kernel_gap.csv",
+        "kv_cache_blocks_kernel_only_input_file": "other_overhead/a100/meta-llama/Llama-2-7b-hf/kv_cache_blocks_kernel_only.csv",
+        "input_preparation_kernel_only_input_file": "other_overhead/a100/meta-llama/Llama-2-7b-hf/input_preparation_kernel_only.csv",
+        "sampling_kernel_only_input_file": "other_overhead/a100/meta-llama/Llama-2-7b-hf/sampling_kernel_only.csv",
+        "kernel_gap_input_file": "other_overhead/a100/meta-llama/Llama-2-7b-hf/kernel_gap.csv",
     }
 
 
@@ -612,6 +660,7 @@ def test_predictor_and_manager_share_measurement_path_contract(
     predictor._config = cluster_config.execution_time_predictor_config
     predictor._replica_config = cluster_config.replica_config
     predictor._model_config = cluster_config.replica_config.model_config
+    predictor._cluster_type = ClusterType.MONOLITHIC
     predictor_paths = predictor._get_input_files(measurement_type)
 
     model = "meta-llama/Llama-2-7b-hf"
@@ -656,6 +705,7 @@ def test_device_event_empty_fallback_stays_empty_across_entry_points() -> None:
     predictor._config = config
     predictor._replica_config = replica
     predictor._model_config = replica.model_config
+    predictor._cluster_type = ClusterType.MONOLITHIC
     predictor_paths = predictor._get_input_files(MeasurementType.DEVICE_EVENT)
     assert manager_paths[0] == manager_paths[1] == manager_paths[5] == ""
     assert predictor_paths[0] == predictor_paths[1] == predictor_paths[2] == ""
@@ -702,10 +752,14 @@ PROBED_CPU_OVERHEAD_HEADER = (
 
 def _stage_table(path, stages, tensor_parallel_degree=1) -> str:
     """Write a forward_launch table for model m with one row per pipeline stage in ``stages``."""
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
+
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         PROBED_CPU_OVERHEAD_HEADER.replace("\n", ",tensor_parallel_degree,pipeline_stage_id\n")
         + "".join(f"m,7,0.1,0.1,58.0,58.0,{tensor_parallel_degree},{stage}\n" for stage in stages)
     )
+    stage_existing_test_files([path], producer_family="cpu_overhead", measurement_family="CUDA_EVENT")
     return str(path)
 
 
@@ -724,9 +778,13 @@ def _predictor_config(**flags) -> SimpleNamespace:
 
 
 def test_two_stream_eager_pricing_follows_forward_launch_columns(tmp_path) -> None:
-    plain = tmp_path / "plain.csv"
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
+
+    plain = tmp_path / "plain" / "plain.csv"
+    plain.parent.mkdir(parents=True, exist_ok=True)
     plain.write_text(PLAIN_CPU_OVERHEAD_HEADER)
-    probed = _stage_table(tmp_path / "probed.csv", (0,))
+    stage_existing_test_files([plain], producer_family="cpu_overhead", measurement_family="CUDA_EVENT")
+    probed = _stage_table(tmp_path / "probed" / "probed.csv", (0,))
     layout = {"sys_arch": "co-location", "replica_config": _replica(1)}
 
     assert uses_two_stream_eager_pricing(_predictor_config(), str(probed), **layout) is True
@@ -748,9 +806,13 @@ def test_two_stream_eager_pricing_follows_forward_launch_columns(tmp_path) -> No
 
 
 def test_two_stream_eager_pricing_fails_fast_for_pd_af_and_tables_without_stages(tmp_path) -> None:
-    probed = _stage_table(tmp_path / "probed.csv", (0,))
-    unstaged = tmp_path / "unstaged.csv"
-    unstaged.write_text(PROBED_CPU_OVERHEAD_HEADER)
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
+
+    probed = _stage_table(tmp_path / "probed" / "probed.csv", (0,))
+    unstaged = tmp_path / "unstaged" / "unstaged.csv"
+    unstaged.parent.mkdir(parents=True, exist_ok=True)
+    pd.read_csv(probed).drop(columns="pipeline_stage_id").to_csv(unstaged, index=False)
+    stage_existing_test_files([unstaged], producer_family="cpu_overhead", measurement_family="CUDA_EVENT")
 
     with pytest.raises(ValueError, match="PD-AF"):
         uses_two_stream_eager_pricing(
@@ -763,8 +825,8 @@ def test_two_stream_eager_pricing_fails_fast_for_pd_af_and_tables_without_stages
 
 
 def test_two_stream_eager_pricing_takes_stage_tables_covering_every_stage(tmp_path) -> None:
-    both = _stage_table(tmp_path / "both.csv", (0, 1))
-    first = _stage_table(tmp_path / "first.csv", (0,))
+    both = _stage_table(tmp_path / "both" / "both.csv", (0, 1))
+    first = _stage_table(tmp_path / "first" / "first.csv", (0,))
 
     assert uses_two_stream_eager_pricing(
         _predictor_config(), both, sys_arch="co-location", replica_config=_replica(2)
@@ -791,7 +853,7 @@ def test_two_stream_eager_pricing_needs_rows_for_the_replica_model_and_tp(tmp_pa
     ) is True
     with pytest.raises(
         ValueError,
-        match=r"rows for model_name='m', tensor_parallel_degree=1 at pipeline stages \[\]",
+        match=r"no rows for model_name='m', tensor_parallel_degree=1, sys_arch='co-location'",
     ):
         uses_two_stream_eager_pricing(
             _predictor_config(), tp2_only, sys_arch="co-location", replica_config=_replica(1)
@@ -874,7 +936,7 @@ def test_stage_keyed_cpu_overhead_rows_price_each_stage() -> None:
     predictor._active_measurement_type = MeasurementType.KERNEL_ONLY
     predictor._step_measurement_type = MeasurementType.CUDA_EVENT
     step = (7.0, 0.0, 7.0)
-    predictor._predictions = {
+    predictor._operator_costs = trained_costs(predictor, {
         "forward_launch": {
             "_on_demand_prediction": True,
             "_feature_names": [*STEP_FEATURE_NAMES, "pipeline_stage_id"],
@@ -885,7 +947,7 @@ def test_stage_keyed_cpu_overhead_rows_price_each_stage() -> None:
             "_feature_names": STEP_FEATURE_NAMES,
             "_exact_lookup": {step: 0.2},
         },
-    }
+    })
     batch = SimpleNamespace(size=7, num_prefill_tokens=0, num_decode_tokens=7)
 
     assert [predictor._get_forward_launch_time(batch, stage) for stage in (0, 1)] == [58.65, 58.98]
@@ -907,14 +969,14 @@ def test_engine_idle_keyed_cpu_overhead_rows_price_the_idle_bucket_of_each_step(
         "_feature_names": [*STEP_FEATURE_NAMES, "pipeline_stage_id", "engine_idle_ms"],
         "_engine_idle_edges_ms": [0.0, 100.0, 500.0],
     }
-    predictor._predictions = {
+    predictor._operator_costs = trained_costs(predictor, {
         "forward_launch": {
             **keyed,
             "_exact_lookup": {(*step, 0.0, 0.0): 10.7, (*step, 0.0, 100.0): 11.5, (*step, 0.0, 500.0): 12.3},
         },
         "forward_drain": {**keyed, "_exact_lookup": {(*step, 0.0, 0.0): 0.4, (*step, 0.0, 100.0): 0.6,
                                                      (*step, 0.0, 500.0): 0.9}},
-    }
+    })
 
     def idle_step(engine_idle_time: float) -> SimpleNamespace:
         return SimpleNamespace(size=1, num_prefill_tokens=16, num_decode_tokens=0, engine_idle_time=engine_idle_time)
@@ -933,15 +995,17 @@ class _CpuOverheadTableRead(Exception):
     pass
 
 
-def test_kernel_only_family_trains_no_cpu_overhead_models_without_decode_graphs() -> None:
+def test_kernel_only_family_trains_no_cpu_overhead_models_without_decode_graphs(monkeypatch) -> None:
     predictor = _make_predictor(ClusterType.MONOLITHIC, two_stream_eager_pricing=True)
     predictor._config = SimpleNamespace(skip_cpu_overhead_modeling=False)
     predictor._cpu_overhead_input_file = "cpu_overheads.csv"
 
-    def read_table(_path):
+    def read_table(*_args, **_kwargs):
         raise _CpuOverheadTableRead
 
-    predictor._load_cpu_overhead_df = read_table
+    monkeypatch.setattr("frontier.execution_time_predictor.sklearn_execution_time_predictor.load_cpu_overhead_dataframe",
+                        read_table)
+    predictor._replica_config = _replica(1)
     predictor._active_measurement_type = MeasurementType.KERNEL_ONLY
     assert predictor._train_cpu_overhead_models() == {}
 
@@ -978,10 +1042,14 @@ def test_shared_manager_trains_and_exposes_kernel_only_for_two_stream_clusters()
 
 
 def test_shared_manager_detects_two_stream_from_eager_cpu_overhead_table(tmp_path) -> None:
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
+
     manager = _make_manager()
-    probed = _stage_table(tmp_path / "probed.csv", (0,))
-    plain = tmp_path / "plain.csv"
+    probed = _stage_table(tmp_path / "probed" / "probed.csv", (0,))
+    plain = tmp_path / "plain" / "plain.csv"
+    plain.parent.mkdir(parents=True, exist_ok=True)
     plain.write_text(PLAIN_CPU_OVERHEAD_HEADER)
+    stage_existing_test_files([plain], producer_family="cpu_overhead", measurement_family="CUDA_EVENT")
     cluster_config = manager._cluster_configs[ClusterType.PREFILL]
     replica = SimpleNamespace(**{**vars(cluster_config.replica_config), **vars(_replica(1))})
 
@@ -1001,3 +1069,51 @@ def test_shared_manager_detects_two_stream_from_eager_cpu_overhead_table(tmp_pat
 
     assert manager._uses_two_stream_eager_pricing(cluster_with(str(probed), str(plain))) is True
     assert manager._uses_two_stream_eager_pricing(cluster_with(str(plain), str(probed))) is False
+
+
+def test_two_stream_eager_pricing_selects_layout_before_stage_check(tmp_path):
+    from tests.helpers.provenance_fixtures import stage_existing_test_files
+
+    path = tmp_path / "layouts.csv"
+    _stage_table(path, (0, 1))
+    coloc = pd.read_csv(path).assign(sys_arch="co-location")
+    pdd = coloc.iloc[[0]].assign(sys_arch="pd-disaggregation")
+    pd.concat([coloc, pdd], ignore_index=True).to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="cpu_overhead", measurement_family="CUDA_EVENT")
+    assert uses_two_stream_eager_pricing(_predictor_config(), str(path), sys_arch="co-location",
+                                        replica_config=_replica(2))
+    assert uses_two_stream_eager_pricing(_predictor_config(), str(path), sys_arch="pd-disaggregation",
+                                        replica_config=_replica(1))
+    with pytest.raises(ValueError, match=r"stages \[0\]; num_pipeline_stages=2"):
+        uses_two_stream_eager_pricing(_predictor_config(), str(path), sys_arch="pd-disaggregation",
+                                     replica_config=_replica(2))
+    with pytest.raises(ValueError, match="no rows.*sys_arch='pd-af-disaggregation'") as error:
+        uses_two_stream_eager_pricing(_predictor_config(), str(path), sys_arch="pd-af-disaggregation",
+                                     replica_config=_replica(1))
+    assert str(path) in str(error.value)
+    assert "Available (model_name, tensor_parallel_degree, sys_arch) groups" in str(error.value)
+    assert "--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling" in str(error.value)
+
+
+@pytest.mark.parametrize(("model_name", "bound"), [
+    ("deepseek-ai/DeepSeek-V4-Flash", MeasurementType.KERNEL_ONLY),
+    ("meta-llama/Llama-2-7b-hf", None),
+])
+def test_selection_reads_the_measurement_type_bound_at_construction(monkeypatch, model_name, bound) -> None:
+    from frontier.execution_time_predictor import sklearn_execution_time_predictor
+
+    predictor = _make_predictor(ClusterType.MONOLITHIC)
+    predictor._model_config = BaseModelConfig.create_from_name(model_name)
+    predictor._dsv4_measurement_type = dsv4_measurement_type(predictor._model_config)
+    assert predictor._dsv4_measurement_type is bound
+    resolved = []
+    monkeypatch.setattr(sklearn_execution_time_predictor, "dsv4_measurement_type", resolved.append)
+    selected = bound or MeasurementType.CUDA_EVENT
+
+    for _ in range(3):
+        batch = SimpleNamespace(num_prefill_tokens=16, num_decode_tokens=0)
+        assert predictor._select_measurement_type_for_batch(batch) is selected
+    assert predictor._get_default_measurement_type_for_cluster() is selected
+    assert predictor._is_kernel_only_measurement_enabled_for_cluster() is (bound is not None)
+    assert predictor._should_enable_measurement_family(MeasurementType.KERNEL_ONLY) is (bound is not None)
+    assert resolved == []

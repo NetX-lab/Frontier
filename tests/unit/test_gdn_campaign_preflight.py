@@ -7,11 +7,12 @@ import sys
 
 import pytest
 
+from tests.unit.vllm_version_fixtures import matching_vllm
 from frontier.profiling.common.model_config import ModelConfig
-from frontier.profiling.gdn import main as campaign
-from frontier.profiling.gdn import vllm_wrapper
-from frontier.profiling.gdn.inputs import GDNProfileInput
-from frontier.profiling.utils import build_profiling_output_path
+from frontier.profiling.attention.gdn import main as campaign
+from frontier.profiling.attention.gdn import vllm_wrapper
+from frontier.profiling.attention.gdn.inputs import GDNProfileInput
+from frontier.profiling.common.output_paths import build_profiling_output_path
 
 
 MODEL_NAME = "Qwen3.8-2.4T-A95B-Quark-MXFP4"
@@ -58,6 +59,7 @@ def campaign_boundary(monkeypatch, tmp_path: Path, model_config: ModelConfig):
     original_files = {path.relative_to(tmp_path) for path in tmp_path.rglob("*")}
     arguments = [
         "gdn-profile",
+        "--vllm_version", "v0.10.2",
         "--model", MODEL_NAME,
         "--model-path", str(tmp_path / "checkpoint"),
         "--output-dir", str(tmp_path),
@@ -156,7 +158,8 @@ def test_physical_batch_overflow_rejects_before_native_construction(
         ),
     ],
 )
-def test_valid_campaign_reaches_native_boundary(campaign_boundary, extra_arguments):
+def test_valid_campaign_reaches_native_boundary(campaign_boundary, extra_arguments, monkeypatch):
+    matching_vllm(monkeypatch, "v0.10.2")
     run, calls = campaign_boundary
     with pytest.raises(NativeConstructionReached):
         run(extra_arguments)

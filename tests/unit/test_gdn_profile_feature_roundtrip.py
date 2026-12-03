@@ -8,8 +8,9 @@ import pytest
 from frontier.attention.gdn.features import GDNBatchFeatures
 from frontier.entities import Batch, Request
 from frontier.execution_time_predictor.gdn_predictor import GDNPredictor
-from frontier.profiling.gdn.inputs import GDNProfileInput
-from frontier.profiling.gdn.vllm_wrapper import VllmQwen35GDNWrapper
+from frontier.profiling.attention.gdn.inputs import GDNProfileInput
+from frontier.profiling.attention.gdn.vllm_wrapper import VllmQwen35GDNWrapper
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from tests.unit.test_gdn_artifact_boundary import _trainer
 from tests.unit.test_gdn_hybrid_e2e_increment14ab import _qwen35_fixture_config
 
@@ -61,6 +62,7 @@ def test_producer_csv_trainer_feature_roundtrip(tmp_path, lengths):
     )
     source = tmp_path / "gdn.csv"
     dataframe.to_csv(source, index=False)
+    stage_existing_test_files([source], producer_family="gdn_attention", measurement_family="DEVICE_EVENT")
     imported = pd.read_csv(source, keep_default_na=False).iloc[0]
     batch = Batch(0, [Request(0, n, 2) for n in lengths], list(lengths), is_moe=True)
     expected = GDNBatchFeatures.from_batch(batch)

@@ -86,7 +86,8 @@ profiled_csv_name() {
 }
 
 # Output directory root passed to profiling CLIs.
-DATA_DIR_BASE="${DATA_DIR_BASE:-$PROJECT_ROOT/data/profiling}"
+VLLM_VERSION="${VLLM_VERSION-v0.10.2}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-$PROJECT_ROOT/data/profiling/vllm/$VLLM_VERSION}"
 
 # ============================================================
 # Parse Command Line Arguments
@@ -266,6 +267,7 @@ for DEVICE in "${MOE_DEVICES[@]}"; do
     echo ""
     
     cd "$PROJECT_ROOT" && PYTHONPATH="$PROJECT_ROOT:$PYTHONPATH" "$PYTHON_BIN" -m frontier.profiling.moe.main \
+        --vllm_version "$VLLM_VERSION" \
         --models $MODEL \
         --device $DEVICE \
         --num_gpus 2 \
@@ -326,6 +328,7 @@ echo "  Output: $OUTPUT_DIR"
 echo ""
 
 cd "$PROJECT_ROOT" && PYTHONPATH="$PROJECT_ROOT:$PYTHONPATH" "$PYTHON_BIN" -m frontier.profiling.linear_op.main \
+    --vllm_version "$VLLM_VERSION" \
     --disable_ray \
     --models $MODEL \
     --num_gpus 2 \
@@ -397,6 +400,7 @@ for DEVICE in "${ATTN_DEVICES[@]}"; do
     echo ""
 
     cd "$PROJECT_ROOT" && PYTHONPATH="$PROJECT_ROOT:$PYTHONPATH" "$PYTHON_BIN" -m frontier.profiling.attention.main \
+        --vllm_version "$VLLM_VERSION" \
         --models $MODEL \
         --num_gpus 1 \
         --max_seq_len $MAX_TOKENS \

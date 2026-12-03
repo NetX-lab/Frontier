@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, Tuple
 
 from frontier.config.execution_time_predictor_config import (
     BaseExecutionTimePredictorConfig,
+    TrainedPredictorConfig,
 )
 from frontier.config.replica_config import ReplicaConfig
 from frontier.types import ClusterType
@@ -34,6 +35,7 @@ def _get_cc_backend_configs():
         CollectiveSimCCBackendConfig,
         AiconfiguratorCCBackendConfig,
         AstraSimAnalyticalCCBackendConfig,
+        MeasuredCCBackendConfig,
     )
 
     return (
@@ -43,6 +45,7 @@ def _get_cc_backend_configs():
         CollectiveSimCCBackendConfig,
         AiconfiguratorCCBackendConfig,
         AstraSimAnalyticalCCBackendConfig,
+        MeasuredCCBackendConfig,
     )
 
 
@@ -116,7 +119,15 @@ class ClusterRoleConfigBuilder:
                 "decode_attn_steady_state_measurement_report_path"
             ),
             moe_routing_distribution_type=moe_routing_distribution_type,
+            moe_gating_routing_runtime_path=get_field_value("moe_gating_routing_runtime_path"),
             device=get_field_value("device"),
+            # Cache layout and the MoE all2all backend have no role-specific
+            # fields; every role inherits the base replica's settings.
+            attention_backend=main_config.attention_backend,
+            kv_cache_dtype=main_config.kv_cache_dtype,
+            indexer_kv_cache_dtype=main_config.indexer_kv_cache_dtype,
+            moe_all2all_backend=main_config.moe_all2all_backend,
+            moe_skip_padding=main_config.moe_skip_padding,
             network_device=get_field_value("network_device"),
             cluster_prefix=cluster_prefix,
             speculative_decoding_config=main_config.speculative_decoding_config,
@@ -159,6 +170,7 @@ class ClusterRoleConfigBuilder:
                 prefill_replica_scheduler_config_num_blocks=self.prefill_replica_scheduler_config_num_blocks,
                 prefill_replica_scheduler_config_block_size=self.prefill_replica_scheduler_config_block_size,
                 prefill_replica_scheduler_config_watermark_blocks_fraction=self.prefill_replica_scheduler_config_watermark_blocks_fraction,
+                prefill_replica_scheduler_config_async_scheduling=self.prefill_replica_scheduler_config_async_scheduling,
             )
             cluster_configs[ClusterType.PREFILL] = prefill_config
 
@@ -250,8 +262,24 @@ class ClusterRoleConfigBuilder:
                 decode_replica_scheduler_config_num_blocks=self.decode_replica_scheduler_config_num_blocks,
                 decode_replica_scheduler_config_block_size=self.decode_replica_scheduler_config_block_size,
                 decode_replica_scheduler_config_watermark_blocks_fraction=self.decode_replica_scheduler_config_watermark_blocks_fraction,
+                decode_replica_scheduler_config_async_scheduling=self.decode_replica_scheduler_config_async_scheduling,
             )
             cluster_configs[ClusterType.DECODE] = decode_config
+
+        vllm_spec = getattr(self, "_vllm_spec", None)
+        if vllm_spec is not None:
+            for role_cluster_config in cluster_configs.values():
+                role_cluster_config._vllm_spec = vllm_spec
+                for attr_name in (
+                    "replica_config",
+                    "cluster_scheduler_config",
+                    "replica_scheduler_config",
+                    "execution_time_predictor_config",
+                    "cc_backend_config",
+                ):
+                    child = getattr(role_cluster_config, attr_name, None)
+                    if child is not None:
+                        child._vllm_spec = vllm_spec
 
         return cluster_configs
 
@@ -286,8 +314,24 @@ class ClusterRoleConfigBuilder:
 
         if not override_values:
             return base_config
+        if not isinstance(base_config, TrainedPredictorConfig):
+            override_fields = [
+                f"{cluster_prefix}_execution_time_predictor_config_{calibration_field}"
+                for calibration_field in override_values
+            ]
+            raise ValueError(
+                f"ClusterConfig fields {override_fields} scale times trained from profiling "
+                f"tables and cannot be set with execution_time_predictor_config type "
+                f"{base_config.get_type()}"
+            )
 
-        return replace(base_config, **override_values)
+        resolved = replace(base_config, **override_values)
+        vllm_spec = getattr(base_config, "_vllm_spec", None) or getattr(
+            self, "_vllm_spec", None
+        )
+        if vllm_spec is not None:
+            resolved._vllm_spec = vllm_spec
+        return resolved
 
     def _create_cc_backend_config_for_cluster(
         self, cluster_prefix: str
@@ -306,6 +350,7 @@ class ClusterRoleConfigBuilder:
             CC backend configuration for the specified cluster
         """
         creators = self._cc_backend_creators()
+        created = None
 
         cluster_type_str = getattr(
             self, f"{cluster_prefix}_cc_backend_config_type", None
@@ -314,17 +359,28 @@ class ClusterRoleConfigBuilder:
             cluster_type_key = cluster_type_str.lower()
             for type_key, _, create in creators:
                 if type_key == cluster_type_key:
-                    return create(cluster_prefix)
-            raise ValueError(f"Unknown CC backend type: {cluster_type_str}")
+                    created = create(cluster_prefix)
+                    break
+            if created is None:
+                raise ValueError(f"Unknown CC backend type: {cluster_type_str}")
+        else:
+            base_config = self.cc_backend_config
+            for _, config_class, create in creators:
+                if isinstance(base_config, config_class):
+                    created = create(cluster_prefix)
+                    break
+            if created is None:
+                raise ValueError(
+                    "Unsupported base CC backend config type for cluster-specific "
+                    f"construction: {type(base_config).__name__}"
+                )
 
-        base_config = self.cc_backend_config
-        for _, config_class, create in creators:
-            if isinstance(base_config, config_class):
-                return create(cluster_prefix)
-        raise ValueError(
-            "Unsupported base CC backend config type for cluster-specific "
-            f"construction: {type(base_config).__name__}"
+        vllm_spec = getattr(self.cc_backend_config, "_vllm_spec", None) or getattr(
+            self, "_vllm_spec", None
         )
+        if vllm_spec is not None:
+            created._vllm_spec = vllm_spec
+        return created
 
     def _cc_backend_creators(
         self,
@@ -343,6 +399,7 @@ class ClusterRoleConfigBuilder:
             CollectiveSimCCBackendConfig,
             AiconfiguratorCCBackendConfig,
             AstraSimAnalyticalCCBackendConfig,
+            MeasuredCCBackendConfig,
         ) = _get_cc_backend_configs()
 
         return (
@@ -367,7 +424,16 @@ class ClusterRoleConfigBuilder:
                 AstraSimAnalyticalCCBackendConfig,
                 self._create_astra_sim_analytical_cc_backend_config,
             ),
+            ("measured", MeasuredCCBackendConfig, self._create_measured_cc_backend_config),
         )
+
+    def _create_measured_cc_backend_config(self, cluster_prefix: str):
+        """Use the same measured curves for every role of a Replica pod."""
+        MeasuredCCBackendConfig = _get_cc_backend_configs()[6]
+        base_config = self.cc_backend_config
+        if isinstance(base_config, MeasuredCCBackendConfig):
+            return replace(base_config)
+        return MeasuredCCBackendConfig(**self._shared_cc_backend_fields(base_config))
 
     def _cc_backend_value_reader(
         self, cluster_prefix: str, base_config: "BaseCCBackendConfig", config_class: type
@@ -397,10 +463,14 @@ class ClusterRoleConfigBuilder:
         """Return the fields every CC backend inherits from the base config."""
         return {
             "profiling_data_dir": getattr(
-                base_config, "profiling_data_dir", "data/profiling/network"
+                base_config, "profiling_data_dir", "data/profiling/vllm/{VLLM_VERSION}/network"
             ),
             "cache_dir": getattr(base_config, "cache_dir", "cache"),
             "no_cache": getattr(base_config, "no_cache", False),
+            "collective_scaling_factors": (
+                None if base_config.collective_scaling_factors is None
+                else dict(base_config.collective_scaling_factors)
+            ),
         }
 
     def _create_analytical_cc_backend_config(
@@ -408,7 +478,7 @@ class ClusterRoleConfigBuilder:
     ) -> AnalyticalCCBackendConfig:
         """Create analytical CC backend config with cluster-specific overrides."""
         # Lazy import to avoid circular imports
-        _, _, AnalyticalCCBackendConfig, _, _, _ = _get_cc_backend_configs()
+        _, _, AnalyticalCCBackendConfig, *_ = _get_cc_backend_configs()
 
         base_config = self.cc_backend_config
 
@@ -428,7 +498,7 @@ class ClusterRoleConfigBuilder:
     ) -> VidurCCBackendConfig:
         """Create Vidur CC backend config with cluster-specific overrides."""
         # Lazy import to avoid circular imports
-        _, VidurCCBackendConfig, _, _, _, _ = _get_cc_backend_configs()
+        _, VidurCCBackendConfig, *_ = _get_cc_backend_configs()
 
         base_config = self.cc_backend_config
 
@@ -436,17 +506,13 @@ class ClusterRoleConfigBuilder:
         # as Vidur-specific parameters are typically shared across clusters
         if isinstance(base_config, VidurCCBackendConfig):
             return VidurCCBackendConfig(
-                profiling_data_dir=base_config.profiling_data_dir,
-                cache_dir=base_config.cache_dir,
-                no_cache=base_config.no_cache,
+                **self._shared_cc_backend_fields(base_config),
                 all_reduce_input_file=base_config.all_reduce_input_file,
                 send_recv_input_file=base_config.send_recv_input_file,
                 k_fold_cv_splits=base_config.k_fold_cv_splits,
                 num_training_job_threads=base_config.num_training_job_threads,
             )
-        else:
-            # Create default Vidur config
-            return VidurCCBackendConfig()
+        return VidurCCBackendConfig(**self._shared_cc_backend_fields(base_config))
 
     def _create_collective_sim_cc_backend_config(
         self, cluster_prefix: str
@@ -457,15 +523,16 @@ class ClusterRoleConfigBuilder:
             _,
             _,
             CollectiveSimCCBackendConfig,
-            _,
-            _,
+            *_,
         ) = _get_cc_backend_configs()
 
         from pathlib import Path
 
         base_config = self.cc_backend_config
         if not isinstance(base_config, CollectiveSimCCBackendConfig):
-            base_config = CollectiveSimCCBackendConfig()
+            base_config = CollectiveSimCCBackendConfig(
+                **self._shared_cc_backend_fields(base_config)
+            )
 
         get_value = self._cc_backend_value_reader(
             cluster_prefix, base_config, CollectiveSimCCBackendConfig
@@ -478,7 +545,7 @@ class ClusterRoleConfigBuilder:
                 runner_out_dir=cluster_out_dir,
                 nvlink_allreduce_launch_overhead_us=get_value(
                     "nvlink_allreduce_launch_overhead_us",
-                    50.0,
+                    None,
                 ),
             )
 
@@ -486,7 +553,7 @@ class ClusterRoleConfigBuilder:
             base_config,
             nvlink_allreduce_launch_overhead_us=get_value(
                 "nvlink_allreduce_launch_overhead_us",
-                50.0,
+                None,
             ),
         )
 
@@ -500,7 +567,7 @@ class ClusterRoleConfigBuilder:
             _,
             _,
             AiconfiguratorCCBackendConfig,
-            _,
+            *_,
         ) = _get_cc_backend_configs()
 
         base_config = self.cc_backend_config
@@ -531,6 +598,7 @@ class ClusterRoleConfigBuilder:
             _,
             _,
             AstraSimAnalyticalCCBackendConfig,
+            *_,
         ) = _get_cc_backend_configs()
 
         base_config = self.cc_backend_config
@@ -587,6 +655,7 @@ class ClusterRoleConfigBuilder:
             router_topk=original_config.router_topk,
             moe_routing_seed=original_config.moe_routing_seed,
             moe_routing_distribution_type=original_config.moe_routing_distribution_type,
+            moe_gating_routing_runtime_path=original_config.moe_gating_routing_runtime_path,
             moe_routing_trace_path=original_config.moe_routing_trace_path,
             decode_attn_initial_lane_trace_path=(
                 original_config.decode_attn_initial_lane_trace_path
@@ -598,6 +667,11 @@ class ClusterRoleConfigBuilder:
                 original_config.decode_attn_steady_state_measurement_report_path
             ),
             device=original_config.device,
+            attention_backend=original_config.attention_backend,
+            kv_cache_dtype=original_config.kv_cache_dtype,
+            indexer_kv_cache_dtype=original_config.indexer_kv_cache_dtype,
+            moe_all2all_backend=original_config.moe_all2all_backend,
+            moe_skip_padding=original_config.moe_skip_padding,
             network_device=original_config.network_device,
             speculative_decoding_config=original_config.speculative_decoding_config,
         )

@@ -1,0 +1,69 @@
+{
+ "table": "nixl_read_cost.json",
+ "schema": "nixl_read_cost.v2",
+ "entries": 2,
+ "sha256": "ce2b2b131cd9f4bf7f186fc3781bed052e29d0989583ad1296a056a27c7bb11c",
+ "rule": "D20: one entry per source document in the order of sources; each entry is the source without schema, source_attention_tp and target_attention_tp, plus source_topology and target_topology from the job's deployment record (moe_ep = tensor_parallel_size x data_parallel_size under enable_expert_parallel; prefill and decode ran the same engine record); profile_identity is copied, never parsed",
+ "sources": [
+  {
+   "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_32_nixl_read_cost_20261027.json",
+   "revision": "efaa67f069fd24de82eb9247379202f643a9016c",
+   "sha256": "f6e7f173d5a3314a65c3fed881d7481c0ec922a4a8008d18b79b7bfea9398a96",
+   "job": "exp-1026-120141-290449",
+   "topology": {
+    "attention_tp": 8,
+    "attention_dp": 2,
+    "moe_ep": 16,
+    "pipeline_stages": 1
+   },
+   "deployment_record": {
+    "path": "/data/ycfeng/tmp/step5_d31_workload_20261025/h200_32_workload02/stage/engine.json",
+    "copy": "task_memory/task_2026-11-02_merge_glm_step5_vllm_versions/step7_deployment_records/h200_32_workload02/engine.json",
+    "sha256": "03c944043fc25672dd405d82bf59c92ebba306b02340e17afbc8e5ed747de432",
+    "fields": {
+     "tensor_parallel_size": 8,
+     "data_parallel_size": 2,
+     "pipeline_parallel_size": 1,
+     "enable_expert_parallel": true
+    }
+   },
+   "job_record": {
+    "path": "/data/ycfeng/tmp/step5_d31_workload_20261025/h200_32_workload02/status_1.json",
+    "copy": "task_memory/task_2026-11-02_merge_glm_step5_vllm_versions/step7_deployment_records/h200_32_workload02/status_1.json",
+    "sha256": "25be10e589b1316d042cdfabbc1313348a6f4a8b6c7c59b49a9455d459126634"
+   },
+   "report": "feat/step5-preview efaa67f0 task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_32_native_workload.md:25",
+   "output_entry": 0
+  },
+  {
+   "path": "task_memory/task_2026-10-15_step5_preview_h800/evidence/d31_h200_64_nixl_read_cost_20261027.json",
+   "revision": "efaa67f069fd24de82eb9247379202f643a9016c",
+   "sha256": "0b676eee5b84a0022cddbf1afb4b95400b39e56158b7617d9c12c32f428fa29f",
+   "job": "exp-1026-201417-791460",
+   "topology": {
+    "attention_tp": 8,
+    "attention_dp": 4,
+    "moe_ep": 32,
+    "pipeline_stages": 1
+   },
+   "deployment_record": {
+    "path": "/data/ycfeng/tmp/step5_d31_workload_20261025/h200_64_workload01/stage/engine.json",
+    "copy": "task_memory/task_2026-11-02_merge_glm_step5_vllm_versions/step7_deployment_records/h200_64_workload01/engine.json",
+    "sha256": "c81d458a0fb5f5743afa557773623b8830e926cdc7d1c40c49008e58116eacbb",
+    "fields": {
+     "tensor_parallel_size": 8,
+     "data_parallel_size": 4,
+     "pipeline_parallel_size": 1,
+     "enable_expert_parallel": true
+    }
+   },
+   "job_record": {
+    "path": "/data/ycfeng/tmp/step5_d31_workload_20261025/h200_64_workload01/status_1.json",
+    "copy": "task_memory/task_2026-11-02_merge_glm_step5_vllm_versions/step7_deployment_records/h200_64_workload01/status_1.json",
+    "sha256": "fea5e500a4e9147ffcce5c478f2a13cbba57a78c0e2cb2ec4fcd02efe4510ee7"
+   },
+   "report": "feat/step5-preview efaa67f0 task_memory/task_2026-10-15_step5_preview_h800/test_report_2026-10-26_h200_64_native_workload.md:26",
+   "output_entry": 1
+  }
+ ]
+}

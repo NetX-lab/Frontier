@@ -6,11 +6,84 @@ following the BasePolyConfig pattern used throughout Frontier.
 """
 
 from dataclasses import dataclass, field
-from typing import Optional
+import math
+from typing import Dict, Optional, Tuple, TYPE_CHECKING
 
 # Use direct import to avoid circular import through frontier.config.__init__
 from frontier.config.base_poly_config import BasePolyConfig
-from frontier.types import CCBackendType
+from frontier.config.calibration_presets import collective_scaling_preset
+from frontier.config.global_vars import get_vllm_version
+from frontier.types import CCBackendType, ClusterType
+
+if TYPE_CHECKING:
+    from frontier.config.vllm_versions import VllmSimulatorSpec
+
+# Collective operations a CC backend prices.
+COLLECTIVE_OPERATIONS = (
+    "allreduce", "allgather", "broadcast", "send_recv", "reduce_scatter", "all_to_all",
+)
+
+# Label of each communication domain a caller names, as used in scaling keys.
+COLLECTIVE_DOMAIN_LABELS = {
+    "TP": "tp", "ATTN_TP": "tp", "MOE_TP": "tp",
+    "DP": "dp", "ATTN_DP": "dp",
+    "EP": "ep", "MOE_EP": "ep",
+    "PP": "pp", "CP": "cp",
+}
+
+COLLECTIVE_SCALING_KEYS = frozenset(
+    f"{role.name.lower()}_{domain}_{operation}"
+    for role in ClusterType
+    for domain in set(COLLECTIVE_DOMAIN_LABELS.values())
+    for operation in COLLECTIVE_OPERATIONS
+)
+SINGLE_SERVER_PRICE_SOURCES = ("htsim", "measured")
+
+# The hardware fields of a collective-sim scenario that a named scenario profile governs:
+# Frontier field -> (scenario section, key, value without a profile). An unset field
+# takes the profile's value. Without a profile every field is sent, an unset one with
+# the value listed here, so the scenario of a run without a profile does not change.
+COLLECTIVE_SIM_HARDWARE_FIELDS: Dict[str, Tuple[str, str, object]] = {
+    "topology_kind": ("topology", "kind", "rail"),
+    "topology_spines": ("topology", "spines", 8),
+    "topology_servers_per_tor": ("topology", "servers_per_tor", 16),
+    "topology_paths": ("topology", "paths", 8),
+    "topology_podsize": ("topology", "podsize", 0),
+    "topology_tor_down": ("topology", "tor_down", 16),
+    "topology_tor_up": ("topology", "tor_up", 0),
+    "topology_fattree_oversub": ("topology", "fattree_oversub", 1),
+    "topology_latency_ns": ("topology", "latency_ns", 800),
+    "topology_switch_latency_ns": ("topology", "switch_latency_ns", 800),
+    "network_linkspeed_mbps": ("network", "linkspeed_mbps", 400000),
+    "network_mtu": ("network", "mtu", 9216),
+    "network_q": ("network", "q", 256),
+    "network_cwnd": ("network", "cwnd", 64),
+    "intra_server_model": ("intra_server", "model", "legacy_fabric"),
+    "nvlink_one_way_bw_GBps": ("intra_server", "nvlink_one_way_bw_GBps", 450.0),
+    "nvlink_latency_us": ("intra_server", "nvlink_latency_us", 0.5),
+    "nvlink_efficiency": ("intra_server", "nvlink_efficiency", 0.8),
+    "nvlink_allreduce_launch_overhead_us": ("intra_server", "nvlink_allreduce_launch_overhead_us", 50.0),
+}
+
+
+def _hardware_field(name: str, help_text: str):
+    value = COLLECTIVE_SIM_HARDWARE_FIELDS[name][2]
+    return field(
+        default=None,
+        metadata={
+            "help": f"{help_text} Unset: the scenario profile's value, or {value!r} without a profile."
+        },
+    )
+
+
+def collective_scaling_key(cluster_type: ClusterType, comm_domain: str, operation: str) -> str:
+    """Return the ``<role>_<domain>_<operation>`` key of one collective."""
+    if comm_domain not in COLLECTIVE_DOMAIN_LABELS:
+        raise ValueError(
+            f"Unknown communication domain {comm_domain!r}; "
+            f"known: {sorted(COLLECTIVE_DOMAIN_LABELS)}"
+        )
+    return f"{cluster_type.name.lower()}_{COLLECTIVE_DOMAIN_LABELS[comm_domain]}_{operation}"
 
 
 @dataclass
@@ -26,10 +99,13 @@ class BaseCCBackendConfig(BasePolyConfig):
         profiling_data_dir: Directory containing network profiling data
         cache_dir: Directory for caching trained models
         no_cache: Whether to disable model caching
+        collective_scaling_factors: Factor applied to a predicted collective
+            time, keyed by cluster role, communication domain and operation.
+            None selects the table of the simulated vLLM version.
     """
 
     profiling_data_dir: str = field(
-        default="data/profiling/network",
+        default="data/profiling/vllm/{VLLM_VERSION}/network",
         metadata={"help": "Directory containing network profiling data."},
     )
     cache_dir: str = field(
@@ -40,6 +116,58 @@ class BaseCCBackendConfig(BasePolyConfig):
         default=False,
         metadata={"help": "Disable model caching."},
     )
+    collective_scaling_factors: Optional[Dict[str, float]] = field(
+        default=None,
+        metadata={
+            "help": "JSON object mapping '<role>_<domain>_<operation>' keys, such "
+            "as 'decode_dp_allgather', to the positive factor that multiplies "
+            "that collective's predicted time, representing rare long stalls "
+            "and queue waits. Unset, the table of the simulated vLLM version "
+            "applies; a given table replaces it, and '{}' scales nothing. "
+            "Undeclared collectives keep their price.",
+            "omit_if_none": True,
+        },
+    )
+
+    def __post_init__(self) -> None:
+        if self.collective_scaling_factors is None:
+            return
+        unknown = set(self.collective_scaling_factors).difference(COLLECTIVE_SCALING_KEYS)
+        if unknown:
+            raise ValueError(
+                f"collective_scaling_factors has unknown keys {sorted(unknown)}; a key "
+                "is '<role>_<domain>_<operation>', such as 'decode_dp_allgather'"
+            )
+        factors = {key: float(value) for key, value in self.collective_scaling_factors.items()}
+        for key, factor in factors.items():
+            if not math.isfinite(factor) or factor <= 0:
+                raise ValueError(
+                    f"collective_scaling_factors[{key!r}] must be finite and "
+                    f"positive, got {factor!r}"
+                )
+        self.collective_scaling_factors = factors
+
+    def collective_scaling_factor(
+        self,
+        cluster_type: ClusterType,
+        comm_domain: Optional[str],
+        operation: str,
+        *,
+        vllm_spec: Optional["VllmSimulatorSpec"] = None,
+    ) -> float:
+        """Return the declared factor of one collective; a call without a domain is unscaled."""
+        if comm_domain is None:
+            return 1.0
+        factors = self.collective_scaling_factors
+        if factors is None:
+            spec = vllm_spec if vllm_spec is not None else getattr(self, "_vllm_spec", None)
+            if spec is not None and spec.collective_scaling_factors is not None:
+                factors = spec.collective_scaling_factors
+            elif spec is not None:
+                factors = collective_scaling_preset(spec.label)
+            else:
+                factors = collective_scaling_preset(get_vllm_version())
+        return factors.get(collective_scaling_key(cluster_type, comm_domain, operation), 1.0)
 
 
 @dataclass
@@ -150,7 +278,10 @@ class CollectiveSimCCBackendConfig(BaseCCBackendConfig):
     scenario_profile: Optional[str] = field(
         default=None,
         metadata={
-            "help": "Optional collective-sim scenario profile (e.g., h100_rail).",
+            "help": (
+                "Named collective-sim hardware profile (e.g., h200_rail). It supplies the "
+                "topology, network and intra-server fields that are not set."
+            ),
         },
     )
 
@@ -209,90 +340,68 @@ class CollectiveSimCCBackendConfig(BaseCCBackendConfig):
     )
 
     # Topology
-    topology_kind: str = field(
-        default="rail",
-        metadata={"help": "Topology kind: rail/rail3/fattree/fattree3."},
+    topology_kind: Optional[str] = _hardware_field(
+        "topology_kind", "Topology kind: rail/rail3/fattree/fattree3."
     )
-    topology_spines: int = field(
-        default=8,
-        metadata={"help": "Spine count for rail/fattree topology."},
+    topology_spines: Optional[int] = _hardware_field(
+        "topology_spines", "Spine count for rail/fattree topology."
     )
-    topology_servers_per_tor: int = field(
-        default=16,
-        metadata={"help": "Servers per ToR switch."},
+    topology_servers_per_tor: Optional[int] = _hardware_field(
+        "topology_servers_per_tor", "Servers per ToR switch."
     )
-    topology_paths: int = field(
-        default=8,
-        metadata={"help": "Equal-cost paths used by the topology model."},
+    topology_paths: Optional[int] = _hardware_field(
+        "topology_paths", "Equal-cost paths used by the topology model."
     )
-    topology_podsize: int = field(
-        default=0,
-        metadata={"help": "Pod size for fattree variants."},
+    topology_podsize: Optional[int] = _hardware_field(
+        "topology_podsize", "Pod size for fattree variants."
     )
-    topology_tor_down: int = field(
-        default=16,
-        metadata={"help": "Downlinks per ToR for fattree variants."},
+    topology_tor_down: Optional[int] = _hardware_field(
+        "topology_tor_down", "Downlinks per ToR for fattree variants."
     )
-    topology_tor_up: int = field(
-        default=0,
-        metadata={"help": "Uplinks per ToR for fattree variants."},
+    topology_tor_up: Optional[int] = _hardware_field(
+        "topology_tor_up", "Uplinks per ToR for fattree variants."
     )
-    topology_fattree_oversub: int = field(
-        default=1,
-        metadata={"help": "Fat-tree oversubscription ratio."},
+    topology_fattree_oversub: Optional[int] = _hardware_field(
+        "topology_fattree_oversub", "Fat-tree oversubscription ratio."
     )
-    topology_latency_ns: int = field(
-        default=800,
-        metadata={"help": "Link latency in nanoseconds."},
+    topology_latency_ns: Optional[int] = _hardware_field(
+        "topology_latency_ns", "Link latency in nanoseconds."
     )
-    topology_switch_latency_ns: int = field(
-        default=800,
-        metadata={"help": "Switch latency in nanoseconds."},
+    topology_switch_latency_ns: Optional[int] = _hardware_field(
+        "topology_switch_latency_ns", "Switch latency in nanoseconds."
     )
 
     # Network
-    network_linkspeed_mbps: int = field(
-        default=400000,
-        metadata={"help": "Per-link bandwidth in Mbps."},
+    network_linkspeed_mbps: Optional[int] = _hardware_field(
+        "network_linkspeed_mbps", "Per-link bandwidth in Mbps."
     )
-    network_mtu: int = field(
-        default=9216,
-        metadata={"help": "MTU in bytes."},
+    network_mtu: Optional[int] = _hardware_field(
+        "network_mtu", "MTU in bytes."
     )
-    network_q: int = field(
-        default=256,
-        metadata={"help": "Queue depth in packets."},
+    network_q: Optional[int] = _hardware_field(
+        "network_q", "Queue depth in packets."
     )
-    network_cwnd: int = field(
-        default=64,
-        metadata={"help": "Congestion window in packets."},
+    network_cwnd: Optional[int] = _hardware_field(
+        "network_cwnd", "Congestion window in packets."
     )
 
     # Intra-server model
-    intra_server_model: str = field(
-        default="legacy_fabric",
-        metadata={"help": "Intra-server model: legacy_fabric|ignore|nvlink_analytic."},
+    intra_server_model: Optional[str] = _hardware_field(
+        "intra_server_model", "Intra-server model: legacy_fabric|ignore|nvlink_analytic."
     )
-    nvlink_one_way_bw_GBps: float = field(
-        default=450.0,
-        metadata={"help": "One-way NVLink bandwidth in GB/s."},
+    nvlink_one_way_bw_GBps: Optional[float] = _hardware_field(
+        "nvlink_one_way_bw_GBps", "One-way NVLink bandwidth in GB/s."
     )
-    nvlink_latency_us: float = field(
-        default=0.5,
-        metadata={"help": "NVLink latency in microseconds."},
+    nvlink_latency_us: Optional[float] = _hardware_field(
+        "nvlink_latency_us", "NVLink latency in microseconds."
     )
-    nvlink_efficiency: float = field(
-        default=0.8,
-        metadata={"help": "NVLink efficiency in (0, 1]."},
+    nvlink_efficiency: Optional[float] = _hardware_field(
+        "nvlink_efficiency", "NVLink efficiency in (0, 1]."
     )
-    nvlink_allreduce_launch_overhead_us: float = field(
-        default=50.0,
-        metadata={
-            "help": (
-                "Per-step intra-server launch overhead for allreduce in microseconds. "
-                "Used only when intra_server_model=nvlink_analytic."
-            )
-        },
+    nvlink_allreduce_launch_overhead_us: Optional[float] = _hardware_field(
+        "nvlink_allreduce_launch_overhead_us",
+        "Per-step intra-server launch overhead for allreduce in microseconds. "
+        "Used only when intra_server_model=nvlink_analytic.",
     )
 
     # Collective algorithm knobs
@@ -305,19 +414,19 @@ class CollectiveSimCCBackendConfig(BaseCCBackendConfig):
         metadata={"help": "Whether to exclude intra-server traffic from network model."},
     )
     allreduce_model: str = field(
-        default="ring_steps",
+        default="nccl_ring",
         metadata={"help": "All-reduce model type."},
     )
     allgather_model: str = field(
-        default="ring_steps",
+        default="nccl_ring",
         metadata={"help": "All-gather model type."},
     )
     reducescatter_model: str = field(
-        default="ring_steps",
+        default="nccl_ring",
         metadata={"help": "Reduce-scatter model type."},
     )
     alltoall_model: str = field(
-        default="pairwise_steps",
+        default="nccl_pairwise",
         metadata={"help": "All-to-all model type."},
     )
     alltoall_channels: int = field(
@@ -367,7 +476,7 @@ class CollectiveSimCCBackendConfig(BaseCCBackendConfig):
         metadata={"help": "Enable runner argument debug output."},
     )
     runner_stop_on_finished: bool = field(
-        default=False,
+        default=True,
         metadata={"help": "Stop simulation once all flows complete."},
     )
     runner_heartbeat_s: int = field(
@@ -384,6 +493,27 @@ class CollectiveSimCCBackendConfig(BaseCCBackendConfig):
         default=4096,
         metadata={"help": "In-memory LRU cache size for prediction results."},
     )
+
+    # Price source of a collective whose ranks all sit in one server
+    single_server_price_source: str = field(
+        default="htsim",
+        metadata={
+            "help": "Who prices a collective whose ranks all sit in one server: htsim, or "
+            "measured for the measured collective tables at summary_csv_path.",
+        },
+    )
+    summary_csv_path: str = field(
+        default="{profiling_data_dir}/{NETWORK_DEVICE}/summary.csv",
+        metadata={"help": "Path template to measured collective summary rows."},
+    )
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if self.single_server_price_source not in SINGLE_SERVER_PRICE_SOURCES:
+            raise ValueError(
+                f"single_server_price_source must be one of {SINGLE_SERVER_PRICE_SOURCES}, "
+                f"got {self.single_server_price_source!r}"
+            )
 
     @staticmethod
     def get_type() -> CCBackendType:
@@ -570,3 +700,21 @@ class AstraSimAnalyticalCCBackendConfig(BaseCCBackendConfig):
     def get_name() -> str:
         """Return the backend name for this configuration."""
         return "astra_sim_analytical"
+
+
+@dataclass
+class MeasuredCCBackendConfig(BaseCCBackendConfig):
+    """Device-time collective curves, with no extrapolation or analytical fallback."""
+
+    summary_csv_path: str = field(
+        default="{profiling_data_dir}/{NETWORK_DEVICE}/summary.csv",
+        metadata={"help": "Path template to measured collective summary rows."},
+    )
+
+    @staticmethod
+    def get_type() -> CCBackendType:
+        return CCBackendType.MEASURED
+
+    @staticmethod
+    def get_name() -> str:
+        return "measured"

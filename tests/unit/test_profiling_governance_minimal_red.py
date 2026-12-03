@@ -21,6 +21,7 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
 from frontier.moe_load_imbalance import MOE_LOAD_IMBALANCE_FEATURES
 from frontier.profiling.linear_op.profiling_plan import build_profiling_plan
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 class _LoaderProbePredictor(SklearnExecutionTimePredictor):
@@ -291,6 +292,7 @@ def test_legacy_csv_without_typed_column_uses_explicit_scalar_path(tmp_path) -> 
     }
     path = tmp_path / "legacy-linear.csv"
     pd.DataFrame([row]).to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="linear_op")
 
     signature = inspect.signature(predictor._load_compute_df)
     assert "layer_contract" in signature.parameters
@@ -363,6 +365,7 @@ def test_sklearn_typed_loader_admits_dense_width_before_legacy_scalar_filter(
             },
         ]
     ).to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="linear_op")
 
     predictor = object.__new__(_LoaderProbePredictor)
     predictor._model_config = config
@@ -420,6 +423,7 @@ def test_sklearn_typed_loader_rejects_malformed_attention_metadata(tmp_path) -> 
             }
         ]
     ).to_csv(input_file, index=False)
+    stage_existing_test_files([input_file], producer_family="linear_op")
 
     predictor = object.__new__(_LoaderProbePredictor)
     predictor._model_config = config
@@ -493,20 +497,24 @@ def test_mixed_profile_requires_explicit_routed_width() -> None:
         )
 
 
-def test_metadata_reader_propagates_unexpected_value_error(monkeypatch) -> None:
+def test_metadata_reader_propagates_unexpected_value_error(monkeypatch, tmp_path) -> None:
     """Malformed metadata read errors remain visible to the caller."""
+
+    malformed = tmp_path / "malformed.csv"
+    malformed.write_text("col\n1\n", encoding="utf-8")
+    stage_existing_test_files([malformed], producer_family="linear_op")
 
     predictor = object.__new__(_LoaderProbePredictor)
     predictor._register_missing_profiling_metadata = MagicMock()
 
-    def _raise_value_error(_path):
+    def _raise_value_error(*_args, **_kwargs):
         raise ValueError("malformed profiling CSV")
 
     monkeypatch.setattr(pd, "read_csv", _raise_value_error)
 
     with pytest.raises(ValueError, match="malformed profiling CSV"):
         predictor._register_profiling_metadata_from_file(
-            "malformed.csv",
+            str(malformed),
             ["mlp_up_proj"],
         )
     predictor._register_missing_profiling_metadata.assert_not_called()
@@ -653,7 +661,7 @@ def test_linear_wrapper_result_omits_unmeasured_typed_operator_contracts() -> No
 def test_replicated_split_partitions_typed_operator_contracts() -> None:
     """Each split row carries metadata only for operators it times."""
 
-    from frontier.profiling.utils.replicated_ops import split_replicated_result
+    from frontier.profiling.linear_op.replicated_ops import split_replicated_result
 
     result = {
         "num_tokens": 2,
@@ -822,6 +830,7 @@ def test_manager_linear_loader_uses_selected_dense_typed_width(tmp_path) -> None
     ]
     input_file = tmp_path / "typed-linear.csv"
     pd.DataFrame(rows).to_csv(input_file, index=False)
+    stage_existing_test_files([input_file], producer_family="linear_op")
 
     manager = object.__new__(ExecutionTimePredictionModelManager)
     filtered = manager._load_linear_op_df(
@@ -887,6 +896,7 @@ def test_manager_moe_loader_uses_selected_routed_width_and_ep(tmp_path) -> None:
     ]
     input_file = tmp_path / "typed-moe.csv"
     pd.DataFrame(rows).to_csv(input_file, index=False)
+    stage_existing_test_files([input_file], producer_family="moe")
 
     manager = object.__new__(ExecutionTimePredictionModelManager)
     replica_config = SimpleNamespace(
@@ -954,6 +964,7 @@ def test_manager_moe_loader_keeps_ep_agnostic_typed_rows(
 
     input_file = tmp_path / f"typed-{operator_name}.csv"
     pd.DataFrame(rows).to_csv(input_file, index=False)
+    stage_existing_test_files([input_file], producer_family="moe")
     runtime_contract = profile.resolve_layer_contract(
         config,
         layer_id=4,
@@ -995,7 +1006,7 @@ def test_moe_wrapper_typed_result_round_trips_through_manager(tmp_path) -> None:
     config = ModelConfig.from_model_name("step-moe-noquant")
     wrapper = object.__new__(MoEWrapper)
     wrapper.model_config = config
-    wrapper.num_tensor_parallel_workers = 1
+    wrapper.num_tensor_parallel_workers, wrapper.rank = 1, 0
     wrapper.expert_parallel_size = 8
     wrapper.num_experts = config.num_experts
     wrapper.num_experts_per_device = config.num_experts // wrapper.expert_parallel_size
@@ -1003,8 +1014,9 @@ def test_moe_wrapper_typed_result_round_trips_through_manager(tmp_path) -> None:
     wrapper.hidden_dim = config.embedding_dim
     wrapper.expert_hidden_dim = config.routed_mlp_hidden_dim
     wrapper.use_gated = config.use_gated_mlp
-    wrapper.routing_runtime_metadata = {}
+    wrapper.routing_runtime_metadata, wrapper.routing_runtime_path = {}, "standard_fused_topk"
     wrapper.gating_runtime_context_metadata = {}
+    wrapper.routed_layer_group = None
 
     result = wrapper._build_profile_result(  # pylint: disable=protected-access
         {
@@ -1024,6 +1036,7 @@ def test_moe_wrapper_typed_result_round_trips_through_manager(tmp_path) -> None:
     frame = serialize_typed_operator_contract_column(frame)
     input_file = tmp_path / "moe-round-trip.csv"
     frame.to_csv(input_file, index=False)
+    stage_existing_test_files([input_file], producer_family="moe")
 
     config_contract = config.get_model_architecture_profile().resolve_layer_contract(
         config,
@@ -1088,6 +1101,7 @@ def test_manager_typed_loader_requires_operator_scope(tmp_path) -> None:
             }
         ]
     ).to_csv(input_file, index=False)
+    stage_existing_test_files([input_file], producer_family="linear_op")
 
     manager = object.__new__(ExecutionTimePredictionModelManager)
     with pytest.raises(ValueError, match="operator_name"):
@@ -1136,6 +1150,7 @@ def test_manager_linear_loader_allows_unscoped_typed_rows_for_attention_paths(tm
             }
         ]
     ).to_csv(input_file, index=False)
+    stage_existing_test_files([input_file], producer_family="linear_op")
 
     manager = object.__new__(ExecutionTimePredictionModelManager)
     loaded = manager._load_linear_op_df(str(input_file), 8)
@@ -1166,6 +1181,7 @@ def test_manager_unscoped_typed_loader_rejects_malformed_metadata(tmp_path) -> N
             }
         ]
     ).to_csv(input_file, index=False)
+    stage_existing_test_files([input_file], producer_family="linear_op")
 
     manager = object.__new__(ExecutionTimePredictionModelManager)
     with pytest.raises(ValueError, match="missing required fields"):
@@ -1192,6 +1208,7 @@ def test_standalone_moe_predictor_rejects_malformed_typed_metadata(
             }
         ]
     ).to_csv(input_file, index=False)
+    stage_existing_test_files([input_file], producer_family="moe")
 
     predictor = object.__new__(_StandaloneMoELoaderProbePredictor)
     predictor._moe_input_file = str(input_file)
@@ -1258,6 +1275,7 @@ def test_moe_trainer_rejects_malformed_typed_metadata_before_scalar_filtering(
         }
     )
     pd.DataFrame([row]).to_csv(input_file, index=False)
+    stage_existing_test_files([input_file], producer_family="moe")
 
     trainer = object.__new__(MoETrainer)
     trainer.dataset_path = str(input_file)
@@ -1316,6 +1334,7 @@ def test_dense_training_carries_selected_contract_to_loader_and_context(tmp_path
 
     linear_file = tmp_path / "linear.csv"
     linear_file.write_text("placeholder\n", encoding="utf-8")
+    stage_existing_test_files([linear_file], producer_family="linear_op")
     config = _step3_config()
     config.supports_share_expert = lambda: False
     replica_config = SimpleNamespace(
@@ -1385,6 +1404,8 @@ def test_routed_and_shared_training_carry_distinct_contracts(tmp_path) -> None:
     moe_file = tmp_path / "moe.csv"
     linear_file.write_text("placeholder\n", encoding="utf-8")
     moe_file.write_text("placeholder\n", encoding="utf-8")
+    stage_existing_test_files([linear_file], producer_family="linear_op")
+    stage_existing_test_files([moe_file], producer_family="moe")
     config = _step3_config()
     replica_config = SimpleNamespace(
         model_config=config,
@@ -1477,14 +1498,11 @@ def _hash_config() -> SimpleNamespace:
         prediction_max_prefill_chunk_size=1024,
         prediction_max_batch_size=64,
         prediction_max_tokens_per_request=4096,
-        attention_decode_batching_overhead_fraction=0.0,
-        attention_prefill_batching_overhead_fraction=0.0,
         attn_pre_proj_calibration_scale=1.0,
         prefill_phase_attn_pre_proj_calibration_scale=1.0,
         attn_post_proj_calibration_scale=1.0,
         prefill_phase_attn_post_proj_calibration_scale=1.0,
         attn_decode_calibration_scale=1.0,
-        attn_decode_in_mixed_calibration_scale=1.0,
         late_decode_attn_decode_calibration_scale=1.0,
         attn_kv_cache_save_calibration_scale=1.0,
         prefill_phase_attn_kv_cache_save_calibration_scale=1.0,

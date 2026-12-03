@@ -65,7 +65,19 @@ require_kernel_only_profiles_when_needed() {
     return
   fi
 
-  local profile_dir="$REPO_ROOT/data/profiling/compute/$DEVICE/$MODEL_NAME"
+  local predictor_type=random_forrest
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --execution_time_predictor_config_type) predictor_type="${2:-}" ;;
+      --execution_time_predictor_config_type=*) predictor_type="${1#*=}" ;;
+    esac
+    shift
+  done
+  if [ "$predictor_type" = roofline ]; then
+    return
+  fi
+
+  local profile_dir="$REPO_ROOT/data/profiling/vllm/v0.10.2/compute/$DEVICE/$MODEL_NAME"
   local missing=()
 
   if [ ! -f "$profile_dir/linear_op_kernel_only.csv" ]; then
@@ -102,7 +114,7 @@ if [ "$ENABLE_CHUNKED_PREFILL" = "false" ] && [ "$LONG_PREFILL_TOKEN_THRESHOLD" 
   exit 2
 fi
 
-require_kernel_only_profiles_when_needed
+require_kernel_only_profiles_when_needed "$@"
 
 if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
   echo "ERROR: PYTHON_BIN is not executable or not on PATH: $PYTHON_BIN" >&2

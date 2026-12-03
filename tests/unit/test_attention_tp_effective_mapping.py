@@ -20,6 +20,7 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
 )
 from frontier.types import ClusterType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 class _DummySklearnPredictor(SklearnExecutionTimePredictor):
@@ -92,6 +93,7 @@ def test_sklearn_predictor_load_attention_df_uses_requested_tp(tmp_path: Path) -
     )
     input_file = tmp_path / "attention.csv"
     attention_df.to_csv(input_file, index=False)
+    stage_existing_test_files([input_file], producer_family="attention", vllm_version_label="v0.10.2")
 
     filtered = predictor._load_attention_df(str(input_file))
     assert len(filtered) == 1
@@ -155,6 +157,7 @@ def test_sklearn_predictor_load_attention_df_uses_role_derived_dense_loader_keys
     )
     input_file = tmp_path / "attention.csv"
     attention_df.to_csv(input_file, index=False)
+    stage_existing_test_files([input_file], producer_family="attention", vllm_version_label="v0.10.2")
 
     filtered = predictor._load_attention_df(str(input_file))
 
@@ -182,6 +185,7 @@ def test_shared_model_manager_load_attention_df_uses_requested_tp(tmp_path: Path
     )
     input_file = tmp_path / "attention.csv"
     attention_df.to_csv(input_file, index=False)
+    stage_existing_test_files([input_file], producer_family="attention", vllm_version_label="v0.10.2")
 
     replica_config = SimpleNamespace(
         attn_tensor_parallel_size=8,
@@ -244,6 +248,7 @@ def test_shared_model_manager_load_attention_df_uses_role_derived_dense_loader_k
     )
     input_file = tmp_path / "attention.csv"
     attention_df.to_csv(input_file, index=False)
+    stage_existing_test_files([input_file], producer_family="attention", vllm_version_label="v0.10.2")
 
     replica_config = SimpleNamespace(
         attn_tensor_parallel_size=8,

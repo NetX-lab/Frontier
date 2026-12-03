@@ -6,7 +6,9 @@ from types import SimpleNamespace
 import pytest
 
 from predictor_cache_fixtures import CacheFixturePredictor, cache_model
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
+from frontier.config import global_vars
 from frontier.entities import Batch, Request, SpecDecodeBatchMetadata
 from frontier.execution_time_predictor.execution_time_predictor_registry import (
     ExecutionTimePredictorRegistry,
@@ -95,9 +97,10 @@ def _secondary_predictor_parent() -> _DummyPredictor:
         node_config=SimpleNamespace(num_devices_per_node=8),
         device="h800",
         network_device="a100_pairwise_nvlink",
+        kv_cache_dtype="auto",
         cluster_num_replicas=4,
     )
-    predictor._discover_mtp_model_training_file_paths = lambda **_: {}
+    predictor._discover_mtp_model_training_file_paths = lambda: {}
     return predictor
 
 
@@ -203,6 +206,7 @@ def test_mtp_secondary_predictor_preserves_cluster_replica_capacity(
     assert result is sentinel
     secondary_config = captured["replica_config"]
     assert secondary_config.cluster_num_replicas == 4
+    assert secondary_config.kv_cache_dtype == predictor._replica_config.kv_cache_dtype
 
 
 def test_mtp_secondary_predictor_rejects_missing_cluster_replica_capacity(
@@ -232,3 +236,24 @@ def test_mtp_secondary_predictor_rejects_missing_cluster_replica_capacity(
         predictor._get_or_create_mtp_secondary_predictor(
             contract=SimpleNamespace(proposer_model_name="target-model")
         )
+
+
+@pytest.mark.parametrize("label", ["v0.10.2", "v0.28.0"])
+def test_mtp_same_model_reuses_target_inputs(monkeypatch, tmp_path, label):
+    predictor = _secondary_predictor_parent()
+    del predictor._discover_mtp_model_training_file_paths
+    monkeypatch.setattr(global_vars, "VLLM_VERSION", label)
+    expected = {}
+    for key, attr, filename, family in (
+        ("compute_input_file", "_compute_input_file", "linear_op.csv", "linear_op"),
+        ("attention_input_file", "_attention_input_file", "attention.csv", "attention"),
+        ("moe_input_file", "_moe_input_file", "moe.csv", "moe"),
+        ("cpu_overhead_input_file", "_cpu_overhead_input_file", "cpu_overheads.csv", "cpu_overhead"),
+    ):
+        path = tmp_path / "explicit-target" / filename
+        path.parent.mkdir(exist_ok=True)
+        path.write_text("latency_ms\n1.0\n")
+        stage_existing_test_files([path], producer_family=family, vllm_version_label=label)
+        setattr(predictor, attr, str(path))
+        expected[key] = str(path)
+    assert predictor._discover_mtp_model_training_file_paths() == expected

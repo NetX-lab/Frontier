@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 import ctypes
 import ctypes.util
 import gc
-import os
 import threading
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Tuple
@@ -14,6 +14,10 @@ import torch
 
 from frontier.config import ReplicaConfig
 from frontier.logger import init_logger
+from frontier.profiling.common.fp8_execution_mode import (
+    Fp8GemmExecutionMode,
+    fp8_gemm_execution_mode,
+)
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.common.parallel_utils.parallel_state import (
     destroy_model_parallel,
@@ -347,8 +351,10 @@ class _FullStructureGPTModel(torch.nn.Module):
             self.final_norm = None
 
         # LM head: separate weight when tie_word_embeddings is False
-        tie_word_embeddings = getattr(config, "tie_word_embeddings", True)
-        if stage_slice.include_lm_head and not tie_word_embeddings:
+        if (
+            stage_slice.include_lm_head
+            and getattr(config, "tie_word_embeddings", None) is False
+        ):
             self.lm_head = VocabParallelEmbedding(
                 config.vocab_size,
                 config.embedding_dim,
@@ -786,232 +792,232 @@ def _profile_non_kv_cache_overhead_bytes_uncached(
         input_ids = None
         positions = None
         non_torch_aux_allocation = None
-        previous_fp8_gemm_surrogate = os.environ.get("FRONTIER_FP8_GEMM_SURROGATE")
+        stage_fp8_context = (
+            fp8_gemm_execution_mode(Fp8GemmExecutionMode.MEMORY_ESTIMATION_SURROGATE)
+            if profiling_model_config.quantization_config is not None
+            else nullcontext()
+        )
 
         try:
-            clear_rope_cache()
-            initialize_model_parallel(tensor_model_parallel_size=tp_size)
-            configure_quantization_manager_for_model_name(profiling_model_config.name)
-            if profiling_model_config.quantization_config is not None:
-                os.environ["FRONTIER_FP8_GEMM_SURROGATE"] = "1"
-                logger.info(
-                    "[FRONTIER_RUNTIME_FP8_GEMM_SURROGATE] model=%s, tp=%s, pp=%s, "
-                    "stage_idx=%s, reason=runtime_non_kv_memory_probe",
-                    replica_config.model_config.get_name(),
-                    tp_size,
-                    num_pipeline_stages,
-                    pipeline_stage_idx,
-                )
+            with stage_fp8_context:
+                clear_rope_cache()
+                initialize_model_parallel(tensor_model_parallel_size=tp_size)
+                configure_quantization_manager_for_model_name(profiling_model_config.name)
+                if profiling_model_config.quantization_config is not None:
+                    logger.info(
+                        "[FRONTIER_RUNTIME_FP8_SURROGATE_MODE] model=%s, tp=%s, pp=%s, "
+                        "stage_idx=%s, executed_provider=%s, reason=runtime_non_kv_memory_probe",
+                        replica_config.model_config.get_name(),
+                        tp_size,
+                        num_pipeline_stages,
+                        pipeline_stage_idx,
+                        Fp8GemmExecutionMode.MEMORY_ESTIMATION_SURROGATE.executed_provider,
+                    )
 
-            # Ensure CudaTimer can reuse a singleton TimerStatsStore instance
-            # without requiring per-layer constructor arguments.
-            timer_store = TimerStatsStore(profile_method="cuda_event", disabled=True)
-            timer_store.clear_stats()
+                # Ensure CudaTimer can reuse a singleton TimerStatsStore instance
+                # without requiring per-layer constructor arguments.
+                timer_store = TimerStatsStore(profile_method="cuda_event", disabled=True)
+                timer_store.clear_stats()
 
-            pad_vocab_size = profiling_model_config.vocab_size % tp_size != 0
+                pad_vocab_size = profiling_model_config.vocab_size % tp_size != 0
 
-            def _load_profile_model() -> torch.nn.Module:
-                loaded_model = _build_runtime_profile_model(
-                    profiling_model_config=profiling_model_config,
+                def _load_profile_model() -> torch.nn.Module:
+                    loaded_model = _build_runtime_profile_model(
+                        profiling_model_config=profiling_model_config,
+                        tp_size=tp_size,
+                        pad_vocab_size=pad_vocab_size,
+                        weights_memory_source=weights_memory_source,
+                        ep_size=ep_size,
+                        moe_tp_size=moe_tp_size,
+                        num_pipeline_stages=num_pipeline_stages,
+                        pipeline_stage_idx=int(pipeline_stage_idx),
+                        mtp_parameter_count=mtp_parameter_count,
+                    )
+                    initialize_dummy_weights(loaded_model)
+                    loaded_model = loaded_model.to(dtype=profiling_model_config.dtype).cuda().eval()
+                    return loaded_model
+
+                profile_weights_memory_bytes = int(weights_memory_bytes)
+                if weights_memory_source == "runtime_model_load":
+                    (
+                        model,
+                        profile_weights_memory_bytes,
+                        before_model_load_allocated_bytes,
+                        after_model_load_allocated_bytes,
+                    ) = _measure_runtime_model_load_bytes(model_loader=_load_profile_model)
+                    logger.info(
+                        "[FRONTIER_RUNTIME_MODEL_LOAD] model=%s, tp=%s, pp=%s, stage_idx=%s, "
+                        "before_model_load_allocated_bytes=%s, "
+                        "after_model_load_allocated_bytes=%s, measured_weights_memory_bytes=%s",
+                        replica_config.model_config.get_name(),
+                        tp_size,
+                        num_pipeline_stages,
+                        pipeline_stage_idx,
+                        before_model_load_allocated_bytes,
+                        after_model_load_allocated_bytes,
+                        profile_weights_memory_bytes,
+                    )
+                else:
+                    model = _load_profile_model()
+
+                nccl_estimate = estimate_vllm_worker_non_torch_bytes(
                     tp_size=tp_size,
-                    pad_vocab_size=pad_vocab_size,
-                    weights_memory_source=weights_memory_source,
+                    pp_size=num_pipeline_stages,
+                    dp_size=dp_size,
                     ep_size=ep_size,
-                    moe_tp_size=moe_tp_size,
-                    num_pipeline_stages=num_pipeline_stages,
                     pipeline_stage_idx=int(pipeline_stage_idx),
-                    mtp_parameter_count=mtp_parameter_count,
+                    is_moe=bool(getattr(replica_config.model_config, "is_moe", False)),
+                    config=nccl_buffer_config,
                 )
-                initialize_dummy_weights(loaded_model)
-                loaded_model = loaded_model.to(dtype=profiling_model_config.dtype).cuda().eval()
-                return loaded_model
+                aux_non_torch_bytes = nccl_estimate.total_bytes
+                if aux_non_torch_bytes > 0:
+                    non_torch_aux_allocation = _CudaNonTorchAllocation(aux_non_torch_bytes)
+                    non_torch_aux_allocation.allocate()
+                    logger.info(
+                        "[FRONTIER_RUNTIME_AUX_NON_TORCH_ALLOC] model=%s, tp=%s, pp=%s, dp=%s, ep=%s, stage_idx=%s, "
+                        "nccl_channel_bytes=%s, nccl_comm_overhead_bytes=%s, "
+                        "custom_ar_bytes=%s, tp_nccl_bytes=%s, "
+                        "vllm_worker_base_extra_bytes=%s, pp_final_stage_extra_bytes=%s, "
+                        "dp_communicator_extra_bytes=%s, ep_all2all_extra_bytes=%s, "
+                        "total_aux_non_torch_bytes=%s",
+                        replica_config.model_config.get_name(),
+                        tp_size,
+                        num_pipeline_stages,
+                        dp_size,
+                        ep_size,
+                        pipeline_stage_idx,
+                        nccl_estimate.nccl_channel_bytes,
+                        nccl_estimate.nccl_comm_overhead_bytes,
+                        nccl_estimate.custom_ar_bytes,
+                        nccl_estimate.tp_nccl_bytes,
+                        nccl_estimate.vllm_worker_base_extra_bytes,
+                        nccl_estimate.pp_final_stage_extra_bytes,
+                        nccl_estimate.dp_communicator_extra_bytes,
+                        nccl_estimate.ep_all2all_extra_bytes,
+                        aux_non_torch_bytes,
+                    )
 
-            profile_weights_memory_bytes = int(weights_memory_bytes)
-            if weights_memory_source == "runtime_model_load":
-                (
-                    model,
-                    profile_weights_memory_bytes,
-                    before_model_load_allocated_bytes,
-                    after_model_load_allocated_bytes,
-                ) = _measure_runtime_model_load_bytes(model_loader=_load_profile_model)
+                torch_peak_padding_bytes = _estimate_torch_peak_padding_bytes(model_name)
+
+                num_profile_tokens = min(
+                    int(max_num_batched_tokens),
+                    int(profiling_model_config.max_position_embeddings),
+                )
+                if num_profile_tokens <= 0:
+                    raise ValueError(
+                        "Derived num_profile_tokens must be > 0, "
+                        f"got={num_profile_tokens!r}"
+                    )
+
+                padded_vocab_size = (
+                    get_padded_vocab_size(profiling_model_config.vocab_size, tp_size)
+                    if pad_vocab_size
+                    else profiling_model_config.vocab_size
+                )
+                vocab_range = padded_vocab_size // tp_size
+                if vocab_range <= 0:
+                    raise ValueError(
+                        "Derived vocab_range must be > 0, "
+                        f"got={vocab_range!r}"
+                    )
+
+                input_ids = torch.randint(
+                    low=0,
+                    high=vocab_range,
+                    size=(num_profile_tokens,),
+                    device="cuda",
+                    dtype=torch.long,
+                )
+                positions = torch.arange(
+                    num_profile_tokens,
+                    device="cuda",
+                    dtype=torch.long,
+                )
+
+                @torch.inference_mode()
+                def _profile_run_callback() -> None:
+                    torch_peak_padding = None
+                    with fp8_gemm_execution_mode(
+                        Fp8GemmExecutionMode.MEMORY_ESTIMATION_SURROGATE
+                    ):
+                        if torch_peak_padding_bytes > 0:
+                            torch_peak_padding = torch.empty(
+                                (torch_peak_padding_bytes,),
+                                dtype=torch.uint8,
+                                device="cuda",
+                            )
+                            torch_peak_padding.fill_(1)
+
+                        model(input_ids, positions)
+
+                        if torch_peak_padding is not None:
+                            _ = int(torch_peak_padding[0].item())
+                            del torch_peak_padding
+
+                    torch.cuda.synchronize()
+
+                profile_output = run_single_rank_profile(
+                    SingleRankProfileInput(
+                        profile_run_callback=_profile_run_callback,
+                        weights_memory_bytes=profile_weights_memory_bytes,
+                        baseline_snapshot=baseline_snapshot,
+                    )
+                )
+
+                breakdown = profile_output.breakdown
+                non_kv_cache_memory_bytes = int(breakdown.non_kv_cache_memory_bytes)
+                overhead_bytes = non_kv_cache_memory_bytes - int(profile_weights_memory_bytes)
+                if overhead_bytes < 0:
+                    raise RuntimeError(
+                        "Profiled non-KV overhead became negative after removing weights, "
+                        f"non_kv_cache_memory_bytes={non_kv_cache_memory_bytes}, "
+                        f"profile_weights_memory_bytes={profile_weights_memory_bytes}"
+                    )
+
                 logger.info(
-                    "[FRONTIER_RUNTIME_MODEL_LOAD] model=%s, tp=%s, pp=%s, stage_idx=%s, "
-                    "before_model_load_allocated_bytes=%s, "
-                    "after_model_load_allocated_bytes=%s, measured_weights_memory_bytes=%s",
+                    "[FRONTIER_RUNTIME_NON_KV_BREAKDOWN] cluster_type=%s, model=%s, tp=%s, pp=%s, "
+                    "stage_idx=%s, max_num_batched_tokens=%s, weights_memory_source=%s, "
+                    "input_weights_memory_bytes=%s, non_kv_cache_memory_bytes=%s, "
+                    "weights_memory_bytes=%s, torch_peak_increase_bytes=%s, "
+                    "non_torch_increase_bytes=%s, overhead_bytes=%s",
+                    cluster_type.name,
                     replica_config.model_config.get_name(),
                     tp_size,
                     num_pipeline_stages,
                     pipeline_stage_idx,
-                    before_model_load_allocated_bytes,
-                    after_model_load_allocated_bytes,
-                    profile_weights_memory_bytes,
-                )
-            else:
-                model = _load_profile_model()
-
-            nccl_estimate = estimate_vllm_worker_non_torch_bytes(
-                tp_size=tp_size,
-                pp_size=num_pipeline_stages,
-                dp_size=dp_size,
-                ep_size=ep_size,
-                pipeline_stage_idx=int(pipeline_stage_idx),
-                is_moe=bool(getattr(replica_config.model_config, "is_moe", False)),
-                config=nccl_buffer_config,
-            )
-            aux_non_torch_bytes = nccl_estimate.total_bytes
-            if aux_non_torch_bytes > 0:
-                non_torch_aux_allocation = _CudaNonTorchAllocation(aux_non_torch_bytes)
-                non_torch_aux_allocation.allocate()
-                logger.info(
-                    "[FRONTIER_RUNTIME_AUX_NON_TORCH_ALLOC] model=%s, tp=%s, pp=%s, dp=%s, ep=%s, stage_idx=%s, "
-                    "nccl_channel_bytes=%s, nccl_comm_overhead_bytes=%s, "
-                    "custom_ar_bytes=%s, tp_nccl_bytes=%s, "
-                    "vllm_worker_base_extra_bytes=%s, pp_final_stage_extra_bytes=%s, "
-                    "dp_communicator_extra_bytes=%s, ep_all2all_extra_bytes=%s, "
-                    "total_aux_non_torch_bytes=%s",
-                    replica_config.model_config.get_name(),
-                    tp_size,
-                    num_pipeline_stages,
-                    dp_size,
-                    ep_size,
-                    pipeline_stage_idx,
-                    nccl_estimate.nccl_channel_bytes,
-                    nccl_estimate.nccl_comm_overhead_bytes,
-                    nccl_estimate.custom_ar_bytes,
-                    nccl_estimate.tp_nccl_bytes,
-                    nccl_estimate.vllm_worker_base_extra_bytes,
-                    nccl_estimate.pp_final_stage_extra_bytes,
-                    nccl_estimate.dp_communicator_extra_bytes,
-                    nccl_estimate.ep_all2all_extra_bytes,
-                    aux_non_torch_bytes,
+                    max_num_batched_tokens,
+                    weights_memory_source,
+                    int(weights_memory_bytes),
+                    non_kv_cache_memory_bytes,
+                    int(breakdown.weights_memory_bytes),
+                    int(breakdown.torch_peak_increase_bytes),
+                    int(breakdown.non_torch_increase_bytes),
+                    overhead_bytes,
                 )
 
-            torch_peak_padding_bytes = _estimate_torch_peak_padding_bytes(model_name)
-
-            num_profile_tokens = min(
-                int(max_num_batched_tokens),
-                int(profiling_model_config.max_position_embeddings),
-            )
-            if num_profile_tokens <= 0:
-                raise ValueError(
-                    "Derived num_profile_tokens must be > 0, "
-                    f"got={num_profile_tokens!r}"
+                expected_non_kv = (
+                    int(profile_weights_memory_bytes)
+                    + int(breakdown.torch_peak_increase_bytes)
+                    + int(breakdown.non_torch_increase_bytes)
                 )
+                if non_kv_cache_memory_bytes != expected_non_kv:
+                    raise RuntimeError(
+                        "non_kv invariant violated: "
+                        f"non_kv={non_kv_cache_memory_bytes} != "
+                        f"weights({profile_weights_memory_bytes}) + "
+                        f"torch_peak({breakdown.torch_peak_increase_bytes}) + "
+                        f"non_torch({breakdown.non_torch_increase_bytes})"
+                    )
 
-            padded_vocab_size = (
-                get_padded_vocab_size(profiling_model_config.vocab_size, tp_size)
-                if pad_vocab_size
-                else profiling_model_config.vocab_size
-            )
-            vocab_range = padded_vocab_size // tp_size
-            if vocab_range <= 0:
-                raise ValueError(
-                    "Derived vocab_range must be > 0, "
-                    f"got={vocab_range!r}"
+                return RuntimeNonKVProfileResult(
+                    input_weights_memory_bytes=int(weights_memory_bytes),
+                    measured_weights_memory_bytes=int(profile_weights_memory_bytes),
+                    overhead_bytes=int(overhead_bytes),
+                    non_kv_cache_memory_bytes=int(non_kv_cache_memory_bytes),
+                    torch_peak_increase_bytes=int(breakdown.torch_peak_increase_bytes),
+                    non_torch_increase_bytes=int(breakdown.non_torch_increase_bytes),
+                    total_memory_bytes=int(baseline_snapshot.total_memory),
                 )
-
-            input_ids = torch.randint(
-                low=0,
-                high=vocab_range,
-                size=(num_profile_tokens,),
-                device="cuda",
-                dtype=torch.long,
-            )
-            positions = torch.arange(
-                num_profile_tokens,
-                device="cuda",
-                dtype=torch.long,
-            )
-
-            @torch.inference_mode()
-            def _profile_run_callback() -> None:
-                torch_peak_padding = None
-                previous_fp8_surrogate = os.environ.get("FRONTIER_FP8_GEMM_SURROGATE")
-                os.environ["FRONTIER_FP8_GEMM_SURROGATE"] = "1"
-                try:
-                    if torch_peak_padding_bytes > 0:
-                        torch_peak_padding = torch.empty(
-                            (torch_peak_padding_bytes,),
-                            dtype=torch.uint8,
-                            device="cuda",
-                        )
-                        torch_peak_padding.fill_(1)
-
-                    model(input_ids, positions)
-
-                    if torch_peak_padding is not None:
-                        _ = int(torch_peak_padding[0].item())
-                        del torch_peak_padding
-                finally:
-                    if previous_fp8_surrogate is None:
-                        os.environ.pop("FRONTIER_FP8_GEMM_SURROGATE", None)
-                    else:
-                        os.environ["FRONTIER_FP8_GEMM_SURROGATE"] = previous_fp8_surrogate
-
-                torch.cuda.synchronize()
-
-            profile_output = run_single_rank_profile(
-                SingleRankProfileInput(
-                    profile_run_callback=_profile_run_callback,
-                    weights_memory_bytes=profile_weights_memory_bytes,
-                    baseline_snapshot=baseline_snapshot,
-                )
-            )
-
-            breakdown = profile_output.breakdown
-            non_kv_cache_memory_bytes = int(breakdown.non_kv_cache_memory_bytes)
-            overhead_bytes = non_kv_cache_memory_bytes - int(profile_weights_memory_bytes)
-            if overhead_bytes < 0:
-                raise RuntimeError(
-                    "Profiled non-KV overhead became negative after removing weights, "
-                    f"non_kv_cache_memory_bytes={non_kv_cache_memory_bytes}, "
-                    f"profile_weights_memory_bytes={profile_weights_memory_bytes}"
-                )
-
-            logger.info(
-                "[FRONTIER_RUNTIME_NON_KV_BREAKDOWN] cluster_type=%s, model=%s, tp=%s, pp=%s, "
-                "stage_idx=%s, max_num_batched_tokens=%s, weights_memory_source=%s, "
-                "input_weights_memory_bytes=%s, non_kv_cache_memory_bytes=%s, "
-                "weights_memory_bytes=%s, torch_peak_increase_bytes=%s, "
-                "non_torch_increase_bytes=%s, overhead_bytes=%s",
-                cluster_type.name,
-                replica_config.model_config.get_name(),
-                tp_size,
-                num_pipeline_stages,
-                pipeline_stage_idx,
-                max_num_batched_tokens,
-                weights_memory_source,
-                int(weights_memory_bytes),
-                non_kv_cache_memory_bytes,
-                int(breakdown.weights_memory_bytes),
-                int(breakdown.torch_peak_increase_bytes),
-                int(breakdown.non_torch_increase_bytes),
-                overhead_bytes,
-            )
-
-            expected_non_kv = (
-                int(profile_weights_memory_bytes)
-                + int(breakdown.torch_peak_increase_bytes)
-                + int(breakdown.non_torch_increase_bytes)
-            )
-            if non_kv_cache_memory_bytes != expected_non_kv:
-                raise RuntimeError(
-                    "non_kv invariant violated: "
-                    f"non_kv={non_kv_cache_memory_bytes} != "
-                    f"weights({profile_weights_memory_bytes}) + "
-                    f"torch_peak({breakdown.torch_peak_increase_bytes}) + "
-                    f"non_torch({breakdown.non_torch_increase_bytes})"
-                )
-
-            return RuntimeNonKVProfileResult(
-                input_weights_memory_bytes=int(weights_memory_bytes),
-                measured_weights_memory_bytes=int(profile_weights_memory_bytes),
-                overhead_bytes=int(overhead_bytes),
-                non_kv_cache_memory_bytes=int(non_kv_cache_memory_bytes),
-                torch_peak_increase_bytes=int(breakdown.torch_peak_increase_bytes),
-                non_torch_increase_bytes=int(breakdown.non_torch_increase_bytes),
-                total_memory_bytes=int(baseline_snapshot.total_memory),
-            )
         finally:
             if non_torch_aux_allocation is not None:
                 non_torch_aux_allocation.free()
@@ -1025,10 +1031,6 @@ def _profile_non_kv_cache_overhead_bytes_uncached(
                     torch.cuda.empty_cache()
             clear_rope_cache()
             destroy_model_parallel()
-            if previous_fp8_gemm_surrogate is None:
-                os.environ.pop("FRONTIER_FP8_GEMM_SURROGATE", None)
-            else:
-                os.environ["FRONTIER_FP8_GEMM_SURROGATE"] = previous_fp8_gemm_surrogate
 
     if num_pipeline_stages == 1:
         return _profile_single_pipeline_stage(pipeline_stage_idx=0)

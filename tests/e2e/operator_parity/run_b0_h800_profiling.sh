@@ -5,8 +5,9 @@ set -euo pipefail
 
 REPO_ROOT="${REPO_ROOT:-/data/ycfeng/Frontier/worktrees/op-wide-refactor}"
 TASK_DIR="${TASK_DIR:-/data/ycfeng/Frontier/task_memory/task_2026-07-01_op_wide_refactor}"
-OUTPUT_ROOT="${OUTPUT_ROOT:-$REPO_ROOT/data/profiling}"
+OUTPUT_ROOT="${OUTPUT_ROOT:-$REPO_ROOT/data/profiling/vllm/v0.10.2}"
 DEVICE="${DEVICE:-h800}"
+VLLM_VERSION="${VLLM_VERSION-v0.10.2}"
 NUM_GPUS="${NUM_GPUS:-8}"
 CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
@@ -108,6 +109,7 @@ for method in "${METHOD_ARGS[@]}"; do
       model_slug="${model//[^A-Za-z0-9_]/_}"
       run_logged "attention_${method_slug}_${model_slug}" \
         "$PYTHON_BIN" -m frontier.profiling.attention.main \
+          --vllm_version "$VLLM_VERSION" \
           --disable_ray \
           --num_gpus "$NUM_GPUS" \
           --models "$model" \
@@ -128,6 +130,7 @@ for method in "${METHOD_ARGS[@]}"; do
   else
     run_logged "attention_${method_slug}" \
       "$PYTHON_BIN" -m frontier.profiling.attention.main \
+        --vllm_version "$VLLM_VERSION" \
         --disable_ray \
         --num_gpus "$NUM_GPUS" \
         --models "${ALL_MODELS[@]}" \
@@ -151,6 +154,7 @@ for method in "${METHOD_ARGS[@]}"; do
       model_slug="${model//[^A-Za-z0-9_]/_}"
       run_logged "linear_dense_${method_slug}_${model_slug}" \
         "$PYTHON_BIN" -m frontier.profiling.linear_op.main \
+          --vllm_version "$VLLM_VERSION" \
           --disable_ray \
           --num_gpus "$NUM_GPUS" \
           --models "$model" \
@@ -167,6 +171,7 @@ for method in "${METHOD_ARGS[@]}"; do
       model_slug="${model//[^A-Za-z0-9_]/_}"
       run_logged "linear_moe_${method_slug}_${model_slug}" \
         "$PYTHON_BIN" -m frontier.profiling.linear_op.main \
+          --vllm_version "$VLLM_VERSION" \
           --disable_ray \
           --num_gpus "$NUM_GPUS" \
           --models "$model" \
@@ -184,6 +189,7 @@ for method in "${METHOD_ARGS[@]}"; do
       model_slug="${model//[^A-Za-z0-9_]/_}"
       run_logged "moe_${method_slug}_${model_slug}" \
         "$PYTHON_BIN" -m frontier.profiling.moe.main \
+          --vllm_version "$VLLM_VERSION" \
           --disable_ray \
           --num_gpus "$NUM_GPUS" \
           --models "$model" \
@@ -204,6 +210,7 @@ for method in "${METHOD_ARGS[@]}"; do
   else
     run_logged "linear_dense_${method_slug}" \
       "$PYTHON_BIN" -m frontier.profiling.linear_op.main \
+        --vllm_version "$VLLM_VERSION" \
         --disable_ray \
         --num_gpus "$NUM_GPUS" \
         --models "${DENSE_MODELS[@]}" \
@@ -217,6 +224,7 @@ for method in "${METHOD_ARGS[@]}"; do
 
     run_logged "linear_moe_${method_slug}" \
       "$PYTHON_BIN" -m frontier.profiling.linear_op.main \
+        --vllm_version "$VLLM_VERSION" \
         --disable_ray \
         --num_gpus "$NUM_GPUS" \
         --models "${MOE_MODELS[@]}" \
@@ -231,6 +239,7 @@ for method in "${METHOD_ARGS[@]}"; do
 
     run_logged "moe_${method_slug}" \
       "$PYTHON_BIN" -m frontier.profiling.moe.main \
+        --vllm_version "$VLLM_VERSION" \
         --disable_ray \
         --num_gpus "$NUM_GPUS" \
         --models "${MOE_MODELS[@]}" \
@@ -259,7 +268,7 @@ import math
 from pathlib import Path
 
 repo = Path("/data/ycfeng/Frontier/worktrees/op-wide-refactor")
-root = repo / "data/profiling/compute/h800"
+root = repo / "data/profiling/vllm/v0.10.2/compute/h800"
 models = {
     "llama2_7b_dense_example": ["attention.csv", "attention_kernel_only.csv", "linear_op.csv", "linear_op_kernel_only.csv"],
     "Phi-tiny-MoE-instruct": ["attention.csv", "attention_kernel_only.csv", "linear_op.csv", "linear_op_kernel_only.csv", "moe.csv", "moe_kernel_only.csv"],

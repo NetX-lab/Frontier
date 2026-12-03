@@ -45,6 +45,10 @@ class AnalyticalCCBackend(BaseCCBackend):
         device_type: str,
         network_device: str,
         num_devices: int,
+        *,
+        vllm_spec=None,
+        admission_policy=None,
+        admission_snapshot=None,
     ) -> None:
         """
         Initialize the analytical CC backend.
@@ -56,7 +60,16 @@ class AnalyticalCCBackend(BaseCCBackend):
             network_device: Network device identifier (e.g., "a100_pairwise_nvlink")
             num_devices: Number of devices in the cluster
         """
-        super().__init__(config, cluster_type, device_type, network_device, num_devices)
+        super().__init__(
+            config,
+            cluster_type,
+            device_type,
+            network_device,
+            num_devices,
+            vllm_spec=vllm_spec,
+            admission_policy=admission_policy,
+            admission_snapshot=admission_snapshot,
+        )
 
         self._bandwidth_gbps = config.network_bandwidth_gbps
         self._latency_us = config.network_latency_us
@@ -110,12 +123,14 @@ class AnalyticalCCBackend(BaseCCBackend):
 
         return max(0.0, time_ms)
 
-    def predict_allreduce(
+    def _predict_allreduce(
         self,
         data_size_bytes: int,
         num_devices: int,
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
+        *,
+        cuda_graph: bool,
     ) -> float:
         """
         Predict all-reduce time using ring algorithm model.
@@ -154,7 +169,7 @@ class AnalyticalCCBackend(BaseCCBackend):
 
         return result
 
-    def predict_allgather(
+    def _predict_allgather(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -201,7 +216,7 @@ class AnalyticalCCBackend(BaseCCBackend):
 
         return result
 
-    def predict_broadcast(
+    def _predict_broadcast(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -247,11 +262,13 @@ class AnalyticalCCBackend(BaseCCBackend):
 
         return result
 
-    def predict_send_recv(
+    def _predict_send_recv(
         self,
         data_size_bytes: int,
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
+        *,
+        source_stage: Optional[int],
     ) -> float:
         """
         Predict point-to-point send/recv communication time.
@@ -278,7 +295,7 @@ class AnalyticalCCBackend(BaseCCBackend):
 
         return result
 
-    def predict_reduce_scatter(
+    def _predict_reduce_scatter(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -322,7 +339,7 @@ class AnalyticalCCBackend(BaseCCBackend):
 
         return result
 
-    def predict_all_to_all(
+    def _predict_all_to_all(
         self,
         data_size_bytes: int,
         num_devices: int,

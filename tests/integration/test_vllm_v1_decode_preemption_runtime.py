@@ -46,6 +46,7 @@ from frontier.events.global_batch_end_event import GlobalBatchEndEvent
 from frontier.execution_time_predictor.base_execution_time_predictor import (
     BaseExecutionTimePredictor,
 )
+from frontier.operator_work.attention import attention_work_of_batch
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
 )
@@ -372,9 +373,21 @@ def _assert_every_request_completes(simulator, num_requests):
         assert request.num_processed_decode_tokens == request.num_decode_tokens
 
 
-def test_a_request_preempted_during_decode_resumes_and_completes(tmp_path, monkeypatch):
+@pytest.mark.parametrize("async_scheduling", [False, True])
+def test_a_request_preempted_during_decode_resumes_and_completes(
+    tmp_path, monkeypatch, async_scheduling
+):
     victims = _observe_preemptions(monkeypatch)
-    simulator = Simulator(_trace_config(tmp_path))
+    config = _trace_config(tmp_path)
+    config.cluster_config.replica_scheduler_config = dataclasses.replace(
+        config.cluster_config.replica_scheduler_config,
+        async_scheduling=async_scheduling,
+    )
+    simulator = Simulator(config)
+    original_lengths = {
+        request.id: (request.num_prefill_tokens, request.num_decode_tokens)
+        for request in simulator._all_requests
+    }
     simulator.run()
 
     # The run has to reach a preemption after prefill, or it proves nothing.
@@ -383,6 +396,15 @@ def test_a_request_preempted_during_decode_resumes_and_completes(tmp_path, monke
     for victim in decode_victims:
         assert victim["processed_after"] == victim["processed_before"], victim
     _assert_every_request_completes(simulator, 3)
+    for request in simulator._all_requests:
+        prompt, output = original_lengths[request.id]
+        assert request.num_processed_tokens == prompt + output
+        assert request.num_emitted_decode_tokens == output
+    cluster = simulator.scheduler.get_cluster_scheduler(ClusterType.MONOLITHIC)
+    for lane in cluster._replica_schedulers.values():
+        assert lane._allocation_map == {}
+        assert lane._num_allocated_blocks == 0
+        assert lane.num_running_batches == 0
 
 
 @pytest.mark.parametrize("name", PIPELINED_CASES)
@@ -1540,6 +1562,37 @@ def test_the_engine_stays_blocked_until_its_step_runs_every_stage(
     )
 
 
+def test_pp1_async_scheduling_retires_preempted_queued_steps_and_releases_every_request(
+    tmp_path, monkeypatch
+):
+    victims = _observe_preemptions(monkeypatch)
+    rescheduled = _observe_rescheduling(monkeypatch)
+    steps = _observe_blocking_steps(monkeypatch)
+    case = dict(BLOCKING_PREEMPTED_STEP_CASE, num_pipeline_stages=1)
+    config = _pipelined_config(tmp_path, case)
+    config.cluster_config.replica_scheduler_config = dataclasses.replace(
+        config.cluster_config.replica_scheduler_config, async_scheduling=True
+    )
+    simulator = Simulator(config)
+    simulator.run()
+
+    assert any(victim["in_flight"] and victim["decoding"] for victim in victims)
+    assert any(step["live_rows"] == 0 for step in steps)
+    assert all(step["stages"] == [0] for step in steps)
+    assert rescheduled == []
+    _assert_every_request_completes(simulator, 6)
+    cluster = simulator.scheduler.get_cluster_scheduler(ClusterType.MONOLITHIC)
+    for lane in cluster._replica_schedulers.values():
+        assert lane.is_empty()
+        assert lane.num_running_batches == 0
+        assert lane._allocation_map == {}
+        assert lane._num_allocated_blocks == 0
+        assert lane._get_active_batch_request_counts() == {}
+        assert not lane._in_flight_batch_ids
+    for context in cluster._stage_execution_contexts.values():
+        assert context.is_idle and context.queued_tickets == ()
+
+
 def _scale_stage_time_with_tokens(monkeypatch):
     dummy_execution_time = BaseExecutionTimePredictor._get_dummy_execution_time
 
@@ -1570,9 +1623,6 @@ def _observe_popped_decode_victims(monkeypatch):
         scheduled_phases[self.id] = [request.is_decoding for request in self.requests]
 
     monkeypatch.setattr(Batch, "__init__", recorded_init)
-    predictor = SimpleNamespace(
-        _config=SimpleNamespace(kv_cache_prediction_granularity=1)
-    )
     priced = []
     pop_batch = ReplicaStageScheduler.pop_batch_if_not_busy
 
@@ -1592,9 +1642,7 @@ def _observe_popped_decode_victims(monkeypatch):
                     mla_shape=SklearnExecutionTimePredictor._get_mla_batch_runtime_shape_components(
                         batch
                     ),
-                    prefill_attention_params=SklearnExecutionTimePredictor._get_batch_prefill_attention_params(
-                        predictor, batch
-                    ),
+                    attention_work=attention_work_of_batch(batch),
                 )
             )
         return batch
@@ -1626,7 +1674,8 @@ def test_a_scheduled_decode_row_is_priced_as_decode_after_a_later_preemption(
         ]
         assert entry["mla_shape"]["decode_active_token_counts"] == decode_tokens
         assert entry["mla_shape"]["prefill_active_token_counts"] == prefill_tokens
-        assert [chunk for _, chunk in entry["prefill_attention_params"]] == prefill_tokens
+        assert entry["attention_work"].query_tokens == sum(prefill_tokens)
+        assert entry["attention_work"].decode_requests == len(decode_tokens)
     _assert_every_request_completes(simulator, case["num_requests"])
 
 

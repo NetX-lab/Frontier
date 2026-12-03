@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "v0.10.2": {
+    "completed_requests": 2,
+    "ttft_mean_ms": 27.277164913054246,
+    "ttft_max_ms": 27.277164913054246,
+    "tpot_mean_ms": 5.572535448545261,
+    "tpot_max_ms": 5.572535448545261,
+    "request_e2e_time_mean_ms": 43.99477125869003,
+    "request_e2e_time_max_ms": 43.99477125869003,
+    "resolved_decode_cuda_graph_mode": "full_decode_only"
+  },
+  "v0.28.0": {
+    "completed_requests": 1,
+    "ttft_mean_ms": 209.56077657963087,
+    "ttft_max_ms": 209.56077657963087,
+    "tpot_mean_ms": 18.929689978707447,
+    "tpot_max_ms": 18.929689978707447,
+    "request_e2e_time_mean_ms": 228.4904665583383,
+    "request_e2e_time_max_ms": 228.4904665583383,
+    "resolved_decode_cuda_graph_mode": "full_and_piecewise"
+  },
+  "step-5-preview": {
+    "note": "step-5-preview checked-in compute CSV tables are deferred to Ticket 03b, and RooflineExecutionTimePredictor explicitly forbids MeasuredCCBackend and MeasuredKVCacheTransferConfig; therefore this non-dummy baseline freezes roofline + analytical PD-disaggregation online E2E together with deterministic MeasuredCCBackend (decode_dp_allgather=1.05) and MeasuredKVCacheTransferPredictor baselines on Route 2 step-5-preview network/NIXL files.",
+    "e2e_roofline": {
+      "completed_requests": 2,
+      "ttft_mean_ms": 47.92446093580582,
+      "ttft_max_ms": 83.01330639774098,
+      "tpot_mean_ms": 7.1570804433328,
+      "tpot_max_ms": 7.157080443332887,
+      "request_e2e_time_mean_ms": 76.5508838291384,
+      "request_e2e_time_max_ms": 111.63972929107359,
+      "resolved_decode_cuda_graph_mode": "full_and_piecewise"
+    },
+    "measured_cc": {
+      "decode_dp_allgather_scaled_ms": 0.17735423862934113,
+      "decode_dp_allgather_unscaled_ms": 0.1689087986946106,
+      "decode_dp_allgather_ratio": 1.05,
+      "decode_dp_reduce_scatter_default_ms": 0.07964479923248291,
+      "decode_dp_reduce_scatter_unscaled_ms": 0.07964479923248291
+    },
+    "measured_nixl": {
+      "num_computed_tokens": 6128,
+      "transfer_bytes_per_rank": 139887104,
+      "nixl_transfer_time_ms": 51.374646939367565
+    }
+  }
+}

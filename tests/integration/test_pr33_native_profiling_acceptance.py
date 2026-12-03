@@ -36,7 +36,7 @@ def attention_runtime(mi355x_torch):
     pytest.importorskip("vllm.v1.attention.backends.rocm_attn",
                         reason="Native vLLM ROCm attention backend unavailable")
     from frontier.profiling.common.timer_stats_store import TimerStatsStore
-    from frontier.profiling.utils.singleton import Singleton
+    from frontier.profiling.common.singleton import Singleton
 
     previous = Singleton._instances.pop(TimerStatsStore, None)
     try:
@@ -54,8 +54,8 @@ def attention_runtime(mi355x_torch):
 @pytest.mark.parametrize("phase,prefix,length", [("prefill", 0, 16), ("decode", 16, 1)])
 def test_native_rocm_attention_matches_causal_reference(attention_runtime, phase, prefix, length, model_name):
     torch, store = attention_runtime
-    from frontier.profiling.attention.backends.vllm_rocm_attention_wrapper import VllmRocmAttentionWrapper
-    from frontier.profiling.attention.sequence_proxy import SequenceMetadataProxy
+    from frontier.profiling.attention.standalone.backends.vllm_rocm_attention_wrapper import VllmRocmAttentionWrapper
+    from frontier.profiling.attention.standalone.sequence_proxy import SequenceMetadataProxy
     from frontier.profiling.common.model_config import ModelConfig
     from frontier.profiling.common.parallel_config import ParallelConfig
     from frontier.profiling.common.vllm_compat import vllm_config_context
@@ -105,16 +105,17 @@ def mxfp4_runtime(mi355x_torch):
         if os.environ.get(name) != "1":
             pytest.skip(f"Select the supported native backend with {name}=1 before starting Python")
     from frontier.profiling.moe import moe_vllm_kernel
+    from frontier.profiling.moe.runners import _modular_oracle
+    from frontier.profiling.vllm_adapters import vllm_op_adapter_context
 
-    if moe_vllm_kernel.VLLM_API_VERSION != "functional_fused_experts":
-        pytest.skip("Native online MXFP4 requires vLLM's functional fused-experts API")
     pytest.importorskip("vllm.model_executor.layers.quantization.online.base",
                         reason="vLLM online quantization API unavailable")
-    return mi355x_torch, moe_vllm_kernel
+    with vllm_op_adapter_context("v0.28.0"):
+        yield mi355x_torch, moe_vllm_kernel, _modular_oracle
 
 
 def test_native_mxfp4_materializes_packed_weights_and_measures_events(mxfp4_runtime):
-    torch, kernel = mxfp4_runtime
+    torch, kernel, modular_oracle = mxfp4_runtime
     ids = torch.tensor([[0], [1], [0], [1]], dtype=torch.int32, device="cuda")
     weights = torch.ones((4, 1), dtype=torch.float32, device="cuda")
     result = kernel.profile_fused_moe_kernel(
@@ -127,7 +128,7 @@ def test_native_mxfp4_materializes_packed_weights_and_measures_events(mxfp4_runt
     assert result["mean"] > 0
     assert all(math.isfinite(result[name]) and result[name] >= 0
                for name in ("min", "max", "mean", "median", "std"))
-    state = kernel._get_functional_mxfp4_state(
+    state = modular_oracle._get_functional_mxfp4_state(
         num_experts=2, hidden_dim=256, expert_hidden_dim=256, top_k=1,
         dtype=torch.bfloat16, model_type="qwen3_5_moe_text",
     )

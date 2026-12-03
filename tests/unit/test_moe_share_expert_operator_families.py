@@ -4,6 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.helpers.provenance_fixtures import stage_existing_test_files
+
 from frontier.config.model_config import BaseModelConfig
 from frontier.execution_time_predictor.moe_dataset_training import (
     _validate_moe_columns,
@@ -36,6 +38,9 @@ _MOE_FAMILY_READERS = (
 
 
 def _use_moe_family(monkeypatch, family) -> None:
+    family.operators = family.profiling_ops()
+    for operator in family.operators:
+        operator.profiling_target = True
     for module_name in _MOE_FAMILY_READERS:
         monkeypatch.setattr(f"{module_name}.MOE_FAMILY", family)
 
@@ -80,22 +85,26 @@ def test_moe_family_declares_router_dispatch_and_grouped_gemm_ops() -> None:
         "moe_gating_linear",
         "moe_gating_routing_topk",
         "moe_shuffling",
+        "moe_input_quantize",
         "moe_grouped_gemm",
     ]
     assert [operator.execution_time_attr for operator in MOE_FAMILY.operators] == [
         "moe_gating_linear_time",
         "moe_gating_routing_topk_time",
         "moe_shuffling_time",
+        "moe_input_quantize_time",
         "moe_grouped_gemm_time",
     ]
     assert [operator.resource_class for operator in MOE_FAMILY.operators] == [
         ResourceClass.COMP,
         ResourceClass.MEMORY,
         ResourceClass.MEMORY,
+        ResourceClass.MEMORY,
         ResourceClass.COMP,
     ]
     assert [operator.role for operator in MOE_FAMILY.operators] == [
         OperatorRole.PROJECTION,
+        OperatorRole.RESHAPE,
         OperatorRole.RESHAPE,
         OperatorRole.RESHAPE,
         OperatorRole.PROJECTION,
@@ -116,8 +125,10 @@ def test_moe_family_declares_predictor_tp_and_ep_metadata() -> None:
         TensorParallelMode.MOE_TP,
         TensorParallelMode.MOE_TP,
         TensorParallelMode.MOE_TP,
+        TensorParallelMode.MOE_TP,
     ]
     assert [operator.ep_agnostic for operator in MOE_FAMILY.operators] == [
+        True,
         True,
         True,
         True,
@@ -127,6 +138,7 @@ def test_moe_family_declares_predictor_tp_and_ep_metadata() -> None:
         "moe_gating",
         "moe_gating",
         "moe_shuffling",
+        "moe_input_quantize",
         "moe_grouped_gemm",
     ]
 
@@ -278,15 +290,11 @@ def test_sklearn_moe_training_uses_moe_family_profiling_names(
             "time_stats.moe_family_second.median": [2.0],
         }
     ).to_csv(csv_path, index=False)
+    stage_existing_test_files([csv_path], producer_family="moe")
 
     predictor = object.__new__(_ConcreteSklearnMoEExecutionTimePredictor)
     predictor._moe_input_file = str(csv_path)
-    predictor._model_config = SimpleNamespace(
-        num_experts=8,
-        num_experts_per_tok=2,
-        embedding_dim=4096,
-        mlp_hidden_dim=11008,
-    )
+    predictor._model_config = _moe_model_config()
     predictor._replica_config = SimpleNamespace(
         moe_tensor_parallel_size=4,
         moe_expert_parallel_size=1,
@@ -407,6 +415,7 @@ def test_shared_manager_validates_moe_training_names_from_moe_family(
 
     moe_csv = tmp_path / "moe.csv"
     moe_csv.write_text("moe_family_validation_marker\n", encoding="utf-8")
+    stage_existing_test_files([moe_csv], producer_family="moe")
 
     manager = object.__new__(ExecutionTimePredictionModelManager)
     manager._measurement_family_name = lambda measurement_type: "cuda_event"
@@ -477,6 +486,7 @@ def test_shared_manager_moe_dataset_contract_uses_pdd_legacy_auxiliary_tp_key(
             },
         ]
     ).to_csv(csv_path, index=False)
+    stage_existing_test_files([csv_path], producer_family="moe")
 
     manager = object.__new__(ExecutionTimePredictionModelManager)
     replica_config = SimpleNamespace(
@@ -662,7 +672,7 @@ def test_quantization_default_registry_uses_moe_and_share_expert_family_names(mo
         quant_module,
         "MOE_FAMILY",
         SimpleNamespace(
-            profiling_ops=lambda: (
+            operators=(
                 _operator("moe_family_gate", "moe_precision_alias"),
                 _operator("moe_family_expert"),
             )
@@ -673,7 +683,7 @@ def test_quantization_default_registry_uses_moe_and_share_expert_family_names(mo
         quant_module,
         "SHARE_EXPERT_FAMILY",
         SimpleNamespace(
-            profiling_ops=lambda: (
+            operators=(
                 _operator("share_family_up"),
                 _operator("share_family_down"),
             )
@@ -854,8 +864,6 @@ def test_moe_trainer_gating_context_filter_uses_operator_precision(
     training_df = trainer._get_training_df_for_model(
         df=df,
         model_name="moe_family_gate",
-        feature_cols=["num_tokens"],
-        target_col="time_stats.moe_family_gate.median",
     )
 
     assert training_df["gating_runtime_context"].tolist() == ["standalone_legacy"]

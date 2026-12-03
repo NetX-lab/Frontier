@@ -11,9 +11,12 @@ A MoE model remains a MoE model regardless of how it's parallelized.
 
 from typing import Optional
 
+from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION, variant
+
 # Global simulation configuration variables
 SIMULATION_MODE: str = None
 SYS_ARCH: str = None
+VLLM_VERSION: str = DEFAULT_VLLM_VERSION
 USE_CUDA_GRAPH: bool = False
 CUDAGRAPH_CAPTURE_SIZES: Optional[list[int]] = None
 DECODE_CUDA_GRAPH_MODE: str = "none"
@@ -39,6 +42,36 @@ def set_global_vars(simulation_mode: str, sys_arch: str):
     global SIMULATION_MODE, SYS_ARCH
     SIMULATION_MODE = simulation_mode
     SYS_ARCH = sys_arch
+
+
+def set_vllm_version(vllm_version: str) -> None:
+    """Set the legacy process-global vLLM version fallback.
+
+    Simulator-wired execution paths read the injected ``VllmSimulatorSpec``
+    (``_vllm_spec``) attached to configs and runtime components rather than
+    this module global. Retained for standalone helpers and legacy tests.
+    """
+    global VLLM_VERSION
+    VLLM_VERSION = vllm_version
+
+
+def get_vllm_version() -> str:
+    """Get the legacy process-global vLLM version fallback.
+
+    Used only when no ``VllmSimulatorSpec`` or explicit ``vllm_version`` was
+    injected by the caller.
+    """
+    return VLLM_VERSION
+
+
+def get_vllm_variant(component: str) -> str:
+    """Get the legacy process-global variant fallback for one component.
+
+    Simulator-wired callers read ``vllm_spec.variant(component)`` from their
+    injected ``VllmSimulatorSpec``; this helper remains only as fallback for
+    uninjected standalone helpers and tests.
+    """
+    return variant(VLLM_VERSION, component)
 
 
 def set_cuda_graph_config(
@@ -184,17 +217,20 @@ def is_moe_model() -> bool:
 
 def reset_global_vars() -> None:
     """
-    Reset all global variables to their initial state.
-    
-    This is primarily useful for testing to ensure clean state between test runs.
+    Reset all process-global legacy fallback variables to their initial state.
+
+    This is primarily useful for testing to ensure clean state between standalone
+    legacy test runs. Simulator-wired vLLM version/variant paths consume injected
+    ``VllmSimulatorSpec`` objects instead of module globals.
     Should NOT be called during normal simulation execution.
     """
-    global SIMULATION_MODE, SYS_ARCH, USE_CUDA_GRAPH, CUDAGRAPH_CAPTURE_SIZES
+    global SIMULATION_MODE, SYS_ARCH, VLLM_VERSION, USE_CUDA_GRAPH, CUDAGRAPH_CAPTURE_SIZES
     global DECODE_CUDA_GRAPH_MODE, ALLOW_SPEC_DECODE_CUDA_GRAPH_DIAGNOSTIC, KV_CONNECTOR
     global KV_SEND_SLOWDOWN_PER_LAYER_MS
     global IS_MOE, _IS_MOE_INITIALIZED, QUANTIZATION_MANAGER
     SIMULATION_MODE = None
     SYS_ARCH = None
+    VLLM_VERSION = DEFAULT_VLLM_VERSION
     USE_CUDA_GRAPH = False
     CUDAGRAPH_CAPTURE_SIZES = None
     DECODE_CUDA_GRAPH_MODE = "none"
