@@ -66,34 +66,33 @@ def test_weight_source_is_required_exactly_when_the_experts_are_mxfp4():
 def test_checkpoint_mxfp4_runtime_requires_cuda(monkeypatch):
     pytest.importorskip("torch")
     from frontier.profiling.moe import moe_vllm_kernel as kernel
+    from frontier.profiling.vllm_adapters import vllm_op_adapter_context
 
-    # This platform-boundary test assumes the modular API; no vLLM import is
-    # needed to exercise its CUDA/ROCm admission rules on CPU.
-    monkeypatch.setattr(kernel, "VLLM_API_VERSION", "functional_fused_experts")
+    # This platform-boundary test targets the v0.28.0 modular API; no vLLM
+    # import is needed to exercise its CUDA/ROCm admission rules on CPU.
     monkeypatch.setattr(
         kernel, "accelerator_platform", lambda _torch: "rocm"
     )
     # The online adapter keeps its ROCm admission; the checkpoint path must
     # reject ROCm before any expert allocation.
-    kernel.validate_mxfp4_runtime(
-        model_type="qwen3_5_moe_text", mxfp4_weight_source="online"
-    )
-    with pytest.raises(ValueError, match="Checkpoint-MXFP4/MARLIN profiling requires CUDA"):
+    with vllm_op_adapter_context("v0.28.0"):
         kernel.validate_mxfp4_runtime(
-            model_type="deepseek_v4", mxfp4_weight_source="checkpoint"
+            model_type="qwen3_5_moe_text", mxfp4_weight_source="online"
         )
+        with pytest.raises(ValueError, match="Checkpoint-MXFP4/MARLIN profiling requires CUDA"):
+            kernel.validate_mxfp4_runtime(
+                model_type="deepseek_v4", mxfp4_weight_source="checkpoint"
+            )
 
 
 def test_the_checkpoint_path_builds_marlin_experts():
     pytest.importorskip("torch")
-    from frontier.profiling.moe import moe_vllm_kernel as kernel
+    from frontier.profiling.moe.runners import _modular_oracle
     from frontier.profiling.moe.mxfp4_marlin_experts import (
         get_mxfp4_marlin_routed_experts,
     )
 
-    # The checkpoint branch of the kernel profiler calls this builder by name;
-    # the H800 run failed with a NameError when the import was missing.
-    assert kernel.get_mxfp4_marlin_routed_experts is get_mxfp4_marlin_routed_experts
+    assert _modular_oracle.get_mxfp4_marlin_routed_experts is get_mxfp4_marlin_routed_experts
 
 
 def test_deepseek_v4_is_mxfp4_in_the_quantization_manager(dsv4_config):

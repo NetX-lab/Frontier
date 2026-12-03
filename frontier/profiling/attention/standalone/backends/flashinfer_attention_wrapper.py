@@ -8,28 +8,50 @@ import os
 
 import torch
 
-try:
-    from flashinfer import (
-        BatchPrefillWithPagedKVCacheWrapper,
-        BatchDecodeWithPagedKVCacheWrapper,
-    )
+def _load_flashinfer_wrappers():
+    try:
+        from flashinfer import (
+            BatchDecodeWithPagedKVCacheWrapper,
+            BatchPrefillWithPagedKVCacheWrapper,
+        )
+    except ImportError as exc:
+        raise ImportError(
+            "flashinfer is not installed. Please install it to use FlashinferAttentionWrapper."
+        ) from exc
+    if (
+        not callable(BatchPrefillWithPagedKVCacheWrapper)
+        or not callable(BatchDecodeWithPagedKVCacheWrapper)
+    ):
+        raise RuntimeError(
+            "FlashInfer paged KV wrappers (BatchPrefillWithPagedKVCacheWrapper, "
+            "BatchDecodeWithPagedKVCacheWrapper) must be callable."
+        )
+    return BatchPrefillWithPagedKVCacheWrapper, BatchDecodeWithPagedKVCacheWrapper
 
-    HAS_FLASHINFER = True
-except ImportError:
-    HAS_FLASHINFER = False
-    BatchPrefillWithPagedKVCacheWrapper = None
-    BatchDecodeWithPagedKVCacheWrapper = None
 
-try:
-    from vllm.v1.attention.backends.utils import get_kv_cache_layout
-    # Import reshape_and_cache_flash from vllm._custom_ops (vLLM 0.10.x API)
-    from vllm._custom_ops import reshape_and_cache_flash as _reshape_and_cache_flash
-
-    HAS_VLLM = True
-except ImportError:
-    HAS_VLLM = False
-    get_kv_cache_layout = None
-    _reshape_and_cache_flash = None
+def _load_vllm_attention_ops():
+    try:
+        from vllm.v1.attention.backends.utils import get_kv_cache_layout
+        # Import reshape_and_cache_flash from vllm._custom_ops (vLLM 0.10.x API)
+        from vllm._custom_ops import (
+            reshape_and_cache_flash as _reshape_and_cache_flash,
+        )
+    except ImportError as exc:
+        raise ImportError(
+            "vLLM is required for FlashInfer profiling alignment "
+            "(missing vllm.v1.attention.backends.utils.get_kv_cache_layout or "
+            "vllm._custom_ops.reshape_and_cache_flash)."
+        ) from exc
+    if not callable(get_kv_cache_layout):
+        raise RuntimeError(
+            "vLLM is required for FlashInfer profiling alignment "
+            "(missing vllm.v1.attention.backends.utils.get_kv_cache_layout)."
+        )
+    if not callable(_reshape_and_cache_flash):
+        raise RuntimeError(
+            "vLLM reshape_and_cache_flash op is required for FlashinferAttentionWrapper."
+        )
+    return get_kv_cache_layout, _reshape_and_cache_flash
 
 from frontier.profiling.attention.standalone.backends.base_attention_wrapper import (
     BaseAttentionWrapper,
@@ -67,17 +89,14 @@ class FlashinferAttentionWrapper(BaseAttentionWrapper):
             device: Device to run on.
 
         Raises:
-            RuntimeError: If flashinfer or required vLLM attention APIs are missing.
+            ImportError: If flashinfer or required vLLM attention APIs are missing.
+            RuntimeError: If imported wrappers or ops are not callable.
         """
-        if not HAS_FLASHINFER:
-            raise RuntimeError(
-                "flashinfer is not installed. Please install it to use FlashinferAttentionWrapper."
-            )
-        if not HAS_VLLM or not callable(get_kv_cache_layout):
-            raise RuntimeError(
-                "vLLM is required for FlashInfer profiling alignment "
-                "(missing vllm.v1.attention.backends.utils.get_kv_cache_layout)."
-            )
+        (
+            prefill_wrapper_cls,
+            decode_wrapper_cls,
+        ) = _load_flashinfer_wrappers()
+        get_kv_cache_layout_fn, reshape_and_cache_flash_fn = _load_vllm_attention_ops()
 
         self._attention_family = bind_attention_family(model_config).family
         self._uses_latent_mla = (
@@ -87,20 +106,8 @@ class FlashinferAttentionWrapper(BaseAttentionWrapper):
         if self._uses_latent_mla:
             self._raise_mla_not_implemented()
 
-        if (
-            not callable(BatchPrefillWithPagedKVCacheWrapper)
-            or not callable(BatchDecodeWithPagedKVCacheWrapper)
-        ):
-            raise RuntimeError(
-                "FlashInfer paged KV wrappers (BatchPrefillWithPagedKVCacheWrapper, "
-                "BatchDecodeWithPagedKVCacheWrapper) must be callable."
-            )
-        if not callable(_reshape_and_cache_flash):
-            raise RuntimeError(
-                "vLLM reshape_and_cache_flash op is required for FlashinferAttentionWrapper."
-            )
-
-        self.kv_cache_layout = get_kv_cache_layout()
+        self._reshape_and_cache_flash = reshape_and_cache_flash_fn
+        self.kv_cache_layout = get_kv_cache_layout_fn()
         if self.kv_cache_layout == "NHD":
             self._kv_cache_stride_order = (0, 1, 2, 3, 4)
         elif self.kv_cache_layout == "HND":
@@ -132,7 +139,7 @@ class FlashinferAttentionWrapper(BaseAttentionWrapper):
             workspace_size, dtype=torch.uint8, device=device
         )
         self._prefill_workspace_buffer = prefill_workspace_buffer
-        self.prefill_wrapper = BatchPrefillWithPagedKVCacheWrapper(
+        self.prefill_wrapper = prefill_wrapper_cls(
             prefill_workspace_buffer, self.kv_cache_layout
         )
         prefill_int_workspace_buffer = torch.empty(
@@ -151,7 +158,7 @@ class FlashinferAttentionWrapper(BaseAttentionWrapper):
             int_workspace_size, dtype=torch.uint8, device=device
         )
         self._decode_int_workspace_buffer = decode_int_workspace_buffer
-        self.decode_wrapper = BatchDecodeWithPagedKVCacheWrapper(
+        self.decode_wrapper = decode_wrapper_cls(
             decode_workspace_buffer,
             self.kv_cache_layout,
             use_tensor_cores=True,
@@ -402,14 +409,11 @@ class FlashinferAttentionWrapper(BaseAttentionWrapper):
         assert self.is_metadata_initialized, "Metadata is not initialized."
         if getattr(self, "_uses_latent_mla", False):
             self._raise_mla_not_implemented()
-        if not HAS_FLASHINFER:
-            raise RuntimeError(
-                "flashinfer is not installed. Please install it to use FlashinferAttentionWrapper."
-            )
-        if not HAS_VLLM or not callable(_reshape_and_cache_flash):
-            raise RuntimeError(
-                "vLLM reshape_and_cache_flash is unavailable for FlashinferAttentionWrapper."
-            )
+        _load_flashinfer_wrappers()
+        reshape_and_cache_flash_fn = getattr(self, "_reshape_and_cache_flash", None)
+        if not callable(reshape_and_cache_flash_fn):
+            _, reshape_and_cache_flash_fn = _load_vllm_attention_ops()
+            self._reshape_and_cache_flash = reshape_and_cache_flash_fn
         if self.contains_prefill and (
             getattr(self, "prefill_wrapper", None) is None
             or not callable(getattr(self.prefill_wrapper, "run", None))
@@ -444,12 +448,7 @@ class FlashinferAttentionWrapper(BaseAttentionWrapper):
         with self.get_timer(OperationMetrics.ATTN_KV_CACHE_SAVE, layer_id):
             if self.slot_mapping is None:
                 raise RuntimeError("slot_mapping is not initialized.")
-            if _reshape_and_cache_flash is None:
-                raise RuntimeError(
-                    "reshape_and_cache_flash is not available. "
-                    "Please ensure vLLM is properly installed."
-                )
-            _reshape_and_cache_flash(
+            reshape_and_cache_flash_fn(
                 key,
                 value,
                 kv_cache[:, 0],

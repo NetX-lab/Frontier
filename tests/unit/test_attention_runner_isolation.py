@@ -259,7 +259,7 @@ def test_no_op_removed_and_fail_closed_across_attention_surfaces(monkeypatch):
             sys.modules.pop(mod_name, None)
 
 
-def test_flashinfer_attention_wrapper_fail_closed_preserves_module_attrs(monkeypatch):
+def test_flashinfer_attention_wrapper_fail_closed_lazy_loaders(monkeypatch):
     fake_torch = ModuleType("torch")
     fake_torch.device = lambda s: s
     fake_torch.Tensor = object
@@ -280,21 +280,25 @@ def test_flashinfer_attention_wrapper_fail_closed_preserves_module_attrs(monkeyp
     fi_mod = importlib.import_module(
         "frontier.profiling.attention.standalone.backends.flashinfer_attention_wrapper"
     )
-    assert hasattr(fi_mod, "HAS_FLASHINFER")
-    assert hasattr(fi_mod, "HAS_VLLM")
-    assert hasattr(fi_mod, "get_kv_cache_layout")
+    assert not hasattr(fi_mod, "HAS_FLASHINFER")
+    assert not hasattr(fi_mod, "HAS_VLLM")
+    assert callable(fi_mod._load_flashinfer_wrappers)
+    assert callable(fi_mod._load_vllm_attention_ops)
 
     fi = fi_mod.FlashinferAttentionWrapper()
-    with pytest.raises(RuntimeError, match="flashinfer is not installed"):
+    with pytest.raises(ImportError, match="flashinfer is not installed"):
         fi.init(SimpleNamespace(), SimpleNamespace(), 16, "cuda")
 
-    monkeypatch.setattr(fi_mod, "HAS_FLASHINFER", True)
-    with pytest.raises(RuntimeError, match="vLLM is required"):
+    fake_flashinfer = ModuleType("flashinfer")
+    fake_flashinfer.BatchPrefillWithPagedKVCacheWrapper = object
+    fake_flashinfer.BatchDecodeWithPagedKVCacheWrapper = object
+    monkeypatch.setitem(sys.modules, "flashinfer", fake_flashinfer)
+    with pytest.raises(ImportError, match="vLLM is required"):
         fi.init(SimpleNamespace(), SimpleNamespace(), 16, "cuda")
 
     fi.is_metadata_initialized = True
     fi._uses_latent_mla = False
-    with pytest.raises(RuntimeError, match="vLLM reshape_and_cache_flash"):
+    with pytest.raises(ImportError, match="reshape_and_cache_flash"):
         fi.forward(SimpleNamespace(), SimpleNamespace(), SimpleNamespace(), SimpleNamespace())
 
 

@@ -272,8 +272,6 @@ def test_position_wrapper_constructor_accepts_both_profiled_geometries(
     evict = Mock()
     prefix_allocation = Mock()
     monkeypatch.setattr(moe_wrapper, "SigmoidBiasGatingNetwork", factory)
-    monkeypatch.setattr(moe_wrapper, "check_vllm_available", lambda: True)
-    monkeypatch.setattr(moe_wrapper, "check_fp8_available", lambda: True)
     monkeypatch.setattr(moe_wrapper, "l2_cache_eviction", lambda: evict)
     monkeypatch.setattr(moe_wrapper.MoEWrapper, "_init_gating_runtime_context_state", prefix_allocation)
     wrapper = moe_wrapper.MoEWrapper(
@@ -281,6 +279,7 @@ def test_position_wrapper_constructor_accepts_both_profiled_geometries(
         expert_parallel_size=expert_parallel_size, profile_method="cuda_event", rank=0,
         output_dir=str(tmp_path), routed_layer_group=group,
         routing_runtime_path="position_cyclic", block_shape=[128, 128],
+        vllm_version="step-5-preview",
     )
 
     assert wrapper.num_experts_per_device == 352 // expert_parallel_size
@@ -611,6 +610,7 @@ def test_position_row_requires_and_preserves_the_declared_curve_coverage(staged_
         prepared_context=lambda *args,**kwargs:dict(context))
     monkeypatch.setattr(fp8_block_experts,"get_native_routed_experts",lambda **kwargs:experts)
     wrapper = object.__new__(moe_wrapper.MoEWrapper)
+    wrapper.vllm_version = "step-5-preview"
     for name,value in dict(quantization_mode="bf16",activation="swiglustep",num_experts_per_device=22,num_experts=352,
         hidden_dim=4,expert_hidden_dim=4,router_topk=8,block_shape=None,expert_parallel_size=16,_dtype=torch.bfloat16,
         routing_runtime_path="position_cyclic",model_config=SimpleNamespace(model_type="step5",

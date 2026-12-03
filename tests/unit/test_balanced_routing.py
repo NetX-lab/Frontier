@@ -217,10 +217,11 @@ def test_producer_executes_shared_tensor_inside_routing_timer(monkeypatch):
     native = ModuleType("vllm.model_executor.layers.fused_moe")
     native.GateLinear = NativeGate
     monkeypatch.setitem(sys.modules, native.__name__, native)
-    monkeypatch.setattr(moe_impl, "HAS_VLLM", True)
     monkeypatch.setattr(moe_impl, "ensure_vllm_single_rank_parallel_state", lambda: None)
-    gate = moe_impl.MoEGatingNetwork(4, 8, 3, routing_runtime_path="balanced_topk",
-                                   router_config=SimpleNamespace(dtype=torch.float32))
+    from frontier.profiling.vllm_adapters import vllm_op_adapter_context
+    with vllm_op_adapter_context("v0.28.0"):
+        gate = moe_impl.MoEGatingNetwork(4, 8, 3, routing_runtime_path="balanced_topk",
+                                       router_config=SimpleNamespace(dtype=torch.float32))
     weights, ids = gate(torch.ones(5, 4))
     assert calls == ["moe_gating_routing_topk"]
     assert torch.bincount(ids.flatten(), minlength=8).tolist() == [2] * 7 + [1]

@@ -123,6 +123,12 @@ def _install_fake_torch(monkeypatch):
     fake_torch.empty = lambda *shape, dtype=None, device=None: SimpleNamespace(
         shape=shape, dtype=dtype, device=device
     )
+    fake_torch.empty_like = lambda tensor: SimpleNamespace(
+        shape=getattr(tensor, "shape", ()),
+        dtype=getattr(tensor, "dtype", None),
+        device=getattr(tensor, "device", None),
+        source=tensor,
+    )
 
     monkeypatch.setitem(sys.modules, "torch", fake_torch)
     monkeypatch.setitem(sys.modules, "torch.autograd", fake_autograd)
@@ -322,9 +328,20 @@ def test_layernorm_and_rotary_embedding_per_version_contracts(monkeypatch):
     _install_fake_torch(monkeypatch)
 
     # 1. LayerNorm isolation
+    rms_calls = []
+    fused_calls = []
+
+    def fake_rms_norm(out, x, weight, eps):
+        rms_calls.append((out, x, weight, eps))
+        return None
+
+    def fake_fused_add_rms_norm(x, residual, weight, eps):
+        fused_calls.append((x, residual, weight, eps))
+        return None
+
     custom_ops = ModuleType("vllm._custom_ops")
-    custom_ops.rms_norm = lambda x, w, eps: ("custom_rms", eps)
-    custom_ops.fused_add_rms_norm = lambda x, r, w, eps: ("custom_fused", eps)
+    custom_ops.rms_norm = fake_rms_norm
+    custom_ops.fused_add_rms_norm = fake_fused_add_rms_norm
 
     class ModernRMSNorm:
         def __init__(self, hidden_size, eps=1e-6):
@@ -363,6 +380,28 @@ def test_layernorm_and_rotary_embedding_per_version_contracts(monkeypatch):
         custom_ops.rms_norm,
         custom_ops.fused_add_rms_norm,
     )
+    from frontier.profiling.common.layers import layernorm
+
+    x = SimpleNamespace(shape=(4, 8), dtype="bfloat16", device="cuda")
+    residual = SimpleNamespace(shape=(4, 8), dtype="bfloat16", device="cuda")
+    norm_v0102 = layernorm.RMSNorm(
+        hidden_size=8, eps=1e-5, norm_name=None, vllm_version="v0.10.2"
+    )
+    out = norm_v0102.forward(x)
+    assert out is not None
+    assert out.source is x
+    assert rms_calls[-1] == (out, x, norm_v0102.weight.data, 1e-5)
+
+    out_x, out_res = norm_v0102.forward(x, residual)
+    assert out_x is x
+    assert out_res is residual
+    assert fused_calls[-1] == (x, residual, norm_v0102.weight.data, 1e-5)
+
+    norm_v0280 = layernorm.RMSNorm(
+        hidden_size=8, eps=1e-5, norm_name=None, vllm_version="v0.28.0"
+    )
+    assert norm_v0280.forward(x) == ("modern_rms", 1e-5, None)
+    assert norm_v0280.forward(x, residual) == ("modern_rms", 1e-5, residual)
     for modern in ("v0.28.0", "step-5-preview"):
         with pytest.raises(RuntimeError, match="v0.10.2"):
             get_vllm_op_adapter(modern).load_custom_rms_norm_ops()

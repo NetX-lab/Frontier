@@ -51,6 +51,7 @@ def test_position_source_wrapper_uses_actual_local_widths_and_selected_prepare(t
     from frontier.profiling.moe.inputs import MoESourceFrame, MoERoutingProfileInput, MoERoutingProfileCell, source_frame_tensors
     from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
     wrapper = object.__new__(moe_wrapper.MoEWrapper)
+    wrapper.vllm_version = "step-5-preview"
     wrapper.model_config = BaseModelConfig.create_from_name("stepfun-ai/Step-5-Preview")
     wrapper.routed_layer_group = resolve_routed_layer_groups(wrapper.model_config)[0]
     wrapper.routing_runtime_path = "position_cyclic"

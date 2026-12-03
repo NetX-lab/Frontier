@@ -20,10 +20,12 @@ import os
 import pytest
 
 torch = pytest.importorskip("torch", reason="the vLLM expert kernels require PyTorch")
-pytest.importorskip("vllm", reason="the reference implementation lives in vLLM")
+vllm = pytest.importorskip("vllm", reason="the reference implementation lives in vLLM")
 
 from frontier.profiling.common.vllm_compat import vllm_config_context
 from frontier.profiling.moe import moe_vllm_kernel as kernel
+from frontier.profiling.moe.runners import get_active_moe_runner, v0_10_2
+from frontier.profiling.vllm_adapters import vllm_op_adapter_context
 
 
 pytestmark = [
@@ -32,10 +34,10 @@ pytestmark = [
         reason="the vLLM expert kernels require a CUDA device",
     ),
     pytest.mark.skipif(
-        kernel.VLLM_API_VERSION != "0.10.x",
+        not getattr(vllm, "__version__", "").startswith("0.10."),
         reason=(
-            "the repaired path is selected only by the low-level vLLM API; this "
-            f"build reports VLLM_API_VERSION={kernel.VLLM_API_VERSION!r}"
+            "the repaired path is selected only by the low-level vLLM 0.10.x API; "
+            f"this build reports vllm.__version__={getattr(vllm, '__version__', None)!r}"
         ),
     ),
 ]
@@ -151,15 +153,16 @@ def _run_repaired_path(activations, w1, w2, topk_weights, topk_ids, expert_map):
     width = w1.shape[1] // 2
     global_num_experts = expert_map.numel()
 
-    config = kernel.try_get_optimal_moe_config(
+    runner = get_active_moe_runner("v0.10.2")
+    config = runner.load_try_get_optimal_moe_config()(
         w1_shape=w1.shape,
         w2_shape=w2.shape,
         top_k=top_k,
-        dtype=kernel.get_config_dtype_str(activations.dtype),
+        dtype=runner.load_get_config_dtype_str()(activations.dtype),
         M=num_tokens,
         block_shape=None,
     )
-    sorted_token_ids, expert_ids, num_tokens_post_padded = kernel.moe_align_block_size(
+    sorted_token_ids, expert_ids, num_tokens_post_padded = runner.load_moe_align_block_size()(
         topk_ids,
         config["BLOCK_SIZE_M"],
         global_num_experts,
@@ -179,7 +182,7 @@ def _run_repaired_path(activations, w1, w2, topk_weights, topk_ids, expert_map):
         num_tokens, hidden, device="cuda", dtype=activations.dtype
     )
 
-    kernel._run_fused_moe_iteration(
+    v0_10_2._run_fused_moe_iteration(
         A=activations,
         w1=w1,
         w2=w2,
@@ -319,8 +322,8 @@ def test_fp8_path_runs_on_the_gated_activation(per_channel_quant, block_shape, w
     kernel config and return finite values.
     """
 
-    if not kernel.check_fp8_available():
-        pytest.skip("FP8 quantization utilities are unavailable in this build")
+    pytest.importorskip("vllm.utils.deep_gemm", reason="FP8 block-cast utilities unavailable")
+    runner = get_active_moe_runner("v0.10.2")
 
     num_tokens, hidden, top_k, num_experts = 256, 512, 2, 16
     activations, w1, w2, topk_weights, topk_ids, expert_map = _build_case(
@@ -334,70 +337,66 @@ def test_fp8_path_runs_on_the_gated_activation(per_channel_quant, block_shape, w
         seed=17,
     )
 
-    quantized_w1, w1_scale = kernel.quantize_weights_to_fp8(
-        w1, per_channel=per_channel_quant, block_shape=block_shape
-    )
-    quantized_w2, w2_scale = kernel.quantize_weights_to_fp8(
-        w2, per_channel=per_channel_quant, block_shape=block_shape
-    )
+    with vllm_op_adapter_context("v0.10.2"):
+        quantized_w1, w1_scale = kernel.quantize_weights_to_fp8(
+            w1, per_channel=per_channel_quant, block_shape=block_shape
+        )
+        quantized_w2, w2_scale = kernel.quantize_weights_to_fp8(
+            w2, per_channel=per_channel_quant, block_shape=block_shape
+        )
 
-    with vllm_config_context():
-        config = kernel.try_get_optimal_moe_config(
+    with vllm_config_context(), vllm_op_adapter_context("v0.10.2"):
+        config = runner.load_try_get_optimal_moe_config()(
             w1_shape=quantized_w1.shape,
             w2_shape=quantized_w2.shape,
             top_k=top_k,
-            dtype=kernel.get_config_dtype_str(activations.dtype, use_fp8_w8a8=True),
+            dtype=runner.load_get_config_dtype_str()(activations.dtype, use_fp8_w8a8=True),
             M=num_tokens,
             block_shape=block_shape,
         )
-        sorted_token_ids, expert_ids, padded = kernel.moe_align_block_size(
+        sorted_token_ids, expert_ids, padded = runner.load_moe_align_block_size()(
             topk_ids, config["BLOCK_SIZE_M"], num_experts, expert_map=expert_map
         )
 
         observed = []
-        original_quantize = kernel.quantize_activations_to_fp8
 
         def observing_quantize(tensor, per_channel_quant, block_shape):
-            quantized, scale = original_quantize(tensor, per_channel_quant, block_shape)
+            quantized, scale = kernel.quantize_activations_to_fp8(
+                tensor, per_channel_quant, block_shape, vllm_version="v0.10.2"
+            )
             observed.append((tuple(tensor.shape), tuple(scale.shape)))
             return quantized, scale
 
-        kernel.quantize_activations_to_fp8 = observing_quantize
-        try:
-            out_hidden_states = torch.empty(
-                num_tokens, hidden, device="cuda", dtype=activations.dtype
-            )
-            kernel._run_fused_moe_iteration(
-                A=activations,
-                w1=quantized_w1,
-                w2=quantized_w2,
-                intermediate_cache1=torch.empty(
-                    num_tokens, top_k, 2 * width, device="cuda", dtype=activations.dtype
-                ),
-                intermediate_cache2=torch.empty(
-                    num_tokens * top_k, width, device="cuda", dtype=activations.dtype
-                ),
-                intermediate_cache3=torch.empty(
-                    num_tokens, top_k, hidden, device="cuda", dtype=activations.dtype
-                ),
-                out_hidden_states=out_hidden_states,
-                topk_weights=topk_weights,
-                sorted_token_ids=sorted_token_ids,
-                expert_ids=expert_ids,
-                num_tokens_post_padded=padded,
-                top_k=top_k,
-                config=config,
-                w1_scale=w1_scale,
-                w2_scale=w2_scale,
-                use_fp8=True,
-                # The production path hands the kernel its FP8 mode; without
-                # it the kernel reads the scales as per-tensor and this check
-                # would exercise a different path.
-                per_channel_quant=per_channel_quant,
-                block_shape=block_shape,
-            )
-        finally:
-            kernel.quantize_activations_to_fp8 = original_quantize
+        out_hidden_states = torch.empty(
+            num_tokens, hidden, device="cuda", dtype=activations.dtype
+        )
+        v0_10_2._run_fused_moe_iteration(
+            A=activations,
+            w1=quantized_w1,
+            w2=quantized_w2,
+            intermediate_cache1=torch.empty(
+                num_tokens, top_k, 2 * width, device="cuda", dtype=activations.dtype
+            ),
+            intermediate_cache2=torch.empty(
+                num_tokens * top_k, width, device="cuda", dtype=activations.dtype
+            ),
+            intermediate_cache3=torch.empty(
+                num_tokens, top_k, hidden, device="cuda", dtype=activations.dtype
+            ),
+            out_hidden_states=out_hidden_states,
+            topk_weights=topk_weights,
+            sorted_token_ids=sorted_token_ids,
+            expert_ids=expert_ids,
+            num_tokens_post_padded=padded,
+            top_k=top_k,
+            config=config,
+            w1_scale=w1_scale,
+            w2_scale=w2_scale,
+            use_fp8=True,
+            per_channel_quant=per_channel_quant,
+            block_shape=block_shape,
+            quantize_activations_fn=observing_quantize,
+        )
     torch.cuda.synchronize()
 
     # The step quantizes the hidden state, then the gated activation. The gated
