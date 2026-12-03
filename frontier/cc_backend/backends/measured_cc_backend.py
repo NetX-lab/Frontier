@@ -45,6 +45,7 @@ from frontier.config.precision_type import PrecisionType
 from frontier.operators.spec import CollectiveImplementation
 from frontier.logger import init_logger
 from frontier.provenance.admission import has_admitted_or_present_input, open_admitted_text
+from frontier.provenance.uniformity import validate_role_input_binding
 from frontier.types import CCBackendType, ClusterType
 
 logger = init_logger(__name__)
@@ -238,7 +239,7 @@ class MeasuredCCBackend(BaseCCBackend):
     def _load_curves(self):
         policy = getattr(self, "_admission_policy", None)
         snapshot = getattr(self, "_admission_snapshot", None)
-        present, _ = has_admitted_or_present_input(
+        present, admitted = has_admitted_or_present_input(
             self._source_path,
             policy=policy,
             snapshot=snapshot,
@@ -246,6 +247,20 @@ class MeasuredCCBackend(BaseCCBackend):
         )
         if not present:
             raise FileNotFoundError(self._source_path)
+        if admitted is not None:
+            expected_vllm_version = (
+                policy.expected_vllm_version
+                if policy is not None and policy.expected_vllm_version is not None
+                else (self._vllm_spec.label if getattr(self, "_vllm_spec", None) is not None else None)
+            )
+            validate_role_input_binding(
+                admitted,
+                cluster_type=self._cluster_type,
+                domain="network",
+                expected_sku=self._network_device or self._device_type,
+                expected_vllm_version=expected_vllm_version,
+            )
+            self._source_admitted_input = admitted
         with open_admitted_text(
             self._source_path,
             newline="",

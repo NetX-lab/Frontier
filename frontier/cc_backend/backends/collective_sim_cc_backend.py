@@ -110,11 +110,17 @@ class CollectiveSimCCBackend(BaseCCBackend):
             )
             if self._vllm_spec is not None:
                 single_config._vllm_spec = self._vllm_spec
+            single_config._admission_policy = getattr(self, "_admission_policy", None)
+            single_config._admission_snapshot = getattr(self, "_admission_snapshot", None)
+            single_config._uniformity_report = getattr(self, "_uniformity_report", None)
+            single_config._uniformity_digest = getattr(self, "_uniformity_digest", None)
             self._single_server_backend = MeasuredCCBackend(
                 single_config,
                 cluster_type, device_type, network_device, num_devices,
                 single_server_rows_only=True,
                 vllm_spec=self._vllm_spec,
+                admission_policy=getattr(self, "_admission_policy", None),
+                admission_snapshot=getattr(self, "_admission_snapshot", None),
             )
 
     def _resolve_collective_sim_repo_root(self) -> Path:

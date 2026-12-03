@@ -6,6 +6,7 @@ contract it covers.  These methods compute that identity, store and look up
 estimators under it, and read and write the on-disk cache.
 """
 
+from contextlib import contextmanager
 import hashlib
 import json
 import math
@@ -14,7 +15,10 @@ import pandas as pd
 import pickle
 
 from fasteners import InterProcessReaderWriterLock
-from frontier.execution_time_predictor.cache_io import atomic_pickle_dump
+from frontier.execution_time_predictor.cache_io import (
+    atomic_pickle_dump,
+    resolve_provenance_cache_identity_for_inputs,
+)
 from frontier.execution_time_predictor.prediction_model_identity import (
     MIGRATION_HELP_COMMAND,
     _build_exact_feature_lookup,
@@ -123,6 +127,7 @@ class PredictionModelRegistry:
         layer_contract: Optional[ResolvedLayerContract] = None,
         *,
         per_unit_time_fit: Optional[Tuple[List[str], str, SmallestCalls, int]] = None,
+        provenance_cache_identity: Optional[str] = None,
     ) -> str:
         """
         Calculate hash for model caching based on configuration and data.
@@ -144,6 +149,8 @@ class PredictionModelRegistry:
                         execution_time_predictor_config.k_fold_cv_splits, profiling_precision, measurement_type.value,
                         _serialize_selected_layer_cache_identity(layer_contract), feature_cols, target_col,
                         {kind: counts.tolist() for kind, counts in calls.items()}, hashlib.md5(rows).hexdigest()]
+            if provenance_cache_identity is not None:
+                identity.append({"provenance_cache_identity": provenance_cache_identity})
             # Legacy keys have eight digits; the two forms cannot read each other's pickles.
             return hashlib.md5(json.dumps(identity, sort_keys=True).encode()).hexdigest()
 
@@ -158,12 +165,17 @@ class PredictionModelRegistry:
         contract_component = (
             f"_{selected_identity}" if selected_identity is not None else ""
         )
+        provenance_component = (
+            f"_prov_{provenance_cache_identity}"
+            if provenance_cache_identity is not None
+            else ""
+        )
 
         # Combine all components.  The selected semantic domain is part of a
         # typed key; physical layer occurrence is intentionally absent.
         combined_str = (
             f"{config_str}_{model_name}_{df_hash_str}_{profiling_precision}_"
-            f"{measurement_type.value}{contract_component}"
+            f"{measurement_type.value}{contract_component}{provenance_component}"
         )
         hash_value = hashlib.md5(combined_str.encode("utf-8")).hexdigest()[:8]
 
@@ -341,6 +353,92 @@ class PredictionModelRegistry:
                 return stored_bucket
         return {}
 
+    def _cluster_models_store(self) -> Dict[Tuple[str, ClusterType], Dict[Tuple[str, Optional[Any]], BaseEstimator]]:
+        return self.__dict__.setdefault("_cluster_models_by_family", {})
+
+    def _cluster_precision_store(self) -> Dict[Tuple[str, ClusterType, str], Dict[Tuple[str, Optional[Any]], BaseEstimator]]:
+        return self.__dict__.setdefault("_cluster_precision_models_by_family", {})
+
+    def _signature_bindings_store(self) -> Dict[str, List[Tuple[str, str, Optional[Any], str, BaseEstimator]]]:
+        return self.__dict__.setdefault("_signature_model_bindings", {})
+
+    @contextmanager
+    def _cluster_training_scope(
+        self,
+        cluster_type: Optional[ClusterType],
+        signature: Optional[str] = None,
+    ):
+        prev_cluster = self.__dict__.get("_active_training_cluster_type", None)
+        prev_sigs = self.__dict__.get("_active_training_signatures", ())
+        if cluster_type is not None:
+            self.__dict__["_active_training_cluster_type"] = cluster_type
+        if signature is not None:
+            self.__dict__["_active_training_signatures"] = (*prev_sigs, signature)
+        try:
+            yield
+        finally:
+            self.__dict__["_active_training_cluster_type"] = prev_cluster
+            self.__dict__["_active_training_signatures"] = prev_sigs
+
+    def _replay_signature_cluster_bindings(
+        self,
+        cluster_type: Optional[ClusterType],
+        signature: Optional[str],
+    ) -> None:
+        if cluster_type is None or signature is None:
+            return
+        recorded = self._signature_bindings_store().get(signature)
+        if not recorded:
+            return
+        store = self._cluster_models_store()
+        prec_store = self._cluster_precision_store()
+        for family_name, model_name, identity, precision_key, model in recorded:
+            store.setdefault((family_name, cluster_type), {})[(model_name, identity)] = model
+            prec_store.setdefault((family_name, cluster_type, precision_key), {})[(model_name, identity)] = model
+
+    def _provenance_cache_identity_for_context(
+        self,
+        training_context: Optional[Mapping[str, Any]],
+    ) -> Optional[str]:
+        snapshot = getattr(self, "_admission_snapshot", None)
+        policy = getattr(self, "_admission_policy", None)
+        has_explicit_policy = bool(getattr(self, "_has_explicit_admission_policy", False))
+        uniformity_digest = getattr(self, "_uniformity_digest", None)
+        if training_context is None:
+            return resolve_provenance_cache_identity_for_inputs(
+                snapshot=snapshot,
+                policy=policy,
+                has_explicit_policy=has_explicit_policy,
+                uniformity_digest=uniformity_digest,
+            )
+
+        raw_input_file = training_context.get("input_file")
+        is_step5_union = bool(training_context.get("step5_training")) or isinstance(
+            raw_input_file, (list, tuple)
+        )
+        paths: list[str] = []
+        if isinstance(raw_input_file, (list, tuple)):
+            paths.extend(str(item) for item in raw_input_file if item)
+        elif raw_input_file:
+            paths.append(str(raw_input_file))
+
+        cluster_type = (
+            None
+            if is_step5_union
+            else training_context.get("raw_cluster_type") or training_context.get("cluster_type")
+        )
+        return resolve_provenance_cache_identity_for_inputs(
+            snapshot=snapshot,
+            policy=policy,
+            has_explicit_policy=has_explicit_policy,
+            paths=paths,
+            cluster_type=cluster_type,
+            compute_sku=training_context.get("device"),
+            network_sku=training_context.get("network_device") or training_context.get("device"),
+            uniformity_digest=uniformity_digest,
+            include_manifest_identity=(not is_step5_union or snapshot is not None),
+        )
+
     def _store_model_precision(
         self,
         model_name: str,
@@ -357,6 +455,20 @@ class PredictionModelRegistry:
                    if hasattr(model, "_frontier_measurement_identity") else None)
         if binding is not None:
             identity = (identity, precision_key, canonical_json(binding))
+
+        active_cluster = self.__dict__.get("_active_training_cluster_type", None)
+        if active_cluster is not None:
+            self._cluster_models_store().setdefault((family_name, active_cluster), {})[
+                (model_name, identity)
+            ] = model
+            self._cluster_precision_store().setdefault((family_name, active_cluster, precision_key), {})[
+                (model_name, identity)
+            ] = model
+        for active_sig in self.__dict__.get("_active_training_signatures", ()):
+            self._signature_bindings_store().setdefault(active_sig, []).append(
+                (family_name, model_name, identity, precision_key, model)
+            )
+
         if identity is None:
             self._legacy_model_registry(family_name)[model_name] = model
             self._legacy_precision_registry(family_name).setdefault(
@@ -379,7 +491,52 @@ class PredictionModelRegistry:
         requested_identity: Optional[str] = None,
         native_binding: Optional[Mapping[str, Any]] = None,
         include_native: bool = True,
+        cluster_type: Optional[ClusterType] = None,
     ) -> Optional[BaseEstimator]:
+        if cluster_type is not None:
+            cluster_source = (
+                self._cluster_precision_store().get((family_name, cluster_type, precision_key.upper()), {})
+                if precision_key is not None
+                else self._cluster_models_store().get((family_name, cluster_type), {})
+            )
+            if cluster_source:
+                typed_cands = {
+                    identity: cand
+                    for (cand_name, identity), cand in cluster_source.items()
+                    if cand_name == model_name
+                    and identity is not None
+                    and (include_native or not isinstance(identity, tuple))
+                }
+                if requested_identity is not None:
+                    typed_cands = {
+                        key: model
+                        for key, model in typed_cands.items()
+                        if (key[0] if isinstance(key, tuple) else key) == requested_identity
+                    }
+                if native_binding is not None:
+                    requested = self._native_measurement_binding(native_binding)
+                    if requested is None:
+                        raise ValueError("native binding query requires native_context")
+                    typed_cands = {
+                        key: model
+                        for key, model in typed_cands.items()
+                        if isinstance(key, tuple)
+                        and all(json.loads(key[2]).get(field) == value for field, value in requested.items())
+                    }
+                legacy_cand = cluster_source.get((model_name, None))
+                legacy_id = getattr(legacy_cand, "_frontier_layer_cache_identity", None) if legacy_cand is not None else None
+                if requested_identity is not None:
+                    if len(typed_cands) == 1:
+                        return next(iter(typed_cands.values()))
+                    if not typed_cands and native_binding is None and legacy_cand is not None and legacy_id == requested_identity:
+                        return legacy_cand
+                    if not typed_cands:
+                        return None
+                if len(typed_cands) == 1 and (native_binding is not None or legacy_cand is None or legacy_id == next(iter(typed_cands))):
+                    return next(iter(typed_cands.values()))
+                if not typed_cands and native_binding is None and legacy_cand is not None:
+                    return legacy_cand
+
         if precision_key is not None:
             precision_key = precision_key.upper()
             source = self._contract_precision_registry(family_name).get(
@@ -518,6 +675,61 @@ class PredictionModelRegistry:
         *, model_name: Optional[str] = None,
     ) -> Dict[str, BaseEstimator]:
         """Project legacy names and native hash labels, optionally for one registry name."""
+
+        cluster_bucket = (
+            self._cluster_models_store().get((family_name, cluster_type))
+            if cluster_type is not None
+            else None
+        )
+        if cluster_bucket:
+            models: Dict[str, BaseEstimator] = {}
+            names = {
+                name
+                for (name, identity) in cluster_bucket
+                if not isinstance(identity, tuple) and (model_name is None or name == model_name)
+            }
+            for (name, identity), model in cluster_bucket.items():
+                if model_name is not None and name != model_name:
+                    continue
+                if isinstance(identity, tuple) and not self._is_ffn_typed_model_for_cluster(cluster_type, name):
+                    label = f"{name}:{model._frontier_model_hash}"
+                    if (
+                        label in models
+                        and models[label]._frontier_measurement_identity != model._frontier_measurement_identity
+                    ):
+                        raise ValueError(f"Conflicting native model artifacts for {label!r}")
+                    models[label] = model
+            for target_name in sorted(names):
+                if self._is_ffn_typed_model_for_cluster(cluster_type, target_name):
+                    continue
+                contract = self._resolve_cluster_model_contract(cluster_type, target_name)
+                req_identity = _serialize_selected_layer_cache_identity(contract)
+                candidates = {
+                    identity: m
+                    for (cand_name, identity), m in cluster_bucket.items()
+                    if cand_name == target_name and not isinstance(identity, tuple)
+                }
+                if req_identity is not None:
+                    matched = candidates.get(req_identity)
+                    if matched is None:
+                        fallback = candidates.get(None)
+                        if fallback is not None and getattr(fallback, "_frontier_layer_cache_identity", None) == req_identity:
+                            matched = fallback
+                    if matched is None:
+                        raise ValueError(
+                            f"No trained model for {target_name!r} matches the typed contract "
+                            f"requested by cluster {cluster_type!r}: {req_identity}"
+                        )
+                    models[target_name] = matched
+                elif None in candidates and len(candidates) == 1:
+                    models[target_name] = candidates[None]
+                elif len(candidates) == 1:
+                    models[target_name] = next(iter(candidates.values()))
+                elif candidates:
+                    raise ValueError(
+                        f"Model '{target_name}' has multiple layer contracts for cluster {cluster_type!r}"
+                    )
+            return models
 
         names = {name for name in self._legacy_model_registry(family_name)
                  if model_name is None or name == model_name}

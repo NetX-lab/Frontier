@@ -18,6 +18,10 @@ from sklearn.metrics import make_scorer
 from sklearn.model_selection import GridSearchCV
 import numpy as np
 
+from frontier.execution_time_predictor.cache_io import (
+    atomic_pickle_dump,
+    resolve_provenance_cache_identity_for_inputs,
+)
 from frontier.execution_time_predictor.per_unit_times import SmallestCalls
 from frontier.execution_time_predictor.prediction_family_trainers import fit_operator_model, operator_training_rows
 from frontier.execution_time_predictor.prediction_model_identity import _build_exact_feature_lookup
@@ -78,6 +82,8 @@ class BaseTrainer(ABC):
         self._measurement_type_source = None
         self._admission_snapshot: Optional[RunAdmissionSnapshot] = kwargs.get("admission_snapshot")
         explicit_policy = kwargs.get("admission_policy")
+        self._has_explicit_admission_policy: bool = explicit_policy is not None
+        self._uniformity_digest: Optional[str] = kwargs.get("uniformity_digest")
         self._admission_policy: AdmissionPolicy = (
             explicit_policy
             if explicit_policy is not None
@@ -352,6 +358,26 @@ class BaseTrainer(ABC):
 
         return hash_relevant_params
 
+    def _get_provenance_cache_identity(self) -> Optional[str]:
+        """Return canonical provenance digest when admission or snapshot context exists."""
+        snapshot = getattr(self, "_admission_snapshot", None)
+        has_explicit = self.__dict__.get("_has_explicit_admission_policy")
+        if has_explicit is None:
+            has_explicit = self.__dict__.get("_admission_policy") is not None
+        policy = getattr(self, "_admission_policy", None) if (has_explicit or snapshot is not None) else None
+        uniformity_digest = getattr(self, "_uniformity_digest", None)
+        dataset_path = getattr(self, "dataset_path", None)
+        config_dict = getattr(self, "config", {}) or {}
+        compute_sku = getattr(self, "device", None) or config_dict.get("device")
+        return resolve_provenance_cache_identity_for_inputs(
+            snapshot=snapshot,
+            policy=policy,
+            has_explicit_policy=bool(has_explicit),
+            paths=(dataset_path,) if dataset_path else (),
+            compute_sku=compute_sku,
+            uniformity_digest=uniformity_digest,
+        )
+
     def _get_model_hash(self, model_name: str, df: pd.DataFrame, *, per_unit_time_fit=None, layer_contract=None) -> str:
         """
         Compute the registry hash for a per-unit fit, or the legacy standalone hash.
@@ -364,10 +390,12 @@ class BaseTrainer(ABC):
         This ensures that only changes to parameters that affect model performance
         will invalidate the cache.
         """
+        prov_id = self._get_provenance_cache_identity()
         if per_unit_time_fit is not None:
             return PredictionModelRegistry._get_model_hash(
                 model_name, df, self.execution_time_predictor_config, self._profiling_precision.name,
                 self._measurement_type, layer_contract, per_unit_time_fit=per_unit_time_fit,
+                provenance_cache_identity=prov_id,
             )
         # Extract only hash-relevant parameters
         hash_relevant_config = self._get_hash_relevant_config(self.execution_time_predictor_config)
@@ -378,8 +406,9 @@ class BaseTrainer(ABC):
 
         # Combine all components
         measurement_type = self._measurement_type.value if self._measurement_type is not None else "UNKNOWN"
+        prov_component = f"_prov_{prov_id}" if prov_id is not None else ""
         combined_str = (
-            f"{config_str}_{model_name}_{df_hash_str}_{self._profiling_precision.name}_{measurement_type}"
+            f"{config_str}_{model_name}_{df_hash_str}_{self._profiling_precision.name}_{measurement_type}{prov_component}"
         )
         hash_value = hashlib.md5(combined_str.encode("utf-8")).hexdigest()[0:8]
 
@@ -402,13 +431,14 @@ class BaseTrainer(ABC):
             if not os.path.exists(cache_file):
                 return None
             logger.info(f"Found cached model {model_name} (hash: {model_hash})")
-            return pickle.load(open(cache_file, "rb"))
+            with open(cache_file, "rb") as stream:
+                return pickle.load(stream)
     
     def _store_model_in_cache(self, model_name: str, model_hash: str, model: BaseEstimator) -> None:
         """Store a trained model to cache."""
         with InterProcessReaderWriterLock(f"{self.output_dir}/{model_hash}_model_lock.file").write_lock():
             cache_file = f"{self.output_dir}/{model_name}_{model_hash}.pkl"
-            pickle.dump(model, open(cache_file, "wb"), protocol=pickle.HIGHEST_PROTOCOL)
+            atomic_pickle_dump(model, cache_file)
             logger.info(f"Saved model to {cache_file}")
     
     def _train_single_model(

@@ -24,8 +24,13 @@ from sklearn.model_selection import GridSearchCV
 from frontier.cc_backend.base_cc_backend import BaseCCBackend
 from frontier.cc_backend.cc_backend_config import VidurCCBackendConfig
 from frontier.cc_backend.cc_backend_factory import CCBackendFactory
+from frontier.execution_time_predictor.cache_io import (
+    atomic_pickle_dump,
+    resolve_provenance_cache_identity_for_inputs,
+)
 from frontier.logger import init_logger
-from frontier.provenance.admission import AdmissionError, has_admitted_or_present_input
+from frontier.provenance.admission import AdmissionError, AdmittedInput, has_admitted_or_present_input
+from frontier.provenance.uniformity import UniformityError, validate_role_input_binding
 from frontier.types import CCBackendType, ClusterType
 from frontier.utils.admitted_io import read_admitted_csv
 
@@ -82,6 +87,7 @@ class VidurCCBackend(BaseCCBackend):
         self._config: VidurCCBackendConfig = config
         self._models: Dict[str, BaseEstimator] = {}
         self._predictions: Dict[str, Dict[Tuple, float]] = {}
+        self._admitted_inputs: Dict[str, AdmittedInput] = {}
 
         # Thread lock for protecting in-memory cache access
         self._cache_lock = threading.RLock()
@@ -135,8 +141,14 @@ class VidurCCBackend(BaseCCBackend):
         """
         policy = getattr(self, "_admission_policy", None)
         snapshot = getattr(self, "_admission_snapshot", None)
+        expected_vllm_version = (
+            policy.expected_vllm_version
+            if policy is not None and policy.expected_vllm_version is not None
+            else (self._vllm_spec.label if getattr(self, "_vllm_spec", None) is not None else None)
+        )
+        admitted_map = self.__dict__.setdefault("_admitted_inputs", {})
         # Load all_reduce model if profiling data exists
-        all_reduce_present, _ = has_admitted_or_present_input(
+        all_reduce_present, ar_admitted = has_admitted_or_present_input(
             self._all_reduce_input_file,
             policy=policy,
             snapshot=snapshot,
@@ -144,6 +156,15 @@ class VidurCCBackend(BaseCCBackend):
         )
         if all_reduce_present:
             try:
+                if ar_admitted is not None:
+                    validate_role_input_binding(
+                        ar_admitted,
+                        cluster_type=self._cluster_type,
+                        domain="network",
+                        expected_sku=self._network_device or self._device_type,
+                        expected_vllm_version=expected_vllm_version,
+                    )
+                    admitted_map["all_reduce"] = ar_admitted
                 all_reduce_df = self._load_all_reduce_df(self._all_reduce_input_file)
                 if len(all_reduce_df) > 0:
                     all_reduce_df = self._get_all_reduce_df_with_derived_features(
@@ -167,7 +188,7 @@ class VidurCCBackend(BaseCCBackend):
                     logger.warning(
                         f"All-reduce profiling data is empty after filtering: {self._all_reduce_input_file}"
                     )
-            except AdmissionError:
+            except (AdmissionError, UniformityError):
                 raise
             except Exception as e:
                 logger.warning(f"Failed to load all_reduce model: {e}")
@@ -177,7 +198,7 @@ class VidurCCBackend(BaseCCBackend):
             )
 
         # Load send_recv model if profiling data exists
-        send_recv_present, _ = has_admitted_or_present_input(
+        send_recv_present, sr_admitted = has_admitted_or_present_input(
             self._send_recv_input_file,
             policy=policy,
             snapshot=snapshot,
@@ -185,6 +206,15 @@ class VidurCCBackend(BaseCCBackend):
         )
         if send_recv_present:
             try:
+                if sr_admitted is not None:
+                    validate_role_input_binding(
+                        sr_admitted,
+                        cluster_type=self._cluster_type,
+                        domain="network",
+                        expected_sku=self._network_device or self._device_type,
+                        expected_vllm_version=expected_vllm_version,
+                    )
+                    admitted_map["send_recv"] = sr_admitted
                 send_recv_df = self._load_send_recv_df(self._send_recv_input_file)
                 if len(send_recv_df) > 0:
                     send_recv_df = self._get_send_recv_df_with_derived_features(
@@ -208,7 +238,7 @@ class VidurCCBackend(BaseCCBackend):
                     logger.warning(
                         f"Send-recv profiling data is empty after filtering: {self._send_recv_input_file}"
                     )
-            except AdmissionError:
+            except (AdmissionError, UniformityError):
                 raise
             except Exception as e:
                 logger.warning(f"Failed to load send_recv model: {e}")
@@ -417,6 +447,35 @@ class VidurCCBackend(BaseCCBackend):
             greater_is_better=False,
         )
 
+    def _get_provenance_cache_identity(self, model_name: str) -> Optional[str]:
+        admitted_map = self.__dict__.get("_admitted_inputs") or {}
+        if model_name in admitted_map:
+            admitted_entries = (admitted_map[model_name],)
+        else:
+            admitted_entries = tuple(admitted_map.values())
+        snapshot = getattr(self, "_admission_snapshot", None)
+        has_explicit = self.__dict__.get("_has_explicit_admission_policy")
+        if has_explicit is None:
+            has_explicit = self.__dict__.get("_admission_policy") is not None
+        policy = getattr(self, "_admission_policy", None)
+        path_for_model = (
+            self._all_reduce_input_file
+            if model_name == "all_reduce"
+            else (self._send_recv_input_file if model_name == "send_recv" else None)
+        )
+        return resolve_provenance_cache_identity_for_inputs(
+            snapshot=snapshot,
+            policy=policy,
+            has_explicit_policy=bool(has_explicit),
+            paths=(path_for_model,) if path_for_model else (),
+            admitted_inputs=admitted_entries,
+            producer_family="collectives",
+            cluster_type=getattr(self, "_cluster_type", None),
+            compute_sku=getattr(self, "_device_type", None),
+            network_sku=getattr(self, "_network_device", None),
+            uniformity_digest=getattr(self, "_uniformity_digest", None),
+        )
+
     def _get_model_hash(self, model_name: str, df: pd.DataFrame = None) -> str:
         """
         Generate a hash for model caching.
@@ -429,12 +488,14 @@ class VidurCCBackend(BaseCCBackend):
             Hash string for cache identification
         """
         config_str = str(self._to_dict())
+        prov_id = self._get_provenance_cache_identity(model_name)
+        prov_component = f"_prov_{prov_id}" if prov_id is not None else ""
 
         if df is None:
-            combined_str = f"{config_str}_{model_name}"
+            combined_str = f"{config_str}_{model_name}{prov_component}"
         else:
             df_hash_str = hashlib.md5(df.to_json().encode("utf-8")).hexdigest()
-            combined_str = f"{config_str}_{model_name}_{df_hash_str}"
+            combined_str = f"{config_str}_{model_name}_{df_hash_str}{prov_component}"
 
         return hashlib.md5(combined_str.encode("utf-8")).hexdigest()[0:8]
 
@@ -519,8 +580,7 @@ class VidurCCBackend(BaseCCBackend):
             with InterProcessReaderWriterLock(lock_file).write_lock():
                 cache_file = f"{self._cache_dir}/{model_name}_{model_hash}.pkl"
                 try:
-                    with open(cache_file, "wb") as f:
-                        pickle.dump(model, f, protocol=pickle.HIGHEST_PROTOCOL)
+                    atomic_pickle_dump(model, cache_file)
                     logger.debug(f"Stored model {model_name} in cache: {cache_file}")
                 except (IOError, OSError) as e:
                     logger.warning(
@@ -726,8 +786,7 @@ class VidurCCBackend(BaseCCBackend):
                     f"{self._cache_dir}/{model_name}_{prediction_hash}_predictions.pkl"
                 )
                 try:
-                    with open(cache_file, "wb") as f:
-                        pickle.dump(predictions, f, protocol=pickle.HIGHEST_PROTOCOL)
+                    atomic_pickle_dump(predictions, cache_file)
                     logger.debug(f"Stored predictions for {model_name} in cache")
                 except (IOError, OSError) as e:
                     logger.warning(

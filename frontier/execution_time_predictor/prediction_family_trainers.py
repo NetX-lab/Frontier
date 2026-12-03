@@ -8,6 +8,7 @@ frame, and hands one model at a time to the shared fitting routine.
 
 import functools
 import json
+import os
 import numpy as np
 import pandas as pd
 
@@ -27,6 +28,7 @@ from frontier.attention.profiling_mapping import (
 )
 from frontier.attention.string_coercion import coerce_truthy_int
 from frontier.config import global_vars
+from frontier.execution_time_predictor.cache_io import resolve_provenance_cache_identity_for_inputs
 from frontier.execution_time_predictor.kernel_gap import KernelCountTraining
 from frontier.execution_time_predictor.moe_dataset_training import (
     train_moe_operator,
@@ -90,7 +92,7 @@ from frontier.types import ClusterType, MeasurementType
 from frontier.utils.admitted_io import read_admitted_csv
 from sklearn.base import BaseEstimator
 from sklearn.model_selection import GridSearchCV
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 
 logger = init_logger(__name__)
@@ -232,6 +234,37 @@ def dense_attention_kernel_fits(rows: pd.DataFrame, measurement_type: Measuremen
 class PredictionFamilyTrainers(KernelCountTraining):
     """Per-family model training for the execution-time predictor."""
 
+    def _signature_provenance_suffix(
+        self,
+        replica_config: Any,
+        paths: Sequence[Optional[str]],
+        *,
+        producer_family: Optional[Any] = None,
+        domain: str = "compute",
+    ) -> str:
+        normalized_paths = tuple(os.path.abspath(os.fspath(p)) for p in paths if p)
+        snapshot = getattr(self, "_admission_snapshot", None)
+        has_explicit = self.__dict__.get("_has_explicit_admission_policy")
+        if has_explicit is None:
+            has_explicit = self.__dict__.get("_admission_policy") is not None
+        prov_id = resolve_provenance_cache_identity_for_inputs(
+            snapshot=snapshot,
+            policy=getattr(self, "_admission_policy", None),
+            has_explicit_policy=bool(has_explicit),
+            paths=normalized_paths,
+            producer_family=producer_family,
+            compute_sku=getattr(replica_config, "device", None) if domain == "compute" else None,
+            network_sku=getattr(replica_config, "network_device", None),
+            uniformity_digest=getattr(self, "_uniformity_digest", None),
+        )
+        return json.dumps(
+            {
+                "paths": list(normalized_paths),
+                "provenance": prov_id,
+            },
+            sort_keys=True,
+        )
+
     def _train_step5_input_layernorm_for_cluster(
         self, cluster_type, replica_config, execution_time_predictor_config,
         linear_ops_file: str, trained_model_signatures: set,
@@ -241,15 +274,21 @@ class PredictionFamilyTrainers(KernelCountTraining):
         if _resolve_model_architecture_profile_id(config) != "step5":
             raise ValueError("Step input normalization requires the Step architecture profile")
         tp_size = self._get_linear_op_tp_key("input_layernorm", cluster_type, replica_config, config.is_moe)
+        prov_suffix = self._signature_provenance_suffix(
+            replica_config, (linear_ops_file,), producer_family="linear_op"
+        )
         signature = ("step5_input_layernorm", replica_config.device, config.get_quant_signature(),
-                     self._active_measurement_type, linear_ops_file, tp_size)
+                     self._active_measurement_type, linear_ops_file, tp_size, prov_suffix)
         if signature in trained_model_signatures:
+            self._replay_signature_cluster_bindings(cluster_type, signature)
             return {}
         frame = self._load_linear_op_df(
             linear_ops_file, tp_size, required_columns=["time_stats.input_layernorm.median"],
         )
         context = {
-            "cluster_type": str(cluster_type), "device": replica_config.device,
+            "cluster_type": str(cluster_type), "raw_cluster_type": cluster_type,
+            "device": replica_config.device,
+            "network_device": getattr(replica_config, "network_device", None),
             "model_name": replica_config.model_name, "model_architecture_profile": "step5",
             "input_file": linear_ops_file, "tensor_parallel_size": tp_size,
             "step5_generic_compute": config,
@@ -263,12 +302,13 @@ class PredictionFamilyTrainers(KernelCountTraining):
         # Validate optional explicit targets before publishing any part of this fit.
         for name in names:
             step5_operator_training_rows(name, frame, context, self._active_measurement_type)
-        models = {
-            name: self._train_single_model(
-                name, frame, ["num_tokens"], f"time_stats.{name}.median",
-                execution_time_predictor_config, training_context=context,
-            ) for name in names
-        }
+        with self._cluster_training_scope(cluster_type, signature):
+            models = {
+                name: self._train_single_model(
+                    name, frame, ["num_tokens"], f"time_stats.{name}.median",
+                    execution_time_predictor_config, training_context=context,
+                ) for name in names
+            }
         trained_model_signatures.add(signature)
         return models
 
@@ -324,11 +364,17 @@ class PredictionFamilyTrainers(KernelCountTraining):
         active_measurement_type = getattr(
             self, "_active_measurement_type", MeasurementType.CUDA_EVENT
         )
+        ffn_prov_paths = (moe_file, linear_ops_file) if is_moe_model else (linear_ops_file,)
+        ffn_prov_family = ("moe", "linear_op") if is_moe_model else "linear_op"
+        ffn_prov_suffix = self._signature_provenance_suffix(
+            replica_config, ffn_prov_paths, producer_family=ffn_prov_family
+        )
         ffn_signature = (
             f"ffn_{replica_config.device}_{replica_config.model_name}_{tp_size}"
             f"_moe{is_moe_model}_arch_profile{architecture_profile_id}"
             f"_layer_contracts{typed_contract_hash}"
             f"_family{self._measurement_family_name(active_measurement_type)}"
+            f"_prov{ffn_prov_suffix}"
         )
         selected_path = getattr(replica_config, "moe_gating_routing_runtime_path", None)
         if is_moe_model and selected_path is not None:
@@ -346,13 +392,16 @@ class PredictionFamilyTrainers(KernelCountTraining):
                 gating_context=facts.get("gating_runtime_context")) for name, facts in operator_facts.items()}, sort_keys=True)
 
         if ffn_signature in trained_model_signatures:
+            self._replay_signature_cluster_bindings(cluster_type, ffn_signature)
             logger.info(f"Skipping FFN models training for {cluster_type} - already trained with signature {ffn_signature}")
             return models
 
         # Build training context for error messages
         training_context = {
             'cluster_type': str(cluster_type),
+            'raw_cluster_type': cluster_type,
             'device': replica_config.device,
+            'network_device': getattr(replica_config, 'network_device', None),
             'model_name': replica_config.model_name,
             'tensor_parallel_size': tp_size,
             'is_moe_model': is_moe_model,
@@ -533,7 +582,9 @@ class PredictionFamilyTrainers(KernelCountTraining):
 
             for model_name in moe_model_names:
                 model_signature = f"{model_name}_{ffn_signature}"
-                if model_signature not in trained_model_signatures:
+                if model_signature in trained_model_signatures:
+                    self._replay_signature_cluster_bindings(cluster_type, model_signature)
+                else:
                     try:
                         (
                             op_moe_df,
@@ -585,11 +636,12 @@ class PredictionFamilyTrainers(KernelCountTraining):
                         training_context=op_training_context,
                     )
                     train_kwargs.update(_layer_contract_kwargs(op_layer_contract))
-                    models[model_name] = train_moe_operator(
-                        self._train_single_model, **train_kwargs, permutation_fused=permutation_fused,
-                        native_context=operator_facts[model_name]["native_context"]
-                        if position and not operator_facts[model_name]["spec"].ep_agnostic else None,
-                    )
+                    with self._cluster_training_scope(cluster_type, ffn_signature), self._cluster_training_scope(cluster_type, model_signature):
+                        models[model_name] = train_moe_operator(
+                            self._train_single_model, **train_kwargs, permutation_fused=permutation_fused,
+                            native_context=operator_facts[model_name]["native_context"]
+                            if position and not operator_facts[model_name]["spec"].ep_agnostic else None,
+                        )
                     trained_model_signatures.add(model_signature)
                     logger.info(f"Trained {model_name} for {cluster_type} with features: {op_feature_cols}")
 
@@ -644,7 +696,9 @@ class PredictionFamilyTrainers(KernelCountTraining):
 
                 for model_name in step2mini_share_expert_model_names:
                     model_signature = f"{model_name}_{ffn_signature}"
-                    if model_signature not in trained_model_signatures:
+                    if model_signature in trained_model_signatures:
+                        self._replay_signature_cluster_bindings(cluster_type, model_signature)
+                    else:
                         # Update training context to reflect linear_op.csv source.
                         shared_training_context = _add_layer_contract_to_training_context(
                             training_context,
@@ -670,9 +724,10 @@ class PredictionFamilyTrainers(KernelCountTraining):
                         train_kwargs.update(
                             _layer_contract_kwargs(shared_layer_contract)
                         )
-                        models[model_name] = self._train_single_model(
-                            **train_kwargs,
-                        )
+                        with self._cluster_training_scope(cluster_type, ffn_signature), self._cluster_training_scope(cluster_type, model_signature):
+                            models[model_name] = self._train_single_model(
+                                **train_kwargs,
+                            )
                         trained_model_signatures.add(model_signature)
                         logger.info(f"Trained {model_name} for {cluster_type}")
 
@@ -690,11 +745,15 @@ class PredictionFamilyTrainers(KernelCountTraining):
                     replica_config,
                     is_moe_model=False,
                 )
+                dense_prov_suffix = self._signature_provenance_suffix(
+                    replica_config, (linear_ops_file,), producer_family="linear_op"
+                )
                 dense_ffn_signature = (
                     f"ffn_{replica_config.device}_{replica_config.model_name}_{dense_ffn_tp_key}"
                     f"_moeFalse_arch_profile{architecture_profile_id}"
                     f"_layer_contracts{_get_contract_hash(dense_layer_contract)}"
                     f"_family{self._measurement_family_name(active_measurement_type)}"
+                    f"_prov{dense_prov_suffix}"
                 )
                 dense_training_context = dict(training_context)
                 dense_training_context["is_moe_model"] = False
@@ -751,15 +810,18 @@ class PredictionFamilyTrainers(KernelCountTraining):
 
         layernorm_model_name = "post_attention_layernorm"
         layernorm_signature = f"{layernorm_model_name}_{ffn_signature}"
-        if layernorm_signature not in trained_model_signatures:
-            models[layernorm_model_name] = self._train_single_model(
-                model_name=layernorm_model_name,
-                df=linear_ops_df,
-                feature_cols=["num_tokens"],
-                target_col=f"time_stats.{layernorm_model_name}.median",
-                execution_time_predictor_config=execution_time_predictor_config,
-                training_context=layernorm_context,
-            )
+        if layernorm_signature in trained_model_signatures:
+            self._replay_signature_cluster_bindings(cluster_type, layernorm_signature)
+        else:
+            with self._cluster_training_scope(cluster_type, ffn_signature), self._cluster_training_scope(cluster_type, layernorm_signature):
+                models[layernorm_model_name] = self._train_single_model(
+                    model_name=layernorm_model_name,
+                    df=linear_ops_df,
+                    feature_cols=["num_tokens"],
+                    target_col=f"time_stats.{layernorm_model_name}.median",
+                    execution_time_predictor_config=execution_time_predictor_config,
+                    training_context=layernorm_context,
+                )
             trained_model_signatures.add(layernorm_signature)
             logger.info(f"Trained {layernorm_model_name} for {cluster_type}")
 
@@ -767,11 +829,13 @@ class PredictionFamilyTrainers(KernelCountTraining):
             for name in get_family_profiling_names(STEP5_FFN_FAMILY):
                 signature = f"{name}_{ffn_signature}"
                 if signature in trained_model_signatures:
+                    self._replay_signature_cluster_bindings(cluster_type, signature)
                     continue
-                models[name] = self._train_single_model(
-                    name, linear_ops_df, ["num_tokens"], f"time_stats.{name}.median",
-                    execution_time_predictor_config, training_context=layernorm_context,
-                )
+                with self._cluster_training_scope(cluster_type, ffn_signature), self._cluster_training_scope(cluster_type, signature):
+                    models[name] = self._train_single_model(
+                        name, linear_ops_df, ["num_tokens"], f"time_stats.{name}.median",
+                        execution_time_predictor_config, training_context=layernorm_context,
+                    )
                 trained_model_signatures.add(signature)
 
         # Mark this FFN configuration as trained
@@ -871,6 +935,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
         for model_name in dense_model_names:
             model_signature = f"{model_name}_{ffn_signature}"
             if model_signature in trained_model_signatures:
+                self._replay_signature_cluster_bindings(cluster_type, model_signature)
                 continue
             train_kwargs: Dict[str, Any] = dict(
                 model_name=model_name,
@@ -881,7 +946,8 @@ class PredictionFamilyTrainers(KernelCountTraining):
                 training_context=dense_training_context,
             )
             train_kwargs.update(_layer_contract_kwargs(layer_contract))
-            models[model_name] = self._train_single_model(**train_kwargs)
+            with self._cluster_training_scope(cluster_type, ffn_signature), self._cluster_training_scope(cluster_type, model_signature):
+                models[model_name] = self._train_single_model(**train_kwargs)
             trained_model_signatures.add(model_signature)
             logger.info(f"Trained {model_name} for {cluster_type}")
 
@@ -905,22 +971,32 @@ class PredictionFamilyTrainers(KernelCountTraining):
             resolve_runtime_attention_family(model_config).require_enabled_for_execution()
         model_arch = model_config.get_model_arch() if model_config is not None else "generic"
         architecture_profile_id = _resolve_model_architecture_profile_id(model_config)
+        is_step5 = (model_config is not None
+                    and resolve_runtime_attention_family(model_config).family_id == "step5_attention")
         attention_signature = (
             f"attention_{replica_config.device}_{replica_config.model_name}_{tp_size}"
             f"_{replica_scheduler_config.block_size}_arch_profile{architecture_profile_id}"
             f"_family{self._measurement_family_name(self._active_measurement_type)}"
         )
+        if not is_step5:
+            attn_prov_suffix = self._signature_provenance_suffix(
+                replica_config,
+                (linear_ops_file, attn_file),
+                producer_family=("linear_op", "attention", "dsv4_attention", "dsa_attention"),
+            )
+            attention_signature = f"{attention_signature}_prov{attn_prov_suffix}"
 
-        is_step5 = (model_config is not None
-                    and resolve_runtime_attention_family(model_config).family_id == "step5_attention")
         if not is_step5 and attention_signature in trained_model_signatures:
+            self._replay_signature_cluster_bindings(cluster_type, attention_signature)
             logger.info(f"Skipping attention models training for {cluster_type} - already trained")
             return models
 
         # Build training context for error messages
         training_context = {
             'cluster_type': str(cluster_type),
+            'raw_cluster_type': cluster_type,
             'device': replica_config.device,
+            'network_device': getattr(replica_config, 'network_device', None),
             'model_name': replica_config.model_name,
             'tensor_parallel_size': tp_size,
             'block_size': replica_scheduler_config.block_size,
@@ -941,12 +1017,14 @@ class PredictionFamilyTrainers(KernelCountTraining):
             union_hash = step5_attention_input_hash(self, attention_df, fit_config, self._active_measurement_type)
             attention_signature = f"{attention_signature}_inputs{union_hash}"
             if attention_signature in trained_model_signatures:
+                self._replay_signature_cluster_bindings(cluster_type, attention_signature)
                 return models
             inputs = attention_df.attrs["measurement_identity"].get("attention_inputs")
             training_context["input_file"] = [source["path"] for source in inputs] if inputs else attn_file
-            models = train_step5_attention_models(
-                self, attention_df, fit_config, training_context,
-            )
+            with self._cluster_training_scope(cluster_type, attention_signature):
+                models = train_step5_attention_models(
+                    self, attention_df, fit_config, training_context,
+                )
             trained_model_signatures.add(attention_signature)
             return models
 
@@ -998,15 +1076,18 @@ class PredictionFamilyTrainers(KernelCountTraining):
 
         layernorm_model_name = "input_layernorm"
         layernorm_signature = f"{layernorm_model_name}_{attention_signature}"
-        if layernorm_signature not in trained_model_signatures:
-            models[layernorm_model_name] = self._train_single_model(
-                model_name=layernorm_model_name,
-                df=input_layernorm_df,
-                feature_cols=["num_tokens"],
-                target_col=f"time_stats.{layernorm_model_name}.median",
-                execution_time_predictor_config=execution_time_predictor_config,
-                training_context=input_layernorm_context,
-            )
+        if layernorm_signature in trained_model_signatures:
+            self._replay_signature_cluster_bindings(cluster_type, layernorm_signature)
+        else:
+            with self._cluster_training_scope(cluster_type, attention_signature), self._cluster_training_scope(cluster_type, layernorm_signature):
+                models[layernorm_model_name] = self._train_single_model(
+                    model_name=layernorm_model_name,
+                    df=input_layernorm_df,
+                    feature_cols=["num_tokens"],
+                    target_col=f"time_stats.{layernorm_model_name}.median",
+                    execution_time_predictor_config=execution_time_predictor_config,
+                    training_context=input_layernorm_context,
+                )
             trained_model_signatures.add(layernorm_signature)
             logger.info(f"Trained {layernorm_model_name} for {cluster_type}")
 
@@ -1017,15 +1098,18 @@ class PredictionFamilyTrainers(KernelCountTraining):
         attn_proj_model_names = ["attn_pre_proj", "attn_post_proj", "attn_rope"]
         for model_name in attn_proj_model_names:
             model_signature = f"{model_name}_{attention_signature}"
-            if model_signature not in trained_model_signatures:
-                models[model_name] = self._train_single_model(
-                    model_name=model_name,
-                    df=attn_linear_ops_df,
-                    feature_cols=["num_tokens"],
-                    target_col=f"time_stats.{model_name}.median",
-                    execution_time_predictor_config=execution_time_predictor_config,
-                    training_context=attn_proj_context,
-                )
+            if model_signature in trained_model_signatures:
+                self._replay_signature_cluster_bindings(cluster_type, model_signature)
+            else:
+                with self._cluster_training_scope(cluster_type, attention_signature), self._cluster_training_scope(cluster_type, model_signature):
+                    models[model_name] = self._train_single_model(
+                        model_name=model_name,
+                        df=attn_linear_ops_df,
+                        feature_cols=["num_tokens"],
+                        target_col=f"time_stats.{model_name}.median",
+                        execution_time_predictor_config=execution_time_predictor_config,
+                        training_context=attn_proj_context,
+                    )
                 trained_model_signatures.add(model_signature)
                 logger.info(f"Trained {model_name} for {cluster_type}")
 
@@ -1054,15 +1138,18 @@ class PredictionFamilyTrainers(KernelCountTraining):
                 )
             for model_name in ["mtp_fusion_proj", "lm_head_linear"]:
                 model_signature = f"{model_name}_{attention_signature}"
-                if model_signature not in trained_model_signatures:
-                    models[model_name] = self._train_single_model(
-                        model_name=model_name,
-                        df=attn_linear_ops_df,
-                        feature_cols=["num_tokens"],
-                        target_col=f"time_stats.{model_name}.median",
-                        execution_time_predictor_config=execution_time_predictor_config,
-                        training_context=attn_proj_context,
-                    )
+                if model_signature in trained_model_signatures:
+                    self._replay_signature_cluster_bindings(cluster_type, model_signature)
+                else:
+                    with self._cluster_training_scope(cluster_type, attention_signature), self._cluster_training_scope(cluster_type, model_signature):
+                        models[model_name] = self._train_single_model(
+                            model_name=model_name,
+                            df=attn_linear_ops_df,
+                            feature_cols=["num_tokens"],
+                            target_col=f"time_stats.{model_name}.median",
+                            execution_time_predictor_config=execution_time_predictor_config,
+                            training_context=attn_proj_context,
+                        )
                     trained_model_signatures.add(model_signature)
                     logger.info(
                         "Trained %s for %s (target-embedded MTP)",
@@ -1079,7 +1166,9 @@ class PredictionFamilyTrainers(KernelCountTraining):
         )
         for model_name in predictor_attention_extra_ops:
                 model_signature = f"{model_name}_{attention_signature}"
-                if model_signature not in trained_model_signatures:
+                if model_signature in trained_model_signatures:
+                    self._replay_signature_cluster_bindings(cluster_type, model_signature)
+                else:
                     target_col = f"time_stats.{model_name}.median"
                     if target_col not in attn_linear_ops_df.columns:
                         raise ValueError(
@@ -1087,14 +1176,15 @@ class PredictionFamilyTrainers(KernelCountTraining):
                             f"Ensure profiling was run with the selected model architecture profile. "
                             f"Available columns: {list(attn_linear_ops_df.columns)}"
                         )
-                    models[model_name] = self._train_single_model(
-                        model_name=model_name,
-                        df=attn_linear_ops_df,
-                        feature_cols=["num_tokens"],
-                        target_col=target_col,
-                        execution_time_predictor_config=execution_time_predictor_config,
-                        training_context=attn_proj_context,
-                    )
+                    with self._cluster_training_scope(cluster_type, attention_signature), self._cluster_training_scope(cluster_type, model_signature):
+                        models[model_name] = self._train_single_model(
+                            model_name=model_name,
+                            df=attn_linear_ops_df,
+                            feature_cols=["num_tokens"],
+                            target_col=target_col,
+                            execution_time_predictor_config=execution_time_predictor_config,
+                            training_context=attn_proj_context,
+                        )
                     trained_model_signatures.add(model_signature)
                     logger.info("Trained architecture-profile %s for %s", model_name, cluster_type)
 
@@ -1103,12 +1193,14 @@ class PredictionFamilyTrainers(KernelCountTraining):
             from frontier.execution_time_predictor.dsa_predictor import train_dsa_models
 
             attention_df = self._load_attention_df(attn_file, replica_config, replica_scheduler_config)
+            training_context["input_file"] = attn_file
             fit = functools.partial(
                 self._train_single_model,
                 execution_time_predictor_config=execution_time_predictor_config,
                 training_context=training_context,
             )
-            models.update(train_dsa_models(attention_df, fit))
+            with self._cluster_training_scope(cluster_type, attention_signature):
+                models.update(train_dsa_models(attention_df, fit))
             trained_model_signatures.add(attention_signature)
             return models
         present, _ = has_admitted_or_present_input(
@@ -1140,16 +1232,17 @@ class PredictionFamilyTrainers(KernelCountTraining):
             logger.info(
                 f"Loaded {len(attention_df)} rows for latent-MLA attention core training"
             )
-            models.update(
-                self._train_mla_attention_core_models(
-                    attention_df=attention_df,
-                    attention_signature=attention_signature,
-                    cluster_type=cluster_type,
-                    execution_time_predictor_config=execution_time_predictor_config,
-                    training_context=training_context,
-                    trained_model_signatures=trained_model_signatures,
+            with self._cluster_training_scope(cluster_type, attention_signature):
+                models.update(
+                    self._train_mla_attention_core_models(
+                        attention_df=attention_df,
+                        attention_signature=attention_signature,
+                        cluster_type=cluster_type,
+                        execution_time_predictor_config=execution_time_predictor_config,
+                        training_context=training_context,
+                        trained_model_signatures=trained_model_signatures,
+                    )
                 )
-            )
             trained_model_signatures.add(attention_signature)
             return models
 
@@ -1175,7 +1268,9 @@ class PredictionFamilyTrainers(KernelCountTraining):
             AttentionOperatorRole.CACHE_WRITE,
         )
         kv_cache_model_signature = f"{kv_cache_model_name}_{attention_signature}"
-        if kv_cache_model_signature not in trained_model_signatures:
+        if kv_cache_model_signature in trained_model_signatures:
+            self._replay_signature_cluster_bindings(cluster_type, kv_cache_model_signature)
+        else:
             kv_cache_feature_cols = list(
                 dense_attention_feature_columns[kv_cache_model_name]
             )
@@ -1187,34 +1282,38 @@ class PredictionFamilyTrainers(KernelCountTraining):
                     f"Missing columns for {kv_cache_model_name} training: {missing_cols}. "
                     "Re-run attention profiling with mixed-batch metadata."
                 )
-            models[kv_cache_model_name] = self._train_single_model(
-                model_name=kv_cache_model_name,
-                df=attention_df,
-                feature_cols=kv_cache_feature_cols,
-                target_col=dense_attention_target_columns[kv_cache_model_name],
-                execution_time_predictor_config=execution_time_predictor_config,
-                training_context=training_context,
-                persist_exact_lookup=True,
-            )
+            with self._cluster_training_scope(cluster_type, attention_signature), self._cluster_training_scope(cluster_type, kv_cache_model_signature):
+                models[kv_cache_model_name] = self._train_single_model(
+                    model_name=kv_cache_model_name,
+                    df=attention_df,
+                    feature_cols=kv_cache_feature_cols,
+                    target_col=dense_attention_target_columns[kv_cache_model_name],
+                    execution_time_predictor_config=execution_time_predictor_config,
+                    training_context=training_context,
+                    persist_exact_lookup=True,
+                )
             trained_model_signatures.add(kv_cache_model_signature)
             logger.info(f"Trained {kv_cache_model_name} for {cluster_type}")
 
         for fit in dense_attention_kernel_fits(attention_df, measurement_type):
             name = fit["model_name"]
-            models[name] = self._train_single_model(
-                **fit, execution_time_predictor_config=execution_time_predictor_config, training_context=training_context,
-            )
-            trained_model_signatures.add(f"{name}_{attention_signature}")
+            kern_sig = f"{name}_{attention_signature}"
+            with self._cluster_training_scope(cluster_type, attention_signature), self._cluster_training_scope(cluster_type, kern_sig):
+                models[name] = self._train_single_model(
+                    **fit, execution_time_predictor_config=execution_time_predictor_config, training_context=training_context,
+                )
+            trained_model_signatures.add(kern_sig)
 
         if global_vars.get_kv_connector() == "p2p_nccl":
             standard_prefill = attention_df[
                 attention_df.is_prefill & ~attention_df.is_true_mixed_batch & (attention_df.prefill_chunk_size > 0)
             ]
             if not standard_prefill.empty:
-                models.update(self._train_kv_cache_extract_model(
-                    standard_prefill, replica_scheduler_config.block_size, execution_time_predictor_config,
-                    training_context,
-                ))
+                with self._cluster_training_scope(cluster_type, attention_signature):
+                    models.update(self._train_kv_cache_extract_model(
+                        standard_prefill, replica_scheduler_config.block_size, execution_time_predictor_config,
+                        training_context,
+                    ))
 
         trained_model_signatures.add(attention_signature)
         return models
@@ -1480,9 +1579,16 @@ class PredictionFamilyTrainers(KernelCountTraining):
         )
 
         # Create a signature for this residual model configuration
-        residual_signature = f"residual_{replica_config.device}_{replica_config.model_name}_{tp_size}_family{self._measurement_family_name(self._active_measurement_type)}"
+        residual_prov_suffix = self._signature_provenance_suffix(
+            replica_config, (linear_ops_file,), producer_family="linear_op"
+        )
+        residual_signature = (
+            f"residual_{replica_config.device}_{replica_config.model_name}_{tp_size}"
+            f"_family{self._measurement_family_name(self._active_measurement_type)}_prov{residual_prov_suffix}"
+        )
 
         if residual_signature in trained_model_signatures:
+            self._replay_signature_cluster_bindings(cluster_type, residual_signature)
             logger.info(f"Skipping residual models training for {cluster_type} - already trained with signature {residual_signature}")
             return models
 
@@ -1502,7 +1608,9 @@ class PredictionFamilyTrainers(KernelCountTraining):
         # Build training context for error messages
         training_context = {
             'cluster_type': str(cluster_type),
+            'raw_cluster_type': cluster_type,
             'device': replica_config.device,
+            'network_device': getattr(replica_config, 'network_device', None),
             'model_name': replica_config.model_name,
             'tensor_parallel_size': tp_size,
             'input_file': linear_ops_file,
@@ -1511,15 +1619,18 @@ class PredictionFamilyTrainers(KernelCountTraining):
         # Train the residual add model
         add_model_name = "add"
         add_signature = f"{add_model_name}_{residual_signature}"
-        if add_signature not in trained_model_signatures:
-            models[add_model_name] = self._train_single_model(
-                model_name=add_model_name,
-                df=linear_ops_df,
-                feature_cols=["num_tokens"],
-                target_col=f"time_stats.{add_model_name}.median",
-                execution_time_predictor_config=execution_time_predictor_config,
-                training_context=training_context,
-            )
+        if add_signature in trained_model_signatures:
+            self._replay_signature_cluster_bindings(cluster_type, add_signature)
+        else:
+            with self._cluster_training_scope(cluster_type, residual_signature), self._cluster_training_scope(cluster_type, add_signature):
+                models[add_model_name] = self._train_single_model(
+                    model_name=add_model_name,
+                    df=linear_ops_df,
+                    feature_cols=["num_tokens"],
+                    target_col=f"time_stats.{add_model_name}.median",
+                    execution_time_predictor_config=execution_time_predictor_config,
+                    training_context=training_context,
+                )
             trained_model_signatures.add(add_signature)
             logger.info(f"Trained {add_model_name} for {cluster_type}")
 
@@ -1535,9 +1646,16 @@ class PredictionFamilyTrainers(KernelCountTraining):
             replica_config, execution_time_predictor_config, cluster_type=cluster_type,
         )
         
-        pp_signature = f"send_recv_{replica_config.network_device}_{replica_config.num_pipeline_stages}_{replica_config.attn_tensor_parallel_size}_family{self._measurement_family_name(self._active_measurement_type)}"
+        pp_prov_suffix = self._signature_provenance_suffix(
+            replica_config, (send_recv_input_file,), producer_family="collectives", domain="network"
+        )
+        pp_signature = (
+            f"send_recv_{replica_config.network_device}_{replica_config.num_pipeline_stages}"
+            f"_{replica_config.attn_tensor_parallel_size}_family{self._measurement_family_name(self._active_measurement_type)}_prov{pp_prov_suffix}"
+        )
         
         if pp_signature in trained_model_signatures:
+            self._replay_signature_cluster_bindings(cluster_type, pp_signature)
             logger.info(f"Skipping send_recv model training for {cluster_type} - already trained")
             return models
         
@@ -1547,6 +1665,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
         # Build training context for error messages
         training_context = {
             'cluster_type': str(cluster_type),
+            'raw_cluster_type': cluster_type,
             'device': replica_config.device,
             'model_name': replica_config.model_name,
             'pipeline_stages': replica_config.num_pipeline_stages,
@@ -1555,15 +1674,16 @@ class PredictionFamilyTrainers(KernelCountTraining):
             'input_file': send_recv_input_file,
         }
 
-        models["send_recv"] = self._train_single_model(
-            model_name="send_recv",
-            df=send_recv_df,
-            feature_cols=["num_tokens"],
-            target_col="time_stats.send_recv.median",
-            execution_time_predictor_config=execution_time_predictor_config,
-            training_context=training_context,
-            count_kernels=False,
-        )
+        with self._cluster_training_scope(cluster_type, pp_signature):
+            models["send_recv"] = self._train_single_model(
+                model_name="send_recv",
+                df=send_recv_df,
+                feature_cols=["num_tokens"],
+                target_col="time_stats.send_recv.median",
+                execution_time_predictor_config=execution_time_predictor_config,
+                training_context=training_context,
+                count_kernels=False,
+            )
 
         trained_model_signatures.add(pp_signature)
         return models
@@ -1579,15 +1699,23 @@ class PredictionFamilyTrainers(KernelCountTraining):
         # Use different tensor parallel size based on cluster type
         tp_size = replica_config.attn_tensor_parallel_size if use_attn_tp else replica_config.moe_tensor_parallel_size
         
-        tp_signature = f"all_reduce_{replica_config.network_device}_{tp_size}_family{self._measurement_family_name(self._active_measurement_type)}"
+        tp_prov_suffix = self._signature_provenance_suffix(
+            replica_config, (all_reduce_input_file,), producer_family="collectives", domain="network"
+        )
+        tp_signature = (
+            f"all_reduce_{replica_config.network_device}_{tp_size}"
+            f"_family{self._measurement_family_name(self._active_measurement_type)}_prov{tp_prov_suffix}"
+        )
         
         if tp_signature in trained_model_signatures:
+            self._replay_signature_cluster_bindings(cluster_type, tp_signature)
             logger.info(f"Skipping all_reduce model training for {cluster_type} - already trained")
             return models
         
         # 添加详细的上下文信息
         training_context = {
             'cluster_type': cluster_type,
+            'raw_cluster_type': cluster_type,
             'device': replica_config.device,
             'model_name': replica_config.model_name,
             'tensor_parallel_size': tp_size,
@@ -1604,15 +1732,16 @@ class PredictionFamilyTrainers(KernelCountTraining):
         all_reduce_df = self._get_all_reduce_df_with_derived_features(all_reduce_df, replica_config)
         logger.info(f"After feature engineering: {len(all_reduce_df)} rows")
         
-        models["all_reduce"] = self._train_single_model(
-            model_name="all_reduce",
-            df=all_reduce_df,
-            feature_cols=["num_tokens"],
-            target_col="time_stats.all_reduce.median",
-            execution_time_predictor_config=execution_time_predictor_config,
-            training_context=training_context,
-            count_kernels=False,
-        )
+        with self._cluster_training_scope(cluster_type, tp_signature):
+            models["all_reduce"] = self._train_single_model(
+                model_name="all_reduce",
+                df=all_reduce_df,
+                feature_cols=["num_tokens"],
+                target_col="time_stats.all_reduce.median",
+                execution_time_predictor_config=execution_time_predictor_config,
+                training_context=training_context,
+                count_kernels=False,
+            )
         
         trained_model_signatures.add(tp_signature)
         return models
@@ -1628,9 +1757,16 @@ class PredictionFamilyTrainers(KernelCountTraining):
             replica_config, execution_time_predictor_config, cluster_type=cluster_type,
         )
         
-        cpu_signature = f"cpu_overhead_{replica_config.network_device}_{replica_config.model_name}_{replica_config.attn_tensor_parallel_size}_family{self._measurement_family_name(self._active_measurement_type)}"
+        cpu_prov_suffix = self._signature_provenance_suffix(
+            replica_config, (cpu_overhead_input_file,), producer_family="cpu_overhead"
+        )
+        cpu_signature = (
+            f"cpu_overhead_{replica_config.network_device}_{replica_config.model_name}_{replica_config.attn_tensor_parallel_size}"
+            f"_family{self._measurement_family_name(self._active_measurement_type)}_prov{cpu_prov_suffix}"
+        )
         
         if cpu_signature in trained_model_signatures:
+            self._replay_signature_cluster_bindings(cluster_type, cpu_signature)
             logger.info(f"Skipping CPU overhead models training for {cluster_type} - already trained")
             return models
         
@@ -1648,6 +1784,7 @@ class PredictionFamilyTrainers(KernelCountTraining):
         # Build training context for error messages
         training_context = {
             'cluster_type': str(cluster_type),
+            'raw_cluster_type': cluster_type,
             'device': replica_config.device,
             'model_name': replica_config.model_name,
             'tensor_parallel_size': replica_config.attn_tensor_parallel_size,
@@ -1661,16 +1798,19 @@ class PredictionFamilyTrainers(KernelCountTraining):
             target_col = "ray_comm_time_mean" if model_name == "ray_comm_time" else f"{model_name}_median"
 
             model_signature = f"{model_name}_{cpu_signature}"
-            if model_signature not in trained_model_signatures:
-                models[model_name] = self._train_single_model(
-                    model_name=model_name,
-                    df=cpu_overhead_df,
-                    feature_cols=feature_cols,
-                    target_col=target_col,
-                    execution_time_predictor_config=execution_time_predictor_config,
-                    training_context=training_context,
-                    persist_exact_lookup=True,
-                )
+            if model_signature in trained_model_signatures:
+                self._replay_signature_cluster_bindings(cluster_type, model_signature)
+            else:
+                with self._cluster_training_scope(cluster_type, cpu_signature), self._cluster_training_scope(cluster_type, model_signature):
+                    models[model_name] = self._train_single_model(
+                        model_name=model_name,
+                        df=cpu_overhead_df,
+                        feature_cols=feature_cols,
+                        target_col=target_col,
+                        execution_time_predictor_config=execution_time_predictor_config,
+                        training_context=training_context,
+                        persist_exact_lookup=True,
+                    )
                 trained_model_signatures.add(model_signature)
 
         trained_model_signatures.add(cpu_signature)
@@ -1829,6 +1969,10 @@ class PredictionFamilyTrainers(KernelCountTraining):
         hash_kwargs = _layer_contract_kwargs(layer_contract)
         if smallest_calls is not None:
             hash_kwargs["per_unit_time_fit"] = (feature_cols, target_col, smallest_calls, ratio_only_columns)
+        prov_fn = getattr(self, "_provenance_cache_identity_for_context", None)
+        prov_id = prov_fn(training_context) if callable(prov_fn) else None
+        if prov_id is not None:
+            hash_kwargs["provenance_cache_identity"] = prov_id
         model_hash = self._get_model_hash(*hash_args, **hash_kwargs)
         cached_model = self._load_model_from_cache(model_name, model_hash)
         if cached_model is not None:

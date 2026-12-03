@@ -90,7 +90,10 @@ from frontier.execution_time_predictor.measurement_input_paths import (
     uses_two_stream_eager_pricing,
 )
 from frontier.execution_time_predictor.profiling_dataframe_loaders import dense_attention_rows, load_cpu_overhead_dataframe
-from frontier.execution_time_predictor.cache_io import atomic_pickle_dump
+from frontier.execution_time_predictor.cache_io import (
+    atomic_pickle_dump,
+    resolve_provenance_cache_identity_for_inputs,
+)
 from frontier.execution_time_predictor.kernel_gap import (
     KernelCountTraining,
     KernelGapPricing,
@@ -314,6 +317,13 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 self._admission_snapshot = model_manager._admission_snapshot
             if getattr(model_manager, "_admission_policy", None) is not None and getattr(predictor_config, "_admission_policy", None) is None:
                 self._admission_policy = model_manager._admission_policy
+                self._has_explicit_admission_policy = getattr(
+                    model_manager, "_has_explicit_admission_policy", False
+                )
+            if getattr(self, "_uniformity_report", None) is None:
+                self._uniformity_report = getattr(model_manager, "_uniformity_report", None)
+            if getattr(self, "_uniformity_digest", None) is None:
+                self._uniformity_digest = getattr(model_manager, "_uniformity_digest", None)
         self._gdn_predictor = (
             model_manager.get_gdn_predictor(cluster_type)
             if model_manager is not None
@@ -2680,14 +2690,43 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             greater_is_better=False,
         )
 
+    def _get_provenance_cache_identity(self, input_paths=()) -> Optional[str]:
+        """Delegate canonical provenance identity computation to ``cache_io``."""
+        paths = tuple(input_paths) or tuple(
+            getattr(self, attr, "")
+            for attr in (
+                "_active_training_input_file",
+                "_compute_input_file",
+                "_attention_input_file",
+                "_moe_input_file",
+                "_cpu_overhead_input_file",
+                "_all_reduce_input_file",
+                "_send_recv_input_file",
+                "_kernel_gap_input_file",
+            )
+        )
+        replica_cfg = getattr(self, "_replica_config", None)
+        return resolve_provenance_cache_identity_for_inputs(
+            snapshot=getattr(self, "_admission_snapshot", None),
+            policy=getattr(self, "_admission_policy", None),
+            has_explicit_policy=bool(getattr(self, "_has_explicit_admission_policy", False)),
+            paths=paths,
+            cluster_type=getattr(self, "_cluster_type", None),
+            compute_sku=getattr(replica_cfg, "device", None),
+            network_sku=getattr(replica_cfg, "network_device", None),
+            uniformity_digest=getattr(self, "_uniformity_digest", None),
+        )
+
     def _get_model_hash(self, model_name: str, df: pd.DataFrame = None) -> str:
         config_str = str(self.to_dict())
+        prov_id = self._get_provenance_cache_identity()
+        prov_component = f"_prov_{prov_id}" if prov_id is not None else ""
 
         if df is None:
-            combined_str = f"{config_str}_{model_name}_{self._active_measurement_type.value}"
+            combined_str = f"{config_str}_{model_name}_{self._active_measurement_type.value}{prov_component}"
         else:
             df_hash_str = hashlib.md5(df.to_json().encode("utf-8")).hexdigest()
-            combined_str = f"{config_str}_{model_name}_{df_hash_str}_{self._active_measurement_type.value}"
+            combined_str = f"{config_str}_{model_name}_{df_hash_str}_{self._active_measurement_type.value}{prov_component}"
 
         return hashlib.md5(combined_str.encode("utf-8")).hexdigest()[0:8]
 
@@ -2785,10 +2824,12 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         if smallest_calls is None:
             model_hash = self._get_model_hash(model_name, df)
         else:
+            prov_id = self._get_provenance_cache_identity((input_file,) if input_file else ())
             model_hash = registry._get_model_hash(
                 model_name, df, self._config, registry._get_profiling_precision_from_df(df),
                 self._active_measurement_type, layer_contract,
                 per_unit_time_fit=(feature_cols, target_col, smallest_calls, ratio_only_columns),
+                provenance_cache_identity=prov_id,
             )
 
         cached_model = self._load_model_from_cache(model_name, model_hash)

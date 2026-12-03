@@ -27,6 +27,11 @@ from frontier.provenance.admission import (
     admitted_dataset_fingerprint,
     has_admitted_or_present_input,
 )
+from frontier.provenance.uniformity import (
+    RoleBoundInput,
+    RoleSkuSpec,
+    validate_run_uniformity,
+)
 
 
 from frontier.execution_time_predictor.layer_contract_resolution import (
@@ -96,18 +101,37 @@ class ExecutionTimePredictionModelManager(
                 if admission_snapshot is not None:
                     break
         self._admission_snapshot = admission_snapshot
-        if admission_policy is None:
+        explicit_policy = admission_policy
+        if explicit_policy is None:
             for cluster_config in cluster_configs.values():
-                admission_policy = getattr(cluster_config, "_admission_policy", None) or getattr(
+                explicit_policy = getattr(cluster_config, "_admission_policy", None) or getattr(
                     getattr(cluster_config, "execution_time_predictor_config", None),
                     "_admission_policy",
                     None,
                 )
-                if admission_policy is not None:
+                if explicit_policy is not None:
                     break
+        self._has_explicit_admission_policy = explicit_policy is not None
+        self._uniformity_report = None
+        self._uniformity_digest = None
+        for cluster_config in cluster_configs.values():
+            rep = getattr(cluster_config, "_uniformity_report", None) or getattr(
+                getattr(cluster_config, "execution_time_predictor_config", None),
+                "_uniformity_report",
+                None,
+            )
+            dig = getattr(cluster_config, "_uniformity_digest", None) or getattr(
+                getattr(cluster_config, "execution_time_predictor_config", None),
+                "_uniformity_digest",
+                None,
+            )
+            if rep is not None and self._uniformity_report is None:
+                self._uniformity_report = rep
+            if dig is not None and self._uniformity_digest is None:
+                self._uniformity_digest = dig
         self._admission_policy = (
-            admission_policy
-            if admission_policy is not None
+            explicit_policy
+            if explicit_policy is not None
             else (
                 self._admission_snapshot.policy
                 if self._admission_snapshot is not None
@@ -118,6 +142,9 @@ class ExecutionTimePredictionModelManager(
                 )
             )
         )
+        self._cluster_models_by_family: Dict[Any, Any] = {}
+        self._cluster_precision_models_by_family: Dict[Any, Any] = {}
+        self._signature_model_bindings: Dict[str, Any] = {}
         self._cache_dir = metrics_config.cache_dir
         os.makedirs(self._cache_dir, exist_ok=True)
         self._attention_tp_warning_cache: Set[str] = set()
@@ -163,6 +190,7 @@ class ExecutionTimePredictionModelManager(
             from frontier.execution_time_predictor.required_compute_inputs import validate_manager_compute_inputs
 
             validate_manager_compute_inputs(self)
+            self._validate_cluster_role_uniformity()
             # Analyze all cluster configurations to determine required prediction model capabilities
             # Required capabilities are retained for diagnostics; trained_model_signatures is the active cache key.
             self._required_capabilities = self._analyze_cluster_requirements()
@@ -178,6 +206,125 @@ class ExecutionTimePredictionModelManager(
                 self.__dict__.pop("_step5_attention_inputs", None)
 
             logger.info(f"ExecutionTimePredictionModelManager initialized with capabilities: {self._required_capabilities}")
+
+    def _validate_cluster_role_uniformity(self) -> None:
+        """Verify role-SKU and run-wide uniformity before training shared cluster predictors."""
+        if not self._cluster_configs or getattr(self, "_uniformity_report", None) is not None:
+            return
+        from frontier.types import ExecutionTimePredictorType
+
+        expected_version = (
+            self._vllm_spec.label
+            if self._vllm_spec is not None
+            else self._admission_policy.expected_vllm_version
+        )
+        role_specs: list[RoleSkuSpec] = []
+        bound_inputs: list[RoleBoundInput] = []
+        snapshot = getattr(self, "_admission_snapshot", None)
+        policy = getattr(self, "_admission_policy", None)
+
+        for cluster_type, cluster_config in self._cluster_configs.items():
+            replica = getattr(cluster_config, "replica_config", None)
+            if replica is None:
+                continue
+            comp_sku = replica.device
+            net_sku = replica.network_device or replica.device
+            role_specs.append(
+                RoleSkuSpec(
+                    cluster_type=cluster_type,
+                    compute_sku=comp_sku,
+                    network_sku=net_sku,
+                )
+            )
+            pred_cfg = getattr(cluster_config, "execution_time_predictor_config", None)
+            if (
+                pred_cfg is None
+                or getattr(pred_cfg, "enable_dummy_mode", False)
+                or pred_cfg.get_type() == ExecutionTimePredictorType.ROOFLINE
+            ):
+                continue
+
+            seen_paths: set[tuple[str, str]] = set()
+            for mt in self._get_measurement_types_for_cluster(cluster_type, replica):
+                files = self._resolve_measurement_input_files_for_config(
+                    replica, pred_cfg, mt, cluster_type=cluster_type,
+                )
+                candidates = (
+                    (files[0], "compute", "linear_op", comp_sku),
+                    (files[1], "compute", ("attention", "dsa_attention", "dsv4_attention", "step5_attention"), comp_sku),
+                    (files[2], "network", "collectives", net_sku),
+                    (files[3], "network", "collectives", net_sku),
+                    (files[4], "compute", "cpu_overhead", comp_sku),
+                    (files[5], "compute", "moe", comp_sku),
+                )
+                for path, domain, fam, sku in candidates:
+                    if not path or (domain, path) in seen_paths:
+                        continue
+                    seen_paths.add((domain, path))
+                    admitted = snapshot.lookup(path) if snapshot is not None else None
+                    if admitted is None:
+                        present, found = has_admitted_or_present_input(
+                            path,
+                            policy=policy,
+                            snapshot=snapshot,
+                            producer_family=fam,
+                            expected_vllm_version=expected_version,
+                        )
+                        admitted = found if present else None
+                    if admitted is not None:
+                        bound_inputs.append(
+                            RoleBoundInput(
+                                cluster_type=cluster_type,
+                                domain=domain,
+                                admitted=admitted,
+                                expected_sku=sku,
+                            )
+                        )
+
+            model_cfg = getattr(replica, "model_config", None)
+            if model_cfg is not None and model_cfg.get_num_gdn_layers() > 0:
+                gdn_path = substitute_input_path(
+                    getattr(pred_cfg, "gdn_input_file", ""),
+                    device=replica.device,
+                    model=model_cfg.get_name(),
+                    cluster_type=cluster_type,
+                    vllm_spec=getattr(self, "_vllm_spec", None),
+                )
+                if gdn_path and ("compute", gdn_path) not in seen_paths:
+                    admitted = snapshot.lookup(gdn_path) if snapshot is not None else None
+                    if admitted is None:
+                        present, found = has_admitted_or_present_input(
+                            gdn_path,
+                            policy=policy,
+                            snapshot=snapshot,
+                            producer_family="gdn_attention",
+                            expected_vllm_version=expected_version,
+                        )
+                        admitted = found if present else None
+                    if admitted is not None:
+                        bound_inputs.append(
+                            RoleBoundInput(
+                                cluster_type=cluster_type,
+                                domain="compute",
+                                admitted=admitted,
+                                expected_sku=comp_sku,
+                            )
+                        )
+
+        if not bound_inputs and not role_specs:
+            return
+        report = validate_run_uniformity(
+            bound_inputs,
+            role_specs=role_specs,
+            expected_vllm_version=expected_version,
+        )
+        self._uniformity_report = report
+        if (
+            snapshot is not None
+            or getattr(self, "_has_explicit_admission_policy", False)
+            or bound_inputs
+        ):
+            self._uniformity_digest = report.uniformity_digest
 
     def _check_step5_measurements(self) -> None:
         """Record each Step role's kernel-gap file checksum and require one evidence kind per measurement family."""
@@ -518,165 +665,166 @@ class ExecutionTimePredictionModelManager(
         logger.info(f"Total clusters to process: {len(self._cluster_configs)}")
 
         for cluster_type, cluster_config in self._cluster_configs.items():
-            replica_config = cluster_config.replica_config
-            execution_time_predictor_config = cluster_config.execution_time_predictor_config
-            replica_scheduler_config = cluster_config.replica_scheduler_config
-            model_config = replica_config.model_config
-            is_moe_model = model_config.is_moe
+            with self._cluster_training_scope(cluster_type):
+                replica_config = cluster_config.replica_config
+                execution_time_predictor_config = cluster_config.execution_time_predictor_config
+                replica_scheduler_config = cluster_config.replica_scheduler_config
+                model_config = replica_config.model_config
+                is_moe_model = model_config.is_moe
 
-            logger.info(f"\n--- Processing Cluster: {cluster_type} ---")
-            logger.info(f"Device: {replica_config.device}")
-            logger.info(f"Model: {replica_config.model_name}")
-            logger.info(f"Attention TP Size: {replica_config.attn_tensor_parallel_size}")
-            logger.info(f"MoE TP Size: {replica_config.moe_tensor_parallel_size}")
-            logger.info(f"Pipeline Stages: {replica_config.num_pipeline_stages}")
-            logger.info(f"Network Device: {replica_config.network_device}")
-            logger.info(f"Block Size: {replica_scheduler_config.block_size}")
-            logger.info(f"Is MoE Model: {is_moe_model}")
-            self._kernel_gap_input_file = self.get_training_file_paths(cluster_type)[
-                "kernel_gap_input_file"
-            ]
-            self._kernel_gap_ms = load_kernel_gap_ms(
-                execution_time_predictor_config,
-                self._kernel_gap_input_file,
-                replica_config,
-                sys_arch=global_vars.get_sys_arch(),
-            )
-            generic_types, attention_types = self.get_training_measurement_types_for_cluster(
-                cluster_type, replica_config,
-            )
-            is_step5 = resolve_runtime_attention_family(model_config).family_id == STEP5_ATTENTION_FAMILY.family_id
-
-            for measurement_type in self._get_measurement_types_for_cluster(
-                cluster_type, replica_config
-            ):
-                self._set_active_measurement_type(measurement_type)
-                self._load_gdn_predictor_for_cluster(
-                    cluster_type,
-                    replica_config,
+                logger.info(f"\n--- Processing Cluster: {cluster_type} ---")
+                logger.info(f"Device: {replica_config.device}")
+                logger.info(f"Model: {replica_config.model_name}")
+                logger.info(f"Attention TP Size: {replica_config.attn_tensor_parallel_size}")
+                logger.info(f"MoE TP Size: {replica_config.moe_tensor_parallel_size}")
+                logger.info(f"Pipeline Stages: {replica_config.num_pipeline_stages}")
+                logger.info(f"Network Device: {replica_config.network_device}")
+                logger.info(f"Block Size: {replica_scheduler_config.block_size}")
+                logger.info(f"Is MoE Model: {is_moe_model}")
+                self._kernel_gap_input_file = self.get_training_file_paths(cluster_type)[
+                    "kernel_gap_input_file"
+                ]
+                self._kernel_gap_ms = load_kernel_gap_ms(
                     execution_time_predictor_config,
-                    measurement_type,
+                    self._kernel_gap_input_file,
+                    replica_config,
+                    sys_arch=global_vars.get_sys_arch(),
                 )
-                family_name = self._measurement_family_name(measurement_type)
-                input_files = self._resolve_measurement_input_files_for_config(
-                    replica_config, execution_time_predictor_config, measurement_type,
-                    cluster_type=cluster_type,
+                generic_types, attention_types = self.get_training_measurement_types_for_cluster(
+                    cluster_type, replica_config,
                 )
-                linear_ops_file, attn_file, all_reduce_file, send_recv_file, cpu_overhead_file, moe_file = input_files
+                is_step5 = resolve_runtime_attention_family(model_config).family_id == STEP5_ATTENTION_FAMILY.family_id
 
-                logger.info("  Family: %s", family_name)
-                logger.info(f"  - Linear Ops: {linear_ops_file} {'OK' if os.path.exists(linear_ops_file) else 'MISSING'}")
-                logger.info(f"  - MoE: {moe_file} {'OK' if os.path.exists(moe_file) else 'MISSING'}")
-                logger.info(f"  - Attention: {attn_file} {'OK' if os.path.exists(attn_file) else 'MISSING'}")
-                logger.info(f"  - All-Reduce: {all_reduce_file} {'OK' if os.path.exists(all_reduce_file) else 'MISSING'}")
-                logger.info(f"  - Send-Recv: {send_recv_file} {'OK' if os.path.exists(send_recv_file) else 'MISSING'}")
-                logger.info(f"  - CPU Overhead: {cpu_overhead_file} {'OK' if os.path.exists(cpu_overhead_file) else 'MISSING'}")
-
-                if dsv4_measurement_type(model_config) is not None:
-                    family_models = train_dsv4_for_manager(
-                        self, cluster_type, cluster_config, linear_ops_file, attn_file, moe_file,
+                for measurement_type in self._get_measurement_types_for_cluster(
+                    cluster_type, replica_config
+                ):
+                    self._set_active_measurement_type(measurement_type)
+                    self._load_gdn_predictor_for_cluster(
+                        cluster_type,
+                        replica_config,
+                        execution_time_predictor_config,
+                        measurement_type,
                     )
+                    family_name = self._measurement_family_name(measurement_type)
+                    input_files = self._resolve_measurement_input_files_for_config(
+                        replica_config, execution_time_predictor_config, measurement_type,
+                        cluster_type=cluster_type,
+                    )
+                    linear_ops_file, attn_file, all_reduce_file, send_recv_file, cpu_overhead_file, moe_file = input_files
+
+                    logger.info("  Family: %s", family_name)
+                    logger.info(f"  - Linear Ops: {linear_ops_file} {'OK' if os.path.exists(linear_ops_file) else 'MISSING'}")
+                    logger.info(f"  - MoE: {moe_file} {'OK' if os.path.exists(moe_file) else 'MISSING'}")
+                    logger.info(f"  - Attention: {attn_file} {'OK' if os.path.exists(attn_file) else 'MISSING'}")
+                    logger.info(f"  - All-Reduce: {all_reduce_file} {'OK' if os.path.exists(all_reduce_file) else 'MISSING'}")
+                    logger.info(f"  - Send-Recv: {send_recv_file} {'OK' if os.path.exists(send_recv_file) else 'MISSING'}")
+                    logger.info(f"  - CPU Overhead: {cpu_overhead_file} {'OK' if os.path.exists(cpu_overhead_file) else 'MISSING'}")
+
+                    if dsv4_measurement_type(model_config) is not None:
+                        family_models = train_dsv4_for_manager(
+                            self, cluster_type, cluster_config, linear_ops_file, attn_file, moe_file,
+                        )
+                        for model_name, model in family_models.items():
+                            combined_models[f"{family_name}:{model_name}"] = model
+                        continue
+
+                    family_models: Dict[str, BaseEstimator] = {}
+                    train_generic = measurement_type in generic_types
+                    if train_generic and is_step5 and cluster_type != ClusterType.DECODE_FFN:
+                        family_models.update(self._train_step5_input_layernorm_for_cluster(
+                            cluster_type, replica_config, execution_time_predictor_config,
+                            linear_ops_file, trained_model_signatures,
+                        ))
+
+                    if (
+                        measurement_type in attention_types and cluster_type
+                        in [
+                            ClusterType.PREFILL,
+                            ClusterType.DECODE_ATTN,
+                            ClusterType.DECODE,
+                            ClusterType.MONOLITHIC,
+                        ]
+                    ):
+                        attention_models = self._train_attn_models_for_cluster(
+                            cluster_type,
+                            replica_config,
+                            execution_time_predictor_config,
+                            replica_scheduler_config,
+                            linear_ops_file,
+                            attn_file,
+                            trained_model_signatures=trained_model_signatures,
+                        )
+                        family_models.update(attention_models)
+
+                    if train_generic and cluster_type in [ClusterType.PREFILL, ClusterType.DECODE_FFN, ClusterType.DECODE, ClusterType.MONOLITHIC]:
+                        ffn_models = self._train_ffn_models_for_cluster(
+                            cluster_type,
+                            replica_config,
+                            execution_time_predictor_config,
+                            linear_ops_file,
+                            moe_file,
+                            is_moe_model=is_moe_model,
+                            trained_model_signatures=trained_model_signatures,
+                        )
+                        family_models.update(ffn_models)
+
+                    if train_generic:
+                        residual_models = self._train_residual_models_for_cluster(
+                            cluster_type,
+                            replica_config,
+                            execution_time_predictor_config,
+                            linear_ops_file,
+                            trained_model_signatures=trained_model_signatures,
+                        )
+                        family_models.update(residual_models)
+
+                    should_train_comm_models = train_generic and self._should_train_communication_models(cluster_config)
+                    if should_train_comm_models:
+                        if replica_config.num_pipeline_stages > 1:
+                            pipeline_models = self._train_pipeline_parallel_models_for_cluster(
+                                cluster_type,
+                                replica_config,
+                                execution_time_predictor_config,
+                                trained_model_signatures=trained_model_signatures,
+                            )
+                            family_models.update(pipeline_models)
+
+                        if cluster_type in [ClusterType.PREFILL, ClusterType.DECODE_ATTN, ClusterType.DECODE, ClusterType.MONOLITHIC] and replica_config.attn_tensor_parallel_size > 1:
+                            tensor_parallel_models = self._train_tensor_parallel_models_for_cluster(
+                                cluster_type,
+                                replica_config,
+                                execution_time_predictor_config,
+                                use_attn_tp=True,
+                                trained_model_signatures=trained_model_signatures,
+                            )
+                            family_models.update(tensor_parallel_models)
+                        elif cluster_type == ClusterType.DECODE_FFN and replica_config.moe_tensor_parallel_size > 1:
+                            tensor_parallel_models = self._train_tensor_parallel_models_for_cluster(
+                                cluster_type,
+                                replica_config,
+                                execution_time_predictor_config,
+                                use_attn_tp=False,
+                                trained_model_signatures=trained_model_signatures,
+                            )
+                            family_models.update(tensor_parallel_models)
+                    elif train_generic:
+                        logger.info(
+                            "Skipping shared-manager communication model training for %s because cc_backend=%s provides runtime communication prediction.",
+                            cluster_type,
+                            cluster_config.cc_backend_config.get_name(),
+                        )
+
+                    if train_generic:
+                        cpu_overhead_models = self._train_cpu_overhead_models_for_cluster(
+                            cluster_type,
+                            replica_config,
+                            execution_time_predictor_config,
+                            trained_model_signatures=trained_model_signatures,
+                        )
+                        family_models.update(cpu_overhead_models)
+
                     for model_name, model in family_models.items():
                         combined_models[f"{family_name}:{model_name}"] = model
-                    continue
-
-                family_models: Dict[str, BaseEstimator] = {}
-                train_generic = measurement_type in generic_types
-                if train_generic and is_step5 and cluster_type != ClusterType.DECODE_FFN:
-                    family_models.update(self._train_step5_input_layernorm_for_cluster(
-                        cluster_type, replica_config, execution_time_predictor_config,
-                        linear_ops_file, trained_model_signatures,
-                    ))
-
-                if (
-                    measurement_type in attention_types and cluster_type
-                    in [
-                        ClusterType.PREFILL,
-                        ClusterType.DECODE_ATTN,
-                        ClusterType.DECODE,
-                        ClusterType.MONOLITHIC,
-                    ]
-                ):
-                    attention_models = self._train_attn_models_for_cluster(
-                        cluster_type,
-                        replica_config,
-                        execution_time_predictor_config,
-                        replica_scheduler_config,
-                        linear_ops_file,
-                        attn_file,
-                        trained_model_signatures=trained_model_signatures,
-                    )
-                    family_models.update(attention_models)
-
-                if train_generic and cluster_type in [ClusterType.PREFILL, ClusterType.DECODE_FFN, ClusterType.DECODE, ClusterType.MONOLITHIC]:
-                    ffn_models = self._train_ffn_models_for_cluster(
-                        cluster_type,
-                        replica_config,
-                        execution_time_predictor_config,
-                        linear_ops_file,
-                        moe_file,
-                        is_moe_model=is_moe_model,
-                        trained_model_signatures=trained_model_signatures,
-                    )
-                    family_models.update(ffn_models)
-
-                if train_generic:
-                    residual_models = self._train_residual_models_for_cluster(
-                        cluster_type,
-                        replica_config,
-                        execution_time_predictor_config,
-                        linear_ops_file,
-                        trained_model_signatures=trained_model_signatures,
-                    )
-                    family_models.update(residual_models)
-
-                should_train_comm_models = train_generic and self._should_train_communication_models(cluster_config)
-                if should_train_comm_models:
-                    if replica_config.num_pipeline_stages > 1:
-                        pipeline_models = self._train_pipeline_parallel_models_for_cluster(
-                            cluster_type,
-                            replica_config,
-                            execution_time_predictor_config,
-                            trained_model_signatures=trained_model_signatures,
-                        )
-                        family_models.update(pipeline_models)
-
-                    if cluster_type in [ClusterType.PREFILL, ClusterType.DECODE_ATTN, ClusterType.DECODE, ClusterType.MONOLITHIC] and replica_config.attn_tensor_parallel_size > 1:
-                        tensor_parallel_models = self._train_tensor_parallel_models_for_cluster(
-                            cluster_type,
-                            replica_config,
-                            execution_time_predictor_config,
-                            use_attn_tp=True,
-                            trained_model_signatures=trained_model_signatures,
-                        )
-                        family_models.update(tensor_parallel_models)
-                    elif cluster_type == ClusterType.DECODE_FFN and replica_config.moe_tensor_parallel_size > 1:
-                        tensor_parallel_models = self._train_tensor_parallel_models_for_cluster(
-                            cluster_type,
-                            replica_config,
-                            execution_time_predictor_config,
-                            use_attn_tp=False,
-                            trained_model_signatures=trained_model_signatures,
-                        )
-                        family_models.update(tensor_parallel_models)
-                elif train_generic:
-                    logger.info(
-                        "Skipping shared-manager communication model training for %s because cc_backend=%s provides runtime communication prediction.",
-                        cluster_type,
-                        cluster_config.cc_backend_config.get_name(),
-                    )
-
-                if train_generic:
-                    cpu_overhead_models = self._train_cpu_overhead_models_for_cluster(
-                        cluster_type,
-                        replica_config,
-                        execution_time_predictor_config,
-                        trained_model_signatures=trained_model_signatures,
-                    )
-                    family_models.update(cpu_overhead_models)
-
-                for model_name, model in family_models.items():
-                    combined_models[f"{family_name}:{model_name}"] = model
 
         logger.info(
             "Trained %d family-scoped models in total across all clusters", len(combined_models)

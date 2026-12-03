@@ -14,6 +14,7 @@ import io
 import json
 import os
 from pathlib import Path
+import re
 from types import MappingProxyType
 from typing import Any, Iterable, Mapping, Sequence
 
@@ -71,10 +72,14 @@ _KNOWN_SKU_TOKENS: tuple[str, ...] = (
     "mi355x",
     "h200",
     "h800",
+    "h100",
     "a800",
     "a100",
     "b200",
     "cpu",
+)
+_SKU_TEXT_RE = re.compile(
+    r"(?<![a-z0-9])(rtx[_\s]+pro[_\s]+6000|mi355x|h200|h800|h100|a800|a100|b200)(?![a-z0-9])"
 )
 _UNSPECIFIED = object()
 
@@ -174,26 +179,42 @@ def _read_regular_bytes_verified(path: Path, *, expected_sha256: str, expected_s
     return raw
 
 
-def _sku_from_device_name(name: str) -> str | None:
-    lowered = name.strip().lower().replace("-", "_")
+def _extract_skus_from_text(text: str) -> tuple[str, ...]:
+    lowered = text.strip().lower().replace("-", "_")
     if not lowered:
-        return None
-    if "rtx_pro_6000" in lowered or "rtx pro 6000" in name.lower():
-        return "rtx_pro_6000"
-    for token in ("mi355x", "h200", "h800", "a800", "a100", "b200"):
-        if token in lowered:
-            return token
+        return ()
+    found: list[str] = []
+    for match in _SKU_TEXT_RE.finditer(lowered):
+        token = match.group(1)
+        canonical = "rtx_pro_6000" if token.startswith("rtx") else token
+        if canonical not in found:
+            found.append(canonical)
+    if found:
+        return tuple(found)
     if lowered == "cpu":
-        return "cpu"
-    return None
+        return ("cpu",)
+    return ()
+
+
+def _sku_from_device_name(name: str) -> str | None:
+    skus = _extract_skus_from_text(name)
+    if not skus:
+        return None
+    non_cpu = sorted(s for s in skus if s != "cpu")
+    if non_cpu:
+        return "+".join(non_cpu) if len(non_cpu) > 1 else non_cpu[0]
+    return "cpu" if skus == ("cpu",) else None
 
 
 def _sku_from_path(path: Path | None) -> str | None:
     if path is None:
         return None
-    for part in path.parts:
+    for part in reversed(path.parts):
         normalized = part.strip().lower().replace("-", "_")
-        for suffix in ("_pairwise_nvlink", "_dgx", "_nvlink", "_pcie"):
+        for prefix in ("nvidia_", "amd_"):
+            if normalized.startswith(prefix):
+                normalized = normalized[len(prefix) :]
+        for suffix in ("_pairwise_nvlink", "_dgx", "_nvlink", "_pcie", "_sxm", "_ubb"):
             if normalized.endswith(suffix):
                 normalized = normalized[: -len(suffix)]
         if normalized in _KNOWN_SKU_TOKENS:
@@ -210,8 +231,7 @@ def _derive_device_sku(
     skus: set[str] = set()
     has_non_cpu = False
     for name in device_names:
-        sku = _sku_from_device_name(name)
-        if sku is not None:
+        for sku in _extract_skus_from_text(name):
             if sku != "cpu":
                 has_non_cpu = True
             skus.add(sku)
@@ -226,6 +246,81 @@ def _derive_device_sku(
     if fallback_platform == "cpu":
         return "cpu"
     return None
+
+
+def _normalize_runtime_versions(raw: Any) -> tuple[tuple[str, str | None], ...]:
+    if raw is None:
+        return ()
+    items: list[tuple[str, str | None]] = []
+    if isinstance(raw, Mapping):
+        raw_pairs = raw.items()
+    elif isinstance(raw, (list, tuple)):
+        raw_pairs = raw
+    else:
+        return ()
+    for entry in raw_pairs:
+        if not isinstance(entry, (list, tuple)) or len(entry) != 2:
+            continue
+        pkg, ver = entry
+        if not isinstance(pkg, str) or not pkg.strip():
+            continue
+        norm_pkg = pkg.strip()
+        norm_ver = None if ver is None else str(ver).strip()
+        items.append((norm_pkg, norm_ver))
+    deduped = {pkg: ver for pkg, ver in items}
+    return tuple(sorted(deduped.items(), key=lambda pair: (pair[0], pair[1] or "")))
+
+
+def _extract_optional_sidecar_metadata(payload: Mapping[str, Any]) -> dict[str, Any]:
+    sources: list[Mapping[str, Any]] = [payload]
+    for nested_key in ("provenance", "provenance_v2"):
+        nested = payload.get(nested_key)
+        if isinstance(nested, Mapping):
+            sources.append(nested)
+
+    extracted: dict[str, Any] = {}
+    for key in (
+        "op_family",
+        "execution_mode",
+        "executed_provider",
+        "standalone_stamp",
+        "source_revision",
+        "platform",
+        "device_sku",
+        "vllm_version_label",
+    ):
+        for src in sources:
+            val = src.get(key)
+            if isinstance(val, str) and val.strip():
+                extracted[key] = val.strip()
+
+    for src in sources:
+        if "build_variant" in src and isinstance(src.get("build_variant"), str):
+            extracted["build_variant"] = src["build_variant"].strip()
+        if "declared_instrumentation_kind" in src and isinstance(
+            src.get("declared_instrumentation_kind"), str
+        ):
+            extracted["declared_instrumentation_kind"] = src["declared_instrumentation_kind"].strip()
+        elif isinstance(src.get("declared_instrumentation"), Mapping):
+            kind = src["declared_instrumentation"].get("kind")
+            if isinstance(kind, str):
+                extracted["declared_instrumentation_kind"] = kind.strip()
+        if "runtime_versions" in src:
+            normalized_rt = _normalize_runtime_versions(src.get("runtime_versions"))
+            if normalized_rt:
+                extracted["runtime_versions"] = normalized_rt
+        if isinstance(src.get("device_names"), (list, tuple)):
+            names = tuple(
+                str(item).strip()
+                for item in src["device_names"]
+                if isinstance(item, str) and item.strip()
+            )
+            if names:
+                extracted["device_names"] = names
+        elif isinstance(src.get("device_name"), str) and src["device_name"].strip():
+            extracted["device_names"] = (src["device_name"].strip(),)
+
+    return extracted
 
 
 def _normalize_candidate_families(
@@ -312,6 +407,17 @@ class AdmissionPolicy:
                     f"allowed: {', '.join(SUPPORTED_VLLM_VERSIONS)}"
                 )
 
+    def policy_digest(self) -> str:
+        """Return a deterministic canonical SHA-256 hex digest of this policy."""
+        payload = {
+            "expected_vllm_version": self.expected_vllm_version,
+            "allow_extrapolated": bool(self.allow_extrapolated),
+            "allow_historical_allowlist": bool(self.allow_historical_allowlist),
+            "allow_external_qualified_receipt": bool(self.allow_external_qualified_receipt),
+            "allow_development_only": bool(self.allow_development_only),
+        }
+        return canonical_sha256(payload)
+
     @classmethod
     def strict(
         cls,
@@ -352,6 +458,17 @@ class AdmittedInput:
     runtime_fingerprint: str | None
     allowlist_relpath: str | None
     allowlist_sha256: str | None
+    op_family: str | None = None
+    execution_mode: str | None = None
+    executed_provider: str | None = None
+    standalone_stamp: str | None = None
+    build_variant: str | None = None
+    source_revision: str | None = None
+    platform: str | None = None
+    declared_instrumentation_kind: str | None = None
+    runtime_versions: tuple[tuple[str, str | None], ...] = ()
+    sidecar_path: Path | None = None
+    sidecar_sha256: str | None = None
 
     def __post_init__(self) -> None:
         if self.route not in _ROUTES:
@@ -362,6 +479,17 @@ class AdmittedInput:
             object.__setattr__(self, "resolved_path", Path(self.resolved_path))
         if not isinstance(self.device_names, tuple):
             object.__setattr__(self, "device_names", tuple(self.device_names))
+        if self.sidecar_path is not None and not isinstance(self.sidecar_path, Path):
+            object.__setattr__(self, "sidecar_path", Path(self.sidecar_path))
+        if self.sidecar_sha256 is not None:
+            validate_sha256_hex(
+                self.sidecar_sha256, field_name="AdmittedInput.sidecar_sha256"
+            )
+        object.__setattr__(
+            self,
+            "runtime_versions",
+            _normalize_runtime_versions(self.runtime_versions),
+        )
 
     def to_canonical_dict(self) -> dict[str, Any]:
         return {
@@ -381,6 +509,17 @@ class AdmittedInput:
             "runtime_fingerprint": self.runtime_fingerprint,
             "allowlist_relpath": self.allowlist_relpath,
             "allowlist_sha256": self.allowlist_sha256,
+            "op_family": self.op_family,
+            "execution_mode": self.execution_mode,
+            "executed_provider": self.executed_provider,
+            "standalone_stamp": self.standalone_stamp,
+            "build_variant": self.build_variant,
+            "source_revision": self.source_revision,
+            "platform": self.platform,
+            "declared_instrumentation_kind": self.declared_instrumentation_kind,
+            "runtime_versions": [[pkg, ver] for pkg, ver in self.runtime_versions],
+            "sidecar_path": os.fspath(self.sidecar_path) if self.sidecar_path is not None else None,
+            "sidecar_sha256": self.sidecar_sha256,
         }
 
 
@@ -414,6 +553,7 @@ class RunAdmissionSnapshot:
                 by_path[key] = entry
         object.__setattr__(self, "_by_path", MappingProxyType(by_path))
         canonical_payload = {
+            "policy_digest": self.policy.policy_digest(),
             "vllm_version_label": self.vllm_version_label,
             "allowlist_sha256": self.allowlist_sha256,
             "entries": sorted(
@@ -605,9 +745,29 @@ def _build_staged_admitted_input(
         raise AdmissionError(
             f"Staged artifact {staged_path} sha256={actual_sha} != expected {entry.sha256}"
         )
+    prov = manifest.provenance
     device_names = tuple(
-        sorted({r.device_name for r in manifest.provenance.participant_receipts if r.device_name})
+        sorted({r.device_name for r in prov.participant_receipts if r.device_name})
     )
+    derived_sku = _derive_device_sku(
+        device_names,
+        requested_path,
+        fallback_platform=prov.platform,
+    )
+    declared_sku = prov.device_sku.strip().lower() if prov.device_sku else None
+    resolved_device_sku = declared_sku or derived_sku
+    if derived_sku is not None and "+" in derived_sku:
+        resolved_device_sku = derived_sku
+
+    staged_sidecar = staged_path.with_name(f"{staged_path.stem}_provenance.json")
+    sidecar_path: Path | None = None
+    sidecar_sha256: str | None = None
+    if staged_sidecar.exists() or staged_sidecar.is_symlink():
+        _ensure_no_symlink(staged_sidecar, boundary=gen_root)
+        if staged_sidecar.is_file():
+            sidecar_path = staged_sidecar
+            sidecar_sha256 = file_sha256(staged_sidecar)
+
     return AdmittedInput(
         requested_path=requested_path,
         resolved_path=staged_path,
@@ -619,16 +779,23 @@ def _build_staged_admitted_input(
         generation_id=manifest.generation_id,
         manifest_sha256=manifest_sha256,
         provenance_sha256=manifest.provenance_sha256,
-        verification_status=manifest.provenance.verification_status,
-        device_sku=_derive_device_sku(
-            device_names,
-            requested_path,
-            fallback_platform=manifest.provenance.platform,
-        ),
+        verification_status=prov.verification_status,
+        device_sku=resolved_device_sku,
         device_names=device_names,
-        runtime_fingerprint=manifest.provenance.runtime_fingerprint,
+        runtime_fingerprint=prov.runtime_fingerprint,
         allowlist_relpath=None,
         allowlist_sha256=None,
+        op_family=prov.op_family,
+        execution_mode=prov.execution_mode,
+        executed_provider=prov.executed_provider,
+        standalone_stamp=prov.standalone_stamp,
+        build_variant=prov.build_variant,
+        source_revision=prov.source_revision,
+        platform=prov.platform,
+        declared_instrumentation_kind=prov.declared_instrumentation.kind,
+        runtime_versions=_normalize_runtime_versions(prov.runtime_versions),
+        sidecar_path=sidecar_path,
+        sidecar_sha256=sidecar_sha256,
     )
 
 
@@ -873,6 +1040,36 @@ def _resolve_route2_step_d(
         raise AdmissionError(
             f"Historical allowlist verification failed for {relpath!r}: {exc}"
         ) from exc
+    sidecar_candidate = abs_path.with_name(f"{abs_path.stem}_provenance.json")
+    sidecar_path: Path | None = None
+    sidecar_sha256: str | None = None
+    sidecar_meta: dict[str, Any] = {}
+    if sidecar_candidate.exists() or sidecar_candidate.is_symlink():
+        _ensure_no_symlink(sidecar_candidate, boundary=vllm_root)
+        sidecar_relpath = sidecar_candidate.relative_to(vllm_root).as_posix()
+        if sidecar_relpath in allowlist.files:
+            try:
+                sidecar_entry = verify_historical_file(sidecar_relpath, sidecar_candidate, allowlist)
+                sidecar_sha256 = sidecar_entry.sha256
+            except (HistoricalAllowlistError, ProvenanceEnvelopeError, OSError) as exc:
+                raise AdmissionError(
+                    f"Historical allowlist verification failed for sidecar {sidecar_relpath!r}: {exc}"
+                ) from exc
+        sidecar_bytes = _read_regular_bytes_no_symlink(sidecar_candidate)
+        if sidecar_sha256 is None:
+            sidecar_sha256 = hashlib.sha256(sidecar_bytes).hexdigest()
+        sidecar_path = sidecar_candidate
+        try:
+            decoded_sidecar = json.loads(sidecar_bytes.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            decoded_sidecar = None
+        if isinstance(decoded_sidecar, Mapping):
+            sidecar_meta = _extract_optional_sidecar_metadata(decoded_sidecar)
+
+    sidecar_device_names: tuple[str, ...] = sidecar_meta.get("device_names", ())
+    derived_sku = _derive_device_sku(sidecar_device_names, abs_path)
+    resolved_sku = derived_sku or sidecar_meta.get("device_sku")
+
     return AdmittedInput(
         requested_path=abs_path,
         resolved_path=abs_path,
@@ -885,11 +1082,22 @@ def _resolve_route2_step_d(
         manifest_sha256=None,
         provenance_sha256=None,
         verification_status="historical_allowlist",
-        device_sku=_derive_device_sku((), abs_path),
-        device_names=(),
+        device_sku=resolved_sku,
+        device_names=sidecar_device_names,
         runtime_fingerprint=None,
         allowlist_relpath=relpath,
         allowlist_sha256=allowlist_sha,
+        op_family=sidecar_meta.get("op_family"),
+        execution_mode=sidecar_meta.get("execution_mode"),
+        executed_provider=sidecar_meta.get("executed_provider") or "unknown_historical",
+        standalone_stamp=sidecar_meta.get("standalone_stamp"),
+        build_variant=sidecar_meta.get("build_variant"),
+        source_revision=sidecar_meta.get("source_revision"),
+        platform=sidecar_meta.get("platform"),
+        declared_instrumentation_kind=sidecar_meta.get("declared_instrumentation_kind"),
+        runtime_versions=sidecar_meta.get("runtime_versions", ()),
+        sidecar_path=sidecar_path,
+        sidecar_sha256=sidecar_sha256,
     )
 
 
@@ -1419,6 +1627,7 @@ def _verify_and_read_external_qualified_json(
             f"Unsupported external qualification receipt schema_version={schema_ver!r} in {receipt_path}"
         )
 
+    receipt_meta = _extract_optional_sidecar_metadata(receipt_payload)
     admitted = AdmittedInput(
         requested_path=abs_table,
         resolved_path=abs_table,
@@ -1436,6 +1645,17 @@ def _verify_and_read_external_qualified_json(
         runtime_fingerprint=None,
         allowlist_relpath=None,
         allowlist_sha256=None,
+        op_family=receipt_meta.get("op_family"),
+        execution_mode=receipt_meta.get("execution_mode"),
+        executed_provider=receipt_meta.get("executed_provider"),
+        standalone_stamp=receipt_meta.get("standalone_stamp"),
+        build_variant=receipt_meta.get("build_variant"),
+        source_revision=receipt_meta.get("source_revision"),
+        platform=receipt_meta.get("platform"),
+        declared_instrumentation_kind=receipt_meta.get("declared_instrumentation_kind"),
+        runtime_versions=receipt_meta.get("runtime_versions", ()),
+        sidecar_path=receipt_path,
+        sidecar_sha256=receipt_sha,
     )
     return table_payload, admitted
 

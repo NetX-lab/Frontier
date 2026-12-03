@@ -301,20 +301,28 @@ class MoeDatasetTraining:
     """MoE profiling dataset admission and per-operator training."""
 
     def _train_model(self, model_name, df, feature_cols, target_col, persist_exact_lookup=True, **fit_arguments):
-        if (model_name != "moe_grouped_gemm"
-                or not getattr(getattr(self, "_replica_config", None), "moe_skip_padding", False)):
-            return super()._train_model(model_name, df, feature_cols, target_col, persist_exact_lookup, **fit_arguments)
-        from frontier.execution_time_predictor.moe_empty_launch import split_empty_launch_rows
-        loaded, table = split_empty_launch_rows(df)
-        self._moe_empty_training_table = table
+        input_file = fit_arguments.get("input_file")
+        prev_input_file = getattr(self, "_active_training_input_file", None)
+        if input_file is not None:
+            self._active_training_input_file = input_file
         try:
-            model = super()._train_model(
-                model_name, loaded, feature_cols, target_col, persist_exact_lookup, **fit_arguments)
+            if (model_name != "moe_grouped_gemm"
+                    or not getattr(getattr(self, "_replica_config", None), "moe_skip_padding", False)):
+                return super()._train_model(model_name, df, feature_cols, target_col, persist_exact_lookup, **fit_arguments)
+            from frontier.execution_time_predictor.moe_empty_launch import split_empty_launch_rows
+            loaded, table = split_empty_launch_rows(df)
+            self._moe_empty_training_table = table
+            try:
+                model = super()._train_model(
+                    model_name, loaded, feature_cols, target_col, persist_exact_lookup, **fit_arguments)
+            finally:
+                self._moe_empty_training_table = None
+            model._frontier_moe_empty_launch_table = table
+            self._store_model_in_cache(model_name, model._frontier_model_hash, model)
+            return model
         finally:
-            self._moe_empty_training_table = None
-        model._frontier_moe_empty_launch_table = table
-        self._store_model_in_cache(model_name, model._frontier_model_hash, model)
-        return model
+            if input_file is not None:
+                self._active_training_input_file = prev_input_file
 
     def _get_model_hash(self, model_name, df=None):
         model_hash = super()._get_model_hash(model_name, df)
