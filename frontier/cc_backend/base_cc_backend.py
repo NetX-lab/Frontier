@@ -85,11 +85,18 @@ class BaseCCBackend(ABC):
             if admission_snapshot is not None
             else getattr(config, "_admission_snapshot", None)
         )
-        self._admission_policy = (
+        explicit_policy = (
             admission_policy
             if admission_policy is not None
             else getattr(config, "_admission_policy", None)
-            or (
+        )
+        self._has_explicit_admission_policy = explicit_policy is not None
+        self._uniformity_report = getattr(config, "_uniformity_report", None)
+        self._uniformity_digest = getattr(config, "_uniformity_digest", None)
+        self._admission_policy = (
+            explicit_policy
+            if explicit_policy is not None
+            else (
                 self._admission_snapshot.policy
                 if self._admission_snapshot is not None
                 else AdmissionPolicy.strict(

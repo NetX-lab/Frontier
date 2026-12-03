@@ -510,3 +510,13 @@ Against trunk (`02df635d`), one module above the limit changes.
 | `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 6,626 | 6,701 | Forwards `_admission_policy` and `_admission_snapshot` across predictor initialization and helper calls, and routes the remaining raw `pd.read_csv` and `os.path.exists` profiling input checks through `frontier.utils.admitted_io.read_admitted_csv` and `frontier.provenance.admission.has_admitted_or_present_input`. |
 
 The edit keeps all admission logic in `frontier/provenance/admission.py` and `frontier/utils/admitted_io.py`; no new parsing or validation responsibility enters the predictor. The planned splits above remain unchanged.
+
+## Per-Role SKU Uniformity and Cache Keys (Ticket 16, 2026-12-03)
+
+Against trunk (`44f29391`), one module above the limit changes.
+
+| Module | Before (`44f29391`) | After | Change |
+| --- | ---: | ---: | --- |
+| `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 6,701 | 6,742 | Propagates `_has_explicit_admission_policy`, `_uniformity_report`, and `_uniformity_digest` from the shared manager, adds a minimal `_get_provenance_cache_identity` delegate to `cache_io.resolve_provenance_cache_identity_for_inputs`, and threads optional `provenance_cache_identity` into `_get_model_hash` and `_train_model`. |
+
+All provenance canonicalization, cache-identity hashing, and uniformity checks stay in `frontier/provenance/uniformity.py` and `frontier/execution_time_predictor/cache_io.py`. The planned splits above remain unchanged.

@@ -38,6 +38,28 @@ TRACE_FIXTURE_DIR = (
 )
 
 
+@pytest.fixture(autouse=True)
+def _restore_frontier_log_level():
+    """Restore Frontier logger levels mutated by --log_level CLI baseline runs."""
+    import logging
+
+    import frontier.logger as frontier_logger
+
+    frontier_root = logging.getLogger("frontier")
+    prev_root_level = frontier_root.level
+    prev_handler_level = (
+        frontier_logger._default_handler.level
+        if frontier_logger._default_handler is not None
+        else None
+    )
+    try:
+        yield
+    finally:
+        frontier_root.setLevel(prev_root_level)
+        if frontier_logger._default_handler is not None and prev_handler_level is not None:
+            frontier_logger._default_handler.setLevel(prev_handler_level)
+
+
 def _load_system_metrics(output_dir: Path) -> Dict[str, Any]:
     paths = sorted(output_dir.rglob("system_metrics.json"))
     if len(paths) != 1:

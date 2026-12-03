@@ -53,6 +53,12 @@ from frontier.provenance.admission import (
     RunAdmissionSnapshot,
     build_run_admission_snapshot,
 )
+from frontier.provenance.uniformity import (
+    RoleBoundInput,
+    RoleSkuSpec,
+    UniformityReport,
+    validate_run_uniformity,
+)
 from frontier.config.vllm_versions import (
     DEFAULT_VLLM_VERSION,
     UNSET,
@@ -178,12 +184,18 @@ def _attach_admission_to_cluster_config(
     cluster_config: Any,
     policy: Optional[AdmissionPolicy],
     snapshot: Optional[RunAdmissionSnapshot],
+    uniformity_report: Optional[UniformityReport] = None,
 ) -> None:
-    """Propagate consumer admission policy and pinned snapshot privately onto sub-configs."""
+    """Propagate consumer admission policy, snapshot, and uniformity report privately."""
     if cluster_config is None:
         return
+    uniformity_digest = (
+        uniformity_report.uniformity_digest if uniformity_report is not None else None
+    )
     cluster_config._admission_policy = policy
     cluster_config._admission_snapshot = snapshot
+    cluster_config._uniformity_report = uniformity_report
+    cluster_config._uniformity_digest = uniformity_digest
     for attr_name in (
         "cc_backend_config",
         "execution_time_predictor_config",
@@ -199,10 +211,14 @@ def _attach_admission_to_cluster_config(
         if child is not None:
             child._admission_policy = policy
             child._admission_snapshot = snapshot
+            child._uniformity_report = uniformity_report
+            child._uniformity_digest = uniformity_digest
             spec_cfg = getattr(child, "speculative_decoding_config", None)
             if spec_cfg is not None:
                 spec_cfg._admission_policy = policy
                 spec_cfg._admission_snapshot = snapshot
+                spec_cfg._uniformity_report = uniformity_report
+                spec_cfg._uniformity_digest = uniformity_digest
 
 
 def _role_replica_configs(cluster_config: Any) -> List[Any]:
@@ -777,16 +793,29 @@ class SimulationConfig(ABC):
         self,
         policy: Optional[AdmissionPolicy],
         snapshot: Optional[RunAdmissionSnapshot],
+        uniformity_report: Optional[UniformityReport] = None,
     ) -> None:
-        """Attach consumer admission policy and pinned snapshot privately onto sub-configs."""
+        """Attach consumer admission policy, pinned snapshot, and uniformity report privately."""
+        uniformity_digest = (
+            uniformity_report.uniformity_digest if uniformity_report is not None else None
+        )
         self._admission_policy = policy
         self._admission_snapshot = snapshot
-        _attach_admission_to_cluster_config(getattr(self, "cluster_config", None), policy, snapshot)
+        self._uniformity_report = uniformity_report
+        self._uniformity_digest = uniformity_digest
+        _attach_admission_to_cluster_config(
+            getattr(self, "cluster_config", None),
+            policy,
+            snapshot,
+            uniformity_report,
+        )
         for attr_name in ("kv_cache_transfer_config", "m2n_transfer_config"):
             child = getattr(self, attr_name, None)
             if child is not None:
                 child._admission_policy = policy
                 child._admission_snapshot = snapshot
+                child._uniformity_report = uniformity_report
+                child._uniformity_digest = uniformity_digest
 
     def _resolve_vllm_version(self) -> None:
         """Select the version spec and resolve the settings it decides.
@@ -820,18 +849,31 @@ class SimulationConfig(ABC):
         policy = AdmissionPolicy.strict(expected_vllm_version=spec.label)
         clusters = self.get_clusters()
         existing = getattr(self, "_admission_snapshot", None)
-        if existing is not None and existing.policy == policy:
-            self._propagate_admission(policy, existing)
+        existing_report = getattr(self, "_uniformity_report", None)
+        if existing is not None and existing.policy == policy and existing_report is not None:
+            self._propagate_admission(policy, existing, existing_report)
             for cluster_config in clusters.values():
-                _attach_admission_to_cluster_config(cluster_config, policy, existing)
+                _attach_admission_to_cluster_config(cluster_config, policy, existing, existing_report)
             return existing
 
         required_inputs: list[Any] = []
         optional_inputs: list[Any] = []
+        role_specs: list[RoleSkuSpec] = []
+        pinned_bindings: list[Tuple[ClusterType, str, str, Optional[str]]] = []
 
         for cluster_type, cluster_config in clusters.items():
             cc_config = getattr(cluster_config, "cc_backend_config", None)
             replica = getattr(cluster_config, "replica_config", None)
+            comp_sku = replica.device if replica is not None else None
+            net_sku = (replica.network_device or replica.device) if replica is not None else None
+            if replica is not None:
+                role_specs.append(
+                    RoleSkuSpec(
+                        cluster_type=cluster_type,
+                        compute_sku=comp_sku,
+                        network_sku=net_sku,
+                    )
+                )
             if cc_config is not None:
                 cc_type = cc_config.get_type()
                 cc_prof_dir = str(getattr(cc_config, "profiling_data_dir", "")).replace(
@@ -852,6 +894,7 @@ class SimulationConfig(ABC):
                         required_inputs.append(
                             (summary_path, ("collectives", "step5_decode_sequence"))
                         )
+                        pinned_bindings.append((cluster_type, "network", summary_path, net_sku))
                 elif cc_type == CCBackendType.VIDUR and replica is not None:
                     for attr in ("all_reduce_input_file", "send_recv_input_file"):
                         tmpl = getattr(cc_config, attr, "")
@@ -866,6 +909,7 @@ class SimulationConfig(ABC):
                             )
                             if resolved_cc:
                                 optional_inputs.append((resolved_cc, "collectives"))
+                                pinned_bindings.append((cluster_type, "network", resolved_cc, net_sku))
 
             if replica is None:
                 continue
@@ -874,6 +918,7 @@ class SimulationConfig(ABC):
             proposer_file = getattr(spec_cfg, "decode_draft_proposer_latency_profile_file", "") if spec_cfg else ""
             if proposer_file:
                 required_inputs.append((proposer_file, None, "proposer_profile"))
+                pinned_bindings.append((cluster_type, "compute", proposer_file, comp_sku))
 
             pred_cfg = getattr(cluster_config, "execution_time_predictor_config", None)
             if (
@@ -912,26 +957,36 @@ class SimulationConfig(ABC):
                 )
                 if paths.compute:
                     optional_inputs.append((paths.compute, "linear_op"))
+                    pinned_bindings.append((cluster_type, "compute", paths.compute, comp_sku))
                 if paths.moe and model_cfg.is_moe:
                     optional_inputs.append((paths.moe, "moe"))
+                    pinned_bindings.append((cluster_type, "compute", paths.moe, comp_sku))
                 if paths.attention:
                     if attn_family == "dsa_attention":
                         from frontier.execution_time_predictor.dsa_predictor import dsa_input_path
                         attn_path = dsa_input_path(paths.attention)
                         optional_inputs.append((attn_path, attn_family_candidates))
+                        pinned_bindings.append((cluster_type, "compute", attn_path, comp_sku))
                         full_dummy = str(Path(attn_path).with_name("dsa_full_dummy.json"))
                         optional_inputs.append((full_dummy, None, "dsa_full_dummy"))
+                        pinned_bindings.append((cluster_type, "compute", full_dummy, comp_sku))
                     elif attn_family == "dsv4_attention":
                         from frontier.execution_time_predictor.dsv4_predictor import dsv4_input_path
-                        optional_inputs.append((dsv4_input_path(paths.attention), attn_family_candidates))
+                        resolved_dsv4 = dsv4_input_path(paths.attention)
+                        optional_inputs.append((resolved_dsv4, attn_family_candidates))
+                        pinned_bindings.append((cluster_type, "compute", resolved_dsv4, comp_sku))
                     else:
                         optional_inputs.append((paths.attention, attn_family_candidates))
+                        pinned_bindings.append((cluster_type, "compute", paths.attention, comp_sku))
                 if paths.all_reduce:
                     optional_inputs.append((paths.all_reduce, "collectives"))
+                    pinned_bindings.append((cluster_type, "network", paths.all_reduce, net_sku))
                 if paths.send_recv:
                     optional_inputs.append((paths.send_recv, "collectives"))
+                    pinned_bindings.append((cluster_type, "network", paths.send_recv, net_sku))
                 if paths.cpu_overhead and not getattr(pred_cfg, "skip_cpu_overhead_modeling", False):
                     optional_inputs.append((paths.cpu_overhead, "cpu_overhead"))
+                    pinned_bindings.append((cluster_type, "compute", paths.cpu_overhead, comp_sku))
 
             for common_name, common_fam in (
                 ("kernel_gap", "kernel_gap"),
@@ -952,6 +1007,7 @@ class SimulationConfig(ABC):
                 )
                 if common_path:
                     optional_inputs.append((common_path, common_fam))
+                    pinned_bindings.append((cluster_type, "compute", common_path, comp_sku))
 
             if model_cfg.get_num_gdn_layers() > 0:
                 gdn_path = substitute_input_path(
@@ -963,6 +1019,7 @@ class SimulationConfig(ABC):
                 )
                 if gdn_path:
                     optional_inputs.append((gdn_path, "gdn_attention"))
+                    pinned_bindings.append((cluster_type, "compute", gdn_path, comp_sku))
 
         if self.is_disaggregated_mode():
             kv_cfg = getattr(self, "kv_cache_transfer_config", None)
@@ -983,6 +1040,10 @@ class SimulationConfig(ABC):
                         )
                         if nixl_path:
                             required_inputs.append((nixl_path, "nixl_kv_read"))
+                            nixl_net_sku = prefill_replica.network_device or prefill_replica.device
+                            pinned_bindings.append(
+                                (ClusterType.PREFILL, "network", nixl_path, nixl_net_sku)
+                            )
 
         snapshot = build_run_admission_snapshot(
             required_inputs,
@@ -990,9 +1051,26 @@ class SimulationConfig(ABC):
             vllm_version_label=spec.label,
             optional_inputs=optional_inputs,
         )
-        self._propagate_admission(policy, snapshot)
+        bound_inputs: list[RoleBoundInput] = []
+        for b_cluster, b_domain, b_path, b_sku in pinned_bindings:
+            admitted_entry = snapshot.lookup(b_path)
+            if admitted_entry is not None:
+                bound_inputs.append(
+                    RoleBoundInput(
+                        cluster_type=b_cluster,
+                        domain=b_domain,
+                        admitted=admitted_entry,
+                        expected_sku=b_sku,
+                    )
+                )
+        uniformity_report = validate_run_uniformity(
+            bound_inputs,
+            role_specs=role_specs,
+            expected_vllm_version=spec.label,
+        )
+        self._propagate_admission(policy, snapshot, uniformity_report)
         for cluster_config in clusters.values():
-            _attach_admission_to_cluster_config(cluster_config, policy, snapshot)
+            _attach_admission_to_cluster_config(cluster_config, policy, snapshot, uniformity_report)
         return snapshot
 
     def _resolve_decode_cuda_graph_mode(self) -> str:
@@ -1156,6 +1234,7 @@ class SimulationConfig(ABC):
                 cluster_config,
                 getattr(self, "_admission_policy", None),
                 getattr(self, "_admission_snapshot", None),
+                getattr(self, "_uniformity_report", None),
             )
         return clusters
 

@@ -105,6 +105,7 @@ def _train_gdn(
     *,
     device: str = "cpu",
     measurement_type: str = "DEVICE_EVENT",
+    device_sku: str | None = None,
 ) -> Path:
     dataset_path = tmp_path / "gdn.csv"
     dataset_path.parent.mkdir(parents=True, exist_ok=True)
@@ -116,6 +117,7 @@ def _train_gdn(
     stage_existing_test_files(
         [dataset_path],
         producer_family="gdn_attention",
+        device_sku=device_sku or ("mi355x" if device == "cpu" else device),
         measurement_family=measurement_type,
     )
     output = tmp_path / "gdn_models"
@@ -139,7 +141,7 @@ def _train_gdn(
 def _write_production_profile_fixture(
     root: Path,
     *,
-    device: str = "a100",
+    device: str = "mi355x",
     measurement_type: str = "CUDA_EVENT",
 ) -> tuple[Path, Path, Path]:
     """Write a minimal standard profile set for the real manager constructor."""
@@ -178,7 +180,8 @@ def _write_production_profile_fixture(
         }.items():
             row[f"time_stats.{op_name}.median"] = value
         linear_rows.append(row)
-    linear_path = root / "linear_op.csv"
+    suffix = "_device_event" if measurement_type == "DEVICE_EVENT" else ""
+    linear_path = root / f"linear_op{suffix}.csv"
     linear_fields = sorted({key for row in linear_rows for key in row})
     with linear_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=linear_fields)
@@ -187,6 +190,9 @@ def _write_production_profile_fixture(
     stage_existing_test_files(
         [linear_path],
         producer_family="linear_op",
+        device_sku=device,
+        platform="rocm" if device == "mi355x" else None,
+        executed_provider="vllm_rocm_linear" if device == "mi355x" else None,
         measurement_family=measurement_type,
     )
 
@@ -218,7 +224,7 @@ def _write_production_profile_fixture(
                 "time_stats.attn_kv_cache_save.median": 0.01,
             }
         )
-    attention_path = root / "attention.csv"
+    attention_path = root / f"attention{suffix}.csv"
     attention_fields = sorted({key for row in attention_rows for key in row})
     with attention_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=attention_fields)
@@ -227,6 +233,9 @@ def _write_production_profile_fixture(
     stage_existing_test_files(
         [attention_path],
         producer_family="attention",
+        device_sku=device,
+        platform="rocm" if device == "mi355x" else None,
+        executed_provider="standalone_vllm_rocm" if device == "mi355x" else None,
         measurement_family=measurement_type,
     )
 
@@ -261,7 +270,7 @@ def _write_production_profile_fixture(
                 "time_stats.moe_grouped_gemm.median": 0.12,
             }
         )
-    moe_path = root / "moe.csv"
+    moe_path = root / f"moe{suffix}.csv"
     moe_fields = sorted({key for row in moe_rows for key in row})
     with moe_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=moe_fields)
@@ -270,10 +279,17 @@ def _write_production_profile_fixture(
     stage_existing_test_files(
         [moe_path],
         producer_family="moe",
+        device_sku=device,
+        platform="rocm" if device == "mi355x" else None,
+        executed_provider="vllm_fused" if device == "mi355x" else None,
         measurement_family=measurement_type,
     )
 
-    return linear_path, attention_path, moe_path
+    return (
+        root / "linear_op.csv",
+        root / "attention.csv",
+        root / "moe.csv",
+    )
 
 
 def _batch(*, phase: str) -> SimpleNamespace:
@@ -546,10 +562,10 @@ def test_hybrid_gdn_real_simulator_cpu_e2e(tmp_path: Path, monkeypatch) -> None:
 
     model = _qwen35_fixture_config()
     model._model_name = "pr31_hybrid_fixture"
-    gdn_output = _train_gdn(tmp_path / "gdn")
+    gdn_output = _train_gdn(tmp_path / "gdn", device="mi355x")
     gdn = GDNPredictor.from_directory(
         gdn_output,
-        device="cpu",
+        device="mi355x",
         tensor_parallel_size=1,
         measurement_type="DEVICE_EVENT",
         model_architecture_profile="qwen3_5_moe",
@@ -571,8 +587,8 @@ def test_hybrid_gdn_real_simulator_cpu_e2e(tmp_path: Path, monkeypatch) -> None:
 
     replica = ReplicaConfig(
         model_name=model._model_name,
-        device="a100",
-        network_device="a100_pairwise_nvlink",
+        device="mi355x",
+        network_device="mi355x_ubb",
         attn_tensor_parallel_size=1,
         moe_tensor_parallel_size=1,
         moe_expert_parallel_size=1,
@@ -808,11 +824,13 @@ def test_hybrid_gdn_production_constructor_cpu_e2e(
     gdn_root = tmp_path / "gdn"
     gdn_output = _train_gdn(
         gdn_root,
-        device="a100",
-        measurement_type="CUDA_EVENT",
+        device="mi355x",
+        measurement_type="DEVICE_EVENT",
     )
     linear_path, attention_path, moe_path = _write_production_profile_fixture(
-        tmp_path / "profiles"
+        tmp_path / "profiles",
+        device="mi355x",
+        measurement_type="DEVICE_EVENT",
     )
 
     original_create_from_name = BaseModelConfig.create_from_name
@@ -830,8 +848,8 @@ def test_hybrid_gdn_production_constructor_cpu_e2e(
 
     replica = ReplicaConfig(
         model_name=model._model_name,
-        device="a100",
-        network_device="a100_pairwise_nvlink",
+        device="mi355x",
+        network_device="mi355x_ubb",
         attn_tensor_parallel_size=1,
         moe_tensor_parallel_size=1,
         moe_expert_parallel_size=1,
@@ -914,8 +932,8 @@ def test_hybrid_gdn_production_constructor_cpu_e2e(
     assert manager is not None
     assert predictor._model_manager is manager
     assert predictor._gdn_predictor is not None
-    assert predictor._gdn_predictor.identity["measurement_type"] == "CUDA_EVENT"
-    assert predictor._models_eager
+    assert predictor._gdn_predictor.identity["measurement_type"] == "DEVICE_EVENT"
+    assert predictor._models_device_event
     assert set(predictor._monolithic_routing_details) == set(
         simulator._clusters[ClusterType.MONOLITHIC].replicas
     )

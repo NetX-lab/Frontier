@@ -131,6 +131,7 @@ class SklearnMoEExecutionTimePredictor(
             family, model_name, precision_key=precision.name,
             requested_identity=identity,
             native_binding=native_binding,
+            cluster_type=getattr(self, "_cluster_type", None),
         )
         if model is None:
             raise ValueError(f"Step measured {model_name} {precision.name} layer {metadata.attention_spec.global_layer_id} coverage is unavailable")
@@ -1508,6 +1509,7 @@ class SklearnMoEExecutionTimePredictor(
                 model = self._model_manager._get_family_model(
                     self._measurement_family_name(self._active_measurement_type), name,
                     precision_key=metadata.model_precision.name,
+                    cluster_type=getattr(self, "_cluster_type", None),
                 )
                 if model is None:
                     raise ValueError(f"Step measured stage has unavailable source boundary coverage: {name}")

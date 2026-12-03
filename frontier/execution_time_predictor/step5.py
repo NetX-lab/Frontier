@@ -453,6 +453,11 @@ def load_step5_attention_input_union(
                 policy=effective_admission_policy,
                 snapshot=effective_admission_snapshot,
                 producer_family="step5_attention",
+                include_provenance=True,
+                compute_sku=replica.device,
+                network_sku=replica.network_device or replica.device,
+                uniformity_digest=getattr(manager, "_uniformity_digest", None),
+                include_manifest_identity=(effective_admission_snapshot is not None),
             )
         policy = {name: getattr(scheduler, name) for name in (
             "block_size", "max_model_len", "max_tokens_in_batch", "batch_size_cap",
@@ -520,13 +525,40 @@ def load_step5_attention_input_union(
 
 def step5_attention_input_hash(manager, frame, predictor_config, measurement_type):
     """Reuse the existing root hash only for this validated union and fit config."""
+    from frontier.execution_time_predictor.cache_io import resolve_provenance_cache_identity_for_inputs
+
     entry = getattr(manager, "_step5_attention_inputs", {}).get(measurement_type)
     config_identity = str(sorted(manager._get_hash_relevant_config(predictor_config).items()))
     if entry is not None and entry.frame is frame and entry.hash_config == config_identity:
         return entry.root_hash
+    snapshot = getattr(manager, "_admission_snapshot", None)
+    policy = getattr(manager, "_admission_policy", None)
+    has_explicit_policy = bool(
+        getattr(manager, "_has_explicit_admission_policy", policy is not None)
+    )
+    identity_meta = getattr(frame, "attrs", {}).get("measurement_identity", {})
+    attention_inputs = identity_meta.get("attention_inputs") or ()
+    input_paths = tuple(
+        item.get("path") for item in attention_inputs if isinstance(item, dict) and item.get("path")
+    )
+    prov_id = resolve_provenance_cache_identity_for_inputs(
+        snapshot=snapshot,
+        policy=policy,
+        has_explicit_policy=has_explicit_policy,
+        paths=input_paths,
+        producer_family="step5_attention",
+        uniformity_digest=getattr(manager, "_uniformity_digest", None),
+        include_manifest_identity=(snapshot is not None),
+    )
+    hash_kwargs = (
+        {"provenance_cache_identity": prov_id}
+        if prov_id is not None
+        else {}
+    )
     root_hash = manager._get_model_hash(
         "step5_layer_e2e", frame, predictor_config,
         manager._get_profiling_precision_from_df(frame), measurement_type,
+        **hash_kwargs,
     )
     if entry is not None and entry.frame is frame:
         entry.hash_config, entry.root_hash = config_identity, root_hash

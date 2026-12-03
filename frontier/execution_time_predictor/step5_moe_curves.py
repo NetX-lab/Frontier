@@ -73,8 +73,11 @@ class Step5MoEOperatorCurves:
                 continue
             precision, identity = step5_operator_binding(self, metadata, op.name,
                 context=binding["native_context"])
-            model = self._model_manager._get_family_model(family, op.name,
-                precision_key=precision.name, requested_identity=identity, native_binding=binding)
+            model = self._model_manager._get_family_model(
+                family, op.name,
+                precision_key=precision.name, requested_identity=identity, native_binding=binding,
+                cluster_type=getattr(self, "_cluster_type", None),
+            )
             if model is None or not hasattr(model, "_frontier_moe_curve_support"):
                 raise ValueError(f"Step curve binding lacks paired source operator {op.name}")
 
