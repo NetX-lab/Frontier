@@ -41,6 +41,7 @@ def job_summary(directory, dp):
         producer_family="collectives",
         measurement_family="CUDA_EVENT",
         vllm_version_label="step-5-preview",
+        device_sku="h200",
     )
     return path
 
@@ -197,6 +198,7 @@ def test_candidate_replaces_all_pooled_keys_preserving_tp_and_eager_curves(tmp_p
         producer_family="step5_decode_sequence",
         measurement_family="CUDA_EVENT",
         vllm_version_label="step-5-preview",
+        device_sku="h200",
     )
     original = MeasuredCCBackend(MeasuredCCBackendConfig(summary_csv_path=str(base_path),
                                                          collective_scaling_factors={}),
@@ -357,6 +359,7 @@ def test_postrun_analyzer_reads_real_geometry_outputs_and_builds_both_candidates
             producer_family="step5_decode_sequence",
             measurement_family="CUDA_EVENT",
             vllm_version_label="step-5-preview",
+            device_sku="h200",
         )
         checks = admission.candidate_backend_checks(base, candidate_path, rows[geometry], geometry)
         assert checks["passed"]

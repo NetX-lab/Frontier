@@ -498,6 +498,7 @@ def test_pooled_summary_keeps_each_jobs_dp_curves_and_tp_sizes(tmp_path, network
             producer_family="collectives",
             measurement_family="CUDA_EVENT",
             vllm_version_label="step-5-preview",
+            device_sku=network_device.split("_")[0],
         )
         alone = load(source)
         assert {key[1] for key in alone._curves} == {"tp"}

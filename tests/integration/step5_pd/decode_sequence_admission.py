@@ -596,6 +596,7 @@ def main() -> int:
                     producer_family="step5_decode_sequence",
                     measurement_family="CUDA_EVENT",
                     vllm_version_label="step-5-preview",
+                    device_sku="h200",
                 )
                 result["candidates"][geometry]["backend_checks"] = candidate_backend_checks(
                     bases[geometry], staged, rows[geometry], geometry)
@@ -608,6 +609,7 @@ def main() -> int:
                     producer_family="step5_decode_sequence",
                     measurement_family="CUDA_EVENT",
                     vllm_version_label="step-5-preview",
+                    device_sku="h200",
                 )
                 # The backend checks loaded the staged file; report the durable
                 # candidate path in describe_curves after the same rows publish.

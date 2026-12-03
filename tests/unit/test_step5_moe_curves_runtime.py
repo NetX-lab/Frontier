@@ -365,11 +365,18 @@ def test_actual_shared_pd_constructors_and_both_results_use_unseen_curves(runtim
         alternative._frontier_measurement_identity = manager._canonical_measurement_identity(alternative_identity)
         with pytest.MonkeyPatch.context() as patch:
             patch.setattr(manager, '_active_measurement_type', MeasurementType.KERNEL_ONLY)
+            patch.setattr(manager, '_active_training_cluster_type', role, raising=False)
             registry = manager._contract_model_registry('kernel_only')
             precision_registry = manager._contract_precision_registry('kernel_only')
+            cluster_models = manager._cluster_models_store()
+            cluster_precision = manager._cluster_precision_store()
             patch.setattr(manager, '_trained_models_kernel_only_by_contract', dict(registry))
             patch.setattr(manager, '_models_by_precision_kernel_only_by_contract',
                 {precision: dict(models) for precision, models in precision_registry.items()})
+            patch.setattr(manager, '_cluster_models_by_family',
+                {key: dict(models) for key, models in cluster_models.items()}, raising=False)
+            patch.setattr(manager, '_cluster_precision_models_by_family',
+                {key: dict(models) for key, models in cluster_precision.items()}, raising=False)
             manager._store_model_precision('moe_grouped_gemm',
                 alternative_identity['operator_precision'], alternative)
             candidates = predictor._step5_native_expert_models('kernel_only', group)
