@@ -1,0 +1,196 @@
+"""The Frontier rank operand matches physical shards and the backend prices it once."""
+import json
+from math import lcm
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
+from frontier.cc_backend.backends.measured_cc_backend import MeasuredCCOutOfRangeError
+from frontier.execution_time_predictor.step5_moe_curves import _validate_cross_server_dp_admission
+from frontier.operators.families import get_comm_operator
+from frontier.operators.sequence_parallel_moe import supports_ranked_collectives
+from frontier.scheduler.utils.ep_wave_inputs import DPForwardShape
+from frontier.types import ClusterType
+from tests.unit.test_collective_scaling_factors import backend as fixed_backend
+from tests.unit.test_collective_sim_single_server_route import TP_TABLE, _htsim, _write_table
+from tests.unit.test_comm_operator_families import _predictor
+from tests.unit.test_dsv4_source_execution import RecordingCCBackend
+from tests.unit.test_ep_dispatch_group import BINARY, DISPATCH, SIZES
+from tests.unit.test_measured_cc_backend_step5 import _dp_row
+from tests.unit.test_moe_all2all_backend import _pricer
+from tests.unit.test_sequence_parallel_moe_comm import context
+
+SUBMODULE = BINARY.parents[2] / "python/collective_sim_core"
+needs_collective_sim = pytest.mark.skipif(not SUBMODULE.is_dir(), reason="initialize collective-sim")
+
+
+def cross(tmp_path, **settings):
+    return _htsim(tmp_path, servers=2, attn_tp=8, attn_dp=2, table=TP_TABLE, **settings)
+
+
+def record(backend, monkeypatch):
+    runner = Mock(return_value={"predicted_time_ms": 2.5})  # raw_runner_payload is optional
+    monkeypatch.setattr(backend._collective_sim, "predict_collective_time", runner)
+    return runner
+
+
+@needs_collective_sim
+def test_rank_order_graph_and_tensor_boundaries_are_distinct_lru_keys(tmp_path, monkeypatch):
+    backend = cross(tmp_path, prediction_cache_size=2, factors={"decode_dp_allgather": 3.0})
+    run = record(backend, monkeypatch)
+    a, b = (16, 32), (8, 4)
+    for payload, graph in [((a, b), False), ((a, b), True), ((a, b), True), ((b, a), False), ((a, b), False)]:
+        assert backend.predict_ranked_collective("allgather", payload, 2, comm_domain="ATTN_DP", cuda_graph=graph) == 7.5
+    assert list(backend._prediction_cache) == [
+        ("allgather", payload, False, "DP", (0, 8), (8, 1, 2, 1)) for payload in ((b, a), (a, b))]
+    assert [c.args[0]["collective"]["rank_tensor_bytes"] for c in run.call_args_list] == [(a, b), (a, b), (b, a), (a, b)]
+    for call in run.call_args_list:
+        spec = call.args[0]["collective"]
+        assert "tensor_bytes" not in spec and "participant_ranks" not in spec and spec["domain_dims"] == ["DP"]
+    stats = backend.get_runtime_stats()
+    assert (stats["calls"], stats["distinct_full_keys"], stats["hits"], stats["misses"], stats["evictions"], stats["runner_launches"]) == (5, 3, 1, 4, 2, 4)
+    assert stats["total_wall_s"] >= stats["cold_runner_wall_s"] > 0
+
+
+@needs_collective_sim
+def test_scalar_dp_combine_and_ranked_api_share_one_unscaled_price(tmp_path, monkeypatch):
+    backend = cross(tmp_path, factors={"decode_dp_reduce_scatter": 2})
+    run = record(backend, monkeypatch)
+    assert backend.predict_dp_rows("reduce_scatter", (4, 1), 8192, True, "ATTN_DP") == 5
+    assert backend.predict_ranked_collective("reduce_scatter", ((32768,), (8192,)), 2,
+                                             comm_domain="ATTN_DP", cuda_graph=True) == 5
+    with pytest.raises(NotImplementedError, match="per-tensor"):
+        backend.predict_dp_rows("allgather", (4, 1), 4288, True, "ATTN_DP")
+    run.assert_called_once()
+    assert run.call_args.args[0]["collective"]["kind"] == "reducescatter"
+
+
+@needs_collective_sim
+def test_allreduce_separates_graph_mode_without_a_synthetic_charge(tmp_path, monkeypatch):
+    backend = cross(tmp_path)
+    run = record(backend, monkeypatch)
+    for mode in (False, True, True):
+        assert backend.predict_allreduce(256, 2, comm_domain="ATTN_DP", cuda_graph=mode) == 2.5
+    assert run.call_count == 2 and {key[:3] for key in backend._prediction_cache} == {
+        ("allreduce", 256, False), ("allreduce", 256, True)}
+
+
+@needs_collective_sim
+def test_singleton_and_invalid_ranked_operands_leave_all_stats_unchanged(tmp_path):
+    backend = cross(tmp_path, nchannels=16)
+    before = backend.get_prediction_cache_stats(), backend.get_runtime_stats()
+    assert backend.predict_ranked_collective("allgather", ((100,),), 1, comm_domain="EP") == 0
+    for payload in ((), ((1,),), ((True,), (1,)), ((8,), (0, 1))):
+        with pytest.raises(ValueError, match="rank_tensor_bytes"):
+            backend.predict_ranked_collective("allgather", payload, 2, comm_domain="EP")
+    with pytest.raises(ValueError, match="one-plan bound"):
+        backend.predict_ranked_collective("allgather", ((8,) * 11,) * 2, 2, comm_domain="ATTN_DP")
+    assert (backend.get_prediction_cache_stats(), backend.get_runtime_stats()) == before
+
+
+@needs_collective_sim
+def test_measured_uniform_dp_uses_graph_curve_and_never_runs_unequal_or_uncovered(tmp_path, monkeypatch):
+    groups = json.dumps([[0, 4], [1, 5], [2, 6], [3, 7]])
+    table = _write_table(tmp_path / "measured.csv", [
+        dict(_dp_row("all_gatherv", [2, 2], width, us, graph, rails=4), group_ranks=groups)
+        for width, graph, us in ((8256, True, 30), (8256, False, 10), (4288, False, 20))
+    ])
+    backend = _htsim(tmp_path, servers=1, attn_dp=2, attn_tp=4, table=table, single_server_price_source="measured",
+                     allgather_model="hierarchical", factors={"decode_dp_allgather": 2})
+    runner = record(backend, monkeypatch)
+    one = (8192, 32, 32)
+    two = tuple(2*v for v in one)
+    for graph, expected in ((True, .060), (False, .020)):
+        assert backend.predict_ranked_collective("allgather", (two, two), 2, comm_domain="ATTN_DP", cuda_graph=graph) == expected
+    with pytest.raises(MeasuredCCOutOfRangeError):
+        backend.predict_ranked_collective("allgather", (one, one), 2, comm_domain="ATTN_DP")
+    # A scalar divisible by both recorded DP row widths cannot identify the measured tensor layout.
+    ambiguous = (lcm(8256, 4288),)
+    with pytest.raises(MeasuredCCOutOfRangeError):
+        backend.predict_ranked_collective("allgather", (ambiguous, ambiguous), 2, comm_domain="ATTN_DP")
+    with pytest.raises(NotImplementedError, match="Unequal measured"):
+        backend.predict_ranked_collective("allgather", (one, two), 2, comm_domain="ATTN_DP")
+    assert backend.ranked_collective_diagnostics("allgather", (two, two), 2, comm_domain="ATTN_DP") == {}
+    runner.assert_not_called()
+
+
+@pytest.mark.parametrize("backend", [Mock(), SimpleNamespace(), RecordingCCBackend(), fixed_backend(ClusterType.DECODE, {})])
+def test_only_class_declared_ranked_backends_opt_in(backend):
+    backend.predict_ranked_collective = Mock()
+    assert not supports_ranked_collectives(backend)
+
+
+@needs_collective_sim
+@pytest.mark.parametrize("layer,dispatch_bytes", [(88, 8256), (3, 4288)], ids=["bf16", "fp8"])
+def test_step_predictor_prices_unequal_dp_rows_on_one_server(tmp_path, monkeypatch, layer, dispatch_bytes):
+    rows = (6, 1)
+    groups = json.dumps([[0, 4], [1, 5], [2, 6], [3, 7]])
+    table = _write_table(tmp_path / "measured.csv", [
+        dict(_dp_row("all_gatherv", rows, dispatch_bytes, 25, rails=4), group_ranks=groups),
+        dict(_dp_row("reduce_scatterv", rows, 8192, 10, rails=4), group_ranks=groups),
+    ])
+    pricer = _pricer(layer)
+    backend = pricer._cc_backend = _htsim(
+        tmp_path, servers=1, attn_tp=4, attn_dp=2, table=table, single_server_price_source="measured",
+        factors={"decode_dp_allgather": 2, "decode_dp_reduce_scatter": 3},
+    )
+    runner = record(backend, monkeypatch)
+    times = pricer._predict_dp_dispatch_combine_times(SimpleNamespace(dp_forward_shape=DPForwardShape(rows, False)))
+    assert times[DISPATCH] == backend.predict_dp_rows("allgather", rows, dispatch_bytes, False, "ATTN_DP") == .050
+    assert times["expert_parallel_alltoall_combine"] == backend.predict_dp_rows(
+        "reduce_scatter", rows, 8192, False, "ATTN_DP") == .030
+    runner.assert_not_called()
+
+
+@needs_collective_sim
+@pytest.mark.parametrize("layer,widths", [(3, (4096, 32, 32, 128)), (88, (8192, 32, 32))])
+def test_step_predictor_keeps_native_tensor_layout(tmp_path, monkeypatch, layer, widths):
+    pricer = _pricer(layer)  # has no _cluster_type
+    backend = pricer._cc_backend = cross(tmp_path)
+    run = record(backend, monkeypatch)
+    pricer._predict_dp_dispatch_combine_times(SimpleNamespace(dp_forward_shape=DPForwardShape((6, 1), False)))
+    specs = [call.args[0]["collective"] for call in run.call_args_list]
+    assert [c["rank_tensor_bytes"] for c in specs] == [(tuple(x*6 for x in widths), widths), ((49152,), (8192,))]
+
+
+@needs_collective_sim
+@pytest.mark.parametrize("name,graph,lanes", [(DISPATCH, False, [65, 8, 1, 16]),
+    ("expert_parallel_alltoall_combine", False, [65, 8, 1, 16]), (DISPATCH, True, [8]*4)])
+def test_ep_predictor_expands_dp_then_tp(tmp_path, monkeypatch, name, graph, lanes):
+    ctx = context(lanes[0], lanes=lanes)
+    predictor = _predictor()
+    backend = predictor._cc_backend = _htsim(tmp_path, servers=4, attn_dp=4, attn_tp=8, table=TP_TABLE)
+    monkeypatch.setattr(predictor, "_replays_cuda_graph", lambda batch: graph)
+    run = record(backend, monkeypatch)
+    assert predictor._predict_comm_operator_with_context(get_comm_operator(name), ctx) == 2.5
+    spec = run.call_args.args[0]["collective"]
+    widths = SIZES if name == DISPATCH else SIZES[:1]
+    assert spec["rank_tensor_bytes"] == tuple(tuple(((n+7)//8)*w for w in widths) for n in lanes for _ in range(8))
+    assert spec["participant_ranks"] == list(range(32)) and next(iter(backend._prediction_cache))[2] == graph
+
+
+@needs_collective_sim
+def test_step_admission_checks_resolved_dp_ranks(tmp_path):
+    _validate_cross_server_dp_admission(cross(tmp_path), 2)
+    for backend in (cross(tmp_path, placement_order="DP,TP,CP,EP"), cross(tmp_path, allgather_model="hierarchical"), Mock()):
+        with pytest.raises(ValueError, match="resolved cross-server DP"):
+            _validate_cross_server_dp_admission(backend, 2)
+
+
+@pytest.mark.skipif(not BINARY.is_file(), reason="requires built collective-sim")
+def test_native_dp_reduce_runs_all_eight_rails(tmp_path, monkeypatch):
+    backend = cross(tmp_path, runner_stop_on_finished=True)
+    native = backend._collective_sim.predict_collective_time
+    receipts = []
+
+    def capture(*args, **kwargs):
+        result = native(*args, **kwargs)
+        receipts.append(result["raw_runner_payload"])
+        return result
+
+    monkeypatch.setattr(backend._collective_sim, "predict_collective_time", capture)
+    assert backend.predict_dp_rows("reduce_scatter", (5, 1), 8192, False, "ATTN_DP") > 0
+    receipt, = receipts
+    assert receipt["expected_flows"] == receipt["finished_flows"] > 0
+    assert receipt["rank_tensor_bytes"] == [[40960], [8192]] and receipt["tm_total_bytes"] == 8 * (40960 + 8192)

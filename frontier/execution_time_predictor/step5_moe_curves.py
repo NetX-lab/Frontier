@@ -9,10 +9,19 @@ from frontier.execution_time_predictor.prediction_model_registry import Predicti
 from frontier.execution_time_predictor.step5_cost import step5_layer_metadata, step5_operator_binding
 from frontier.moe_gating_runtime import get_moe_gating_prediction_model_name
 from frontier.moe_load_imbalance import require_operator_curves, moe_source_local_features
+from frontier.operators.sequence_parallel_moe import supports_ranked_collectives
 from frontier.operators.families import get_comm_operator, get_moe_profiling_operators
-from frontier.profiling.collectives.vllm_forward_collectives import DTYPE_BYTES, step5_dispatch_row
+from frontier.profiling.collectives.vllm_forward_collectives import DTYPE_BYTES, bytes_per_row, step5_dispatch_row
 from frontier.profiling.moe.routed_layer_groups import resolve_routed_layer_groups
 from frontier.types import MeasurementType
+
+
+def _validate_cross_server_dp_admission(backend, dp):
+    from frontier.cc_backend.backends.collective_sim_cc_backend import CollectiveSimCCBackend
+
+    if not (isinstance(backend, CollectiveSimCCBackend) and supports_ranked_collectives(backend)
+            and backend.supports_cross_server_dp_collectives(dp)):
+        raise ValueError("Step operator_curves require measured DP communication or a resolved cross-server DP ring")
 
 
 class Step5MoEOperatorCurves:
@@ -75,8 +84,10 @@ class Step5MoEOperatorCurves:
         replica, context = self._replica_config, binding["native_context"]
         measured_backend = (None if self._cc_backend is None
                             else self._cc_backend.measured_backend_for("ATTN_DP", replica.attn_dp))
-        if measured_backend is None or replica.moe_all2all_backend != "allgather_reducescatter":
+        if replica.moe_all2all_backend != "allgather_reducescatter":
             raise ValueError("Step operator_curves require measured allgather_reducescatter communication")
+        if measured_backend is None:
+            _validate_cross_server_dp_admission(self._cc_backend, replica.attn_dp)
         measured = PredictionModelRegistry._measurement_identity(model)
         fp8 = measured["operator_precision"] == "FP8"
         block = self._model_config.quantization_config.weight_block_size[1] if fp8 else None
@@ -113,8 +124,11 @@ class Step5MoEOperatorCurves:
                         or layout["dtype"] != tensor["dtype"]
                         or layout["element_size"] != tensor["element_size"]):
                     raise ValueError("Step curve layout differs from measured dispatch")
-        row_bytes = sum(width * DTYPE_BYTES[dtype] for width, dtype in zip(columns, dtypes))
-        policy = graph_policy(global_vars.get_decode_cuda_graph_mode())
+        if measured_backend is None:
+            return
+        row_bytes = bytes_per_row(columns, dtypes)
+        mode = getattr(replica, "resolved_decode_cuda_graph_mode", None)
+        policy = graph_policy(mode if mode is not None else global_vars.get_decode_cuda_graph_mode())
         modes = {False, policy.uniform_decode == "FULL"}
         keys = {tuple(curve["key"]) for curve in measured_backend.describe_curves()}
         for operation, width in (("all_gatherv", row_bytes),

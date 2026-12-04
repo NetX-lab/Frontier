@@ -6254,14 +6254,19 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 comm_domain=comm_domain,
                 source_stage=ctx.pipeline_stage,
             )
-        from frontier.operators.sequence_parallel_moe import ep_dispatch_group_bytes, measured_collective_time
-
-        measured_ms = measured_collective_time(
-            operator, ctx, self._cc_backend, data_size_bytes,
-            cuda_graph=self._replays_cuda_graph(ctx.batch),
+        from frontier.operators.sequence_parallel_moe import (
+            ep_dispatch_group_bytes, ep_rank_tensor_bytes, measured_collective_time, supports_ranked_collectives,
         )
+
+        cuda_graph = self._replays_cuda_graph(ctx.batch)
+        measured_ms = measured_collective_time(operator, ctx, self._cc_backend, data_size_bytes, cuda_graph=cuda_graph)
         if measured_ms is not None:
             return measured_ms
+        if supports_ranked_collectives(self._cc_backend):
+            shards = ep_rank_tensor_bytes(operator, collective_alias, ctx, cuda_graph)
+            if shards is not None:
+                return self._cc_backend.predict_ranked_collective(collective_alias, shards, num_devices,
+                    cluster_type=ctx.cluster_type, comm_domain=comm_domain, cuda_graph=cuda_graph)
 
         if collective_alias == "allreduce":
             if num_devices is None:
@@ -6273,7 +6278,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 num_devices=num_devices,
                 cluster_type=ctx.cluster_type,
                 comm_domain=comm_domain,
-                cuda_graph=self._replays_cuda_graph(ctx.batch),
+                cuda_graph=cuda_graph,
             )
             if operator.apply_allreduce_launch_overhead_strip:
                 if comm_domain is None:
