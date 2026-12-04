@@ -28,8 +28,17 @@ carried over unchanged. A run row whose identity equals a base row is not
 added: the base keeps its measurement, and the receipt lists the run row's
 location and measurements under `repeated_base_rows`.
 
-The output directory must not exist. It is assembled beside its target and
-renamed into place, with `merge_receipt.json` and then `COMPLETE` written last.
+Without `--publish`, the output directory must not exist. It is assembled
+beside its target and renamed into place, with `merge_receipt.json` and then
+`COMPLETE` written last.
+
+With `--publish`, `--run-dir` may repeat. Each source must belong to exactly
+one run and every source and base must pass strict provenance admission.
+Tables publish as Route 1 staged generations, one generation per producer
+family, using the parents' attested offline lineage. The merge receipt stays
+inside the generation. Only named base tables are extended; their bytes are
+preserved as an exact prefix. The output must be new or already have a
+`current.<family>` pointer for every published family.
 """
 
 from __future__ import annotations
@@ -39,7 +48,26 @@ import csv
 import hashlib
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
+
+from frontier.profiling.common.offline_provenance import (
+    RawInputSpec,
+    validate_offline_lineage,
+    write_offline_provenance_sidecar,
+)
+from frontier.profiling.common.worker_attestation import sidecar_path_for
+from frontier.provenance import (
+    StagedGenerationPublisher,
+    extract_provenance_envelope,
+    resolve_current_generation,
+)
+from frontier.provenance.admission import (
+    AdmittedInput,
+    AdmissionPolicy,
+    admit_path,
+    read_verified_digest_bytes,
+)
 
 MEASUREMENT_PREFIX = "time_stats."
 # Native collective summaries use microsecond statistics, not time_stats names.
@@ -55,14 +83,21 @@ def is_measurement(column: str) -> bool:
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--run-dir", type=Path, required=True)
+    parser.add_argument("--run-dir", type=Path, action="append", required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--base-dir", type=Path, help="earlier supplement written by this tool")
+    parser.add_argument("--publish", action="store_true", help="publish admitted Route 1 generations")
+    parser.add_argument(
+        "--base-dir", type=Path,
+        help="earlier supplement written by this tool; with --publish, a Route 1 root "
+        "or a directory holding an allowlisted table",
+    )
     parser.add_argument(
         "--table", nargs="+", action="append", required=True, metavar=("NAME", "SOURCE"),
         help="output file name, then its sources as paths relative to --run-dir",
     )
     args = parser.parse_args(argv)
+    if not args.publish and len(args.run_dir) != 1:
+        parser.error("repeated --run-dir requires --publish")
     names = set()
     for table in args.table:
         if len(table) < 2:
@@ -108,7 +143,10 @@ def measurements(row: dict) -> dict:
     return {key: value for key, value in row.items() if is_measurement(key) and value}
 
 
-def merge_table(run_dir: Path, sources: list[str], recorded: dict[str, str], base: Path | None, base_sha256: str | None):
+def merge_table(
+    sources: list[tuple[str, Path, str | None]], base: Path | None, base_sha256: str | None,
+    *, preserve_base: bool = False,
+):
     columns: list[str] = []
     rows: list[dict] = []
     provenance: dict = {"sources": []}
@@ -124,13 +162,14 @@ def merge_table(run_dir: Path, sources: list[str], recorded: dict[str, str], bas
         provenance["base"] = {"path": str(base), "sha256": base_sha256, "output_rows": [0, len(rows)]}
         provenance["repeated_base_rows"] = []
     first_seen: dict[tuple, str] = {}
-    for source in sources:
-        path = run_dir / source
+    for source, path, recorded_sha256 in sources:
         digest = sha256(path)
-        if recorded.get(source) != digest:
+        if recorded_sha256 != digest:
             raise ValueError(f"{source} is not the file the run published")
         with path.open(newline="") as handle:
             reader = csv.DictReader(handle)
+            if preserve_base and base is not None and set(reader.fieldnames) != set(columns):
+                raise ValueError(f"{source} columns differ from base header {base}")
             columns += [column for column in reader.fieldnames if column not in columns]
             start = len(rows)
             for line, row in enumerate(reader, start=2):
@@ -151,17 +190,200 @@ def merge_table(run_dir: Path, sources: list[str], recorded: dict[str, str], bas
     return columns, rows, provenance
 
 
+def input_metadata(admitted: AdmittedInput) -> dict:
+    """Use admitted identity and attested envelopes; historical fields may be unknown."""
+    metadata = {
+        "vllm_version_label": admitted.vllm_version_label,
+        "producer_family": admitted.producer_family,
+        "op_family": admitted.op_family,
+        "device_sku": admitted.device_sku,
+        "device_names": tuple(sorted(admitted.device_names)) or None,
+    }
+    if admitted.route == "staged_generation":
+        if admitted.sidecar_path is None:
+            raise ValueError(f"{admitted.requested_path} has no attested parent sidecar")
+        raw = read_verified_digest_bytes(
+            admitted.sidecar_path, expected_sha256=admitted.sidecar_sha256,
+        )
+        envelope = extract_provenance_envelope(json.loads(raw))
+        if envelope is None:
+            raise ValueError(f"{admitted.sidecar_path} has no provenance.v2 parent envelope")
+        for field in ("vllm_version_label", "producer_family", "op_family", "device_sku", "runtime_fingerprint"):
+            if getattr(admitted, field) != getattr(envelope, field):
+                raise ValueError(f"{admitted.requested_path} and {admitted.sidecar_path} disagree on {field}")
+        if tuple(sorted(envelope.device_names)) != metadata["device_names"]:
+            raise ValueError(f"{admitted.requested_path} and {admitted.sidecar_path} disagree on device_names")
+        matching = [
+            artifact for artifact in envelope.artifacts
+            if artifact.relative_path == admitted.resolved_path.name
+            and artifact.sha256 == admitted.sha256
+            and artifact.byte_size == admitted.byte_size
+        ]
+        if len(matching) != 1:
+            raise ValueError(f"{admitted.sidecar_path} does not bind {admitted.resolved_path}")
+        metadata["measurement_family"] = matching[0].measurement_family
+        if metadata["measurement_family"] != envelope.measurement_family:
+            raise ValueError(f"{admitted.sidecar_path} disagrees on measurement_family")
+    return metadata
+
+
+def agree_metadata(inputs: list[AdmittedInput], *, per_table: bool = True) -> dict:
+    agreed: dict = {}
+    owners: dict = {}
+    for admitted in inputs:
+        for field, value in input_metadata(admitted).items():
+            if value is None or (field == "measurement_family" and not per_table):
+                continue
+            if field in agreed and agreed[field] != value:
+                raise ValueError(
+                    f"{owners[field]} and {admitted.requested_path} disagree on {field}: "
+                    f"{agreed[field]!r} != {value!r}"
+                )
+            agreed[field] = value
+            owners[field] = admitted.requested_path
+    return agreed
+
+
+def publish_tables(args: argparse.Namespace) -> int:
+    runs = [(run, published_csvs(run)) for run in args.run_dir]
+    policy = AdmissionPolicy.strict()
+    prepared = {}
+    families: dict[str, list[str]] = {}
+    for name, *sources in args.table:
+        if Path(name).name != name:
+            raise ValueError(f"table name must be a file name: {name}")
+        admitted_sources = []
+        located = []
+        for source in sources:
+            owners = [(run, entries[source]) for run, entries in runs if source in entries]
+            if len(owners) != 1:
+                raise ValueError(
+                    f"{source} is recorded by {len(owners)} runs; "
+                    f"matching runs: {[str(run) for run, _ in owners]}; "
+                    f"supplied runs: {[str(run) for run, _ in runs]}"
+                )
+            run, digest = owners[0]
+            if sha256(run / source) != digest:
+                raise ValueError(f"{run / source} is not the file the run published")
+            admitted = admit_path(run / source, policy=policy)
+            if admitted.sha256 != digest:
+                raise ValueError(f"{run / source} admission differs from the file the run published")
+            admitted_sources.append(admitted)
+            located.append((source, admitted.resolved_path, digest))
+        base = None
+        if args.base_dir and ((args.base_dir / name).exists() or (args.base_dir / name).is_symlink()):
+            base = admit_path(args.base_dir / name, policy=policy)
+        inputs = ([base] if base is not None else []) + admitted_sources
+        metadata = agree_metadata(inputs)
+        columns, rows, receipt = merge_table(
+            located, base.resolved_path if base is not None else None,
+            base.sha256 if base is not None else None, preserve_base=True,
+        )
+        for entry, admitted, (run_source, _, _) in zip(receipt["sources"], admitted_sources, located):
+            entry["run_dir"] = str(next(run for run, entries in runs if run_source in entries))
+            entry["admission"] = admitted.to_canonical_dict()
+        if base is not None:
+            receipt["base"]["admission"] = base.to_canonical_dict()
+        prepared[name] = (columns, rows, receipt, inputs, metadata)
+        families.setdefault(metadata["producer_family"], []).append(name)
+
+    if args.output_dir.exists() and (
+        not args.output_dir.is_dir()
+        or any(resolve_current_generation(args.output_dir, family) is None for family in families)
+    ):
+        raise ValueError(f"existing output is not a Route 1 root for {list(families)}: {args.output_dir}")
+
+    # Validate every family's lineage before creating any output generations.
+    lineages = {}
+    for family, names in families.items():
+        inputs = [admitted for name in names for admitted in prepared[name][3]]
+        metadata = agree_metadata(inputs, per_table=False)
+        lineages[family] = validate_offline_lineage(
+            vllm_version_label=metadata["vllm_version_label"],
+            producer_family=family, op_family=metadata["op_family"],
+            executed_provider="profiling_table_merge", device_sku=metadata["device_sku"],
+            raw_inputs=[
+                RawInputSpec(
+                    role="base_table" if admitted.route == "historical_allowlist" else "source_table",
+                    path=admitted.resolved_path,
+                    requires_parent_binding=admitted.route != "historical_allowlist",
+                ) for admitted in inputs
+            ],
+            explicit_parent_evidence=[
+                admitted.sidecar_path for admitted in inputs if admitted.route == "staged_generation"
+            ],
+            discover_sibling_sidecars=False,
+        )
+
+    counts = {}
+    for family, names in families.items():
+        publisher = StagedGenerationPublisher(args.output_dir, family)
+        receipts = {}
+        envelopes = []
+        cases = []
+        for name in names:
+            columns, rows, receipt, inputs, metadata = prepared[name]
+            staged = publisher.staged_path(name)
+            base = receipt.get("base")
+            if base is not None:
+                base_bytes = read_verified_digest_bytes(base["path"], expected_sha256=base["sha256"])
+                publisher.stage_bytes(name, base_bytes)
+                # The existing CSV bytes, including its line ending, are an exact prefix.
+                first_line = base_bytes.split(b"\n", 1)[0]
+                ending = "\r\n" if first_line.endswith(b"\r") else "\n"
+                with staged.open("a", newline="", encoding="utf-8") as handle:
+                    writer = csv.DictWriter(handle, fieldnames=columns, restval="", lineterminator=ending)
+                    appended = rows[base["output_rows"][1]:]
+                    if appended and not base_bytes.endswith(b"\n"):
+                        handle.write(ending)
+                    writer.writerows(appended)
+            else:
+                with staged.open("w", newline="") as handle:
+                    writer = csv.DictWriter(handle, fieldnames=columns, restval="")
+                    writer.writeheader()
+                    writer.writerows(rows)
+            publisher.register_artifact(
+                name, name, metadata["measurement_family"], flat_path=args.output_dir / name,
+            )
+            envelope, sidecar = write_offline_provenance_sidecar(
+                primary_artifact_path=staged, lineage=lineages[family],
+                producer_family=family, op_family=metadata["op_family"],
+                executed_provider="profiling_table_merge", measurement_family=metadata["measurement_family"],
+            )
+            publisher.register_mirror(sidecar.name, sidecar_path_for(args.output_dir / name))
+            envelopes.append(envelope)
+            receipts[name] = {
+                "rows": len(rows), "columns": len(columns), "sha256": sha256(staged), **receipt,
+            }
+            cases.extend(f"{name}:{index}:{admitted.resolved_path}" for index, admitted in enumerate(inputs))
+            counts[name] = len(rows)
+        publisher.stage_json("merge_receipt.json", {
+            "run_dirs": [str(run) for run in args.run_dir],
+            **({"base_dir": str(args.base_dir)} if args.base_dir else {}),
+            "tables": receipts,
+        })
+        provenance = replace(
+            envelopes[0], artifacts=tuple(artifact for env in envelopes for artifact in env.artifacts),
+        )
+        publisher.commit(provenance=provenance, expected_cases=cases)
+    print(json.dumps(counts))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    if args.publish:
+        return publish_tables(args)
+    run_dir = args.run_dir[0]
     if args.output_dir.exists():
         print(f"output already exists: {args.output_dir}", file=sys.stderr)
         return 2
-    recorded = published_csvs(args.run_dir)
+    recorded = published_csvs(run_dir)
     named = {name: sources for name, *sources in args.table}
     base = supplement_tables(args.base_dir) if args.base_dir else {}
     merged = {
         name: merge_table(
-            args.run_dir, named.get(name, []), recorded,
+            [(source, run_dir / source, recorded.get(source)) for source in named.get(name, [])],
             args.base_dir / name if name in base else None, base.get(name),
         )
         for name in [*base, *(name for name in named if name not in base)]
@@ -180,7 +402,7 @@ def main(argv: list[str] | None = None) -> int:
             "sha256": sha256(staging / name),
             **provenance,
         }
-    receipt = {"run_dir": str(args.run_dir), "tables": tables}
+    receipt = {"run_dir": str(run_dir), "tables": tables}
     if args.base_dir:
         receipt = {"base_dir": str(args.base_dir), **receipt}
     (staging / "merge_receipt.json").write_text(json.dumps(receipt, indent=1) + "\n")
