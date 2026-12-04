@@ -528,7 +528,8 @@ def test_live_drivers_fail_closed_when_nonzero_rank_missing_receipt(tmp_path, mo
             "tp_size": 2,
         }
         with pytest.raises(ValueError, match="missing.*worker_receipt"):
-            kg_main.vllm_decode_graph_gaps("qwen2_dense_test", {"tensor_parallel_size": 2}, None, 16, work, attestation_ctx=ctx)
+            kg_main.vllm_decode_graph_gaps("qwen2_dense_test", {"tensor_parallel_size": 2}, None, 16, work,
+                                           vllm_version="v0.28.0", attestation_ctx=ctx)
     elif runner_kind == "collectives_ray":
         topo = LaunchTopology(launcher="ray", world_size=2, nnodes=1, nproc_per_node=2)
         with pytest.raises(ProvenanceContractError, match="Missing participant receipts|Expected participant ranks"):
