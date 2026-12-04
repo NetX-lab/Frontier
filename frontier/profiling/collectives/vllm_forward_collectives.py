@@ -1,6 +1,6 @@
-"""Native vLLM forward collectives for DeepseekV2-family SP and Step5 MoE.
+"""Native vLLM forward collectives for DeepseekV2-family SP, Step5 MoE and DP 1.
 
-The shapes follow the sequence-parallel MoE path that vLLM selects when expert
+The SP shapes follow the sequence-parallel MoE path that vLLM selects when expert
 parallelism spans tensor- and data-parallel ranks (``ParallelConfig.
 use_sequence_parallel_moe``). Source references are to vLLM v0.28.0:
 
@@ -20,6 +20,11 @@ attention, dense, shared and routed TP reductions; AgRsAll2AllManager dispatches
 unsharded tokens over DP, and the V2 runner synchronizes six int32 rows on gloo.
 FP8 dispatch scales assume the per-token block layout of the SM90
 Triton/DeepGemm path; native DP>1 shape confirmation remains a collection gate.
+
+At DP 1 (Llama, Qwen3 MoE) every collective runs over the TP group: the
+embedding all-reduce, one all-reduce per attention output and per dense FFN or
+routed-expert output, and the logits all-gather. Qwen3 with EP equal to TP is
+planned without an all-to-all; native confirmation remains a collection gate.
 
 All functions here are pure; ``vllm_collective_benchmark`` executes the calls.
 """
@@ -96,8 +101,8 @@ class ModelShape:
     def from_hf_config(cls, config: dict) -> "ModelShape":
         text = config.get("text_config", config)
         model_type = str(text.get("model_type", "")).lower()
-        if text.get("n_routed_experts", text.get("moe_num_experts")) is None:
-            raise ValueError("Config has no routed experts; this path covers MoE models")
+        routed = any(text.get(field) is not None
+                     for field in ("n_routed_experts", "moe_num_experts", "num_experts"))
         listed = _layer_indices(text.get("moe_layer_list"))
         enumerated = _layer_indices(text.get("moe_layers_enum"))
         if listed is not None and enumerated is not None and listed != enumerated:
@@ -107,6 +112,15 @@ class ModelShape:
         if layers is None and model_type == "step5":
             # Step5 _get_step5_moe_layer_indices uses this native default.
             layers = tuple(range(1, n_layers))
+        if layers is None and text.get("num_experts") is not None:
+            # qwen3_moe.py Qwen3MoeDecoderLayer selects its sparse layers this way.
+            step = int(text.get("decoder_sparse_step", 1))
+            dense_only = set(text.get("mlp_only_layers") or ())
+            layers = tuple(i for i in range(n_layers)
+                           if i not in dense_only and (i + 1) % step == 0)
+        if layers is None and not routed:
+            # None would select the DeepseekV2 first_k_dense_replace schedule.
+            layers = ()
         if layers is not None:
             total_layers = n_layers + int(text.get("num_nextn_predict_layers", 0) or 0)
             if any(not 0 <= i < total_layers for i in layers):
@@ -119,7 +133,8 @@ class ModelShape:
             first_k_dense_replace=int(text.get("first_k_dense_replace", 0)),
             # deepseek_v2.py reads getattr(config, "moe_layer_freq", 1).
             moe_layer_freq=int(text.get("moe_layer_freq", 1)),
-            num_experts_per_tok=int(text.get("moe_top_k", text.get("num_experts_per_tok"))),
+            num_experts_per_tok=(int(text.get("moe_top_k", text.get("num_experts_per_tok")))
+                                 if routed else 0),
             vocab_size=int(text["vocab_size"]),
             model_type=model_type,
             moe_layers=layers,
@@ -481,12 +496,58 @@ def _step5_collectives(model: ModelShape, parallel: ServingParallelism,
     return calls
 
 
+def dp1_forward_collectives(model: ModelShape, parallel: ServingParallelism,
+                            scenario: ForwardScenario) -> list[CollectiveCall]:
+    """List the TP collectives of one DP 1 forward pass (Llama, Qwen3 MoE)."""
+    if parallel.data_parallel_size != 1 or parallel.pipeline_parallel_size != 1:
+        raise ValueError("DP 1 collective planning requires data_parallel_size=1 and "
+                         "pipeline_parallel_size=1")
+    if scenario.active_dp_rails is not None:
+        raise ValueError("DP rail isolation applies only to non-sequence-parallel Step5")
+    tp = parallel.tensor_parallel_size
+    if tp == 1:
+        return []
+    hidden, act = model.hidden_size, parallel.activation_dtype
+    n_moe = len(model.moe_layer_ids())
+    n_dense = model.num_hidden_layers - n_moe
+    tokens = (scenario.tokens_per_dp_rank[0],) * tp
+    calls = [
+        CollectiveCall("embedding_all_reduce", "all_reduce", "tp", 0, (hidden,), (act,),
+                       tokens, 1, "vocab_parallel_embedding.py:VocabParallelEmbedding.forward"),
+        CollectiveCall("attention_all_reduce", "all_reduce", "tp", 0, (hidden,), (act,),
+                       tokens, model.num_hidden_layers, "RowParallelLinear o_proj"),
+    ]
+    if n_dense:
+        calls.append(CollectiveCall(
+            "dense_down_proj_all_reduce", "all_reduce", "tp", 0, (hidden,), (act,),
+            tokens, n_dense, "RowParallelLinear down_proj"))
+    if n_moe:
+        calls.append(CollectiveCall(
+            "routed_expert_all_reduce", "all_reduce", "tp", 0, (hidden,), (act,),
+            tokens, n_moe, "moe_runner.py:_maybe_reduce_final_output; planned without an "
+            "all-to-all at EP equal to TP"))
+    calls = [replace(call, captured=scenario.cuda_graph) for call in calls]
+    logit_rows = (scenario.logit_rows_per_dp_rank[0],) * tp
+    if any(logit_rows):
+        padded_vocab = ceil_div(model.vocab_size, VOCAB_PADDING_SIZE) * VOCAB_PADDING_SIZE
+        calls.append(CollectiveCall(
+            "logits_all_gather", "all_gather", "tp", -1, (padded_vocab // tp,), (act,),
+            logit_rows, 1, "logits_processor.py:LogitsProcessor._gather_logits"))
+    return calls
+
+
+def dp1_plan(model: ModelShape, parallel: ServingParallelism,
+             grid: dict) -> list[tuple[ForwardScenario, CollectiveCall]]:
+    return [(s, c) for s in scenarios_from_grid(parallel, grid)
+            for c in dp1_forward_collectives(model, parallel, s)]
+
+
 def scenarios_from_grid(parallel: ServingParallelism, grid: dict) -> list[ForwardScenario]:
     """Build step scenarios from a grid spec.
 
     ``grid["eager"]`` lists ``[tokens, requests]`` points; each point runs with
-    every DP rank busy (``uniform``) and with only DP rank 0 busy while the
-    others run vLLM's one-token dummy batch (``single_active``,
+    every DP rank busy (``uniform``) and, when DP > 1, with only DP rank 0 busy
+    while the others run vLLM's one-token dummy batch (``single_active``,
     gpu_worker.py:1210). ``grid["cuda_graph_batch_sizes"]`` lists decode batch
     sizes, which vLLM pads to the same size on every DP rank.
 
@@ -503,10 +564,11 @@ def scenarios_from_grid(parallel: ServingParallelism, grid: dict) -> list[Forwar
             raise ValueError(f"Invalid eager point tokens={tokens} requests={requests}")
         scenarios.append(ForwardScenario(
             f"eager_uniform_t{tokens}_r{requests}", (tokens,) * dp, (requests,) * dp, False))
-        scenarios.append(ForwardScenario(
-            f"eager_single_active_t{tokens}_r{requests}", (tokens,) + (1,) * (dp - 1),
-            (requests,) + (0,) * (dp - 1), False,
-            useful_tokens_per_dp_rank=(tokens,) + (0,) * (dp - 1)))
+        if dp > 1:
+            scenarios.append(ForwardScenario(
+                f"eager_single_active_t{tokens}_r{requests}", (tokens,) + (1,) * (dp - 1),
+                (requests,) + (0,) * (dp - 1), False,
+                useful_tokens_per_dp_rank=(tokens,) + (0,) * (dp - 1)))
     for batch in grid.get("cuda_graph_batch_sizes", []):
         scenarios.append(ForwardScenario(
             f"graph_decode_b{batch}", (batch,) * dp, (batch,) * dp, True))
