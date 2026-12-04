@@ -811,6 +811,19 @@ def _build_operation_contracts() -> Mapping[tuple[str, str, str, str], RuntimeOp
             )
         )
 
+    for op_family in ("linear_op", "moe"):
+        entries.append(
+            RuntimeOperationContract(
+                vllm_version_label="v0.28.0",
+                platform="cpu",
+                op_family=op_family,
+                mode="offline_replay",
+                packages=(),
+                allowed_executed_providers=("profiling_table_merge",),
+                allowed_instrumentation_kinds=("none", "cuda_event_hooks"),
+            )
+        )
+
     # 3. Attention (dense/GQA standalone, ROCm, MLA offline log import, fail-closed v0.28.0 CUDA)
     entries.extend([
         RuntimeOperationContract(
@@ -878,7 +891,7 @@ def _build_operation_contracts() -> Mapping[tuple[str, str, str, str], RuntimeOp
             op_family="attention",
             mode="offline_replay",
             packages=(),
-            allowed_executed_providers=("vllm_mla_cuda_op_log", "FLASHINFER_MLA"),
+            allowed_executed_providers=("vllm_mla_cuda_op_log", "FLASHINFER_MLA", "profiling_table_merge"),
             admissible_for_timing=True,
             requires_declared_instrumentation=False,
             allowed_instrumentation_kinds=("none", "cuda_event_hooks"),
@@ -1042,7 +1055,7 @@ def _build_operation_contracts() -> Mapping[tuple[str, str, str, str], RuntimeOp
                 op_family="collectives",
                 mode="offline_replay",
                 packages=(),
-                allowed_executed_providers=("collectives_resummarize",),
+                allowed_executed_providers=("collectives_resummarize", "profiling_table_merge"),
                 allowed_instrumentation_kinds=("none", "collective_observer"),
             )
         )
