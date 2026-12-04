@@ -1,0 +1,374 @@
+"""CPU contract tests for the canonical variable-length Poisson client workload."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+import pandas as pd
+import pytest
+
+from frontier.config import TraceRequestGeneratorConfig
+from frontier.request_generator.trace_replay_request_generator import TraceReplayRequestGenerator
+from tests.comparison.calibration.build_canonical_trace_workload import build
+from tests.comparison.calibration.client_metrics import frontier_client_rows, native_client_rows
+from tests.comparison.calibration.pd_replay import canonical_workload
+from tests.comparison.e2e_gate import run_gate
+
+ROOT = Path(__file__).resolve().parents[2]
+SETTINGS = dict(seed=73, qps=2.0, num_formal_requests=5, num_warmup_requests=3,
+                prompt_min_tokens=10, prompt_max_tokens=30,
+                output_min_tokens=2, output_max_tokens=8, repetitions=3)
+CASE = {"routing": {"status": "NOT_APPLICABLE"}, "architecture": "co-location"}
+CELL = {"cell_id": "trace/poisson", "case_id": "trace", "status": "claimed", "gate": "client"}
+
+
+def write_jsonl(path: Path, rows: list[dict]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(row, sort_keys=True) + "\n" for row in rows), encoding="utf-8")
+
+
+def create_workload(root: Path) -> Path:
+    path = root / "trace"
+    build(path, **SETTINGS)
+    return path
+
+
+def refresh_checksum(trace_dir: Path, changed_name: str) -> None:
+    checksums_path = trace_dir / "SHA256SUMS"
+    entries = [line.split() for line in checksums_path.read_text(encoding="utf-8").splitlines()]
+    checksums_path.write_text("".join(
+        f"{hashlib.sha256((trace_dir / name).read_bytes()).hexdigest()}  {name}\n"
+        if name == changed_name else f"{checksum}  {name}\n"
+        for checksum, name in entries
+    ), encoding="utf-8")
+
+
+def client_latency(row: dict) -> tuple[float, float]:
+    ordinal = row["frontier_request_id"]
+    return 8.0 + ordinal % 3, 2.0 + row["num_decode_tokens"]
+
+
+def make_native(root: Path, trace_dir: Path) -> tuple[Path, dict, list[dict]]:
+    run_dir = root / "case/runs/groundtruth_clean/native"
+    run_dir.mkdir(parents=True)
+    manifest_path = run_dir / "run_manifest.json"
+    manifest_path.write_text(json.dumps({
+        "mode": "clean", "groundtruth_tree_dirty": False, "groundtruth_commit": "synthetic-oracle",
+    }), encoding="utf-8")
+    os.utime(manifest_path, (1, 1))
+
+    workload, formal_rows, warmup_rows = canonical_workload(trace_dir)
+    records = []
+    by_id = {row["request_id"]: row for row in json.loads(
+        (trace_dir / "request_ids.json").read_text(encoding="utf-8"))["rows"]}
+    for repeat in workload["repetitions"]["repeat_indices"]:
+        repeat_origin = repeat * 1000.0
+        for phase, templates, phase_offset in (
+                ("warmup", warmup_rows, 100.0), ("formal", formal_rows, 200.0)):
+            for template in templates:
+                trace_row = by_id[template["request_id"]]
+                ttft_ms, tpot_ms = client_latency(trace_row)
+                dispatch = repeat_origin + phase_offset + template["arrived_at"]
+                first = dispatch + ttft_ms / 1000.0
+                last = first + (template["num_decode_tokens"] - 1) * tpot_ms / 1000.0
+                prompt_tokens = template["num_prefill_tokens"]
+                output_tokens = template["num_decode_tokens"]
+                records.append({
+                    "template_request_id": template["request_id"],
+                    "request_id": f"{template['request_id']}-repeat{repeat:02d}",
+                    "repeat": repeat,
+                    "arrived_at": template["arrived_at"],
+                    "role": phase,
+                    "segment": phase,
+                    "status": "completed",
+                    "http_status": 200,
+                    "validation_errors": [],
+                    "stream_done": True,
+                    "finish_reason": "length",
+                    "num_prefill_tokens": prompt_tokens,
+                    "num_decode_tokens": output_tokens,
+                    "output_token_count": output_tokens,
+                    "usage": {"prompt_tokens": prompt_tokens, "completion_tokens": output_tokens,
+                              "total_tokens": prompt_tokens + output_tokens},
+                    "dispatch_monotonic": dispatch,
+                    "first_token_monotonic": first,
+                    "last_token_monotonic": last,
+                    "ttft_ms": ttft_ms,
+                    "tpot_ms": tpot_ms,
+                    "e2e_ms": (last - dispatch) * 1000.0,
+                })
+    write_jsonl(run_dir / "run/client_requests.jsonl", records)
+    summary = {
+        "mode": "clean", "vllm_version": "0.28.0", "status": 0,
+        "canonical_repetitions": {
+            "client_workload_verified": True,
+            "observation_errors": [],
+            "repetitions": [{"repeat": repeat} for repeat in workload["repetitions"]["repeat_indices"]],
+            "idle_boundaries": [
+                {"boundary": boundary, "verified": True}
+                for boundary in ["before_repeat01_warmup"] + [
+                    f"after_repeat{repeat:02d}_{phase}"
+                    for repeat in workload["repetitions"]["repeat_indices"]
+                    for phase in ("warmup", "formal")
+                ]
+            ],
+        },
+    }
+    (run_dir / "run/replay_summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    return run_dir, summary, records
+
+
+def make_frontier(root: Path, trace_dir: Path) -> Path:
+    run_dir = root / "frontier"
+    metrics_dir = run_dir / "metrics/run"
+    metrics_dir.mkdir(parents=True)
+    config_path = metrics_dir / "config.json"
+    config_path.write_text("{}", encoding="utf-8")
+    os.utime(config_path, (1, 1))
+    trace_rows = json.loads((trace_dir / "request_ids.json").read_text(encoding="utf-8"))["rows"]
+    records = []
+    for row in trace_rows:
+        ttft_ms, tpot_ms = client_latency(row)
+        first = row["arrived_at"] + ttft_ms / 1000.0
+        completed = first + (row["num_decode_tokens"] - 1) * tpot_ms / 1000.0
+        records.append({
+            "event_type": "request_completion",
+            "request_id": row["frontier_request_id"],
+            "arrived_at": row["arrived_at"],
+            "first_decode_token_completed_at": first,
+            "completed_at": completed,
+            "num_prefill_tokens": row["num_prefill_tokens"],
+            "num_decode_tokens": row["num_decode_tokens"],
+            "ttft_ms": 1.0,
+            "client_ttft_ms": ttft_ms,
+        })
+    write_jsonl(metrics_dir / "metrics_ground_truth.jsonl", records)
+    (run_dir / "trace.csv").write_bytes((trace_dir / "trace.csv").read_bytes())
+    return run_dir
+
+
+def write_run_check(run_dir: Path, case_root: Path) -> Path:
+    path = case_root / "analysis/run_check_status.groundtruth_clean.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({
+        "entry": "groundtruth-run-check", "mode": "groundtruth_clean", "case_id": "trace",
+        "runs": {run_dir.name: {
+            "status": "PASS", "checks": {"synthetic_oracle": "PASS: fixture only"},
+            "run_manifest": f"runs/groundtruth_clean/{run_dir.name}/run_manifest.json",
+        }},
+    }), encoding="utf-8")
+    return path
+
+
+def artifact(path: Path, root: Path) -> dict:
+    return {"path": str(path.relative_to(root)), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+
+def run_normalize_and_gate(tmp_path: Path, trace_dir: Path, native_dir: Path,
+                           frontier_dir: Path) -> dict:
+    root = tmp_path
+    request_ids_path = trace_dir / "request_ids.json"
+    manifest_path = trace_dir / "manifest.json"
+    receipt_path = write_run_check(native_dir, native_dir.parents[2])
+    cell = {
+        **CELL,
+        "trace": {"request_ids": artifact(request_ids_path, root),
+                  "workload": artifact(manifest_path, root)},
+        "run_check": artifact(receipt_path, root),
+    }
+    matrix_path = root / "matrix.json"
+    matrix_path.write_text(json.dumps({"cases": {"trace": CASE}, "cells": [cell]}), encoding="utf-8")
+    rows_dir = root / "rows"
+    env = dict(os.environ, PYTHONPATH=str(ROOT), WANDB_DISABLED="true", VIDUR_DISABLE_WANDB="1")
+    normalize = subprocess.run(
+        [sys.executable, str(Path(run_gate.__file__),), "normalize", "--matrix", str(matrix_path),
+         "--cell", CELL["cell_id"], "--artifacts-root", str(root), "--vllm-run-dir", str(native_dir),
+         "--frontier-run", f"trace={frontier_dir}", "--output-dir", str(rows_dir)],
+        cwd=ROOT, env=env, capture_output=True, text=True)
+    if normalize.returncode:
+        raise AssertionError(f"normalize failed: {normalize.stdout}\n{normalize.stderr}")
+    reading_path = root / "reading.json"
+    gate = subprocess.run(
+        [sys.executable, str(Path(run_gate.__file__)), "gate", "--matrix", str(matrix_path),
+         "--cell", CELL["cell_id"], "--rows", str(rows_dir), "--output", str(reading_path)],
+        cwd=ROOT, env=env, capture_output=True, text=True)
+    if gate.returncode:
+        raise AssertionError(f"gate failed: {gate.stdout}\n{gate.stderr}")
+    return {"normalize": normalize.stdout, "gate": gate.stdout,
+            "reading": json.loads(reading_path.read_text(encoding="utf-8")), "rows_dir": rows_dir}
+
+
+def test_trace_generator_is_byte_deterministic_and_records_settings(tmp_path):
+    first, second = tmp_path / "first", tmp_path / "second"
+    manifest = build(first, **SETTINGS)
+    build(second, **SETTINGS)
+
+    assert {path.name: path.read_bytes() for path in first.iterdir()} == {
+        path.name: path.read_bytes() for path in second.iterdir()}
+    assert manifest["schema"] == "frontier.canonical_trace_workload.v1"
+    assert manifest["generator"]["seed"] == SETTINGS["seed"]
+    assert manifest["generator"]["target_qps"] == SETTINGS["qps"]
+    assert manifest["generator"]["prompt_tokens"] == {
+        "distribution": "uniform_integer_inclusive", "min": 10, "max": 30}
+    assert manifest["generator"]["output_tokens"] == {
+        "distribution": "uniform_integer_inclusive", "min": 2, "max": 8}
+    assert manifest["selection"]["num_formal_requests"] == SETTINGS["num_formal_requests"]
+    rows = json.loads((first / "request_ids.json").read_text(encoding="utf-8"))["rows"]
+    warmup_rows = [row for row in rows if row["role"] == "warmup"]
+    formal_rows = [row for row in rows if row["role"] == "formal"]
+    assert manifest["arrivals"]["formal_phase_offset_s"] == warmup_rows[-1]["arrived_at"]
+    assert formal_rows[0]["arrived_at"] - warmup_rows[-1]["arrived_at"] == formal_rows[0]["phase_arrived_at"]
+    assert all(left["arrived_at"] < right["arrived_at"] for left, right in zip(rows, rows[1:]))
+
+
+def test_trace_loader_rejects_a_formal_offset_that_breaks_the_poisson_timeline(tmp_path):
+    trace_dir = create_workload(tmp_path)
+    manifest_path = trace_dir / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["arrivals"]["formal_phase_offset_s"] += 1.0 / SETTINGS["qps"]
+    manifest_path.write_text(json.dumps(manifest, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    refresh_checksum(trace_dir, "manifest.json")
+
+    with pytest.raises(ValueError, match="offset must equal the last warmup arrival"):
+        canonical_workload(trace_dir)
+
+
+def test_trace_loader_rejects_nonincreasing_global_arrivals(tmp_path):
+    trace_dir = create_workload(tmp_path)
+    ids_path = trace_dir / "request_ids.json"
+    request_ids = json.loads(ids_path.read_text(encoding="utf-8"))
+    warmup_last = next(row for row in reversed(request_ids["rows"]) if row["role"] == "warmup")
+    formal_first = next(row for row in request_ids["rows"] if row["role"] == "formal")
+    formal_first["arrived_at"] = warmup_last["arrived_at"]
+    ids_path.write_text(json.dumps(request_ids, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    refresh_checksum(trace_dir, "request_ids.json")
+
+    with pytest.raises(ValueError, match="Invalid canonical trace row"):
+        canonical_workload(trace_dir)
+
+
+def test_trace_loader_rejects_arrival_text_that_pandas_may_parse_differently(tmp_path):
+    trace_dir = create_workload(tmp_path)
+    trace_path = trace_dir / "trace.csv"
+    trace = pd.read_csv(trace_path, dtype=str)
+    trace.loc[0, "arrived_at"] = format(float(trace.loc[0, "arrived_at"]), ".17g")
+    trace.to_csv(trace_path, index=False, lineterminator="\n")
+    refresh_checksum(trace_dir, "trace.csv")
+
+    with pytest.raises(ValueError, match="trace CSV and request identity rows disagree"):
+        canonical_workload(trace_dir)
+
+
+def test_frontier_trace_generator_replays_the_generated_trace_rows_exactly(tmp_path):
+    trace_dir = tmp_path / "trace"
+    build(trace_dir, **(SETTINGS | dict(num_formal_requests=256, num_warmup_requests=32)))
+    rows = json.loads((trace_dir / "request_ids.json").read_text(encoding="utf-8"))["rows"]
+    manifest = json.loads((trace_dir / "manifest.json").read_text(encoding="utf-8"))
+    config = TraceRequestGeneratorConfig(
+        trace_file=str(trace_dir / "trace.csv"),
+        prefill_scale_factor=1.0,
+        decode_scale_factor=1.0,
+        time_scale_factor=1.0,
+        max_tokens=manifest["frontier_replay"]["minimum_max_tokens"],
+    )
+
+    requests = TraceReplayRequestGenerator(config).generate()
+
+    assert len(requests) == len(rows)
+    assert [request.arrived_at for request in requests] == [row["arrived_at"] for row in rows]
+    assert [(request.num_prefill_tokens, request.num_decode_tokens) for request in requests] == [
+        (row["num_prefill_tokens"], row["num_decode_tokens"]) for row in rows]
+
+
+def test_trace_loader_and_client_gate_use_actual_formal_rows_only(tmp_path):
+    trace_dir = create_workload(tmp_path / "artifacts")
+    workload = canonical_workload(trace_dir)
+    ids = json.loads((trace_dir / "request_ids.json").read_text(encoding="utf-8"))
+    assert [row["request_id"] for row in workload[1]] == ids["formal_request_ids"]
+    assert [row["request_id"] for row in workload[2]] == ids["warmup_request_ids"]
+    assert len(ids["rows"]) == SETTINGS["num_formal_requests"] + SETTINGS["num_warmup_requests"]
+
+    native_dir, _, _ = make_native(tmp_path / "native", trace_dir)
+    frontier_dir = make_frontier(tmp_path, trace_dir)
+    result = run_normalize_and_gate(tmp_path, trace_dir, native_dir, frontier_dir)
+    reading = result["reading"]
+    assert reading["verdict"] == "PASS"
+    assert len(reading["metrics"]) == 4
+    assert {row["metric"] for row in reading["metrics"]} == {
+        "ttft_ms", "tpot_ms", "request_e2e_time_ms", "token_throughput_tps"}
+
+    formal_by_id = {row["request_id"]: row for row in workload[1]}
+    expected_tokens = sum(row["num_prefill_tokens"] + row["num_decode_tokens"]
+                          for row in workload[1])
+    formal_frame = pd.read_csv(result["rows_dir"] / "vllm/native-repeat01.csv")
+    assert set(formal_frame["request_id"]) == set(ids["formal_request_ids"])
+    assert not set(formal_frame["request_id"]) & set(ids["warmup_request_ids"])
+    assert reading["formal_windows"]["vllm/native-repeat01"]["total_tokens"] == expected_tokens
+
+    expected_tpot = sum(
+        client_latency(ids_row)[1]
+        for ids_row in ids["rows"]
+        if ids_row["role"] == "formal"
+    ) / SETTINGS["num_formal_requests"]
+    [tpot] = [row for row in reading["metrics"] if row["metric"] == "tpot_ms"]
+    assert tpot["vllm"] == pytest.approx(expected_tpot)
+    assert tpot["frontier"] == pytest.approx(expected_tpot)
+    assert tpot["vllm"] != pytest.approx(
+        sum(client_latency(ids_row)[1] * (formal_by_id[ids_row["request_id"]]["num_decode_tokens"] - 1)
+            for ids_row in ids["rows"] if ids_row["role"] == "formal")
+        / sum(formal_by_id[ids_row["request_id"]]["num_decode_tokens"] - 1
+              for ids_row in ids["rows"] if ids_row["role"] == "formal"))
+
+    throughput = [row for row in reading["metrics"] if row["metric"] == "token_throughput_tps"]
+    assert all(row["vllm"] == pytest.approx(row["frontier"]) for row in throughput)
+    assert reading["formal_windows"]["vllm/native-repeat01"]["window_s"] == pytest.approx(
+        reading["formal_windows"]["frontier/trace"]["window_s"])
+
+
+@pytest.mark.parametrize("side", ["native", "frontier"])
+def test_trace_gate_rejects_request_token_counts_that_do_not_match_trace(tmp_path, side):
+    trace_dir = create_workload(tmp_path / "artifacts")
+    native_dir, _, native_records = make_native(tmp_path / "native", trace_dir)
+    frontier_dir = make_frontier(tmp_path, trace_dir)
+    ids = json.loads((trace_dir / "request_ids.json").read_text(encoding="utf-8"))
+    target = next(row for row in ids["rows"] if row["role"] == "formal")
+
+    if side == "native":
+        record = next(row for row in native_records if row["template_request_id"] == target["request_id"]
+                      and row["repeat"] == 1 and row["role"] == "formal")
+        record["num_prefill_tokens"] += 1
+        record["usage"]["prompt_tokens"] += 1
+        record["usage"]["total_tokens"] += 1
+        write_jsonl(native_dir / "run/client_requests.jsonl", native_records)
+        with pytest.raises(ValueError, match="Invalid native client identity"):
+            native_client_rows(native_dir, canonical_workload(trace_dir), ids)
+        return
+
+    truth_path = next((frontier_dir / "metrics").rglob("metrics_ground_truth.jsonl"))
+    records = [json.loads(line) for line in truth_path.read_text(encoding="utf-8").splitlines()]
+    record = next(row for row in records if row["request_id"] == target["frontier_request_id"])
+    record["num_decode_tokens"] += 1
+    write_jsonl(truth_path, records)
+    with pytest.raises(ValueError, match="token counts disagree"):
+        frontier_client_rows(frontier_dir, pd.DataFrame(ids["rows"]))
+
+
+def test_frontier_reader_takes_colocation_client_ttft_from_the_request_endpoints(tmp_path):
+    trace_dir = create_workload(tmp_path / "artifacts")
+    frontier_dir = make_frontier(tmp_path, trace_dir)
+    records_path = frontier_dir / "metrics/run/metrics_ground_truth.jsonl"
+    records = [json.loads(line) for line in records_path.read_text(encoding="utf-8").splitlines()]
+    for record in records:
+        del record["client_ttft_ms"]
+    write_jsonl(records_path, records)
+    rows = json.loads((trace_dir / "request_ids.json").read_text(encoding="utf-8"))["rows"]
+
+    frame = frontier_client_rows(frontier_dir, pd.DataFrame(rows))
+
+    assert list(frame["request_id"]) == [row["request_id"] for row in rows]
+    assert list(frame["ttft_ms"]) == pytest.approx([client_latency(row)[0] for row in rows])

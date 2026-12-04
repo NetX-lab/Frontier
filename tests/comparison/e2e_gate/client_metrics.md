@@ -48,6 +48,48 @@ Step's adapter label is `step5`; its installed package version is
 claim. Copy the original staged `config.json` byte-for-byte into the returned
 evidence root beside `replay/` and `nodes/`; do not author a replacement manifest.
 
+## Canonical Poisson trace workload
+
+`frontier.canonical_trace_workload.v1` is the variable-length online workload for
+the vLLM 0.28 client gate. Build one immutable package with
+`calibration/build_canonical_trace_workload.py`; give it the seed, target QPS,
+formal and warm-up request counts, inclusive prompt and output length bounds,
+and repeat count. The vLLM replay and Frontier consume the same package's
+`trace.csv`.
+
+The package contains:
+
+- `manifest.json`: schema version, seed and generator settings, Poisson QPS,
+  prompt/output integer ranges, formal and warm-up counts, repeat IDs, phase
+  offset rule, and formal token totals.
+- `trace.csv`: ordered `arrived_at,num_prefill_tokens,num_decode_tokens` rows
+  for warm-up followed by formal requests. These are the columns consumed by
+  Frontier's existing `TraceReplayRequestGenerator`. Each arrival is a whole
+  number of microseconds written with six decimals: pandas, which that loader
+  uses, truncates a number after 17 digits, and six-decimal text parses to the
+  same value there as in Python, so simulator arrivals match the trace exactly.
+- `request_ids.json`: stable request IDs, each row's `role`, phase-relative
+  `phase_arrived_at` (a formal row's global `arrived_at` minus the formal phase
+  offset), global trace `arrived_at`, token counts, and zero-based
+  `frontier_request_id` row ordinal. Within a repeat, the native replay sends
+  warm-up and formal rows as one continuous stream, each at its global
+  `arrived_at` from the repeat origin, the same timeline Frontier replays;
+  verified idle periods separate repeats only.
+- `warmup_pool.csv`: the warm-up templates at their phase-relative arrivals.
+- `SHA256SUMS`: checksums of the four package files above.
+
+For the decided D4 range, pass `--prompt-min-tokens 512 --prompt-max-tokens
+4096 --output-min-tokens 128 --output-max-tokens 1024`; these bounds and QPS
+are recorded inputs, not hard-coded generator settings. Formal rows are the
+only rows used in the four-metric reading. Each request's TPOT divides its
+first-to-last output span by that request's actual output count minus one.
+Token throughput sums each formal request's actual prompt and output counts and
+divides by the formal dispatch-to-last-output window. Warm-up rows remain in
+the shared trace for replay but are excluded from formal readings.
+
+The fixed `frontier.canonical_fixed_workload.v1` package remains a separate,
+unchanged contract with constant lengths and fixed-spacing arrivals.
+
 Step rows must include all three repeats, every warmup and formal request, stable
 template and transport IDs, scheduled arrivals, status/validation fields, accepted
 prompt count/hash, final native usage counts, and actual dispatch/first-token/

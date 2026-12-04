@@ -215,7 +215,9 @@ def dp_pp_reading(cell: dict, sample: dict, sides: dict[str, pd.DataFrame], chec
 def client_reading(cell: dict, sample: dict, sides: dict[str, pd.DataFrame], checks: dict) -> dict:
     """The canonical four gates, retaining and gating every independent repetition."""
     workload = sample["client_workload"]
+    trace_schema = workload.get("schema") == "frontier.canonical_trace_workload.v1"
     expected = workload["lengths"]
+    expected_rows = sample.get("client_request_tokens", {})
     problems = []
     references = sample["reference_admission"]
     vllm = [side for side in sides if side.startswith("vllm/")]
@@ -228,10 +230,19 @@ def client_reading(cell: dict, sample: dict, sides: dict[str, pd.DataFrame], che
     for side, rows in sides.items():
         numeric = rows[NORMALIZED_COLUMNS[1:]]
         tpot = (rows["request_e2e_time_ms"] - rows["ttft_ms"]) / (rows["request_num_decode_tokens"] - 1)
+        if trace_schema:
+            token_mismatch = (set(rows.index) != set(expected_rows)
+                              or any(request_id not in expected_rows
+                                     or row["request_num_prefill_tokens"] != expected_rows[request_id]["prompt_tokens"]
+                                     or row["request_num_decode_tokens"] != expected_rows[request_id]["output_tokens"]
+                                     for request_id, row in rows.iterrows()))
+        else:
+            token_mismatch = (
+                not rows["request_num_prefill_tokens"].eq(expected["prompt_tokens_per_request"]).all()
+                or not rows["request_num_decode_tokens"].eq(expected["output_tokens_per_request"]).all())
         if ("ttft_semantic" not in rows or not rows["ttft_semantic"].eq(TTFT_SEMANTIC).all()
                 or not all(math.isfinite(x) for x in numeric.to_numpy().flat)
-                or not rows["request_num_prefill_tokens"].eq(expected["prompt_tokens_per_request"]).all()
-                or not rows["request_num_decode_tokens"].eq(expected["output_tokens_per_request"]).all()
+                or token_mismatch
                 or (tpot - rows["tpot_ms"]).abs().gt(CLOCK_TOLERANCE_MS).any()
                 or rows.index.has_duplicates):
             problems.append(side)

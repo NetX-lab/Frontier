@@ -123,6 +123,14 @@ def normalize_cell(cell: dict, case: dict, request_ids: dict, vllm_runs: dict[st
     if cell["gate"] == "client":
         sample.update(client_workload=workload[0], reference_admission=references,
                        reference_evidence=reference_evidence)
+        if workload[0].get("schema") == "frontier.canonical_trace_workload.v1":
+            sample["client_request_tokens"] = {
+                row["request_id"]: {
+                    "prompt_tokens": row["num_prefill_tokens"],
+                    "output_tokens": row["num_decode_tokens"],
+                }
+                for row in request_ids["rows"] if row["role"] == "formal"
+            }
         if frontier_runtime:
             sample["frontier_runtime"] = frontier_runtime
     (output_dir / "sample.json").write_text(json.dumps(sample, indent=1) + "\n")

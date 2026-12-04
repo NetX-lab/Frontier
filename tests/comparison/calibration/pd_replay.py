@@ -219,12 +219,113 @@ def connector_check(server_log: Path) -> dict:
     }
 
 
+def _canonical_trace_workload(trace_dir, manifest):
+    members = {"manifest.json", "trace.csv", "request_ids.json", "warmup_pool.csv"}
+    checked = set()
+    for line in (trace_dir / "SHA256SUMS").read_text().splitlines():
+        expected, name = line.split()
+        if name not in members or name in checked:
+            raise ValueError("Unexpected canonical checksum member")
+        checked.add(name)
+        if hashlib.sha256((trace_dir / name).read_bytes()).hexdigest() != expected:
+            raise ValueError(f"Canonical workload checksum mismatch: {name}")
+    if checked != members:
+        raise ValueError("Incomplete canonical checksum manifest")
+
+    settings = manifest["generator"]
+    request_ids = json.loads((trace_dir / "request_ids.json").read_text())
+    rows = request_ids["rows"]
+    formal_ids = request_ids["formal_request_ids"]
+    warmup_ids = request_ids["warmup_request_ids"]
+    expected_formal = manifest["selection"]["num_formal_requests"]
+    expected_warmup = manifest["warmup"]["num_requests_per_repetition"]
+    phase_offset = manifest["arrivals"]["formal_phase_offset_s"]
+    qps = settings["target_qps"]
+    if (settings["algorithm"] != "python_random_expovariate_and_uniform_integer_v1"
+            or type(settings["seed"]) is not int or not math.isfinite(qps) or qps <= 0
+            or type(expected_formal) is not int or expected_formal <= 0
+            or type(expected_warmup) is not int or expected_warmup <= 0
+            or type(settings["num_formal_requests"]) is not int
+            or type(settings["num_warmup_requests"]) is not int
+            or settings["num_formal_requests"] != expected_formal
+            or settings["num_warmup_requests"] != expected_warmup
+            or type(settings["repetitions"]) is not int or settings["repetitions"] <= 0
+            or type(phase_offset) not in (int, float) or not math.isfinite(phase_offset)
+            or manifest["repetitions"]["clean_repetitions"] != settings["repetitions"]
+            or manifest["repetitions"]["repeat_indices"] != list(range(1, settings["repetitions"] + 1))
+            or len(formal_ids) != expected_formal or len(warmup_ids) != expected_warmup
+            or len(rows) != expected_formal + expected_warmup):
+        raise ValueError("Canonical trace workload settings or population mismatch")
+
+    if [row["request_id"] for row in rows if row["role"] == "formal"] != formal_ids:
+        raise ValueError("Canonical formal request ID order mismatch")
+    if [row["request_id"] for row in rows if row["role"] == "warmup"] != warmup_ids:
+        raise ValueError("Canonical warmup request ID order mismatch")
+    if [row["role"] for row in rows] != ["warmup"] * expected_warmup + ["formal"] * expected_formal:
+        raise ValueError("Canonical trace phases must be ordered warmup then formal")
+    if len({row["request_id"] for row in rows}) != len(rows):
+        raise ValueError("Canonical formal/warmup template IDs must be disjoint")
+    if phase_offset != rows[expected_warmup - 1]["phase_arrived_at"]:
+        raise ValueError("Canonical formal phase offset must equal the last warmup arrival")
+
+    lengths = settings["prompt_tokens"], settings["output_tokens"]
+    local_rows = {"warmup": [], "formal": []}
+    previous = {"warmup": -math.inf, "formal": -math.inf}
+    previous_trace_arrival = -math.inf
+    for index, row in enumerate(rows):
+        phase = row["role"]
+        prompt, output = row["num_prefill_tokens"], row["num_decode_tokens"]
+        local_arrival, trace_arrival = row["phase_arrived_at"], row["arrived_at"]
+        if (row["frontier_request_id"] != index
+                or type(local_arrival) not in (int, float) or not math.isfinite(local_arrival)
+                or local_arrival <= previous[phase]
+                or type(trace_arrival) not in (int, float) or not math.isfinite(trace_arrival)
+                or trace_arrival <= previous_trace_arrival
+                or type(prompt) is not int or type(output) is not int or prompt <= 0 or output <= 1
+                or not lengths[0]["min"] <= prompt <= lengths[0]["max"]
+                or not lengths[1]["min"] <= output <= lengths[1]["max"]):
+            raise ValueError(f"Invalid canonical trace row {index}")
+        if local_arrival != trace_arrival - (phase_offset if phase == "formal" else 0.0):
+            raise ValueError(f"Canonical trace arrival mismatch at row {index}")
+        previous[phase] = local_arrival
+        previous_trace_arrival = trace_arrival
+        local_rows[phase].append(row | {"arrived_at": local_arrival})
+
+    with (trace_dir / "trace.csv").open(newline="", encoding="utf-8") as stream:
+        reader = csv.DictReader(stream)
+        if reader.fieldnames != ["arrived_at", "num_prefill_tokens", "num_decode_tokens"]:
+            raise ValueError("Canonical trace CSV columns mismatch")
+        trace = list(reader)
+    # Frontier parses this file with pandas, which reads the generator's six-decimal arrivals
+    # back exactly; longer arrival text can parse to a different double there.
+    if len(trace) != len(rows) or any(
+            float(csv_row["arrived_at"]) != row["arrived_at"]
+            or csv_row["arrived_at"] != format(row["arrived_at"], ".6f")
+            or int(csv_row["num_prefill_tokens"]) != row["num_prefill_tokens"]
+            or int(csv_row["num_decode_tokens"]) != row["num_decode_tokens"]
+            for csv_row, row in zip(trace, rows)):
+        raise ValueError("Canonical trace CSV and request identity rows disagree")
+
+    with (trace_dir / "warmup_pool.csv").open(newline="", encoding="utf-8") as stream:
+        warmup_csv = list(csv.DictReader(stream))
+    if len(warmup_csv) != expected_warmup or any(
+            csv_row["request_id"] != row["request_id"]
+            or float(csv_row["arrived_at"]) != row["arrived_at"]
+            or int(csv_row["num_prefill_tokens"]) != row["num_prefill_tokens"]
+            or int(csv_row["num_decode_tokens"]) != row["num_decode_tokens"]
+            for csv_row, row in zip(warmup_csv, local_rows["warmup"])):
+        raise ValueError("Canonical warmup template and trace rows disagree")
+    return manifest, local_rows["formal"], local_rows["warmup"]
+
+
 def canonical_workload(trace_dir):
     """Read the existing frozen artifact layout without rewriting any input."""
     path = trace_dir / "manifest.json"
     if not path.exists():
         return None
     manifest = json.loads(path.read_text())
+    if manifest.get("schema") == "frontier.canonical_trace_workload.v1":
+        return _canonical_trace_workload(trace_dir, manifest)
     if manifest.get("schema") != "frontier.canonical_fixed_workload.v1":
         return None
     members = {"manifest.json", "trace.csv", "request_ids.json", "warmup_pool.csv"}

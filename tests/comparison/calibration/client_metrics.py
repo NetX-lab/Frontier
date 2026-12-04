@@ -34,7 +34,27 @@ def endpoint_row(identity, arrival, first, last, prompt, output, **diagnostics):
 def native_client_rows(run_dir: Path, workload: tuple, request_ids: dict, source_format="vllm028") -> dict:
     """Keep repeat-qualified transport IDs, joining only by the stable template ID."""
     workload, formal_rows, warmup_rows = workload
-    if request_ids["rows"] != formal_rows:
+    trace_schema = workload.get("schema") == "frontier.canonical_trace_workload.v1"
+    template_by_id = {row["request_id"]: row for row in formal_rows + warmup_rows}
+    if trace_schema:
+        trace_rows = {row["request_id"]: row for row in request_ids["rows"]}
+        phase_offset = workload["arrivals"]["formal_phase_offset_s"]
+        if (len(trace_rows) != len(request_ids["rows"])
+                or request_ids["formal_request_ids"] != [row["request_id"] for row in formal_rows]
+                or request_ids["warmup_request_ids"] != [row["request_id"] for row in warmup_rows]
+                or set(trace_rows) != set(template_by_id)):
+            raise ValueError("Pinned canonical trace identity mismatch")
+        for identity, template in template_by_id.items():
+            trace_row = trace_rows[identity]
+            phase = template["role"]
+            offset = phase_offset if phase == "formal" else 0.0
+            if (trace_row["role"] != phase
+                    or trace_row["phase_arrived_at"] != template["arrived_at"]
+                    or template["arrived_at"] != trace_row["arrived_at"] - offset
+                    or trace_row["num_prefill_tokens"] != template["num_prefill_tokens"]
+                    or trace_row["num_decode_tokens"] != template["num_decode_tokens"]):
+                raise ValueError(f"Pinned canonical trace row mismatch: {identity}")
+    elif request_ids["rows"] != formal_rows:
         raise ValueError("Pinned canonical formal identity/arrival mismatch")
     source = NATIVE_CLIENT_FORMATS[source_format]
     run = run_dir / source["directory"]
@@ -93,6 +113,8 @@ def native_client_rows(run_dir: Path, workload: tuple, request_ids: dict, source
             phase_rows = [r for r in selected if r["segment"] == phase and r["role"] == phase]
             if len(phase_rows) != len(templates):
                 raise ValueError("Native warmup/formal population mismatch")
+            if trace_schema and {r.get("template_request_id") for r in phase_rows} != set(arrivals):
+                raise ValueError("Native request IDs do not match the canonical trace")
             phase_clock = None
             if source["provenance"] == "image":
                 phase_clock = next(item for item in repetitions["repetitions"] if item["repeat"] == repeat)["phases"][phase]
@@ -102,15 +124,19 @@ def native_client_rows(run_dir: Path, workload: tuple, request_ids: dict, source
                     raise ValueError("Native phase summary population mismatch")
             for r in phase_rows:
                 template = r["template_request_id"]
-                expected = workload["lengths"]
+                expected = (workload["lengths"] if not trace_schema else template_by_id.get(template))
+                expected_prompt = (expected["prompt_tokens_per_request"] if not trace_schema
+                                   else expected["num_prefill_tokens"] if expected else None)
+                expected_output = (expected["output_tokens_per_request"] if not trace_schema
+                                   else expected["num_decode_tokens"] if expected else None)
                 if (r["request_id"] != rule.format(request_id=template, repeat=repeat)
                         or template not in arrivals or r.get("arrived_at") != arrivals[template]
                         or r["status"] != "completed" or r["http_status"] != 200
                         or r.get("error") or r.get("stream_error") or r["validation_errors"]
                         or not r.get(source["stream"])
                         or r["finish_reason"] != "length"
-                        or r["num_prefill_tokens"] != expected["prompt_tokens_per_request"]
-                        or r["num_decode_tokens"] != expected["output_tokens_per_request"]
+                        or r["num_prefill_tokens"] != expected_prompt
+                        or r["num_decode_tokens"] != expected_output
                         or r.get(source["output"]) != r["num_decode_tokens"]
                         or any(r["usage"].get(key) != value for key, value in dict(
                             prompt_tokens=r["num_prefill_tokens"], completion_tokens=r["num_decode_tokens"],
@@ -152,19 +178,26 @@ def native_client_rows(run_dir: Path, workload: tuple, request_ids: dict, source
 def frontier_client_rows(run_dir: Path, trace_rows: pd.DataFrame) -> pd.DataFrame:
     [path] = (run_dir / "metrics").rglob("metrics_ground_truth.jsonl")
     require_written_after(path, path.with_name("config.json"))
-    mapping = {str(r["frontier_request_id"]): (r["request_id"], r["arrived_at"]) for r in trace_rows.to_dict("records")}
+    templates = trace_rows.to_dict("records")
+    mapping = {str(r["frontier_request_id"]): r for r in templates}
     rows = []
     for r in read_jsonl(path):
         if r["event_type"] != "request_completion":
             continue
-        identity, arrival = mapping.get(str(r["request_id"]), (f"unmapped:{r['request_id']}", None))
-        if r["arrived_at"] != arrival:
+        template = mapping.get(str(r["request_id"]))
+        identity = template["request_id"] if template else f"unmapped:{r['request_id']}"
+        if template is None or r["arrived_at"] != template["arrived_at"]:
             raise ValueError(f"Simulator arrival disagrees with pinned trace: {identity}")
+        if ("phase_arrived_at" in template
+                and (r["num_prefill_tokens"] != template["num_prefill_tokens"]
+                     or r["num_decode_tokens"] != template["num_decode_tokens"])):
+            raise ValueError(f"Simulator token counts disagree with pinned trace: {identity}")
         row = endpoint_row(identity, r["arrived_at"], r.get("first_decode_token_completed_at"),
                            r["completed_at"], r["num_prefill_tokens"], r["num_decode_tokens"],
                            internal_ttft_ms=r["ttft_ms"])
-        # The simulator records client TTFT itself; the endpoints still bound TPOT and E2E.
-        row["ttft_ms"] = r["client_ttft_ms"]
+        # The simulator records client TTFT only for P/D runs; elsewhere the endpoints give it.
+        if "client_ttft_ms" in r:
+            row["ttft_ms"] = r["client_ttft_ms"]
         rows.append(row)
     if not rows:
         raise ValueError("No completed simulator client records")
