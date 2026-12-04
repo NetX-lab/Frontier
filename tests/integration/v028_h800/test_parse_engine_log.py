@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Small CPU-only synthetic log check for the vLLM 0.28 selection parser."""
+
+from parse_engine_log import parse_engine_log
+
+
+SYNTHETIC_LOG = """\
+(EngineCore pid=41) Initializing a V1 LLM engine (v0.28.0) with config: model='synthetic', compilation_config=CompilationConfig(level=3, mode=<CompilationMode.VLLM_COMPILE: 1>, cudagraph_mode=<CUDAGraphMode.FULL_AND_PIECEWISE: 2>, cudagraph_capture_sizes=[1, 2, 4]), kv_cache_config=KVCacheConfig(block_size=16, num_blocks=123), scheduler_config=SchedulerConfig(max_num_seqs=64, max_num_batched_tokens=8192, enable_chunked_prefill=True, async_scheduling=True)
+(Worker pid=41) Using FLASH_ATTN attention backend.
+(Worker pid=41) GPU KV cache size: 1968 tokens
+(Worker pid=41) Maximum concurrency for 8192 tokens per request: 0.24x
+(Worker pid=41) Using Triton MoE kernel
+(Worker pid=41) vocab_size=128256
+(Worker pid=41) Padded LM-head size: 128512
+"""
+
+
+def main() -> None:
+    parsed = parse_engine_log(SYNTHETIC_LOG)
+    values = parsed["values"]
+    expected = {
+        "attention_backend": "FLASH_ATTN",
+        "compilation_mode": "VLLM_COMPILE",
+        "compilation_level": 3,
+        "cuda_graph_mode": "FULL_AND_PIECEWISE",
+        "cuda_graph_capture_sizes": [1, 2, 4],
+        "async_scheduling": True,
+        "kv_cache_block_size": 16,
+        "kv_cache_block_count": 123,
+        "kv_cache_tokens": 1968,
+        "max_concurrency": 0.24,
+        "max_num_seqs": 64,
+        "max_num_batched_tokens": 8192,
+        "chunked_prefill": True,
+        "moe_kernel_or_backend": "Triton",
+        "vocab_size": 128256,
+        "padded_lm_head_size": 128512,
+    }
+    for field, value in expected.items():
+        assert values[field] == value, (field, values[field], value)
+    assert values["engine_config_line"].startswith("(EngineCore pid=41) Initializing a V1 LLM engine")
+    assert values["engine_config_line"].endswith("async_scheduling=True)")
+    assert "kv_cache_tokens" not in parsed["field_notes"]
+
+    absent = parse_engine_log("(Worker pid=9) model initialized without selection details\n")
+    assert all(value is None for value in absent["values"].values())
+    assert set(absent["field_notes"]) == set(absent["values"])
+    assert absent["values"]["attention_backend"] is None
+    assert absent["values"]["moe_kernel_or_backend"] is None
+    assert absent["values"]["engine_config_line"] is None
+    assert "attention_backend" in absent["field_notes"]
+    assert "moe_kernel_or_backend" in absent["field_notes"]
+    assert "engine_config_line" in absent["field_notes"]
+    unquoted_enums = parse_engine_log(
+        "Initializing a V1 LLM engine (v0.28.0) with config: "
+        "compilation_config=CompilationConfig(level=2, mode=CompilationMode.VLLM_COMPILE, "
+        "cudagraph_mode=CUDAGraphMode.FULL, cudagraph_capture_sizes=[1, 2])\n"
+    )
+    assert unquoted_enums["values"]["compilation_mode"] == "VLLM_COMPILE"
+    assert unquoted_enums["values"]["cuda_graph_mode"] == "FULL"
+    assert unquoted_enums["values"]["cuda_graph_capture_sizes"] == [1, 2]
+    print("SYNTHETIC_LOG_PARSER_PASS")
+
+
+if __name__ == "__main__":
+    main()
