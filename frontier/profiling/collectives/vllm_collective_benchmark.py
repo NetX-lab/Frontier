@@ -79,6 +79,7 @@ from frontier.profiling.collectives.vllm_forward_collectives import (
     ModelShape,
     ServingParallelism,
     call_bytes,
+    dp1_plan,
     forward_collectives,
     group_members,
     scenarios_from_grid,
@@ -984,6 +985,8 @@ def _model_shape_plan(model, parallel, grid, *, dp_rail_isolation=False):
 ARCHITECTURE_PLANNERS = {
     "Step5ForConditionalGeneration": (ModelShape.from_hf_config, _model_shape_plan),
     "DeepseekV4ForCausalLM": (DeepseekV4Shape.from_hf_config, dsv4_plan),
+    "LlamaForCausalLM": (ModelShape.from_hf_config, dp1_plan),
+    "Qwen3MoeForCausalLM": (ModelShape.from_hf_config, dp1_plan),
 }
 
 
