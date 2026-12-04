@@ -53,7 +53,7 @@ def client_latency(row: dict) -> tuple[float, float]:
     return 8.0 + ordinal % 3, 2.0 + row["num_decode_tokens"]
 
 
-def make_native(root: Path, trace_dir: Path) -> tuple[Path, dict, list[dict]]:
+def make_native(root: Path, trace_dir: Path, latency=client_latency) -> tuple[Path, dict, list[dict]]:
     run_dir = root / "case/runs/groundtruth_clean/native"
     run_dir.mkdir(parents=True)
     manifest_path = run_dir / "run_manifest.json"
@@ -68,12 +68,11 @@ def make_native(root: Path, trace_dir: Path) -> tuple[Path, dict, list[dict]]:
         (trace_dir / "request_ids.json").read_text(encoding="utf-8"))["rows"]}
     for repeat in workload["repetitions"]["repeat_indices"]:
         repeat_origin = repeat * 1000.0
-        for phase, templates, phase_offset in (
-                ("warmup", warmup_rows, 100.0), ("formal", formal_rows, 200.0)):
+        for phase, templates in (("warmup", warmup_rows), ("formal", formal_rows)):
             for template in templates:
                 trace_row = by_id[template["request_id"]]
-                ttft_ms, tpot_ms = client_latency(trace_row)
-                dispatch = repeat_origin + phase_offset + template["arrived_at"]
+                ttft_ms, tpot_ms = latency(trace_row)
+                dispatch = repeat_origin + trace_row["arrived_at"]
                 first = dispatch + ttft_ms / 1000.0
                 last = first + (template["num_decode_tokens"] - 1) * tpot_ms / 1000.0
                 prompt_tokens = template["num_prefill_tokens"]
@@ -112,9 +111,8 @@ def make_native(root: Path, trace_dir: Path) -> tuple[Path, dict, list[dict]]:
             "idle_boundaries": [
                 {"boundary": boundary, "verified": True}
                 for boundary in ["before_repeat01_warmup"] + [
-                    f"after_repeat{repeat:02d}_{phase}"
+                    f"after_repeat{repeat:02d}_formal"
                     for repeat in workload["repetitions"]["repeat_indices"]
-                    for phase in ("warmup", "formal")
                 ]
             ],
         },
@@ -356,6 +354,36 @@ def test_trace_gate_rejects_request_token_counts_that_do_not_match_trace(tmp_pat
     write_jsonl(truth_path, records)
     with pytest.raises(ValueError, match="token counts disagree"):
         frontier_client_rows(frontier_dir, pd.DataFrame(ids["rows"]))
+
+
+def test_native_reader_accepts_formal_requests_dispatched_while_warmup_requests_decode(tmp_path):
+    trace_dir = create_workload(tmp_path / "artifacts")
+    native_dir, _, records = make_native(
+        tmp_path, trace_dir,
+        latency=lambda row: (8.0, 10_000.0) if row["role"] == "warmup" else client_latency(row))
+    for repeat in (1, 2, 3):
+        warmup_end = max(r["last_token_monotonic"] for r in records
+                         if r["repeat"] == repeat and r["role"] == "warmup")
+        formal_start = min(r["dispatch_monotonic"] for r in records
+                           if r["repeat"] == repeat and r["role"] == "formal")
+        assert formal_start < warmup_end
+    ids = json.loads((trace_dir / "request_ids.json").read_text(encoding="utf-8"))
+
+    repeats = native_client_rows(native_dir, canonical_workload(trace_dir), ids)
+
+    assert sorted(repeats) == ["repeat01", "repeat02", "repeat03"]
+    assert all(list(frame["request_id"]) == ids["formal_request_ids"] for frame in repeats.values())
+
+
+def test_native_reader_rejects_a_repeat_that_starts_before_the_previous_one_ends(tmp_path):
+    trace_dir = create_workload(tmp_path / "artifacts")
+    native_dir, _, _ = make_native(
+        tmp_path, trace_dir,
+        latency=lambda row: (8.0, 500_000.0) if row["role"] == "formal" else client_latency(row))
+    ids = json.loads((trace_dir / "request_ids.json").read_text(encoding="utf-8"))
+
+    with pytest.raises(ValueError, match="Overlapping native warmup/formal windows"):
+        native_client_rows(native_dir, canonical_workload(trace_dir), ids)
 
 
 def test_frontier_reader_takes_colocation_client_ttft_from_the_request_endpoints(tmp_path):

@@ -95,8 +95,11 @@ def native_client_rows(run_dir: Path, workload: tuple, request_ids: dict, source
         raise ValueError("Native length-sweep population mismatch")
     records = [r for r in records if r["segment"] != "length_sweep"]
     boundaries = repetitions["idle_boundaries"]
+    # A trace repeat sends its warm-up and formal rows as one continuous stream, as Frontier
+    # replays the trace, so only whole repeats end at an idle boundary.
+    idle_after_phases = ("formal",) if trace_schema else ("warmup", "formal")
     expected_boundaries = ["before_repeat01_warmup"] + (["after_length_sweep"] if sweep else []) + [
-        f"after_repeat{repeat:02d}_{phase}" for repeat in repeats for phase in ("warmup", "formal")]
+        f"after_repeat{repeat:02d}_{phase}" for repeat in repeats for phase in idle_after_phases]
     if source["provenance"] == "image" and "startup_observation" in repetitions:
         if repetitions["startup_observation"].get("diagnostic_only") is not True:
             raise ValueError("Step startup observation must be explicitly diagnostic")
@@ -104,7 +107,7 @@ def native_client_rows(run_dir: Path, workload: tuple, request_ids: dict, source
     if ([b["boundary"] for b in boundaries] != expected_boundaries
             or not all(b["verified"] for b in boundaries)):
         raise ValueError("Missing independently warmed idle boundaries")
-    result, previous_end = {}, -math.inf
+    result, previous_end, segment_end = {}, -math.inf, -math.inf
     for repeat in repeats:
         selected = [r for r in records if r["repeat"] == repeat]
         rows = []
@@ -166,7 +169,9 @@ def native_client_rows(run_dir: Path, workload: tuple, request_ids: dict, source
             end = max(r["last_token_monotonic"] for r in phase_rows)
             if start <= previous_end:
                 raise ValueError("Overlapping native warmup/formal windows")
-            previous_end = end
+            segment_end = max(segment_end, end)
+            if phase in idle_after_phases:
+                previous_end, segment_end = segment_end, -math.inf
         if {r["request_id"] for r in rows} != set(formal):
             raise ValueError("Native formal template identity mismatch")
         result[f"repeat{repeat:02d}"] = pd.DataFrame(rows)
