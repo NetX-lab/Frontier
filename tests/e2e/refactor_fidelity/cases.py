@@ -71,6 +71,9 @@ class FidelityCase:
     #: They are run serially and before the parallel cases so that the cache is
     #: populated once per label rather than raced by several writers.
     uses_trained_predictor: bool = False
+    #: Flags the wrapper itself passes, declared for config default migration.
+    #: They describe the existing command and do not change its digest.
+    wrapper_args: Sequence[str] = field(default_factory=tuple)
 
     def as_record(self) -> dict:
         return {
@@ -80,6 +83,7 @@ class FidelityCase:
             "purpose": self.purpose,
             "env": dict(self.env),
             "extra_args": list(self.extra_args),
+            "wrapper_args": list(self.wrapper_args),
             "uses_trained_predictor": self.uses_trained_predictor,
             "case_digest": self.definition_digest(),
         }
@@ -455,14 +459,14 @@ def _trained_predictor() -> list[FidelityCase]:
             "trained_dense_csv_smoke",
             PROFILING_SMOKE_DENSE_CSV,
             "checked-in dense CSVs fed straight into the simulator",
-            {"DATA_DIR_BASE": "data/profiling"},
+            {"DATA_DIR_BASE": "data/profiling/vllm/v0.10.2"},
             (),
         ),
         (
             "trained_moe_csv_smoke",
             PROFILING_SMOKE_MOE_CSV,
             "checked-in MoE CSVs fed straight into the simulator",
-            {"DATA_DIR_BASE": "data/profiling"},
+            {"DATA_DIR_BASE": "data/profiling/vllm/v0.10.2"},
             (),
         ),
         (
@@ -515,8 +519,12 @@ def _trained_predictor() -> list[FidelityCase]:
         ),
     ]
     return [
-        FidelityCase(case_id, "trained_predictor", script, purpose, env, extra,
-                     uses_trained_predictor=True)
+        FidelityCase(
+            case_id, "trained_predictor", script, purpose, env, extra,
+            uses_trained_predictor=True,
+            wrapper_args=("--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling",)
+            if script in (PROFILING_SMOKE_DENSE_CSV, PROFILING_SMOKE_MOE_CSV) else (),
+        )
         for case_id, script, purpose, env, extra in rows
     ]
 
@@ -633,6 +641,135 @@ def _dp_placement() -> list[FidelityCase]:
     return cases
 
 
+def _moe_attention_dp() -> list[FidelityCase]:
+    """MoE with two attention-DP lanes under both decode CUDA graph modes (D25).
+
+    ``_dp_placement`` runs its MoE lanes without decode CUDA graphs. These
+    cases cover ``full_decode_only`` and ``piecewise`` with two lanes, on
+    co-location and PDD, offline and online, and pass the lanes the same way.
+
+    They train predictors on the tiny Qwen3 h800 profiles, which include the
+    kernel-only tables. Dummy timing gives every operator the same duration
+    whatever the padded batch size or graph mode, so under it the two modes
+    produce identical outputs and the mode would not be covered at all.
+    """
+
+    skip_cpu_overhead = "--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling"
+    colocation_extra = _MOE_TWO_LANES_ARGS + ("--replica_config_device", "h800", skip_cpu_overhead)
+    pdd_extra = _PDD_MOE_TWO_LANES_ARGS + (skip_cpu_overhead,)
+    rows: list[tuple[str, str, str, dict[str, str], tuple[str, ...]]] = [
+        (
+            "moe_dp2_coloc_offline_full_decode_only",
+            COLOCATION_OFFLINE_MOE,
+            "two lanes sharing one EP=8 forward, full decode graphs",
+            {"ENABLE_DUMMY_MODE": "false", "MODEL_NAME": "Qwen3-30B-A3B-tiny",
+             "TOTAL_EXPERTS": "16", "ROUTER_TOPK": "8",
+             "MOE_ROUTING_DISTRIBUTION_TYPE": "random",
+             "NUM_REQUESTS": "16", "PREFILL_TOKENS": "96", "DECODE_TOKENS": "16",
+             "MAX_TOKENS_IN_BATCH": "256", "LONG_PREFILL_TOKEN_THRESHOLD": "64",
+             "DECODE_CUDA_GRAPH_MODE": "full_decode_only"},
+            colocation_extra,
+        ),
+        (
+            "moe_dp2_coloc_offline_piecewise",
+            COLOCATION_OFFLINE_MOE,
+            "two lanes sharing one EP=8 forward, piecewise decode graphs",
+            {"ENABLE_DUMMY_MODE": "false", "MODEL_NAME": "Qwen3-30B-A3B-tiny",
+             "TOTAL_EXPERTS": "16", "ROUTER_TOPK": "8",
+             "MOE_ROUTING_DISTRIBUTION_TYPE": "random",
+             "NUM_REQUESTS": "16", "PREFILL_TOKENS": "96", "DECODE_TOKENS": "16",
+             "MAX_TOKENS_IN_BATCH": "256", "LONG_PREFILL_TOKEN_THRESHOLD": "64",
+             "DECODE_CUDA_GRAPH_MODE": "piecewise"},
+            colocation_extra,
+        ),
+        (
+            "moe_dp2_coloc_online_full_decode_only",
+            COLOCATION_ONLINE_MOE,
+            "two lanes with online arrivals, full decode graphs",
+            {"ENABLE_DUMMY_MODE": "false", "MODEL_NAME": "Qwen3-30B-A3B-tiny",
+             "TOTAL_EXPERTS": "16", "ROUTER_TOPK": "8",
+             "MOE_ROUTING_DISTRIBUTION_TYPE": "random",
+             "NUM_REQUESTS": "16", "PREFILL_TOKENS": "96", "DECODE_TOKENS": "16",
+             "QPS": "50.0", "MAX_TOKENS_IN_BATCH": "256",
+             "LONG_PREFILL_TOKEN_THRESHOLD": "64",
+             "DECODE_CUDA_GRAPH_MODE": "full_decode_only"},
+            colocation_extra,
+        ),
+        (
+            "moe_dp2_coloc_online_piecewise",
+            COLOCATION_ONLINE_MOE,
+            "two lanes with online arrivals, piecewise decode graphs",
+            {"ENABLE_DUMMY_MODE": "false", "MODEL_NAME": "Qwen3-30B-A3B-tiny",
+             "TOTAL_EXPERTS": "16", "ROUTER_TOPK": "8",
+             "MOE_ROUTING_DISTRIBUTION_TYPE": "random",
+             "NUM_REQUESTS": "16", "PREFILL_TOKENS": "96", "DECODE_TOKENS": "16",
+             "QPS": "50.0", "MAX_TOKENS_IN_BATCH": "256",
+             "LONG_PREFILL_TOKEN_THRESHOLD": "64",
+             "DECODE_CUDA_GRAPH_MODE": "piecewise"},
+            colocation_extra,
+        ),
+        (
+            "moe_dp2_pdd_offline_full_decode_only",
+            PDD_OFFLINE_MOE,
+            "two lanes in the prefill and the decode role, full decode graphs",
+            {"ENABLE_DUMMY_MODE": "false", "MODEL_NAME": "Qwen3-30B-A3B-tiny",
+             "PREFILL_DEVICE": "h800", "DECODE_DEVICE": "h800",
+             "TOTAL_EXPERTS": "16", "ROUTER_TOPK": "8",
+             "MOE_ROUTING_DISTRIBUTION_TYPE": "random",
+             "NUM_REQUESTS": "16", "PREFILL_TOKENS": "96", "DECODE_TOKENS": "16",
+             "MAX_TOKENS_IN_BATCH": "256", "LONG_PREFILL_TOKEN_THRESHOLD": "64",
+             "DECODE_CUDA_GRAPH_MODE": "full_decode_only"},
+            pdd_extra,
+        ),
+        (
+            "moe_dp2_pdd_offline_piecewise",
+            PDD_OFFLINE_MOE,
+            "two lanes in the prefill and the decode role, piecewise decode graphs",
+            {"ENABLE_DUMMY_MODE": "false", "MODEL_NAME": "Qwen3-30B-A3B-tiny",
+             "PREFILL_DEVICE": "h800", "DECODE_DEVICE": "h800",
+             "TOTAL_EXPERTS": "16", "ROUTER_TOPK": "8",
+             "MOE_ROUTING_DISTRIBUTION_TYPE": "random",
+             "NUM_REQUESTS": "16", "PREFILL_TOKENS": "96", "DECODE_TOKENS": "16",
+             "MAX_TOKENS_IN_BATCH": "256", "LONG_PREFILL_TOKEN_THRESHOLD": "64",
+             "DECODE_CUDA_GRAPH_MODE": "piecewise"},
+            pdd_extra,
+        ),
+        (
+            "moe_dp2_pdd_online_full_decode_only",
+            PDD_ONLINE_MOE,
+            "two lanes per role with online arrivals, full decode graphs",
+            {"ENABLE_DUMMY_MODE": "false", "MODEL_NAME": "Qwen3-30B-A3B-tiny",
+             "PREFILL_DEVICE": "h800", "DECODE_DEVICE": "h800",
+             "TOTAL_EXPERTS": "16", "ROUTER_TOPK": "8",
+             "MOE_ROUTING_DISTRIBUTION_TYPE": "random",
+             "NUM_REQUESTS": "16", "PREFILL_TOKENS": "96", "DECODE_TOKENS": "16",
+             "QPS": "50.0", "MAX_TOKENS_IN_BATCH": "256",
+             "LONG_PREFILL_TOKEN_THRESHOLD": "64",
+             "DECODE_CUDA_GRAPH_MODE": "full_decode_only"},
+            pdd_extra,
+        ),
+        (
+            "moe_dp2_pdd_online_piecewise",
+            PDD_ONLINE_MOE,
+            "two lanes per role with online arrivals, piecewise decode graphs",
+            {"ENABLE_DUMMY_MODE": "false", "MODEL_NAME": "Qwen3-30B-A3B-tiny",
+             "PREFILL_DEVICE": "h800", "DECODE_DEVICE": "h800",
+             "TOTAL_EXPERTS": "16", "ROUTER_TOPK": "8",
+             "MOE_ROUTING_DISTRIBUTION_TYPE": "random",
+             "NUM_REQUESTS": "16", "PREFILL_TOKENS": "96", "DECODE_TOKENS": "16",
+             "QPS": "50.0", "MAX_TOKENS_IN_BATCH": "256",
+             "LONG_PREFILL_TOKEN_THRESHOLD": "64",
+             "DECODE_CUDA_GRAPH_MODE": "piecewise"},
+            pdd_extra,
+        ),
+    ]
+    return [
+        FidelityCase(case_id, "moe_attention_dp", script, purpose, env, extra,
+                     uses_trained_predictor=True)
+        for case_id, script, purpose, env, extra in rows
+    ]
+
+
 def build_cases() -> list[FidelityCase]:
     """Return the full ordered matrix.
 
@@ -649,6 +786,7 @@ def build_cases() -> list[FidelityCase]:
     cases.extend(_pdd())
     cases.extend(_pdaf())
     cases.extend(_dp_placement())
+    cases.extend(_moe_attention_dp())
 
     seen: set[str] = set()
     for case in cases:

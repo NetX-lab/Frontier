@@ -77,7 +77,7 @@ def _write_jsonl(path: Path, rows: list[dict[str, object]]) -> None:
 def test_vllm_mla_rows_convert_to_frontier_attention_profile_dataframe(
     tmp_path: Path,
 ) -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
         load_vllm_mla_profile_dataframe,
     )
@@ -156,7 +156,7 @@ def test_vllm_mla_profile_importer_normalizes_measurement_type_contract(
     measurement_type: str | MeasurementType,
     expected_value: str,
 ) -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
     )
 
@@ -175,7 +175,7 @@ def test_vllm_mla_profile_importer_normalizes_measurement_type_contract(
 
 
 def test_vllm_mla_profile_importer_rejects_invalid_measurement_type() -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
     )
 
@@ -193,7 +193,7 @@ def test_vllm_mla_profile_importer_rejects_invalid_measurement_type() -> None:
 
 
 def test_vllm_mla_importer_builds_numeric_groundtruth_comparison() -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
         build_mla_profile_groundtruth_comparison,
     )
@@ -231,7 +231,7 @@ def test_vllm_mla_importer_builds_numeric_groundtruth_comparison() -> None:
 
 
 def test_vllm_mla_groundtruth_comparison_reports_nonzero_error() -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
         build_mla_profile_groundtruth_comparison,
     )
@@ -261,7 +261,7 @@ def test_vllm_mla_groundtruth_comparison_reports_nonzero_error() -> None:
 
 
 def test_vllm_mla_groundtruth_comparison_rejects_nonzero_frontier_for_zero_vllm() -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
         build_mla_profile_groundtruth_comparison,
     )
@@ -345,7 +345,7 @@ def test_attention_profile_main_imports_vllm_mla_log_for_cuda_event_and_kernel_o
 
 
 def test_vllm_mla_profile_importer_fails_fast_on_missing_scope() -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
     )
 
@@ -368,7 +368,7 @@ def test_vllm_mla_profile_importer_fails_fast_on_missing_scope() -> None:
 
 
 def test_vllm_mla_profile_importer_rejects_unexpected_query_head_count() -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
     )
 
@@ -388,7 +388,7 @@ def test_vllm_mla_profile_importer_rejects_unexpected_query_head_count() -> None
 
 
 def test_vllm_mla_profile_importer_rejects_dense_metadata() -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
     )
 
@@ -408,7 +408,7 @@ def test_vllm_mla_profile_importer_rejects_dense_metadata() -> None:
 
 
 def test_vllm_mla_profile_importer_rejects_inconsistent_runtime_head_size() -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
     )
 
@@ -428,7 +428,7 @@ def test_vllm_mla_profile_importer_rejects_inconsistent_runtime_head_size() -> N
 
 
 def test_vllm_mla_profile_importer_rejects_unsupported_block_size() -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
     )
 
@@ -448,7 +448,7 @@ def test_vllm_mla_profile_importer_rejects_unsupported_block_size() -> None:
 
 
 def test_vllm_mla_profile_importer_accepts_formula_consistent_runtime_variant() -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
     )
 
@@ -483,7 +483,7 @@ def test_vllm_mla_profile_importer_accepts_formula_consistent_runtime_variant() 
 
 
 def test_vllm_mla_profile_importer_rejects_mixed_scope_metadata() -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
     )
 
@@ -503,7 +503,7 @@ def test_vllm_mla_profile_importer_rejects_mixed_scope_metadata() -> None:
 
 
 def test_vllm_mla_profile_importer_rejects_mixed_dynamic_profile_shape() -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
     )
 
@@ -524,7 +524,7 @@ def test_vllm_mla_profile_importer_rejects_mixed_dynamic_profile_shape() -> None
 
 
 def test_vllm_mla_profile_importer_rejects_token_count_metadata_mismatch() -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
     )
 
@@ -549,7 +549,7 @@ def test_vllm_mla_profile_importer_rejects_token_count_metadata_mismatch() -> No
 
 
 def test_vllm_mla_profile_importer_rejects_negative_timings() -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
     )
 
@@ -569,7 +569,7 @@ def test_vllm_mla_profile_importer_rejects_negative_timings() -> None:
 
 
 def test_vllm_mla_profile_importer_rejects_missing_cuda_timing() -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
     )
 
@@ -591,7 +591,7 @@ def test_vllm_mla_profile_importer_rejects_missing_cuda_timing() -> None:
 def test_vllm_mla_profile_importer_derives_required_scopes_from_family_spec(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    import frontier.profiling.attention.vllm_mla_profile_importer as importer
+    import frontier.profiling.attention.standalone.vllm_mla_profile_importer as importer
 
     original_scopes = get_profiling_metric_names(LATENT_MLA_ATTENTION_FAMILY)
     derived_scopes = (
@@ -827,7 +827,7 @@ def test_flashinfer_mla_backend_requires_explicit_vllm_import_log() -> None:
         _validate_cli_conflicts(args)
 
 def test_vllm_mla_importer_preserves_h800_mixed_rows_as_sparse_profile_rows() -> None:
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
         build_mla_profile_groundtruth_comparison,
     )

@@ -90,9 +90,11 @@ def _build_predictor() -> _DummySklearnPredictor:
     predictor._get_prepare_inputs_e2e_time = lambda _batch, _stage_id: 0.0
     predictor._get_process_model_outputs_time = lambda _batch, _stage_id: 0.0
     predictor._get_ray_comm_time = lambda _batch, _stage_id: 0.0
-    predictor._get_pipeline_parallel_communication_time = lambda _batch: 0.0
+    predictor._get_pipeline_parallel_communication_time = lambda _batch, _stage_id: 0.0
     predictor._get_tensor_parallel_communication_time = lambda _batch: 0.0
-    predictor._select_measurement_type_for_batch = lambda _batch: None
+    predictor._select_measurement_type_for_batch = (
+        lambda _batch: predictor._active_measurement_type
+    )
     predictor._require_predictions_for_measurement_type = (
         lambda *_args, **_kwargs: None
     )

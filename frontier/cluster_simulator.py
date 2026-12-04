@@ -554,11 +554,8 @@ class ClusterSimulator:
                     details['activation_size_bytes'] = int(transfer_info.activation_size_bytes)
             except Exception:
                 pass
-            try:
-                if hasattr(transfer_info, 'kv_cache_size_bytes'):
-                    details['kv_cache_size_bytes'] = int(transfer_info.kv_cache_size_bytes)
-            except Exception:
-                pass
+            if hasattr(transfer_info, 'kv_cache_size_bytes'):
+                details['kv_cache_size_bytes'] = int(transfer_info.kv_cache_size_bytes)
             # Prefer decode-attn original mapping for multi-replica disambiguation
             try:
                 b = getattr(transfer_info, 'batch', None)
@@ -584,12 +581,11 @@ class ClusterSimulator:
                 details['is_attn_to_ffn'] = bool(getattr(event, '_source_cluster_type').name == "DECODE_ATTN")
             except Exception:
                 pass
-        # Transfer size fields (best-effort)
-        try:
-            if hasattr(event, '_kv_cache_size_bytes'):
-                details['kv_cache_size_bytes'] = int(getattr(event, '_kv_cache_size_bytes'))
-        except Exception:
-            pass
+        # Transfer size fields are recorded only after the event knows them.
+        if hasattr(event, '_kv_cache_size_bytes'):
+            kv_cache_size_bytes = getattr(event, '_kv_cache_size_bytes')
+            if kv_cache_size_bytes is not None:
+                details['kv_cache_size_bytes'] = int(kv_cache_size_bytes)
         try:
             if hasattr(event, '_activation_size_bytes'):
                 details['activation_size_bytes'] = int(getattr(event, '_activation_size_bytes'))

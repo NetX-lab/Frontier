@@ -20,6 +20,7 @@ from frontier.config.flat_dataclass import create_flat_dataclass
 from frontier.config.kv_cache_transfer_config import (
     BaseKVCacheTransferConfig,
     AnalyticalKVCacheTransferConfig,
+    _require_finite_non_negative,
 )
 from frontier.config.m2n_transfer_config import (
     BaseM2NTransferConfig,
@@ -47,6 +48,14 @@ from frontier.spec_decode.proposer_profile import (
     load_decode_draft_proposer_latency_profile,
 )
 from frontier.config.utils import dataclass_to_dict
+from frontier.config.vllm_versions import (
+    DEFAULT_VLLM_VERSION,
+    VLLM_VERSIONS,
+    check_setting,
+    setting_default,
+    setting_values,
+)
+from frontier.types.cluster_type import SYS_ARCH_CHOICES
 from frontier.logger import init_logger
 from frontier.types import (
     ClusterType,
@@ -133,6 +142,21 @@ from frontier.config.cluster_config import ClusterConfig
 logger = init_logger(__name__)
 
 
+def _role_replica_configs(cluster_config: Any) -> List[Any]:
+    """Return the replica configs of the roles an architecture creates."""
+    return [
+        replica_config
+        for replica_config in (
+            getattr(cluster_config, "replica_config", None),
+            getattr(cluster_config, "prefill_replica_config", None),
+            getattr(cluster_config, "decode_replica_config", None),
+            getattr(cluster_config, "decode_attn_replica_config", None),
+            getattr(cluster_config, "decode_ffn_replica_config", None),
+        )
+        if replica_config is not None
+    ]
+
+
 @dataclass
 class SimulationConfig(ABC):
     simulation_mode: str = field(
@@ -140,6 +164,14 @@ class SimulationConfig(ABC):
         metadata={
             "help": "Simulation mode, can be 'online' or 'offline'.",
             "choices": ["online", "offline"],
+        },
+    )
+    request_ingress_delay_ms: float = field(
+        default=0.0,
+        metadata={
+            "help": "Serving path delay in milliseconds from client arrival, through "
+            "the proxy and first role API server, to the engine waiting queue. "
+            "Applies to request arrival events; arrived_at stays the client arrival."
         },
     )
     offline_use_generated_request_arrivals: bool = field(
@@ -156,7 +188,15 @@ class SimulationConfig(ABC):
         default="co-location",
         metadata={
             "help": "System architecture type. 'co-location' for baseline, 'pd-disaggregation' for prefill/decode disaggregation, 'pd-af-disaggregation' for prefill/decode/attention-FFN disaggregation.",
-            "choices": ["pd-af-disaggregation", "pd-disaggregation", "co-location"],
+            "choices": list(SYS_ARCH_CHOICES),
+        },
+    )
+    vllm_version: str = field(
+        default=DEFAULT_VLLM_VERSION,
+        metadata={
+            "help": "Simulated vLLM version. Profiling inputs are read from "
+            "data/profiling/vllm/<version>/.",
+            "choices": list(VLLM_VERSIONS),
         },
     )
     use_cuda_graph: bool = field(
@@ -165,13 +205,18 @@ class SimulationConfig(ABC):
             "help": "Enable CUDA Graph simulation for pd-af-disaggregation.",
         },
     )
-    decode_cuda_graph_mode: str = field(
-        default="none",
+    decode_cuda_graph_mode: Optional[str] = field(
+        default=None,
         metadata={
             "help": "Decode CUDA Graph mode for co-location and pd-disaggregation. "
-            "Use full_decode_only to pad pure decode batches only, and piecewise "
-            "to model segmented CUDA graphs with eager attention.",
-            "choices": ["none", "full_decode_only", "piecewise"],
+            "Use full_decode_only to pad pure decode batches only, piecewise "
+            "to model segmented CUDA graphs with eager attention, and "
+            "full_and_piecewise to select FULL for uniform decode and PIECEWISE "
+            "for other captured batches. DeepSeek V4 dispatches full_and_piecewise "
+            "as the vLLM V2 runner's FULL_AND_PIECEWISE graph manager, "
+            "synchronized across DP lanes. If not set, the mode is the selected "
+            "vllm_version's default where it is active, and none elsewhere.",
+            "choices": list(setting_values("decode_cuda_graph_mode")),
         },
     )
     allow_spec_decode_cuda_graph_diagnostic: bool = field(
@@ -184,8 +229,10 @@ class SimulationConfig(ABC):
     cudagraph_capture_sizes: Optional[List[int]] = field(
         default=None,
         metadata={
-            "help": "CUDA Graph capture sizes shared by decode-attn and decode-ffn. "
-            "If not set, defaults follow StepFun-vLLM's capture size generation.",
+            "help": "CUDA Graph capture sizes, shared by decode-attn and decode-ffn "
+            "in PD-AF. If not set, co-location and PDD replicas build them with the "
+            "rule of the selected --vllm_version (frontier/config/graph_policy.py), "
+            "and PD-AF uses 1, 2, 4 and the multiples of 8 up to its micro-batch size.",
         },
     )
     seed: int = field(
@@ -367,6 +414,15 @@ class SimulationConfig(ABC):
     )
 
     def __post_init__(self):
+        self._resolve_vllm_version()
+        _require_finite_non_negative(self.request_ingress_delay_ms, "request_ingress_delay_ms")
+        if (self.request_ingress_delay_ms > 0 and self.simulation_mode == "offline"
+                and not self.offline_use_generated_request_arrivals):
+            raise ValueError(
+                "request_ingress_delay_ms applies to request arrival events; "
+                "offline batch mode does not create them. Enable "
+                "offline_use_generated_request_arrivals or use online mode."
+            )
         self._validate_open_source_release_architecture_guard()
         self._validate_pdaf_trace_replay_contract()
         self.performance_profiling_output_file = validate_output_filename(
@@ -387,6 +443,7 @@ class SimulationConfig(ABC):
         self._validate_thinking_mode_config()
         self._validate_sequential_checkpoint_observer_config()
         global_vars.set_global_vars(self.simulation_mode, self.sys_arch)
+        self._validate_version_settings()
         self._validate_kv_connector()
         global_vars.set_kv_connector(self.kv_cache_transfer_config.kv_connector)
         global_vars.set_kv_send_slowdown_per_layer_ms(
@@ -587,6 +644,14 @@ class SimulationConfig(ABC):
                 "'pd-disaggregation'."
             )
 
+        from frontier.attention.families import STEP5_ATTENTION_FAMILY
+
+        if any(
+            spec.family_id == STEP5_ATTENTION_FAMILY.family_id
+            for spec in self._get_model_config_for_is_moe().get_layer_attention_specs()
+        ):
+            raise ValueError("Thinking Mode is not supported for Step structural execution.")
+
         if has_explicit_hidden_rounds:
             if (
                 self.thinking_round_prefill_tokens is None
@@ -608,6 +673,47 @@ class SimulationConfig(ABC):
                     f"thinking_depth - 1 ({expected_hidden_rounds})."
                 )
 
+    def _resolve_vllm_version(self) -> None:
+        """Select the version entry and resolve the settings it decides.
+
+        A value the run gives is only checked; an unset setting takes the
+        version's default where its component is active.
+        """
+        from frontier.config import global_vars
+
+        if self.vllm_version not in VLLM_VERSIONS:
+            raise ValueError(
+                f"vllm_version={self.vllm_version!r} is not a known version; "
+                f"known versions: {', '.join(VLLM_VERSIONS)}."
+            )
+        global_vars.set_vllm_version(self.vllm_version)
+        self.decode_cuda_graph_mode = self._resolve_decode_cuda_graph_mode()
+
+    def _resolve_decode_cuda_graph_mode(self) -> str:
+        """Resolve the decode CUDA Graph mode of co-location and PDD replicas."""
+        if self.decode_cuda_graph_mode is not None:
+            check_setting(
+                self.vllm_version, "decode_cuda_graph_mode", self.decode_cuda_graph_mode
+            )
+            return self.decode_cuda_graph_mode
+        # The PD-AF roles and the global CUDA Graph path capture their steps
+        # through use_cuda_graph and leave the decode mode off.
+        if self.use_cuda_graph or self.sys_arch == "pd-af-disaggregation":
+            return "none"
+        return setting_default(self.vllm_version, "decode_cuda_graph_mode")
+
+    def _validate_version_settings(self) -> None:
+        """Check the child-config settings whose values the version decides."""
+        check_setting(
+            self.vllm_version, "kv_connector", self.kv_cache_transfer_config.kv_connector
+        )
+        for replica_config in _role_replica_configs(self.cluster_config):
+            check_setting(
+                self.vllm_version,
+                "moe_all2all_backend",
+                replica_config.moe_all2all_backend,
+            )
+
     def _validate_kv_connector(self) -> None:
         # The connector's device work is priced in PDD prefill steps only.
         kv_connector = self.kv_cache_transfer_config.kv_connector
@@ -618,20 +724,19 @@ class SimulationConfig(ABC):
             )
 
     def _validate_cuda_graph_config(self) -> None:
-        valid_decode_cuda_graph_modes = {"none", "full_decode_only", "piecewise"}
+        from frontier.config.graph_policy import GRAPH_POLICIES
+
+        valid_decode_cuda_graph_modes = set(GRAPH_POLICIES)
         if self.decode_cuda_graph_mode not in valid_decode_cuda_graph_modes:
             raise ValueError(
                 "decode_cuda_graph_mode must be one of "
                 f"{sorted(valid_decode_cuda_graph_modes)}, got={self.decode_cuda_graph_mode!r}"
             )
-
-        speculative_replica_configs = [
-            getattr(self.cluster_config, "replica_config", None),
-            getattr(self.cluster_config, "prefill_replica_config", None),
-            getattr(self.cluster_config, "decode_replica_config", None),
-            getattr(self.cluster_config, "decode_attn_replica_config", None),
-            getattr(self.cluster_config, "decode_ffn_replica_config", None),
-        ]
+        v4_full_and_piecewise = (
+            self.decode_cuda_graph_mode == "full_and_piecewise"
+            and self._get_model_config_for_is_moe().get_model_architecture_profile().profile_id
+            == "deepseek_v4"
+        )
         spec_decode_enabled = any(
             bool(
                 getattr(
@@ -640,9 +745,13 @@ class SimulationConfig(ABC):
                     False,
                 )
             )
-            for replica_config in speculative_replica_configs
-            if replica_config is not None
+            for replica_config in _role_replica_configs(self.cluster_config)
         )
+        if spec_decode_enabled and v4_full_and_piecewise:
+            raise ValueError(
+                "DeepSeek V4 decode_cuda_graph_mode='full_and_piecewise' models decode query length 1; "
+                "speculative decoding is not supported under it."
+            )
         if (
             spec_decode_enabled
             and self.decode_cuda_graph_mode != "none"
@@ -795,7 +904,9 @@ class SimulationConfig(ABC):
             logger.warning("Flat config not found. Returning the original config.")
             return self.__dict__
 
-        return self.__flat_config__.__dict__
+        metadata = self.__flat_config__.metadata_mapping
+        return {name: value for name, value in self.__flat_config__.__dict__.items()
+                if not (value is False and metadata.get(name, {}).get("omit_if_false"))}
 
     def write_config_to_file(self):
         config_dict = dataclass_to_dict(self)

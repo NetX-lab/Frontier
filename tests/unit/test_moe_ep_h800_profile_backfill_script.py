@@ -61,12 +61,12 @@ def test_profile_backfill_dry_run_snapshots_explicit_git_base_ref(
     assert f"base_ref=HEAD base_commit={base_commit}" in result.stdout
     assert (
         f"git -C {REPO_ROOT} archive --format=tar {base_commit} -- "
-        "data/profiling/compute/h800/Phi-tiny-MoE-instruct "
-        "data/profiling/compute/h800/step-moe-noquant-small "
-        "data/profiling/compute/h800/"
+        "data/profiling/vllm/v0.10.2/compute/h800/Phi-tiny-MoE-instruct "
+        "data/profiling/vllm/v0.10.2/compute/h800/step-moe-noquant-small "
+        "data/profiling/vllm/v0.10.2/compute/h800/"
         "qwen3-next-80b-a3b-instruct-reduced-l2"
     ) in result.stdout
-    assert f"cp -a {REPO_ROOT}/data/profiling/compute/h800/" not in result.stdout
+    assert f"cp -a {REPO_ROOT}/data/profiling/vllm/v0.10.2/compute/h800/" not in result.stdout
 
 
 def test_profile_backfill_step_tp1_scope_profiles_only_missing_rows(
@@ -120,7 +120,7 @@ def test_profile_backfill_step_tp1_scope_profiles_only_missing_rows(
     assert "prefill_hot" not in result.stdout
     assert result.stdout.count("merge_profile_csv_contexts.py") == 2
     assert (
-        "data/profiling/compute/h800/step-moe-noquant-small"
+        "data/profiling/vllm/v0.10.2/compute/h800/step-moe-noquant-small"
         in result.stdout
     )
     assert "step-tp1-standard" in result.stdout

@@ -740,7 +740,6 @@ def test_sklearn_execution_time_predictor_prices_padded_full_attn_decode_at_real
         decode_cuda_graph_metadata=DecodeCudaGraphMetadata(
             config_mode="full_decode_only",
             runtime_mode="FULL",
-            capture_hit=True,
             is_mixed_batch=False,
             original_total_tokens=5,
             padded_total_tokens=8,

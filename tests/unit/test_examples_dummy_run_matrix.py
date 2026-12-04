@@ -7,6 +7,20 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = REPO_ROOT / "examples" / "architecture" / "run_dummy_smoke_matrix.sh"
 README = REPO_ROOT / "examples" / "architecture" / "README.md"
+CASES = (
+    "co-location/offline/dense_model_basic.sh",
+    "co-location/offline/moe_model_basic.sh",
+    "co-location/online/dense_model_basic_online.sh",
+    "co-location/online/moe_model_basic_online.sh",
+    "pdd/offline/dense_model_basic.sh",
+    "pdd/offline/moe_model_basic.sh",
+    "pdd/online/dense_model_basic_online.sh",
+    "pdd/online/moe_model_basic_online.sh",
+    "pd-af-disagg/offline/dense_model_basic.sh",
+    "pd-af-disagg/offline/moe_model_basic.sh",
+    "pd-af-disagg/online/dense_model_basic_online.sh",
+    "pd-af-disagg/online/moe_model_basic_online.sh",
+)
 
 
 def _read(path: Path) -> str:
@@ -30,21 +44,7 @@ def test_dummy_smoke_matrix_script_exists_and_is_shell_valid() -> None:
 def test_dummy_smoke_matrix_covers_dense_moe_all_architectures_and_modes() -> None:
     text = _read(SCRIPT)
 
-    expected_cases = [
-        "co-location/offline/dense_model_basic.sh",
-        "co-location/offline/moe_model_basic.sh",
-        "co-location/online/dense_model_basic_online.sh",
-        "co-location/online/moe_model_basic_online.sh",
-        "pdd/offline/dense_model_basic.sh",
-        "pdd/offline/moe_model_basic.sh",
-        "pdd/online/dense_model_basic_online.sh",
-        "pdd/online/moe_model_basic_online.sh",
-        "pd-af-disagg/offline/dense_model_basic.sh",
-        "pd-af-disagg/offline/moe_model_basic.sh",
-        "pd-af-disagg/online/dense_model_basic_online.sh",
-        "pd-af-disagg/online/moe_model_basic_online.sh",
-    ]
-    for case in expected_cases:
+    for case in CASES:
         assert f'"{case}"' in text
 
     assert "ENABLE_DUMMY_MODE=true" in text

@@ -16,7 +16,7 @@ Usage:
         --models meta-llama/Llama-2-7b-hf \\
         --num_gpus 1 \\
         --disable_ray \\
-        --output_dir data/profiling
+        --output_dir data/profiling/vllm/v0.10.2
 
     # Multi-GPU mode (recommended for large tasks)
     export CUDA_VISIBLE_DEVICES=0,1,2,3
@@ -24,7 +24,7 @@ Usage:
         --models meta-llama/Llama-2-7b-hf \\
         --num_gpus 4 \\
         --disable_ray \\
-        --output_dir data/profiling
+        --output_dir data/profiling/vllm/v0.10.2
 """
 
 from __future__ import annotations
@@ -46,6 +46,8 @@ try:
 except ImportError:
     torch = None
 
+from frontier.profiling.common.version_args import add_vllm_version_argument, resolve_output_root
+from frontier.profiling.common.vllm_compat import check_vllm_version
 from frontier.config.precision_type import PrecisionType
 # Conditionally import ray - only needed when not using --disable_ray
 try:
@@ -62,26 +64,30 @@ from frontier.attention.profiling_mapping import (
 )
 from frontier.attention.string_coercion import coerce_truthy_bool
 from frontier.model_architectures import MODEL_ARCHITECTURE_REGISTRY
-from frontier.profiling.attention.backends import AttentionBackend
+from frontier.profiling.attention.standalone.backends.factory import AttentionBackend
 from frontier.profiling.common.parallel_config import ParallelConfig
 
-from frontier.profiling.attention.attention_input import AttentionInput
-from frontier.profiling.attention.metadata_utils import add_chunked_prefill_metadata
+from frontier.profiling.attention.standalone.attention_input import AttentionInput
+from frontier.profiling.attention.standalone.metadata_utils import add_chunked_prefill_metadata
 from frontier.profiling.common.model_config import ModelConfig
-from frontier.profiling.utils import (
-    EXPORTABLE_PROFILE_METHOD_CHOICES,
-    ProfileMethod,
-    build_profile_method_output_path,
-    build_profiling_output_path,
+from frontier.profiling.attention.standalone.input_grids import (
     get_attention_input_combinations,
     get_max_num_blocks,
     get_mixed_prefill_input_combinations,
     get_online_grid_mixed_prefill_input_combinations,
     get_true_mixed_attention_input_combinations,
+    _resolve_profile_max_model_len,
+)
+from frontier.profiling.common.output_paths import (
+    build_profile_method_output_path,
+    build_profiling_output_path,
+)
+from frontier.profiling.common.profile_method import (
+    EXPORTABLE_PROFILE_METHOD_CHOICES,
+    ProfileMethod,
     normalize_profile_method,
     profile_method_to_measurement_type,
     require_profiling_dependencies,
-    _resolve_profile_max_model_len,
 )
 
 
@@ -197,7 +203,7 @@ def _worker_profile_attention_task(
     """
     global _CUDA_INITIALIZED, _CUDA_GPU_ID
     torch_module = _ensure_torch_available()
-    from frontier.profiling.attention.attention_wrapper import AttentionWrapper
+    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
 
     gpu_id, gpu_local_idx, model_config_dict, wrapper_args, input_dict = task_args
 
@@ -245,7 +251,7 @@ def _worker_profile_attention_task(
         attention_backend=wrapper_args["attention_backend"],
         dtype=wrapper_args["dtype"],
         profile_method=wrapper_args.get("profile_method", "record_function"),
-        output_dir=wrapper_args.get("output_dir", "data/profiling"),
+        output_dir=wrapper_args["output_dir"],
     )
 
     result = wrapper.profile(attention_input)
@@ -264,9 +270,9 @@ def _worker_profile_mixed_attention_task(
     Returns:
         Profiling result dictionary.
     """
-    from frontier.profiling.attention.mixed_attention_input import MixedAttentionInput
+    from frontier.profiling.attention.standalone.mixed_attention_input import MixedAttentionInput
     torch_module = _ensure_torch_available()
-    from frontier.profiling.attention.attention_wrapper import AttentionWrapper
+    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
 
     gpu_id, gpu_local_idx, model_config_dict, wrapper_args, mixed_input_dict = task_args
 
@@ -312,7 +318,7 @@ def _worker_profile_mixed_attention_task(
         attention_backend=wrapper_args["attention_backend"],
         dtype=wrapper_args["dtype"],
         profile_method=wrapper_args.get("profile_method", "record_function"),
-        output_dir=wrapper_args.get("output_dir", "data/profiling"),
+        output_dir=wrapper_args["output_dir"],
     )
 
     result = wrapper.profile_mixed(mixed_input)
@@ -323,9 +329,9 @@ def _worker_profile_true_mixed_attention_task(
     task_args: Tuple[int, int, Dict[str, Any], Dict[str, Any], Dict[str, Any]]
 ) -> Dict[str, Any]:
     """Worker function for multiprocessing true mixed-batch attention profiling."""
-    from frontier.profiling.attention.true_mixed_batch_input import TrueMixedBatchInput
+    from frontier.profiling.attention.standalone.true_mixed_batch_input import TrueMixedBatchInput
     torch_module = _ensure_torch_available()
-    from frontier.profiling.attention.attention_wrapper import AttentionWrapper
+    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
 
     gpu_id, gpu_local_idx, model_config_dict, wrapper_args, true_mixed_input_dict = task_args
 
@@ -364,7 +370,7 @@ def _worker_profile_true_mixed_attention_task(
         attention_backend=wrapper_args["attention_backend"],
         dtype=wrapper_args["dtype"],
         profile_method=wrapper_args.get("profile_method", "record_function"),
-        output_dir=wrapper_args.get("output_dir", "data/profiling"),
+        output_dir=wrapper_args["output_dir"],
     )
 
     return wrapper.profile_true_mixed(true_mixed_input)
@@ -372,6 +378,7 @@ def _worker_profile_true_mixed_attention_task(
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Attention Profiling")
+    add_vllm_version_argument(parser)
     parser.add_argument(
         "--disable_ray",
         action="store_true",
@@ -386,8 +393,8 @@ def parse_args():
     parser.add_argument(
         "--output_dir",
         type=str,
-        default="data/profiling",
-        help="Root output directory for profiling results (default: data/profiling)",
+        default=None,
+        help="Root output directory (default: selected vLLM profiling directory)",
     )
     parser.add_argument(
         "--device",
@@ -717,8 +724,8 @@ def parse_args():
         help="Profiling method: cuda_event (wall-clock GPU time) or record_function (pure kernel time via profiler trace)",
     )
     args = parser.parse_args()
+    resolve_output_root(args)
     args.profile_method = normalize_profile_method(args.profile_method)
-    os.makedirs(args.output_dir, exist_ok=True)
 
     return args
 
@@ -1022,7 +1029,7 @@ def _resolve_vllm_mla_model_architecture_profile(
 def _run_vllm_mla_profile_import(args: argparse.Namespace) -> Path:
     """Import vLLM MLA measured rows into the canonical attention profiling CSV."""
 
-    from frontier.profiling.attention.vllm_mla_profile_importer import (
+    from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
         build_frontier_mla_profile_dataframe,
         build_mla_profile_groundtruth_comparison,
         load_vllm_mla_rows,
@@ -1164,7 +1171,7 @@ def profile_model(
     - Non-Ray mode with num_gpus > 1: Uses ProcessPoolExecutor for multi-GPU profiling
     - Non-Ray mode with num_gpus = 1: Sequential single-GPU profiling
     """
-    from frontier.profiling.attention.attention_wrapper import AttentionWrapper
+    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
 
     model_config = ModelConfig.from_model_name(model)
     resolved_dtype, _ = _resolve_precision_for_model(model_config, args.precision, model)
@@ -1379,7 +1386,7 @@ def profile_mixed_prefill(
     Returns:
         DataFrame containing profiling results.
     """
-    from frontier.profiling.attention.attention_wrapper import AttentionWrapper
+    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
 
     model_config = ModelConfig.from_model_name(model)
     resolved_dtype, _ = _resolve_precision_for_model(model_config, args.precision, model)
@@ -1567,7 +1574,7 @@ def profile_true_mixed_batches(
     pbar: Any,
 ):
     """Profile true mixed prefill+decode batches."""
-    from frontier.profiling.attention.attention_wrapper import AttentionWrapper
+    from frontier.profiling.attention.standalone.attention_wrapper import AttentionWrapper
 
     model_config = ModelConfig.from_model_name(model)
     resolved_dtype, _ = _resolve_precision_for_model(model_config, args.precision, model)
@@ -1731,10 +1738,14 @@ def main():
     else:
         require_profiling_dependencies("attention", ("torch",))
 
+    check_vllm_version(args.vllm_version)
+
     if args.fixed_chunked_prefill_size == 0:
         raise ValueError(
             "fixed_chunked_prefill_size must be positive or -1 to disable chunking."
         )
+
+    os.makedirs(args.output_dir, exist_ok=True)
 
     # Display execution mode
     if args.disable_ray:
@@ -1847,7 +1858,7 @@ def main():
         )
 
     # Interactive confirmation before profiling
-    from frontier.profiling.utils.confirmation import (
+    from frontier.profiling.common.confirmation import (
         confirm_profiling_execution,
         build_attention_config_sections,
     )

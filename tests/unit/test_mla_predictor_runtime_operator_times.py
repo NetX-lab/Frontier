@@ -17,7 +17,7 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
     _build_exact_feature_lookup,
 )
-from frontier.profiling.attention.vllm_mla_profile_importer import (
+from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
     build_frontier_mla_profile_dataframe,
 )
 from frontier.types import ClusterType, MeasurementType
@@ -210,7 +210,7 @@ def _build_mla_predictor(rows: list[dict[str, object]] | None = None):
     predictor._get_prepare_inputs_e2e_time = lambda _batch, _stage_id: 0.0
     predictor._get_process_model_outputs_time = lambda _batch, _stage_id: 0.0
     predictor._get_ray_comm_time = lambda _batch, _stage_id: 0.0
-    predictor._get_pipeline_parallel_communication_time = lambda _batch: 0.0
+    predictor._get_pipeline_parallel_communication_time = lambda _batch, _stage_id: 0.0
     predictor._get_tensor_parallel_communication_time = lambda _batch: 0.0
     predictor._get_pp_producer_send_path_runtime_time = (
         lambda _batch, _stage_id: 0.0

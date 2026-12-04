@@ -109,22 +109,6 @@ class VidurCCBackend(BaseCCBackend):
             f"fallback_latency={self._network_latency_us}us"
         )
 
-    def _resolve_path(self, path_template: str) -> str:
-        """
-        Resolve path template with actual values.
-
-        Args:
-            path_template: Path template with placeholders like {profiling_data_dir}
-                          and {NETWORK_DEVICE}
-
-        Returns:
-            Resolved path string
-        """
-        return path_template.format(
-            profiling_data_dir=self._config.profiling_data_dir,
-            NETWORK_DEVICE=self._network_device,
-        )
-
     def _initialize_models(self) -> None:
         """
         Initialize ML models from cache or train new ones.
@@ -826,12 +810,14 @@ class VidurCCBackend(BaseCCBackend):
     # Prediction Methods (BaseCCBackend interface implementation)
     # ========================================================================
 
-    def predict_allreduce(
+    def _predict_allreduce(
         self,
         data_size_bytes: int,
         num_devices: int,
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
+        *,
+        cuda_graph: bool,
     ) -> float:
         """
         Predict all-reduce communication time using ML model.
@@ -883,11 +869,13 @@ class VidurCCBackend(BaseCCBackend):
         logger.debug(f"num_tokens={num_tokens} not in cache, using analytical fallback")
         return self._analytical_fallback_allreduce(data_size_bytes, num_devices)
 
-    def predict_send_recv(
+    def _predict_send_recv(
         self,
         data_size_bytes: int,
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
+        *,
+        source_stage: Optional[int],
     ) -> float:
         """
         Predict point-to-point send/recv communication time using ML model.
@@ -933,7 +921,7 @@ class VidurCCBackend(BaseCCBackend):
         logger.debug(f"num_tokens={num_tokens} not in cache, using analytical fallback")
         return self._analytical_fallback_send_recv(data_size_bytes)
 
-    def predict_allgather(
+    def _predict_allgather(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -977,7 +965,7 @@ class VidurCCBackend(BaseCCBackend):
         )
         return max(0.0, result)
 
-    def predict_broadcast(
+    def _predict_broadcast(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -1023,7 +1011,7 @@ class VidurCCBackend(BaseCCBackend):
         )
         return result
 
-    def predict_reduce_scatter(
+    def _predict_reduce_scatter(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -1065,7 +1053,7 @@ class VidurCCBackend(BaseCCBackend):
         )
         return max(0.0, result)
 
-    def predict_all_to_all(
+    def _predict_all_to_all(
         self,
         data_size_bytes: int,
         num_devices: int,

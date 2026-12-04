@@ -1,10 +1,11 @@
 # Frontier Calibration v2 Contract
 
 This is the shared contract for every entry. `registry.json` is the entry
-catalog, `call-graph.md` owns execution order, and this file owns the evidence,
-decision, and approval rules. Gate arithmetic lives in the repository harness,
-`tests/comparison/e2e_gate/` (`README.md`, `gate.py`); this contract summarizes
-it and never overrides it. Engine-specific collection and conversion must first
+catalog, `call-graph.md` owns execution order, and this file owns comparison
+scope, evidence, decision, and approval rules. Gate arithmetic lives in the
+repository harness, `tests/comparison/e2e_gate/` (`README.md`, `gate.py`);
+derived readings reuse that arithmetic without changing the native harness
+reading. Engine-specific collection and conversion must first
 pass `engine-integration.md`; tool availability is not implied by this contract.
 
 ## Calibration Objective
@@ -65,6 +66,117 @@ under `repair-approval.md`. Normal variability is not automatically an external
 fault or a reason to exclude behavior. If evidence or value remains unclear,
 record an unresolved limitation and the next evidence needed; neither a
 speculative patch nor a narrower accuracy claim fixes the missing model.
+
+### Uniform collective cost
+
+By default, a collective with the same payload, group, and execution mode
+costs the same on every participating rank, in every step and every repeat.
+Frontier prices it from that payload. It never gives one rank, rail, node,
+engine, or layer its own collective time. Participants differ only through
+their own work: a participant that schedules more tokens, holds a more loaded
+expert, or runs a longer host step reaches the collective later. The others
+then wait for it in the simulated schedule.
+
+Collective tables stay raw measurements. Nothing scales a table. The approved
+wait term is a factor in the CC backend's `collective_scaling_factors` table,
+keyed `<role>_<domain>_<operation>`. The backend multiplies that collective's
+predicted time by the factor. Only declared keys apply; every other collective
+keeps its price. Declare a key only when evidence shows the wait recurring
+across several scenarios and the user approves it under `repair-approval.md`.
+Record the key, value, evidence, and decision ID. Do not encode a wait by
+changing a collective table.
+
+Other gaps from the hardware or cluster stay out of the model. Examples are
+entry skew between ranks with equal work, the slowest of N equal ranks, a rank
+or node that is consistently slower, exit skew, and waits without an approved
+collective factor. Such a pattern belongs to one cluster and one run
+generation. It gives no basis for extending to another scale, topology, model,
+or cluster. A mechanism that only a fine-grained trace or root-cause analysis
+of one deployment reveals also fails the input rule of "Correct general
+behavior". Record each such gap as a `declared_abstraction` with its measured
+bound: the per-step contribution, its frequency, and the runs that show it.
+Keep it in the error budget.
+
+Price a collective table row from the duration of the participant that entered
+last. The table then holds the collective's own cost, not the entry skew of the
+measured ranks. Pool only groups that carry the same per-rank payload, and
+never mix payloads in one pool. A group whose ranks hold equal work is a sample
+at its own payload, even when other groups in the same measurement carry more;
+for example, a TP group inside one DP rank of an uneven DP scenario. Leave out
+a group whose ranks hold unequal work, such as an EP group spanning uneven DP
+ranks, unless the table records that geometry. Keep the critical-path time,
+from first entry to last exit, beside it as a diagnostic.
+
+### One default behavior
+
+Frontier should stay cheap to use. A user chooses the engine version, model,
+hardware, topology, and workload, and should not have to learn and set further
+switches to get a prediction. Every added parameter, per-version rule, or
+setting raises that cost for all users, so it must buy a clear fidelity gain.
+
+Engine versions, runner implementations, and options often differ in one
+behavior, for example the order of two host steps. Before modeling such a
+difference, measure what it changes. Run the alternatives on the affected cases
+and the regression set, and report each E2E metric's absolute and relative
+change. When the change is small against the gate limit and the reference's
+run-to-run variation, and no gate verdict changes, model one behavior for every
+version: the behavior of the newest supported version. Add no parameter, no
+per-version rule, and no user setting for the difference. Remove a selector
+that this leaves without effect. Record the measured difference, and the
+versions whose engine really behaves otherwise, as a `declared_abstraction`.
+
+A version keeps its own behavior only where the measurement shows a clear
+difference: a gate verdict changes, or a metric moves by more than the
+reference's run-to-run variation at a size that matters for the claimed
+accuracy. Measured tables and profiling data are outside this rule. They stay
+separate per version, build, and device, because they are measured inputs and
+not switches the user has to reason about.
+
+Adopting one behavior changes Frontier numbers for the versions that move, so
+it is a decision under "Decisions and Approval". Propose the single default as
+the recommended option, together with the measured difference. After the
+change, the regression set must show that measured difference and nothing else.
+
+### Warm steady state
+
+Comparison and calibration target the selected engine's warm steady state.
+One-time warmup costs belong to service start-up: kernel or JIT compilation,
+autotuning, graph capture, lazily opened communication connections (KV
+connector or collective handshakes), and other first-use setup. Frontier does
+not model them, and no correction prices them.
+
+A clean reference is warm only when its warmup has run every one-time path the
+formal window uses: each prompt/context shape, each compile and graph path, and
+each lazily connected communication pair. Load-based routing can leave pairs
+unopened after a fixed warmup count, so readiness evidence shows the coverage
+itself from the engine's own records (handshake or connection log lines,
+lifecycle records), matched against the path and connection identities the
+topology requires. Preflight records the policy, expected coverage and checking
+method; the collector verifies actual coverage and warmup drain at the formal
+boundary, and the post-run check audits the formal window.
+
+A formal request that still pays a one-time cost makes its run incompletely
+warmed, a `groundtruth_defect`. Identify such a request by mechanism: the
+engine source shows the one-time path, and that run's event records bind each
+event to every request that waited for it. Apply one rule to every case and
+repeat, fixed before reading the comparison. Clean-run validity and warm
+readiness are separate: a complete valid run remains in the reference population
+when it is incompletely warmed. Keep every valid repeat, including one with no
+remaining warm rows; that repeat leaves the comparison insufficient rather than
+being discarded.
+
+For each repeat, the warm reading removes exactly the event-bound requests
+from both its reference rows and the matching Frontier rows, recomputes each
+side's retained-request window, and pools with the harness arithmetic. It
+decides the analysis status when admission, event coverage and reference
+sufficiency are established; the unchanged all-request `run_gate.py` reading
+stays on record beside it. Unknown readiness, unbound events or insufficient
+remaining evidence yield `INSUFFICIENT_EVIDENCE`, not a favorable subset or a
+substitute repeat. `../entries/e2e-metrics-gap.md` owns the reproducible calculation
+and the harness's shared-ID limitation. Latency alone never identifies a
+request; retained requests keep their observed queueing and timing. The next
+collection warms the uncovered paths rather than carrying the exclusion
+forward.
 
 ## Case Layout
 
@@ -166,9 +278,8 @@ as the case needs. Their native flags and combinations come from the verified
 `engine_binding`, not from another engine's mode names. Diagnostic request
 metrics, if emitted, remain diagnostic.
 
-Before collection, warm the relevant prompt/context shapes and compilation or
-graph paths, and drain warmups before the formal window. Record the warmup
-policy and evidence of readiness. Pair timing observations with clean runs on
+Plan and verify readiness under Warm steady state. Pair timing observations
+with clean runs on
 the same node group and topology; record each run separately and assess repeat
 counts under Calibration Objective. Isolate conflicting ports and resources.
 The existing vLLM mode names, switches, and published warmup recipe live in
@@ -284,9 +395,15 @@ the owner.
 | --- | --- | --- |
 | `simulation_logic` | Frontier's scheduling, execution, or pricing logic disagrees with the selected engine | a Frontier repair entry |
 | `measurement_input` | a profiling table, CPU-overhead table, kernel gap, collective fit, or coverage gap | a supplement entry and a new table generation |
-| `groundtruth_defect` | reference collection fails to represent the selected build, or a harness/probe corrupts its measurements | a reference fix: new build/tool identity and run generation |
+| `groundtruth_defect` | reference collection fails to represent the selected build or its warm steady state, or a harness/probe corrupts its measurements | a reference fix and new run generation; change build/tool identity only when that build/tool changes |
 | `reference_instability` | between-run variation whose cause and representative effect need evidence | repeated clean collection and causal attribution under Calibration Objective; exclusion only for evidenced invalid runs |
 | `declared_abstraction` | a boundary term Frontier deliberately leaves out, with a recorded bound | the gate kind that removes the bound |
+
+A warmup-only collection defect belongs to `ground_truth_tool`: revise its
+collection policy and start a new run generation, retaining the serving build
+identity. Record a new collector/tool identity only if its implementation
+changes; an actual serving-build change records a new build identity. This is
+an owner within `groundtruth_defect`, not an additional error-source class.
 
 Value rule: the highest-value corrections fix `simulation_logic`. Measurement
 engineering (re-collecting or tuning tables, probe rules, pooling rules) runs
@@ -319,6 +436,53 @@ authorization from the user (for example, GPU jobs already planned in the
 current tickets) is recorded once in `requirements.md` and cited in each
 receipt it covers; it never covers a new ticket, a gate-rule change, or larger
 resources.
+
+## Profiling Input Categories
+
+Every measured input that Frontier reads belongs to one of five categories. The
+category sets the input's default model and what a run does when its file is
+absent. The table below maps each category to its producer packages and its
+data directory. An input's package, data directory and category agree with it.
+
+| Category | Producer packages under `frontier/profiling/` | Data directory under `data/profiling/vllm/<version>/` |
+| --- | --- | --- |
+| `compute` | `linear_op/`, `attention/`, `moe/` | `compute/<device>/<model>/` |
+| `cpu_overhead` | `cpu_overhead/` | `cpu_overhead/<network_device>/<model>/` |
+| `other_overhead` | `other_overhead/kernel_gap/`, `other_overhead/engine_step_ops/`, `other_overhead/pp_stage_boundary/` | `other_overhead/<device>/<model>/` |
+| `network` | `collectives/` | `network/<network_device>/` |
+| `memory` | `non_kv_cache_overhead/` | none tracked; the result is a configuration value |
+
+| Category | Contents | Default model | File absent |
+| --- | --- | --- | --- |
+| `compute` | the model-forward operator tables that the model architecture and the run configuration require: attention, linear_op, moe for MoE models, gdn, the DeepSeek-V4 and Step-5 tables, and the kernel-only tables for CUDA Graph decode and the PD-AF decode roles | measured | the run stops; the error lists every missing file with its profiling command and the dummy-mode option |
+| `cpu_overhead` | the time of each engine step that no `compute` or `other_overhead` table prices, read on the host clock: the CPU step terms, forward launch and drain, and engine-specific host terms such as a KV side-storage reset. Some terms contain device time: `sampler_e2e` includes the logits and sampling kernels the host waits for, and `forward_drain` is device time after the last launch | measured | one warning per component; the component is not modeled |
+| `other_overhead` | measured time that is neither a model-forward operator, host step time nor a collective: the device idle time between kernels (`kernel_gap.csv`), the three device tables for operators outside the model forward (`kv_cache_blocks_kernel_only.csv`, `input_preparation_kernel_only.csv`, `sampling_kernel_only.csv`), and the PP stage-boundary terms | measured | one warning per component that the run's route consumes; the component is not modeled. Exception: a route that refuses `cpu_overhead` inputs for step stages and prices those stages with engine-step tables requires the tables at start, with the error of a missing `compute` table |
+| `network` | collective curves and KV transfer cost, such as `nixl_read_profile` | the existing analytical backends | the run stops, only when it selected the measured model |
+| `memory` | non-KV-cache memory overhead (`non_kv_cache_overhead_bytes`) | the existing memory planner modes (`num_blocks_mode`) | the planner mode decides |
+
+A change that adds, moves, or reads a profiling input follows these rules:
+
+- Place every new input in one of the five categories and give it that
+  category's default model and absent-file rule. A new category needs the
+  user's decision under "Decisions and Approval".
+- A present file that does not match the run (model, device, topology, engine
+  version, or schema) stops the run, in every category. Skipping it would hide
+  a wrong input.
+- `cpu_overhead` components cover disjoint parts of one engine step, so they
+  add without double counting. Forward launch and drain bound the forward's
+  end from below and do not add to it. In measured mode, one step stage on one
+  route is priced by one input: a `cpu_overhead` term or an `other_overhead` or
+  operator table, not both. A route that adds a table for a stage adds the
+  check that refuses the other input. Each component has a measured model. Where an
+  analytical model exists, one selector per component chooses it, and measured
+  stays the default. Its reference coefficients record their host CPU, engine
+  version, and model in provenance. They carry over to other GPU counts and
+  topologies, and stay bound to that host CPU and engine version.
+- Profilers write each category to one default location per engine version,
+  and the reader resolves the same template. An explicit path overrides it and
+  is recorded in the run's metadata, together with the source of each
+  `cpu_overhead` component and of each `other_overhead` component the route
+  consumes: its file and hash, the analytical model, or not modeled.
 
 ## Supplement Integrity
 

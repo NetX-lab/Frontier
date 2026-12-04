@@ -5,13 +5,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from frontier.profiling.gdn.inputs import GDNProfileInput
-from frontier.profiling.gdn.main import build_profile_inputs
-from frontier.profiling.gdn.vllm_wrapper import VllmQwen35GDNWrapper
-from frontier.profiling.utils import (
-    build_profiling_output_path,
-    validate_profile_method_platform,
-)
+from frontier.profiling.attention.gdn.inputs import GDNProfileInput
+from frontier.profiling.attention.gdn.main import build_profile_inputs
+from frontier.profiling.attention.gdn.vllm_wrapper import VllmQwen35GDNWrapper
+from frontier.profiling.common.output_paths import build_profiling_output_path
+from frontier.profiling.common.profile_method import validate_profile_method_platform
 
 
 def test_one_token_continuation_keeps_explicit_prefill_phase() -> None:
@@ -108,14 +106,14 @@ def test_rocm_standard_producer_requires_device_event() -> None:
 
 def test_standard_gdn_output_uses_canonical_gdn_csv() -> None:
     path = build_profiling_output_path(
-        output_root="data/profiling",
+        output_root="data/profiling/vllm/v0.10.2",
         profiling_type="compute",
         hardware="mi355x",
         model_name="Qwen3.8-2.4T-A95B-Quark-MXFP4",
         op_name="gdn",
     )
     assert path.name == "gdn.csv"
-    source = __import__("pathlib").Path("frontier/profiling/gdn/main.py").read_text(
+    source = __import__("pathlib").Path("frontier/profiling/attention/gdn/main.py").read_text(
         encoding="utf-8"
     )
     assert "build_profiling_output_path" in source

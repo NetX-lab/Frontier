@@ -7,6 +7,8 @@ estimators under it, and read and write the on-disk cache.
 """
 
 import hashlib
+import json
+import math
 import os
 import pandas as pd
 import pickle
@@ -23,6 +25,9 @@ from frontier.execution_time_predictor.prediction_model_identity import (
 from frontier.logger import init_logger
 from frontier.model_architectures import LayerKind, ResolvedLayerContract
 from frontier.moe_gating_runtime import get_moe_gating_base_model_name
+from frontier.operators.binding import bind_operator_query
+from frontier.operators.spec import TensorParallelMode
+from frontier.profiling.common.runtime_identity import canonical_json
 from frontier.types import ClusterType, MeasurementType
 from sklearn.base import BaseEstimator
 from typing import Any, Dict, List, Mapping, Optional, Tuple
@@ -256,7 +261,7 @@ class PredictionModelRegistry:
 
     def _contract_model_registry(
         self, family_name: str
-    ) -> Dict[Tuple[str, Optional[str]], BaseEstimator]:
+    ) -> Dict[Tuple[str, Any], BaseEstimator]:
         registry_attr = {
             "eager": "_trained_models_eager_by_contract",
             "device_event": "_trained_models_device_event_by_contract",
@@ -268,7 +273,7 @@ class PredictionModelRegistry:
 
     def _contract_precision_registry(
         self, family_name: str
-    ) -> Dict[str, Dict[Tuple[str, Optional[str]], BaseEstimator]]:
+    ) -> Dict[str, Dict[Tuple[str, Any], BaseEstimator]]:
         registry_attr = {
             "eager": "_models_by_precision_eager_by_contract",
             "device_event": "_models_by_precision_device_event_by_contract",
@@ -329,6 +334,10 @@ class PredictionModelRegistry:
         precision_key = precision.upper()
         family_name = self._measurement_family_name(self._active_measurement_type)
         identity = self._model_contract_identity(model, layer_contract)
+        binding = (self._native_measurement_binding(self._measurement_identity(model))
+                   if hasattr(model, "_frontier_measurement_identity") else None)
+        if binding is not None:
+            identity = (identity, precision_key, canonical_json(binding))
         if identity is None:
             self._legacy_model_registry(family_name)[model_name] = model
             self._legacy_precision_registry(family_name).setdefault(
@@ -349,6 +358,8 @@ class PredictionModelRegistry:
         *,
         precision_key: Optional[str] = None,
         requested_identity: Optional[str] = None,
+        native_binding: Optional[Mapping[str, Any]] = None,
+        include_native: bool = True,
     ) -> Optional[BaseEstimator]:
         if precision_key is not None:
             precision_key = precision_key.upper()
@@ -362,7 +373,23 @@ class PredictionModelRegistry:
             identity: candidate
             for (candidate_name, identity), candidate in source.items()
             if candidate_name == model_name
+            and (include_native or not isinstance(identity, tuple))
         }
+        if requested_identity is not None:
+            typed_candidates = {
+                key: model for key, model in typed_candidates.items()
+                if (key[0] if isinstance(key, tuple) else key) == requested_identity
+            }
+        if native_binding is not None:
+            requested = self._native_measurement_binding(native_binding)
+            if requested is None:
+                raise ValueError("native binding query requires native_context")
+            typed_candidates = {
+                key: model for key, model in typed_candidates.items()
+                if isinstance(key, tuple) and all(
+                    json.loads(key[2]).get(field) == value for field, value in requested.items()
+                )
+            }
         legacy = (
             self._legacy_precision_bucket(family_name, precision_key).get(model_name)
             if precision_key is not None
@@ -375,14 +402,20 @@ class PredictionModelRegistry:
         )
 
         if requested_identity is not None:
-            model = typed_candidates.get(requested_identity)
-            if model is not None:
-                return model
-            if legacy is not None and legacy_identity == requested_identity:
+            if len(typed_candidates) == 1:
+                return next(iter(typed_candidates.values()))
+            if (not typed_candidates and native_binding is None
+                    and legacy is not None and legacy_identity == requested_identity):
                 return legacy
-            return None
+            if not typed_candidates:
+                return None
 
         if len(typed_candidates) > 1:
+            if any(isinstance(key, tuple) for key in typed_candidates):
+                raise ValueError(
+                    f"Model '{model_name}' has ambiguous native bindings; "
+                    "provide the native binding for the selected group and width"
+                )
             identities = sorted(
                 "<legacy>" if identity is None else identity
                 for identity in typed_candidates
@@ -393,14 +426,14 @@ class PredictionModelRegistry:
             )
         if len(typed_candidates) == 1:
             typed_identity = next(iter(typed_candidates))
-            if legacy is not None and legacy_identity != typed_identity:
+            if native_binding is None and legacy is not None and legacy_identity != typed_identity:
                 raise ValueError(
                     f"Model '{model_name}' has multiple layer contracts; provide "
                     f"layer_contract. Available identities: "
                     f"[{typed_identity!r}, {legacy_identity or '<legacy>'!r}]"
                 )
             return next(iter(typed_candidates.values()))
-        return legacy
+        return legacy if native_binding is None else None
 
     def _resolve_cluster_model_contract(
         self,
@@ -428,7 +461,10 @@ class PredictionModelRegistry:
         )
         if typed_family is None:
             return None
-        _, layer_kind = typed_family
+        family_id, layer_kind = typed_family
+        binding = bind_operator_query(base_name, family_id=family_id)
+        if binding.tp_mode is TensorParallelMode.REPLICATED:
+            return None
         return self._resolve_typed_layer_contract(
             base_name,
             cluster_type,
@@ -460,15 +496,27 @@ class PredictionModelRegistry:
         self,
         family_name: str,
         cluster_type: Optional[ClusterType] = None,
+        *, model_name: Optional[str] = None,
     ) -> Dict[str, BaseEstimator]:
-        """Project one measurement family's canonical registries to model names."""
+        """Project legacy names and native hash labels, optionally for one registry name."""
 
-        names = set(self._legacy_model_registry(family_name))
+        names = {name for name in self._legacy_model_registry(family_name)
+                 if model_name is None or name == model_name}
         names.update(
-            model_name
-            for model_name, _identity in self._contract_model_registry(family_name)
+            name
+            for name, identity in self._contract_model_registry(family_name)
+            if not isinstance(identity, tuple) and (model_name is None or name == model_name)
         )
         models: Dict[str, BaseEstimator] = {}
+        for (name, identity), model in self._contract_model_registry(family_name).items():
+            if model_name is not None and name != model_name:
+                continue
+            if isinstance(identity, tuple) and not self._is_ffn_typed_model_for_cluster(cluster_type, name):
+                label = f"{name}:{model._frontier_model_hash}"
+                if (label in models
+                        and models[label]._frontier_measurement_identity != model._frontier_measurement_identity):
+                    raise ValueError(f"Conflicting native model artifacts for {label!r}")
+                models[label] = model
         for model_name in sorted(names):
             if self._is_ffn_typed_model_for_cluster(cluster_type, model_name):
                 continue
@@ -478,6 +526,7 @@ class PredictionModelRegistry:
                 family_name,
                 model_name,
                 requested_identity=identity,
+                include_native=False,
             )
             if identity is not None and model is None:
                 raise ValueError(
@@ -493,6 +542,7 @@ class PredictionModelRegistry:
         model_name: str,
         precision: Optional[str] = None,
         layer_contract: Optional[ResolvedLayerContract] = None,
+        *, native_binding: Optional[Mapping[str, Any]] = None,
     ) -> Optional[BaseEstimator]:
         """Get a model by name, precision, and optional typed contract."""
 
@@ -506,6 +556,7 @@ class PredictionModelRegistry:
                 model_name,
                 precision_key=precision_key,
                 requested_identity=requested_identity,
+                native_binding=native_binding,
             )
             if model is not None:
                 return model
@@ -551,7 +602,8 @@ class PredictionModelRegistry:
                 return None
             logger.info(f"✓ Loaded pre-trained model '{model_name}' from cache (hash: {model_hash})")
             logger.info(f"  Cache file: {cache_file}")
-            return pickle.load(open(cache_file, "rb"))
+            with open(cache_file, "rb") as stream:
+                return pickle.load(stream)
 
     def _store_model_in_cache(self, model_name: str, model_hash: str, model: BaseEstimator) -> None:
         with InterProcessReaderWriterLock(f"{self._cache_dir}/{model_hash}_model_lock.file").write_lock():
@@ -570,7 +622,7 @@ class PredictionModelRegistry:
         feature_cols: List[str],
         target_col: str,
     ) -> None:
-        """Persist exact measured rows before an on-demand model cache is stored."""
+        """Migrate missing lookup metadata once; a warm hit never republishes it."""
         if hasattr(model, "_frontier_exact_lookup"):
             exact_lookup = getattr(model, "_frontier_exact_lookup")
             if not isinstance(exact_lookup, Mapping):
@@ -585,3 +637,103 @@ class PredictionModelRegistry:
             _build_exact_feature_lookup(df, feature_cols, target_col),
         )
         self._store_model_in_cache(model_name, model_hash, model)
+
+    @staticmethod
+    def _native_measurement_binding(identity: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
+        """Normalize explicit native selectors; point layouts remain row evidence."""
+        if "native_context" not in identity:
+            return None
+        from frontier.moe_load_imbalance import moe_native_binding_context
+        binding = {
+            field: json.loads(identity[field]) if isinstance(identity[field], str) else identity[field]
+            for field in ("native_context", "selected_native_metadata")
+            if field in identity
+        }
+        if any(not isinstance(value, Mapping) or not value for value in binding.values()):
+            raise ValueError("native binding fields must be explicit nonempty mappings")
+        binding["native_context"] = moe_native_binding_context(binding["native_context"])
+        if "selected_native_metadata" in binding:
+            selected = dict(binding["selected_native_metadata"])
+            if "native_binding" in selected:
+                value = selected["native_binding"]
+                selected["native_binding"] = moe_native_binding_context(
+                    json.loads(value) if isinstance(value, str) else value
+                )
+            binding["selected_native_metadata"] = selected
+        return json.loads(canonical_json(binding))
+
+    @staticmethod
+    def _canonical_measurement_identity(identity: Mapping[str, Any]) -> str:
+        """Serialize explicit provenance without defaults or JSON coercions."""
+
+        if not isinstance(identity, Mapping) or not identity:
+            raise ValueError("measurement identity must be a nonempty mapping")
+        if any(value is None or isinstance(value, (str, Mapping, list, tuple)) and not value
+               for value in identity.values()):
+            raise ValueError("measurement identity fields must be explicit and nonempty")
+
+        def normalize(value, field):
+            if field in ("identity.native_context", "identity.selected_native_metadata") and isinstance(value, Mapping):
+                return json.loads(canonical_json(value))
+            if isinstance(value, Mapping):
+                result = {}
+                for key, item in value.items():
+                    if not isinstance(key, str) or not key.strip():
+                        raise ValueError(f"measurement identity {field} requires nonempty string keys")
+                    result[key] = normalize(item, f"{field}.{key}")
+                return result
+            if isinstance(value, (list, tuple)):
+                return [normalize(item, f"{field}[{index}]") for index, item in enumerate(value)]
+            if isinstance(value, str):
+                if not value.strip():
+                    raise ValueError(f"measurement identity {field} must be nonempty")
+            elif type(value) is float:
+                if not math.isfinite(value):
+                    raise ValueError(f"measurement identity {field} must be finite JSON")
+            elif type(value) not in (int, bool):
+                raise ValueError(f"measurement identity {field} must be nonempty finite JSON")
+            return value
+
+        return json.dumps(
+            normalize(identity, "identity"), sort_keys=True, separators=(",", ":"),
+            ensure_ascii=True, allow_nan=False,
+        )
+
+    @staticmethod
+    def _measurement_identity(model: BaseEstimator) -> Dict[str, Any]:
+        """Read fixed provenance; the selected estimator's current marker wins."""
+        marker = model._frontier_measurement_identity
+        cached = getattr(model, "_frontier_parsed_measurement_identity", None)
+        if cached is None or cached[0] != marker:
+            if not isinstance(marker, str):
+                raise ValueError("model measurement identity marker must be a string")
+            identity = json.loads(marker)
+            PredictionModelRegistry._canonical_measurement_identity(identity)
+            cached = model._frontier_parsed_measurement_identity = (marker, identity)
+        return cached[1]
+
+    @staticmethod
+    def _set_measurement_identity(model: BaseEstimator, identity: Mapping[str, Any]) -> str:
+        """Attach the canonical measurement identity before atomic cache storage."""
+
+        canonical = PredictionModelRegistry._canonical_measurement_identity(identity)
+        attached = getattr(model, "_frontier_measurement_identity", None)
+        if attached is not None and attached != canonical:
+            raise ValueError("model measurement identity conflicts with the requested identity")
+        model._frontier_measurement_identity = canonical
+        PredictionModelRegistry._measurement_identity(model)
+        return canonical
+
+    @staticmethod
+    def _validate_cached_measurement_identity(
+        *, model_name: str, model: BaseEstimator, requested_identity: Mapping[str, Any],
+    ) -> None:
+        """Reject missing or mismatched provenance only on an explicit request."""
+
+        requested = PredictionModelRegistry._canonical_measurement_identity(requested_identity)
+        attached = getattr(model, "_frontier_measurement_identity", None)
+        if attached is None:
+            raise ValueError(f"Cached model {model_name!r} is missing measurement identity marker")
+        if not isinstance(attached, str) or attached != requested:
+            raise ValueError(f"Cached model {model_name!r} measurement identity mismatch")
+        PredictionModelRegistry._measurement_identity(model)
