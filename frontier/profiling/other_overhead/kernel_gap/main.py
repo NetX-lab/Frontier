@@ -70,7 +70,7 @@ from frontier.profiling.common.worker_attestation import (
     write_unverified_debug_quarantine,
     write_verified_provenance_sidecar,
 )
-from frontier.provenance import StagedGenerationPublisher
+from frontier.provenance import StagedGenerationPublisher, resolve_logical_file_in_root
 from frontier.provenance.contract import DeclaredInstrumentation, LaunchTopology
 from frontier.profiling.other_overhead.kernel_gap.schema import (EXECUTION_MODE_COLUMN, EXECUTION_MODES, KERNEL_GAP_US_COLUMN,
                                                 TENSOR_PARALLEL_COLUMN)
@@ -81,6 +81,77 @@ from frontier.profiling.common.output_paths import build_profiling_output_path
 SPIN_KERNEL_NAME = "spin_kernel"
 LAUNCH_API_NAMES = ("cudaLaunchKernel", "cuLaunchKernel", "cudaLaunchKernelExC", "cuLaunchKernelEx")
 GRAPH_LAUNCH_API_NAMES = ("cudaGraphLaunch", "cuGraphLaunch")
+
+# vLLM v0.28.0 replaced the VLLM_TORCH_PROFILER_DIR variable with the profiler_config engine argument.
+_PROFILER_HOOK_BY_VLLM_VERSION = {
+    "v0.10.2": "environment_variable",
+    "v0.28.0": "engine_argument",
+}
+_PROFILER_CONFIG_NAME = "profiler_config"
+_PROFILER_TRACE_DIRECTORY_NAME = "torch_profiler_dir"
+_PROFILER_TYPE_NAME = "profiler"
+_TORCH_PROFILER_NAME = "torch"
+_TORCH_PROFILER_DIRECTORY_ENV = "VLLM_TORCH_PROFILER_DIR"
+
+
+def _profiler_hook_for_version(vllm_version: str) -> str:
+    try:
+        return _PROFILER_HOOK_BY_VLLM_VERSION[vllm_version]
+    except KeyError as exc:
+        supported = ", ".join(sorted(_PROFILER_HOOK_BY_VLLM_VERSION))
+        raise ValueError(
+            f"Kernel-gap profiling does not define a native profiler hook for {vllm_version!r}; "
+            f"supported versions: {supported}"
+        ) from exc
+
+
+def configure_vllm_profiler(
+    engine_args: dict,
+    vllm_version: str,
+    trace_dir: Path,
+) -> dict:
+    """Configure the selected vLLM version's torch-profiler trace destination."""
+
+    configured_args = dict(engine_args)
+    hook = _profiler_hook_for_version(vllm_version)
+    if hook == "environment_variable":
+        os.environ[_TORCH_PROFILER_DIRECTORY_ENV] = str(trace_dir)
+        return configured_args
+
+    configured_args[_PROFILER_CONFIG_NAME] = {
+        **configured_args.get(_PROFILER_CONFIG_NAME, {}),
+        _PROFILER_TYPE_NAME: _TORCH_PROFILER_NAME,
+        _PROFILER_TRACE_DIRECTORY_NAME: str(trace_dir),
+    }
+    return configured_args
+
+
+def load_current_kernel_gap_rows(output_path: Path) -> pd.DataFrame:
+    """Load the active generation's regular kernel-gap rows, if one exists."""
+
+    resolved = resolve_logical_file_in_root(
+        output_path.parent,
+        output_path.name,
+        producer_family="kernel_gap",
+    )
+    if resolved is None:
+        return pd.DataFrame()
+    return pd.read_csv(resolved.file_path, float_precision="round_trip")
+
+
+def merge_kernel_gap_rows(current: pd.DataFrame, measured: pd.DataFrame) -> pd.DataFrame:
+    """The current generation's rows plus this run's rows; a key measured again must keep its values."""
+
+    key_columns = [EXECUTION_MODE_COLUMN, TENSOR_PARALLEL_COLUMN]
+    frames = [rows for rows in (current, measured) if not rows.empty]
+    merged = pd.concat(frames, ignore_index=True).drop_duplicates()
+    conflicts = merged.loc[merged.duplicated(key_columns, keep=False), key_columns]
+    if not conflicts.empty:
+        raise ValueError(
+            "Cannot publish a duplicate kernel-gap key with different values: "
+            f"{conflicts.drop_duplicates().to_dict('records')}"
+        )
+    return merged.sort_values([TENSOR_PARALLEL_COLUMN, EXECUTION_MODE_COLUMN], kind="stable").reset_index(drop=True)
 
 
 def chain_kernels(trace_events: Sequence[dict]) -> list[dict]:
@@ -230,11 +301,12 @@ def _attest_kernel_gap_vllm_worker(worker, vllm_version: str) -> dict:
 
 
 def vllm_decode_graph_gaps(model: str, engine_args: dict, attention_backend: str | None, prompt_tokens: int,
-                           work_dir: Path, *, attestation_ctx: dict | None = None) -> dict[str, list[float]]:
+                           work_dir: Path, *, vllm_version: str,
+                           attestation_ctx: dict | None = None) -> dict[str, list[float]]:
     """Per rank trace: the gaps inside every decode CUDA-graph launch of a vLLM engine with dummy weights."""
 
     trace_dir = work_dir / "vllm_traces"
-    os.environ["VLLM_TORCH_PROFILER_DIR"] = str(trace_dir)
+    engine_args = configure_vllm_profiler(engine_args, vllm_version, trace_dir)
     # vLLM records Python stacks unless told otherwise, at a host cost per operator.
     os.environ["VLLM_TORCH_PROFILER_WITH_STACK"] = "0"
     if attention_backend is not None:
@@ -248,7 +320,6 @@ def vllm_decode_graph_gaps(model: str, engine_args: dict, attention_backend: str
     shutil.copyfile(Path("data/config/models") / f"{model.replace('/', '__')}.json", model_dir / "config.json")
     llm = LLM(model=str(model_dir), **engine_args)
     if attestation_ctx is not None:
-        vllm_version = attestation_ctx["vllm_version"]
         allow_unverified = attestation_ctx["allow_unverified_runtime"]
         output_path = attestation_ctx["output_path"]
         suppressed = attestation_ctx["suppressed_paths"]
@@ -498,7 +569,6 @@ def main() -> None:
         gaps[mode].extend(setting_gaps)
 
     attestation_ctx = {
-        "vllm_version": args.vllm_version,
         "allow_unverified_runtime": allow_unverified,
         "output_path": output_path,
         "suppressed_paths": suppressed_paths,
@@ -521,6 +591,7 @@ def main() -> None:
             torch.cuda.empty_cache()
             for trace_name, trace_gaps in vllm_decode_graph_gaps(args.model, engine_args, args.vllm_attention_backend,
                                                                  args.vllm_prompt_tokens, work_dir,
+                                                                 vllm_version=args.vllm_version,
                                                                  attestation_ctx=attestation_ctx).items():
                 record("cuda_graph", {"trace": trace_name}, trace_gaps)
     except _KernelGapQuarantined:
@@ -538,14 +609,19 @@ def main() -> None:
         "torch_version": torch.__version__,
         "cuda_version": torch.version.cuda,
     } for mode, mode_gaps in gaps.items()]
+    measured_rows = pd.DataFrame(rows)
+    carried_rows = load_current_kernel_gap_rows(output_path)
+    merged_rows = merge_kernel_gap_rows(carried_rows, measured_rows)
+
     publisher = StagedGenerationPublisher(output_path.parent, "kernel_gap")
     staged_csv = publisher.register_artifact(
         output_path.name,
         output_path.name,
         "CUDA_GRAPH_AND_EAGER",
         flat_path=output_path,
+        row_count=len(merged_rows),
     )
-    pd.DataFrame(rows).to_csv(staged_csv, index=False)
+    merged_rows.to_csv(staged_csv, index=False)
     cuda_graph_receipts = attestation_ctx.get("cuda_graph_receipts") or validated_eager_receipts
     cuda_graph_topology = attestation_ctx.get("cuda_graph_topology") or eager_topology
     sidecar_mode = "graph_replay" if "cuda_graph_receipts" in attestation_ctx else "native"
@@ -570,18 +646,27 @@ def main() -> None:
             "device": args.device,
             "eager_driver_receipt": validated_eager_receipts[0].to_dict(),
             "cuda_graph_worker_receipts": [r.to_dict() for r in cuda_graph_receipts],
+            "tensor_parallel_sizes": sorted(
+                int(value) for value in merged_rows[TENSOR_PARALLEL_COLUMN].unique()
+            ),
         },
         sidecar_output_path=staged_sidecar,
     )
     publisher.register_mirror(written_sidecar.name, flat_sidecar)
     publisher.commit(
         provenance=provenance_env,
-        expected_cases=(
-            tuple(f"{args.model}:tp{args.num_tensor_parallel_workers}:{mode}" for mode in gaps)
-            or (f"{args.model}:kernel_gap",)
+        expected_cases=tuple(
+            f"{args.model}:tp{int(tp_size)}:{mode}"
+            for tp_size, mode in merged_rows[
+                [TENSOR_PARALLEL_COLUMN, EXECUTION_MODE_COLUMN]
+            ].itertuples(index=False, name=None)
         ),
     )
-    print(f"Wrote {len(rows)} kernel-gap rows to {output_path}")
+    print(
+        f"Wrote {len(measured_rows)} measured kernel-gap rows and carried "
+        f"{len(merged_rows) - len(measured_rows)} rows across "
+        f"{len(merged_rows)} total rows to {output_path}"
+    )
 
 
 if __name__ == "__main__":
