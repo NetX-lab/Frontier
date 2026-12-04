@@ -171,7 +171,8 @@ RUNTIME_ADAPTERS = {
         "http_capture": False,
         "modes": ("clean", "light"),
         "model_metadata": {"files": ("config.json",),
-                           "architectures": ("DeepseekV4ForCausalLM",),
+                           "architectures": ("DeepseekV4ForCausalLM", "LlamaForCausalLM",
+                                             "Qwen3MoeForCausalLM"),
                            "vocab_size_keys": ("vocab_size",)},
         "native_reference": {"source_sha": V028_SOURCES,
                              "instrumentation_sha": re.compile(r"[0-9a-f]{40}"),
@@ -715,7 +716,9 @@ async def replay(rows: list[dict], port: int, vocab_size: int, origin_lead_s: fl
     The adapter's client contract selects the record lifecycle. The ``nonstreaming`` and
     ``token_stream`` contracts keep one preallocated record per planned row and validate
     the native stream against that plan; callers retaining partial results pass those
-    records. The ``per_row`` contract lets each row opt into streaming, recorded token
+    records. In these two contracts a row's optional ``completion_url`` sends it to that
+    server instead of the replay server, and its optional ``trace_arrived_at`` replaces
+    ``arrived_at`` as the dispatch offset. The ``per_row`` contract lets each row opt into streaming, recorded token
     IDs and cancellation, and records only the rows that asked for token IDs before
     their responses arrive.
     """
@@ -775,13 +778,13 @@ async def replay(rows: list[dict], port: int, vocab_size: int, origin_lead_s: fl
             if not native_serving(vllm_version):
                 record["engine_request_id"] = f"cmpl-{record['request_id']}-0"
             try:
-                due = origin + record["arrived_at"]
+                due = origin + record.get("trace_arrived_at", record["arrived_at"])
                 await asyncio.sleep(max(0.0, due - time.monotonic()))
                 dispatched = time.monotonic()
                 record.update(dispatch_monotonic=dispatched, dispatch_offset_s=dispatched - origin,
                               send_lateness_s=dispatched - due, status="submitted")
                 async with session.post(
-                    url, data=bodies[record["request_id"]],
+                    record.get("completion_url", url), data=bodies[record["request_id"]],
                     headers=request_headers(record),
                 ) as response:
                     record["http_status"] = response.status

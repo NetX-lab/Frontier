@@ -481,12 +481,12 @@ async def observe_idle(urls, dp_size, timeout_s, poll_s, *, completed_after=None
                 while True:
                     sample = {"monotonic": time.monotonic(), "roles": {}, "errors": []}
                     observations.append(sample)
-                    await asyncio.gather(*(scrape(role, sample) for role in ROLES))
+                    await asyncio.gather(*(scrape(role, sample) for role in urls))
                     fresh = completed_after is None or all(
                         sample["roles"].get(role, {}).get("completed_requests", -1) >= completed_after[role]
-                        for role in ROLES)
+                        for role in urls)
                     if (not sample["errors"] and fresh
-                            and (fresh_services or all(sample["roles"][role]["idle"] for role in ROLES))):
+                            and (fresh_services or all(sample["roles"][role]["idle"] for role in urls))):
                         return {"verified": True, "observations": observations}
                     await asyncio.sleep(poll_s)
     except TimeoutError:

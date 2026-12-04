@@ -1,0 +1,292 @@
+#!/usr/bin/env python3
+"""Replay a canonical vLLM 0.28.0 trace across independent co-location servers."""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import contextlib
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+from urllib.parse import urlsplit
+
+HARNESS_DIR = Path(__file__).resolve().parent
+sys.path[:0] = [str(HARNESS_DIR.parent / "dp_placement_pp")]
+from vllm_replay import (  # noqa: E402
+    adapter_record,
+    local_model_config,
+    replay,
+    request_records,
+    runtime_version,
+    server_command,
+    server_env,
+    stop_server,
+    wait_until_ready,
+)
+from pd_replay import canonical_workload, formal_metrics, observe_idle  # noqa: E402
+
+SUPPORTED_ARCHITECTURES = ("LlamaForCausalLM", "Qwen3MoeForCausalLM")
+
+
+def deployment_instances(config: dict, engine: dict, inherited_env: dict) -> list[dict]:
+    """Resolve ordered attached endpoints, or local ports with contiguous TP device slices."""
+    if set(config) == {"endpoints"}:
+        instances = []
+        for index, value in enumerate(config["endpoints"]):
+            parsed = urlsplit(value)
+            if parsed.scheme != "http" or not parsed.hostname or parsed.port is None or parsed.path not in ("", "/"):
+                raise ValueError(f"Native server endpoint must be an http://host:port origin: {value!r}")
+            instances.append({"index": index, "endpoint": f"http://{parsed.hostname}:{parsed.port}",
+                              "host": parsed.hostname, "port": parsed.port, "devices": None,
+                              "lifecycle_owner": "external"})
+    elif set(config) == {"ports", "device_ids"}:
+        ports, device_ids = config["ports"], config["device_ids"]
+        tensor_parallel = engine["tensor_parallel_size"]
+        if (len(set(ports)) != len(ports) or len(device_ids) != len(ports) * tensor_parallel
+                or len(set(device_ids)) != len(device_ids)):
+            raise ValueError("Local deployment requires unique ports and exactly TP * N unique GPU IDs")
+        visible = inherited_env.get("CUDA_VISIBLE_DEVICES")
+        if visible and not set(device_ids) <= set(visible.split(",")):
+            raise ValueError("Local deployment GPU IDs must be included in CUDA_VISIBLE_DEVICES")
+        host = engine.get("host", "127.0.0.1")
+        instances = [{"index": index, "endpoint": f"http://{host}:{port}", "host": host, "port": port,
+                      "devices": device_ids[index * tensor_parallel:(index + 1) * tensor_parallel],
+                      "lifecycle_owner": "local"}
+                     for index, port in enumerate(ports)]
+    else:
+        raise ValueError("Deployment configuration must contain endpoints, or ports and device_ids")
+    if not instances or len({instance["endpoint"] for instance in instances}) != len(instances):
+        raise ValueError("Deployment requires one or more distinct native server endpoints")
+    return instances
+
+
+def validate_engine(engine: dict, model_dir: Path) -> tuple[str, dict]:
+    version = runtime_version(engine)
+    if version != "0.28.0":
+        raise ValueError("Co-location replay requires the native vLLM 0.28.0 adapter")
+    if (engine["pipeline_parallel_size"] != 1 or engine["data_parallel_size"] != 1
+            or engine.get("kv_transfer") is not None):
+        raise ValueError("Each co-location server requires PP1, DP1 and no KV transfer configuration")
+    model = local_model_config(model_dir, version)
+    [architecture] = model["architectures"]
+    if architecture not in SUPPORTED_ARCHITECTURES:
+        raise ValueError("Co-location replay supports only " + " and ".join(SUPPORTED_ARCHITECTURES))
+    if engine["enable_expert_parallel"] != (architecture == "Qwen3MoeForCausalLM"):
+        raise ValueError(f"{architecture} has an incompatible expert-parallel setting")
+    return version, model
+
+
+async def replay_repetitions(workload: tuple, request_ids: dict, endpoints: list[str], vocab_size: int,
+                             origin_lead_s: float, idle_timeout_s: float, idle_poll_s: float,
+                             *, checkpoint=None) -> tuple[dict, list[dict]]:
+    """Replay warm-up and formal rows as one ordered stream per repeat; trace row k goes to
+    server k mod N, Frontier's round_robin rule over the same ordinal."""
+    manifest, _, warmup_rows = workload
+    if len(warmup_rows) < len(endpoints):
+        raise ValueError(f"Canonical trace needs at least {len(endpoints)} warm-up requests for "
+                         f"{len(endpoints)} servers; found {len(warmup_rows)} warm-up rows")
+    services = [f"server{index:02d}" for index in range(len(endpoints))]
+    trace_rows = request_ids["rows"]
+    repeats = manifest["repetitions"]["repeat_indices"]
+    request_rule = manifest["repetitions"]["runtime_request_id_rule"]
+    warmup_lengths = [[row["num_prefill_tokens"] for row in trace_rows
+                       if row["role"] == "warmup" and row["frontier_request_id"] % len(endpoints) == index]
+                      for index in range(len(endpoints))]
+    result = {"repetitions": [], "idle_boundaries": [], "observation_errors": [],
+              "client_workload_verified": False, "reference_admission": "UNVERIFIED",
+              "servers": [{"index": index, "endpoint": endpoint, "warmup_count": len(lengths),
+                           "warmup_prompt_length_range": {"min": min(lengths), "max": max(lengths)}}
+                          for index, (endpoint, lengths) in enumerate(zip(endpoints, warmup_lengths))]}
+    records: list[dict] = []
+
+    def persist() -> None:
+        if checkpoint is not None:
+            try:
+                checkpoint(result, records)
+            except Exception as error:
+                result["observation_errors"].append(f"checkpoint: {type(error).__name__}: {error}")
+                print("NATIVE_COLOCATION_AUXILIARY_UNVERIFIED", result["observation_errors"][-1], flush=True)
+
+    async def boundary(name: str, completed_after: dict | None = None, *, first: bool = False) -> dict:
+        try:
+            observed = await observe_idle(dict(zip(services, endpoints)), 1, idle_timeout_s, idle_poll_s,
+                                          completed_after=completed_after)
+            if not first:
+                observed["completed_after"] = completed_after
+                if completed_after is None:
+                    observed.update(verified=False, error="Initial native completion baseline is unverified")
+        except Exception as error:
+            observed = {"verified": False, "error": f"{type(error).__name__}: {error}", "observations": []}
+        observed["boundary"] = name
+        if not observed["verified"]:
+            result["observation_errors"].append(f"{name}: {observed.get('error', 'idle not verified')}")
+            print("NATIVE_COLOCATION_AUXILIARY_UNVERIFIED", name, observed.get("error"), flush=True)
+        result["idle_boundaries"].append(observed)
+        persist()
+        return observed
+
+    idle = await boundary("before_repeat01_warmup", first=True)
+    completed = ({service: idle["observations"][-1]["roles"][service]["completed_requests"]
+                  for service in services} if idle["verified"] else None)
+    for repeat in repeats:
+        planned_rows = []
+        for template in trace_rows:
+            server_index = template["frontier_request_id"] % len(endpoints)
+            planned_rows.append(template | {
+                "template_request_id": template["request_id"],
+                "request_id": request_rule.format(request_id=template["request_id"], repeat=repeat),
+                "repeat": repeat,
+                "segment": template["role"],
+                "arrived_at": template["phase_arrived_at"],
+                "trace_arrived_at": template["arrived_at"],
+                "server_index": server_index,
+                "server_endpoint": endpoints[server_index],
+                "completion_url": endpoints[server_index] + "/v1/completions",
+            })
+        repeat_records = request_records(planned_rows)
+        records.extend(repeat_records)
+        clock, _ = await replay(planned_rows, None, vocab_size, origin_lead_s,
+                                vllm_version="0.28.0", records=repeat_records)
+        by_phase = {phase: [record for record in repeat_records if record["segment"] == phase]
+                    for phase in ("warmup", "formal")}
+        current = {
+            "repeat": repeat,
+            "origin_monotonic": clock["origin_monotonic"],
+            "origin_wall": clock["origin_wall"],
+            "phases": {phase: {"planned_requests": len(phase_records),
+                               "failed_request_ids": [record["request_id"] for record in phase_records
+                                                      if record["status"] != "completed"]}
+                       for phase, phase_records in by_phase.items()},
+            "metrics": formal_metrics(by_phase["formal"]),
+        }
+        current["client_workload_verified"] = not any(
+            phase["failed_request_ids"] for phase in current["phases"].values())
+        result["repetitions"].append(current)
+        persist()
+        if completed is not None:
+            completed = {service: completed[service] + sum(record["server_index"] == index
+                                                           for record in repeat_records)
+                         for index, service in enumerate(services)}
+        idle = await boundary(f"after_repeat{repeat:02d}_formal", completed)
+        current["client_workload_verified"] &= idle["verified"]
+        persist()
+    result["client_workload_verified"] = (all(row["client_workload_verified"] for row in result["repetitions"])
+                                          and not result["observation_errors"])
+    result["status"] = ("CLIENT_WORKLOAD_VERIFIED" if result["client_workload_verified"]
+                        else "REFERENCE_UNSTABLE")
+    persist()
+    return result, records
+
+
+def check_vllm_runtime(version: str) -> None:
+    from frontier.profiling.common.vllm_compat import check_vllm_version
+
+    check_vllm_version(adapter_record(version)["version_label"])
+
+
+def _write_run_artifacts(run_dir: Path, summary: dict, repetitions: dict, records: list[dict]) -> None:
+    (run_dir / "client_requests.jsonl").write_text(
+        "".join(json.dumps(record) + "\n" for record in records), encoding="utf-8")
+    (run_dir / "canonical_repetitions.json").write_text(
+        json.dumps(repetitions, indent=1) + "\n", encoding="utf-8")
+    summary["canonical_repetitions"] = repetitions
+    (run_dir / "replay_summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--engine-config", type=Path, required=True)
+    parser.add_argument("--deployment-config", type=Path, required=True,
+                        help="ordered endpoints, or local ports and ordered device_ids JSON")
+    parser.add_argument("--trace-dir", type=Path, required=True)
+    parser.add_argument("--output-dir", type=Path, required=True,
+                        help="run parent directory with a fresh run/ child")
+    parser.add_argument("--model-dir", type=Path, required=True,
+                        help="absolute local model metadata and tokenizer directory")
+    parser.add_argument("--startup-timeout-s", type=float, default=900.0)
+    parser.add_argument("--origin-lead-s", type=float, default=1.0)
+    parser.add_argument("--stop-timeout-s", type=float, default=60.0)
+    parser.add_argument("--idle-timeout-s", type=float, default=180.0)
+    parser.add_argument("--idle-poll-s", type=float, default=1.0)
+    args = parser.parse_args(argv)
+
+    engine = json.loads(args.engine_config.read_text(encoding="utf-8"))
+    version, model = validate_engine(engine, args.model_dir)
+    deployment = json.loads(args.deployment_config.read_text(encoding="utf-8"))
+    instances = deployment_instances(deployment, engine, dict(os.environ))
+    workload = canonical_workload(args.trace_dir)
+    if workload is None or workload[0]["schema"] != "frontier.canonical_trace_workload.v1":
+        raise ValueError("Co-location replay requires a frontier.canonical_trace_workload.v1 trace")
+    request_ids = json.loads((args.trace_dir / "request_ids.json").read_text(encoding="utf-8"))
+
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    run_dir = args.output_dir / "run"
+    run_dir.mkdir(exist_ok=False)
+    summary = {
+        "mode": "clean",
+        "vllm_version": version,
+        "engine_config": engine,
+        "engine_config_sha256": hashlib.sha256(args.engine_config.read_bytes()).hexdigest(),
+        "trace_dir": str(args.trace_dir.resolve()),
+        "deployment_config": deployment,
+        "model_config_sha256": hashlib.sha256((args.model_dir / "config.json").read_bytes()).hexdigest(),
+        "architecture": model["architectures"][0],
+        "replica_count": len(instances),
+        "instances": {},
+        "status": 4,
+    }
+    processes: dict[int, subprocess.Popen] = {}
+    records: list[dict] = []
+    repetitions = {"repetitions": [], "idle_boundaries": [], "observation_errors": [],
+                   "client_workload_verified": False, "reference_admission": "UNVERIFIED", "servers": []}
+    try:
+        check_vllm_runtime(version)
+        with contextlib.ExitStack() as logs:
+            for instance in instances:
+                index = instance["index"]
+                server_record = {key: value for key, value in instance.items() if key not in ("host", "port")}
+                if instance["lifecycle_owner"] == "local":
+                    server_dir = run_dir / f"server_{index:02d}"
+                    server_dir.mkdir()
+                    log = logs.enter_context((server_dir / "server.log").open("w", encoding="utf-8"))
+                    env, env_set = server_env("clean", engine, server_dir, dict(os.environ))
+                    env["CUDA_VISIBLE_DEVICES"] = ",".join(instance["devices"])
+                    command = server_command(engine, args.model_dir, instance["port"])
+                    server_record.update(server_command=command, server_env_set=env_set | {
+                        "CUDA_VISIBLE_DEVICES": env["CUDA_VISIBLE_DEVICES"]})
+                    processes[index] = subprocess.Popen(command, env=env, stdout=log,
+                                                        stderr=subprocess.STDOUT)
+                summary["instances"][str(index)] = server_record
+            started = time.monotonic()
+            for instance in instances:
+                summary["instances"][str(instance["index"])]["ready_after_launch_s"] = wait_until_ready(
+                    processes.get(instance["index"]), instance["port"], args.startup_timeout_s,
+                    host=instance["host"])
+            summary["startup_s"] = time.monotonic() - started
+            repetitions, records = asyncio.run(replay_repetitions(
+                workload, request_ids, [instance["endpoint"] for instance in instances],
+                int(model["vocab_size"]), args.origin_lead_s, args.idle_timeout_s, args.idle_poll_s,
+                checkpoint=lambda state, rows: _write_run_artifacts(run_dir, summary, state, rows)))
+            summary["num_requests"] = len(records)
+            summary["failed_request_ids"] = [record["request_id"] for record in records
+                                             if record["status"] != "completed"]
+            summary["status"] = 0 if repetitions["client_workload_verified"] else 4
+    except BaseException as error:
+        summary["error"] = {"type": type(error).__name__, "message": str(error)}
+        raise
+    finally:
+        summary["process_stop"] = {
+            str(index): stop_server(process, args.stop_timeout_s)
+            for index, process in reversed(list(processes.items()))
+        }
+        _write_run_artifacts(run_dir, summary, repetitions, records)
+    return summary["status"]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
