@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
+from urllib.parse import urlsplit
 
 import pytest
 from aiohttp import web
@@ -115,7 +117,8 @@ def test_deployment_config_orders_attached_servers_and_contiguous_local_gpu_grou
     local = colocation_replay.deployment_instances(
         {"ports": [8001, 8002], "device_ids": ["2", "3"]}, engine, {})
     attached = colocation_replay.deployment_instances(
-        {"endpoints": ["http://node-b:8100", "http://node-a:8200"]}, engine, {})
+        {"endpoints": ["http://node-b:8100", "http://node-a:8200"],
+         "launch_records": ["node-b.json", "node-a.json"]}, engine, {})
 
     assert [instance["devices"] for instance in local] == [["2"], ["3"]]
     assert [instance["endpoint"] for instance in attached] == [
@@ -134,7 +137,9 @@ def test_replay_rejects_fewer_warmup_rows_than_servers(tmp_path):
             32768, 0.0, 1.0, 0.01))
 
 
-def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(tmp_path, monkeypatch):
+@pytest.mark.parametrize("lifecycle_owner", ["attached", "local"])
+def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
+        tmp_path, monkeypatch, lifecycle_owner):
     trace_dir = make_trace(tmp_path / "trace")
     trace_rows = json.loads((trace_dir / "request_ids.json").read_text(encoding="utf-8"))["rows"]
     engine_path = tmp_path / "engine.json"
@@ -189,7 +194,50 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(tmp_pa
             await server.start_server()
             servers.append(server)
         endpoints = [str(server.make_url("")).rstrip("/") for server in servers]
-        write_json(deployment_path, {"endpoints": endpoints})
+        engine = engine_config()
+        if lifecycle_owner == "attached":
+            launch_records = []
+            engine_hash = hashlib.sha256(engine_path.read_bytes()).hexdigest()
+            for index, endpoint in enumerate(endpoints):
+                parsed = urlsplit(endpoint)
+                server_dir = tmp_path / f"attached_server_{index:02d}"
+                _, env_set = vllm_replay.server_env("clean", engine, server_dir, {})
+                launch = {
+                    "schema": "frontier.native_colocation_server_launch.v1",
+                    "index": index,
+                    "endpoint": endpoint,
+                    "host": parsed.hostname,
+                    "devices": [str(index)],
+                    "server_command": vllm_replay.server_command(engine, model_dir, parsed.port),
+                    "server_env_set": env_set | {"CUDA_VISIBLE_DEVICES": str(index)},
+                    "engine_config_sha256": engine_hash,
+                    "versions": {"vllm": "0.28.0", "torch": "2.13.0+cu130",
+                                 "triton": "3.7.1", "flashinfer": "0.6.16.post3"},
+                    "nvidia_smi": "GPU 0: NVIDIA H800 (UUID: fixture-0)\nGPU 1: NVIDIA H800 (UUID: fixture-1)\n",
+                }
+                launch_path = tmp_path / f"server_{index:02d}_launch.json"
+                write_json(launch_path, launch)
+                launch_records.append(str(launch_path))
+            write_json(deployment_path, {"endpoints": endpoints, "launch_records": launch_records})
+        else:
+            ports = [urlsplit(endpoint).port for endpoint in endpoints]
+            write_json(deployment_path, {"ports": ports, "device_ids": ["0", "1"]})
+            versions = {"vllm": "0.28.0", "torch": "2.13.0+cu130", "triton": "3.7.1",
+                        "flashinfer-python": "0.6.16.post3"}
+            monkeypatch.setattr(colocation_replay.importlib.metadata, "version", versions.__getitem__)
+            monkeypatch.setattr(colocation_replay.subprocess, "check_output",
+                                lambda command, text: "GPU 0: NVIDIA H800 (UUID: fixture-0)\n"
+                                                      "GPU 1: NVIDIA H800 (UUID: fixture-1)\n")
+
+            class FakeProcess:
+                def poll(self):
+                    return None
+
+            monkeypatch.setattr(colocation_replay.subprocess, "Popen", lambda *args, **kwargs: FakeProcess())
+            monkeypatch.setattr(colocation_replay, "wait_until_ready",
+                                lambda process, port, timeout, host: 0.01)
+            monkeypatch.setattr(colocation_replay, "stop_server",
+                                lambda process, timeout: {"returncode": 0, "signal": None})
         monkeypatch.setattr(colocation_replay, "check_vllm_runtime", lambda version: None)
         args = [
             "--engine-config", str(engine_path),
@@ -217,6 +265,21 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(tmp_pa
     workload = canonical_workload(trace_dir)
 
     assert status == 0
+    for index in range(len(endpoints)):
+        copied = run_dir / f"server_{index:02d}" / "launch.json"
+        if lifecycle_owner == "attached":
+            source = Path(json.loads(deployment_path.read_text())["launch_records"][index])
+            assert copied.read_bytes() == source.read_bytes()
+        else:
+            launch = json.loads(copied.read_text())
+            assert launch["schema"] == "frontier.native_colocation_server_launch.v1"
+            assert launch["index"] == index
+            assert launch["endpoint"] == endpoints[index]
+            assert launch["devices"] == [str(index)]
+            assert launch["versions"] == {"vllm": "0.28.0", "torch": "2.13.0+cu130",
+                                           "triton": "3.7.1", "flashinfer": "0.6.16.post3"}
+            assert summary["instances"][str(index)]["launch_record"] == (
+                f"run/server_{index:02d}/launch.json")
     assert summary["status"] == 0
     assert repetitions["client_workload_verified"] is True
     assert [boundary["boundary"] for boundary in repetitions["idle_boundaries"]] == [
@@ -265,7 +328,8 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(tmp_pa
     assert all(list(frame["request_id"]) == request_ids["formal_request_ids"]
                for frame in repeats.values())
 
-    _run_frontier_and_gate(tmp_path, trace_dir, run_dir.parent, request_ids, workload)
+    if lifecycle_owner == "attached":
+        _run_frontier_and_gate(tmp_path, trace_dir, run_dir.parent, request_ids, workload)
 
 
 def _run_frontier_and_gate(tmp_path: Path, trace_dir: Path, native_dir: Path,

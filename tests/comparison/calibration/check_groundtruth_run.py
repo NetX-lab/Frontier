@@ -75,6 +75,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from itertools import pairwise
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -679,11 +680,134 @@ def native_rank_graph_evidence(nodes: dict, manifest: dict, engine: dict, run_di
         return False, f"UNVERIFIED: {type(error).__name__}: {error}"
 
 
-def native_idle_evidence(repetitions: dict, records: list[dict], workload: dict, dp: int) -> tuple[bool, str]:
-    """Recheck the retained observe_idle snapshots, not their verified labels."""
+
+def native_read_output(path: Path, manifest_path: Path) -> dict:
+    if path.stat().st_mtime_ns < manifest_path.stat().st_mtime_ns:
+        raise ValueError(f"Stale output predates run manifest: {path}")
+    return json.loads(path.read_text())
+
+
+def native_check_record(checks: dict, name: str, operation) -> bool:
+    try:
+        passed, evidence = operation()
+        checks[name] = verdict(passed, evidence)
+        return passed
+    except (Exception, SystemExit) as error:
+        checks[name] = verdict(False, f"UNVERIFIED: {type(error).__name__}: {error}")
+        return False
+
+
+def native_run_provenance(mode: str, run_tag: str, case: dict, manifest: dict,
+                          engine: dict, *, source_checkout: bool) -> tuple[bool, str]:
+    written = datetime.fromisoformat(manifest["written_before_launch_utc"].replace("Z", "+00:00"))
+    if written.tzinfo is None or written > datetime.now(timezone.utc):
+        raise ValueError("Missing timezone or future pre-launch timestamp")
+    bound = (mode == manifest["mode"] == "clean" and manifest["case_id"] == case["case_id"]
+             and manifest["run_tag"] == run_tag
+             and manifest["run_generation"] == case["run_generation"] and bool(manifest["run_generation"])
+             and bool(manifest["authorization"]))
+    if not source_checkout:
+        return bound, "case/run/mode/generation bound; no source checkout required"
+    source = manifest["groundtruth_checkout_path"]
+    commit = git(source, "rev-parse", "HEAD")
+    branch = git(source, "branch", "--show-current")
+    dirty = git(source, "status", "--porcelain", "--untracked-files=all")
+    passed = (bound and Path(source).resolve() == Path(case["groundtruth_checkout_path"]).resolve()
+              and manifest["groundtruth_tree_dirty"] is False
+              and commit == manifest["groundtruth_commit"] == case["groundtruth_commit"]
+              == engine["native_reference"]["source_sha"]
+              and branch == manifest["groundtruth_branch"] == case["groundtruth_branch"] and not dirty)
+    return passed, f"{source}: {branch} {commit}, actual dirty={dirty!r}; case/run/mode/generation bound"
+
+
+def native_inputs(case_dir: Path, manifest: dict, run_tag: str, engine: dict,
+                  *, source_hashes_required: bool) -> tuple[bool, str, dict]:
+    required = {"manifest.yaml", manifest["engine_config"], manifest["execution_config"]} | {
+        str(Path(manifest["trace_dir"]) / name) for name in
+        ("manifest.json", "trace.csv", "request_ids.json", "warmup_pool.csv", "SHA256SUMS")}
+    hashes = manifest["inputs_sha256"]
+    if not required <= set(hashes):
+        raise ValueError(f"Missing input hashes: {sorted(required - set(hashes))}")
+    stale = [name for name, digest in hashes.items() if sha(case_dir / name) != digest]
+    config = json.loads((case_dir / manifest["execution_config"]).read_text())
+    model = Path(config["model_dir"])
+    if (not model.is_absolute() or not config["model_hashes"]
+            or (source_hashes_required and not config["expected_source_hashes"])
+            or config["mode"] != "clean" or config["engine"] != engine or config["run_tag"] != run_tag):
+        raise ValueError("Missing native model/source hashes or execution engine/mode mismatch")
+    for name, digest in config["model_hashes"].items():
+        if hashes.get(str(model / name)) != digest:
+            raise ValueError(f"Missing model input hash: {model / name}")
+    return not stale, f"changed since launch: {stale}", config
+
+
+def native_harness_pinned(manifest: dict, required: set[str]) -> tuple[str, str]:
+    harness = manifest["harness_worktree"]
+    commit = manifest["harness_commit"]
+    dirty = git(harness, "status", "--porcelain", "--untracked-files=all")
+    if (git(harness, "rev-parse", "HEAD") != commit or dirty or manifest["harness_tree_dirty_paths"]
+            or git(harness, "branch", "--show-current") != manifest["harness_branch"]):
+        raise ValueError("Harness HEAD/branch/clean status differs from recorded clean provenance")
+    if not required <= set(manifest["harness_sha256"]):
+        raise ValueError(f"Missing reader dependency hashes: {sorted(required - set(manifest['harness_sha256']))}")
+    for name, digest in manifest["harness_sha256"].items():
+        path = Path(harness) / name
+        if Path(name).is_absolute() or not path.resolve().is_relative_to(Path(harness).resolve()):
+            raise ValueError(f"Harness module outside checkout: {name}")
+        content = subprocess.run(["git", "-C", harness, "show", f"{commit}:{name}"],
+                                 check=True, capture_output=True).stdout
+        if sha(path) != digest or hashlib.sha256(content).hexdigest() != digest:
+            raise ValueError(f"Harness tracked module mismatch: {name}")
+    return harness, commit
+
+
+def native_platform(manifest_path: Path, manifest: dict, read_output, expected_hosts: set[str]) -> tuple[bool, str]:
+    receipt = read_output(manifest_path.parent / "platform_terminal_receipt.json")
+    launcher = read_output(manifest_path.parent / "launcher_receipt.json")
+    if (launcher["rjob_name"] != receipt["job"]
+            or launcher["run_generation"] != manifest["run_generation"]
+            or launcher["run_manifest_sha256"] != sha(manifest_path)
+            or launcher["execution_config_sha256"] != manifest["inputs_sha256"][manifest["execution_config"]]):
+        raise ValueError("Launcher receipt does not bind the platform job to this run generation, manifest and execution config")
+    resources = manifest["resources"]
+    replicas = receipt["replicas"]
+    task = receipt["tasks"]["default"]
+    finished = datetime.fromisoformat(receipt["status"]["finishTime"].replace("Z", "+00:00"))
+    written = datetime.fromisoformat(manifest["written_before_launch_utc"].replace("Z", "+00:00"))
+    if (not receipt["job"] or receipt["creator"] != "i-fengyicheng"
+            or receipt["charged_group"] != resources["charged_group"]
+            or receipt["status"]["phase"] != "Succeeded" or task["replicas"] != resources["replica"]
+            or len(replicas) != resources["replica"]
+            or {r["node"] for r in replicas} != expected_hosts or finished < written
+            or not task["resources"]
+            or any(int(r["limits"]["nvidia.com/gpu"]) != resources["gpu"] for r in task["resources"])):
+        raise ValueError("Platform terminal status, creator or resources disagree")
+    for replica in replicas:
+        if replica["phase"] != "Succeeded" or not replica["containers"]:
+            raise ValueError("Platform replica did not succeed")
+        for container in replica["containers"]:
+            if (container["state"]["terminated"]["exitCode"] != 0 or container["restartCount"] != 0
+                    or container["imageID"] != resources["image"]):
+                raise ValueError("Platform native container failure/restart/image mismatch")
+    return True, f"{receipt['job']}: Succeeded, all containers exit 0, no restarts; launcher-bound retained platform receipt"
+
+
+PD_IDLE_SERVICES = {"prefill": lambda record: True, "decode": lambda record: True}
+PD_IDLE_PHASES = (("warmup", ("warmup",)), ("formal", ("formal",)))
+
+
+def native_idle_evidence(repetitions: dict, records: list[dict], workload: dict, dp: int,
+                         services: dict = PD_IDLE_SERVICES,
+                         phases: tuple = PD_IDLE_PHASES) -> tuple[bool, str]:
+    """Recheck retained observe_idle snapshots and completed-request increments.
+
+    `services` maps each observed service to a predicate selecting the client records it
+    completes; `phases` lists, per repeat, each idle boundary's phase and the client
+    segments that boundary closes.
+    """
     repeats = workload["repetitions"]["repeat_indices"]
-    phases = [(repeat, phase) for repeat in repeats for phase in ("warmup", "formal")]
-    names = ["before_repeat01_warmup"] + [f"after_repeat{r:02d}_{p}" for r, p in phases]
+    phases = [(repeat, phase, segments) for repeat in repeats for phase, segments in phases]
+    names = ["before_repeat01_warmup"] + [f"after_repeat{r:02d}_{p}" for r, p, _ in phases]
     boundaries = repetitions["idle_boundaries"]
     if [b["boundary"] for b in boundaries] != names:
         return False, "Missing or reordered canonical idle boundaries"
@@ -699,31 +823,35 @@ def native_idle_evidence(repetitions: dict, records: list[dict], workload: dict,
                 return False, f"Unordered or erroneous idle observation: {boundary['boundary']}"
             previous_time = stamp
         sample = samples[-1]
-        if set(sample["roles"]) != {"prefill", "decode"}:
-            return False, f"Idle observation does not cover both roles: {boundary['boundary']}"
+        if set(sample["roles"]) != set(services):
+            return False, f"Idle observation does not cover every native service: {boundary['boundary']}"
         counts = {}
-        for role, observed in sample["roles"].items():
+        for service, observed in sample["roles"].items():
             lanes = observed["lanes"]
             if (set(lanes) != {str(i) for i in range(dp)} or not observed["idle"]
                     or any(set(values) != gauges or any(type(v) not in (int, float)
                            or not math.isfinite(v) or v != 0 for v in values.values())
                            for values in lanes.values())):
-                return False, f"Non-idle, missing or invalid {role} DP lane gauges: {boundary['boundary']}"
+                return False, f"Non-idle, missing or invalid {service} DP lane gauges: {boundary['boundary']}"
             count = observed["completed_requests"]
             if type(count) not in (int, float) or not math.isfinite(count) or count < 0 or int(count) != count:
-                return False, f"Invalid native completion count: {role}/{boundary['boundary']}"
-            counts[role] = count
+                return False, f"Invalid native completion count: {service}/{boundary['boundary']}"
+            counts[service] = count
         if index:
-            repeat, phase = phases[index - 1]
-            rows = [r for r in records if r["repeat"] == repeat and r["segment"] == phase]
-            expected = (workload["selection"]["num_formal_requests"] if phase == "formal"
-                        else workload["warmup"]["num_requests_per_repetition"])
-            if (len(rows) != expected or min(r["dispatch_monotonic"] for r in rows) <= previous_end
-                    or max(r["last_token_monotonic"] for r in rows) > sample["monotonic"]
-                    or any(counts[role] < completed[role] + expected for role in counts)):
+            repeat, _, segments = phases[index - 1]
+            rows = [r for r in records if r["repeat"] == repeat and r["segment"] in segments]
+            expected_total = sum(
+                workload["selection"]["num_formal_requests"] if segment == "formal"
+                else workload["warmup"]["num_requests_per_repetition"]
+                for segment in segments)
+            if (len(rows) != expected_total or min(r["dispatch_monotonic"] for r in rows) <= previous_end
+                    or max(r["last_token_monotonic"] for r in rows) > sample["monotonic"]):
                 return False, f"Idle boundary is not after the completed client phase: {boundary['boundary']}"
+            for service, completes in services.items():
+                if counts[service] < completed[service] + sum(map(completes, rows)):
+                    return False, f"Idle boundary lacks fresh {service} completion counts: {boundary['boundary']}"
         previous_end, completed = sample["monotonic"], counts
-    return True, f"{len(boundaries)} boundaries; both roles, all {dp} DP lanes and fresh phase completion counts"
+    return True, f"{len(boundaries)} boundaries; services {list(services)}, all {dp} DP lanes and fresh phase completion counts"
 
 
 def check_native_canonical(case_dir: Path, run_dir: Path, run_tag: str, mode: str,
@@ -733,82 +861,31 @@ def check_native_canonical(case_dir: Path, run_dir: Path, run_tag: str, mode: st
     manifest_path = run_dir / "run_manifest.json"
 
     def record(name, operation):
-        try:
-            passed, evidence = operation()
-            checks[name] = verdict(passed, evidence)
-            return passed
-        except (Exception, SystemExit) as error:
-            checks[name] = verdict(False, f"UNVERIFIED: {type(error).__name__}: {error}")
-            return False
+        return native_check_record(checks, name, operation)
 
     def read_output(path):
-        if path.stat().st_mtime_ns < manifest_path.stat().st_mtime_ns:
-            raise ValueError(f"Stale output predates run manifest: {path}")
-        return json.loads(path.read_text())
+        return native_read_output(path, manifest_path)
 
     def provenance():
-        written = datetime.fromisoformat(manifest["written_before_launch_utc"].replace("Z", "+00:00"))
-        if written.tzinfo is None or written > datetime.now(timezone.utc):
-            raise ValueError("Missing timezone or future pre-launch timestamp")
-        source = manifest["groundtruth_checkout_path"]
-        commit = git(source, "rev-parse", "HEAD")
-        branch = git(source, "branch", "--show-current")
-        dirty = git(source, "status", "--porcelain", "--untracked-files=all")
-        passed = (mode == manifest["mode"] == "clean" and manifest["case_id"] == case["case_id"]
-                  and manifest["run_tag"] == run_tag
-                  and manifest["run_generation"] == case["run_generation"] and bool(manifest["run_generation"])
-                  and Path(source).resolve() == Path(case["groundtruth_checkout_path"]).resolve()
-                  and bool(manifest["authorization"]) and manifest["groundtruth_tree_dirty"] is False
-                  and commit == manifest["groundtruth_commit"] == case["groundtruth_commit"]
-                  == engine["native_reference"]["source_sha"]
-                  and branch == manifest["groundtruth_branch"] == case["groundtruth_branch"] and not dirty)
-        return passed, f"{source}: {branch} {commit}, actual dirty={dirty!r}; case/run/mode/generation bound"
+        return native_run_provenance(mode, run_tag, case, manifest, engine, source_checkout=True)
 
     record("checkout", provenance)
 
     def inputs():
         nonlocal config
-        required = {"manifest.yaml", manifest["engine_config"], manifest["execution_config"]} | {
-            str(Path(manifest["trace_dir"]) / name) for name in
-            ("manifest.json", "trace.csv", "request_ids.json", "warmup_pool.csv", "SHA256SUMS")}
-        hashes = manifest["inputs_sha256"]
-        if not required <= set(hashes):
-            raise ValueError(f"Missing input hashes: {sorted(required - set(hashes))}")
-        stale = [name for name, digest in hashes.items() if sha(case_dir / name) != digest]
-        config = json.loads((case_dir / manifest["execution_config"]).read_text())
-        model = Path(config["model_dir"])
-        if (not model.is_absolute() or not config["model_hashes"] or not config["expected_source_hashes"]
-                or config["mode"] != "clean" or config["engine"] != engine or config["run_tag"] != run_tag):
-            raise ValueError("Missing native model/source hashes or execution engine/mode mismatch")
-        for name, digest in config["model_hashes"].items():
-            if hashes.get(str(model / name)) != digest:
-                raise ValueError(f"Missing model input hash: {model / name}")
-        return not stale, f"changed since launch: {stale}"
+        passed, evidence, config = native_inputs(case_dir, manifest, run_tag, engine,
+                                                 source_hashes_required=True)
+        return passed, evidence
 
     record("inputs_unchanged", inputs)
 
     def harness_readers():
         nonlocal workload
-        harness = manifest["harness_worktree"]
-        commit = manifest["harness_commit"]
-        dirty = git(harness, "status", "--porcelain", "--untracked-files=all")
-        if (git(harness, "rev-parse", "HEAD") != commit or dirty or manifest["harness_tree_dirty_paths"]
-                or git(harness, "branch", "--show-current") != manifest["harness_branch"]):
-            raise ValueError("Harness HEAD/branch/clean status differs from recorded clean provenance")
         required = {"tests/comparison/calibration/" + name + ".py" for name in
                     ("client_metrics", "pd_replay", "pd_metrics", "pd_proxy", "e2e_metrics_gap", "native_pd_worker")}
         required |= {"tests/comparison/dp_placement_pp/vllm_replay.py",
                      "tests/comparison/stage_admission_pp/vllm_burst_driver.py"}
-        if not required <= set(manifest["harness_sha256"]):
-            raise ValueError(f"Missing reader dependency hashes: {sorted(required - set(manifest['harness_sha256']))}")
-        for name, digest in manifest["harness_sha256"].items():
-            path = Path(harness) / name
-            if Path(name).is_absolute() or not path.resolve().is_relative_to(Path(harness).resolve()):
-                raise ValueError(f"Harness module outside checkout: {name}")
-            content = subprocess.run(["git", "-C", harness, "show", f"{commit}:{name}"],
-                                     check=True, capture_output=True).stdout
-            if sha(path) != digest or hashlib.sha256(content).hexdigest() != digest:
-                raise ValueError(f"Harness tracked module mismatch: {name}")
+        harness, commit = native_harness_pinned(manifest, required)
         # A fresh interpreter prevents preloaded modules from a different worktree being consumed.
         code = '''import json, pathlib, sys
 sys.path.insert(0, sys.argv[1])
@@ -962,34 +1039,7 @@ print(json.dumps({"workload": workload[0], "rows": {k: len(v) for k, v in rows.i
     record("rank_runtime_graph", lambda: native_rank_graph_evidence(nodes, manifest, engine, run_dir, workload, records, config))
 
     def platform():
-        receipt = read_output(run_dir / "platform_terminal_receipt.json")
-        launcher = read_output(run_dir / "launcher_receipt.json")
-        if (launcher["rjob_name"] != receipt["job"]
-                or launcher["run_generation"] != manifest["run_generation"]
-                or launcher["run_manifest_sha256"] != sha(manifest_path)
-                or launcher["execution_config_sha256"] != manifest["inputs_sha256"][manifest["execution_config"]]):
-            raise ValueError("Launcher receipt does not bind the platform job to this run generation, manifest and execution config")
-        resources = manifest["resources"]
-        replicas = receipt["replicas"]
-        task = receipt["tasks"]["default"]
-        finished = datetime.fromisoformat(receipt["status"]["finishTime"].replace("Z", "+00:00"))
-        written = datetime.fromisoformat(manifest["written_before_launch_utc"].replace("Z", "+00:00"))
-        if (not receipt["job"] or receipt["creator"] != "i-fengyicheng"
-                or receipt["charged_group"] != resources["charged_group"]
-                or receipt["status"]["phase"] != "Succeeded" or task["replicas"] != resources["replica"]
-                or len(replicas) != resources["replica"]
-                or {r["node"] for r in replicas} != set(nodes) or finished < written
-                or not task["resources"]
-                or any(int(r["limits"]["nvidia.com/gpu"]) != resources["gpu"] for r in task["resources"])):
-            raise ValueError("Platform terminal status, creator or resources disagree")
-        for replica in replicas:
-            if replica["phase"] != "Succeeded" or not replica["containers"]:
-                raise ValueError("Platform replica did not succeed")
-            for container in replica["containers"]:
-                if (container["state"]["terminated"]["exitCode"] != 0 or container["restartCount"] != 0
-                        or container["imageID"] != resources["image"]):
-                    raise ValueError("Platform native container failure/restart/image mismatch")
-        return True, f"{receipt['job']}: Succeeded, all containers exit 0, no restarts; launcher-bound retained platform receipt"
+        return native_platform(manifest_path, manifest, read_output, set(nodes))
 
     record("terminal_status", platform)
     return {
@@ -1005,6 +1055,243 @@ print(json.dumps({"workload": workload[0], "rows": {k: len(v) for k, v in rows.i
     }
 
 
+
+def check_native_colocation(case_dir: Path, run_dir: Path, run_tag: str, mode: str,
+                            case: dict, manifest: dict, request_ids: dict, engine: dict) -> dict:
+    """Admit a native v0.28 co-location replay through its per-server launch receipts."""
+    checks, config, summary, repetitions, records, workload, launches = {}, {}, {}, {}, [], None, []
+    fresh_pinned_image = None
+    manifest_path = run_dir / "run_manifest.json"
+    native_run = run_dir / "run"
+
+    def record(name, operation):
+        return native_check_record(checks, name, operation)
+
+    def read_output(path):
+        return native_read_output(path, manifest_path)
+
+    record("run_binding", lambda: native_run_provenance(
+        mode, run_tag, case, manifest, engine, source_checkout=False))
+
+    def inputs():
+        nonlocal config
+        passed, evidence, config = native_inputs(case_dir, manifest, run_tag, engine,
+                                                 source_hashes_required=False)
+        return passed, evidence
+
+    record("inputs_unchanged", inputs)
+
+    def harness_readers():
+        nonlocal workload, fresh_pinned_image
+        required = {
+            "tests/comparison/calibration/" + name + ".py" for name in
+            ("client_metrics", "colocation_replay", "pd_replay", "pd_metrics", "pd_proxy",
+             "e2e_metrics_gap")
+        }
+        required.add("tests/comparison/dp_placement_pp/vllm_replay.py")
+        harness, _ = native_harness_pinned(manifest, required)
+        code = """import json, pathlib, sys
+sys.path.insert(0, sys.argv[1])
+from urllib.parse import urlsplit
+from tests.comparison.calibration.pd_replay import canonical_workload
+from tests.comparison.calibration.client_metrics import native_client_rows
+sys.path.insert(0, str(pathlib.Path(sys.argv[1]) / "tests/comparison/dp_placement_pp"))
+from vllm_replay import adapter_record, server_command, server_env
+run, trace = map(pathlib.Path, sys.argv[2:4])
+workload = canonical_workload(trace)
+request_ids = json.loads((trace / "request_ids.json").read_text())
+rows = native_client_rows(run, workload, request_ids)
+manifest = json.loads((run / "run_manifest.json").read_text())
+case = run.parents[2]
+config = json.loads((case / manifest["execution_config"]).read_text())
+engine = json.loads((case / manifest["engine_config"]).read_text())
+commands = {}
+for path in sorted((run / "run").glob("server_*/launch.json")):
+    launch = json.loads(path.read_text())
+    endpoint = urlsplit(launch["endpoint"])
+    server_dir = path.parent
+    command = server_command(engine, pathlib.Path(config["model_dir"]), endpoint.port)
+    _, env_set = server_env("clean", engine, server_dir, {})
+    expected_env = env_set | {"CUDA_VISIBLE_DEVICES": ",".join(launch["devices"])}
+    commands[str(launch["index"])] = (
+        launch["server_command"][1:] == command[1:]
+        and launch["server_env_set"] == expected_env)
+print(json.dumps({
+    "workload": workload[0],
+    "formal_rows": sum(len(rows_for_repeat) for rows_for_repeat in rows.values()),
+    "repeat_count": len(rows),
+    "commands": commands,
+    "pinned_image": adapter_record(engine["vllm_version"])["native_reference"]["image"],
+}))
+"""
+        read = subprocess.run(
+            [sys.executable, "-I", "-B", "-c", code, harness, str(run_dir),
+             str(case_dir / manifest["trace_dir"])],
+            check=True, capture_output=True, text=True)
+        parsed = json.loads(read.stdout)
+        workload = parsed["workload"]
+        fresh_pinned_image = parsed["pinned_image"]
+        return (bool(parsed["commands"]) and all(parsed["commands"].values()),
+                f"Actual clean pinned canonical_workload/native_client_rows: "
+                f"{parsed['repeat_count']} repeats, {parsed['formal_rows']} formal rows; "
+                f"native server commands/environments: {parsed['commands']}")
+
+    record("harness_pinned_and_client_rows", harness_readers)
+
+    def replay():
+        nonlocal summary, repetitions, records
+        summary = read_output(native_run / "replay_summary.json")
+        repetitions = read_output(native_run / "canonical_repetitions.json")
+        finished = read_output(run_dir / "replay_finished.json")
+        records_path = native_run / "client_requests.jsonl"
+        if records_path.stat().st_mtime_ns < manifest_path.stat().st_mtime_ns:
+            raise ValueError(f"Stale output predates run manifest: {records_path}")
+        records = read_jsonl(records_path)
+        expected_repeats = workload["repetitions"]["repeat_indices"] if workload else []
+        if (summary["canonical_repetitions"] != repetitions or summary["status"] != 0
+                or summary.get("error") or summary["engine_config"] != engine
+                or summary["engine_config_sha256"] != sha(case_dir / manifest["engine_config"])
+                or summary["num_requests"] != len(records) or summary["failed_request_ids"]
+                or finished["returncode"] != 0 or repetitions["observation_errors"]
+                or repetitions.get("client_workload_verified") is not True
+                or repetitions.get("status") != "CLIENT_WORKLOAD_VERIFIED"
+                or [row["repeat"] for row in repetitions["repetitions"]] != expected_repeats):
+            raise ValueError("Failed/inconsistent replay, repetition artifact, or client population")
+        if (summary["replica_count"] != len(summary["instances"])
+                or len(repetitions["servers"]) != summary["replica_count"]):
+            raise ValueError("Replay server population differs across summary artifacts")
+        return True, (f"{len(records)} complete client records across {len(expected_repeats)} repeats; "
+                      "replay and repetition artifacts agree; no observation errors")
+
+    record("requests_and_replay", replay)
+
+    def server_evidence():
+        nonlocal launches
+        count = summary["replica_count"]
+        expected_indices = list(range(count))
+        if (set(summary["instances"]) != {str(index) for index in expected_indices}
+                or engine["pipeline_parallel_size"] != 1 or engine["data_parallel_size"] != 1
+                or engine.get("kv_transfer") is not None):
+            raise ValueError("Expected one PP1/DP1 server per instance with no KV transfer")
+        config_hash = sha(case_dir / manifest["engine_config"])
+        version_names = ("vllm", "torch", "triton", "flashinfer")
+        resources = manifest["resources"]
+        pinned_image = engine["native_reference"]["image"]
+        if (pinned_image != resources["image"] or resources["image"] != fresh_pinned_image
+                or resources["gpus"] != count * engine["tensor_parallel_size"]):
+            raise ValueError("Run image digest or total server GPU allocation differs from the pinned adapter")
+        for index in expected_indices:
+            key = str(index)
+            instance = summary["instances"][key]
+            expected_path = f"run/server_{index:02d}/launch.json"
+            if (instance["index"] != index or instance["launch_record"] != expected_path
+                    or instance["lifecycle_owner"] not in ("local", "external")):
+                raise ValueError(f"Replay summary does not bind server {index} to its launch record")
+            launch = read_output(run_dir / instance["launch_record"])
+            endpoint_host = urlsplit(launch["endpoint"]).hostname
+            if (launch["schema"] != "frontier.native_colocation_server_launch.v1"
+                    or launch["index"] != index or launch["endpoint"] != instance["endpoint"]
+                    or launch["engine_config_sha256"] != config_hash or endpoint_host != launch["host"]):
+                raise ValueError(f"Invalid launch identity or engine arguments for server {index}")
+            devices = launch["devices"]
+            if (not isinstance(devices, list) or len(devices) != engine["tensor_parallel_size"]
+                    or len(set(devices)) != len(devices) or any(not isinstance(device, str) for device in devices)):
+                raise ValueError(f"Invalid device assignment for server {index}")
+            versions = launch["versions"]
+            if (any(name not in versions for name in version_names) or versions["vllm"] != engine["vllm_version"]
+                    or any(not isinstance(versions[name], str) or not versions[name] for name in version_names)):
+                raise ValueError(f"Missing installed runtime versions for server {index}")
+            gpu_lines = [line for line in launch["nvidia_smi"].splitlines() if line.startswith("GPU ")]
+            if (len(gpu_lines) != resources["gpu"]
+                    or any(resources["gpu_type"] not in line for line in gpu_lines)):
+                raise ValueError(f"Actual GPU count/type mismatch: server {index}")
+            launches.append(launch)
+        version_sets = {tuple(launch["versions"][name] for name in version_names) for launch in launches}
+        if len(version_sets) != 1:
+            raise ValueError("Installed vLLM, torch, triton and flashinfer versions differ across servers")
+        devices_by_host, inventory_by_host = {}, {}
+        for launch in launches:
+            host = launch["host"]
+            devices = set(launch["devices"])
+            if devices_by_host.setdefault(host, set()) & devices:
+                raise ValueError(f"Native servers on {host} claim overlapping GPU devices")
+            devices_by_host[host].update(devices)
+            inventory = tuple(line for line in launch["nvidia_smi"].splitlines() if line.startswith("GPU "))
+            if host in inventory_by_host and inventory_by_host[host] != inventory:
+                raise ValueError(f"Native server GPU inventories differ on {host}")
+            inventory_by_host[host] = inventory
+            if len(devices_by_host[host]) > len(inventory):
+                raise ValueError(f"Native servers on {host} claim more GPUs than nvidia-smi reports")
+        return True, (f"{count} launch records; PP1/DP1 without KV transfer; image and engine hash pinned; "
+                      f"versions {next(iter(version_sets))}; distinct devices by host; GPU count/type verified")
+
+    record("server_launch_records", server_evidence)
+
+    def placement():
+        template_rows = {row["request_id"]: row for row in request_ids["rows"]}
+        endpoints = {launch["index"]: launch["endpoint"] for launch in launches}
+        if not launches:
+            raise ValueError("No validated native server launch records")
+        problems = []
+        for row in records:
+            template = template_rows.get(row.get("template_request_id"))
+            if template is None:
+                problems.append(row.get("request_id"))
+                continue
+            expected_index = template["frontier_request_id"] % len(launches)
+            if (row.get("frontier_request_id") != template["frontier_request_id"]
+                    or row.get("server_index") != expected_index
+                    or row.get("server_endpoint") != endpoints[expected_index]):
+                problems.append(row.get("request_id"))
+        expected_count = len(template_rows) * len(workload["repetitions"]["repeat_indices"])
+        return (len(records) == expected_count and not problems,
+                f"{len(records)} client placements recomputed as frontier_request_id mod {len(launches)}; "
+                f"mismatches {problems[:5]}")
+
+    record("request_placement", placement)
+
+    def warm_servers():
+        if workload is None:
+            raise ValueError("Pinned canonical workload reader did not return a workload")
+        for index in range(summary["replica_count"]):
+            instance = summary["instances"][str(index)]
+            ready = instance.get("ready_after_launch_s")
+            if type(ready) not in (int, float) or not math.isfinite(ready) or ready < 0:
+                raise ValueError(f"Server {index} has no recorded readiness")
+            for repeat in workload["repetitions"]["repeat_indices"]:
+                warmups = [row for row in records if row["repeat"] == repeat
+                           and row["segment"] == "warmup" and row["server_index"] == index
+                           and row["status"] == "completed"]
+                if not warmups:
+                    raise ValueError(f"Server {index} has no completed warm-up row in repeat {repeat}")
+        return True, "Every server recorded readiness and completed warm-up traffic in every repeat"
+
+    record("warm_servers", warm_servers)
+
+    def idle():
+        if workload is None:
+            raise ValueError("Pinned canonical workload reader did not return a workload")
+        services = {f"server{index:02d}": lambda record, index=index: record["server_index"] == index
+                    for index in range(summary["replica_count"])}
+        return native_idle_evidence(repetitions, records, workload, 1, services,
+                                    (("formal", ("warmup", "formal")),))
+
+    record("idle_boundaries", idle)
+    record("terminal_status", lambda: native_platform(
+        manifest_path, manifest, read_output, {launch["host"] for launch in launches}))
+    return {
+        "checked_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "check_record": "written after the run; native pre-launch evidence is the run manifest "
+                        f"(written {manifest.get('written_before_launch_utc', 'UNVERIFIED')})",
+        "run_manifest": str(run_dir.relative_to(case_dir) / "run_manifest.json"),
+        "rjob_name": (json.loads((run_dir / "platform_terminal_receipt.json").read_text()).get("job")
+                      if checks.get("terminal_status", "").startswith("PASS") else None),
+        "authorization": manifest.get("authorization"), "checks": checks,
+        "kv_cache_tokens_by_engine": {}, "derived_num_blocks": {},
+        "status": "PASS" if all(value.startswith("PASS") for value in checks.values()) else "FAIL",
+    }
+
+
 def check(case_dir: Path, run_tag: str, mode: str) -> dict:
     case = yaml.safe_load((case_dir / "manifest.yaml").read_text())
     run_dir = case_dir / "runs" / f"groundtruth_{mode}" / run_tag
@@ -1012,8 +1299,13 @@ def check(case_dir: Path, run_tag: str, mode: str) -> dict:
     request_ids = json.loads((case_dir / manifest.get("trace_dir", "inputs/trace") / "request_ids.json").read_text())
     engine = json.loads((case_dir / manifest.get("engine_config", "inputs/engine.json")).read_text())
     workload_manifest = case_dir / manifest.get("trace_dir", "inputs/trace") / "manifest.json"
-    if (engine.get("vllm_version") == "0.28.0" and workload_manifest.exists()
-            and json.loads(workload_manifest.read_text()).get("schema") == "frontier.canonical_fixed_workload.v1"):
+    workload_schema = json.loads(workload_manifest.read_text()).get("schema") if workload_manifest.exists() else None
+    if (engine.get("vllm_version") == "0.28.0"
+            and workload_schema == "frontier.canonical_trace_workload.v1"
+            and case["topology"]["frontier"]["sys_arch"] == "co-location"):
+        return check_native_colocation(case_dir, run_dir, run_tag, mode, case, manifest, request_ids, engine)
+    if (engine.get("vllm_version") == "0.28.0"
+            and workload_schema == "frontier.canonical_fixed_workload.v1"):
         return check_native_canonical(case_dir, run_dir, run_tag, mode, case, manifest, request_ids, engine)
     receipt = json.loads((run_dir / "launcher_receipt.json").read_text())
     summary = json.loads((run_dir / "run/replay_summary.json").read_text())

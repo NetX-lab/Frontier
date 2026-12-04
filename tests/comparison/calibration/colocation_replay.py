@@ -7,9 +7,11 @@ import argparse
 import asyncio
 import contextlib
 import hashlib
+import importlib.metadata
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
@@ -34,16 +36,19 @@ SUPPORTED_ARCHITECTURES = ("LlamaForCausalLM", "Qwen3MoeForCausalLM")
 
 
 def deployment_instances(config: dict, engine: dict, inherited_env: dict) -> list[dict]:
-    """Resolve ordered attached endpoints, or local ports with contiguous TP device slices."""
-    if set(config) == {"endpoints"}:
+    """Resolve attached server records, or local ports with contiguous TP device slices."""
+    if set(config) == {"endpoints", "launch_records"}:
+        endpoints, launch_records = config["endpoints"], config["launch_records"]
+        if len(endpoints) != len(launch_records):
+            raise ValueError("Attached endpoints and launch records must have the same length")
         instances = []
-        for index, value in enumerate(config["endpoints"]):
+        for index, (value, launch_record) in enumerate(zip(endpoints, launch_records)):
             parsed = urlsplit(value)
             if parsed.scheme != "http" or not parsed.hostname or parsed.port is None or parsed.path not in ("", "/"):
                 raise ValueError(f"Native server endpoint must be an http://host:port origin: {value!r}")
             instances.append({"index": index, "endpoint": f"http://{parsed.hostname}:{parsed.port}",
                               "host": parsed.hostname, "port": parsed.port, "devices": None,
-                              "lifecycle_owner": "external"})
+                              "launch_record_source": Path(launch_record), "lifecycle_owner": "external"})
     elif set(config) == {"ports", "device_ids"}:
         ports, device_ids = config["ports"], config["device_ids"]
         tensor_parallel = engine["tensor_parallel_size"]
@@ -63,6 +68,30 @@ def deployment_instances(config: dict, engine: dict, inherited_env: dict) -> lis
     if not instances or len({instance["endpoint"] for instance in instances}) != len(instances):
         raise ValueError("Deployment requires one or more distinct native server endpoints")
     return instances
+
+
+
+def server_launch_record(index: int, endpoint: str, host: str, devices: list[str],
+                         command: list[str], env_set: dict, engine_config_sha256: str) -> dict:
+    """Capture the native identity and exact launch inputs for one local server."""
+    versions = {
+        "vllm": importlib.metadata.version("vllm"),
+        "torch": importlib.metadata.version("torch"),
+        "triton": importlib.metadata.version("triton"),
+        "flashinfer": importlib.metadata.version("flashinfer-python"),
+    }
+    return {
+        "schema": "frontier.native_colocation_server_launch.v1",
+        "index": index,
+        "endpoint": endpoint,
+        "host": host,
+        "devices": devices,
+        "server_command": command,
+        "server_env_set": env_set,
+        "engine_config_sha256": engine_config_sha256,
+        "versions": versions,
+        "nvidia_smi": subprocess.check_output(["nvidia-smi", "-L"], text=True),
+    }
 
 
 def validate_engine(engine: dict, model_dir: Path) -> tuple[str, dict]:
@@ -242,6 +271,7 @@ def main(argv: list[str] | None = None) -> int:
     }
     processes: dict[int, subprocess.Popen] = {}
     records: list[dict] = []
+    engine_config_sha256 = hashlib.sha256(args.engine_config.read_bytes()).hexdigest()
     repetitions = {"repetitions": [], "idle_boundaries": [], "observation_errors": [],
                    "client_workload_verified": False, "reference_admission": "UNVERIFIED", "servers": []}
     try:
@@ -249,18 +279,29 @@ def main(argv: list[str] | None = None) -> int:
         with contextlib.ExitStack() as logs:
             for instance in instances:
                 index = instance["index"]
-                server_record = {key: value for key, value in instance.items() if key not in ("host", "port")}
+                server_dir = run_dir / f"server_{index:02d}"
+                server_dir.mkdir()
+                server_record = {
+                    "index": index,
+                    "endpoint": instance["endpoint"],
+                    "lifecycle_owner": instance["lifecycle_owner"],
+                    "launch_record": str(server_dir.relative_to(args.output_dir) / "launch.json"),
+                }
                 if instance["lifecycle_owner"] == "local":
-                    server_dir = run_dir / f"server_{index:02d}"
-                    server_dir.mkdir()
                     log = logs.enter_context((server_dir / "server.log").open("w", encoding="utf-8"))
                     env, env_set = server_env("clean", engine, server_dir, dict(os.environ))
                     env["CUDA_VISIBLE_DEVICES"] = ",".join(instance["devices"])
                     command = server_command(engine, args.model_dir, instance["port"])
-                    server_record.update(server_command=command, server_env_set=env_set | {
-                        "CUDA_VISIBLE_DEVICES": env["CUDA_VISIBLE_DEVICES"]})
+                    launch_record = server_launch_record(
+                        index, instance["endpoint"], instance["host"], instance["devices"], command,
+                        env_set | {"CUDA_VISIBLE_DEVICES": env["CUDA_VISIBLE_DEVICES"]},
+                        engine_config_sha256)
+                    (server_dir / "launch.json").write_text(
+                        json.dumps(launch_record, indent=1) + "\n", encoding="utf-8")
                     processes[index] = subprocess.Popen(command, env=env, stdout=log,
                                                         stderr=subprocess.STDOUT)
+                else:
+                    shutil.copyfile(instance["launch_record_source"], server_dir / "launch.json")
                 summary["instances"][str(index)] = server_record
             started = time.monotonic()
             for instance in instances:
