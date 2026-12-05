@@ -95,3 +95,25 @@ def test_fuse_allreduce_rms_parses_true_false_and_absent_as_unknown():
 
 if __name__ == "__main__":
     main()
+
+
+def test_native_v028_dictionary_config_and_grouped_token_count():
+    # Shape retained from exp-1205-165049-067697's Llama startup log.
+    text = (
+        "Initializing a V1 LLM engine (v0.28.0) with config: "
+        "compilation_config={'mode': <CompilationMode.VLLM_COMPILE: 3>, "
+        "'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>, "
+        "'cudagraph_capture_sizes': [1, 2, 4, 8], "
+        "'pass_config': {'fuse_allreduce_rms': False}}\n"
+        "GPU KV cache size: 907,680 tokens\n"
+        "Chunked prefill is enabled with max_num_batched_tokens=8192.\n"
+    )
+    values = parse_engine_log(text)["values"]
+    assert values["compilation_mode"] == "VLLM_COMPILE"
+    assert values["cuda_graph_mode"] == "FULL_AND_PIECEWISE"
+    assert values["cuda_graph_capture_sizes"] == [1, 2, 4, 8]
+    assert values["fuse_allreduce_rms"] is False
+    assert values["kv_cache_tokens"] == 907680
+    assert values["max_num_batched_tokens"] == 8192
+    assert values["async_scheduling"] is None
+    assert values["kv_cache_block_count"] is None
