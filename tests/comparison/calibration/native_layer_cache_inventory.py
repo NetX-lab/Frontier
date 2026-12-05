@@ -562,7 +562,7 @@ def compare_cache(case: ModelCase, checks: Checks, ranks: list[dict], capacity,
                 "memory_planner.py:234-328")
 
     # Requested memory: Frontier SKU total versus the native per-node device total.
-    sku = getattr(device_sku_config, f"{FRONTIER_DEVICE[gpu_name][0].upper()}DeviceSKUConfig")()
+    sku = getattr(device_sku_config, f"{frontier_device_names(gpu_name)[0].upper()}DeviceSKUConfig")()
     frontier_requested = int(sku.total_memory_gb * 1024**3 * utilization)
     by_host = sorted({(rank["host"].split(".")[0], rank["memory"]["native_scalars"]["requested_memory"])
                       for rank in ranks})

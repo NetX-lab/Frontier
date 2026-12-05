@@ -265,6 +265,7 @@ def submit(device: str) -> int:
     from steptron.utils.stepmind import spawn_tasks
 
     resources = plan["submission"]["resource_constructor_arguments"]
+    os.chdir(ROOT)
     workers = spawn_tasks(
         ResourceConfig(**resources),
         **plan["submission"]["spawn_tasks_arguments"],

@@ -435,6 +435,8 @@ def tail_text(path: Path, lines: int = 50) -> str:
 
 def verify_gpu_names(gpu_names: list[str], device: str, gpu_count: int) -> None:
     expected = get_gpu_device(device)["gpu_name_substring"]
+    if len(gpu_names) < gpu_count:
+        raise RuntimeError(f"Expected {gpu_count} observed {expected} GPU names, got {gpu_names}")
     wrong_names = [
         (index, name)
         for index, name in enumerate(gpu_names[:gpu_count])
@@ -473,6 +475,9 @@ def main() -> int:
         }
 
         environment_probe = probe_environment()
+        for error in (environment_probe.get("torch_error"), environment_probe["libcuda"].get("error")):
+            if error:
+                summary["errors"].append(f"CUDA environment probe failed: {error}")
         write_json(temporary_run / "environment_probe.json", environment_probe)
         if environment_probe["versions"]["vllm"] is None or not environment_probe["versions"]["vllm"].startswith("0.28.0"):
             summary["errors"].append(f"Expected vLLM 0.28.0, observed {environment_probe['versions']['vllm']}")

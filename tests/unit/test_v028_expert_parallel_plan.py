@@ -122,3 +122,24 @@ def test_worker_runtime_check_rejects_the_other_device(device, monkeypatch):
     }
     with pytest.raises(RuntimeError, match="Expected"):
         worker._check_runtime(plan.load_config(), probe, device)
+
+
+def test_submit_binds_current_worktree_from_another_directory(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    module = load_module()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("STEPMIND_BACKEND", "rjob")
+    monkeypatch.setenv("BRAINPP_ACCESS_KEY", "test")
+    monkeypatch.setenv("BRAINPP_SECRET_KEY", "test")
+    monkeypatch.setattr(module, "existing_worker", lambda: SimpleNamespace(verify_prepared_models=lambda: None))
+    monkeypatch.setattr(module, "existing_submitter", lambda: SimpleNamespace(print_job_metadata=lambda _: None))
+    plan = {"experiment_id": "test", "submission": {
+        "resource_constructor_arguments": {}, "spawn_tasks_arguments": {}}}
+    monkeypatch.setattr(module, "build_plan", lambda device: plan)
+    def spawn(*args, **kwargs):
+        assert Path.cwd() == module.ROOT
+        return SimpleNamespace(rjob=SimpleNamespace(meta=SimpleNamespace(name="test")),
+                               poll=lambda: "succeeded")
+    monkeypatch.setitem(sys.modules, "steptron.exp.base_exp", SimpleNamespace(ResourceConfig=lambda **kwargs: kwargs))
+    monkeypatch.setitem(sys.modules, "steptron.utils.stepmind", SimpleNamespace(spawn_tasks=spawn))
+    assert module.submit("h200") == 0

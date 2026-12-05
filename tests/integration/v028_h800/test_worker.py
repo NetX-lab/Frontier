@@ -217,3 +217,11 @@ def test_environment_records_mapped_libcuda_after_cuda_init_without_changing_loa
     assert probe["libcuda"]["selected_directory"] == str(Path(mapped_path).parent)
     assert probe["libcuda"]["cuda_driver_api_version"] == 13000
     assert probe["torch_cuda_version"] == "13.0"
+
+
+@pytest.mark.parametrize("device", worker.SUPPORTED_GPU_DEVICES)
+@pytest.mark.parametrize("count", [0, 1])
+def test_gpu_name_check_rejects_incomplete_probe(device, count):
+    names = [f"NVIDIA {device.upper()}"] * count
+    with pytest.raises(RuntimeError, match="Expected 2 observed"):
+        worker.verify_gpu_names(names, device, 2)

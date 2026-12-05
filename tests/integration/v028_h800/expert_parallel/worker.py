@@ -425,6 +425,9 @@ def _diagnostic_run(
 
 
 def _check_runtime(config: dict[str, Any], probe: dict[str, Any], device: str) -> None:
+    for error in (probe.get("torch_error"), probe.get("libcuda", {}).get("error")):
+        if error:
+            raise RuntimeError(f"CUDA environment probe failed: {error}")
     expected = config["runtime"]
     version = probe["versions"]["vllm"] or ""
     if not version.startswith(expected["vllm_version"]):
