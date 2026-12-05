@@ -17,6 +17,9 @@ import re
 import shlex
 import sys
 from typing import Any
+from uuid import uuid4
+
+from prepared_inputs import PREPARED_ROOT, UPSTREAM_MANIFEST, verify_prepared_models
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -28,6 +31,8 @@ PINNED_IMAGE = (
 CLOUD_VOLUME = "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
 CHARGED_GROUP = "codesign"
 POSITIVE_TAGS = ["H800"]
+WORKER_SUMMARY_ROOT = REPO_ROOT / "cache" / "v028_h800_t01" / "worker-summaries"
+STEPMIND_CLIENT = Path("/data/ycfeng/steptron/steptron/utils/stepmind.py")
 
 
 def worker_command() -> str:
@@ -39,7 +44,18 @@ def worker_command() -> str:
     return "bash -lc " + shlex.quote(body)
 
 
-def resource_arguments() -> dict[str, Any]:
+def resource_arguments(worker_summary_path: Path | None = None) -> dict[str, Any]:
+    environment = {
+        "HF_HUB_OFFLINE": "1",
+        "TRANSFORMERS_OFFLINE": "1",
+        "HF_DATASETS_OFFLINE": "1",
+        "VLLM_ENABLE_CUDA_COMPATIBILITY": "1",
+        "DISTRIBUTED_JOB": "false",
+        "PYTHONUNBUFFERED": "1",
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
+    if worker_summary_path is not None:
+        environment["T01_WORKER_SUMMARY_PATH"] = str(worker_summary_path)
     return {
         "cpu": 16,
         "gpu": 2,
@@ -50,15 +66,7 @@ def resource_arguments() -> dict[str, Any]:
         "extra_requirements": [],
         "mounts": [CLOUD_VOLUME],
         "custom_resources": [],
-        "envs": {
-            "HF_HUB_OFFLINE": "1",
-            "TRANSFORMERS_OFFLINE": "1",
-            "HF_DATASETS_OFFLINE": "1",
-            "VLLM_ENABLE_CUDA_COMPATIBILITY": "1",
-            "DISTRIBUTED_JOB": "false",
-            "PYTHONUNBUFFERED": "1",
-            "PYTHONDONTWRITEBYTECODE": "1",
-        },
+        "envs": environment,
         "command": "{COMMAND}",
         "preemptible": False,
         "task_specs": {"default": {"is_critical": True}},
@@ -134,15 +142,41 @@ def print_job_metadata(job_name: str) -> None:
         print("REPLICA_LOG_READ_ERROR", f"{type(exc).__name__}: {redact(str(exc))}", flush=True)
 
 
-def submit() -> int:
+def new_worker_summary_path() -> Path:
+    return WORKER_SUMMARY_ROOT / f"{uuid4().hex}.json"
+
+
+def prepared_plan(prepared_root: Path | None = None) -> dict[str, dict[str, Any]]:
+    if prepared_root is None:
+        prepared_root = PREPARED_ROOT
+    return verify_prepared_models(prepared_root, UPSTREAM_MANIFEST, REPO_ROOT)
+
+
+def read_worker_summary(path: Path) -> dict[str, Any]:
+    if not path.is_file():
+        raise RuntimeError(f"Worker summary is missing from the mounted worktree: {path}")
+    try:
+        summary = json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"Could not read worker summary {path}: {type(exc).__name__}: {exc}") from exc
+    if not isinstance(summary, dict) or not isinstance(summary.get("status"), str):
+        raise RuntimeError(f"Worker summary has no status field: {path}")
+    return summary
+
+
+def submit(worker_summary_path: Path | None = None) -> int:
+    prepared = prepared_plan()
+    if worker_summary_path is None:
+        worker_summary_path = new_worker_summary_path()
+
     if os.environ.get("STEPMIND_BACKEND") != "rjob":
         raise RuntimeError("Initialize StepMind section 2 first; STEPMIND_BACKEND must be rjob")
     if not os.environ.get("BRAINPP_ACCESS_KEY") or not os.environ.get("BRAINPP_SECRET_KEY"):
         raise RuntimeError("Personal RJob credentials must be initialized before submission")
-    if not Path("/data/ycfeng/steptron/steptron/utils/stepmind.py").is_file():
+    if not STEPMIND_CLIENT.is_file():
         raise RuntimeError("StepMind Python client is unavailable at /data/ycfeng/steptron")
 
-    resources = resource_arguments()
+    resources = resource_arguments(worker_summary_path)
     command = worker_command()
     os.chdir(REPO_ROOT)
     os.environ["EXP_ID"] = "frontier-v028-h800-t01"
@@ -161,21 +195,46 @@ def submit() -> int:
     print("RJOB_NAME", job_name, flush=True)
     final_status = workers.poll()
     print("FINAL_STATUS", final_status, flush=True)
+    worker_status = None
+    try:
+        worker_summary = read_worker_summary(worker_summary_path)
+        worker_status = worker_summary["status"]
+        print("WORKER_SUMMARY_STATUS", worker_status, flush=True)
+        print("WORKER_SUMMARY_PATH", worker_summary_path, flush=True)
+    except Exception as exc:
+        print("WORKER_SUMMARY_ERROR", f"{type(exc).__name__}: {redact(str(exc))}", flush=True)
     try:
         print_job_metadata(job_name)
     except Exception as exc:
         print("RJOB_METADATA_READ_ERROR", f"{type(exc).__name__}: {redact(str(exc))}", flush=True)
-    return 0 if final_status in {"succeeded", "stopped"} else 1
+    return 0 if final_status == "succeeded" and worker_status == "succeeded" else 1
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dry-run", action="store_true", help="print constructor and spawn_tasks arguments without SDK/auth")
-    args = parser.parse_args()
-    resources = resource_arguments()
-    command = worker_command()
+    args = parser.parse_args(argv)
     if args.dry_run:
+        try:
+            prepared = prepared_plan()
+        except Exception as exc:
+            raise RuntimeError(f"Prepared T01 inputs failed verification: {exc}") from exc
+        worker_summary_path = new_worker_summary_path()
+        resources = resource_arguments(worker_summary_path)
+        command = worker_command()
         print(json.dumps({
+            "prepared_inputs": {
+                "root": str(PREPARED_ROOT),
+                "models": {
+                    stem: {
+                        "directory": str(model["directory"]),
+                        "files": model["verified_files"],
+                    }
+                    for stem, model in prepared.items()
+                },
+                "worker_hash_checks": ["before_run", "after_run"],
+            },
+            "worker_summary_path": str(worker_summary_path),
             "resource_constructor_arguments": resources,
             "spawn_tasks_arguments": {
                 "command": command,
