@@ -1,5 +1,6 @@
 """CPU contracts for native inner attention and non-admitted collection."""
 import ast
+import importlib
 import json
 import subprocess
 import sys
@@ -93,7 +94,10 @@ def runtime(monkeypatch):
                             get_kv_cache_spec=lambda config: SimpleNamespace(block_size=16))
     config = SimpleNamespace(compilation_config=SimpleNamespace(static_forward_context={"attn": layer}),
         parallel_config=SimpleNamespace(distributed_executor_backend="uni", world_size=1))
-    worker = SimpleNamespace(rank=0, local_rank=0, parallel_config=config.parallel_config,
+    class Worker(SimpleNamespace):
+        pass
+
+    worker = Worker(rank=0, local_rank=0, parallel_config=config.parallel_config,
         model_runner=SimpleNamespace(vllm_config=config, device="cuda",
                                     kv_cache_config=SimpleNamespace(num_blocks=32)))
     workers = [worker]
@@ -101,13 +105,27 @@ def runtime(monkeypatch):
     class Engine:
         def __init__(self, **kwargs):
             engine_args.append(kwargs)
+            module, _, name = kwargs["worker_extension_cls"].rpartition(".")
+            extension = getattr(importlib.import_module(module), name)
+            for current in workers:
+                worker_class = type(current)
+                if extension not in worker_class.__bases__:
+                    for attr in dir(extension):
+                        if not attr.startswith("__"):
+                            assert not hasattr(worker_class, attr)
+                    worker_class.__bases__ += (extension,)
             self.llm_engine = SimpleNamespace(engine_core=SimpleNamespace(shutdown=lambda: calls.append("shutdown")))
         def collective_rpc(self, callback, args):
-            calls.append(callback.__name__)
+            if not isinstance(callback, str):
+                raise TypeError(f"Object of type {type(callback)} is not serializable")
+            calls.append(callback)
             results = []
             for current in workers:
                 current_worker[0] = current
-                results.append(callback(current, *args))
+                # JSON admits only simple payloads, without a pickle fallback.
+                wire_args = json.loads(json.dumps(args))
+                result = getattr(current, callback)(*wire_args)
+                results.append(json.loads(json.dumps(result)))
             return results
     monkeypatch.setitem(sys.modules, "vllm", SimpleNamespace(LLM=Engine))
     def timing(worker, queries, cached, is_prefill, method, output):
@@ -137,7 +155,8 @@ def test_real_collection_writes_non_admitted_native_attestation(runtime, monkeyp
         args += ["--precision", precision]
     monkeypatch.setattr(sys, "argv", args)
     main.main()
-    assert runtime.calls.count("prepare_worker") == 1
+    assert runtime.calls.count("frontier_attention_prepare") == 1
+    assert runtime.calls.count("frontier_attention_measure") == 3
     assert len(runtime.engine_args) == 1
     assert runtime.engine_args[0]["dtype"] == "bfloat16"
     timings = [call for call in runtime.calls if isinstance(call, tuple)]
@@ -175,7 +194,7 @@ def test_backend_mismatch_stops_before_measurement(runtime, monkeypatch, tmp_pat
     monkeypatch.setattr(sys, "argv", cli_args(tmp_path))
     with pytest.raises(RuntimeError, match="backend mismatch"):
         main.main()
-    assert runtime.calls == ["prepare_worker", "shutdown"]
+    assert runtime.calls == ["frontier_attention_prepare", "shutdown"]
     assert not runtime.builder_args
     assert not list(tmp_path.rglob("*.csv"))
 
@@ -197,6 +216,8 @@ def test_engine_uses_exact_model_config_and_preserves_native_policy(monkeypatch,
     args = parse_args(cli_args(tmp_path)[1:])
     native.build_engine(args, model, 2, dtype, args.max_batch_size)
     assert seen["dtype"] == expected
+    assert seen["worker_extension_cls"] == (
+        "frontier.profiling.attention.runners.native.NativeAttentionWorkerExtension")
     assert seen["tensor_parallel_size"] == 2
     assert seen["data_parallel_size"] == 1
     assert seen["enable_expert_parallel"] is expert_parallel
@@ -268,7 +289,7 @@ def test_grid_collection_preserves_all_three_partitions(runtime, monkeypatch, tm
     assert len(tables["attention_combined.csv"]) == 4
     assert len(runtime.engine_args) == 1
     assert runtime.engine_args[0]["max_num_seqs"] == 9
-    assert runtime.calls.count("prepare_worker") == 1
+    assert runtime.calls.count("frontier_attention_prepare") == 1
     assert runtime.calls.count("shutdown") == 1
     assert len(list(tmp_path.rglob("*_provenance.json"))) == 4
 
@@ -366,7 +387,7 @@ def test_unobserved_executor_fails_before_timing(runtime, monkeypatch, tmp_path)
     monkeypatch.setattr(sys, "argv", cli_args(tmp_path))
     with pytest.raises(ValueError, match="Unsupported observed native executor"):
         main.main()
-    assert runtime.calls == ["prepare_worker", "shutdown"]
+    assert runtime.calls == ["frontier_attention_prepare", "shutdown"]
 
 
 def test_listed_sweep_validates_all_actual_kv_capacity_before_timing(runtime, monkeypatch, tmp_path):
@@ -374,7 +395,7 @@ def test_listed_sweep_validates_all_actual_kv_capacity_before_timing(runtime, mo
     monkeypatch.setattr(sys, "argv", cli_args(tmp_path))
     with pytest.raises(ValueError, match="engine capacity 4 KV blocks"):
         main.main()
-    assert runtime.calls == ["prepare_worker", "shutdown"]
+    assert runtime.calls == ["frontier_attention_prepare", "shutdown"]
     assert not list(tmp_path.rglob("*.csv"))
     assert not list(tmp_path.rglob("rank_measurements.jsonl"))
 
@@ -472,6 +493,7 @@ def test_real_measure_worker_respects_native_graph_bounds(monkeypatch, tmp_path,
     result = native.measure_worker(worker, [1] * tokens, [0] * tokens, is_prefill, "record_function", str(tmp_path))
     assert result["execution_form"] == ("cuda_graph" if captured else "eager")
     assert result["worker_rank"] == 7
+    assert all(type(value) in (float, int) for value in result["time_stats"][op].values())
     assert calls.count("capture") == calls.count("capture_metadata") == int(captured)
     assert calls.count("replay") == (5 if captured else 0)
 
