@@ -1,6 +1,7 @@
 import logging
 import math
 import json
+from pathlib import Path
 from typing import List
 
 import pandas as pd
@@ -10,6 +11,46 @@ from frontier.entities import Request, RequestRoundPlan
 from frontier.request_generator.base_request_generator import BaseRequestGenerator
 
 logger = logging.getLogger(__name__)
+
+CANONICAL_TRACE_SCHEMA = "frontier.canonical_trace_workload.v1"
+MICROSECONDS_PER_SECOND = 1_000_000
+
+
+def _arrival_microseconds(arrived_at: int | float) -> int:
+    if type(arrived_at) not in (int, float) or not math.isfinite(arrived_at):
+        raise ValueError("Trace arrival must be a finite number")
+    return round(arrived_at * MICROSECONDS_PER_SECOND)
+
+
+def _next_arrival_microseconds(cumulative_arrival_s: float, previous_us: int) -> int:
+    return max(_arrival_microseconds(cumulative_arrival_s), previous_us + 1)
+
+
+def _format_arrival_microseconds(arrived_at_us: int) -> str:
+    seconds, microseconds = divmod(arrived_at_us, MICROSECONDS_PER_SECOND)
+    return f"{seconds}.{microseconds:06d}"
+
+
+def _validate_next_serialized_arrival(arrived_at: int | float, previous_us: int | None) -> int:
+    arrived_at_us = _arrival_microseconds(arrived_at)
+    if arrived_at != arrived_at_us / MICROSECONDS_PER_SECOND:
+        raise ValueError("Trace arrival is not serialized as whole microseconds")
+    if previous_us is not None and arrived_at_us <= previous_us:
+        raise ValueError("Trace arrivals must be strictly increasing")
+    return arrived_at_us
+
+
+def _validate_canonical_trace_arrivals(trace_file: str, arrivals: list[float]) -> None:
+    manifest_path = Path(trace_file).parent / "manifest.json"
+    if not manifest_path.exists():
+        return
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("schema") != CANONICAL_TRACE_SCHEMA:
+        return
+
+    previous_us = None
+    for arrived_at in arrivals:
+        previous_us = _validate_next_serialized_arrival(arrived_at, previous_us)
 
 
 def _parse_block_hash_ids(value) -> list[int] | None:
@@ -92,6 +133,9 @@ class TraceReplayRequestGenerator(BaseRequestGenerator):
 
         # load into a pd dataframe
         self.trace_df = pd.read_csv(config.trace_file)
+        _validate_canonical_trace_arrivals(
+            config.trace_file, self.trace_df["arrived_at"].tolist()
+        )
 
         # scale prefill and decode tokens
         self.trace_df["num_prefill_tokens"] = (

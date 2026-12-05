@@ -11,14 +11,17 @@ import math
 from pathlib import Path
 import random
 
-SCHEMA = "frontier.canonical_trace_workload.v1"
+from frontier.request_generator.trace_replay_request_generator import (
+    CANONICAL_TRACE_SCHEMA,
+    MICROSECONDS_PER_SECOND,
+    TraceReplayRequestGenerator,
+    _format_arrival_microseconds,
+    _next_arrival_microseconds,
+)
+
+SCHEMA = CANONICAL_TRACE_SCHEMA
 TRACE_FIELDS = ("arrived_at", "num_prefill_tokens", "num_decode_tokens")
 OUTPUT_FILES = ("trace.csv", "request_ids.json", "warmup_pool.csv", "manifest.json")
-# Arrivals are whole microseconds written with six decimals: pandas' CSV parser, which Frontier's
-# trace loader uses and which truncates a number after 17 digits, then reads each one back to
-# the same double as Python's float().
-MICROSECONDS_PER_SECOND = 1_000_000
-ARRIVAL_FORMAT = ".6f"
 
 
 def sha256_of(path: Path) -> str:
@@ -30,12 +33,14 @@ def _phase_rows(rng: random.Random, *, phase: str, count: int, start_s: float, q
                 output_min_tokens: int, output_max_tokens: int, seed: int) -> list[dict]:
     rows = []
     clock_s = start_s
+    previous_arrival_us = round(start_s * MICROSECONDS_PER_SECOND)
     for index in range(count):
         clock_s += rng.expovariate(qps)
+        previous_arrival_us = _next_arrival_microseconds(clock_s, previous_arrival_us)
         rows.append({
             "request_id": f"trace-seed-{seed}-{phase}-r{index:06d}",
             "role": phase,
-            "arrived_at": round(clock_s * MICROSECONDS_PER_SECOND) / MICROSECONDS_PER_SECOND,
+            "arrived_at": previous_arrival_us / MICROSECONDS_PER_SECOND,
             "num_prefill_tokens": rng.randint(prompt_min_tokens, prompt_max_tokens),
             "num_decode_tokens": rng.randint(output_min_tokens, output_max_tokens),
         })
@@ -50,7 +55,10 @@ def _csv_write(path: Path, fields: tuple[str, ...], rows: list[dict], *, arrival
             values = []
             for field in fields:
                 value = row[arrival_field] if field == "arrived_at" else row[field]
-                values.append(format(value, ARRIVAL_FORMAT) if field == "arrived_at" else value)
+                values.append(
+                    _format_arrival_microseconds(round(value * MICROSECONDS_PER_SECOND))
+                    if field == "arrived_at" else value
+                )
             writer.writerow(values)
 
 
@@ -194,6 +202,27 @@ def build(output_dir: Path, *, seed: int, qps: float, num_formal_requests: int,
         json.dumps(manifest, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     (output_dir / "SHA256SUMS").write_text(
         "".join(f"{sha256_of(output_dir / name)}  {name}\n" for name in OUTPUT_FILES), encoding="utf-8")
+
+    from frontier.config import TraceRequestGeneratorConfig
+    from tests.comparison.calibration.pd_replay import canonical_workload
+
+    if canonical_workload(output_dir) is None:
+        raise ValueError("Native trace reader did not recognize the generated workload")
+    frontier_config = TraceRequestGeneratorConfig(
+        trace_file=str(output_dir / "trace.csv"),
+        prefill_scale_factor=1.0,
+        decode_scale_factor=1.0,
+        time_scale_factor=1.0,
+        max_tokens=manifest["frontier_replay"]["minimum_max_tokens"],
+    )
+    frontier_requests = TraceReplayRequestGenerator(frontier_config).generate()
+    if len(frontier_requests) != len(trace_rows) or any(
+        request.arrived_at != row["arrived_at"]
+        or request.num_prefill_tokens != row["num_prefill_tokens"]
+        or request.num_decode_tokens != row["num_decode_tokens"]
+        for request, row in zip(frontier_requests, trace_rows)
+    ):
+        raise ValueError("Frontier trace reader changed the generated workload")
     return manifest
 
 
