@@ -95,6 +95,9 @@ def test_submit_success_requires_platform_and_worker_success(
     monkeypatch.setenv("STEPMIND_BACKEND", "rjob")
     monkeypatch.setenv("BRAINPP_ACCESS_KEY", "test-access")
     monkeypatch.setenv("BRAINPP_SECRET_KEY", "test-secret")
+    # submit() changes into REPO_ROOT and sets EXP_ID; let pytest restore both.
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("EXP_ID", "fixture")
     spawn_calls = []
 
     class Workers:
@@ -142,6 +145,8 @@ def test_actual_submit_rejects_bad_inputs_before_spawn(
     monkeypatch.setenv("STEPMIND_BACKEND", "rjob")
     monkeypatch.setenv("BRAINPP_ACCESS_KEY", "test-access")
     monkeypatch.setenv("BRAINPP_SECRET_KEY", "test-secret")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("EXP_ID", "fixture")
     path = fixture["prepared"][model_stem] / filename
     if alter:
         path.write_text("changed")
