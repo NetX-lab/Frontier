@@ -73,7 +73,7 @@ def fake_vllm_path(tmp_path: Path, monkeypatch) -> Path:
     return executable
 
 
-def run_fake_case(tmp_path: Path, mode: str, token_count: int = 16):
+def run_fake_case(tmp_path: Path, mode: str, token_count: int = 16, **evidence_args):
     log_path = tmp_path / f"{mode}.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
     os.environ["T01_FAKE_VLLM_MODE"] = mode
@@ -84,6 +84,7 @@ def run_fake_case(tmp_path: Path, mode: str, token_count: int = 16):
         tmp_path / "model",
         False,
         log_path,
+        **evidence_args,
     )
 
 
@@ -225,3 +226,19 @@ def test_gpu_name_check_rejects_incomplete_probe(device, count):
     names = [f"NVIDIA {device.upper()}"] * count
     with pytest.raises(RuntimeError, match="Expected 2 observed"):
         worker.verify_gpu_names(names, device, 2)
+
+
+def test_successful_serving_without_initialization_receipts_fails_evidence(
+    fake_vllm_path, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("T01_FAKE_VLLM_MODE", "clean")
+    monkeypatch.setenv("T01_FAKE_TOKEN_COUNT", "16")
+    result = run_fake_case(
+        tmp_path, "clean", lm_head_receipt_dir=tmp_path / "receipts",
+        expected_vocab_size=128256,
+    )
+    assert result["request"]["http_status"] == 200
+    assert result["shutdown_clean"] is True
+    assert result["initialization_evidence"]["status"] == "failed"
+    assert result["status"] == "failed"
+    assert any("Initialization evidence is missing TP ranks" in error for error in result["errors"])

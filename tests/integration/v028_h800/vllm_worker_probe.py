@@ -233,6 +233,67 @@ def write_receipt(worker: Any) -> Path | None:
     return destination
 
 
+def collect_initialization_evidence(worker: Any, kv_cache_config: Any, parallel_state: Any) -> dict[str, Any]:
+    """Read resolved scheduling and allocated KV geometry after initialization."""
+    return {
+        "schema_version": 1,
+        "evidence_source": "live vLLM worker objects after Worker.initialize_from_config",
+        "tensor_parallel_rank": parallel_state.get_tensor_model_parallel_rank(),
+        "tensor_parallel_world_size": parallel_state.get_tensor_model_parallel_world_size(),
+        "async_scheduling": worker.vllm_config.scheduler_config.async_scheduling,
+        "num_gpu_blocks": kv_cache_config.num_blocks,
+        "cache_groups": [
+            {"block_size": group.kv_cache_spec.block_size,
+             "layer_names": list(group.layer_names)}
+            for group in kv_cache_config.kv_cache_groups
+        ],
+    }
+
+
+def write_initialization_receipt(worker: Any, kv_cache_config: Any) -> None:
+    from vllm.distributed import parallel_state
+
+    receipt = collect_initialization_evidence(worker, kv_cache_config, parallel_state)
+    directory = Path(os.environ[RECEIPT_ENV])
+    directory.mkdir(parents=True, exist_ok=True)
+    rank = receipt["tensor_parallel_rank"]
+    destination = directory / f"initialized-tp-{rank}-pid-{os.getpid()}.json"
+    temporary = destination.with_suffix(".tmp")
+    temporary.write_text(json.dumps(receipt, indent=2) + "\n")
+    os.replace(temporary, destination)
+
+
+def validate_initialization_receipts(receipts: list[dict[str, Any]], expected_tp_size: int) -> dict[str, Any]:
+    errors = []
+    ranks = {}
+    for receipt in receipts:
+        rank = receipt.get("tensor_parallel_rank")
+        if (receipt.get("evidence_source") != "live vLLM worker objects after Worker.initialize_from_config"
+                or receipt.get("tensor_parallel_world_size") != expected_tp_size
+                or type(rank) is not int or not 0 <= rank < expected_tp_size):
+            errors.append("Invalid native initialization source or TP identity")
+            continue
+        if (type(receipt.get("async_scheduling")) is not bool
+                or type(receipt.get("num_gpu_blocks")) is not int
+                or receipt["num_gpu_blocks"] <= 0):
+            errors.append(f"Rank {rank} lacks observed scheduling or positive KV block count")
+        groups = receipt.get("cache_groups")
+        if (not groups or any(type(group.get("block_size")) is not int
+                              or group["block_size"] <= 0 or not group.get("layer_names")
+                              for group in groups)):
+            errors.append(f"Rank {rank} lacks observed KV group geometry")
+        if rank in ranks:
+            errors.append(f"Duplicate initialization receipt for TP rank {rank}")
+        ranks[rank] = receipt
+    missing = sorted(set(range(expected_tp_size)) - set(ranks))
+    if missing:
+        errors.append(f"Initialization evidence is missing TP ranks: {missing}")
+    if len({receipt.get("async_scheduling") for receipt in ranks.values()}) > 1:
+        errors.append("TP ranks disagree on resolved async scheduling")
+    return {"status": "failed" if errors else "verified", "errors": errors,
+            "ranks": [ranks[rank] for rank in sorted(ranks)]}
+
+
 class _WorkerProbeLoader(importlib.abc.Loader):
     def __init__(self, wrapped_loader: Any):
         self.wrapped_loader = wrapped_loader
@@ -262,6 +323,20 @@ class _WorkerProbeLoader(importlib.abc.Loader):
                     )
             return result
 
+        original_initialize = worker_class.initialize_from_config
+
+        @functools.wraps(original_initialize)
+        def initialize_with_probe(worker: Any, kv_cache_config: Any) -> Any:
+            result = original_initialize(worker, kv_cache_config)
+            if os.environ.get(RECEIPT_ENV):
+                try:
+                    write_initialization_receipt(worker, kv_cache_config)
+                except Exception:
+                    print("T01_VLLM_INITIALIZATION_PROBE_ERROR "
+                          + traceback.format_exc().replace("\n", " | "), flush=True)
+            return result
+
+        worker_class.initialize_from_config = initialize_with_probe
         worker_class.load_model = load_model_with_probe
         worker_class._t01_probe_installed = True
         print("T01_VLLM_WORKER_PROBE_INSTALLED", flush=True)

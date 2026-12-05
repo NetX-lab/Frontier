@@ -106,6 +106,10 @@ def test_worker_load_hook_records_evidence_after_native_model_loading(monkeypatc
             events.append("loaded")
             return "model-ready"
 
+        def initialize_from_config(self, config):
+            events.append(("initialized", config))
+            return "cache-ready"
+
     fake_module = types.SimpleNamespace(Worker=FakeWorker)
 
     class FakeLoader:
@@ -120,8 +124,32 @@ def test_worker_load_hook_records_evidence_after_native_model_loading(monkeypatc
 
     monkeypatch.setenv(probe.RECEIPT_ENV, "/tmp/t01-test-receipts")
     monkeypatch.setattr(probe, "write_receipt", write_receipt)
+    monkeypatch.setattr(probe, "write_initialization_receipt",
+                        lambda worker, config: events.append(("initialized-receipt", config)))
     probe._WorkerProbeLoader(FakeLoader()).exec_module(fake_module)
     worker = FakeWorker()
     assert worker.load_model() == "model-ready"
     assert events[0] == "loaded"
     assert events[1] == ("receipt", worker)
+    config = object()
+    assert worker.initialize_from_config(config) == "cache-ready"
+    assert events[2:] == [("initialized", config), ("initialized-receipt", config)]
+
+
+@pytest.mark.parametrize("asynchronous", [True, False])
+def test_initialization_receipts_use_allocated_geometry_and_resolved_scheduler(asynchronous):
+    receipts = []
+    for rank in range(2):
+        worker = types.SimpleNamespace(vllm_config=types.SimpleNamespace(
+            scheduler_config=types.SimpleNamespace(async_scheduling=asynchronous)))
+        cache = types.SimpleNamespace(num_blocks=123, kv_cache_groups=[types.SimpleNamespace(
+            kv_cache_spec=types.SimpleNamespace(block_size=16), layer_names=["model.layers.0.attn"])])
+        receipt = probe.collect_initialization_evidence(worker, cache, FakeParallelState(2, rank))
+        assert receipt["async_scheduling"] is asynchronous
+        assert receipt["num_gpu_blocks"] == 123
+        assert receipt["cache_groups"][0]["block_size"] == 16
+        receipts.append(receipt)
+    assert probe.validate_initialization_receipts(receipts, 2)["status"] == "verified"
+    assert probe.validate_initialization_receipts(receipts[:1], 2)["status"] == "failed"
+    receipts[0]["async_scheduling"] = None
+    assert probe.validate_initialization_receipts(receipts, 2)["status"] == "failed"
