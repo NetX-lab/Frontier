@@ -20,16 +20,21 @@ CLOUD_ROOT = Path("/mnt/codesign-exp/ycfeng")
 CLOUD_VOLUME = "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
 POLL_INTERVAL_SECONDS = 5
 
-sys.path.insert(0, str(CALIBRATION_DIR))
-import native_colocation_launcher as launcher  # noqa: E402
+sys.path[:0] = [str(REPO_ROOT), str(CALIBRATION_DIR)]
+from tests.comparison.calibration import native_colocation_launcher as launcher  # noqa: E402
+from tests.fixtures.v028_gpu_devices import (  # noqa: E402
+    SUPPORTED_GPU_DEVICES, cuda_compat_export, get_gpu_device,
+)
 
 
-def worker_command(config_path: Path) -> str:
+def worker_command(config_path: Path, device: str) -> str:
     body = (
         "set -euo pipefail; "
+        f"{cuda_compat_export(device)}"
         f"cd {shlex.quote(str(REPO_ROOT))}; "
         f"export PYTHONPATH={shlex.quote(str(REPO_ROOT))}; "
-        f"exec python -B {shlex.quote(str(RUNNER))} --config {shlex.quote(str(config_path))}"
+        f"exec python -B {shlex.quote(str(RUNNER))} --config {shlex.quote(str(config_path))} "
+        f"--device {shlex.quote(device)}"
     )
     return "bash -lc " + shlex.quote(body)
 
@@ -55,11 +60,13 @@ def resource_arguments(config: dict[str, Any], command: str) -> dict[str, Any]:
 
 
 def submission_plan(config: dict[str, Any], config_path: Path) -> dict[str, Any]:
-    command = worker_command(config_path)
+    command = worker_command(config_path, config["device"])
     resources = resource_arguments(config, command)
     resolved_command = resources.pop("resolved_command")
     return {
         "mode": "dry-run",
+        "device": config["device"],
+        "experiment_id": config["experiment_id"],
         "model": config["model"],
         "layout": config["layout"],
         "run_kind": config["run_kind"],
@@ -79,26 +86,34 @@ def submission_plan(config: dict[str, Any], config_path: Path) -> dict[str, Any]
 
 
 def _platform_fields(config: dict[str, Any]) -> None:
+    selected = get_gpu_device(config.get("device"))
     platform = config.get("platform")
     required = ("positive_tags", "extra_requirements", "mounts", "custom_resources", "envs",
                 "preemptible", "task_specs")
     if not isinstance(platform, dict) or any(name not in platform for name in required):
         raise ValueError(f"platform must provide {', '.join(required)}")
-    if (platform["mounts"] != [CLOUD_VOLUME] or platform["positive_tags"] != ["H800"]
+    if (platform["mounts"] != [CLOUD_VOLUME] or platform["positive_tags"] != [selected["platform_tag"]]
             or platform["preemptible"] is not False):
-        raise ValueError("One-node reference jobs require the H800 tag, codesign cloud mount and non-preemptible resources")
+        raise ValueError("One-node reference jobs require the selected device tag, codesign cloud mount and non-preemptible resources")
     if not isinstance(platform["envs"], dict) or platform["envs"].get("DISTRIBUTED_JOB") != "false":
         raise ValueError("One-node reference jobs require DISTRIBUTED_JOB=false")
 
 
-def load_config(path: Path) -> dict[str, Any]:
-    config = json.loads(path.read_text(encoding="utf-8"))
+def load_config(path: Path, device: str) -> dict[str, Any]:
+    get_gpu_device(device)
+    config = launcher.resolve_job_config(json.loads(path.read_text(encoding="utf-8")), device)
     launcher.validate_job_config(config)
     _platform_fields(config)
     return config
 
 
 def check_submission_paths(config: dict[str, Any], config_path: Path) -> None:
+    if Path(config["harness_worktree"]).resolve() != REPO_ROOT:
+        raise ValueError("Real submissions require harness_worktree to match the mounted REPO_ROOT")
+    for name in ("model_config", "engine_config"):
+        source = Path(config[name]).resolve()
+        if not source.is_relative_to(REPO_ROOT):
+            raise ValueError(f"Real submissions require {name} inside the mounted REPO_ROOT: {source}")
     plan = config_path.resolve()
     run_root = Path(config["run_root"]).resolve()
     cloud_output = Path(config["cloud_output_path"]).resolve()
@@ -112,24 +127,20 @@ def check_submission_paths(config: dict[str, Any], config_path: Path) -> None:
         run_root.mkdir()
 
 
-def _field(value: Any, name: str, default: Any = None) -> Any:
-    if isinstance(value, dict):
-        return value.get(name, default)
-    return getattr(value, name, default)
-
-
-def _container_receipt(container_status: Any) -> dict[str, Any]:
-    terminated = _field(_field(container_status, "state", {}), "terminated")
-    state = {"terminated": {"exitCode": _field(terminated, "exit_code")}} if terminated else {}
+def _container_receipt(container_status: dict[str, Any]) -> dict[str, Any]:
+    image_id = container_status.get("imageID")
+    if isinstance(image_id, str):
+        image_id = image_id.removeprefix("docker-pullable://")
     return {
-        "state": state,
-        "restartCount": _field(container_status, "restart_count"),
-        "imageID": _field(container_status, "image_id"),
+        "state": container_status.get("state", {}),
+        "lastState": container_status.get("lastState", {}),
+        "restartCount": container_status.get("restartCount"),
+        "imageID": image_id,
     }
 
 
 def platform_terminal_receipt(client: Any, job_name: str) -> dict[str, Any]:
-    """Read the final RJob and pod state into the ticket 20 receipt shape."""
+    """Read the final RJob and default Replica state into the ticket 20 receipt shape."""
     job = client.api.get_namespaced_custom_object(
         group=client.group,
         version=client.version,
@@ -155,18 +166,22 @@ def platform_terminal_receipt(client: Any, job_name: str) -> dict[str, Any]:
     ]
     replica_rows = client.get_rjob_infos(job_name)
     replicas = []
-    for task_name, rows in replica_rows.items():
-        for row in rows:
-            pod = client.corev1_api.read_namespaced_pod(
-                name=row["name"], namespace=client.namespace)
-            pod_status = _field(pod, "status", {})
-            pod_spec = _field(pod, "spec", {})
-            container_statuses = _field(pod_status, "container_statuses", []) or []
-            replicas.append({
-                "node": _field(pod_spec, "node_name"),
-                "phase": _field(pod_status, "phase"),
-                "containers": [_container_receipt(container) for container in container_statuses],
-            })
+    for row in replica_rows.get("default", []):
+        replica = client.api.get_namespaced_custom_object(
+            group="rjob.brainpp.cn",
+            version="v1alpha1",
+            namespace=client.namespace,
+            plural="replicas",
+            name=row["name"],
+            _request_timeout=40,
+        )
+        replica_status = replica.get("status") or {}
+        container_statuses = replica_status.get("containerStatuses") or []
+        replicas.append({
+            "node": replica_status.get("nodeName"),
+            "phase": replica_status.get("phase"),
+            "containers": [_container_receipt(container) for container in container_statuses],
+        })
     return {
         "job": metadata.get("name", job_name),
         "creator": labels.get("kubebrain.brainpp.cn/creator"),
@@ -183,7 +198,6 @@ def finalize_run(config: dict[str, Any], job_name: str, receipt: dict[str, Any])
     run_root = Path(config["run_root"])
     prepared = json.loads((run_root / "prepared_runs.json").read_text(encoding="utf-8"))
     contexts = prepared["runs"]
-    launcher.write_launcher_receipts(contexts, job_name)
     launcher.write_terminal_receipts(contexts, receipt)
 
     from check_groundtruth_run import check
@@ -215,11 +229,11 @@ def submit(config: dict[str, Any], config_path: Path) -> int:
     prepared = launcher.prepare_job(config)
     print("PREPARED_RUNS", json.dumps([row["run_tag"] for row in prepared]), flush=True)
 
-    command = worker_command(config_path.resolve())
+    command = worker_command(config_path.resolve(), config["device"])
     resources = resource_arguments(config, command)
     resources.pop("resolved_command")
     os.chdir(REPO_ROOT)
-    os.environ["EXP_ID"] = config["run_tag"]
+    os.environ["EXP_ID"] = config["experiment_id"]
 
     from steptron.exp.base_exp import ResourceConfig
     from steptron.utils.stepmind import get_rjob_client, spawn_tasks
@@ -232,6 +246,7 @@ def submit(config: dict[str, Any], config_path: Path) -> int:
         code_mount_point=str(REPO_ROOT),
     )
     job_name = workers.rjob.meta.name
+    launcher.write_launcher_receipts(prepared, job_name)
     print("RJOB_NAME", job_name, flush=True)
     final_status = _wait_for_terminal(workers)
     print("FINAL_STATUS", final_status, flush=True)
@@ -247,11 +262,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", type=Path, required=True,
                         help="JSON job configuration shared with the RJob worker")
+    parser.add_argument("--device", required=True, choices=SUPPORTED_GPU_DEVICES)
     parser.add_argument("--dry-run", action="store_true",
                         help="print the exact one-node submission plan without SDK/auth/platform access")
     args = parser.parse_args(argv)
     config_path = args.plan.resolve()
-    config = load_config(config_path)
+    config = load_config(config_path, args.device)
     if args.dry_run:
         print(json.dumps(submission_plan(config, config_path), indent=2, ensure_ascii=False))
         return 0

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import hashlib
 import json
 import os
@@ -124,9 +125,9 @@ def client_rows(request_ids: dict, workload: tuple, endpoints: list[str]) -> lis
     records = []
     for repeat in workload[0]["repetitions"]["repeat_indices"]:
         start = 1000.0 + repeat * 100.0
-        for ordinal, template in enumerate(templates):
+        for template in templates:
             server_index = template["frontier_request_id"] % len(endpoints)
-            dispatch = start + ordinal * 0.05
+            dispatch = start + template["arrived_at"]
             first = dispatch + 0.01
             last = first + (template["num_decode_tokens"] - 1) * 0.002
             records.append(template | {
@@ -151,6 +152,8 @@ def client_rows(request_ids: dict, workload: tuple, endpoints: list[str]) -> lis
                     "total_tokens": template["num_prefill_tokens"] + template["num_decode_tokens"],
                 },
                 "dispatch_monotonic": dispatch,
+                "dispatch_offset_s": dispatch - start,
+                "send_lateness_s": 0.0,
                 "first_token_monotonic": first,
                 "last_token_monotonic": last,
                 "ttft_ms": (first - dispatch) * 1000,
@@ -192,7 +195,8 @@ def idle_observations(records: list[dict], workload: tuple, server_count: int) -
         "client_workload_verified": True,
         "observation_errors": [],
         "reference_admission": "UNVERIFIED",
-        "repetitions": [{"repeat": repeat, "client_workload_verified": True}
+        "repetitions": [{"repeat": repeat, "client_workload_verified": True,
+                         "origin_monotonic": 1000.0 + repeat * 100.0}
                         for repeat in workload[0]["repetitions"]["repeat_indices"]],
         "idle_boundaries": boundaries,
         "servers": [{"index": index, "endpoint": f"http://host{index}:800{index}", "warmup_count": 1}
@@ -202,10 +206,32 @@ def idle_observations(records: list[dict], workload: tuple, server_count: int) -
 
 
 def make_case(root: Path, harness: Path, *, kv_transfer: bool = False,
-              missing_launch_index: int | None = None, cold: str | None = None) -> dict:
+              missing_launch_index: int | None = None, cold: str | None = None,
+              trace_settings: dict | None = None) -> dict:
     trace_dir = root / "inputs/trace"
-    build(trace_dir, **TRACE_SETTINGS)
+    build(trace_dir, **(TRACE_SETTINGS if trace_settings is None else trace_settings))
     request_ids = json.loads((trace_dir / "request_ids.json").read_text())
+    if cold == "class":
+        # Keep the trace and native records consistent, but give server 0 no last-class warm-up.
+        classes = trace_settings["warmup_prompt_length_classes"]
+        for row in request_ids["rows"]:
+            if (row["role"] == "warmup" and row["frontier_request_id"] % 2 == 0
+                    and row["num_prefill_tokens"] >= classes[-1]["min"]):
+                row["num_prefill_tokens"] = classes[0]["min"]
+        write_json(trace_dir / "request_ids.json", request_ids)
+        for name in ("trace.csv", "warmup_pool.csv"):
+            with (trace_dir / name).open(newline="") as stream:
+                reader = csv.DictReader(stream)
+                fields, rows = reader.fieldnames, list(reader)
+            for csv_row, row in zip(rows, request_ids["rows"]):
+                csv_row["num_prefill_tokens"] = row["num_prefill_tokens"]
+            with (trace_dir / name).open("w", newline="") as stream:
+                writer = csv.DictWriter(stream, fieldnames=fields)
+                writer.writeheader()
+                writer.writerows(rows)
+        (trace_dir / "SHA256SUMS").write_text("".join(
+            f"{digest(trace_dir / name)}  {name}\n"
+            for name in ("manifest.json", "trace.csv", "request_ids.json", "warmup_pool.csv")))
     workload = canonical_workload(trace_dir)
     engine = engine_config(kv_transfer=kv_transfer)
     engine_path = root / "inputs/engine.json"
@@ -240,6 +266,16 @@ def make_case(root: Path, harness: Path, *, kv_transfer: bool = False,
         records.remove(next(row for row in records if row["repeat"] == 1
                             and row["server_index"] == 0 and row["segment"] == "warmup"))
     repetitions = idle_observations(records, workload, len(instances))
+    if trace_settings is not None and "warmup_prompt_length_classes" in trace_settings:
+        classes = trace_settings["warmup_prompt_length_classes"]
+        for repetition in repetitions["repetitions"]:
+            repetition["warmup_class_coverage"] = [
+                {"server_index": index, "class_counts": [sum(
+                    row["repeat"] == repetition["repeat"] and row["segment"] == "warmup"
+                    and row["server_index"] == index
+                    and bounds["min"] <= row["num_prefill_tokens"] < bounds["max"] + int(bounds["max_inclusive"])
+                    for row in records) for bounds in classes]}
+                for index in range(len(instances))]
     if cold == "readiness":
         instances["0"].pop("ready_after_launch_s")
     summary = {
@@ -285,8 +321,7 @@ def make_case(root: Path, harness: Path, *, kv_transfer: bool = False,
         "mode": "clean",
         "written_before_launch_utc": "2026-01-01T00:00:00Z",
         "authorization": "CPU synthetic fixture",
-        "groundtruth_commit": "image-bound-synthetic",
-        "groundtruth_tree_dirty": False,
+        "schema": "frontier.native_colocation_run.v1",
         "harness_worktree": str(harness),
         "harness_commit": git(harness, "rev-parse", "HEAD"),
         "harness_branch": git(harness, "branch", "--show-current"),
@@ -557,3 +592,20 @@ def test_normalize_reads_the_real_colocation_check_receipt_and_rejects_failure(
     denied = run_gate_normalize(failing, tmp_path, "failing")
     assert denied["reference_admission"] == {"synthetic": "UNVERIFIED"}
     assert denied["reference_evidence"]["synthetic"]["reasons"]
+
+
+@pytest.mark.parametrize("lag", [-0.85, 0.02])
+def test_colocation_run_check_enforces_trace_schedule(tmp_path, pinned_harness, monkeypatch, lag):
+    fixture = make_case(tmp_path / "case", pinned_harness)
+    for row in fixture["records"]:
+        origin = 1000.0 + row["repeat"] * 100.0
+        for key in ("dispatch_monotonic", "first_token_monotonic", "last_token_monotonic"):
+            row[key] += lag
+        row["dispatch_offset_s"] = row["dispatch_monotonic"] - origin
+        row["send_lateness_s"] = row["dispatch_monotonic"] - (origin + row["trace_arrived_at"])
+    (fixture["run_dir"] / "run/client_requests.jsonl").write_text(
+        "".join(json.dumps(row) + "\n" for row in fixture["records"]), encoding="utf-8")
+    _, result = run_check(fixture, monkeypatch)
+    assert result["status"] == ("PASS" if lag >= 0 else "FAIL"), result["checks"]
+    if lag < 0:
+        assert result["checks"]["harness_pinned_and_client_rows"].startswith("FAIL")

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
 import importlib
@@ -26,6 +27,9 @@ SCHEMA = "frontier.native_colocation_job.v1"
 sys.path[:0] = [str(REPO_ROOT), str(CALIBRATION_DIR), str(DP_REPLAY_DIR)]
 from build_canonical_trace_workload import build as build_trace  # noqa: E402
 from vllm_replay import V028_IMAGE  # noqa: E402
+from tests.fixtures.v028_gpu_devices import (  # noqa: E402
+    SUPPORTED_GPU_DEVICES, experiment_id, get_gpu_device,
+)
 
 LAYOUTS = {
     "llama3.1-8b": {
@@ -50,6 +54,7 @@ RUN_CHECK_FILES = (
     "tests/comparison/dp_placement_pp/vllm_replay.py",
 )
 RUNNER_FILES = (
+    "tests/fixtures/v028_gpu_devices.py",
     "tests/comparison/calibration/build_canonical_trace_workload.py",
     "tests/comparison/calibration/native_colocation_launcher.py",
     "tests/integration/v028_h800/submit_t07.py",
@@ -114,7 +119,24 @@ def run_tags(config: dict[str, Any]) -> list[tuple[str, float]]:
             for index, qps in enumerate(qps_values, start=1)]
 
 
+def resolve_job_config(config: dict[str, Any], device: str) -> dict[str, Any]:
+    """Resolve the same input plan on the submit host and the worker."""
+    selected = get_gpu_device(device)
+    resolved = deepcopy(config)
+    tag = resolved["run_tag"]
+    if not isinstance(tag, str) or not tag or Path(tag).name != tag or tag in (".", ".."):
+        raise ValueError("run_tag must be a single path component")
+    resolved["device"] = device
+    resolved["resources"].update(
+        gpu_type=selected["gpu_name_substring"], charged_group=selected["charged_group"])
+    resolved["platform"]["positive_tags"] = [selected["platform_tag"]]
+    resolved["cloud_output_path"] = str(Path(selected["artifact_root"]) / tag)
+    resolved["experiment_id"] = experiment_id(device, tag)
+    return resolved
+
+
 def validate_job_config(config: dict[str, Any]) -> dict[str, Any]:
+    selected = get_gpu_device(config.get("device"))
     if config.get("schema") != SCHEMA:
         raise ValueError(f"Expected {SCHEMA} job configuration")
     model, layout_name, run_kind = config.get("model"), config.get("layout"), config.get("run_kind")
@@ -136,12 +158,12 @@ def validate_job_config(config: dict[str, Any]) -> dict[str, Any]:
     required_resources = ("image", "gpus", "gpu", "gpu_type", "replica", "charged_group", "cpu", "mem_gb")
     if not isinstance(resources, dict) or any(name not in resources for name in required_resources):
         raise ValueError(f"resources must provide {', '.join(required_resources)}")
-    if (resources["image"] != V028_IMAGE or resources["gpu_type"] != "H800"
-            or resources["charged_group"] != "codesign" or resources["replica"] != 1
+    if (resources["image"] != V028_IMAGE or resources["gpu_type"] != selected["gpu_name_substring"]
+            or resources["charged_group"] != selected["charged_group"] or resources["replica"] != 1
             or resources["gpu"] != 8 or resources["gpus"] != 8
             or type(resources["cpu"]) is not int or resources["cpu"] <= 0
             or type(resources["mem_gb"]) is not int or resources["mem_gb"] <= 0):
-        raise ValueError("resources must describe one eight-GPU H800 replica on codesign with the pinned image")
+        raise ValueError("resources must describe one eight-GPU replica on the selected device and charged group with the pinned image")
     workload = config.get("workload")
     required_ints = ("seed", "num_formal_requests", "num_warmup_requests", "prompt_min_tokens",
                      "prompt_max_tokens", "output_min_tokens", "output_max_tokens", "repetitions")
@@ -248,6 +270,8 @@ def prepare_job(config: dict[str, Any]) -> list[dict[str, Any]]:
             output_min_tokens=config["workload"]["output_min_tokens"],
             output_max_tokens=config["workload"]["output_max_tokens"],
             repetitions=config["workload"]["repetitions"],
+            warmup_prompt_length_classes=config["workload"]["warmup_prompt_length_classes"],
+            warmup_server_stride=config["workload"]["warmup_server_stride"],
         )
         case_id = f"{config['case_id']}-{tag}"
         run_generation = f"{config['run_generation']}-{tag}"
@@ -268,7 +292,7 @@ def prepare_job(config: dict[str, Any]) -> list[dict[str, Any]]:
             "preemptible": False,
         }
         if resources["gpus"] != resources["gpu"]:
-            raise ValueError("One-node layouts must consume every allocated H800 GPU")
+            raise ValueError("One-node layouts must consume every allocated GPU")
         manifest = {
             "schema": "frontier.native_colocation_run.v1",
             "case_id": case_id,
@@ -280,9 +304,6 @@ def prepare_job(config: dict[str, Any]) -> list[dict[str, Any]]:
             "qps": qps,
             "written_before_launch_utc": datetime.now(timezone.utc).isoformat(),
             "authorization": config["authorization"],
-            # The shared vLLM 0.28 metrics reader still requires these pinned-source fields.
-            "groundtruth_commit": layout["engine"]["native_reference"]["source_sha"],
-            "groundtruth_tree_dirty": False,
             "harness_worktree": harness["root"],
             "harness_commit": harness["commit"],
             "harness_branch": harness["branch"],
@@ -341,17 +362,19 @@ def reserve_ports(count: int) -> list[int]:
 
 
 def device_ids(config: dict[str, Any]) -> list[str]:
+    selected = get_gpu_device(config.get("device"))
+    result = subprocess.run(
+        ["nvidia-smi", "--query-gpu=index,name", "--format=csv,noheader"],
+        check=True, capture_output=True, text=True,
+    )
+    inventory = dict(line.strip().split(",", 1) for line in result.stdout.splitlines() if line.strip())
     supplied = config.get("device_ids")
-    if supplied is not None:
-        values = [str(value) for value in supplied]
-    else:
-        result = subprocess.run(
-            ["nvidia-smi", "--query-gpu=index", "--format=csv,noheader"],
-            check=True, capture_output=True, text=True,
-        )
-        values = [line.strip() for line in result.stdout.splitlines() if line.strip()]
+    values = [str(value) for value in supplied] if supplied is not None else list(inventory)
     if len(values) != 8 or len(set(values)) != len(values):
-        raise ValueError(f"One-node v028 job requires eight unique visible H800 device IDs; observed {values}")
+        raise ValueError(f"One-node v028 job requires eight unique visible device IDs; observed {values}")
+    if any(value not in inventory or selected["gpu_name_substring"] not in inventory[value]
+           for value in values):
+        raise ValueError(f"Visible GPU inventory does not match selected device {config['device']}: {inventory}")
     return values
 
 
@@ -375,16 +398,61 @@ def _verify_frozen_inputs(case_dir: Path, manifest_path: Path, config: dict[str,
     return manifest
 
 
-def _formal_delivery(rows: list[dict[str, Any]], offered_qps: float) -> dict[str, float | int]:
-    formal = [row for row in rows if row.get("segment") == "formal" and row.get("status") == "completed"]
-    if not formal:
-        return {"completed_requests": 0, "completion_throughput_qps": 0.0, "delivery_fraction": 0.0}
-    start = min(row["dispatch_monotonic"] for row in formal)
-    end = max(row["last_token_monotonic"] for row in formal)
-    duration = end - start
-    throughput = len(formal) / duration if duration > 0 else 0.0
-    return {"completed_requests": len(formal), "completion_throughput_qps": throughput,
-            "delivery_fraction": min(throughput / offered_qps, 1.0) if offered_qps > 0 else 0.0}
+def _formal_delivery(rows: list[dict[str, Any]], offered_qps: float) -> dict[str, Any]:
+    formal = [row for row in rows if row.get("segment") == "formal"]
+    repeats = []
+    for repeat in sorted({row["repeat"] for row in formal}):
+        planned = [row for row in formal if row["repeat"] == repeat]
+        completed = [row for row in planned if row["status"] == "completed"]
+        starts = [row["dispatch_monotonic"] for row in planned
+                  if row["dispatch_monotonic"] is not None]
+        ends = [row["last_token_monotonic"] for row in completed]
+        ends.extend(row["response_monotonic"] for row in planned
+                    if row["status"] != "completed" and row.get("response_monotonic") is not None)
+        duration = max(ends) - min(starts) if starts and ends else 0.0
+        throughput = len(completed) / duration if duration > 0 else 0.0
+        completion_fraction = len(completed) / len(planned)
+        repeats.append({
+            "repeat": repeat, "planned_requests": len(planned),
+            "completed_requests": len(completed), "duration_s": duration,
+            "completion_throughput_qps": throughput,
+            "completion_fraction": completion_fraction,
+            "delivery_fraction": min(throughput / offered_qps, completion_fraction),
+        })
+    return {
+        "completed_requests": sum(row["completed_requests"] for row in repeats),
+        "completion_throughput_qps": min(
+            (row["completion_throughput_qps"] for row in repeats), default=0.0),
+        "delivery_fraction": min((row["delivery_fraction"] for row in repeats), default=0.0),
+        "repeats": repeats,
+    }
+
+
+def _sizing_report(config: dict[str, Any], observations: list[dict[str, Any]]) -> dict[str, Any]:
+    threshold = config["workload"].get("minimum_delivery_fraction")
+    report = {
+        "schema": "frontier.v028_one_node_sizing_report.v1",
+        "model": config["model"], "layout": config["layout"],
+        "minimum_delivery_fraction": threshold, "observations": observations,
+        "cell_duration_estimate_s": None,
+    }
+    if config["run_kind"] == "sizing":
+        stable, saturated = None, None
+        for row in observations:
+            if row["status"] != "CLIENT_WORKLOAD_VERIFIED":
+                break
+            if row["delivery"]["delivery_fraction"] < threshold:
+                saturated = row
+                break
+            stable = row
+        report["cell_duration_estimate_s"] = stable["elapsed_s"] if stable else None
+        report["estimated_saturation_qps"] = stable["qps"] if stable and saturated else None
+        report["saturation_bracket"] = {
+            "last_stable_qps": stable["qps"] if stable else None,
+            "first_below_delivery_threshold_qps": saturated["qps"] if saturated else None,
+            "criterion": "every repeat meets minimum_delivery_fraction for formal throughput and completion fraction",
+        }
+    return report
 
 
 def run_prepared_job(config: dict[str, Any]) -> dict[str, Any]:
@@ -425,57 +493,44 @@ def run_prepared_job(config: dict[str, Any]) -> dict[str, Any]:
                 "--output-dir", str(run_dir),
                 "--model-dir", str(case_dir / "model"),
             ]
+            report = {"run_tag": context["run_tag"], "qps": context["qps"], "status": "FAILED"}
             try:
-                replay_status = replay.main(command)
+                try:
+                    replay_status = replay.main(command)
+                except BaseException as error:
+                    write_json(run_dir / "replay_finished.json", {
+                        "returncode": 1, "error": f"{type(error).__name__}: {error}"})
+                    raise
+                report["returncode"] = replay_status
+                write_json(run_dir / "replay_finished.json", {"returncode": replay_status})
+                if replay_status != 0:
+                    raise RuntimeError(f"Native replay returned status {replay_status} for {context['run_tag']}")
+                records_path = run_dir / "run/client_requests.jsonl"
+                replay_records = [json.loads(line) for line in records_path.read_text(encoding="utf-8").splitlines()]
+                report.update(
+                    delivery=_formal_delivery(replay_records, context["qps"]),
+                    repetitions=json.loads((run_dir / "run/canonical_repetitions.json").read_text()),
+                    status="CLIENT_WORKLOAD_VERIFIED",
+                )
             except BaseException as error:
-                write_json(run_dir / "replay_finished.json", {
-                    "returncode": 1, "error": f"{type(error).__name__}: {error}"})
+                report["error"] = f"{type(error).__name__}: {error}"
                 raise
-            write_json(run_dir / "replay_finished.json", {"returncode": replay_status})
-            if replay_status != 0:
-                raise RuntimeError(f"Native replay returned status {replay_status} for {context['run_tag']}")
-            records_path = run_dir / "run/client_requests.jsonl"
-            replay_records = [json.loads(line) for line in records_path.read_text(encoding="utf-8").splitlines()]
-            delivery = _formal_delivery(replay_records, context["qps"])
-            report = {
-                "run_tag": context["run_tag"],
-                "qps": context["qps"],
-                "delivery": delivery,
-                "elapsed_s": time.monotonic() - output_started,
-                "repetitions": json.loads((run_dir / "run/canonical_repetitions.json").read_text()),
-                "status": "CLIENT_WORKLOAD_VERIFIED",
-            }
-            write_json(run_dir / "sizing_observation.json", report)
-            cloud_case = Path(config["cloud_output_path"]) / context["run_tag"]
-            cloud_case.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copytree(case_dir, cloud_case)
-            rows_out.append(report)
+            finally:
+                report["elapsed_s"] = time.monotonic() - output_started
+                write_json(run_dir / "sizing_observation.json", report)
+                rows_out.append(report)
+                cloud_case = Path(config["cloud_output_path"]) / context["run_tag"]
+                cloud_case.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(case_dir, cloud_case)
     finally:
         if original_visible is None:
             os.environ.pop("CUDA_VISIBLE_DEVICES", None)
         else:
             os.environ["CUDA_VISIBLE_DEVICES"] = original_visible
-    sizing_report = {
-        "schema": "frontier.v028_one_node_sizing_report.v1",
-        "model": config["model"],
-        "layout": config["layout"],
-        "minimum_delivery_fraction": config["workload"].get("minimum_delivery_fraction"),
-        "observations": rows_out,
-        "cell_duration_estimate_s": sum(row["elapsed_s"] for row in rows_out),
-    }
-    if config["run_kind"] == "sizing":
-        threshold = config["workload"]["minimum_delivery_fraction"]
-        stable = [row for row in rows_out if row["delivery"]["delivery_fraction"] >= threshold]
-        saturated = next((row for row in rows_out if row["delivery"]["delivery_fraction"] < threshold), None)
-        sizing_report["estimated_saturation_qps"] = stable[-1]["qps"] if saturated and stable else None
-        sizing_report["saturation_bracket"] = {
-            "last_stable_qps": stable[-1]["qps"] if stable else None,
-            "first_below_delivery_threshold_qps": saturated["qps"] if saturated else None,
-            "criterion": "formal completion throughput / offered QPS >= minimum_delivery_fraction",
-        }
-        report_path = Path(config["cloud_output_path"]) / "sizing_report.json"
-        write_json(report_path, sizing_report)
-        write_json(Path(config["run_root"]) / "sizing_report.json", sizing_report)
+        sizing_report = _sizing_report(config, rows_out)
+        if config["run_kind"] == "sizing":
+            write_json(Path(config["run_root"]) / "sizing_report.json", sizing_report)
+            write_json(Path(config["cloud_output_path"]) / "sizing_report.json", sizing_report)
     return {"runs": rows_out, "sizing_report": sizing_report}
 
 
@@ -505,8 +560,9 @@ def write_terminal_receipts(contexts: list[dict[str, Any]], receipt: dict[str, A
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--device", required=True, choices=SUPPORTED_GPU_DEVICES)
     args = parser.parse_args(argv)
-    config = json.loads(args.config.read_text(encoding="utf-8"))
+    config = resolve_job_config(json.loads(args.config.read_text(encoding="utf-8")), args.device)
     result = run_prepared_job(config)
     print(json.dumps({"status": "PASS", "runs": len(result["runs"]),
                       "sizing_report": result["sizing_report"]}, sort_keys=True))

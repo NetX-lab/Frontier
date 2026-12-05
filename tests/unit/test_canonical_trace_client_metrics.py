@@ -18,6 +18,7 @@ from tests.comparison.calibration.build_canonical_trace_workload import build
 from tests.comparison.calibration.client_metrics import frontier_client_rows, native_client_rows
 from tests.comparison.calibration.pd_replay import canonical_workload
 from tests.comparison.e2e_gate import run_gate
+from tests.comparison.dp_placement_pp.vllm_replay import V028_IMAGE
 
 ROOT = Path(__file__).resolve().parents[2]
 SETTINGS = dict(seed=73, qps=2.0, num_formal_requests=5, num_warmup_requests=3,
@@ -73,7 +74,9 @@ def make_native(root: Path, trace_dir: Path, latency=client_latency) -> tuple[Pa
     run_dir.mkdir(parents=True)
     manifest_path = run_dir / "run_manifest.json"
     manifest_path.write_text(json.dumps({
-        "mode": "clean", "groundtruth_tree_dirty": False, "groundtruth_commit": "synthetic-oracle",
+        "schema": "frontier.native_colocation_run.v1", "mode": "clean",
+        "harness_commit": "synthetic-oracle", "harness_tree_dirty_paths": [],
+        "resources": {"image": V028_IMAGE},
     }), encoding="utf-8")
     os.utime(manifest_path, (1, 1))
 
@@ -97,6 +100,7 @@ def make_native(root: Path, trace_dir: Path, latency=client_latency) -> tuple[Pa
                     "request_id": f"{template['request_id']}-repeat{repeat:02d}",
                     "repeat": repeat,
                     "arrived_at": template["arrived_at"],
+                    "trace_arrived_at": trace_row["arrived_at"],
                     "role": phase,
                     "segment": phase,
                     "status": "completed",
@@ -110,6 +114,8 @@ def make_native(root: Path, trace_dir: Path, latency=client_latency) -> tuple[Pa
                     "usage": {"prompt_tokens": prompt_tokens, "completion_tokens": output_tokens,
                               "total_tokens": prompt_tokens + output_tokens},
                     "dispatch_monotonic": dispatch,
+                    "dispatch_offset_s": dispatch - repeat_origin,
+                    "send_lateness_s": 0.0,
                     "first_token_monotonic": first,
                     "last_token_monotonic": last,
                     "ttft_ms": ttft_ms,
@@ -119,10 +125,12 @@ def make_native(root: Path, trace_dir: Path, latency=client_latency) -> tuple[Pa
     write_jsonl(run_dir / "run/client_requests.jsonl", records)
     summary = {
         "mode": "clean", "vllm_version": "0.28.0", "status": 0,
+        "engine_config": {"native_reference": {"image": V028_IMAGE}},
         "canonical_repetitions": {
             "client_workload_verified": True,
             "observation_errors": [],
-            "repetitions": [{"repeat": repeat} for repeat in workload["repetitions"]["repeat_indices"]],
+            "repetitions": [{"repeat": repeat, "origin_monotonic": repeat * 1000.0}
+                            for repeat in workload["repetitions"]["repeat_indices"]],
             "idle_boundaries": [
                 {"boundary": boundary, "verified": True}
                 for boundary in ["before_repeat01_warmup"] + [
@@ -495,3 +503,79 @@ def test_frontier_reader_takes_colocation_client_ttft_from_the_request_endpoints
 
     assert list(frame["request_id"]) == [row["request_id"] for row in rows]
     assert list(frame["ttft_ms"]) == pytest.approx([client_latency(row)[0] for row in rows])
+
+
+@pytest.mark.parametrize("fault", [None, "dirty", "missing_dirty", "missing_commit",
+                                  "image", "engine_image", "mode"])
+def test_colocation_reader_uses_harness_and_image_provenance(tmp_path, fault):
+    trace = create_workload(tmp_path / "artifacts")
+    run, summary, _ = make_native(tmp_path, trace)
+    manifest_path = run / "run_manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    assert "groundtruth_commit" not in manifest
+    assert "groundtruth_tree_dirty" not in manifest
+    if fault == "dirty":
+        manifest["harness_tree_dirty_paths"] = ["tests/comparison/calibration/client_metrics.py"]
+    elif fault == "missing_dirty":
+        manifest.pop("harness_tree_dirty_paths")
+    elif fault == "missing_commit":
+        manifest.pop("harness_commit")
+    elif fault == "image":
+        manifest["resources"]["image"] = "wrong-image"
+    elif fault == "engine_image":
+        summary["engine_config"]["native_reference"]["image"] = "wrong-image"
+    elif fault == "mode":
+        manifest["mode"] = "instrumented"
+    manifest_path.write_text(json.dumps(manifest))
+    os.utime(manifest_path, (1, 1))
+    (run / "run/replay_summary.json").write_text(json.dumps(summary))
+    ids = json.loads((trace / "request_ids.json").read_text())
+    if fault is None:
+        assert len(native_client_rows(run, canonical_workload(trace), ids)) == SETTINGS["repetitions"]
+    else:
+        with pytest.raises(ValueError, match="provenance"):
+            native_client_rows(run, canonical_workload(trace), ids)
+
+
+@pytest.mark.parametrize("fault", [None, "early", "phase_local", "trace_arrival",
+                                  "missing_origin", "nan_origin", "missing_offset",
+                                  "offset", "lateness", "nan_lateness"])
+def test_trace_dispatch_binds_global_arrival_to_recorded_repeat_origin(tmp_path, fault):
+    trace = create_workload(tmp_path / "artifacts")
+    run, summary, records = make_native(tmp_path, trace)
+    # Preserve the token latencies while changing dispatch, so endpoint arithmetic
+    # cannot substitute for verifying the pinned trace schedule.
+    for row in records:
+        origin = row["repeat"] * 1000.0
+        lag = -0.85 if fault == "early" else 0.25
+        if fault == "phase_local" and row["role"] == "formal":
+            lag = row["arrived_at"] - row["trace_arrived_at"]
+        for key in ("dispatch_monotonic", "first_token_monotonic", "last_token_monotonic"):
+            row[key] += lag
+        row["dispatch_offset_s"] = row["dispatch_monotonic"] - origin
+        row["send_lateness_s"] = row["dispatch_monotonic"] - (origin + row["trace_arrived_at"])
+    row = records[-1]
+    if fault == "trace_arrival":
+        row["trace_arrived_at"] = row["arrived_at"]
+    elif fault == "missing_origin":
+        summary["canonical_repetitions"]["repetitions"][-1].pop("origin_monotonic")
+    elif fault == "nan_origin":
+        summary["canonical_repetitions"]["repetitions"][-1]["origin_monotonic"] = float("nan")
+    elif fault == "missing_offset":
+        row.pop("dispatch_offset_s")
+    elif fault == "offset":
+        row["dispatch_offset_s"] += 0.1
+    elif fault == "lateness":
+        row["send_lateness_s"] += 0.1
+    elif fault == "nan_lateness":
+        row["send_lateness_s"] = float("nan")
+    write_jsonl(run / "run/client_requests.jsonl", records)
+    (run / "run/replay_summary.json").write_text(json.dumps(summary))
+    ids = json.loads((trace / "request_ids.json").read_text())
+    if fault is None:
+        frames = native_client_rows(run, canonical_workload(trace), ids)
+        expected = [client_latency(row)[0] for row in ids["rows"] if row["role"] == "formal"]
+        assert list(frames["repeat01"]["ttft_ms"]) == pytest.approx(expected)
+    else:
+        with pytest.raises(ValueError, match="[Tt]race"):
+            native_client_rows(run, canonical_workload(trace), ids)

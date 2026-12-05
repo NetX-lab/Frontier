@@ -19,6 +19,8 @@ from frontier.request_generator.trace_replay_request_generator import (
     _next_arrival_microseconds,
 )
 
+from tests.comparison.calibration.pd_replay import canonical_trace_warmup
+
 SCHEMA = CANONICAL_TRACE_SCHEMA
 TRACE_FIELDS = ("arrived_at", "num_prefill_tokens", "num_decode_tokens")
 OUTPUT_FILES = ("trace.csv", "request_ids.json", "warmup_pool.csv", "manifest.json")
@@ -30,13 +32,19 @@ def sha256_of(path: Path) -> str:
 
 def _phase_rows(rng: random.Random, *, phase: str, count: int, start_s: float, qps: float,
                 prompt_min_tokens: int, prompt_max_tokens: int,
-                output_min_tokens: int, output_max_tokens: int, seed: int) -> list[dict]:
+                output_min_tokens: int, output_max_tokens: int, seed: int,
+                warmup_classes=None) -> list[dict]:
     rows = []
     clock_s = start_s
     previous_arrival_us = round(start_s * MICROSECONDS_PER_SECOND)
     for index in range(count):
         clock_s += rng.expovariate(qps)
         previous_arrival_us = _next_arrival_microseconds(clock_s, previous_arrival_us)
+        if warmup_classes is not None:
+            classes, stride = warmup_classes
+            bounds = classes[(index // stride) % len(classes)]
+            prompt_min_tokens = bounds["min"]
+            prompt_max_tokens = bounds["max"] - int(not bounds["max_inclusive"])
         rows.append({
             "request_id": f"trace-seed-{seed}-{phase}-r{index:06d}",
             "role": phase,
@@ -64,7 +72,9 @@ def _csv_write(path: Path, fields: tuple[str, ...], rows: list[dict], *, arrival
 
 def build(output_dir: Path, *, seed: int, qps: float, num_formal_requests: int,
           num_warmup_requests: int, prompt_min_tokens: int, prompt_max_tokens: int,
-          output_min_tokens: int, output_max_tokens: int, repetitions: int = 3) -> dict:
+          output_min_tokens: int, output_max_tokens: int, repetitions: int = 3,
+          warmup_prompt_length_classes: list[dict] | None = None,
+          warmup_server_stride: int | None = None) -> dict:
     """Write the trace package and its identity maps; refuse to replace existing files."""
 
     if (type(seed) is not int or not math.isfinite(qps) or qps <= 0
@@ -76,6 +86,24 @@ def build(output_dir: Path, *, seed: int, qps: float, num_formal_requests: int,
             or type(output_min_tokens) is not int or output_min_tokens <= 1
             or type(output_max_tokens) is not int or output_max_tokens < output_min_tokens):
         raise ValueError("Invalid Poisson trace settings")
+    settings = {
+        "algorithm": ("python_random_expovariate_and_uniform_integer_v2"
+                      if warmup_prompt_length_classes is not None or warmup_server_stride is not None
+                      else "python_random_expovariate_and_uniform_integer_v1"),
+        "seed": seed,
+        "target_qps": qps,
+        "num_formal_requests": num_formal_requests,
+        "num_warmup_requests": num_warmup_requests,
+        "prompt_tokens": {"distribution": "uniform_integer_inclusive", "min": prompt_min_tokens,
+                          "max": prompt_max_tokens},
+        "output_tokens": {"distribution": "uniform_integer_inclusive", "min": output_min_tokens,
+                          "max": output_max_tokens},
+        "repetitions": repetitions,
+    }
+    if warmup_prompt_length_classes is not None or warmup_server_stride is not None:
+        settings.update(warmup_prompt_length_classes=warmup_prompt_length_classes,
+                        warmup_server_stride=warmup_server_stride)
+    warmup_classes = canonical_trace_warmup(settings)
     output_dir = output_dir.resolve()
     if output_dir.exists() and any(output_dir.iterdir()):
         raise FileExistsError(f"trace output directory is not empty: {output_dir}")
@@ -84,7 +112,8 @@ def build(output_dir: Path, *, seed: int, qps: float, num_formal_requests: int,
     rng = random.Random(seed)
     lengths = dict(prompt_min_tokens=prompt_min_tokens, prompt_max_tokens=prompt_max_tokens,
                    output_min_tokens=output_min_tokens, output_max_tokens=output_max_tokens, seed=seed)
-    warmup = _phase_rows(rng, phase="warmup", count=num_warmup_requests, start_s=0.0, qps=qps, **lengths)
+    warmup = _phase_rows(rng, phase="warmup", count=num_warmup_requests, start_s=0.0,
+                         qps=qps, warmup_classes=warmup_classes, **lengths)
     formal_phase_offset_s = warmup[-1]["arrived_at"]
     formal = _phase_rows(rng, phase="formal", count=num_formal_requests, start_s=formal_phase_offset_s,
                          qps=qps, **lengths)
@@ -111,18 +140,7 @@ def build(output_dir: Path, *, seed: int, qps: float, num_formal_requests: int,
     warmup_span_s = warmup[-1]["phase_arrived_at"] - warmup[0]["phase_arrived_at"] if len(warmup) > 1 else 0.0
     manifest = {
         "schema": SCHEMA,
-        "generator": {
-            "algorithm": "python_random_expovariate_and_uniform_integer_v1",
-            "seed": seed,
-            "target_qps": qps,
-            "num_formal_requests": num_formal_requests,
-            "num_warmup_requests": num_warmup_requests,
-            "prompt_tokens": {"distribution": "uniform_integer_inclusive", "min": prompt_min_tokens,
-                              "max": prompt_max_tokens},
-            "output_tokens": {"distribution": "uniform_integer_inclusive", "min": output_min_tokens,
-                              "max": output_max_tokens},
-            "repetitions": repetitions,
-        },
+        "generator": settings,
         "selection": {"num_formal_requests": num_formal_requests,
                       "rule": "all formal rows in request_ids.json, in trace order"},
         "arrivals": {
@@ -238,13 +256,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-min-tokens", type=int, required=True)
     parser.add_argument("--output-max-tokens", type=int, required=True)
     parser.add_argument("--repetitions", type=int, default=3)
+    parser.add_argument("--warmup-prompt-length-classes", type=json.loads,
+                        help="JSON list of {min, max, max_inclusive} prompt classes")
+    parser.add_argument("--warmup-server-stride", type=int)
     args = parser.parse_args(argv)
     manifest = build(args.output_dir, seed=args.seed, qps=args.qps,
                      num_formal_requests=args.num_formal_requests,
                      num_warmup_requests=args.num_warmup_requests,
                      prompt_min_tokens=args.prompt_min_tokens, prompt_max_tokens=args.prompt_max_tokens,
                      output_min_tokens=args.output_min_tokens, output_max_tokens=args.output_max_tokens,
-                     repetitions=args.repetitions)
+                     repetitions=args.repetitions,
+                     warmup_prompt_length_classes=args.warmup_prompt_length_classes,
+                     warmup_server_stride=args.warmup_server_stride)
     print(json.dumps({"schema": manifest["schema"], "formal_requests": args.num_formal_requests,
                       "warmup_requests": args.num_warmup_requests,
                       "formal_total_tokens": manifest["lengths"]["formal_total_tokens"]}, sort_keys=True))

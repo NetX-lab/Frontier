@@ -8,6 +8,7 @@ import pandas as pd
 
 from tests.comparison.calibration.e2e_metrics_gap import require_written_after
 from tests.comparison.calibration.pd_metrics import read_jsonl
+from tests.comparison.dp_placement_pp.vllm_replay import adapter_record
 
 TTFT_SEMANTIC = "request_issue_to_first_output_token"
 NATIVE_CLIENT_FORMATS = {
@@ -59,14 +60,25 @@ def native_client_rows(run_dir: Path, workload: tuple, request_ids: dict, source
     source = NATIVE_CLIENT_FORMATS[source_format]
     run = run_dir / source["directory"]
     manifest = run_dir / "run_manifest.json"
+    colocation = False
     if source["provenance"] == "git":
         metadata = json.loads(manifest.read_text())
-        if (metadata.get("mode") != "clean" or metadata.get("groundtruth_tree_dirty") is not False
+        colocation = metadata.get("schema") == "frontier.native_colocation_run.v1"
+        if colocation:
+            if (not trace_schema or metadata.get("mode") != "clean"
+                    or not metadata.get("harness_commit")
+                    or metadata.get("harness_tree_dirty_paths") != []
+                    or metadata.get("resources", {}).get("image") !=
+                    adapter_record(source["adapter"])["native_reference"]["image"]):
+                raise ValueError("Client metrics require clean co-location harness and pinned image provenance")
+        elif (metadata.get("mode") != "clean" or metadata.get("groundtruth_tree_dirty") is not False
                 or not metadata.get("groundtruth_commit")):
             raise ValueError("Client metrics require recorded clean source provenance")
         for name in ("client_requests.jsonl", source["summary"]):
             require_written_after(run / name, manifest)
     summary = json.loads((run / source["summary"]).read_text())
+    if colocation and summary.get("engine_config", {}).get("native_reference", {}).get("image") != metadata["resources"]["image"]:
+        raise ValueError("Co-location engine image differs from recorded provenance")
     repetitions = summary[source["repetitions"]] if source["repetitions"] else summary
     if (source["provenance"] == "git" and (
             summary.get("vllm_version") != source["adapter"] or summary.get("mode") != "clean")
@@ -111,6 +123,10 @@ def native_client_rows(run_dir: Path, workload: tuple, request_ids: dict, source
     for repeat in repeats:
         selected = [r for r in records if r["repeat"] == repeat]
         rows = []
+        if trace_schema:
+            origin = next(item for item in repetitions["repetitions"] if item["repeat"] == repeat).get("origin_monotonic")
+            if type(origin) not in (int, float) or not math.isfinite(origin):
+                raise ValueError("Missing or invalid native trace repeat origin")
         for phase, templates in (("warmup", warmup_rows), ("formal", formal_rows)):
             arrivals = {r["request_id"]: r["arrived_at"] for r in templates}
             phase_rows = [r for r in selected if r["segment"] == phase and r["role"] == phase]
@@ -148,6 +164,18 @@ def native_client_rows(run_dir: Path, workload: tuple, request_ids: dict, source
                 row = endpoint_row(template, r["dispatch_monotonic"], r.get("first_token_monotonic"),
                                    r.get("last_token_monotonic"), r["usage"]["prompt_tokens"],
                                    r[source["output"]], transport_request_id=r["request_id"], repeat=repeat)
+                if trace_schema:
+                    arrival = trace_rows[template]["arrived_at"]
+                    dispatch = r["dispatch_monotonic"]
+                    if (r.get("trace_arrived_at") != arrival or dispatch < origin + arrival):
+                        raise ValueError("Native trace dispatch precedes or disagrees with scheduled arrival")
+                    for name, expected in (("dispatch_offset_s", dispatch - origin),
+                                           ("send_lateness_s", dispatch - (origin + arrival))):
+                        value = r.get(name)
+                        if (type(value) not in (int, float) or not math.isfinite(value)
+                                or not math.isclose(value * 1000, expected * 1000,
+                                                    abs_tol=1e-3, rel_tol=0)):
+                            raise ValueError(f"Native trace dispatch field disagrees with repeat clock: {name}")
                 if source["provenance"] == "image":
                     origin = phase_clock["origin_monotonic"]
                     response = r.get("response_monotonic")

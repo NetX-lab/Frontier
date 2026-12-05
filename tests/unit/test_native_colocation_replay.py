@@ -139,9 +139,20 @@ def test_replay_rejects_fewer_warmup_rows_than_servers(tmp_path):
 
 
 @pytest.mark.parametrize("lifecycle_owner", ["attached", "local"])
+@pytest.mark.parametrize("class_warmup", [False, True])
 def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
-        tmp_path, monkeypatch, lifecycle_owner):
-    trace_dir = make_trace(tmp_path / "trace")
+        tmp_path, monkeypatch, lifecycle_owner, class_warmup):
+    if class_warmup:
+        trace_dir = tmp_path / "trace"
+        build(trace_dir, **(TRACE_SETTINGS | {
+            "num_warmup_requests": 7, "qps": 20.0,
+            "warmup_prompt_length_classes": [
+                {"min": 8, "max": 10, "max_inclusive": False},
+                {"min": 10, "max": 13, "max_inclusive": False},
+                {"min": 13, "max": 16, "max_inclusive": True}],
+            "warmup_server_stride": 2}))
+    else:
+        trace_dir = make_trace(tmp_path / "trace")
     trace_rows = json.loads((trace_dir / "request_ids.json").read_text(encoding="utf-8"))["rows"]
     engine_path = tmp_path / "engine.json"
     write_json(engine_path, engine_config())
@@ -150,7 +161,9 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
     output_dir = tmp_path / "native"
     output_dir.mkdir()
     write_json(output_dir / "run_manifest.json", {
-        "mode": "clean", "groundtruth_tree_dirty": False, "groundtruth_commit": "synthetic-oracle",
+        "schema": "frontier.native_colocation_run.v1", "mode": "clean",
+        "harness_commit": "synthetic-oracle", "harness_tree_dirty_paths": [],
+        "resources": {"image": vllm_replay.V028_IMAGE},
     })
     os.utime(output_dir / "run_manifest.json", (1, 1))
     received: list[list[tuple[str, dict]]] = [[], []]
@@ -290,17 +303,16 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
         "before_repeat01_warmup", "after_repeat01_formal", "after_repeat02_formal"]
     assert all(boundary["verified"] for boundary in repetitions["idle_boundaries"])
     assert len(records) == 2 * len(trace_rows)
-    assert [(server["warmup_count"], server["warmup_prompt_length_range"])
-            for server in repetitions["servers"]] == [
-        (2, {"min": min(row["num_prefill_tokens"] for row in trace_rows if row["role"] == "warmup"
-                         and row["frontier_request_id"] % 2 == 0),
-             "max": max(row["num_prefill_tokens"] for row in trace_rows if row["role"] == "warmup"
-                         and row["frontier_request_id"] % 2 == 0)}),
-        (1, {"min": next(row["num_prefill_tokens"] for row in trace_rows
-                          if row["role"] == "warmup" and row["frontier_request_id"] % 2 == 1),
-             "max": next(row["num_prefill_tokens"] for row in trace_rows
-                          if row["role"] == "warmup" and row["frontier_request_id"] % 2 == 1)}),
-    ]
+    for index, server in enumerate(repetitions["servers"]):
+        lengths = [row["num_prefill_tokens"] for row in trace_rows
+                   if row["role"] == "warmup" and row["frontier_request_id"] % 2 == index]
+        assert server["warmup_count"] == len(lengths)
+        assert server["warmup_prompt_length_range"] == {"min": min(lengths), "max": max(lengths)}
+    if class_warmup:
+        for repetition in repetitions["repetitions"]:
+            assert repetition["warmup_class_coverage"] == [
+                {"server_index": 0, "class_counts": [2, 1, 1]},
+                {"server_index": 1, "class_counts": [1, 1, 1]}]
     for record in records:
         template = next(row for row in trace_rows if row["request_id"] == record["template_request_id"])
         assert record["server_index"] == template["frontier_request_id"] % 2

@@ -225,6 +225,59 @@ def connector_check(server_log: Path) -> dict:
     }
 
 
+TRACE_GENERATOR_ALGORITHMS = {
+    "python_random_expovariate_and_uniform_integer_v1": False,
+    "python_random_expovariate_and_uniform_integer_v2": True,
+}
+
+
+def canonical_trace_warmup(settings):
+    """Validate the versioned warm-up declaration; v1 keeps its random placement."""
+    algorithm = settings["algorithm"]
+    if algorithm not in TRACE_GENERATOR_ALGORITHMS:
+        raise ValueError("Unknown canonical trace generator algorithm")
+    classes = settings.get("warmup_prompt_length_classes")
+    stride = settings.get("warmup_server_stride")
+    if not TRACE_GENERATOR_ALGORITHMS[algorithm]:
+        if classes is not None or stride is not None:
+            raise ValueError("Warm-up classes require the v2 trace generator")
+        return None
+    if (not isinstance(classes, list) or not classes
+            or type(stride) is not int or stride <= 0):
+        raise ValueError("Warm-up classes and a positive server stride must be declared together")
+    lower = settings["prompt_tokens"]["min"]
+    for index, bounds in enumerate(classes):
+        if (not isinstance(bounds, dict) or set(bounds) != {"min", "max", "max_inclusive"}
+                or type(bounds["min"]) is not int or type(bounds["max"]) is not int
+                or bounds["min"] != lower or bounds["max"] < bounds["min"]
+                or bounds["max_inclusive"] is not (index == len(classes) - 1)
+                or (not bounds["max_inclusive"] and bounds["max"] == bounds["min"])):
+            raise ValueError("Warm-up classes must partition the prompt range, with only the last upper bound inclusive")
+        lower = bounds["max"]
+    if lower != settings["prompt_tokens"]["max"]:
+        raise ValueError("Warm-up classes must cover the configured prompt range")
+    if settings["num_warmup_requests"] < len(classes) * stride:
+        raise ValueError("Warm-up requires at least classes * server stride requests")
+    return classes, stride
+
+
+def warmup_class_coverage(rows, classes, server_count):
+    """Count completed warm-up requests by server and declared prompt class."""
+    coverage = [{"server_index": index, "class_counts": [0] * len(classes)}
+                for index in range(server_count)]
+    for row in rows:
+        if row["segment"] != "warmup" or row["status"] != "completed":
+            continue
+        prompt = row["num_prefill_tokens"]
+        for index, bounds in enumerate(classes):
+            if bounds["min"] <= prompt < bounds["max"] + int(bounds["max_inclusive"]):
+                coverage[row["server_index"]]["class_counts"][index] += 1
+                break
+        else:
+            raise ValueError("Warm-up prompt length is outside the declared classes")
+    return coverage
+
+
 def _canonical_trace_workload(trace_dir, manifest):
     members = {"manifest.json", "trace.csv", "request_ids.json", "warmup_pool.csv"}
     checked = set()
@@ -247,8 +300,8 @@ def _canonical_trace_workload(trace_dir, manifest):
     expected_warmup = manifest["warmup"]["num_requests_per_repetition"]
     phase_offset = manifest["arrivals"]["formal_phase_offset_s"]
     qps = settings["target_qps"]
-    if (settings["algorithm"] != "python_random_expovariate_and_uniform_integer_v1"
-            or type(settings["seed"]) is not int or not math.isfinite(qps) or qps <= 0
+    canonical_trace_warmup(settings)
+    if (type(settings["seed"]) is not int or not math.isfinite(qps) or qps <= 0
             or type(expected_formal) is not int or expected_formal <= 0
             or type(expected_warmup) is not int or expected_warmup <= 0
             or type(settings["num_formal_requests"]) is not int

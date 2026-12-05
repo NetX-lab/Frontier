@@ -6,10 +6,12 @@ import asyncio
 import builtins
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import shutil
 import socket
 import subprocess
+import sys
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
@@ -21,6 +23,7 @@ from tests.comparison.calibration import check_groundtruth_run
 from tests.comparison.calibration import native_colocation_launcher as launcher
 from tests.comparison.dp_placement_pp import vllm_replay
 from tests.integration.v028_h800 import submit_t07
+from tests.fixtures.v028_gpu_devices import get_gpu_device
 
 ROOT = Path(__file__).resolve().parents[2]
 MODEL_CONFIGS = {
@@ -33,7 +36,6 @@ RUNTIME_VERSIONS = {
     "triton": "3.7.1",
     "flashinfer-python": "0.6.16.post3",
 }
-GPU_INVENTORY = "".join(f"GPU {index}: NVIDIA H800 (UUID: fixture-{index})\n" for index in range(8))
 
 
 def write_json(path: Path, value: dict) -> None:
@@ -74,6 +76,7 @@ def make_config(
     root: Path,
     harness: Path,
     *,
+    device: str = "h800",
     model: str = "llama3.1-8b",
     layout: str = "llama-8x-tp1",
     run_kind: str = "clean-repeats",
@@ -123,7 +126,13 @@ def make_config(
         "workload": {
             "seed": 20261204,
             "num_formal_requests": 8,
-            "num_warmup_requests": 24,
+            "num_warmup_requests": 25,
+            "warmup_prompt_length_classes": [
+                {"min": 512, "max": 1024, "max_inclusive": False},
+                {"min": 1024, "max": 2048, "max_inclusive": False},
+                {"min": 2048, "max": 4096, "max_inclusive": True},
+            ],
+            "warmup_server_stride": 8,
             "prompt_min_tokens": 512,
             "prompt_max_tokens": 4096,
             "output_min_tokens": 128,
@@ -137,26 +146,40 @@ def make_config(
         config["ports"] = ports
     if model == "llama3.1-8b" and layout == "llama-8x-tp1":
         config["device_ids"] = [str(index) for index in range(8)]
+    config = launcher.resolve_job_config(config, device)
     config_path = root / "plan.json"
     write_json(config_path, config)
     return config, config_path
 
 
-def make_pinned_harness(root: Path) -> Path:
+def make_pinned_harness(root: Path, monkeypatch) -> Path:
+    """Snapshot current source; mock only Git identity for this offline replay test."""
     harness = root / "harness"
     shutil.copytree(ROOT / "tests/comparison", harness / "tests/comparison")
-    submit_script = harness / "tests/integration/v028_h800/submit_t07.py"
-    submit_script.parent.mkdir(parents=True)
-    shutil.copyfile(ROOT / "tests/integration/v028_h800/submit_t07.py", submit_script)
-    commands = [
-        ["git", "-C", str(harness), "init", "-b", "ticket07-fixture"],
-        ["git", "-C", str(harness), "config", "user.name", "Ticket 07 CPU fixture"],
-        ["git", "-C", str(harness), "config", "user.email", "ticket07@example.invalid"],
-        ["git", "-C", str(harness), "add", "tests/comparison", "tests/integration/v028_h800/submit_t07.py"],
-        ["git", "-C", str(harness), "commit", "-m", "Pin ticket 07 CPU harness"],
-    ]
-    for command in commands:
-        subprocess.run(command, check=True, capture_output=True, text=True)
+    for name in launcher.RUNNER_FILES:
+        target = harness / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, target)
+    hashes = {name: launcher.sha256_file(harness / name)
+              for name in launcher.RUN_CHECK_FILES + launcher.RUNNER_FILES}
+    identity = {"root": str(harness), "commit": "offline-source-snapshot",
+                "branch": "offline-fixture", "dirty_paths": [], "sha256": hashes}
+
+    def snapshot_identity(path):
+        assert path.resolve() == harness.resolve()
+        if any(launcher.sha256_file(harness / name) != digest for name, digest in hashes.items()):
+            raise ValueError("Harness tree is dirty relative to the offline source snapshot")
+        return identity
+
+    def pinned(manifest, required):
+        actual = snapshot_identity(Path(manifest["harness_worktree"]))
+        assert required <= hashes.keys()
+        assert manifest["harness_sha256"] == actual["sha256"]
+        assert manifest["harness_commit"] == actual["commit"]
+        return str(harness), actual["commit"]
+
+    monkeypatch.setattr(launcher, "harness_identity", snapshot_identity)
+    monkeypatch.setattr(check_groundtruth_run, "native_harness_pinned", pinned)
     return harness
 
 
@@ -169,14 +192,15 @@ def make_pinned_harness(root: Path) -> Path:
     ("qwen3-a3b-30b-moe", "qwen3-1x-tp8-ep8", 1, 8, 8),
 ])
 @pytest.mark.parametrize("run_kind", ["sizing", "clean-repeats"])
+@pytest.mark.parametrize("device", ["h200", "h800"])
 def test_submitter_dry_run_lists_named_layout_without_stepmind(
-        tmp_path, monkeypatch, capsys, model, layout, servers, tp, ep, run_kind):
+        tmp_path, monkeypatch, capsys, model, layout, servers, tp, ep, run_kind, device):
     harness = tmp_path / "uninspected-harness"
     harness.mkdir()
     qps = [50.0, 100.0] if run_kind == "sizing" else [50.0]
-    _, config_path = make_config(
+    config, config_path = make_config(
         tmp_path / f"{model}-{layout}-{run_kind}", harness, model=model, layout=layout,
-        run_kind=run_kind, qps_values=qps)
+        run_kind=run_kind, qps_values=qps, device=device)
     original_import = builtins.__import__
 
     def reject_platform_import(name, *args, **kwargs):
@@ -189,7 +213,7 @@ def test_submitter_dry_run_lists_named_layout_without_stepmind(
 
     monkeypatch.setattr(builtins, "__import__", reject_platform_import)
     monkeypatch.setattr(submit_t07, "submit", reject_platform_call)
-    assert submit_t07.main(["--plan", str(config_path), "--dry-run"]) == 0
+    assert submit_t07.main(["--plan", str(config_path), "--device", device, "--dry-run"]) == 0
     plan = json.loads(capsys.readouterr().out)
 
     assert plan["mode"] == "dry-run"
@@ -198,8 +222,13 @@ def test_submitter_dry_run_lists_named_layout_without_stepmind(
     assert plan["resources"]["gpu"] == 8
     assert plan["resources"]["replica"] == 1
     assert plan["mounts"] == [submit_t07.CLOUD_VOLUME]
-    assert plan["cloud_output_path"].endswith("/cloud/frontier_v028_h800")
-    assert plan["spawn_tasks_arguments"]["charged_group"] == "codesign"
+    selected = get_gpu_device(device)
+    assert plan["device"] == device
+    assert plan["resources"]["positive_tags"] == [selected["platform_tag"]]
+    assert plan["cloud_output_path"] == str(Path(selected["artifact_root"]) / config["run_tag"])
+    assert plan["experiment_id"] == f"{selected['experiment_id_prefix']}-{config['run_tag']}"
+    assert plan["spawn_tasks_arguments"]["charged_group"] == selected["charged_group"]
+    assert f"--device {device}" in plan["command"]
     assert plan["spawn_tasks_arguments"]["use_image"] is True
     assert plan["run_tags"]
     assert plan["workload"]["qps_values"] == qps
@@ -215,13 +244,13 @@ class FakePlatformClient:
     namespace = "fixture"
     plural = "rjobs"
 
-    def __init__(self, image: str, node: str, *, phase: str = "Succeeded", exit_code: int = 0):
+    def __init__(self, image: str, node: str, *, phase: str = "Succeeded", exit_code: int = 0, charged_group: str = "codesign"):
         self.job = {
             "metadata": {
                 "name": "ticket07-fake-rjob",
                 "labels": {
                     "kubebrain.brainpp.cn/creator": "i-fengyicheng",
-                    "quotagroup.brainpp.cn/quotagroup": "codesign",
+                    "quotagroup.brainpp.cn/quotagroup": charged_group,
                 },
             },
             "status": {
@@ -239,31 +268,27 @@ class FakePlatformClient:
                 },
             },
         }
-        self.pod = SimpleNamespace(
-            status=SimpleNamespace(
-                phase="Succeeded",
-                container_statuses=[SimpleNamespace(
-                    state=SimpleNamespace(terminated=SimpleNamespace(exit_code=exit_code)),
-                    restart_count=0,
-                    image_id=image,
-                )],
-            ),
-            spec=SimpleNamespace(node_name=node),
-        )
+        self.replica = {"status": {
+            "phase": "Succeeded", "nodeName": node,
+            "containerStatuses": [{
+                "state": {"terminated": {"exitCode": exit_code}},
+                "restartCount": 0, "imageID": "docker-pullable://" + image,
+            }],
+        }}
         self.api = self
-        self.corev1_api = self
 
     def get_namespaced_custom_object(self, **kwargs):
-        return self.job
+        return self.replica if kwargs["plural"] == "replicas" else self.job
 
     def get_rjob_infos(self, job_name):
         return {"default": [{"name": "ticket07-fake-pod"}]}
 
-    def read_namespaced_pod(self, name, namespace):
-        return self.pod
 
-
-def install_fake_replay(monkeypatch, loaded_replays: list) -> None:
+def install_fake_replay(monkeypatch, loaded_replays: list, device: str = "h800") -> None:
+    gpu_name = get_gpu_device(device)["gpu_name_substring"]
+    inventory = "".join(f"GPU {index}: NVIDIA {gpu_name} (UUID: fixture-{index})\n" for index in range(8))
+    monkeypatch.setattr(launcher, "subprocess", SimpleNamespace(run=lambda *args, **kwargs:
+        SimpleNamespace(stdout="".join(f"{index}, NVIDIA {gpu_name}\n" for index in range(8)))))
     class FakeProcess:
         returncode = None
 
@@ -281,7 +306,7 @@ def install_fake_replay(monkeypatch, loaded_replays: list) -> None:
         monkeypatch.setattr(replay.importlib.metadata, "version", RUNTIME_VERSIONS.__getitem__)
         monkeypatch.setattr(replay, "subprocess", SimpleNamespace(
             Popen=lambda *args, **kwargs: FakeProcess(),
-            check_output=lambda command, text: GPU_INVENTORY,
+            check_output=lambda command, text: inventory,
             STDOUT=subprocess.STDOUT,
         ))
         return replay
@@ -292,15 +317,23 @@ def install_fake_replay(monkeypatch, loaded_replays: list) -> None:
 ORIGINAL_LOAD_REPLAY = launcher._load_replay
 
 
-async def start_fake_servers(count: int) -> tuple[list[TestServer], list[int], list[int]]:
+async def start_fake_servers(count: int, service_delay_s: float) -> tuple[list[TestServer], list[int], list[int]]:
     servers, completion_counts, received = [], [0] * count, [0] * count
+    capacity = [asyncio.Semaphore(1) for _ in range(count)]
+    running, waiting = [0] * count, [0] * count
     for index in range(count):
         app = web.Application()
 
         async def complete(request, server_index=index):
             body = await request.json()
-            completion_counts[server_index] += 1
             received[server_index] += 1
+            waiting[server_index] += 1
+            async with capacity[server_index]:
+                waiting[server_index] -= 1
+                running[server_index] += 1
+                await asyncio.sleep(service_delay_s)
+                running[server_index] -= 1
+                completion_counts[server_index] += 1
             response = web.StreamResponse(headers={"Content-Type": "text/event-stream"})
             await response.prepare(request)
             payloads = [
@@ -321,8 +354,8 @@ async def start_fake_servers(count: int) -> tuple[list[TestServer], list[int], l
         async def metrics(request, server_index=index):
             labels = 'model_name="dp_pp_case",engine="0"'
             text = "\n".join((
-                f"vllm:num_requests_running{{{labels}}} 0",
-                f"vllm:num_requests_waiting{{{labels}}} 0",
+                f"vllm:num_requests_running{{{labels}}} {running[server_index]}",
+                f"vllm:num_requests_waiting{{{labels}}} {waiting[server_index]}",
                 f"vllm:kv_cache_usage_perc{{{labels}}} 0",
                 f'vllm:request_success_total{{{labels},finished_reason="length"}} {completion_counts[server_index]}',
                 "",
@@ -342,23 +375,33 @@ async def start_fake_servers(count: int) -> tuple[list[TestServer], list[int], l
     return servers, ports, received
 
 
-def test_worker_replay_builds_evidence_and_ticket20_accepts_it(tmp_path, monkeypatch):
-    harness = make_pinned_harness(tmp_path)
+@pytest.mark.parametrize("device", ["h200", "h800"])
+def test_worker_replay_builds_evidence_and_ticket20_accepts_it(tmp_path, monkeypatch, device):
+    # Keep the real checker rooted in the repository and use the simulator environment
+    # for its isolated reader; the fake HTTP servers run in the aiohttp environment.
+    monkeypatch.setitem(sys.modules, "check_groundtruth_run", check_groundtruth_run)
+    monkeypatch.setattr(check_groundtruth_run, "sys", SimpleNamespace(
+        executable=os.environ.get("FRONTIER_PYTHON", sys.executable)))
+    selected = get_gpu_device(device)
+    monkeypatch.setitem(selected, "artifact_root", str(tmp_path / "cloud" / device))
+    harness = make_pinned_harness(tmp_path, monkeypatch)
     loaded_replays: list = []
-    install_fake_replay(monkeypatch, loaded_replays)
+    install_fake_replay(monkeypatch, loaded_replays, device)
 
     async def exercise() -> None:
-        servers, ports, received = await start_fake_servers(8)
+        servers, ports, received = await start_fake_servers(8, service_delay_s=0.15)
         try:
             config, config_path = make_config(
-                tmp_path / "positive", harness, run_kind="sizing", qps_values=[20.0, 100.0],
-                ports=ports, minimum_delivery_fraction=0.15)
+                tmp_path / "positive", harness, run_kind="sizing", qps_values=[10.0, 200.0],
+                ports=ports, minimum_delivery_fraction=0.9, device=device)
+            config["workload"]["num_formal_requests"] = 40
+            write_json(config_path, config)
             contexts = launcher.prepare_job(config)
             prepared_before_run = [Path(row["manifest_path"]) for row in contexts]
             assert all(path.is_file() for path in prepared_before_run)
             assert all(json.loads(path.read_text())["written_before_launch_utc"] for path in prepared_before_run)
 
-            assert await asyncio.to_thread(launcher.main, ["--config", str(config_path)]) == 0
+            assert await asyncio.to_thread(launcher.main, ["--config", str(config_path), "--device", device]) == 0
             assert len(loaded_replays) == 1
 
             prepared = json.loads((Path(config["run_root"]) / "prepared_runs.json").read_text())
@@ -371,17 +414,16 @@ def test_worker_replay_builds_evidence_and_ticket20_accepts_it(tmp_path, monkeyp
                     "image": vllm_replay.V028_IMAGE,
                     "gpus": 8,
                     "gpu": 8,
-                    "gpu_type": "H800",
+                    "gpu_type": selected["gpu_name_substring"],
                     "replica": 1,
-                    "charged_group": "codesign",
+                    "charged_group": selected["charged_group"],
                     "cpu": 32,
                     "mem_gb": 256,
                     "preemptible": False,
                 }
                 assert run_manifest["authorization"] == config["authorization"]
-                source_engine = json.loads(Path(config["engine_config"]).read_text())
-                assert run_manifest["groundtruth_commit"] == source_engine["native_reference"]["source_sha"]
-                assert run_manifest["groundtruth_tree_dirty"] is False
+                assert "groundtruth_commit" not in run_manifest
+                assert "groundtruth_tree_dirty" not in run_manifest
                 assert run_manifest["harness_commit"]
                 assert not run_manifest["harness_tree_dirty_paths"]
                 assert run_manifest["inputs_sha256"]
@@ -394,6 +436,10 @@ def test_worker_replay_builds_evidence_and_ticket20_accepts_it(tmp_path, monkeyp
                            (replay_dir / "client_requests.jsonl").read_text().splitlines()]
                 assert summary["status"] == 0
                 assert all(row["verified"] for row in repetitions["idle_boundaries"])
+                for repetition in repetitions["repetitions"]:
+                    assert repetition["warmup_class_coverage"] == [
+                        {"server_index": index, "class_counts": [2 if index == 0 else 1, 1, 1]}
+                        for index in range(8)]
                 assert len(list(replay_dir.glob("server_*/launch.json"))) == 8
                 assert all(row["server_index"] == row["frontier_request_id"] % 8 for row in records)
                 for index in range(8):
@@ -409,18 +455,21 @@ def test_worker_replay_builds_evidence_and_ticket20_accepts_it(tmp_path, monkeyp
             assert sum(received) == replay_record_count
             report = json.loads((Path(config["run_root"]) / "sizing_report.json").read_text())
             assert report["schema"] == "frontier.v028_one_node_sizing_report.v1"
-            assert [row["qps"] for row in report["observations"]] == [20.0, 100.0]
+            assert [row["qps"] for row in report["observations"]] == [10.0, 200.0]
             assert all(row["delivery"]["completed_requests"] > 0 for row in report["observations"])
-            assert report["cell_duration_estimate_s"] > 0
-            assert report["estimated_saturation_qps"] == 20.0
-            assert report["saturation_bracket"]["last_stable_qps"] == 20.0
-            assert report["saturation_bracket"]["first_below_delivery_threshold_qps"] == 100.0
+            assert report["observations"][0]["delivery"]["delivery_fraction"] >= 0.9
+            assert report["observations"][1]["delivery"]["delivery_fraction"] < 0.9
+            assert report["cell_duration_estimate_s"] == report["observations"][0]["elapsed_s"]
+            assert report["estimated_saturation_qps"] == 10.0
+            assert report["saturation_bracket"]["last_stable_qps"] == 10.0
+            assert report["saturation_bracket"]["first_below_delivery_threshold_qps"] == 200.0
 
             node = socket.gethostname()
             receipt = submit_t07.platform_terminal_receipt(
-                FakePlatformClient(vllm_replay.V028_IMAGE, node), "ticket07-fake-rjob")
+                FakePlatformClient(vllm_replay.V028_IMAGE, node, charged_group=selected["charged_group"]), "ticket07-fake-rjob")
             assert receipt["replicas"][0]["node"] == node
             assert receipt["replicas"][0]["containers"][0]["imageID"] == vllm_replay.V028_IMAGE
+            launcher.write_launcher_receipts(prepared["runs"], "ticket07-fake-rjob")
             results = submit_t07.finalize_run(config, "ticket07-fake-rjob", receipt)
             assert all(row["result"]["status"] == "PASS" for row in results), results
 
@@ -451,7 +500,7 @@ def test_worker_replay_builds_evidence_and_ticket20_accepts_it(tmp_path, monkeyp
             launch_path.write_bytes(launch_bytes)
 
             changed_config, _ = make_config(
-                tmp_path / "changed-input", harness, run_kind="clean-repeats", qps_values=[50.0])
+                tmp_path / "changed-input", harness, run_kind="clean-repeats", qps_values=[50.0], device=device)
             changed_contexts = launcher.prepare_job(changed_config)
             trace_path = Path(changed_contexts[0]["case_dir"]) / "inputs/trace/trace.csv"
             trace_path.write_text(trace_path.read_text() + "\n", encoding="utf-8")
@@ -459,7 +508,7 @@ def test_worker_replay_builds_evidence_and_ticket20_accepts_it(tmp_path, monkeyp
                 launcher.run_prepared_job(changed_config)
 
             dirty_config, _ = make_config(
-                tmp_path / "dirty-harness", harness, run_kind="clean-repeats", qps_values=[50.0])
+                tmp_path / "dirty-harness", harness, run_kind="clean-repeats", qps_values=[50.0], device=device)
             source = harness / "tests/comparison/calibration/colocation_replay.py"
             original = source.read_bytes()
             source.write_bytes(original + b"\n")
