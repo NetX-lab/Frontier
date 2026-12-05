@@ -31,7 +31,9 @@ from vllm_replay import (  # noqa: E402
     stop_server,
     wait_until_ready,
 )
-from pd_replay import canonical_workload, formal_metrics, observe_idle  # noqa: E402
+from pd_replay import (  # noqa: E402
+    canonical_trace_warmup, canonical_workload, formal_metrics, observe_idle, warmup_class_coverage,
+)
 
 SUPPORTED_ARCHITECTURES = ("LlamaForCausalLM", "Qwen3MoeForCausalLM")
 
@@ -121,6 +123,9 @@ async def replay_repetitions(workload: tuple, request_ids: dict, endpoints: list
     if len(warmup_rows) < len(endpoints):
         raise ValueError(f"Canonical trace needs at least {len(endpoints)} warm-up requests for "
                          f"{len(endpoints)} servers; found {len(warmup_rows)} warm-up rows")
+    warmup_config = canonical_trace_warmup(manifest["generator"])
+    if warmup_config is not None and warmup_config[1] % len(endpoints):
+        raise ValueError("Server count must divide the declared warm-up server stride")
     services = [f"server{index:02d}" for index in range(len(endpoints))]
     trace_rows = request_ids["rows"]
     repeats = manifest["repetitions"]["repeat_indices"]
@@ -195,6 +200,9 @@ async def replay_repetitions(workload: tuple, request_ids: dict, endpoints: list
                        for phase, phase_records in by_phase.items()},
             "metrics": formal_metrics(by_phase["formal"]),
         }
+        if warmup_config is not None:
+            current["warmup_class_coverage"] = warmup_class_coverage(
+                repeat_records, warmup_config[0], len(endpoints))
         current["client_workload_verified"] = not any(
             phase["failed_request_ids"] for phase in current["phases"].values())
         result["repetitions"].append(current)

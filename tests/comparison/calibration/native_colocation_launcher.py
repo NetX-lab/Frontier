@@ -270,6 +270,8 @@ def prepare_job(config: dict[str, Any]) -> list[dict[str, Any]]:
             output_min_tokens=config["workload"]["output_min_tokens"],
             output_max_tokens=config["workload"]["output_max_tokens"],
             repetitions=config["workload"]["repetitions"],
+            warmup_prompt_length_classes=config["workload"]["warmup_prompt_length_classes"],
+            warmup_server_stride=config["workload"]["warmup_server_stride"],
         )
         case_id = f"{config['case_id']}-{tag}"
         run_generation = f"{config['run_generation']}-{tag}"

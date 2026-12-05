@@ -1262,6 +1262,19 @@ print(json.dumps({
     def warm_servers():
         if workload is None:
             raise ValueError("Pinned canonical workload reader did not return a workload")
+        from tests.comparison.calibration.pd_replay import canonical_trace_warmup, warmup_class_coverage
+
+        warmup_config = canonical_trace_warmup(workload["generator"])
+        if warmup_config is not None:
+            classes, stride = warmup_config
+            if stride % summary["replica_count"]:
+                raise ValueError("Server count must divide the declared warm-up server stride")
+            for repetition in repetitions["repetitions"]:
+                completed = [row for row in records if row["repeat"] == repetition["repeat"]]
+                coverage = warmup_class_coverage(completed, classes, summary["replica_count"])
+                if (repetition.get("warmup_class_coverage") != coverage
+                        or any(count == 0 for server in coverage for count in server["class_counts"])):
+                    raise ValueError(f"Incomplete or inconsistent server/class warm-up coverage in repeat {repetition['repeat']}")
         for index in range(summary["replica_count"]):
             instance = summary["instances"][str(index)]
             ready = instance.get("ready_after_launch_s")

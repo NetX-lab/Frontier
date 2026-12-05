@@ -126,7 +126,13 @@ def make_config(
         "workload": {
             "seed": 20261204,
             "num_formal_requests": 8,
-            "num_warmup_requests": 8,
+            "num_warmup_requests": 25,
+            "warmup_prompt_length_classes": [
+                {"min": 512, "max": 1024, "max_inclusive": False},
+                {"min": 1024, "max": 2048, "max_inclusive": False},
+                {"min": 2048, "max": 4096, "max_inclusive": True},
+            ],
+            "warmup_server_stride": 8,
             "prompt_min_tokens": 512,
             "prompt_max_tokens": 4096,
             "output_min_tokens": 128,
@@ -430,6 +436,10 @@ def test_worker_replay_builds_evidence_and_ticket20_accepts_it(tmp_path, monkeyp
                            (replay_dir / "client_requests.jsonl").read_text().splitlines()]
                 assert summary["status"] == 0
                 assert all(row["verified"] for row in repetitions["idle_boundaries"])
+                for repetition in repetitions["repetitions"]:
+                    assert repetition["warmup_class_coverage"] == [
+                        {"server_index": index, "class_counts": [2 if index == 0 else 1, 1, 1]}
+                        for index in range(8)]
                 assert len(list(replay_dir.glob("server_*/launch.json"))) == 8
                 assert all(row["server_index"] == row["frontier_request_id"] % 8 for row in records)
                 for index in range(8):
