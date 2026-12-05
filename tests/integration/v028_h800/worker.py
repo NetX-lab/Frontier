@@ -317,6 +317,21 @@ def read_lm_head_evidence(
     return validation
 
 
+def read_initialization_evidence(receipt_directory: Path, expected_tp_size: int) -> dict[str, Any]:
+    receipts = []
+    errors = []
+    for path in sorted(receipt_directory.glob("initialized-tp-*-pid-*.json")):
+        try:
+            receipts.append(json.loads(path.read_text()))
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"could not read initialization receipt {path}: {type(exc).__name__}: {exc}")
+    validation = validate_initialization_receipts(receipts, expected_tp_size)
+    if errors:
+        validation["errors"] = errors + validation["errors"]
+        validation["status"] = "failed"
+    return validation
+
+
 def run_case(
     stem: str,
     layout: dict[str, Any],
@@ -395,12 +410,8 @@ def run_case(
             expected_vocab_size,
             layout["tensor_parallel_size"],
         )
-        initialization_receipts = [
-            json.loads(path.read_text())
-            for path in sorted(lm_head_receipt_dir.glob("initialized-tp-*-pid-*.json"))
-        ]
-        initialized = validate_initialization_receipts(
-            initialization_receipts, layout["tensor_parallel_size"])
+        initialized = read_initialization_evidence(
+            lm_head_receipt_dir, layout["tensor_parallel_size"])
         result["initialization_evidence"] = initialized
         if initialized["status"] != "verified":
             result["errors"].extend(initialized["errors"])

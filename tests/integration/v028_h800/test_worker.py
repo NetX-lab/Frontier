@@ -246,3 +246,11 @@ def test_successful_serving_without_initialization_receipts_fails_evidence(
     assert result["initialization_evidence"]["status"] == "failed"
     assert result["status"] == "failed"
     assert any("Initialization evidence is missing TP ranks" in error for error in result["errors"])
+
+
+def test_corrupt_initialization_receipt_retains_a_failed_verdict(tmp_path):
+    (tmp_path / "initialized-tp-0-pid-1.json").write_text("{truncated")
+    result = worker.read_initialization_evidence(tmp_path, 1)
+    assert result["status"] == "failed"
+    assert any("JSONDecodeError" in error for error in result["errors"])
+    assert any("missing TP ranks" in error for error in result["errors"])
