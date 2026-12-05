@@ -300,7 +300,7 @@ def _canonical_trace_workload(trace_dir, manifest):
     expected_warmup = manifest["warmup"]["num_requests_per_repetition"]
     phase_offset = manifest["arrivals"]["formal_phase_offset_s"]
     qps = settings["target_qps"]
-    canonical_trace_warmup(settings)
+    warmup_config = canonical_trace_warmup(settings)
     if (type(settings["seed"]) is not int or not math.isfinite(qps) or qps <= 0
             or type(expected_formal) is not int or expected_formal <= 0
             or type(expected_warmup) is not int or expected_warmup <= 0
@@ -344,6 +344,11 @@ def _canonical_trace_workload(trace_dir, manifest):
                 or not lengths[0]["min"] <= prompt <= lengths[0]["max"]
                 or not lengths[1]["min"] <= output <= lengths[1]["max"]):
             raise ValueError(f"Invalid canonical trace row {index}")
+        if phase == "warmup" and warmup_config is not None:
+            classes, stride = warmup_config
+            bounds = classes[(index // stride) % len(classes)]
+            if not bounds["min"] <= prompt < bounds["max"] + int(bounds["max_inclusive"]):
+                raise ValueError(f"Canonical warm-up row {index} is outside its declared prompt class")
         try:
             trace_arrival_us = _validate_next_serialized_arrival(
                 trace_arrival, previous_trace_arrival_us

@@ -137,3 +137,50 @@ def test_native_failure_archives_raw_case_and_propagates(tmp_path, monkeypatch, 
         assert report["observations"] == [observation]
         assert report == json.loads((Path(config["cloud_output_path"]) / "sizing_report.json").read_text())
         assert report["estimated_saturation_qps"] is None
+
+
+@pytest.mark.parametrize("fault", ["intact", "source", "input", "missing_hash", "extra_hash", "wrong_hash"])
+def test_worker_verifies_frozen_hashes_without_git(tmp_path, monkeypatch, fault):
+    identity = launcher.harness_identity
+    run = launcher.subprocess.run
+    harness = make_pinned_harness(tmp_path, monkeypatch)
+    config, _ = make_config(tmp_path / "job", harness)
+    context = launcher.prepare_job(config)[0]
+    case_dir = Path(context["case_dir"])
+    manifest_path = Path(context["manifest_path"])
+    manifest = json.loads(manifest_path.read_text())
+    name = launcher.RUNNER_FILES[0]
+    if fault == "source":
+        source = harness / name
+        source.write_bytes(source.read_bytes() + b"\n# Changed after preparation.\n")
+    elif fault == "input":
+        (case_dir / "inputs/engine.json").write_text("{}")
+    elif fault == "missing_hash":
+        del manifest["harness_sha256"][name]
+    elif fault == "extra_hash":
+        manifest["harness_sha256"]["unexpected.py"] = "0" * 64
+    elif fault == "wrong_hash":
+        manifest["harness_sha256"][name] = "0" * 64
+    manifest_path.write_text(json.dumps(manifest))
+
+    # Restore the real verifier after host preparation; emulate the image's missing Git.
+    monkeypatch.setattr(launcher, "harness_identity", identity)
+    monkeypatch.setenv("PATH", str(tmp_path / "no-executables"))
+    commands = []
+
+    def record_command(command, **kwargs):
+        commands.append(command)
+        return run(command, **kwargs)
+
+    monkeypatch.setattr(launcher, "subprocess", SimpleNamespace(run=record_command))
+    if fault == "intact":
+        assert launcher._verify_frozen_inputs(case_dir, manifest_path, config) == manifest
+    else:
+        message = "Prepared inputs changed" if fault == "input" else "harness"
+        with pytest.raises(ValueError, match=message):
+            launcher._verify_frozen_inputs(case_dir, manifest_path, config)
+    assert commands == []
+    if fault == "intact":
+        with pytest.raises(FileNotFoundError, match="git"):
+            launcher.prepare_job(config)
+        assert len(commands) == 1 and commands[0][0] == "git"

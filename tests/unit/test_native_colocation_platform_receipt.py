@@ -244,8 +244,9 @@ def test_submission_paths_reject_unmounted_inputs(tmp_path, mounted_config, fiel
 
 
 @pytest.mark.parametrize("terminal_read_fails", [False, True])
-def test_submit_writes_launcher_receipt_before_wait_and_terminal_read(
-        tmp_path, monkeypatch, mounted_config, terminal_read_fails):
+@pytest.mark.parametrize("wait_fails", [False, True])
+def test_submit_binds_receipt_before_sdk_wait_and_preserves_failure(
+        tmp_path, monkeypatch, mounted_config, capsys, terminal_read_fails, wait_fails):
     config, plan = mounted_config
     context, _ = prepared_context(tmp_path)
     config.update(run_tag="offline-test", device="h200",
@@ -254,47 +255,84 @@ def test_submit_writes_launcher_receipt_before_wait_and_terminal_read(
     monkeypatch.setenv("STEPMIND_BACKEND", "rjob")
     monkeypatch.setenv("BRAINPP_ACCESS_KEY", "offline-test")
     monkeypatch.setenv("BRAINPP_SECRET_KEY", "offline-test")
-    # submit changes cwd; monkeypatch restores it after the test.
+    monkeypatch.setenv("EXP_ID", "offline-test")
     monkeypatch.chdir(submit_t07.REPO_ROOT)
-    monkeypatch.setattr(submit_t07.launcher, "prepare_job", lambda config: [context])
+    monkeypatch.setattr(submit_t07, "prepare_and_check", lambda config: (
+        [context], {"phase": "pre-launch", "status": "PASS"}))
     monkeypatch.setattr(submit_t07, "resource_arguments", lambda *args: {"resolved_command": "offline"})
-    workers = SimpleNamespace(rjob=SimpleNamespace(meta=SimpleNamespace(name=JOB_NAME)))
     for name in ("steptron", "steptron.exp", "steptron.exp.base_exp",
-                 "steptron.utils", "steptron.utils.stepmind"):
+                 "steptron.utils", "steptron.utils.stepmind", "steptron.utils.stepmind_control"):
         monkeypatch.setitem(sys.modules, name, ModuleType(name))
     sys.modules["steptron.exp.base_exp"].ResourceConfig = SimpleNamespace
     stepmind = sys.modules["steptron.utils.stepmind"]
-    stepmind.spawn_tasks = lambda *args, **kwargs: workers
     stepmind.get_rjob_client = ReplicaClient
     receipt_path = Path(context["run_dir"]) / "launcher_receipt.json"
-    initial_receipt = []
+    initial_receipt, events = [], []
+    wait_error = RuntimeError("SDK workers.wait reported the exact job failed")
 
-    def wait(actual_workers):
-        assert actual_workers is workers
+    def wait():
+        events.append("wait")
         assert json.loads(receipt_path.read_text())["rjob_name"] == JOB_NAME
         initial_receipt.append(receipt_path.read_bytes())
-        return "succeeded"
+        if wait_fails:
+            raise wait_error
 
-    monkeypatch.setattr(submit_t07, "_wait_for_terminal", wait)
+    workers = SimpleNamespace(rjob=SimpleNamespace(meta=SimpleNamespace(name=JOB_NAME)), wait=wait)
+
+    class Backend:
+        def submit(self, *args, **kwargs):
+            events.append("backend_submit")
+            return workers
+
+    original_submit = Backend.submit
+    sys.modules["steptron.utils.stepmind_control"].RJobBackend = Backend
+
+    def spawn(*args, **kwargs):
+        # Match the real RJob SDK: submit, synchronous wait (which may raise), then return.
+        events.append("spawn")
+        actual = Backend().submit(*args, **kwargs)
+        actual.wait()
+        events.append("spawn_return")
+        return actual
+
+    stepmind.spawn_tasks = spawn
     original_read = submit_t07.platform_terminal_receipt
 
     def terminal_read(client, job_name):
+        events.append("terminal")
+        assert job_name == JOB_NAME
+        assert Backend.submit is original_submit
         assert receipt_path.read_bytes() == initial_receipt[0]
+        if wait_fails:
+            client.job["status"]["phase"] = "Failed"
+            client.replica["status"]["phase"] = "Failed"
+            client.replica["status"]["containerStatuses"][0]["state"]["terminated"]["exitCode"] = 1
         if terminal_read_fails:
             del client.job["status"]["finishTime"]
         return original_read(client, job_name)
 
     monkeypatch.setattr(submit_t07, "platform_terminal_receipt", terminal_read)
-    if terminal_read_fails:
+    submit_t07.launcher.write_json(Path(config["run_root"]) / "prepared_runs.json", {"runs": [context]})
+    checker = ModuleType("check_groundtruth_run")
+    checker.check_and_write_status = lambda *args: {"status": "FAIL" if wait_fails else "PASS"}
+    monkeypatch.setitem(sys.modules, "check_groundtruth_run", checker)
+    if wait_fails:
+        with pytest.raises(RuntimeError) as raised:
+            submit_t07.submit(config, plan)
+        assert raised.value is wait_error
+    elif terminal_read_fails:
         with pytest.raises(ValueError, match="status.finishTime"):
             submit_t07.submit(config, plan)
     else:
-        submit_t07.launcher.write_json(
-            Path(config["run_root"]) / "prepared_runs.json", {"runs": [context]})
-        checker = ModuleType("check_groundtruth_run")
-        checker.check = lambda *args: {"status": "PASS"}
-        monkeypatch.setitem(sys.modules, "check_groundtruth_run", checker)
         assert submit_t07.submit(config, plan) == 0
-        assert (receipt_path.parent / "platform_terminal_receipt.json").is_file()
-        assert (receipt_path.parent / "run_check.json").is_file()
+    assert Backend.submit is original_submit
+    assert events == ["spawn", "backend_submit", "wait"] + ([] if wait_fails else ["spawn_return"]) + ["terminal"]
+    if not terminal_read_fails:
+        terminal = json.loads((receipt_path.parent / "platform_terminal_receipt.json").read_text())
+        assert terminal["job"] == JOB_NAME
+        assert terminal["status"]["phase"] == ("Failed" if wait_fails else "Succeeded")
+        assert json.loads((receipt_path.parent / "run_check.json").read_text())["status"] == (
+            "FAIL" if wait_fails else "PASS")
+    elif wait_fails:
+        assert "TERMINAL_EVIDENCE_ERROR" in capsys.readouterr().err
     assert receipt_path.read_bytes() == initial_receipt[0]

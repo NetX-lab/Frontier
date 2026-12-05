@@ -4,13 +4,13 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import shlex
 import sys
-import time
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -18,7 +18,6 @@ CALIBRATION_DIR = REPO_ROOT / "tests/comparison/calibration"
 RUNNER = CALIBRATION_DIR / "native_colocation_launcher.py"
 CLOUD_ROOT = Path("/mnt/codesign-exp/ycfeng")
 CLOUD_VOLUME = "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
-POLL_INTERVAL_SECONDS = 5
 
 sys.path[:0] = [str(REPO_ROOT), str(CALIBRATION_DIR)]
 from tests.comparison.calibration import native_colocation_launcher as launcher  # noqa: E402
@@ -200,11 +199,11 @@ def finalize_run(config: dict[str, Any], job_name: str, receipt: dict[str, Any])
     contexts = prepared["runs"]
     launcher.write_terminal_receipts(contexts, receipt)
 
-    from check_groundtruth_run import check
+    from check_groundtruth_run import check_and_write_status
 
     results = []
     for context in contexts:
-        result = check(Path(context["case_dir"]), context["run_tag"], "clean")
+        result = check_and_write_status(Path(context["case_dir"]), context["run_tag"], "clean")
         result_path = Path(context["run_dir"]) / "run_check.json"
         launcher.write_json(result_path, result)
         results.append({"run_tag": context["run_tag"], "result": result,
@@ -212,12 +211,49 @@ def finalize_run(config: dict[str, Any], job_name: str, receipt: dict[str, Any])
     return results
 
 
-def _wait_for_terminal(workers: Any) -> str:
-    while True:
-        status = workers.poll()
-        if status in {"succeeded", "failed", "killed", "stopped"}:
-            return status
-        time.sleep(POLL_INTERVAL_SECONDS)
+@contextmanager
+def own_submit_callback(backend: Any, callback):
+    """Bind the returned job before spawn_tasks enters its synchronous workers.wait()."""
+    original = backend.submit
+
+    def submitted(instance, *args, **kwargs):
+        workers = original(instance, *args, **kwargs)
+        callback(workers.rjob.meta.name)
+        return workers
+
+    backend.submit = submitted
+    try:
+        yield
+    finally:
+        backend.submit = original
+
+
+def prepare_and_check(config: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Prepare once so a checked dry run can be submitted with the same frozen inputs."""
+    from tests.comparison.calibration.check_groundtruth_run import check_colocation_prelaunch
+
+    prepared, results = [], []
+    try:
+        root = Path(config["run_root"]).resolve()
+        index = root / "prepared_runs.json"
+        prepared = (json.loads(index.read_text())["runs"] if index.exists()
+                    else launcher.prepare_job(config))
+        if [row["run_tag"] for row in prepared] != [tag for tag, _ in launcher.run_tags(config)]:
+            raise ValueError("Prepared run index differs from the submission plan")
+        for row in prepared:
+            case = root / row["run_tag"]
+            run = case / "runs/groundtruth_clean" / row["run_tag"]
+            if (Path(row["case_dir"]).resolve() != case or Path(row["run_dir"]).resolve() != run
+                    or Path(row["manifest_path"]).resolve() != run / "run_manifest.json"):
+                raise ValueError("Prepared run paths differ from the submission plan")
+            if any(path.name != "run_manifest.json" for path in run.iterdir()):
+                raise ValueError("Prepared run already has launch/output artifacts; use a new run root")
+            launcher._verify_frozen_inputs(case, run / "run_manifest.json", config)
+            results.append(check_colocation_prelaunch(case, row["run_tag"]))
+    except (Exception, SystemExit) as error:
+        results.append({"status": "FAIL", "error": f"{type(error).__name__}: {error}"})
+    return prepared, {"phase": "pre-launch", "runs": results,
+                      "status": "PASS" if results and all(row["status"] == "PASS" for row in results) else "FAIL"}
 
 
 def submit(config: dict[str, Any], config_path: Path) -> int:
@@ -226,7 +262,10 @@ def submit(config: dict[str, Any], config_path: Path) -> int:
     if not os.environ.get("BRAINPP_ACCESS_KEY") or not os.environ.get("BRAINPP_SECRET_KEY"):
         raise RuntimeError("Personal RJob credentials must be initialized before submission")
     check_submission_paths(config, config_path)
-    prepared = launcher.prepare_job(config)
+    prepared, prelaunch = prepare_and_check(config)
+    print("PRELAUNCH_CHECKS", json.dumps(prelaunch, sort_keys=True), flush=True)
+    if prelaunch["status"] != "PASS":
+        return 1
     print("PREPARED_RUNS", json.dumps([row["run_tag"] for row in prepared]), flush=True)
 
     command = worker_command(config_path.resolve(), config["device"])
@@ -238,23 +277,40 @@ def submit(config: dict[str, Any], config_path: Path) -> int:
     from steptron.exp.base_exp import ResourceConfig
     from steptron.utils.stepmind import get_rjob_client, spawn_tasks
 
-    workers = spawn_tasks(
-        ResourceConfig(**resources),
-        command=command,
-        charged_group=config["resources"]["charged_group"],
-        use_image=True,
-        code_mount_point=str(REPO_ROOT),
-    )
-    job_name = workers.rjob.meta.name
-    launcher.write_launcher_receipts(prepared, job_name)
-    print("RJOB_NAME", job_name, flush=True)
-    final_status = _wait_for_terminal(workers)
-    print("FINAL_STATUS", final_status, flush=True)
-    client = get_rjob_client()
-    receipt = platform_terminal_receipt(client, job_name)
-    results = finalize_run(config, job_name, receipt)
-    print("RUN_CHECKS", json.dumps(results, sort_keys=True), flush=True)
-    return 0 if final_status == "succeeded" and all(
+    from steptron.utils.stepmind_control import RJobBackend
+
+    job_name = None
+    receipt, results = None, None
+
+    def record_job(name):
+        nonlocal job_name
+        job_name = name
+        launcher.write_launcher_receipts(prepared, job_name)
+        print("RJOB_NAME", job_name, flush=True)
+
+    try:
+        with own_submit_callback(RJobBackend, record_job):
+            spawn_tasks(
+                ResourceConfig(**resources),
+                command=command,
+                charged_group=config["resources"]["charged_group"],
+                use_image=True,
+                code_mount_point=str(REPO_ROOT),
+            )
+    finally:
+        original_error = sys.exc_info()[1]
+        if job_name is not None:
+            try:
+                receipt = platform_terminal_receipt(get_rjob_client(), job_name)
+                print("FINAL_STATUS", receipt["status"]["phase"], flush=True)
+                results = finalize_run(config, job_name, receipt)
+                print("RUN_CHECKS", json.dumps(results, sort_keys=True), flush=True)
+            except BaseException as evidence_error:
+                if original_error is None:
+                    raise
+                print(f"TERMINAL_EVIDENCE_ERROR {job_name}: {type(evidence_error).__name__}: "
+                      f"{evidence_error}", file=sys.stderr, flush=True)
+    return 0 if receipt["status"]["phase"] == "Succeeded" and all(
         item["result"].get("status") == "PASS" for item in results) else 1
 
 
@@ -269,8 +325,10 @@ def main(argv: list[str] | None = None) -> int:
     config_path = args.plan.resolve()
     config = load_config(config_path, args.device)
     if args.dry_run:
-        print(json.dumps(submission_plan(config, config_path), indent=2, ensure_ascii=False))
-        return 0
+        _, prelaunch = prepare_and_check(config)
+        plan = submission_plan(config, config_path) | {"prelaunch": prelaunch}
+        print(json.dumps(plan, indent=2, ensure_ascii=False))
+        return 0 if prelaunch["status"] == "PASS" else 1
     return submit(config, config_path)
 
 
