@@ -118,8 +118,8 @@ def parse_args(argv=None):
     )
     parser.add_argument(
         "--attention_backend",
-        default=AttentionBackend.FLASHINFER.value,
-        choices=[e.value for e in AttentionBackend] + ["FLASHINFER_MLA"],
+        default=None,
+        choices=[e.value for e in AttentionBackend] + ["FLASHINFER_MLA", "FLASH_ATTN"],
         help="The attention backend to profile (default: %(default)s)",
     )
     parser.add_argument(
@@ -386,6 +386,9 @@ def parse_args(argv=None):
             parser.error(str(exc))
     if args.output_dir is not None or args.vllm_version is not None:
         resolve_output_root(args)
+    if args.attention_backend is None:
+        from frontier.profiling.attention.runners import default_attention_backend
+        args.attention_backend = default_attention_backend(args.vllm_version)
     args.profile_method = normalize_profile_method(args.profile_method)
 
     return args

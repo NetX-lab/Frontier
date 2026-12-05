@@ -230,9 +230,9 @@ def _write_attention_sidecar(
     measurement_type: str,
     sidecar_output_path: Optional[Path] = None,
 ):
-    executed_provider, standalone_stamp = _resolve_attention_executed_provider(
-        args.attention_backend
-    )
+    spec = resolve_attention_runner_spec(args.vllm_version, args.attention_backend)
+    executed_provider = spec.executed_provider
+    standalone_stamp = executed_provider if spec.execution_mode == "standalone" else None
     return write_verified_provenance_sidecar(
         primary_artifact_path=primary_artifact_path,
         artifact_paths=artifact_paths,
@@ -240,7 +240,15 @@ def _write_attention_sidecar(
         platform=attestation_state["last_platform"],
         op_family="attention",
         producer_family="attention",
-        execution_mode="standalone",
+        execution_mode=spec.execution_mode,
+        verification_status=("unverified_debug" if spec.execution_mode == "native" else "verified"),
+        extra_metadata=({"attention_backend": spec.attention_backend,
+                         "native_executor_backend": attestation_state["native_executor"],
+                         "representative_global_rank": 0,
+                         "native_worker_capacities": [
+                             {key: worker[key] for key in ("num_blocks", "block_size")}
+                             for worker in attestation_state["native_workers"]]}
+                        if spec.execution_mode == "native" else None),
         measurement_family=measurement_type,
         launch_topology=attestation_state["last_topology"],
         participant_receipts=attestation_state["last_receipts"],
@@ -264,6 +272,24 @@ def _write_attention_sidecar(
         },
         sidecar_output_path=sidecar_output_path,
     )
+
+
+def _write_diagnostic_tables(tables, attestation_state, args, model,
+                             architecture, quant_signature, precision, measurement):
+    """Write explicitly non-admitted evidence without a timing generation."""
+    ensure_unverified_runtime_output_allowed(
+        [path for path, _, _ in tables], allow_unverified_runtime=True)
+    paths = tuple(path for path, _, _ in tables)
+    for path, frame, _ in tables:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        frame.to_csv(path, index=False)
+    evidence_paths = paths + (attestation_state["native_rank_evidence"],)
+    for path in paths:
+        _write_attention_sidecar(
+            primary_artifact_path=path, artifact_paths=evidence_paths,
+            attestation_state=attestation_state, args=args, model_name=model,
+            model_architecture_profile=architecture, quant_signature=quant_signature,
+            precision_str=precision, measurement_type=measurement)
 
 
 def _precision_to_torch_dtype(precision: str) -> torch.dtype:
@@ -795,8 +821,12 @@ def _build_attention_combined_df(
 
 
 def _validate_sweep_args(args: argparse.Namespace) -> tuple[str, int]:
-    if not (args.disable_ray and args.num_gpus == 1 and len(args.models) == 1
-            and len(args.num_tensor_parallel_workers) == 1):
+    spec = inspect_attention_runner_spec(args.vllm_version, args.attention_backend)
+    single_target = len(args.models) == 1 and len(args.num_tensor_parallel_workers) == 1
+    if spec.execution_mode == "native":
+        if not single_target or args.num_gpus < args.num_tensor_parallel_workers[0]:
+            raise ValueError("A native attention sweep requires one model, one TP size and num_gpus >= TP")
+    elif not (args.disable_ray and args.num_gpus == 1 and single_target):
         raise ValueError("An attention sweep profiles one model and TP size on one GPU (--disable_ray)")
     model, = args.models
     tp, = args.num_tensor_parallel_workers
@@ -903,6 +933,8 @@ def _dry_run(args: argparse.Namespace) -> Dict[str, Any]:
     runner_metadata = {
         "runner_supported": runner_spec.supported,
         "runner_module": runner_spec.runner_module,
+        "execution_mode": runner_spec.execution_mode,
+        "executed_provider": runner_spec.executed_provider,
         "runner_blocked_reason": runner_spec.blocked_reason,
     }
     if args.vllm_mla_cuda_op_log is not None:
@@ -1024,7 +1056,8 @@ def main():
         [args.output_dir, target_path, *suppressed_paths],
         allow_unverified_runtime=allow_unverified_runtime,
     )
-    executed_provider, _ = _resolve_attention_executed_provider(args.attention_backend)
+    runner_spec = inspect_attention_runner_spec(args.vllm_version, args.attention_backend)
+    executed_provider = runner_spec.executed_provider
 
     def _preflight_checks() -> None:
         detected = detect_platform(torch) if torch is not None else None
@@ -1037,28 +1070,18 @@ def main():
             args.attention_backend,
             platform=contract_platform,
         )
-        if args.attention_backend == AttentionBackend.FLASHINFER.value:
+        contract = get_operation_contract(
+            vllm_version_label=args.vllm_version, platform=contract_platform,
+            op_family="attention", mode=runner_spec.execution_mode,
+        )
+        diagnostic = runner_spec.execution_mode == "native" and allow_unverified_runtime
+        if not contract.admissible_for_timing and not diagnostic:
+            raise RuntimeError(contract.blocked_reason)
+        if args.attention_backend == AttentionBackend.FLASHINFER.value or diagnostic:
             require_profiling_dependencies("attention", ("torch", "vllm", "flashinfer"))
         else:
             require_profiling_dependencies("attention", ("torch",))
         check_vllm_version(args.vllm_version)
-        try:
-            contract = get_operation_contract(
-                vllm_version_label=args.vllm_version,
-                platform=contract_platform,
-                op_family="attention",
-                mode="standalone",
-            )
-        except Exception as exc:
-            raise RuntimeError(str(exc)) from exc
-        if not contract.admissible_for_timing:
-            raise RuntimeError(
-                contract.blocked_reason
-                or (
-                    f"Standalone attention profiling is blocked for "
-                    f"vllm_version={args.vllm_version!r}, platform={contract_platform!r}"
-                )
-            )
 
     quarantine_path = run_preflight_version_and_dependency_checks(
         allow_unverified_runtime=allow_unverified_runtime,
@@ -1067,7 +1090,7 @@ def main():
         vllm_version_label=args.vllm_version,
         producer_family="attention",
         op_family="attention",
-        execution_mode="standalone",
+        execution_mode=runner_spec.execution_mode,
         check_fn=_preflight_checks,
         executed_provider=executed_provider,
         suppressed_production_paths=suppressed_paths,
@@ -1095,7 +1118,13 @@ def main():
     }
 
     # Display execution mode
-    if args.disable_ray:
+    if runner_spec.execution_mode == "native":
+        if len(args.num_tensor_parallel_workers) != 1:
+            raise ValueError("Native attention diagnostics require one TP size per collection so every table has one physical worker topology")
+        if args.num_gpus < max(args.num_tensor_parallel_workers):
+            raise ValueError("Native attention requires num_gpus >= tensor parallel size")
+        print("Native vLLM attention diagnostic collection")
+    elif args.disable_ray:
         available_gpus = _get_available_gpus(args.num_gpus)
         actual_num_gpus = len(available_gpus)
         if actual_num_gpus > 1:
@@ -1144,8 +1173,15 @@ def main():
                 )
         except _QuarantineWritten:
             return
+        finally:
+            if runner_spec.execution_mode == "native":
+                runner.close(attestation_state)
         from frontier.profiling.common.repeated_timing import check_repeated_timing
-        for op, requests in (("attn_prefill", "prefill_requests"), ("attn_decode", "decode_requests")):
+        timing_scopes = (("attn_prefill", "prefill_requests"), ("attn_decode", "decode_requests"))
+        if runner_spec.execution_mode == "native":
+            timing_scopes = (("attn_prefill", "prefill_requests"), ("attn_decode", "pure_decode_requests"))
+            rows["pure_decode_requests"] = rows.decode_requests.where(rows.prefill_requests == 0, 0)
+        for op, requests in timing_scopes:
             active = rows.loc[rows[requests] > 0]
             if not active.empty:
                 check_repeated_timing(active, op)
@@ -1162,6 +1198,11 @@ def main():
         )
         path = build_profile_method_output_path(output_root=args.output_dir, profiling_type="compute",
             hardware=args.device, model_name=model, op_name="attention", profile_method=args.profile_method)
+        if runner_spec.execution_mode == "native":
+            _write_diagnostic_tables([(path, rows, "")], attestation_state, args, model,
+                                     model_architecture_profile, quant_signature,
+                                     precision_str, measurement_type)
+            return
         publisher = StagedGenerationPublisher(path.parent, "attention")
         staged_csv = publisher.register_artifact(
             path.name,
@@ -1224,38 +1265,82 @@ def main():
     ):
         sys.exit(0)
 
-    # Filter mixed combinations based on memory limits
-    filtered_mixed_combinations = {}
-    if args.enable_mixed_prefill:
-        for model in args.models:
-            model_config = model_configs[model]
-            dtype = model_dtypes[model]
-            for num_tensor_parallel_workers in args.num_tensor_parallel_workers:
-                max_num_blocks = get_max_num_blocks(
-                    model_config,
-                    ParallelConfig(
-                        tensor_parallel_size=num_tensor_parallel_workers,
-                        pipeline_parallel_size=1,
-                    ),
-                    args.block_size,
-                    dtype,
-                    max_pipeline_parallel_size=args.max_pipeline_parallel_size,
-                )
-                
-                filtered_mixed_combinations[(model, num_tensor_parallel_workers)] = list(
-                    filter(
-                        lambda mixed_input: mixed_input.is_under_memory_limit(
-                            max_num_blocks, args.block_size
+    if runner_spec.execution_mode == "native":
+        # Native capacity is observed after initialization, separately for each model.
+        targets = [(model, tp) for model in args.models for tp in args.num_tensor_parallel_workers]
+        total_combos = {target: input_combinations for target in targets}
+        filtered_mixed_combinations = {target: mixed_input_combinations for target in targets}
+        filtered_true_mixed_combinations = {target: true_mixed_input_combinations for target in targets}
+        max_num_blocks_dict = {}
+        explicit_decode_kv_retained = set()
+        standard_target_capacities = {}
+    else:
+        # Filter mixed combinations based on memory limits
+        filtered_mixed_combinations = {}
+        if args.enable_mixed_prefill:
+            for model in args.models:
+                model_config = model_configs[model]
+                dtype = model_dtypes[model]
+                for num_tensor_parallel_workers in args.num_tensor_parallel_workers:
+                    max_num_blocks = get_max_num_blocks(
+                        model_config,
+                        ParallelConfig(
+                            tensor_parallel_size=num_tensor_parallel_workers,
+                            pipeline_parallel_size=1,
                         ),
-                        mixed_input_combinations,
+                        args.block_size,
+                        dtype,
+                        max_pipeline_parallel_size=args.max_pipeline_parallel_size,
                     )
-                )
+
+                    filtered_mixed_combinations[(model, num_tensor_parallel_workers)] = list(
+                        filter(
+                            lambda mixed_input: mixed_input.is_under_memory_limit(
+                                max_num_blocks, args.block_size
+                            ),
+                            mixed_input_combinations,
+                        )
+                    )
         
-        print(f"After memory filtering: {sum(len(v) for v in filtered_mixed_combinations.values())} test cases")
+            print(f"After memory filtering: {sum(len(v) for v in filtered_mixed_combinations.values())} test cases")
 
-    # Filter true mixed combinations based on memory limits
-    filtered_true_mixed_combinations = {}
-    if args.enable_true_mixed:
+        # Filter true mixed combinations based on memory limits
+        filtered_true_mixed_combinations = {}
+        if args.enable_true_mixed:
+            for model in args.models:
+                model_config = model_configs[model]
+                dtype = model_dtypes[model]
+                for num_tensor_parallel_workers in args.num_tensor_parallel_workers:
+                    max_num_blocks = get_max_num_blocks(
+                        model_config,
+                        ParallelConfig(
+                            tensor_parallel_size=num_tensor_parallel_workers,
+                            pipeline_parallel_size=1,
+                        ),
+                        args.block_size,
+                        dtype,
+                        max_pipeline_parallel_size=args.max_pipeline_parallel_size,
+                    )
+
+                    filtered_true_mixed_combinations[(model, num_tensor_parallel_workers)] = list(
+                        filter(
+                            lambda true_mixed_input: true_mixed_input.is_under_memory_limit(
+                                max_num_blocks, args.block_size
+                            ),
+                            true_mixed_input_combinations,
+                        )
+                    )
+
+            print(
+                "After true-mixed memory filtering: "
+                f"{sum(len(v) for v in filtered_true_mixed_combinations.values())} test cases"
+            )
+
+        # Filter standard combinations by memory
+        total_combos = {}
+        max_num_blocks_dict = {}
+        explicit_decode_kv_retained: Set[int] = set()
+        standard_target_capacities: Dict[Tuple[str, int], int] = {}
         for model in args.models:
             model_config = model_configs[model]
             dtype = model_dtypes[model]
@@ -1270,72 +1355,38 @@ def main():
                     dtype,
                     max_pipeline_parallel_size=args.max_pipeline_parallel_size,
                 )
-
-                filtered_true_mixed_combinations[(model, num_tensor_parallel_workers)] = list(
-                    filter(
-                        lambda true_mixed_input: true_mixed_input.is_under_memory_limit(
-                            max_num_blocks, args.block_size
-                        ),
-                        true_mixed_input_combinations,
-                    )
-                )
-
-        print(
-            "After true-mixed memory filtering: "
-            f"{sum(len(v) for v in filtered_true_mixed_combinations.values())} test cases"
-        )
-
-    # Filter standard combinations by memory
-    total_combos = {}
-    max_num_blocks_dict = {}
-    explicit_decode_kv_retained: Set[int] = set()
-    standard_target_capacities: Dict[Tuple[str, int], int] = {}
-    for model in args.models:
-        model_config = model_configs[model]
-        dtype = model_dtypes[model]
-        for num_tensor_parallel_workers in args.num_tensor_parallel_workers:
-            max_num_blocks = get_max_num_blocks(
-                model_config,
-                ParallelConfig(
+                target_key = (model, num_tensor_parallel_workers)
+                target_capacity = max_num_blocks * args.block_size
+                max_num_blocks_dict[target_key] = max_num_blocks
+                standard_target_capacities[target_key] = target_capacity
+                (
+                    total_combos[target_key],
+                    retained_target_explicit_kv,
+                ) = _filter_standard_attention_inputs_by_memory(
+                    input_combinations,
+                    max_num_blocks=max_num_blocks,
+                    block_size=args.block_size,
+                    model=model,
                     tensor_parallel_size=num_tensor_parallel_workers,
-                    pipeline_parallel_size=1,
-                ),
-                args.block_size,
-                dtype,
-                max_pipeline_parallel_size=args.max_pipeline_parallel_size,
-            )
-            target_key = (model, num_tensor_parallel_workers)
-            target_capacity = max_num_blocks * args.block_size
-            max_num_blocks_dict[target_key] = max_num_blocks
-            standard_target_capacities[target_key] = target_capacity
-            (
-                total_combos[target_key],
-                retained_target_explicit_kv,
-            ) = _filter_standard_attention_inputs_by_memory(
-                input_combinations,
-                max_num_blocks=max_num_blocks,
-                block_size=args.block_size,
-                model=model,
-                tensor_parallel_size=num_tensor_parallel_workers,
-                explicit_decode_kv_cache_sizes=args.decode_kv_cache_size_list,
-            )
-            explicit_decode_kv_retained.update(retained_target_explicit_kv)
+                    explicit_decode_kv_cache_sizes=args.decode_kv_cache_size_list,
+                )
+                explicit_decode_kv_retained.update(retained_target_explicit_kv)
 
-    _validate_explicit_decode_kv_coverage(
-        explicit_decode_kv_cache_sizes=args.decode_kv_cache_size_list,
-        retained_explicit_kv=explicit_decode_kv_retained,
-        target_capacities=standard_target_capacities,
-    )
-    if args.decode_kv_cache_size_list is not None:
-        requested_explicit_kv = sorted(
-            {int(value) for value in args.decode_kv_cache_size_list}
+        _validate_explicit_decode_kv_coverage(
+            explicit_decode_kv_cache_sizes=args.decode_kv_cache_size_list,
+            retained_explicit_kv=explicit_decode_kv_retained,
+            target_capacities=standard_target_capacities,
         )
-        print(
-            "Standard attention explicit decode KV coverage after physical "
-            f"filtering: requested={requested_explicit_kv}, "
-            f"retained={sorted(explicit_decode_kv_retained)}, "
-            f"target_capacities={standard_target_capacities}"
-        )
+        if args.decode_kv_cache_size_list is not None:
+            requested_explicit_kv = sorted(
+                {int(value) for value in args.decode_kv_cache_size_list}
+            )
+            print(
+                "Standard attention explicit decode KV coverage after physical "
+                f"filtering: requested={requested_explicit_kv}, "
+                f"retained={sorted(explicit_decode_kv_retained)}, "
+                f"target_capacities={standard_target_capacities}"
+            )
 
     # Calculate total work for progress bar
     total_work = sum(len(v) for v in total_combos.values())
@@ -1353,6 +1404,29 @@ def main():
             true_mixed_result_df = pd.DataFrame()
 
             for num_tensor_parallel_workers in args.num_tensor_parallel_workers:
+                if runner_spec.execution_mode == "native":
+                    target = (model, num_tensor_parallel_workers)
+                    all_inputs = input_combinations + mixed_input_combinations + true_mixed_input_combinations
+                    blocks = runner.prepare_collection(
+                        args, model, num_tensor_parallel_workers, model_dtypes[model],
+                        all_inputs, attestation_state)
+                    max_num_blocks_dict[target] = blocks
+                    standard_target_capacities[target] = blocks * args.block_size
+                    total_combos[target], retained = _filter_standard_attention_inputs_by_memory(
+                        input_combinations, blocks, args.block_size, model,
+                        num_tensor_parallel_workers, args.decode_kv_cache_size_list)
+                    explicit_decode_kv_retained.update(retained)
+                    for label, inputs, filtered in (
+                        ("standard", input_combinations, total_combos),
+                        ("mixed", mixed_input_combinations, filtered_mixed_combinations),
+                        ("true_mixed", true_mixed_input_combinations, filtered_true_mixed_combinations),
+                    ):
+                        if label != "standard":
+                            filtered[target] = [item for item in inputs if item.is_under_memory_limit(blocks, args.block_size)]
+                        skipped = len(inputs) - len(filtered[target])
+                        pbar.total -= skipped
+                        print(f"Native {model}/TP{num_tensor_parallel_workers} {label}: "
+                              f"retained={len(filtered[target])}, skipped={skipped}, actual_kv_blocks={blocks}")
                 # Profile standard attention (single-sequence prefill + decode)
                 if not args.enable_mixed_prefill or not args.profile_only_prefill:
                     standard_df = runner.profile_model(
@@ -1508,6 +1582,11 @@ def main():
             if staged_tables and attestation_state.get("last_receipts") is not None:
                 import yaml
 
+                if runner_spec.execution_mode == "native":
+                    _write_diagnostic_tables(staged_tables, attestation_state, args, model,
+                                             model_architecture_profile, quant_signature,
+                                             precision_str, measurement_type)
+                    continue
                 publisher = StagedGenerationPublisher(model_output_dir, "attention")
                 config_flat = Path(args.output_dir) / "compute" / args.device / "attention_config.yaml"
                 publisher.stage_text(
@@ -1558,9 +1637,15 @@ def main():
                     print(message)
             elif staged_tables:
                 raise RuntimeError("Attention worker attestation did not produce participant receipts")
+        if runner_spec.execution_mode == "native":
+            _validate_explicit_decode_kv_coverage(
+                args.decode_kv_cache_size_list, explicit_decode_kv_retained,
+                standard_target_capacities)
     except _QuarantineWritten:
         return
     finally:
+        if runner_spec.execution_mode == "native":
+            runner.close(attestation_state)
         pbar.close()
     print("\n=== Profiling Complete ===")
 

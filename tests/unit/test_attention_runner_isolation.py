@@ -139,6 +139,8 @@ def test_v0280_attention_main_fails_closed_and_quarantines_outside_data(monkeypa
             "attention",
             "--vllm_version",
             "v0.28.0",
+            "--attention_backend",
+            "FLASHINFER",
             "--output_dir",
             str(tmp_path),
             "--device",
@@ -159,6 +161,8 @@ def test_v0280_attention_main_fails_closed_and_quarantines_outside_data(monkeypa
             "attention",
             "--vllm_version",
             "v0.28.0",
+            "--attention_backend",
+            "FLASHINFER",
             "--output_dir",
             str(quarantine_root),
             "--device",
@@ -183,6 +187,8 @@ def test_v0280_attention_main_fails_closed_and_quarantines_outside_data(monkeypa
             "attention",
             "--vllm_version",
             "v0.28.0",
+            "--attention_backend",
+            "FLASHINFER",
             "--output_dir",
             str(prod_root),
             "--device",
@@ -417,6 +423,7 @@ print(json.dumps(out))
     assert match is not None, res.stdout
     payload = json.loads(res.stdout[match.start():])
     assert payload["v0.10.2"]["runner_supported"] is True
-    assert payload["v0.28.0"]["runner_supported"] is False
+    assert payload["v0.28.0"]["runner_supported"] is True
+    assert payload["v0.28.0"]["execution_mode"] == "native"
     assert payload["step-5-preview"]["runner_supported"] is False
     assert set(payload) == set(VLLM_VERSIONS)

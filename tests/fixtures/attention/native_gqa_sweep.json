@@ -1,0 +1,7 @@
+{
+  "rows": [
+    {"sweep_row_id": "prefill", "prefill_seq_lens": [16], "prefill_kv_cache_sizes": [0], "decode_kv_cache_sizes": []},
+    {"sweep_row_id": "decode", "prefill_seq_lens": [], "prefill_kv_cache_sizes": [], "decode_kv_cache_sizes": [16, 32]},
+    {"sweep_row_id": "mixed", "prefill_seq_lens": [8], "prefill_kv_cache_sizes": [16], "decode_kv_cache_sizes": [32]}
+  ]
+}
