@@ -19,32 +19,47 @@ import sys
 from typing import Any
 from uuid import uuid4
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
+GPU_DEVICE_MODULE_DIR = REPO_ROOT / "tests" / "fixtures"
+if str(GPU_DEVICE_MODULE_DIR) not in sys.path:
+    sys.path.insert(0, str(GPU_DEVICE_MODULE_DIR))
+
+from v028_gpu_devices import (
+    DEVICE_ENV,
+    cuda_compat_export,
+    SUPPORTED_GPU_DEVICES,
+    experiment_id,
+    get_gpu_device,
+)
 from prepared_inputs import PREPARED_ROOT, UPSTREAM_MANIFEST, verify_prepared_models
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
 WORKER_SCRIPT = REPO_ROOT / "tests/integration/v028_h800/run_worker.sh"
 PINNED_IMAGE = (
     "hub.i.basemind.com/vllm-openai/vllm-openai@"
     "sha256:2286e8533ca8b6bc777594bae30524f1426ba46ca21797524e06df6a94b06635"
 )
 CLOUD_VOLUME = "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
-CHARGED_GROUP = "codesign"
-POSITIVE_TAGS = ["H800"]
 WORKER_SUMMARY_ROOT = REPO_ROOT / "cache" / "v028_h800_t01" / "worker-summaries"
 STEPMIND_CLIENT = Path("/data/ycfeng/steptron/steptron/utils/stepmind.py")
 
 
-def worker_command() -> str:
+def worker_command(device: str) -> str:
     body = (
         "set -euo pipefail; "
+        f"{cuda_compat_export(device)}"
         f"cd {shlex.quote(str(REPO_ROOT))}; "
         f"exec bash {shlex.quote(str(WORKER_SCRIPT))}"
     )
     return "bash -lc " + shlex.quote(body)
 
 
-def resource_arguments(worker_summary_path: Path | None = None) -> dict[str, Any]:
+def resource_arguments(
+    worker_summary_path: Path | None = None,
+    *,
+    device: str,
+) -> dict[str, Any]:
+    selected_device = get_gpu_device(device)
     environment = {
         "HF_HUB_OFFLINE": "1",
         "TRANSFORMERS_OFFLINE": "1",
@@ -53,6 +68,7 @@ def resource_arguments(worker_summary_path: Path | None = None) -> dict[str, Any
         "DISTRIBUTED_JOB": "false",
         "PYTHONUNBUFFERED": "1",
         "PYTHONDONTWRITEBYTECODE": "1",
+        DEVICE_ENV: device,
     }
     if worker_summary_path is not None:
         environment["T01_WORKER_SUMMARY_PATH"] = str(worker_summary_path)
@@ -62,7 +78,7 @@ def resource_arguments(worker_summary_path: Path | None = None) -> dict[str, Any
         "mem_gb": 128,
         "replica": 1,
         "image": PINNED_IMAGE,
-        "positive_tags": POSITIVE_TAGS,
+        "positive_tags": [selected_device["platform_tag"]],
         "extra_requirements": [],
         "mounts": [CLOUD_VOLUME],
         "custom_resources": [],
@@ -164,7 +180,8 @@ def read_worker_summary(path: Path) -> dict[str, Any]:
     return summary
 
 
-def submit(worker_summary_path: Path | None = None) -> int:
+def submit(device: str, worker_summary_path: Path | None = None) -> int:
+    selected_device = get_gpu_device(device)
     prepared = prepared_plan()
     if worker_summary_path is None:
         worker_summary_path = new_worker_summary_path()
@@ -176,10 +193,11 @@ def submit(worker_summary_path: Path | None = None) -> int:
     if not STEPMIND_CLIENT.is_file():
         raise RuntimeError("StepMind Python client is unavailable at /data/ycfeng/steptron")
 
-    resources = resource_arguments(worker_summary_path)
-    command = worker_command()
+    resources = resource_arguments(worker_summary_path, device=device)
+    command = worker_command(device)
     os.chdir(REPO_ROOT)
-    os.environ["EXP_ID"] = "frontier-v028-h800-t01"
+    selected_experiment_id = experiment_id(device, "t01")
+    os.environ["EXP_ID"] = selected_experiment_id
 
     from steptron.exp.base_exp import ResourceConfig
     from steptron.utils.stepmind import spawn_tasks
@@ -187,7 +205,7 @@ def submit(worker_summary_path: Path | None = None) -> int:
     workers = spawn_tasks(
         ResourceConfig(**resources),
         command=command,
-        charged_group=CHARGED_GROUP,
+        charged_group=selected_device["charged_group"],
         use_image=True,
         code_mount_point=str(REPO_ROOT),
     )
@@ -212,6 +230,12 @@ def submit(worker_summary_path: Path | None = None) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--device",
+        required=True,
+        choices=SUPPORTED_GPU_DEVICES,
+        help="GPU device used for this run",
+    )
     parser.add_argument("--dry-run", action="store_true", help="print constructor and spawn_tasks arguments without SDK/auth")
     args = parser.parse_args(argv)
     if args.dry_run:
@@ -220,9 +244,14 @@ def main(argv: list[str] | None = None) -> int:
         except Exception as exc:
             raise RuntimeError(f"Prepared T01 inputs failed verification: {exc}") from exc
         worker_summary_path = new_worker_summary_path()
-        resources = resource_arguments(worker_summary_path)
-        command = worker_command()
+        selected_device = get_gpu_device(args.device)
+        selected_experiment_id = experiment_id(args.device, "t01")
+        resources = resource_arguments(worker_summary_path, device=args.device)
+        command = worker_command(args.device)
         print(json.dumps({
+            "device": args.device,
+            "experiment_id": selected_experiment_id,
+            "artifact_root": selected_device["artifact_root"],
             "prepared_inputs": {
                 "root": str(PREPARED_ROOT),
                 "models": {
@@ -238,13 +267,13 @@ def main(argv: list[str] | None = None) -> int:
             "resource_constructor_arguments": resources,
             "spawn_tasks_arguments": {
                 "command": command,
-                "charged_group": CHARGED_GROUP,
+                "charged_group": selected_device["charged_group"],
                 "use_image": True,
                 "code_mount_point": str(REPO_ROOT),
             },
         }, indent=2, ensure_ascii=False))
         return 0
-    return submit()
+    return submit(args.device)
 
 
 if __name__ == "__main__":

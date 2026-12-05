@@ -32,11 +32,16 @@ import sys
 from typing import Callable
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+GPU_DEVICE_MODULE_DIR = REPO_ROOT / "tests" / "fixtures"
+if str(GPU_DEVICE_MODULE_DIR) not in sys.path:
+    sys.path.insert(0, str(GPU_DEVICE_MODULE_DIR))
+
+from v028_gpu_devices import gpu_device_for_name
+
 LAYER_NAME = re.compile(r"^model\.layers\.(\d+)\.(.+)$")
 MULTIMODAL_NAME = re.compile(r"vision|visual|image|multi_?modal|audio|mm_projector", re.I)
 DTYPE_BYTES = {"torch.bfloat16": 2, "torch.float16": 2, "torch.float32": 4, "torch.uint8": 1}
 NATIVE_FFN_KIND = {"DeepseekV2MLP": "dense", "DeepseekV2MoE": "moe", "DeepseekV4MoE": "moe"}
-FRONTIER_DEVICE = {"NVIDIA H800": ("h800", "h800_dgx")}
 # vLLM v0.28.0 BlockPool always takes block 0 as its null block (block_pool.py:190).
 NATIVE_NULL_BLOCKS = 1
 NULL_BLOCK_SOURCE = "vllm/v1/core/block_pool.py:190"
@@ -79,11 +84,13 @@ def _build_dsv4(reference: dict, device: str) -> tuple:
 
     groups = reference["groups"]
     block_size = reference["initialization"]["resolved"]["cache_config"]["block_size"]
-    device_name, network_device = FRONTIER_DEVICE[device]
+    frontier_device, network_device = frontier_device_names(device)
     # Pinned target selection names; the native run resolves them to
     # FLASHMLA_SPARSE_DSV4 with fp8_ds_mla main and fp8 indexer caches.
     replica = ReplicaConfig(
-        model_name=DSV4.model_name, device=device_name, network_device=network_device,
+        model_name=DSV4.model_name,
+        device=frontier_device,
+        network_device=network_device,
         attn_tensor_parallel_size=groups["tp"]["world_size"],
         attn_dp=groups["dp"]["world_size"],
         moe_tensor_parallel_size=1,
@@ -96,6 +103,11 @@ def _build_dsv4(reference: dict, device: str) -> tuple:
         selection=AttentionKVCacheSelection.from_replica(replica, block_size=block_size),
     )
     return replica.model_config, capacity
+
+
+def frontier_device_names(gpu_name: str) -> tuple[str, str]:
+    device = gpu_device_for_name(gpu_name)
+    return device["frontier_device"], device["network_device"]
 
 
 DSV4 = ModelCase(

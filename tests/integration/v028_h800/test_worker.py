@@ -1,6 +1,9 @@
 from __future__ import annotations
 
+import ctypes
 import os
+import sys
+import types
 from pathlib import Path
 import textwrap
 
@@ -140,3 +143,77 @@ def test_fake_server_with_exact_tokens_and_clean_shutdown_passes(fake_vllm_path,
     assert result["request"]["http_status"] == 200
     assert result["request"]["tokens_received"] == result["request"]["tokens_requested"] == 16
     assert result["status"] == "succeeded"
+
+
+@pytest.mark.parametrize("device", worker.SUPPORTED_GPU_DEVICES)
+def test_gpu_name_check_rejects_the_other_device(device):
+    other_device = next(name for name in worker.SUPPORTED_GPU_DEVICES if name != device)
+    gpu_name = f"NVIDIA {worker.get_gpu_device(other_device)['gpu_name_substring']}"
+    with pytest.raises(RuntimeError, match="Expected"):
+        worker.verify_gpu_names([gpu_name, gpu_name], device, 2)
+
+
+@pytest.mark.parametrize("result, expected", [(0, (13000, None)), (35, (None, "cuDriverGetVersion returned CUDA error 35"))])
+def test_cuda_driver_api_uses_loader_soname_and_checked_typed_call(monkeypatch, result, expected):
+    def driver_version(pointer):
+        assert driver_version.argtypes == [ctypes.POINTER(ctypes.c_int)]
+        assert driver_version.restype is ctypes.c_int
+        ctypes.cast(pointer, ctypes.POINTER(ctypes.c_int))[0] = 13000
+        return result
+
+    calls = []
+
+    def load(name):
+        calls.append(name)
+        return types.SimpleNamespace(cuDriverGetVersion=driver_version)
+
+    monkeypatch.setattr(worker.ctypes, "CDLL", load)
+    assert worker.cuda_driver_api_version() == expected
+    assert calls == ["libcuda.so.1"]
+
+
+def test_cuda_driver_api_preserves_load_error(monkeypatch):
+    def load(name):
+        raise OSError("driver library unavailable")
+
+    monkeypatch.setattr(worker.ctypes, "CDLL", load)
+    assert worker.cuda_driver_api_version() == (None, "driver library unavailable")
+
+
+def test_environment_records_mapped_libcuda_after_cuda_init_without_changing_loader(monkeypatch):
+    inherited = "/usr/local/cuda-13.0/compat:/inherited/lib"
+    monkeypatch.setenv("LD_LIBRARY_PATH", inherited)
+    mapped_path = "/usr/local/cuda-13.0/compat/libcuda.so.580.65.06"
+    initialized = []
+
+    def device_name(index):
+        initialized.append(index)
+        return "NVIDIA H200"
+
+    monkeypatch.setitem(sys.modules, "torch", types.SimpleNamespace(
+        cuda=types.SimpleNamespace(is_available=lambda: True, device_count=lambda: 1, get_device_name=device_name),
+        version=types.SimpleNamespace(cuda="13.0"),
+    ))
+    monkeypatch.setattr(worker, "package_version", lambda name: "fixture")
+    monkeypatch.setattr(worker, "cuda_driver_api_version", lambda: (13000, None))
+    monkeypatch.setattr(worker.shutil, "which", lambda name: None)
+    original_read_text = Path.read_text
+
+    def read_maps(path, *args, **kwargs):
+        if str(path) == "/proc/self/maps":
+            assert initialized == [0]
+            return (
+                "100-200 r-xp 0 00:01 1 /host/lib/libcudart.so.13\n"
+                f"200-300 r-xp 0 00:01 2 {mapped_path}\n"
+                f"300-400 r--p 0 00:01 2 {mapped_path}\n"
+            )
+        return original_read_text(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "read_text", read_maps)
+    probe = worker.probe_environment()
+    assert os.environ["LD_LIBRARY_PATH"] == inherited
+    assert probe["libcuda"]["libcuda_path"] == mapped_path
+    assert probe["libcuda"]["libcuda_realpath"] == mapped_path
+    assert probe["libcuda"]["selected_directory"] == str(Path(mapped_path).parent)
+    assert probe["libcuda"]["cuda_driver_api_version"] == 13000
+    assert probe["torch_cuda_version"] == "13.0"

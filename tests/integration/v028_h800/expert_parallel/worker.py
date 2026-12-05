@@ -19,11 +19,13 @@ from typing import Any, Callable
 from uuid import uuid4
 
 from plan import (
+    DEVICE_ENV,
     TASK_DIR,
     artifact_root,
     build_server_command,
     existing_submitter,
     existing_worker,
+    get_gpu_device,
     load_config,
 )
 
@@ -422,27 +424,23 @@ def _diagnostic_run(
     return result
 
 
-def _check_runtime(config: dict[str, Any], probe: dict[str, Any]) -> None:
+def _check_runtime(config: dict[str, Any], probe: dict[str, Any], device: str) -> None:
     expected = config["runtime"]
     version = probe["versions"]["vllm"] or ""
     if not version.startswith(expected["vllm_version"]):
         raise RuntimeError(f"expected vLLM {expected['vllm_version']}, observed {version!r}")
     if probe["cuda_available"] is not True or (probe["gpu_count"] or 0) < config["node_gpu_count"]:
         raise RuntimeError(f"expected {config['node_gpu_count']} CUDA-visible GPUs, probe={probe}")
-    wrong_names = [
-        (index, name)
-        for index, name in enumerate(probe["gpu_names"][: config["node_gpu_count"]])
-        if expected["gpu_name_substring"] not in name
-    ]
-    if wrong_names:
-        raise RuntimeError(f"expected {expected['gpu_name_substring']} devices, observed {wrong_names}")
+    existing_worker().verify_gpu_names(probe["gpu_names"], device, config["node_gpu_count"])
 
 
 def main() -> int:
+    device = os.environ.get(DEVICE_ENV)
+    get_gpu_device(device)
     config = load_config()
     vllm_worker = existing_worker()
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8]
-    run_root = artifact_root() / run_id
+    run_root = artifact_root(device) / run_id
     run_root.mkdir(parents=True, exist_ok=False)
     submitter = existing_submitter()
     summary: dict[str, Any] = {
@@ -455,10 +453,9 @@ def main() -> int:
         "errors": [],
     }
     try:
-        cuda_path = vllm_worker.configure_cuda_library_path()
-        environment_probe = vllm_worker.probe_environment(cuda_path)
+        environment_probe = vllm_worker.probe_environment()
         summary["environment_probe"] = environment_probe
-        _check_runtime(config, environment_probe)
+        _check_runtime(config, environment_probe, device)
         prepared_before = vllm_worker.verify_prepared_models()
         summary["prepared_inputs"] = {"before_run_models": vllm_worker.prepared_input_record(prepared_before)}
         model_path = prepared_before[config["model"]["stem"]]["directory"]

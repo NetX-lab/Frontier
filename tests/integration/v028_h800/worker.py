@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Run the Ticket 01 native vLLM load probes inside the pinned H800 image."""
+"""Run the Ticket 01 native vLLM load probes inside the pinned image."""
 
 from __future__ import annotations
 
 import ctypes
-import ctypes.util
 from datetime import datetime, timezone
 import http.client
 import importlib.metadata
@@ -21,17 +20,19 @@ import traceback
 from typing import Any
 from uuid import uuid4
 
+REPO_ROOT = Path(__file__).resolve().parents[3]
+GPU_DEVICE_MODULE_DIR = REPO_ROOT / "tests" / "fixtures"
+if str(GPU_DEVICE_MODULE_DIR) not in sys.path:
+    sys.path.insert(0, str(GPU_DEVICE_MODULE_DIR))
+
+from v028_gpu_devices import DEVICE_ENV, SUPPORTED_GPU_DEVICES, get_gpu_device
 from parse_engine_log import parse_engine_log
 from prepared_inputs import PREPARED_ROOT, verify_prepared_models
 from vllm_worker_probe import RECEIPT_ENV, validate_lm_head_receipts
 
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
 TASK_ROOT = Path(__file__).resolve().parent
 UPSTREAM_MANIFEST = TASK_ROOT / "upstream" / "files_manifest.json"
-CLOUD_ROOT = Path("/mnt/codesign-exp/ycfeng")
-ARTIFACT_ROOT = CLOUD_ROOT / "frontier_v028_h800"
-RUNS_ROOT = ARTIFACT_ROOT / "t01"
 WORKER_SUMMARY_ROOT = REPO_ROOT / "cache" / "v028_h800_t01" / "worker-summaries"
 WORKER_SUMMARY_ENV = "T01_WORKER_SUMMARY_PATH"
 REQUESTED_OUTPUT_TOKENS = 16
@@ -40,21 +41,18 @@ SHUTDOWN_TIMEOUT_SECONDS = 90
 REQUEST_TIMEOUT_SECONDS = 180
 
 
-def configure_cuda_library_path() -> dict[str, Any]:
-    """Apply the image's libcuda loader-path fix before importing torch."""
-    candidates = ("/usr/local/nvidia/lib64", "/usr/local/nvidia/lib", "/usr/lib/x86_64-linux-gnu")
-    selected = None
-    for directory in candidates:
-        if (Path(directory) / "libcuda.so.1").exists():
-            selected = directory
-            current = os.environ.get("LD_LIBRARY_PATH", "")
-            if directory not in current.split(":"):
-                os.environ["LD_LIBRARY_PATH"] = f"{directory}:{current}" if current else directory
+def loaded_cuda_library_path() -> dict[str, Any]:
+    """Record the driver mapped by the loader, without changing its search path."""
+    library = None
+    for line in Path("/proc/self/maps").read_text().splitlines():
+        fields = line.split(maxsplit=5)
+        if len(fields) == 6 and Path(fields[5]).name.startswith("libcuda.so."):
+            library = Path(fields[5])
             break
     return {
-        "selected_directory": selected,
-        "libcuda_path": str(Path(selected, "libcuda.so.1")) if selected else None,
-        "libcuda_realpath": os.path.realpath(str(Path(selected, "libcuda.so.1"))) if selected else None,
+        "selected_directory": str(library.parent) if library else None,
+        "libcuda_path": str(library) if library else None,
+        "libcuda_realpath": str(library) if library else None,
     }
 
 
@@ -66,9 +64,10 @@ def package_version(distribution: str) -> str | None:
 
 
 def cuda_driver_api_version() -> tuple[int | None, str | None]:
-    library = ctypes.util.find_library("cuda") or "libcuda.so.1"
     try:
-        cuda = ctypes.CDLL(library)
+        cuda = ctypes.CDLL("libcuda.so.1")
+        cuda.cuDriverGetVersion.argtypes = [ctypes.POINTER(ctypes.c_int)]
+        cuda.cuDriverGetVersion.restype = ctypes.c_int
         version = ctypes.c_int()
         result = cuda.cuDriverGetVersion(ctypes.byref(version))
         if result != 0:
@@ -78,7 +77,7 @@ def cuda_driver_api_version() -> tuple[int | None, str | None]:
         return None, str(exc)
 
 
-def probe_environment(cuda_path: dict[str, Any]) -> dict[str, Any]:
+def probe_environment() -> dict[str, Any]:
     versions = {
         "vllm": package_version("vllm"),
         "torch": package_version("torch"),
@@ -89,7 +88,7 @@ def probe_environment(cuda_path: dict[str, Any]) -> dict[str, Any]:
     probe: dict[str, Any] = {
         "python": sys.version.split()[0],
         "versions": versions,
-        "libcuda": {**cuda_path, "cuda_driver_api_version": driver_api, "error": driver_error},
+        "libcuda": {"cuda_driver_api_version": driver_api, "error": driver_error},
         "cuda_available": None,
         "gpu_count": None,
         "gpu_names": [],
@@ -106,6 +105,7 @@ def probe_environment(cuda_path: dict[str, Any]) -> dict[str, Any]:
         probe["torch_cuda_version"] = torch.version.cuda
     except Exception as exc:  # The error is retained as evidence for the worker log.
         probe["torch_error"] = f"{type(exc).__name__}: {exc}"
+    probe["libcuda"].update(loaded_cuda_library_path())
     nvidia_smi = shutil.which("nvidia-smi")
     if nvidia_smi:
         result = subprocess.run(
@@ -433,12 +433,36 @@ def tail_text(path: Path, lines: int = 50) -> str:
     return "\n".join(path.read_text(errors="replace").splitlines()[-lines:])
 
 
+def verify_gpu_names(gpu_names: list[str], device: str, gpu_count: int) -> None:
+    expected = get_gpu_device(device)["gpu_name_substring"]
+    wrong_names = [
+        (index, name)
+        for index, name in enumerate(gpu_names[:gpu_count])
+        if expected not in name
+    ]
+    if wrong_names:
+        raise RuntimeError(
+            f"Expected {expected} GPUs in device slots 0-{gpu_count - 1}, "
+            f"observed {wrong_names}"
+        )
+
+
 def main() -> int:
+    device = os.environ.get(DEVICE_ENV)
+    selected_device = get_gpu_device(device)
+    runs_root = Path(selected_device["artifact_root"]) / "t01"
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8]
-    temporary_run = RUNS_ROOT / f".{run_id}.tmp"
-    final_run = RUNS_ROOT / run_id
+    temporary_run = runs_root / f".{run_id}.tmp"
+    final_run = runs_root / run_id
     summary_path = Path(os.environ.get(WORKER_SUMMARY_ENV, WORKER_SUMMARY_ROOT / f"{run_id}.json"))
-    summary: dict[str, Any] = {"run_id": run_id, "status": "incomplete", "models": {}, "errors": []}
+    summary: dict[str, Any] = {
+        "run_id": run_id,
+        "device": device,
+        "artifact_root": selected_device["artifact_root"],
+        "status": "incomplete",
+        "models": {},
+        "errors": [],
+    }
     try:
         temporary_run.mkdir(parents=True, exist_ok=False)
         prepared_before = verify_prepared_models()
@@ -448,15 +472,16 @@ def main() -> int:
             "models": prepared_input_record(prepared_before),
         }
 
-        cuda_path = configure_cuda_library_path()
-        environment_probe = probe_environment(cuda_path)
+        environment_probe = probe_environment()
         write_json(temporary_run / "environment_probe.json", environment_probe)
         if environment_probe["versions"]["vllm"] is None or not environment_probe["versions"]["vllm"].startswith("0.28.0"):
             summary["errors"].append(f"Expected vLLM 0.28.0, observed {environment_probe['versions']['vllm']}")
         if not environment_probe["cuda_available"] or (environment_probe["gpu_count"] or 0) < 2:
             summary["errors"].append(f"Expected at least two CUDA-visible GPUs, probe={environment_probe}")
-        if not all("H800" in name for name in environment_probe["gpu_names"][:2]):
-            summary["errors"].append(f"Expected H800 GPUs in device slots 0-1, observed {environment_probe['gpu_names']}")
+        try:
+            verify_gpu_names(environment_probe["gpu_names"], device, 2)
+        except RuntimeError as error:
+            summary["errors"].append(f"{error}; observed {environment_probe['gpu_names']}")
 
         manifest = json.loads(UPSTREAM_MANIFEST.read_text())
         layouts = {
@@ -473,10 +498,7 @@ def main() -> int:
                 "cuda_visible_devices": "0,1",
             },
         }
-        environment_ready = not any(
-            item.startswith("Expected vLLM") or item.startswith("Expected at least two") or item.startswith("Expected H800")
-            for item in summary["errors"]
-        )
+        environment_ready = not summary["errors"]
         for stem, layout in layouts.items():
             model = manifest["models"][stem]
             model_path = prepared_before[stem]["directory"]
@@ -518,7 +540,7 @@ def main() -> int:
                         )
                     layout_result["runs"].append(case_result)
             else:
-                layout_result["status"] = "not run because environment probe did not match the pinned H800 image"
+                layout_result["status"] = "not run because environment probe did not match the selected device"
             layout_output = temporary_run / layout["output_name"]
             layout_output.mkdir(parents=True, exist_ok=True)
             write_json(layout_output / "engine_selection.json", layout_result)

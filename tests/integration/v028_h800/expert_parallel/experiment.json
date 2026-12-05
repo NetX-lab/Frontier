@@ -86,7 +86,6 @@
     "max_total_variation_distance": 0.1
   },
   "runtime": {
-    "vllm_version": "0.28.0",
-    "gpu_name_substring": "H800"
+    "vllm_version": "0.28.0"
   }
 }
