@@ -20,16 +20,21 @@ CLOUD_ROOT = Path("/mnt/codesign-exp/ycfeng")
 CLOUD_VOLUME = "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
 POLL_INTERVAL_SECONDS = 5
 
-sys.path.insert(0, str(CALIBRATION_DIR))
-import native_colocation_launcher as launcher  # noqa: E402
+sys.path[:0] = [str(REPO_ROOT), str(CALIBRATION_DIR)]
+from tests.comparison.calibration import native_colocation_launcher as launcher  # noqa: E402
+from tests.fixtures.v028_gpu_devices import (  # noqa: E402
+    SUPPORTED_GPU_DEVICES, cuda_compat_export, get_gpu_device,
+)
 
 
-def worker_command(config_path: Path) -> str:
+def worker_command(config_path: Path, device: str) -> str:
     body = (
         "set -euo pipefail; "
+        f"{cuda_compat_export(device)}"
         f"cd {shlex.quote(str(REPO_ROOT))}; "
         f"export PYTHONPATH={shlex.quote(str(REPO_ROOT))}; "
-        f"exec python -B {shlex.quote(str(RUNNER))} --config {shlex.quote(str(config_path))}"
+        f"exec python -B {shlex.quote(str(RUNNER))} --config {shlex.quote(str(config_path))} "
+        f"--device {shlex.quote(device)}"
     )
     return "bash -lc " + shlex.quote(body)
 
@@ -55,11 +60,13 @@ def resource_arguments(config: dict[str, Any], command: str) -> dict[str, Any]:
 
 
 def submission_plan(config: dict[str, Any], config_path: Path) -> dict[str, Any]:
-    command = worker_command(config_path)
+    command = worker_command(config_path, config["device"])
     resources = resource_arguments(config, command)
     resolved_command = resources.pop("resolved_command")
     return {
         "mode": "dry-run",
+        "device": config["device"],
+        "experiment_id": config["experiment_id"],
         "model": config["model"],
         "layout": config["layout"],
         "run_kind": config["run_kind"],
@@ -79,20 +86,22 @@ def submission_plan(config: dict[str, Any], config_path: Path) -> dict[str, Any]
 
 
 def _platform_fields(config: dict[str, Any]) -> None:
+    selected = get_gpu_device(config.get("device"))
     platform = config.get("platform")
     required = ("positive_tags", "extra_requirements", "mounts", "custom_resources", "envs",
                 "preemptible", "task_specs")
     if not isinstance(platform, dict) or any(name not in platform for name in required):
         raise ValueError(f"platform must provide {', '.join(required)}")
-    if (platform["mounts"] != [CLOUD_VOLUME] or platform["positive_tags"] != ["H800"]
+    if (platform["mounts"] != [CLOUD_VOLUME] or platform["positive_tags"] != [selected["platform_tag"]]
             or platform["preemptible"] is not False):
-        raise ValueError("One-node reference jobs require the H800 tag, codesign cloud mount and non-preemptible resources")
+        raise ValueError("One-node reference jobs require the selected device tag, codesign cloud mount and non-preemptible resources")
     if not isinstance(platform["envs"], dict) or platform["envs"].get("DISTRIBUTED_JOB") != "false":
         raise ValueError("One-node reference jobs require DISTRIBUTED_JOB=false")
 
 
-def load_config(path: Path) -> dict[str, Any]:
-    config = json.loads(path.read_text(encoding="utf-8"))
+def load_config(path: Path, device: str) -> dict[str, Any]:
+    get_gpu_device(device)
+    config = launcher.resolve_job_config(json.loads(path.read_text(encoding="utf-8")), device)
     launcher.validate_job_config(config)
     _platform_fields(config)
     return config
@@ -220,11 +229,11 @@ def submit(config: dict[str, Any], config_path: Path) -> int:
     prepared = launcher.prepare_job(config)
     print("PREPARED_RUNS", json.dumps([row["run_tag"] for row in prepared]), flush=True)
 
-    command = worker_command(config_path.resolve())
+    command = worker_command(config_path.resolve(), config["device"])
     resources = resource_arguments(config, command)
     resources.pop("resolved_command")
     os.chdir(REPO_ROOT)
-    os.environ["EXP_ID"] = config["run_tag"]
+    os.environ["EXP_ID"] = config["experiment_id"]
 
     from steptron.exp.base_exp import ResourceConfig
     from steptron.utils.stepmind import get_rjob_client, spawn_tasks
@@ -253,11 +262,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", type=Path, required=True,
                         help="JSON job configuration shared with the RJob worker")
+    parser.add_argument("--device", required=True, choices=SUPPORTED_GPU_DEVICES)
     parser.add_argument("--dry-run", action="store_true",
                         help="print the exact one-node submission plan without SDK/auth/platform access")
     args = parser.parse_args(argv)
     config_path = args.plan.resolve()
-    config = load_config(config_path)
+    config = load_config(config_path, args.device)
     if args.dry_run:
         print(json.dumps(submission_plan(config, config_path), indent=2, ensure_ascii=False))
         return 0

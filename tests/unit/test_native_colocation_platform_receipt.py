@@ -12,6 +12,7 @@ import pytest
 
 from tests.comparison.calibration import check_groundtruth_run
 from tests.integration.v028_h800 import submit_t07
+from tests.fixtures.v028_gpu_devices import experiment_id
 
 IMAGE = submit_t07.launcher.V028_IMAGE
 JOB_NAME = "exp-1205-162539-888466"
@@ -247,7 +248,9 @@ def test_submit_writes_launcher_receipt_before_wait_and_terminal_read(
         tmp_path, monkeypatch, mounted_config, terminal_read_fails):
     config, plan = mounted_config
     context, _ = prepared_context(tmp_path)
-    config.update(run_tag="offline-test", resources={"charged_group": "step_main"})
+    config.update(run_tag="offline-test", device="h200",
+                  experiment_id=experiment_id("h200", "offline-test"),
+                  resources={"charged_group": "step_main"})
     monkeypatch.setenv("STEPMIND_BACKEND", "rjob")
     monkeypatch.setenv("BRAINPP_ACCESS_KEY", "offline-test")
     monkeypatch.setenv("BRAINPP_SECRET_KEY", "offline-test")
