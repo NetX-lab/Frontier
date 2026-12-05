@@ -134,7 +134,7 @@ def build_plan(config: dict[str, Any] | None = None) -> dict[str, Any]:
     config = config or load_config()
     output_root = artifact_root()
     run_root = output_root / "<run-id>"
-    model_path = str(existing_worker().MODEL_ROOT / config["model"]["stem"])
+    model_path = str(existing_worker().PREPARED_ROOT / config["model"]["stem"])
     layouts = []
     for layout in config["layouts"]:
         layout_root = run_root / layout["name"]
@@ -238,6 +238,7 @@ def submit() -> int:
         raise RuntimeError("Personal RJob credentials must be initialized before submission")
     plan = build_plan()
     submitter = existing_submitter()
+    existing_worker().verify_prepared_models()
     from steptron.exp.base_exp import ResourceConfig
     from steptron.utils.stepmind import spawn_tasks
 
@@ -253,7 +254,7 @@ def submit() -> int:
         submitter.print_job_metadata(workers.rjob.meta.name)
     except Exception as error:
         print("RJOB_METADATA_READ_ERROR", f"{type(error).__name__}: {submitter.redact(str(error))}", flush=True)
-    return 0 if final_status in {"succeeded", "stopped"} else 1
+    return 0 if final_status == "succeeded" else 1
 
 
 def main() -> int:

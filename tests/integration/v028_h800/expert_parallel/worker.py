@@ -459,8 +459,9 @@ def main() -> int:
         environment_probe = vllm_worker.probe_environment(cuda_path)
         summary["environment_probe"] = environment_probe
         _check_runtime(config, environment_probe)
-        model = json.loads(vllm_worker.UPSTREAM_MANIFEST.read_text(encoding="utf-8"))["models"][config["model"]["stem"]]
-        model_path = vllm_worker.prepare_model(config["model"]["stem"], model)
+        prepared_before = vllm_worker.verify_prepared_models()
+        summary["prepared_inputs"] = {"before_run_models": vllm_worker.prepared_input_record(prepared_before)}
+        model_path = prepared_before[config["model"]["stem"]]["directory"]
         summary["model_directory"] = str(model_path)
         for layout in config["layouts"]:
             layout_root = run_root / layout["name"]
@@ -482,6 +483,8 @@ def main() -> int:
                 summary["errors"].extend(f"{layout['name']}: {message}" for message in layout_result["errors"])
             summary["layouts"][layout["name"]] = layout_result
             write_json(run_root / "summary.json", summary)
+        prepared_after = vllm_worker.verify_prepared_models()
+        summary["prepared_inputs"]["after_run_models"] = vllm_worker.prepared_input_record(prepared_after)
         summary["status"] = "succeeded" if not summary["errors"] else "failed"
     except Exception as error:
         summary["errors"].append(f"{type(error).__name__}: {error}")
