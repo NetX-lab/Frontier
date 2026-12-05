@@ -7,6 +7,8 @@ import argparse
 from collections import Counter, defaultdict
 from contextvars import ContextVar
 import json
+import importlib.abc
+import importlib.machinery
 import os
 from pathlib import Path
 import re
@@ -19,6 +21,7 @@ _RUNNER_CONTEXT: ContextVar[dict[str, Any] | None] = ContextVar("frontier_expert
 _INSTALLED = False
 _LAYER_METADATA: set[tuple[str, int | None]] = set()
 _RUNNER_METADATA: dict[int, dict[str, Any]] = {}
+_ROUTE_ORDINALS: Counter[tuple[int | None, int | None]] = Counter()
 
 
 def _layer_index(name: Any) -> int | None:
@@ -29,12 +32,9 @@ def _layer_index(name: Any) -> int | None:
 
 
 def _global_rank() -> int | None:
-    try:
-        import torch.distributed as distributed
-        if distributed.is_available() and distributed.is_initialized():
-            return int(distributed.get_rank())
-    except Exception:
-        pass
+    import torch.distributed as distributed
+    if distributed.is_available() and distributed.is_initialized():
+        return int(distributed.get_rank())
     for name in ("RANK", "VLLM_RANK", "GLOBAL_RANK"):
         value = os.environ.get(name)
         if value is not None and value.isdigit():
@@ -56,10 +56,7 @@ def _runner_metadata(runner: Any) -> dict[str, Any]:
     manager = getattr(routed, "expert_map_manager", None)
     ep_size = getattr(manager, "ep_size", None)
     ep_rank = getattr(manager, "ep_rank", None)
-    try:
-        local_experts = manager.get_local_expert_ids() if manager is not None else None
-    except Exception:
-        local_experts = None
+    local_experts = manager.get_local_expert_ids() if manager is not None else None
     return {
         "layer_name": layer_name if isinstance(layer_name, str) else None,
         "layer_id": _layer_index(layer_name),
@@ -90,17 +87,14 @@ def install_vllm_observer(output_dir: str | Path) -> None:
                 _RUNNER_METADATA[id(self)] = metadata
             layer_key = (str(metadata.get("layer_name")), rank)
             if layer_key not in _LAYER_METADATA:
-                _append_record(target_dir, rank, {"kind": "layer", "time_ns": time.monotonic_ns(), **metadata})
+                _append_record(target_dir, rank, {"kind": "layer", "time_ns": time.monotonic_ns(), "global_rank": rank, **metadata})
                 _LAYER_METADATA.add(layer_key)
         except Exception as error:
-            metadata = metadata or {}
-            try:
-                _append_record(target_dir, rank, {
-                    "kind": "observer_error", "time_ns": time.monotonic_ns(),
-                    "error": f"{type(error).__name__}: {error}",
-                })
-            except Exception:
-                pass
+            _append_record(target_dir, rank, {
+                "kind": "observer_error", "time_ns": time.monotonic_ns(),
+                "error": f"{type(error).__name__}: {error}",
+            })
+            raise
         token = _RUNNER_CONTEXT.set(metadata)
         try:
             return original_forward(self, *args, **kwargs)
@@ -108,33 +102,33 @@ def install_vllm_observer(output_dir: str | Path) -> None:
             _RUNNER_CONTEXT.reset(token)
 
     def observed_select(self: Any, hidden_states: Any, *args: Any, **kwargs: Any) -> Any:
+        metadata = _RUNNER_CONTEXT.get() or {}
+        rank = _global_rank()
+        key = (rank, metadata.get("layer_id"))
+        ordinal = _ROUTE_ORDINALS[key]
+        _ROUTE_ORDINALS[key] += 1
+        observed_at = time.monotonic_ns()
         result = original_select(self, hidden_states, *args, **kwargs)
         try:
-            topk_ids = result[1]
-            ids = topk_ids.detach().cpu().tolist()
-            metadata = _RUNNER_CONTEXT.get() or {}
+            ids = result[1].detach().cpu().tolist()
             record = {
-                "kind": "route",
-                "time_ns": time.monotonic_ns(),
-                "global_rank": _global_rank(),
+                "kind": "route", "time_ns": observed_at,
+                "observed_call_ordinal": ordinal,
+                "global_rank": rank,
                 "layer_name": metadata.get("layer_name"),
                 "layer_id": metadata.get("layer_id"),
                 "ep_size": metadata.get("ep_size"),
                 "ep_rank": metadata.get("ep_rank"),
                 "local_expert_ids": metadata.get("local_expert_ids"),
-                "input_tokens": int(hidden_states.shape[0]),
-                "topk_ids": ids,
+                "input_tokens": int(hidden_states.shape[0]), "topk_ids": ids,
             }
-            _append_record(target_dir, record["global_rank"], record)
+            _append_record(target_dir, rank, record)
         except Exception as error:
-            try:
-                _append_record(target_dir, _global_rank(), {
-                    "kind": "observer_error",
-                    "time_ns": time.monotonic_ns(),
-                    "error": f"{type(error).__name__}: {error}",
-                })
-            except Exception:
-                pass
+            _append_record(target_dir, rank, {
+                "kind": "observer_error", "time_ns": time.monotonic_ns(),
+                "error": f"{type(error).__name__}: {error}",
+            })
+            raise
         return result
 
     observed_forward.__name__ = original_forward.__name__
@@ -152,6 +146,73 @@ def install_vllm_observer(output_dir: str | Path) -> None:
         "runner_method": "vllm.model_executor.layers.fused_moe.runner.moe_runner.MoERunner.forward",
         "router_method": "vllm.model_executor.layers.fused_moe.router.fused_moe_router.FusedMoERouter.select_experts",
     })
+
+
+_RUNNER_MODULE = "vllm.model_executor.layers.fused_moe.runner.moe_runner"
+
+
+class _ObserverLoader(importlib.abc.Loader):
+    def __init__(self, loader, output_dir):
+        self.loader = loader
+        self.output_dir = output_dir
+
+    def create_module(self, spec):
+        create = getattr(self.loader, "create_module", None)
+        return create(spec) if create else None
+
+    def exec_module(self, module):
+        self.loader.exec_module(module)
+        try:
+            install_vllm_observer(self.output_dir)
+        except Exception as error:
+            _append_record(Path(self.output_dir), None, {
+                "kind": "observer_error", "time_ns": time.monotonic_ns(),
+                "error": f"observer installation: {type(error).__name__}: {error}",
+            })
+            raise
+
+
+class _ObserverFinder(importlib.abc.MetaPathFinder):
+    def __init__(self, output_dir):
+        self.output_dir = output_dir
+
+    def find_spec(self, fullname, path, target=None):
+        if fullname != _RUNNER_MODULE:
+            return None
+        spec = importlib.machinery.PathFinder.find_spec(fullname, path)
+        if spec is not None and spec.loader is not None:
+            spec.loader = _ObserverLoader(spec.loader, self.output_dir)
+        return spec
+
+
+def install_lazy_observer(output_dir: str | Path) -> None:
+    """Use the worker-probe import mechanism without importing Torch or vLLM."""
+    if not any(isinstance(finder, _ObserverFinder) for finder in sys.meta_path):
+        sys.meta_path.insert(0, _ObserverFinder(output_dir))
+
+
+def route_alignment_errors(records, expected_ranks, expected_layers):
+    """Require observed rank/layer/ordinal identity and every model participant."""
+    routes = [row for row in records if row.get("kind") == "route"]
+    errors = []
+    observed = set()
+    calls = set()
+    for row in routes:
+        rank, layer, ordinal = (row.get(name) for name in ("global_rank", "layer_id", "observed_call_ordinal"))
+        if (type(rank) is not int or not 0 <= rank < expected_ranks
+                or type(layer) is not int or not 0 <= layer < expected_layers
+                or type(ordinal) is not int or ordinal < 0):
+            errors.append(f"Unaligned route identity: rank={rank}, layer={layer}, ordinal={ordinal}")
+            continue
+        observed.add((rank, layer))
+        key = (rank, layer, ordinal)
+        if key in calls:
+            errors.append(f"Duplicate observed route call: {key}")
+        calls.add(key)
+    missing = sorted({(r, layer) for r in range(expected_ranks) for layer in range(expected_layers)} - observed)
+    if missing:
+        errors.append(f"Missing rank/layer route evidence: {missing}")
+    return errors
 
 
 def load_records(records_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -250,33 +311,20 @@ def _valid_ids(row: dict[str, Any], expert_count: int) -> list[int]:
 
 
 def _step_rows(rows: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
-    grouped: dict[tuple[int, int], list[dict[str, Any]]] = defaultdict(list)
+    grouped = defaultdict(lambda: defaultdict(list))
     unaligned_count = 0
     for row in rows:
-        rank = row.get("global_rank")
-        layer_id = row.get("layer_id")
-        if type(rank) is not int or type(layer_id) is not int:
+        rank, layer_id, ordinal = (row.get(name) for name in ("global_rank", "layer_id", "observed_call_ordinal"))
+        if any(type(value) is not int or value < 0 for value in (rank, layer_id, ordinal)):
             unaligned_count += 1
             continue
-        grouped[(rank, layer_id)].append(row)
-    sequences: dict[tuple[int, int], list[dict[str, Any]]] = {}
-    for key, values in grouped.items():
-        sequences[key] = sorted(values, key=lambda row: row.get("time_ns", 0))
-    step_count = max((len(values) for values in sequences.values()), default=0)
-    output = []
-    for step_index in range(step_count):
-        layer_rows: dict[int, list[dict[str, Any]]] = defaultdict(list)
-        for (rank, layer_id), values in sequences.items():
-            if step_index < len(values):
-                layer_rows[layer_id].append(values[step_index])
-        output.append({
-            "step_index": step_index,
-            "layers": {
-                layer_id: sorted(rows, key=lambda row: row["global_rank"])
-                for layer_id, rows in layer_rows.items()
-            },
-        })
-    return output, unaligned_count
+        grouped[ordinal][layer_id].append(row)
+    return [
+        {"step_index": ordinal, "observed_call_ordinal": ordinal,
+         "layers": {layer: sorted(values, key=lambda row: row["global_rank"])
+                    for layer, values in layers.items()}}
+        for ordinal, layers in sorted(grouped.items())
+    ], unaligned_count
 
 
 def _expert_placement(records: list[dict[str, Any]], expert_count: int) -> dict[str, Any]:
@@ -331,6 +379,7 @@ def analyze_routing(
     top_k = model_config.get("num_experts_per_tok")
     if type(expert_count) is not int or type(top_k) is not int:
         raise ValueError("model config must contain integer num_experts and num_experts_per_tok")
+    expected_layers = set(range(model_config["num_hidden_layers"]))
     compare_config = experiment["routing_comparison"]
     seed = compare_config["seed"]
     threshold = compare_config["max_total_variation_distance"]
@@ -393,11 +442,16 @@ def analyze_routing(
                         and len(map_values) == len(set(map_values))
                         and set(map_values) == set(range(expert_count))
                     )
-                    layer_is_complete = observed_ep_ranks == expected_ranks
+                    layer_is_complete = (
+                        observed_ep_ranks == expected_ranks
+                        and set(ranked_ids) == expected_ranks
+                        and len(layer_rows) == len(expected_ranks)
+                    )
                 else:
                     layer_rank_sets.append(set())
                     layer_maps_complete.append(False)
                     layer_is_complete = False
+                layer_maps_complete[-1] = layer_maps_complete[-1] and layer_is_complete
                 route_matrices_equal.append(
                     len({json.dumps(value, separators=(",", ":")) for value in ranked_ids.values()}) == 1
                     if layer_is_complete and ranked_ids else None
@@ -435,7 +489,8 @@ def analyze_routing(
             rank_totals = {rank: sum(counts.values()) for rank, counts in rank_loads.items()}
             rank_imbalance = per_rank_imbalance(rank_totals) if rank_totals else None
             complete_ep_set = (
-                bool(ep_sizes)
+                set(step["layers"]) == expected_layers
+                and bool(ep_sizes)
                 and len(ep_sizes) == 1
                 and bool(layer_rank_sets)
                 and all(ranks == set(range(next(iter(ep_sizes)))) for ranks in layer_rank_sets)
@@ -464,6 +519,8 @@ def analyze_routing(
             logical_counts_known = complete_ep_set and route_matrices_match
             steps.append({
                 "step_index": step["step_index"],
+                "observed_call_ordinal": step["observed_call_ordinal"],
+                "missing_layer_ids": sorted(expected_layers - set(step["layers"])),
                 "routed_assignments": sum(expert_counts.values()) if logical_counts_known else None,
                 "expert_counts": (
                     {str(key): expert_counts[key] for key in sorted(expert_counts)}
@@ -491,7 +548,9 @@ def analyze_routing(
         phases[phase] = {
             "route_call_count": len(phase_rows),
             "unaligned_route_call_count": unaligned_count,
-            "step_alignment_basis": "per-rank, per-layer route-call ordinal within the marked phase; vLLM does not expose an engine step ID in these observer records",
+            "step_alignment_basis": "absolute observed per-rank, per-layer call ordinal recorded before phase filtering; not an engine step ID",
+            "status": "complete" if (steps and not unaligned_count and all(
+                step["expert_counts"] is not None for step in steps)) else "incomplete",
             "step_count": len(steps),
             "steps": steps,
         }
