@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Check one finished E2E gate ground-truth run (groundtruth-run-check, after the run).
 
-  python check_groundtruth_run.py <case_dir> <run_tag> <mode>
+  python check_groundtruth_run.py <case_dir> <run_tag> <mode> [--pre-launch]
+
+For native co-location, --pre-launch checks prepared inputs without reading run
+outputs or writing a metric admission receipt.
 
 Reads the run directory `<case_dir>/runs/groundtruth_<mode>/<run_tag>/` (run
 manifest, launcher receipt, worker evidence) against the case manifest and
@@ -1059,11 +1062,136 @@ print(json.dumps({"workload": workload[0], "rows": {k: len(v) for k, v in rows.i
 
 
 
+def native_colocation_inputs(case_dir: Path, run_tag: str, mode: str, case: dict,
+                             manifest: dict, engine: dict) -> tuple[dict, dict, dict]:
+    """Check prepared inputs on the caller's host, without reading any run outputs."""
+    checks, config, trace = {}, {}, {}
+    native_check_record(checks, "run_binding", lambda: native_run_provenance(
+        mode, run_tag, case, manifest, engine, source_checkout=False))
+
+    def inputs():
+        nonlocal config
+        passed, evidence, config = native_inputs(
+            case_dir, manifest, run_tag, engine, source_hashes_required=False)
+        model = Path(config["model_dir"]).resolve(strict=True)
+        if not model.is_dir():
+            raise ValueError("Prepared model must resolve to a directory on this host")
+        if ("inputs/submission.json" in manifest["inputs_sha256"]
+                and not model.is_relative_to(case_dir.resolve())):
+            raise ValueError("Prepared submission model must remain inside its mounted case directory")
+        return passed, evidence
+
+    native_check_record(checks, "inputs_unchanged", inputs)
+
+    def pinned_trace():
+        nonlocal trace
+        if (manifest.get("schema") != "frontier.native_colocation_run.v1"
+                or case["topology"]["frontier"]["sys_arch"] != "co-location"):
+            raise ValueError("Expected a native co-location case with image-and-harness provenance")
+        required = {
+            "tests/comparison/calibration/" + name + ".py" for name in
+            ("client_metrics", "colocation_replay", "pd_replay", "pd_metrics", "pd_proxy",
+             "e2e_metrics_gap")
+        }
+        required.add("tests/comparison/dp_placement_pp/vllm_replay.py")
+        harness, _ = native_harness_pinned(manifest, required)
+        code = """import json, pathlib, sys
+frontier_root, harness, case, manifest_path = sys.argv[1:5]
+sys.path.insert(0, frontier_root)
+sys.path.insert(0, harness)
+from tests.comparison.calibration.pd_replay import canonical_workload
+from tests.comparison.calibration.colocation_replay import validate_engine
+from vllm_replay import adapter_record, server_command, server_env
+case = pathlib.Path(case)
+manifest = json.loads(pathlib.Path(manifest_path).read_text())
+engine = json.loads((case / manifest["engine_config"]).read_text())
+config = json.loads((case / manifest["execution_config"]).read_text())
+model_dir = pathlib.Path(config["model_dir"])
+version, _ = validate_engine(engine, model_dir)
+submission = (json.loads((case / "inputs/submission.json").read_text())
+              if "inputs/submission.json" in manifest["inputs_sha256"] else {})
+# Zero is the unassigned port in a command template; no socket or server is started.
+for port in submission.get("ports", [0]):
+    server_command(engine, model_dir, port)
+server_env("clean", engine, pathlib.Path(manifest_path).parent / "run", {})
+workload = canonical_workload(case / manifest["trace_dir"])
+if workload[0]["schema"] != "frontier.canonical_trace_workload.v1":
+    raise ValueError("Co-location requires the canonical trace workload")
+print(json.dumps({"workload": workload[0],
+                  "pinned_image": adapter_record(version)["native_reference"]["image"]}))
+"""
+        manifest_path = case_dir / "runs" / f"groundtruth_{mode}" / run_tag / "run_manifest.json"
+        read = subprocess.run(
+            [sys.executable, "-I", "-B", "-c", code, str(Path(__file__).resolve().parents[3]),
+             harness, str(case_dir), str(manifest_path)],
+            check=True, capture_output=True, text=True)
+        trace = json.loads(read.stdout)
+        return True, "Clean pinned harness validated the canonical trace, native engine/model and command/environment templates"
+
+    native_check_record(checks, "harness_pinned_and_trace", pinned_trace)
+
+    def deployment():
+        from tests.comparison.calibration.pd_replay import canonical_trace_warmup
+
+        resources = manifest["resources"]
+        tp = engine["tensor_parallel_size"]
+        if (any(type(resources[name]) is not int or resources[name] <= 0
+                for name in ("gpus", "gpu", "replica"))
+                or resources["gpus"] != resources["gpu"] * resources["replica"]
+                or type(tp) is not int or tp <= 0 or resources["gpu"] % tp):
+            raise ValueError("GPU allocation must contain complete single-node TP servers")
+        count = resources["gpus"] // tp
+        if resources["image"] != engine["native_reference"]["image"] or resources["image"] != trace["pinned_image"]:
+            raise ValueError("Run image differs from the pinned native adapter")
+        workload = trace["workload"]
+        warmup = canonical_trace_warmup(workload["generator"])
+        if (workload["warmup"]["num_requests_per_repetition"] < count
+                or (warmup is not None and warmup[1] % count)):
+            raise ValueError("Warm-up count/stride does not cover the declared server count")
+        if "inputs/submission.json" in manifest["inputs_sha256"]:
+            from tests.comparison.calibration.native_colocation_launcher import validate_job_config, run_tags
+
+            submission = json.loads((case_dir / "inputs/submission.json").read_text())
+            layout = validate_job_config(submission)
+            if (layout["servers"] != count or layout["engine"] != engine
+                    or manifest["layout"] != config["layout"] or config["layout"] != submission["layout"]
+                    or (run_tag, config["qps"]) not in run_tags(submission)
+                    or any(resources[name] != value for name, value in submission["resources"].items())):
+                raise ValueError("Frozen submission differs from the prepared deployment")
+            ports = submission.get("ports")
+            if ports is not None and (len(ports) != count or len(set(ports)) != count
+                    or any(type(port) is not int or not 0 < port < 65536 for port in ports)):
+                raise ValueError("Configured HTTP ports must be valid, unique and match the server count")
+            devices = submission.get("device_ids")
+            if devices is not None and (len(devices) != resources["gpu"]
+                    or len(set(map(str, devices))) != len(devices)):
+                raise ValueError("Configured device IDs must be unique and match the node GPU allocation")
+        return True, f"Pinned image, engine and {count} single-node TP servers match prepared inputs"
+
+    native_check_record(checks, "prepared_deployment", deployment)
+    return checks, config, trace
+
+
+def check_colocation_prelaunch(case_dir: Path, run_tag: str, mode: str = "clean") -> dict:
+    """Return a pre-launch verdict; this is never a clean metric admission receipt."""
+    checks = {}
+    try:
+        case = yaml.safe_load((case_dir / "manifest.yaml").read_text())
+        manifest = json.loads((case_dir / "runs" / f"groundtruth_{mode}" / run_tag / "run_manifest.json").read_text())
+        engine = json.loads((case_dir / manifest["engine_config"]).read_text())
+        checks, _, _ = native_colocation_inputs(case_dir, run_tag, mode, case, manifest, engine)
+    except (Exception, SystemExit) as error:
+        checks["prepared_inputs"] = verdict(False, f"UNVERIFIED: {type(error).__name__}: {error}")
+    return {"phase": "pre-launch", "run_tag": run_tag, "checks": checks,
+            "status": "PASS" if checks and all(value.startswith("PASS") for value in checks.values()) else "FAIL"}
+
+
 def check_native_colocation(case_dir: Path, run_dir: Path, run_tag: str, mode: str,
                             case: dict, manifest: dict, request_ids: dict, engine: dict) -> dict:
     """Admit a native v0.28 co-location replay through its per-server launch receipts."""
-    checks, config, summary, repetitions, records, workload, launches = {}, {}, {}, {}, [], None, []
-    fresh_pinned_image = None
+    checks, config, prepared = native_colocation_inputs(case_dir, run_tag, mode, case, manifest, engine)
+    summary, repetitions, records, launches = {}, {}, [], []
+    workload, fresh_pinned_image = prepared.get("workload"), prepared.get("pinned_image")
     manifest_path = run_dir / "run_manifest.json"
     native_run = run_dir / "run"
 
@@ -1073,28 +1201,11 @@ def check_native_colocation(case_dir: Path, run_dir: Path, run_tag: str, mode: s
     def read_output(path):
         return native_read_output(path, manifest_path)
 
-    record("run_binding", lambda: native_run_provenance(
-        mode, run_tag, case, manifest, engine, source_checkout=False))
-
-    def inputs():
-        nonlocal config
-        passed, evidence, config = native_inputs(case_dir, manifest, run_tag, engine,
-                                                 source_hashes_required=False)
-        return passed, evidence
-
-    record("inputs_unchanged", inputs)
-
     def harness_readers():
         nonlocal workload, fresh_pinned_image
-        if manifest.get("schema") != "frontier.native_colocation_run.v1":
-            raise ValueError("Co-location run requires image-and-harness provenance schema")
-        required = {
-            "tests/comparison/calibration/" + name + ".py" for name in
-            ("client_metrics", "colocation_replay", "pd_replay", "pd_metrics", "pd_proxy",
-             "e2e_metrics_gap")
-        }
-        required.add("tests/comparison/dp_placement_pp/vllm_replay.py")
-        harness, _ = native_harness_pinned(manifest, required)
+        if not checks["harness_pinned_and_trace"].startswith("PASS"):
+            raise ValueError("Prepared harness/trace validation failed")
+        harness = manifest["harness_worktree"]
         code = """import json, pathlib, sys
 frontier_root, harness, run, trace = sys.argv[1:5]
 sys.path.insert(0, frontier_root)
@@ -1533,6 +1644,10 @@ def check(case_dir: Path, run_tag: str, mode: str) -> dict:
 
 def main() -> int:
     case_dir, run_tag, mode = Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3]
+    if sys.argv[4:] == ["--pre-launch"]:
+        result = check_colocation_prelaunch(case_dir, run_tag, mode)
+        print(json.dumps(result, ensure_ascii=False))
+        return 0 if result["status"] == "PASS" else 1
     result = check(case_dir, run_tag, mode)
     status_path = case_dir / "analysis" / f"run_check_status.groundtruth_{mode}.json"
     status = json.loads(status_path.read_text()) if status_path.exists() else {

@@ -220,13 +220,44 @@ def _wait_for_terminal(workers: Any) -> str:
         time.sleep(POLL_INTERVAL_SECONDS)
 
 
+def prepare_and_check(config: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Prepare once so a checked dry run can be submitted with the same frozen inputs."""
+    from tests.comparison.calibration.check_groundtruth_run import check_colocation_prelaunch
+
+    prepared, results = [], []
+    try:
+        root = Path(config["run_root"]).resolve()
+        index = root / "prepared_runs.json"
+        prepared = (json.loads(index.read_text())["runs"] if index.exists()
+                    else launcher.prepare_job(config))
+        if [row["run_tag"] for row in prepared] != [tag for tag, _ in launcher.run_tags(config)]:
+            raise ValueError("Prepared run index differs from the submission plan")
+        for row in prepared:
+            case = root / row["run_tag"]
+            run = case / "runs/groundtruth_clean" / row["run_tag"]
+            if (Path(row["case_dir"]).resolve() != case or Path(row["run_dir"]).resolve() != run
+                    or Path(row["manifest_path"]).resolve() != run / "run_manifest.json"):
+                raise ValueError("Prepared run paths differ from the submission plan")
+            if any(path.name != "run_manifest.json" for path in run.iterdir()):
+                raise ValueError("Prepared run already has launch/output artifacts; use a new run root")
+            launcher._verify_frozen_inputs(case, run / "run_manifest.json", config)
+            results.append(check_colocation_prelaunch(case, row["run_tag"]))
+    except (Exception, SystemExit) as error:
+        results.append({"status": "FAIL", "error": f"{type(error).__name__}: {error}"})
+    return prepared, {"phase": "pre-launch", "runs": results,
+                      "status": "PASS" if results and all(row["status"] == "PASS" for row in results) else "FAIL"}
+
+
 def submit(config: dict[str, Any], config_path: Path) -> int:
     if os.environ.get("STEPMIND_BACKEND") != "rjob":
         raise RuntimeError("Initialize StepMind with STEPMIND_BACKEND=rjob before submission")
     if not os.environ.get("BRAINPP_ACCESS_KEY") or not os.environ.get("BRAINPP_SECRET_KEY"):
         raise RuntimeError("Personal RJob credentials must be initialized before submission")
     check_submission_paths(config, config_path)
-    prepared = launcher.prepare_job(config)
+    prepared, prelaunch = prepare_and_check(config)
+    print("PRELAUNCH_CHECKS", json.dumps(prelaunch, sort_keys=True), flush=True)
+    if prelaunch["status"] != "PASS":
+        return 1
     print("PREPARED_RUNS", json.dumps([row["run_tag"] for row in prepared]), flush=True)
 
     command = worker_command(config_path.resolve(), config["device"])
@@ -269,8 +300,10 @@ def main(argv: list[str] | None = None) -> int:
     config_path = args.plan.resolve()
     config = load_config(config_path, args.device)
     if args.dry_run:
-        print(json.dumps(submission_plan(config, config_path), indent=2, ensure_ascii=False))
-        return 0
+        _, prelaunch = prepare_and_check(config)
+        plan = submission_plan(config, config_path) | {"prelaunch": prelaunch}
+        print(json.dumps(plan, indent=2, ensure_ascii=False))
+        return 0 if prelaunch["status"] == "PASS" else 1
     return submit(config, config_path)
 
 

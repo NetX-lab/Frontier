@@ -256,7 +256,8 @@ def test_submit_writes_launcher_receipt_before_wait_and_terminal_read(
     monkeypatch.setenv("BRAINPP_SECRET_KEY", "offline-test")
     # submit changes cwd; monkeypatch restores it after the test.
     monkeypatch.chdir(submit_t07.REPO_ROOT)
-    monkeypatch.setattr(submit_t07.launcher, "prepare_job", lambda config: [context])
+    monkeypatch.setattr(submit_t07, "prepare_and_check", lambda config: (
+        [context], {"phase": "pre-launch", "status": "PASS"}))
     monkeypatch.setattr(submit_t07, "resource_arguments", lambda *args: {"resolved_command": "offline"})
     workers = SimpleNamespace(rjob=SimpleNamespace(meta=SimpleNamespace(name=JOB_NAME)))
     for name in ("steptron", "steptron.exp", "steptron.exp.base_exp",

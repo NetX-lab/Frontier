@@ -195,8 +195,9 @@ def make_pinned_harness(root: Path, monkeypatch) -> Path:
 @pytest.mark.parametrize("device", ["h200", "h800"])
 def test_submitter_dry_run_lists_named_layout_without_stepmind(
         tmp_path, monkeypatch, capsys, model, layout, servers, tp, ep, run_kind, device):
-    harness = tmp_path / "uninspected-harness"
-    harness.mkdir()
+    harness = make_pinned_harness(tmp_path, monkeypatch)
+    monkeypatch.setattr(check_groundtruth_run, "sys", SimpleNamespace(
+        executable=os.environ.get("FRONTIER_PYTHON", sys.executable)))
     qps = [50.0, 100.0] if run_kind == "sizing" else [50.0]
     config, config_path = make_config(
         tmp_path / f"{model}-{layout}-{run_kind}", harness, model=model, layout=layout,
@@ -217,6 +218,8 @@ def test_submitter_dry_run_lists_named_layout_without_stepmind(
     plan = json.loads(capsys.readouterr().out)
 
     assert plan["mode"] == "dry-run"
+    assert plan["prelaunch"]["status"] == "PASS", plan["prelaunch"]
+    assert all(row["phase"] == "pre-launch" for row in plan["prelaunch"]["runs"])
     assert (plan["model"], plan["layout"], plan["run_kind"]) == (model, layout, run_kind)
     assert plan["pinned_image"] == vllm_replay.V028_IMAGE
     assert plan["resources"]["gpu"] == 8
