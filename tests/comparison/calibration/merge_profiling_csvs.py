@@ -32,8 +32,10 @@ Without `--publish`, the output directory must not exist. It is assembled
 beside its target and renamed into place, with `merge_receipt.json` and then
 `COMPLETE` written last.
 
-With `--publish`, `--run-dir` may repeat. Each source must belong to exactly
-one run and every source and base must pass strict provenance admission.
+With `--publish`, `--run-dir` may repeat. Qualify a source as
+`@INDEX::PATH` to select the run at that zero-based position in the repeated
+`--run-dir` arguments. An unqualified path must be recorded by exactly one
+supplied run. Every source and base must pass strict provenance admission.
 Tables publish as Route 1 staged generations, one generation per producer
 family, using the parents' attested offline lineage. The merge receipt stays
 inside the generation. Only named base tables are extended; their bytes are
@@ -75,6 +77,12 @@ COLLECTIVE_MEASUREMENTS = frozenset({
     "median_us", "mean_us", "std_us", "min_us", "max_us", "p10_us", "p90_us",
     "launch_median_us", "queue_held_fraction", "last_entry_median_us",
 })
+COLLECTIVE_BACKEND_COLUMNS = frozenset({
+    "concurrent_dp_rails", "timing_domain", "useful_tokens_per_dp_rank",
+    "padded_tokens_per_dp_rank", "group_ranks", "participating_ranks", "group_rows",
+})
+COLLECTIVE_INFORMATIONAL_COLUMNS = frozenset({"dtypes", "columns", "communicator"})
+COLLECTIVE_PROJECTION_COLUMNS = COLLECTIVE_BACKEND_COLUMNS | COLLECTIVE_INFORMATIONAL_COLUMNS
 
 
 def is_measurement(column: str) -> bool:
@@ -93,7 +101,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--table", nargs="+", action="append", required=True, metavar=("NAME", "SOURCE"),
-        help="output file name, then its sources as paths relative to --run-dir",
+        help="output file name, then sources relative to --run-dir; with --publish, "
+        "qualify a source as @INDEX::PATH to select that zero-based position in "
+        "the repeated --run-dir arguments; "
+        "unqualified paths must be recorded by exactly one supplied run",
     )
     args = parser.parse_args(argv)
     if not args.publish and len(args.run_dir) != 1:
@@ -143,9 +154,107 @@ def measurements(row: dict) -> dict:
     return {key: value for key, value in row.items() if is_measurement(key) and value}
 
 
+def configured_gpus_per_node(source_path: Path, location: str) -> int:
+    """Read the measured server width from the benchmark's own plan artifact."""
+    plan_path = source_path.parent / "plan.json"
+    try:
+        plan = json.loads(plan_path.read_text())
+        gpus_per_node = plan["config"]["gpus_per_node"]
+    except (OSError, json.JSONDecodeError, KeyError, TypeError) as error:
+        raise ValueError(
+            f"{location} violates group_ranks: {plan_path} has no config.gpus_per_node"
+        ) from error
+    if type(gpus_per_node) is not int or gpus_per_node < 1:
+        raise ValueError(
+            f"{location} violates group_ranks: {plan_path} config.gpus_per_node "
+            "must be a positive integer"
+        )
+    return gpus_per_node
+
+
+def collective_projection_row(row: dict, location: str, gpus_per_node: int,
+                              columns: list[str]) -> dict:
+    """Check backend-visible assumptions before dropping producer metadata."""
+    rails = row.get("concurrent_dp_rails")
+    if rails not in (None, "", 1, "1"):
+        raise ValueError(f"{location} violates concurrent_dp_rails: expected one rail, got {rails!r}")
+
+    if row.get("timing_domain") != "device" and row.get("op") != "cpu_all_reduce":
+        raise ValueError(
+            f"{location} violates timing_domain: expected device timing for {row.get('op')!r}"
+        )
+
+    try:
+        tokens = tuple(int(value) for value in row["tokens_per_dp_rank"].split("/"))
+        if not tokens or any(value < 0 for value in tokens):
+            raise ValueError("tokens must be a non-empty list of non-negative integers")
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"{location} has invalid tokens_per_dp_rank") from error
+
+    for column in ("useful_tokens_per_dp_rank", "padded_tokens_per_dp_rank"):
+        try:
+            actual = tuple(int(value) for value in row[column].split("/"))
+        except (KeyError, TypeError, ValueError) as error:
+            raise ValueError(f"{location} violates {column}: expected {tokens}") from error
+        if actual != tokens:
+            raise ValueError(f"{location} violates {column}: expected {tokens}, got {actual}")
+
+    try:
+        group_size = int(row["group_size"])
+        groups = json.loads(row["group_ranks"])
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"{location} violates group_ranks: unreadable groups or group_size") from error
+    valid_groups = (
+        row.get("group") == "tp"
+        and group_size > 0
+        and gpus_per_node % group_size == 0
+        and isinstance(groups, list)
+        and bool(groups)
+        and all(
+            isinstance(group, list)
+            and len(group) == group_size
+            and all(type(rank) is int and rank >= 0 for rank in group)
+            and group == list(range(group[0], group[0] + group_size))
+            and len({rank // gpus_per_node for rank in group}) == 1
+            for group in groups
+        )
+    )
+    ranks = [rank for group in groups for rank in group] if isinstance(groups, list) else []
+    if not valid_groups or len(set(ranks)) != len(ranks):
+        raise ValueError(
+            f"{location} violates group_ranks: expected disjoint contiguous TP groups "
+            f"within {gpus_per_node}-device nodes, with TP size dividing the node width"
+        )
+
+    try:
+        participants = [int(value) for value in row["participating_ranks"].split("/")]
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(f"{location} violates participating_ranks: unreadable rank list") from error
+    if len(set(participants)) != len(participants) or set(participants) != set(ranks):
+        raise ValueError(
+            f"{location} violates participating_ranks: ranks do not match group_ranks"
+        )
+
+    group_rows = row.get("group_rows")
+    if group_rows not in (None, ""):
+        try:
+            matches_tokens = int(group_rows) == max(tokens)
+        except (TypeError, ValueError):
+            matches_tokens = False
+        if not matches_tokens:
+            raise ValueError(
+                f"{location} violates group_rows: expected empty or {max(tokens)}, got {group_rows!r}"
+            )
+
+    # dtypes, columns and communicator are diagnostics only; the source run
+    # retains them while the network table keeps its historical schema.
+    return {column: row[column] for column in columns}
+
+
 def merge_table(
-    sources: list[tuple[str, Path, str | None]], base: Path | None, base_sha256: str | None,
-    *, preserve_base: bool = False,
+    sources: list[tuple[str, Path, str | None, Path]], base: Path | None,
+    base_sha256: str | None, *, preserve_base: bool = False,
+    project_collective_rows: bool = False,
 ):
     columns: list[str] = []
     rows: list[dict] = []
@@ -162,18 +271,29 @@ def merge_table(
         provenance["base"] = {"path": str(base), "sha256": base_sha256, "output_rows": [0, len(rows)]}
         provenance["repeated_base_rows"] = []
     first_seen: dict[tuple, str] = {}
-    for source, path, recorded_sha256 in sources:
+    for source, path, recorded_sha256, source_path in sources:
         digest = sha256(path)
         if recorded_sha256 != digest:
             raise ValueError(f"{source} is not the file the run published")
         with path.open(newline="") as handle:
             reader = csv.DictReader(handle)
-            if preserve_base and base is not None and set(reader.fieldnames) != set(columns):
+            project = (
+                project_collective_rows
+                and preserve_base
+                and base is not None
+                and set(reader.fieldnames) == (set(columns) | COLLECTIVE_PROJECTION_COLUMNS)
+            )
+            if (preserve_base and base is not None
+                    and set(reader.fieldnames) != set(columns) and not project):
                 raise ValueError(f"{source} columns differ from base header {base}")
-            columns += [column for column in reader.fieldnames if column not in columns]
+            if not project:
+                columns += [column for column in reader.fieldnames if column not in columns]
+            gpus_per_node = configured_gpus_per_node(source_path, source) if project else None
             start = len(rows)
             for line, row in enumerate(reader, start=2):
                 location = f"{source}:{line}"
+                if project:
+                    row = collective_projection_row(row, location, gpus_per_node, columns)
                 if not measurements(row):
                     raise ValueError(f"{location} has no measurement")
                 key = identity(row)
@@ -244,6 +364,33 @@ def agree_metadata(inputs: list[AdmittedInput], *, per_table: bool = True) -> di
     return agreed
 
 
+def select_source(source: str, runs: list[tuple[Path, dict[str, str]]]) -> tuple[Path, str, str]:
+    """Resolve a manifest-relative source and retain the run that owns it."""
+    if source.startswith("@") and "::" in source:
+        selector, run_source = source[1:].split("::", 1)
+        if not selector.isascii() or not selector.isdecimal() or not run_source:
+            raise ValueError(f"invalid run-qualified source {source!r}; expected @INDEX::PATH")
+        index = int(selector)
+        if index >= len(runs):
+            raise ValueError(
+                f"{source} selects run index {index}, but only {len(runs)} runs were supplied"
+            )
+        run, entries = runs[index]
+        if run_source not in entries:
+            raise ValueError(f"{run_source} is not recorded by run index {index} ({run})")
+        return run, run_source, entries[run_source]
+
+    owners = [(run, entries[source]) for run, entries in runs if source in entries]
+    if len(owners) != 1:
+        raise ValueError(
+            f"{source} is recorded by {len(owners)} runs; "
+            f"matching runs: {[str(run) for run, _ in owners]}; "
+            f"supplied runs: {[str(run) for run, _ in runs]}"
+        )
+    run, digest = owners[0]
+    return run, source, digest
+
+
 def publish_tables(args: argparse.Namespace) -> int:
     runs = [(run, published_csvs(run)) for run in args.run_dir]
     policy = AdmissionPolicy.strict()
@@ -255,32 +402,28 @@ def publish_tables(args: argparse.Namespace) -> int:
         admitted_sources = []
         located = []
         for source in sources:
-            owners = [(run, entries[source]) for run, entries in runs if source in entries]
-            if len(owners) != 1:
-                raise ValueError(
-                    f"{source} is recorded by {len(owners)} runs; "
-                    f"matching runs: {[str(run) for run, _ in owners]}; "
-                    f"supplied runs: {[str(run) for run, _ in runs]}"
-                )
-            run, digest = owners[0]
-            if sha256(run / source) != digest:
-                raise ValueError(f"{run / source} is not the file the run published")
-            admitted = admit_path(run / source, policy=policy)
+            run, run_source, digest = select_source(source, runs)
+            if sha256(run / run_source) != digest:
+                raise ValueError(f"{run / run_source} is not the file the run published")
+            admitted = admit_path(run / run_source, policy=policy)
             if admitted.sha256 != digest:
-                raise ValueError(f"{run / source} admission differs from the file the run published")
+                raise ValueError(f"{run / run_source} admission differs from the file the run published")
             admitted_sources.append(admitted)
-            located.append((source, admitted.resolved_path, digest))
+            located.append((run, run_source, admitted.resolved_path, digest, run / run_source))
         base = None
         if args.base_dir and ((args.base_dir / name).exists() or (args.base_dir / name).is_symlink()):
             base = admit_path(args.base_dir / name, policy=policy)
         inputs = ([base] if base is not None else []) + admitted_sources
         metadata = agree_metadata(inputs)
         columns, rows, receipt = merge_table(
-            located, base.resolved_path if base is not None else None,
+            [(source, path, digest, source_path)
+             for _, source, path, digest, source_path in located],
+            base.resolved_path if base is not None else None,
             base.sha256 if base is not None else None, preserve_base=True,
+            project_collective_rows=(metadata["producer_family"] == "collectives" and name == "summary.csv"),
         )
-        for entry, admitted, (run_source, _, _) in zip(receipt["sources"], admitted_sources, located):
-            entry["run_dir"] = str(next(run for run, entries in runs if run_source in entries))
+        for entry, admitted, (run, _, _, _, _) in zip(receipt["sources"], admitted_sources, located):
+            entry["run_dir"] = str(run)
             entry["admission"] = admitted.to_canonical_dict()
         if base is not None:
             receipt["base"]["admission"] = base.to_canonical_dict()
@@ -383,7 +526,8 @@ def main(argv: list[str] | None = None) -> int:
     base = supplement_tables(args.base_dir) if args.base_dir else {}
     merged = {
         name: merge_table(
-            [(source, run_dir / source, recorded.get(source)) for source in named.get(name, [])],
+            [(source, run_dir / source, recorded.get(source), run_dir / source)
+             for source in named.get(name, [])],
             args.base_dir / name if name in base else None, base.get(name),
         )
         for name in [*base, *(name for name in named if name not in base)]
