@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -71,7 +72,7 @@ def deployment_instances(config: dict, engine: dict, inherited_env: dict) -> lis
 
 
 
-def server_launch_record(index: int, endpoint: str, host: str, devices: list[str],
+def server_launch_record(index: int, endpoint: str, host: str, node: str, devices: list[str],
                          command: list[str], env_set: dict, engine_config_sha256: str) -> dict:
     """Capture the native identity and exact launch inputs for one local server."""
     versions = {
@@ -85,6 +86,7 @@ def server_launch_record(index: int, endpoint: str, host: str, devices: list[str
         "index": index,
         "endpoint": endpoint,
         "host": host,
+        "node": node,
         "devices": devices,
         "server_command": command,
         "server_env_set": env_set,
@@ -293,7 +295,8 @@ def main(argv: list[str] | None = None) -> int:
                     env["CUDA_VISIBLE_DEVICES"] = ",".join(instance["devices"])
                     command = server_command(engine, args.model_dir, instance["port"])
                     launch_record = server_launch_record(
-                        index, instance["endpoint"], instance["host"], instance["devices"], command,
+                        index, instance["endpoint"], instance["host"], socket.gethostname(),
+                        instance["devices"], command,
                         env_set | {"CUDA_VISIBLE_DEVICES": env["CUDA_VISIBLE_DEVICES"]},
                         engine_config_sha256)
                     (server_dir / "launch.json").write_text(

@@ -761,7 +761,7 @@ def native_harness_pinned(manifest: dict, required: set[str]) -> tuple[str, str]
     return harness, commit
 
 
-def native_platform(manifest_path: Path, manifest: dict, read_output, expected_hosts: set[str]) -> tuple[bool, str]:
+def native_platform(manifest_path: Path, manifest: dict, read_output, expected_nodes: set[str]) -> tuple[bool, str]:
     receipt = read_output(manifest_path.parent / "platform_terminal_receipt.json")
     launcher = read_output(manifest_path.parent / "launcher_receipt.json")
     if (launcher["rjob_name"] != receipt["job"]
@@ -778,7 +778,7 @@ def native_platform(manifest_path: Path, manifest: dict, read_output, expected_h
             or receipt["charged_group"] != resources["charged_group"]
             or receipt["status"]["phase"] != "Succeeded" or task["replicas"] != resources["replica"]
             or len(replicas) != resources["replica"]
-            or {r["node"] for r in replicas} != expected_hosts or finished < written
+            or {r["node"] for r in replicas} != expected_nodes or finished < written
             or not task["resources"]
             or any(int(r["limits"]["nvidia.com/gpu"]) != resources["gpu"] for r in task["resources"])):
         raise ValueError("Platform terminal status, creator or resources disagree")
@@ -1191,7 +1191,8 @@ print(json.dumps({
             endpoint_host = urlsplit(launch["endpoint"]).hostname
             if (launch["schema"] != "frontier.native_colocation_server_launch.v1"
                     or launch["index"] != index or launch["endpoint"] != instance["endpoint"]
-                    or launch["engine_config_sha256"] != config_hash or endpoint_host != launch["host"]):
+                    or launch["engine_config_sha256"] != config_hash or endpoint_host != launch["host"]
+                    or not isinstance(launch.get("node"), str) or not launch["node"]):
                 raise ValueError(f"Invalid launch identity or engine arguments for server {index}")
             devices = launch["devices"]
             if (not isinstance(devices, list) or len(devices) != engine["tensor_parallel_size"]
@@ -1209,21 +1210,21 @@ print(json.dumps({
         version_sets = {tuple(launch["versions"][name] for name in version_names) for launch in launches}
         if len(version_sets) != 1:
             raise ValueError("Installed vLLM, torch, triton and flashinfer versions differ across servers")
-        devices_by_host, inventory_by_host = {}, {}
+        devices_by_node, inventory_by_node = {}, {}
         for launch in launches:
-            host = launch["host"]
+            node = launch["node"]
             devices = set(launch["devices"])
-            if devices_by_host.setdefault(host, set()) & devices:
-                raise ValueError(f"Native servers on {host} claim overlapping GPU devices")
-            devices_by_host[host].update(devices)
+            if devices_by_node.setdefault(node, set()) & devices:
+                raise ValueError(f"Native servers on node {node} claim overlapping GPU devices")
+            devices_by_node[node].update(devices)
             inventory = tuple(line for line in launch["nvidia_smi"].splitlines() if line.startswith("GPU "))
-            if host in inventory_by_host and inventory_by_host[host] != inventory:
-                raise ValueError(f"Native server GPU inventories differ on {host}")
-            inventory_by_host[host] = inventory
-            if len(devices_by_host[host]) > len(inventory):
-                raise ValueError(f"Native servers on {host} claim more GPUs than nvidia-smi reports")
+            if node in inventory_by_node and inventory_by_node[node] != inventory:
+                raise ValueError(f"Native server GPU inventories differ on node {node}")
+            inventory_by_node[node] = inventory
+            if len(devices_by_node[node]) > len(inventory):
+                raise ValueError(f"Native servers on node {node} claim more GPUs than nvidia-smi reports")
         return True, (f"{count} launch records; PP1/DP1 without KV transfer; image and engine hash pinned; "
-                      f"versions {next(iter(version_sets))}; distinct devices by host; GPU count/type verified")
+                      f"versions {next(iter(version_sets))}; distinct devices and inventories by node; GPU count/type verified")
 
     record("server_launch_records", server_evidence)
 
@@ -1278,7 +1279,7 @@ print(json.dumps({
 
     record("idle_boundaries", idle)
     record("terminal_status", lambda: native_platform(
-        manifest_path, manifest, read_output, {launch["host"] for launch in launches}))
+        manifest_path, manifest, read_output, {launch["node"] for launch in launches}))
     return {
         "checked_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "check_record": "written after the run; native pre-launch evidence is the run manifest "

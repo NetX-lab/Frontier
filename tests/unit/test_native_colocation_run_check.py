@@ -99,6 +99,7 @@ def server_sample(engine: dict, engine_hash: str, model_dir: Path, run_dir: Path
         "index": index,
         "endpoint": endpoint,
         "host": endpoint_parts.hostname,
+        "node": f"node{index}",
         "devices": ["0"],
         "server_command": vllm_replay.server_command(engine, model_dir, endpoint_parts.port),
         "server_env_set": env_set | {"CUDA_VISIBLE_DEVICES": "0"},
@@ -309,7 +310,7 @@ def make_case(root: Path, harness: Path, *, kv_transfer: bool = False,
     }
     write_json(run_dir / "launcher_receipt.json", launcher)
     replicas = []
-    for index, host in enumerate(("host0", "host1")):
+    for index, host in enumerate(("node0", "node1")):
         replicas.append({
             "name": f"fixture-{index}",
             "node": host,
@@ -374,6 +375,9 @@ def test_colocation_run_check_accepts_pinned_native_server_evidence(tmp_path, pi
     "placement_mismatch",
     "cold_warmup",
     "cold_readiness",
+    "wrong_node",
+    "device_overlap",
+    "endpoint_host_mismatch",
 ])
 def test_colocation_run_check_rejects_invalid_native_server_evidence(
         tmp_path, pinned_harness, monkeypatch, fault):
@@ -421,6 +425,26 @@ def test_colocation_run_check_rejects_invalid_native_server_evidence(
         launch["server_command"][index] = "31"
         write_json(launch_path, launch)
         _, result = run_check(fixture, monkeypatch)
+    elif fault == "wrong_node":
+        launch_path = fixture["run_dir"] / "run/server_01/launch.json"
+        launch = json.loads(launch_path.read_text())
+        launch["node"] = "unexpected-node"
+        write_json(launch_path, launch)
+        _, result = run_check(fixture, monkeypatch)
+    elif fault == "device_overlap":
+        launch_path = fixture["run_dir"] / "run/server_01/launch.json"
+        launch = json.loads(launch_path.read_text())
+        launch["node"] = "node0"
+        node_inventory_path = fixture["run_dir"] / "run/server_00/launch.json"
+        launch["nvidia_smi"] = json.loads(node_inventory_path.read_text())["nvidia_smi"]
+        write_json(launch_path, launch)
+        _, result = run_check(fixture, monkeypatch)
+    elif fault == "endpoint_host_mismatch":
+        launch_path = fixture["run_dir"] / "run/server_01/launch.json"
+        launch = json.loads(launch_path.read_text())
+        launch["host"] = "different-host"
+        write_json(launch_path, launch)
+        _, result = run_check(fixture, monkeypatch)
     elif fault == "placement_mismatch":
         formal = next(row for row in fixture["records"] if row["segment"] == "formal")
         formal["server_index"] = 1 - formal["server_index"]
@@ -441,6 +465,9 @@ def test_colocation_run_check_rejects_invalid_native_server_evidence(
         "placement_mismatch": "request_placement",
         "cold_warmup": "warm_servers",
         "cold_readiness": "warm_servers",
+        "wrong_node": "terminal_status",
+        "device_overlap": "server_launch_records",
+        "endpoint_host_mismatch": "server_launch_records",
     }[fault]
     assert result["checks"][failing_check].startswith("FAIL"), result["checks"]
 

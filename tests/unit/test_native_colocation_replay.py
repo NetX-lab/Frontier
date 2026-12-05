@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import socket
 import os
 from pathlib import Path
 import subprocess
@@ -207,6 +208,7 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
                     "index": index,
                     "endpoint": endpoint,
                     "host": parsed.hostname,
+                    "node": socket.gethostname(),
                     "devices": [str(index)],
                     "server_command": vllm_replay.server_command(engine, model_dir, parsed.port),
                     "server_env_set": env_set | {"CUDA_VISIBLE_DEVICES": str(index)},
@@ -275,6 +277,8 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
             assert launch["schema"] == "frontier.native_colocation_server_launch.v1"
             assert launch["index"] == index
             assert launch["endpoint"] == endpoints[index]
+            assert launch["host"] == urlsplit(endpoints[index]).hostname
+            assert launch["node"] == socket.gethostname()
             assert launch["devices"] == [str(index)]
             assert launch["versions"] == {"vllm": "0.28.0", "torch": "2.13.0+cu130",
                                            "triton": "3.7.1", "flashinfer": "0.6.16.post3"}
