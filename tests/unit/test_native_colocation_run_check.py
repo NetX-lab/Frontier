@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import csv
 import hashlib
 import json
 import os
@@ -211,27 +210,6 @@ def make_case(root: Path, harness: Path, *, kv_transfer: bool = False,
     trace_dir = root / "inputs/trace"
     build(trace_dir, **(TRACE_SETTINGS if trace_settings is None else trace_settings))
     request_ids = json.loads((trace_dir / "request_ids.json").read_text())
-    if cold == "class":
-        # Keep the trace and native records consistent, but give server 0 no last-class warm-up.
-        classes = trace_settings["warmup_prompt_length_classes"]
-        for row in request_ids["rows"]:
-            if (row["role"] == "warmup" and row["frontier_request_id"] % 2 == 0
-                    and row["num_prefill_tokens"] >= classes[-1]["min"]):
-                row["num_prefill_tokens"] = classes[0]["min"]
-        write_json(trace_dir / "request_ids.json", request_ids)
-        for name in ("trace.csv", "warmup_pool.csv"):
-            with (trace_dir / name).open(newline="") as stream:
-                reader = csv.DictReader(stream)
-                fields, rows = reader.fieldnames, list(reader)
-            for csv_row, row in zip(rows, request_ids["rows"]):
-                csv_row["num_prefill_tokens"] = row["num_prefill_tokens"]
-            with (trace_dir / name).open("w", newline="") as stream:
-                writer = csv.DictWriter(stream, fieldnames=fields)
-                writer.writeheader()
-                writer.writerows(rows)
-        (trace_dir / "SHA256SUMS").write_text("".join(
-            f"{digest(trace_dir / name)}  {name}\n"
-            for name in ("manifest.json", "trace.csv", "request_ids.json", "warmup_pool.csv")))
     workload = canonical_workload(trace_dir)
     engine = engine_config(kv_transfer=kv_transfer)
     engine_path = root / "inputs/engine.json"
@@ -262,6 +240,15 @@ def make_case(root: Path, harness: Path, *, kv_transfer: bool = False,
                  for index in range(2)}
     endpoints = [instance["endpoint"] for instance in instances.values()]
     records = client_rows(request_ids, workload, endpoints)
+    if cold == "class":
+        # Corrupt completed replay placement while keeping the canonical trace valid.
+        classes = trace_settings["warmup_prompt_length_classes"]
+        for row in records:
+            if (row["segment"] == "warmup" and row["server_index"] == 0
+                    and row["num_prefill_tokens"] >= classes[-1]["min"]):
+                row["server_index"] = 1
+                row["server_endpoint"] = endpoints[1]
+                row["completion_url"] = endpoints[1] + "/v1/completions"
     if cold == "warmup":
         records.remove(next(row for row in records if row["repeat"] == 1
                             and row["server_index"] == 0 and row["segment"] == "warmup"))

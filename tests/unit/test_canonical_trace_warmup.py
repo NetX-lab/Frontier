@@ -1,6 +1,7 @@
 """Versioned warm-up placement and observed per-server prompt-class coverage."""
 
 import asyncio
+import csv
 import json
 
 import pytest
@@ -61,6 +62,60 @@ def test_v2_refuses_invalid_class_configuration_before_writing(tmp_path, changes
     with pytest.raises(ValueError, match="Warm-up"):
         build(trace, **(SETTINGS | changes))
     assert not trace.exists()
+
+
+@pytest.mark.parametrize("fault", ["classes", "stride", "both", "incompatible_stride", "too_few"])
+def test_launcher_rejects_invalid_warmup_before_preparation(tmp_path, fault):
+    from tests.comparison.calibration import native_colocation_launcher as launcher
+    from tests.unit.test_native_colocation_launcher import make_config
+
+    config, _ = make_config(tmp_path, tmp_path / "unused_harness")
+    workload = config["workload"]
+    if fault in ("classes", "both"):
+        workload.pop("warmup_prompt_length_classes")
+    if fault in ("stride", "both"):
+        workload.pop("warmup_server_stride")
+    if fault == "incompatible_stride":
+        workload.update(warmup_server_stride=6, num_warmup_requests=24)
+    if fault == "too_few":
+        workload["num_warmup_requests"] = 23
+    for validate in (launcher.validate_job_config, launcher.prepare_job):
+        with pytest.raises(ValueError, match="[Ww]arm-up"):
+            validate(config)
+    assert not (tmp_path / "runs").exists()
+
+
+@pytest.mark.parametrize(("index", "prompt"), [(0, 1024), (8, 512), (16, 2047), (24, 4096)])
+def test_reader_rejects_wrong_warmup_class_with_consistent_hashes(tmp_path, index, prompt):
+    trace = tmp_path / "trace"
+    build(trace, **SETTINGS)
+    identities = json.loads((trace / "request_ids.json").read_text())
+    identities["rows"][index]["num_prefill_tokens"] = prompt
+    write_json(trace / "request_ids.json", identities)
+    refresh_checksum(trace, "request_ids.json")
+    for name in ("trace.csv", "warmup_pool.csv"):
+        path = trace / name
+        with path.open(newline="") as stream:
+            reader = csv.DictReader(stream)
+            fields, rows = reader.fieldnames, list(reader)
+        rows[index]["num_prefill_tokens"] = prompt
+        with path.open("w", newline="") as stream:
+            writer = csv.DictWriter(stream, fieldnames=fields)
+            writer.writeheader()
+            writer.writerows(rows)
+        refresh_checksum(trace, name)
+    with pytest.raises(ValueError, match=f"warm-up row {index}.*declared prompt class"):
+        canonical_workload(trace)
+
+
+def test_v1_reader_preserves_random_warmup_placement(tmp_path):
+    trace = tmp_path / "trace"
+    build(trace, **{key: value for key, value in SETTINGS.items()
+                   if key not in ("warmup_prompt_length_classes", "warmup_server_stride")})
+    manifest, formal, warmup = canonical_workload(trace)
+    assert manifest["generator"]["algorithm"] == "python_random_expovariate_and_uniform_integer_v1"
+    assert len(formal) == SETTINGS["num_formal_requests"]
+    assert len(warmup) == SETTINGS["num_warmup_requests"]
 
 
 @pytest.mark.parametrize(("prompt", "expected"), [

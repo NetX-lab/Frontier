@@ -27,6 +27,7 @@ SCHEMA = "frontier.native_colocation_job.v1"
 sys.path[:0] = [str(REPO_ROOT), str(CALIBRATION_DIR), str(DP_REPLAY_DIR)]
 from build_canonical_trace_workload import build as build_trace  # noqa: E402
 from vllm_replay import V028_IMAGE  # noqa: E402
+from tests.comparison.calibration.pd_replay import canonical_trace_warmup  # noqa: E402
 from tests.fixtures.v028_gpu_devices import (  # noqa: E402
     SUPPORTED_GPU_DEVICES, experiment_id, get_gpu_device,
 )
@@ -188,6 +189,15 @@ def validate_job_config(config: dict[str, Any]) -> dict[str, Any]:
     elif len(qps_values) != 1:
         raise ValueError("clean-repeats requires exactly one qps_value")
     layout = LAYOUTS[model][layout_name]
+    _, stride = canonical_trace_warmup({
+        "algorithm": "python_random_expovariate_and_uniform_integer_v2",
+        "prompt_tokens": {"min": workload["prompt_min_tokens"], "max": workload["prompt_max_tokens"]},
+        "num_warmup_requests": workload["num_warmup_requests"],
+        "warmup_prompt_length_classes": workload.get("warmup_prompt_length_classes"),
+        "warmup_server_stride": workload.get("warmup_server_stride"),
+    })
+    if stride % layout["servers"]:
+        raise ValueError("Server count must divide the declared warm-up server stride")
     for key in ("model_config", "engine_config"):
         if not Path(config[key]).is_file():
             raise ValueError(f"Required input file does not exist: {config[key]}")
@@ -215,13 +225,6 @@ def _case_manifest(case_id: str, run_generation: str, model: str, layout: str) -
         "layout": layout,
         "topology": {"frontier": {"sys_arch": "co-location"}},
     }
-
-
-def _trace_settings(workload: dict[str, Any], qps: float) -> dict[str, Any]:
-    return {key: workload[key] for key in (
-        "seed", "num_formal_requests", "num_warmup_requests", "prompt_min_tokens",
-        "prompt_max_tokens", "output_min_tokens", "output_max_tokens", "repetitions",
-    )} | {"qps": qps}
 
 
 def prepare_job(config: dict[str, Any]) -> list[dict[str, Any]]:
