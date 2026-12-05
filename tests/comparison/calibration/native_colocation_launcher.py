@@ -387,10 +387,13 @@ def _verify_frozen_inputs(case_dir: Path, manifest_path: Path, config: dict[str,
                if sha256_file(Path(name) if Path(name).is_absolute() else case_dir / name) != expected]
     if changed:
         raise ValueError(f"Prepared inputs changed after the run manifest was written: {changed}")
-    harness = harness_identity(Path(manifest["harness_worktree"]))
-    if (harness["commit"] != manifest["harness_commit"] or harness["branch"] != manifest["harness_branch"]
-            or harness["sha256"] != manifest["harness_sha256"]):
-        raise ValueError("Committed clean harness changed after the run manifest was written")
+    expected_files = RUN_CHECK_FILES + RUNNER_FILES
+    if set(manifest["harness_sha256"]) != set(expected_files):
+        raise ValueError("Prepared harness file set differs from the required worker files")
+    harness_root = Path(manifest["harness_worktree"])
+    hashes = {name: sha256_file(harness_root / name) for name in expected_files}
+    if hashes != manifest["harness_sha256"]:
+        raise ValueError("Prepared harness changed after the run manifest was written")
     saved_submission = json.loads((case_dir / "inputs/submission.json").read_text(encoding="utf-8"))
     if saved_submission != config:
         raise ValueError("Worker submission config differs from the pre-launch frozen copy")
