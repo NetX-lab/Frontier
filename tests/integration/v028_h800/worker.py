@@ -28,7 +28,7 @@ if str(GPU_DEVICE_MODULE_DIR) not in sys.path:
 from v028_gpu_devices import DEVICE_ENV, SUPPORTED_GPU_DEVICES, get_gpu_device
 from parse_engine_log import parse_engine_log
 from prepared_inputs import PREPARED_ROOT, verify_prepared_models
-from vllm_worker_probe import RECEIPT_ENV, validate_lm_head_receipts
+from vllm_worker_probe import RECEIPT_ENV, validate_lm_head_receipts, validate_initialization_receipts
 
 
 TASK_ROOT = Path(__file__).resolve().parent
@@ -393,6 +393,16 @@ def run_case(
             expected_vocab_size,
             layout["tensor_parallel_size"],
         )
+        initialization_receipts = [
+            json.loads(path.read_text())
+            for path in sorted(lm_head_receipt_dir.glob("initialized-tp-*-pid-*.json"))
+        ]
+        initialized = validate_initialization_receipts(
+            initialization_receipts, layout["tensor_parallel_size"])
+        result["initialization_evidence"] = initialized
+        if initialized["status"] != "verified":
+            result["errors"].extend(initialized["errors"])
+            result["status"] = "failed"
     return result
 
 

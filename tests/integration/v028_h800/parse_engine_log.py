@@ -23,7 +23,7 @@ def first_match(patterns: tuple[str, ...], text: str, convert: Callable[[str], A
 
 
 def parse_int(value: str) -> int:
-    return int(value.replace("_", ""))
+    return int(value.replace("_", "").replace(",", ""))
 
 
 def parse_bool(value: str) -> bool:
@@ -66,6 +66,7 @@ def parse_engine_log(text: str) -> dict[str, Any]:
     )
     compilation_mode = first_match(
         (
+            r"compilation_config\s*=\s*\{[^\n]*?['\"]mode['\"]\s*:\s*<CompilationMode\.([A-Za-z0-9_]+)",
             r"compilation_config\s*=\s*CompilationConfig\([^\n]*?\bmode\s*=\s*<[^>]*?\.([A-Za-z0-9_]+)",
             r"compilation_config\s*=\s*CompilationConfig\([^\n]*?\bmode\s*=\s*CompilationMode\.([A-Za-z0-9_]+)",
             r"compilation_config\s*=\s*CompilationConfig\([^\n]*?\bmode\s*=\s*['\"]([A-Za-z0-9_.+-]+)['\"]",
@@ -80,6 +81,7 @@ def parse_engine_log(text: str) -> dict[str, Any]:
 
     graph_mode = first_match(
         (
+            r"['\"]cudagraph_mode['\"]\s*:\s*<CUDAGraphMode\.([A-Za-z0-9_]+)",
             r"cudagraph_mode\s*=\s*<[^>]*?\.([A-Za-z0-9_]+)",
             r"cudagraph_mode\s*=\s*CUDAGraphMode\.([A-Za-z0-9_]+)",
             r"cudagraph_mode\s*=\s*['\"]([A-Za-z0-9_.+-]+)['\"]",
@@ -90,6 +92,7 @@ def parse_engine_log(text: str) -> dict[str, Any]:
     )
     capture_sizes = first_match(
         (
+            r"['\"]cudagraph_capture_sizes['\"]\s*:\s*(\[[^\]]*\])",
             r"cudagraph_capture_sizes\s*=\s*(\[[^\]]*\])",
             r"(?:cuda_graph_)?capture_sizes\s*=\s*(\[[^\]]*\])",
             r"CUDA graph capture sizes\s*[:=]\s*([^\n]+)",
@@ -107,7 +110,8 @@ def parse_engine_log(text: str) -> dict[str, Any]:
         parse_bool,
     )
     fuse_allreduce_rms = first_match(
-        (r"\bfuse_allreduce_rms\s*=\s*(True|False)\b",),
+        (r"\bfuse_allreduce_rms\s*=\s*(True|False)\b",
+         r"['\"]fuse_allreduce_rms['\"]\s*:\s*(True|False)\b"),
         config_text,
         parse_bool,
     )
@@ -131,7 +135,7 @@ def parse_engine_log(text: str) -> dict[str, Any]:
     )
     kv_cache_tokens = first_match(
         (
-            r"GPU KV cache size\s*:\s*([\d_]+)\s+tokens",
+            r"GPU KV cache size\s*:\s*([\d_,]+)\s+tokens",
             r"KV cache tokens\s*[:=]\s*([\d_]+)",
         ),
         text,
@@ -146,10 +150,10 @@ def parse_engine_log(text: str) -> dict[str, Any]:
         float,
     )
     max_num_seqs = first_match(
-        (r"\bmax_num_seqs\s*=\s*(\d+)",), config_text or text, parse_int
+        (r"\bmax_num_seqs\s*=\s*(\d+)",), text, parse_int
     )
     max_num_batched_tokens = first_match(
-        (r"\bmax_num_batched_tokens\s*=\s*(\d+)",), config_text or text, parse_int
+        (r"\bmax_num_batched_tokens\s*=\s*(\d+)",), text, parse_int
     )
     chunked_prefill = first_match(
         (
