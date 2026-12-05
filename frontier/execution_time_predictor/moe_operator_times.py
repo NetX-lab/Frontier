@@ -26,7 +26,7 @@ from frontier.operators.families import (
     is_moe_operator_ep_agnostic,
     resolve_moe_operator_tp_key,
 )
-from frontier.operators.sequence_parallel_moe import moe_dispatch
+from frontier.operators.sequence_parallel_moe import moe_dispatch, rank_tensor_bytes, supports_ranked_collectives
 from frontier.profiling.collectives.vllm_forward_collectives import (
     DTYPE_BYTES,
     bytes_per_row,
@@ -312,23 +312,30 @@ class MoeOperatorTimes:
         )
         hidden = self._model_config.embedding_dim
         activation_dtype = self._model_config.torch_dtype
-        dispatch_row_bytes = bytes_per_row(*step5_dispatch_row(
+        columns, dtypes = step5_dispatch_row(
             hidden,
             self._replica_config.router_topk,
             activation_dtype,
             group_size,
             self._model_config.get_model_architecture_profile(),
-        ))
+        )
         rows = shape.num_tokens_across_dp
-        return {
-            "expert_parallel_alltoall_dispatch": self._cc_backend.predict_dp_rows(
-                "allgather", rows, dispatch_row_bytes, shape.cuda_graph, "ATTN_DP",
-            ),
-            "expert_parallel_alltoall_combine": self._cc_backend.predict_dp_rows(
-                "reduce_scatter", rows, hidden * DTYPE_BYTES[activation_dtype],
-                shape.cuda_graph, "ATTN_DP",
-            ),
-        }
+        backend = self._cc_backend
+        ranked = supports_ranked_collectives(backend)
+        if ranked:
+            # Measured DP curves need the token counts and row width.
+            measured_backend_for = getattr(backend, "measured_backend_for", None)
+            ranked = not callable(measured_backend_for) or measured_backend_for("ATTN_DP", len(rows)) is None
+
+        def price(operation, columns, dtypes):
+            if ranked:
+                widths = tuple(c * DTYPE_BYTES[d] for c, d in zip(columns, dtypes))
+                return backend.predict_ranked_collective(operation, rank_tensor_bytes(rows, widths), len(rows),
+                    cluster_type=getattr(self, "_cluster_type", None), comm_domain="ATTN_DP", cuda_graph=shape.cuda_graph)
+            return backend.predict_dp_rows(operation, rows, bytes_per_row(columns, dtypes), shape.cuda_graph, "ATTN_DP")
+
+        return {"expert_parallel_alltoall_dispatch": price("allgather", columns, dtypes),
+                "expert_parallel_alltoall_combine": price("reduce_scatter", (hidden,), (activation_dtype,))}
 
     def _get_effective_moe_total_tokens(self, batch: Batch) -> int:
         effective_tokens = int(
