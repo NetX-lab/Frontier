@@ -1,21 +1,35 @@
 # Qwen3 expert-parallel semantics on vLLM 0.28.0
 
-`plan.py --dry-run` prints the complete single-node plan. It reads the pinned image, StepMind resource defaults, cloud-volume mount and dummy-model directory from Ticket 01; it does not import the StepMind SDK or call the platform. `plan.py --submit` is the later submission entry point.
+The `tests/integration/v028_h800` directory and `cache/v028_h800_t01` cache name serve both H200 and H800. Pass the selected device to each submission entry point; the shared table in `tests/fixtures/v028_gpu_devices.py` supplies the platform tag, charged group, expected GPU name, artifact root, Frontier device names and experiment ID.
 
-The worker runs TP2/EP2, TP4/EP4 and TP8/EP8 sequentially on one 8-GPU H800 node. For every layout it runs two separate servers:
+Ticket 01 dry-run example:
+
+```bash
+python tests/integration/v028_h800/submit_t01.py --device h200 --dry-run
+```
+
+Ticket 16 prints the complete single-node plan without importing the StepMind SDK or calling the platform. It reads the pinned image, resource defaults, cloud-volume mount and dummy-model directory from Ticket 01:
+
+```bash
+python tests/integration/v028_h800/expert_parallel/plan.py --device h200 --dry-run
+```
+
+Use `--device h800` to select H800. `plan.py --submit` takes the same required device argument. The selected device is passed to the worker through `FRONTIER_V028_DEVICE` in the job environment.
+
+The worker runs TP2/EP2, TP4/EP4 and TP8/EP8 sequentially on one 8-GPU node of the selected device. For every layout it runs two separate servers:
 
 - `clean`: D2 defaults, explicit dummy weights, prefix caching off, DP 1 and expert parallel enabled. It captures one profiler window for prefill, one for a mixed prefill/decode interval and one for pure decode with vLLM 0.28.0 `profiler_config`.
 - `diagnostic`: the same request sequence with `--enforce-eager`. `sitecustomize.py` installs the observer only when `FRONTIER_EXPERT_ROUTING_OUTPUT` is set. It copies router-selected expert IDs after selection without changing them or choosing a routing distribution.
 
-All durable files go under `/mnt/codesign-exp/ycfeng/frontier_v028_h800/expert_parallel/<run-id>/`. The worker prints the run ID and writes `summary.json`. After the RJob ends, run one CPU analysis command for all three layouts:
+All durable files go under `<artifact-root>/expert_parallel/<run-id>/`, where the shared device table selects the artifact root. The worker prints the run ID and writes `summary.json`. After the RJob ends, run one CPU analysis command for all three layouts:
 
 ```bash
 /data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python \
   tests/integration/v028_h800/expert_parallel/trace.py analyze-run \
-  --run-root /mnt/codesign-exp/ycfeng/frontier_v028_h800/expert_parallel/<run-id> \
+  --run-root <artifact-root>/expert_parallel/<run-id> \
   --experiment-config tests/integration/v028_h800/expert_parallel/experiment.json \
   --model-config data/config/models/qwen3-a3b-30b-moe.json \
-  --output /mnt/codesign-exp/ycfeng/frontier_v028_h800/expert_parallel/<run-id>/analysis.json
+  --output <artifact-root>/expert_parallel/<run-id>/analysis.json
 ```
 
 The output is written to `analysis.json` on the cloud volume. The trace report includes per-trace and combined SHA-256 hashes; logged parallel configuration; collective kernel names, operation, process group, participant count, payload and implementation classification; all-to-all and dispatch/combine evidence; and graph evidence for each phase. Missing trace metadata is `unknown`. The routing report includes the observed local expert map for each layer, per-step expert counts when the EP ranks recorded the same route matrix, per-rank EP loads and max-to-mean imbalance, and total-variation-distance comparisons against Frontier's existing `balanced` and `random` implementations. Partial rank coverage or differing route matrices remain explicit in the report.

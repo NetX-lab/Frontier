@@ -18,6 +18,17 @@ TASK_DIR = Path(__file__).resolve().parent
 T01_DIR = TASK_DIR.parent
 CONFIG_PATH = TASK_DIR / "experiment.json"
 PYTHON = sys.executable
+GPU_DEVICE_MODULE_DIR = ROOT / "tests" / "fixtures"
+if str(GPU_DEVICE_MODULE_DIR) not in sys.path:
+    sys.path.insert(0, str(GPU_DEVICE_MODULE_DIR))
+
+from v028_gpu_devices import (
+    DEVICE_ENV,
+    SUPPORTED_GPU_DEVICES,
+    cuda_compat_export,
+    experiment_id,
+    get_gpu_device,
+)
 
 
 def load_config(path: Path = CONFIG_PATH) -> dict[str, Any]:
@@ -83,8 +94,8 @@ def existing_worker():
     return _load_module("v028_t01_worker", T01_DIR / "worker.py")
 
 
-def artifact_root() -> Path:
-    return Path(existing_worker().ARTIFACT_ROOT) / "expert_parallel"
+def artifact_root(device: str) -> Path:
+    return Path(get_gpu_device(device)["artifact_root"]) / "expert_parallel"
 
 
 def build_server_command(
@@ -130,9 +141,10 @@ def request_sequence(config: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def build_plan(config: dict[str, Any] | None = None) -> dict[str, Any]:
+def build_plan(device: str, config: dict[str, Any] | None = None) -> dict[str, Any]:
+    selected_device = get_gpu_device(device)
     config = config or load_config()
-    output_root = artifact_root()
+    output_root = artifact_root(device)
     run_root = output_root / "<run-id>"
     model_path = str(existing_worker().PREPARED_ROOT / config["model"]["stem"])
     layouts = []
@@ -166,10 +178,11 @@ def build_plan(config: dict[str, Any] | None = None) -> dict[str, Any]:
         })
 
     submitter = existing_submitter()
-    resources = submitter.resource_arguments()
+    resources = submitter.resource_arguments(device=device)
     resources["gpu"] = config["node_gpu_count"]
     command_body = (
         "set -euo pipefail; "
+        f"{cuda_compat_export(device)}"
         f"cd {shlex.quote(str(ROOT))}; "
         f"exec python3 {shlex.quote(str(TASK_DIR / 'worker.py'))}"
     )
@@ -177,11 +190,15 @@ def build_plan(config: dict[str, Any] | None = None) -> dict[str, Any]:
     resources["command"] = "{COMMAND}"
     return {
         "schema_version": config["schema_version"],
+        "device": device,
+        "experiment_id": experiment_id(device, "t16"),
+        "platform_tag": selected_device["platform_tag"],
+        "charged_group": selected_device["charged_group"],
         "submission": {
             "resource_constructor_arguments": resources,
             "spawn_tasks_arguments": {
                 "command": command,
-                "charged_group": submitter.CHARGED_GROUP,
+                "charged_group": selected_device["charged_group"],
                 "use_image": True,
                 "code_mount_point": str(ROOT),
             },
@@ -189,7 +206,10 @@ def build_plan(config: dict[str, Any] | None = None) -> dict[str, Any]:
         "artifact_root": str(output_root),
         "run_root": str(run_root),
         "worker_entrypoint": str(TASK_DIR / "worker.py"),
-        "submit_command": f"STEPMIND_BACKEND=rjob {PYTHON} {TASK_DIR / 'plan.py'} --submit",
+        "submit_command": (
+            f"STEPMIND_BACKEND=rjob {PYTHON} {TASK_DIR / 'plan.py'} "
+            f"--device {device} --submit"
+        ),
         "analysis_command": [
             PYTHON, str(TASK_DIR / "trace.py"), "analyze-run",
             "--run-root", str(run_root),
@@ -225,18 +245,20 @@ def build_plan(config: dict[str, Any] | None = None) -> dict[str, Any]:
             },
             {
                 "source": "vllm/config/kernel.py:176; vllm/model_executor/layers/fused_moe/oracle/unquantized.py:62-73,284-291; vllm/model_executor/layers/fused_moe/experts/triton_moe.py:59-83; vllm/model_executor/layers/fused_moe/runner/moe_runner.py:534-555",
-                "expectation": "the model config is unquantized BF16 and KernelConfig.moe_backend defaults to auto. On H800 (SM90), vLLM orders Triton ahead of FlashInfer for unquantized MoE; TritonExperts is modular, so MoERunner is expected to call FusedMoERouter.select_experts and the diagnostic observer should record routes. Confirm the selected backend in the engine log and route records; the worker fails the diagnostic run if it records no routes.",
+                "expectation": "the model config is unquantized BF16 and KernelConfig.moe_backend defaults to auto. On SM90, vLLM orders Triton ahead of FlashInfer for unquantized MoE; TritonExperts is modular, so MoERunner is expected to call FusedMoERouter.select_experts and the diagnostic observer should record routes. Confirm the selected backend in the engine log and route records; the worker fails the diagnostic run if it records no routes.",
             },
         ],
     }
 
 
-def submit() -> int:
+def submit(device: str) -> int:
+    get_gpu_device(device)
     if os.environ.get("STEPMIND_BACKEND") != "rjob":
         raise RuntimeError("Initialize StepMind first; STEPMIND_BACKEND must be rjob")
     if not os.environ.get("BRAINPP_ACCESS_KEY") or not os.environ.get("BRAINPP_SECRET_KEY"):
         raise RuntimeError("Personal RJob credentials must be initialized before submission")
-    plan = build_plan()
+    plan = build_plan(device)
+    os.environ["EXP_ID"] = plan["experiment_id"]
     submitter = existing_submitter()
     existing_worker().verify_prepared_models()
     from steptron.exp.base_exp import ResourceConfig
@@ -257,15 +279,21 @@ def submit() -> int:
     return 0 if final_status == "succeeded" else 1
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--device",
+        required=True,
+        choices=SUPPORTED_GPU_DEVICES,
+        help="GPU device used for this run",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="print the complete plan without importing the StepMind SDK")
     mode.add_argument("--submit", action="store_true", help="submit the planned 8-GPU RJob")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.submit:
-        return submit()
-    print(json.dumps(build_plan(), indent=2, ensure_ascii=False))
+        return submit(args.device)
+    print(json.dumps(build_plan(args.device), indent=2, ensure_ascii=False))
     return 0
 
 
