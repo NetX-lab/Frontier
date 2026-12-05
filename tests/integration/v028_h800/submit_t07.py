@@ -178,6 +178,7 @@ def platform_terminal_receipt(client: Any, job_name: str) -> dict[str, Any]:
         container_statuses = replica_status.get("containerStatuses") or []
         replicas.append({
             "node": replica_status.get("nodeName"),
+            "host_ip": replica_status.get("hostIP"),
             "phase": replica_status.get("phase"),
             "containers": [_container_receipt(container) for container in container_statuses],
         })

@@ -764,7 +764,13 @@ def native_harness_pinned(manifest: dict, required: set[str]) -> tuple[str, str]
     return harness, commit
 
 
-def native_platform(manifest_path: Path, manifest: dict, read_output, expected_nodes: set[str]) -> tuple[bool, str]:
+def native_platform(
+    manifest_path: Path,
+    manifest: dict,
+    read_output,
+    expected_nodes: set[str],
+    expected_node_host_ips: set[tuple[str, str]] | None = None,
+) -> tuple[bool, str]:
     receipt = read_output(manifest_path.parent / "platform_terminal_receipt.json")
     launcher = read_output(manifest_path.parent / "launcher_receipt.json")
     if (launcher["rjob_name"] != receipt["job"]
@@ -785,6 +791,14 @@ def native_platform(manifest_path: Path, manifest: dict, read_output, expected_n
             or not task["resources"]
             or any(int(r["limits"]["nvidia.com/gpu"]) != resources["gpu"] for r in task["resources"])):
         raise ValueError("Platform terminal status, creator or resources disagree")
+    if expected_node_host_ips is not None and len(expected_nodes) > 1:
+        observed_node_host_ips = {(row.get("node"), row.get("host_ip")) for row in replicas}
+        if (any(not node or not host_ip for node, host_ip in observed_node_host_ips)
+                or observed_node_host_ips != expected_node_host_ips):
+            raise ValueError(
+                "Platform node/host_ip bindings disagree with native launch endpoint identities: "
+                f"expected={sorted(expected_node_host_ips)!r}, observed={sorted(observed_node_host_ips)!r}"
+            )
     for replica in replicas:
         if replica["phase"] != "Succeeded" or not replica["containers"]:
             raise ValueError("Platform replica did not succeed")
@@ -1210,11 +1224,11 @@ def check_native_colocation(case_dir: Path, run_dir: Path, run_tag: str, mode: s
 frontier_root, harness, run, trace = sys.argv[1:5]
 sys.path.insert(0, frontier_root)
 sys.path.insert(0, harness)
-from urllib.parse import urlsplit
+import hashlib
 from tests.comparison.calibration.pd_replay import canonical_workload
 from tests.comparison.calibration.client_metrics import native_client_rows
 sys.path.insert(0, str(pathlib.Path(harness) / "tests/comparison/dp_placement_pp"))
-from vllm_replay import adapter_record, server_command, server_env
+from vllm_replay import adapter_record
 run, trace = map(pathlib.Path, (run, trace))
 workload = canonical_workload(trace)
 request_ids = json.loads((trace / "request_ids.json").read_text())
@@ -1223,17 +1237,36 @@ manifest = json.loads((run / "run_manifest.json").read_text())
 case = run.parents[2]
 config = json.loads((case / manifest["execution_config"]).read_text())
 engine = json.loads((case / manifest["engine_config"]).read_text())
+summary = json.loads((run / "run" / "replay_summary.json").read_text())
+engine_hash = hashlib.sha256((case / manifest["engine_config"]).read_bytes()).hexdigest()
+from tests.comparison.calibration.colocation_replay import validate_server_launch
+expected_directories = set()
 commands = {}
-for path in sorted((run / "run").glob("server_*/launch.json")):
-    launch = json.loads(path.read_text())
-    endpoint = urlsplit(launch["endpoint"])
-    server_dir = path.parent
-    command = server_command(engine, pathlib.Path(config["model_dir"]), endpoint.port)
-    _, env_set = server_env("clean", engine, server_dir, {})
-    expected_env = env_set | {"CUDA_VISIBLE_DEVICES": ",".join(launch["devices"])}
-    commands[str(launch["index"])] = (
-        launch["server_command"][1:] == command[1:]
-        and launch["server_env_set"] == expected_env)
+for raw_key, instance in sorted(summary["instances"].items(), key=lambda item: int(item[0])):
+    index = int(raw_key)
+    key = f"server_{index:02d}"
+    expected_directories.add(key)
+    try:
+        relative_path = pathlib.Path(instance["launch_record"])
+        path = run / relative_path
+        if not path.is_file():
+            raise FileNotFoundError(
+                f"missing launch record for server {index}: {relative_path}"
+            )
+        launch = json.loads(path.read_text())
+        validate_server_launch(
+            launch, engine, pathlib.Path(config["model_dir"]), path.parent,
+            expected_index=index, expected_endpoint=instance["endpoint"],
+            expected_engine_config_sha256=engine_hash,
+        )
+        commands[key] = True
+    except Exception as error:
+        commands[key] = f"server {index}: {type(error).__name__}: {error}"
+for path in sorted((run / "run").glob("server_*")):
+    if path.is_dir() and path.name not in expected_directories:
+        commands[path.name] = (
+            f"unexpected server directory {path.name} is not listed in replay summary"
+        )
 print(json.dumps({
     "workload": workload[0],
     "formal_rows": sum(len(rows_for_repeat) for rows_for_repeat in rows.values()),
@@ -1250,7 +1283,7 @@ print(json.dumps({
         parsed = json.loads(read.stdout)
         workload = parsed["workload"]
         fresh_pinned_image = parsed["pinned_image"]
-        return (bool(parsed["commands"]) and all(parsed["commands"].values()),
+        return (bool(parsed["commands"]) and all(value is True for value in parsed["commands"].values()),
                 f"Actual clean pinned canonical_workload/native_client_rows: "
                 f"{parsed['repeat_count']} repeats, {parsed['formal_rows']} formal rows; "
                 f"native server commands/environments: {parsed['commands']}")
@@ -1286,6 +1319,8 @@ print(json.dumps({
 
     def server_evidence():
         nonlocal launches
+        from tests.comparison.calibration.colocation_replay import validate_server_launch
+
         count = summary["replica_count"]
         expected_indices = list(range(count))
         if (set(summary["instances"]) != {str(index) for index in expected_indices}
@@ -1306,13 +1341,16 @@ print(json.dumps({
             if (instance["index"] != index or instance["launch_record"] != expected_path
                     or instance["lifecycle_owner"] not in ("local", "external")):
                 raise ValueError(f"Replay summary does not bind server {index} to its launch record")
-            launch = read_output(run_dir / instance["launch_record"])
-            endpoint_host = urlsplit(launch["endpoint"]).hostname
-            if (launch["schema"] != "frontier.native_colocation_server_launch.v1"
-                    or launch["index"] != index or launch["endpoint"] != instance["endpoint"]
-                    or launch["engine_config_sha256"] != config_hash or endpoint_host != launch["host"]
-                    or not isinstance(launch.get("node"), str) or not launch["node"]):
-                raise ValueError(f"Invalid launch identity or engine arguments for server {index}")
+            try:
+                launch = read_output(run_dir / instance["launch_record"])
+                validate_server_launch(
+                    launch, engine, Path(config["model_dir"]),
+                    (run_dir / instance["launch_record"]).parent,
+                    expected_index=index, expected_endpoint=instance["endpoint"],
+                    expected_engine_config_sha256=config_hash,
+                )
+            except (Exception, SystemExit) as error:
+                raise ValueError(f"server {index}: {type(error).__name__}: {error}") from error
             devices = launch["devices"]
             if (not isinstance(devices, list) or len(devices) != engine["tensor_parallel_size"]
                     or len(set(devices)) != len(devices) or any(not isinstance(device, str) for device in devices)):
@@ -1342,7 +1380,9 @@ print(json.dumps({
             inventory_by_node[node] = inventory
             if len(devices_by_node[node]) > len(inventory):
                 raise ValueError(f"Native servers on node {node} claim more GPUs than nvidia-smi reports")
-        return True, (f"{count} launch records; PP1/DP1 without KV transfer; image and engine hash pinned; "
+        return True, (f"{count} launch records; run checker verified PP1/DP1 without KV transfer and pinned image; "
+                      "run-checker validator accepted index, endpoint, engine hash, node/endpoint identity, "
+                      "bind host, command and environment; "
                       f"versions {next(iter(version_sets))}; distinct devices and inventories by node; GPU count/type verified")
 
     record("server_launch_records", server_evidence)
@@ -1410,8 +1450,12 @@ print(json.dumps({
                                     (("formal", ("warmup", "formal")),))
 
     record("idle_boundaries", idle)
+    launch_nodes = {launch["node"] for launch in launches}
+    launch_node_host_ips = {(launch["node"], urlsplit(launch["endpoint"]).hostname)
+                            for launch in launches}
     record("terminal_status", lambda: native_platform(
-        manifest_path, manifest, read_output, {launch["node"] for launch in launches}))
+        manifest_path, manifest, read_output, launch_nodes,
+        launch_node_host_ips if len(launch_nodes) > 1 else None))
     return {
         "checked_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "check_record": "written after the run; native pre-launch evidence is the run manifest "

@@ -138,10 +138,12 @@ def test_replay_rejects_fewer_warmup_rows_than_servers(tmp_path):
             32768, 0.0, 1.0, 0.01))
 
 
-@pytest.mark.parametrize("lifecycle_owner", ["attached", "local"])
+@pytest.mark.parametrize("lifecycle_owner,bind_host", [
+    ("attached", "127.0.0.1"), ("attached", "0.0.0.0"), ("local", "127.0.0.1"),
+])
 @pytest.mark.parametrize("class_warmup", [False, True])
 def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
-        tmp_path, monkeypatch, lifecycle_owner, class_warmup):
+        tmp_path, monkeypatch, lifecycle_owner, bind_host, class_warmup):
     if class_warmup:
         trace_dir = tmp_path / "trace"
         build(trace_dir, **(TRACE_SETTINGS | {
@@ -155,7 +157,7 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
         trace_dir = make_trace(tmp_path / "trace")
     trace_rows = json.loads((trace_dir / "request_ids.json").read_text(encoding="utf-8"))["rows"]
     engine_path = tmp_path / "engine.json"
-    write_json(engine_path, engine_config())
+    write_json(engine_path, engine_config() | {"host": bind_host})
     model_dir = make_model_dir(tmp_path / "model", "LlamaForCausalLM")
     deployment_path = tmp_path / "deployment.json"
     output_dir = tmp_path / "native"
@@ -208,7 +210,7 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
             await server.start_server()
             servers.append(server)
         endpoints = [str(server.make_url("")).rstrip("/") for server in servers]
-        engine = engine_config()
+        engine = engine_config() | {"host": bind_host}
         if lifecycle_owner == "attached":
             launch_records = []
             engine_hash = hashlib.sha256(engine_path.read_bytes()).hexdigest()

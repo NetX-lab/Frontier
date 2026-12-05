@@ -86,9 +86,9 @@ def engine_config(*, kv_transfer: bool = False) -> dict:
 
 
 def server_sample(engine: dict, engine_hash: str, model_dir: Path, run_dir: Path, index: int,
-                  *, missing_launch: bool = False) -> dict:
+                  *, missing_launch: bool = False, host: str | None = None) -> dict:
     """Write server `index`'s launch record, unless it is missing, and return its replay instance."""
-    endpoint = f"http://host{index}:800{index}"
+    endpoint = f"http://{host or engine.get('host', '127.0.0.1')}:800{index}"
     endpoint_parts = urlsplit(endpoint)
     launch_path = run_dir / f"run/server_{index:02d}/launch.json"
     server_dir = launch_path.parent
@@ -198,7 +198,7 @@ def idle_observations(records: list[dict], workload: tuple, server_count: int) -
                          "origin_monotonic": 1000.0 + repeat * 100.0}
                         for repeat in workload[0]["repetitions"]["repeat_indices"]],
         "idle_boundaries": boundaries,
-        "servers": [{"index": index, "endpoint": f"http://host{index}:800{index}", "warmup_count": 1}
+        "servers": [{"index": index, "endpoint": f"http://127.0.0.1:800{index}", "warmup_count": 1}
                     for index in range(server_count)],
         "status": "CLIENT_WORKLOAD_VERIFIED",
     }
@@ -206,12 +206,15 @@ def idle_observations(records: list[dict], workload: tuple, server_count: int) -
 
 def make_case(root: Path, harness: Path, *, kv_transfer: bool = False,
               missing_launch_index: int | None = None, cold: str | None = None,
-              trace_settings: dict | None = None) -> dict:
+              trace_settings: dict | None = None, endpoint_hosts: tuple[str, ...] | None = None,
+              bind_host: str | None = None) -> dict:
     trace_dir = root / "inputs/trace"
     build(trace_dir, **(TRACE_SETTINGS if trace_settings is None else trace_settings))
     request_ids = json.loads((trace_dir / "request_ids.json").read_text())
     workload = canonical_workload(trace_dir)
     engine = engine_config(kv_transfer=kv_transfer)
+    if bind_host is not None:
+        engine["host"] = bind_host
     engine_path = root / "inputs/engine.json"
     write_json(engine_path, engine)
     model_dir = root / "model"
@@ -236,7 +239,8 @@ def make_case(root: Path, harness: Path, *, kv_transfer: bool = False,
     (run_dir / "run").mkdir(parents=True)
     engine_hash = digest(engine_path)
     instances = {str(index): server_sample(engine, engine_hash, model_dir, run_dir, index,
-                                           missing_launch=missing_launch_index == index)
+                                           missing_launch=missing_launch_index == index,
+                                           host=endpoint_hosts[index] if endpoint_hosts else None)
                  for index in range(2)}
     endpoints = [instance["endpoint"] for instance in instances.values()]
     records = client_rows(request_ids, workload, endpoints)
@@ -253,6 +257,8 @@ def make_case(root: Path, harness: Path, *, kv_transfer: bool = False,
         records.remove(next(row for row in records if row["repeat"] == 1
                             and row["server_index"] == 0 and row["segment"] == "warmup"))
     repetitions = idle_observations(records, workload, len(instances))
+    for server, endpoint in zip(repetitions["servers"], endpoints):
+        server["endpoint"] = endpoint
     if trace_settings is not None and "warmup_prompt_length_classes" in trace_settings:
         classes = trace_settings["warmup_prompt_length_classes"]
         for repetition in repetitions["repetitions"]:
@@ -336,6 +342,7 @@ def make_case(root: Path, harness: Path, *, kv_transfer: bool = False,
         replicas.append({
             "name": f"fixture-{index}",
             "node": host,
+            "host_ip": (endpoint_hosts[index] if endpoint_hosts else "127.0.0.1"),
             "phase": "Succeeded",
             "containers": [{
                 "state": {"terminated": {"exitCode": 0}},
@@ -483,7 +490,7 @@ def test_colocation_run_check_rejects_invalid_native_server_evidence(
         "dirty_harness": "harness_pinned_and_client_rows",
         "unequal_engine_arguments": "harness_pinned_and_client_rows",
         "kv_transfer": "server_launch_records",
-        "missing_server_launch": "server_launch_records",
+        "missing_server_launch": "harness_pinned_and_client_rows",
         "placement_mismatch": "request_placement",
         "cold_warmup": "warm_servers",
         "cold_readiness": "warm_servers",
@@ -492,6 +499,9 @@ def test_colocation_run_check_rejects_invalid_native_server_evidence(
         "endpoint_host_mismatch": "server_launch_records",
     }[fault]
     assert result["checks"][failing_check].startswith("FAIL"), result["checks"]
+    if fault == "missing_server_launch":
+        assert "server 1" in result["checks"]["server_launch_records"]
+        assert "server_01" in result["checks"]["harness_pinned_and_client_rows"]
 
 
 def write_frontier_run(path: Path, request_ids: dict) -> None:

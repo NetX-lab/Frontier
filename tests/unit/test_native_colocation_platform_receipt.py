@@ -53,6 +53,7 @@ class ReplicaClient:
             "metadata": {"name": REPLICA_NAME},
             "status": {
                 "nodeName": NODE,
+                "hostIP": "10.204.4.99",
                 "phase": "Succeeded",
                 "containerStatuses": [{
                     "name": "default",
@@ -94,6 +95,25 @@ class ReplicaClient:
         return deepcopy(self.replica)
 
 
+class MultiReplicaClient(ReplicaClient):
+    """Expose two default replicas so receipt fields remain independently bound."""
+
+    def __init__(self):
+        super().__init__()
+        second_name = f"{JOB_NAME}-second"
+        self.second_replica = deepcopy(self.replica)
+        self.second_replica["metadata"]["name"] = second_name
+        self.second_replica["status"]["nodeName"] = "gpu-h200-1193.lgcm.sh.istep.fun"
+        self.second_replica["status"]["hostIP"] = "10.204.4.100"
+        self.rows["default"] = [{"name": REPLICA_NAME}, {"name": second_name}]
+
+    def get_namespaced_custom_object(self, **kwargs):
+        if kwargs.get("plural") == "replicas" and kwargs.get("name") == self.second_replica["metadata"]["name"]:
+            self.calls.append((kwargs["plural"], kwargs["name"]))
+            return deepcopy(self.second_replica)
+        return super().get_namespaced_custom_object(**kwargs)
+
+
 def prepared_context(tmp_path):
     case_dir = tmp_path / "case"
     run_dir = case_dir / "runs/groundtruth_clean/receipt-test"
@@ -126,6 +146,15 @@ def check_receipt(tmp_path, receipt):
     )
 
 
+def test_replica_receipt_preserves_each_default_replica_host_ip():
+    client = MultiReplicaClient()
+    receipt = submit_t07.platform_terminal_receipt(client, JOB_NAME)
+    assert [(row["node"], row["host_ip"]) for row in receipt["replicas"]] == [
+        (NODE, "10.204.4.99"),
+        ("gpu-h200-1193.lgcm.sh.istep.fun", "10.204.4.100"),
+    ]
+
+
 def test_replica_receipt_uses_exact_job_default_tasks_and_passes_native_check(tmp_path):
     client = ReplicaClient()
     receipt = submit_t07.platform_terminal_receipt(client, JOB_NAME)
@@ -133,6 +162,7 @@ def test_replica_receipt_uses_exact_job_default_tasks_and_passes_native_check(tm
         ("rjobs", JOB_NAME), ("infos", JOB_NAME), ("replicas", REPLICA_NAME),
     ]
     assert receipt["replicas"][0]["node"] == NODE
+    assert receipt["replicas"][0]["host_ip"] == "10.204.4.99"
     container = receipt["replicas"][0]["containers"][0]
     assert container["imageID"] == IMAGE
     assert container["state"] == client.replica["status"]["containerStatuses"][0]["state"]

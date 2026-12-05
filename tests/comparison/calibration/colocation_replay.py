@@ -98,6 +98,40 @@ def server_launch_record(index: int, endpoint: str, host: str, node: str, device
     }
 
 
+def validate_server_launch(
+    launch: dict,
+    engine: dict,
+    model_dir: Path,
+    server_dir: Path,
+    *,
+    expected_index: int | None = None,
+    expected_endpoint: str | None = None,
+    expected_engine_config_sha256: str | None = None,
+) -> None:
+    """Validate one launch record against its deployment and pinned engine inputs."""
+    endpoint = urlsplit(launch["endpoint"])
+    if expected_index is not None and launch.get("index") != expected_index:
+        raise ValueError(f"Native server launch index differs from deployment: {launch.get('index')!r}")
+    if expected_endpoint is not None and launch.get("endpoint") != expected_endpoint:
+        raise ValueError("Native server launch endpoint differs from deployment")
+    if (expected_engine_config_sha256 is not None
+            and launch.get("engine_config_sha256") != expected_engine_config_sha256):
+        raise ValueError("Native server launch engine configuration hash differs from deployment")
+    if (launch["schema"] != "frontier.native_colocation_server_launch.v1"
+            or endpoint.scheme != "http" or not endpoint.hostname or endpoint.port is None
+            or endpoint.path not in ("", "/") or endpoint.hostname != launch["host"]
+            or not isinstance(launch.get("node"), str) or not launch["node"]):
+        raise ValueError("Invalid native server launch endpoint or node identity")
+    bind_host = engine.get("host", "127.0.0.1")
+    if bind_host not in ("0.0.0.0", endpoint.hostname):
+        raise ValueError("Native server bind host does not serve its recorded endpoint")
+    command = server_command(engine, model_dir, endpoint.port)
+    _, env_set = server_env("clean", engine, server_dir, {})
+    expected_env = env_set | {"CUDA_VISIBLE_DEVICES": ",".join(launch["devices"])}
+    if launch["server_command"][1:] != command[1:] or launch["server_env_set"] != expected_env:
+        raise ValueError("Native server launch command/environment differs from the pinned engine")
+
+
 def validate_engine(engine: dict, model_dir: Path) -> tuple[str, dict]:
     version = runtime_version(engine)
     if version != "0.28.0":
@@ -312,7 +346,18 @@ def main(argv: list[str] | None = None) -> int:
                     processes[index] = subprocess.Popen(command, env=env, stdout=log,
                                                         stderr=subprocess.STDOUT)
                 else:
-                    shutil.copyfile(instance["launch_record_source"], server_dir / "launch.json")
+                    try:
+                        shutil.copyfile(instance["launch_record_source"], server_dir / "launch.json")
+                        launch_record = json.loads((server_dir / "launch.json").read_text(encoding="utf-8"))
+                        validate_server_launch(
+                            launch_record, engine, args.model_dir, server_dir,
+                            expected_index=index, expected_endpoint=instance["endpoint"],
+                            expected_engine_config_sha256=engine_config_sha256,
+                        )
+                    except (Exception, SystemExit) as error:
+                        raise ValueError(
+                            f"server {index}: {type(error).__name__}: {error}"
+                        ) from error
                 summary["instances"][str(index)] = server_record
             started = time.monotonic()
             for instance in instances:
