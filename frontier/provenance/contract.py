@@ -1136,8 +1136,8 @@ def _build_operation_contracts() -> Mapping[tuple[str, str, str, str], RuntimeOp
             op_family="kernel_gap",
             mode="offline_replay",
             packages=(),
-            allowed_executed_providers=("dsv4_replay_gaps_reduction",),
-            allowed_instrumentation_kinds=("none", "graph_replay_hooks"),
+            allowed_executed_providers=("dsv4_replay_gaps_reduction", "profiling_table_merge"),
+            allowed_instrumentation_kinds=("none", "graph_replay_hooks", "cuda_event_hooks"),
         ),
     ])
 

@@ -36,6 +36,9 @@ With `--publish`, `--run-dir` may repeat. Qualify a source as
 `@INDEX::PATH` to select the run at that zero-based position in the repeated
 `--run-dir` arguments. An unqualified path must be recorded by exactly one
 supplied run. Every source and base must pass strict provenance admission.
+Kernel-gap publication requires --model: each input must attest that model and
+its checked-in config hash. Its consumer key is (execution_mode, TP size),
+independent of chain labels, sample counts or measurements.
 Tables publish as Route 1 staged generations, one generation per producer
 family, using the parents' attested offline lineage. The merge receipt stays
 inside the generation. Only named base tables are extended; their bytes are
@@ -59,6 +62,10 @@ from frontier.profiling.common.offline_provenance import (
     write_offline_provenance_sidecar,
 )
 from frontier.profiling.common.worker_attestation import sidecar_path_for
+from frontier.profiling.common.runtime_identity import model_config_json_path
+from frontier.profiling.other_overhead.kernel_gap.schema import (
+    EXECUTION_MODE_COLUMN, TENSOR_PARALLEL_COLUMN, KERNEL_GAP_US_COLUMN,
+)
 from frontier.provenance import (
     StagedGenerationPublisher,
     extract_provenance_envelope,
@@ -86,13 +93,14 @@ COLLECTIVE_PROJECTION_COLUMNS = COLLECTIVE_BACKEND_COLUMNS | COLLECTIVE_INFORMAT
 
 
 def is_measurement(column: str) -> bool:
-    return column.startswith(MEASUREMENT_PREFIX) or column in COLLECTIVE_MEASUREMENTS
+    return column.startswith(MEASUREMENT_PREFIX) or column in COLLECTIVE_MEASUREMENTS or column == KERNEL_GAP_US_COLUMN
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--run-dir", type=Path, action="append", required=True)
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--model", help="intended checked-in model; required for kernel-gap publication")
     parser.add_argument("--publish", action="store_true", help="publish admitted Route 1 generations")
     parser.add_argument(
         "--base-dir", type=Path,
@@ -143,7 +151,9 @@ def supplement_tables(base_dir: Path) -> dict[str, str]:
     return {name: table["sha256"] for name, table in receipt["tables"].items()}
 
 
-def identity(row: dict) -> tuple:
+def identity(row: dict, *, kernel_gap: bool = False) -> tuple:
+    if kernel_gap:
+        return (row[EXECUTION_MODE_COLUMN], int(row[TENSOR_PARALLEL_COLUMN]))
     return tuple(sorted(
         (key, value) for key, value in row.items()
         if value and not is_measurement(key)
@@ -254,7 +264,7 @@ def collective_projection_row(row: dict, location: str, gpus_per_node: int,
 def merge_table(
     sources: list[tuple[str, Path, str | None, Path]], base: Path | None,
     base_sha256: str | None, *, preserve_base: bool = False,
-    project_collective_rows: bool = False,
+    project_collective_rows: bool = False, kernel_gap: bool = False,
 ):
     columns: list[str] = []
     rows: list[dict] = []
@@ -267,7 +277,9 @@ def merge_table(
             reader = csv.DictReader(handle)
             columns = list(reader.fieldnames)
             rows = list(reader)
-        base_rows = {identity(row): index for index, row in enumerate(rows)}
+        base_rows = {identity(row, kernel_gap=kernel_gap): index for index, row in enumerate(rows)}
+        if kernel_gap and len(base_rows) != len(rows):
+            raise ValueError(f"{base} repeats a kernel-gap key")
         provenance["base"] = {"path": str(base), "sha256": base_sha256, "output_rows": [0, len(rows)]}
         provenance["repeated_base_rows"] = []
     first_seen: dict[tuple, str] = {}
@@ -296,11 +308,13 @@ def merge_table(
                     row = collective_projection_row(row, location, gpus_per_node, columns)
                 if not measurements(row):
                     raise ValueError(f"{location} has no measurement")
-                key = identity(row)
+                key = identity(row, kernel_gap=kernel_gap)
                 if key in first_seen:
                     raise ValueError(f"{location} repeats the identity of {first_seen[key]}")
                 first_seen[key] = location
                 if key in base_rows:
+                    if kernel_gap:
+                        raise ValueError(f"{location} repeats kernel-gap key {key} from {base}")
                     provenance["repeated_base_rows"].append({
                         "location": location, "base_row": base_rows[key], "measurements": measurements(row),
                     })
@@ -341,6 +355,12 @@ def input_metadata(admitted: AdmittedInput) -> dict:
         ]
         if len(matching) != 1:
             raise ValueError(f"{admitted.sidecar_path} does not bind {admitted.resolved_path}")
+        if envelope.producer_family == "kernel_gap":
+            for field in ("model_name", "model_config_sha256"):
+                value = getattr(envelope, field)
+                if not value:
+                    raise ValueError(f"{admitted.sidecar_path} has no kernel-gap {field}")
+                metadata[field] = value
         metadata["measurement_family"] = matching[0].measurement_family
         if metadata["measurement_family"] != envelope.measurement_family:
             raise ValueError(f"{admitted.sidecar_path} disagrees on measurement_family")
@@ -415,12 +435,25 @@ def publish_tables(args: argparse.Namespace) -> int:
             base = admit_path(args.base_dir / name, policy=policy)
         inputs = ([base] if base is not None else []) + admitted_sources
         metadata = agree_metadata(inputs)
+        kernel_gap = metadata["producer_family"] == "kernel_gap"
+        if kernel_gap:
+            if not args.model:
+                raise ValueError("Kernel-gap publication requires --model to bind the intended model")
+            expected = {"model_name": args.model,
+                        "model_config_sha256": sha256(model_config_json_path(args.model))}
+            for admitted in inputs:
+                source_metadata = input_metadata(admitted)
+                for field, value in expected.items():
+                    if source_metadata.get(field) != value:
+                        raise ValueError(f"{admitted.requested_path} {field} does not match intended model: "
+                                         f"{source_metadata.get(field)!r} != {value!r}")
         columns, rows, receipt = merge_table(
             [(source, path, digest, source_path)
              for _, source, path, digest, source_path in located],
             base.resolved_path if base is not None else None,
             base.sha256 if base is not None else None, preserve_base=True,
             project_collective_rows=(metadata["producer_family"] == "collectives" and name == "summary.csv"),
+            kernel_gap=kernel_gap,
         )
         for entry, admitted, (run, _, _, _, _) in zip(receipt["sources"], admitted_sources, located):
             entry["run_dir"] = str(run)
@@ -492,6 +525,8 @@ def publish_tables(args: argparse.Namespace) -> int:
                 primary_artifact_path=staged, lineage=lineages[family],
                 producer_family=family, op_family=metadata["op_family"],
                 executed_provider="profiling_table_merge", measurement_family=metadata["measurement_family"],
+                model_name=metadata.get("model_name"),
+                model_config_sha256=metadata.get("model_config_sha256"),
             )
             publisher.register_mirror(sidecar.name, sidecar_path_for(args.output_dir / name))
             envelopes.append(envelope)
