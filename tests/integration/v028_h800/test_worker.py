@@ -182,6 +182,8 @@ def test_cuda_driver_api_preserves_load_error(monkeypatch):
 
 
 def test_environment_records_mapped_libcuda_after_cuda_init_without_changing_loader(monkeypatch):
+    monkeypatch.setattr(worker.socket, "gethostname", lambda: "worker-host")
+    monkeypatch.setenv("NODE_NAME", "platform-node")
     inherited = "/usr/local/cuda-13.0/compat:/inherited/lib"
     monkeypatch.setenv("LD_LIBRARY_PATH", inherited)
     mapped_path = "/usr/local/cuda-13.0/compat/libcuda.so.580.65.06"
@@ -212,6 +214,8 @@ def test_environment_records_mapped_libcuda_after_cuda_init_without_changing_loa
 
     monkeypatch.setattr(Path, "read_text", read_maps)
     probe = worker.probe_environment()
+    assert probe["hostname"] == "worker-host"
+    assert probe["platform_node_name"] == "platform-node"
     assert os.environ["LD_LIBRARY_PATH"] == inherited
     assert probe["libcuda"]["libcuda_path"] == mapped_path
     assert probe["libcuda"]["libcuda_realpath"] == mapped_path
