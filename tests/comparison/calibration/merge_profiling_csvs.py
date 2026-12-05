@@ -32,8 +32,10 @@ Without `--publish`, the output directory must not exist. It is assembled
 beside its target and renamed into place, with `merge_receipt.json` and then
 `COMPLETE` written last.
 
-With `--publish`, `--run-dir` may repeat. Each source must belong to exactly
-one run and every source and base must pass strict provenance admission.
+With `--publish`, `--run-dir` may repeat. Qualify a source as
+`@INDEX::PATH` to select the run at that zero-based position in the repeated
+`--run-dir` arguments. An unqualified path must be recorded by exactly one
+supplied run. Every source and base must pass strict provenance admission.
 Tables publish as Route 1 staged generations, one generation per producer
 family, using the parents' attested offline lineage. The merge receipt stays
 inside the generation. Only named base tables are extended; their bytes are
@@ -93,7 +95,10 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--table", nargs="+", action="append", required=True, metavar=("NAME", "SOURCE"),
-        help="output file name, then its sources as paths relative to --run-dir",
+        help="output file name, then sources relative to --run-dir; with --publish, "
+        "qualify a source as @INDEX::PATH to select that zero-based position in "
+        "the repeated --run-dir arguments; "
+        "unqualified paths must be recorded by exactly one supplied run",
     )
     args = parser.parse_args(argv)
     if not args.publish and len(args.run_dir) != 1:
@@ -244,6 +249,33 @@ def agree_metadata(inputs: list[AdmittedInput], *, per_table: bool = True) -> di
     return agreed
 
 
+def select_source(source: str, runs: list[tuple[Path, dict[str, str]]]) -> tuple[Path, str, str]:
+    """Resolve a manifest-relative source and retain the run that owns it."""
+    if source.startswith("@") and "::" in source:
+        selector, run_source = source[1:].split("::", 1)
+        if not selector.isascii() or not selector.isdecimal() or not run_source:
+            raise ValueError(f"invalid run-qualified source {source!r}; expected @INDEX::PATH")
+        index = int(selector)
+        if index >= len(runs):
+            raise ValueError(
+                f"{source} selects run index {index}, but only {len(runs)} runs were supplied"
+            )
+        run, entries = runs[index]
+        if run_source not in entries:
+            raise ValueError(f"{run_source} is not recorded by run index {index} ({run})")
+        return run, run_source, entries[run_source]
+
+    owners = [(run, entries[source]) for run, entries in runs if source in entries]
+    if len(owners) != 1:
+        raise ValueError(
+            f"{source} is recorded by {len(owners)} runs; "
+            f"matching runs: {[str(run) for run, _ in owners]}; "
+            f"supplied runs: {[str(run) for run, _ in runs]}"
+        )
+    run, digest = owners[0]
+    return run, source, digest
+
+
 def publish_tables(args: argparse.Namespace) -> int:
     runs = [(run, published_csvs(run)) for run in args.run_dir]
     policy = AdmissionPolicy.strict()
@@ -255,32 +287,26 @@ def publish_tables(args: argparse.Namespace) -> int:
         admitted_sources = []
         located = []
         for source in sources:
-            owners = [(run, entries[source]) for run, entries in runs if source in entries]
-            if len(owners) != 1:
-                raise ValueError(
-                    f"{source} is recorded by {len(owners)} runs; "
-                    f"matching runs: {[str(run) for run, _ in owners]}; "
-                    f"supplied runs: {[str(run) for run, _ in runs]}"
-                )
-            run, digest = owners[0]
-            if sha256(run / source) != digest:
-                raise ValueError(f"{run / source} is not the file the run published")
-            admitted = admit_path(run / source, policy=policy)
+            run, run_source, digest = select_source(source, runs)
+            if sha256(run / run_source) != digest:
+                raise ValueError(f"{run / run_source} is not the file the run published")
+            admitted = admit_path(run / run_source, policy=policy)
             if admitted.sha256 != digest:
-                raise ValueError(f"{run / source} admission differs from the file the run published")
+                raise ValueError(f"{run / run_source} admission differs from the file the run published")
             admitted_sources.append(admitted)
-            located.append((source, admitted.resolved_path, digest))
+            located.append((run, run_source, admitted.resolved_path, digest))
         base = None
         if args.base_dir and ((args.base_dir / name).exists() or (args.base_dir / name).is_symlink()):
             base = admit_path(args.base_dir / name, policy=policy)
         inputs = ([base] if base is not None else []) + admitted_sources
         metadata = agree_metadata(inputs)
         columns, rows, receipt = merge_table(
-            located, base.resolved_path if base is not None else None,
+            [(source, path, digest) for _, source, path, digest in located],
+            base.resolved_path if base is not None else None,
             base.sha256 if base is not None else None, preserve_base=True,
         )
-        for entry, admitted, (run_source, _, _) in zip(receipt["sources"], admitted_sources, located):
-            entry["run_dir"] = str(next(run for run, entries in runs if run_source in entries))
+        for entry, admitted, (run, _, _, _) in zip(receipt["sources"], admitted_sources, located):
+            entry["run_dir"] = str(run)
             entry["admission"] = admitted.to_canonical_dict()
         if base is not None:
             receipt["base"]["admission"] = base.to_canonical_dict()

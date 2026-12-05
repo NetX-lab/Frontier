@@ -174,6 +174,45 @@ def test_two_jobs_publish_attested_generation_and_pointer(tmp_path, family):
     assert not (output / "COMPLETE").exists() and not (output / "merge_receipt.json").exists()
 
 
+def test_same_relative_source_path_is_selected_by_run_and_receipt_keeps_owner(tmp_path):
+    first, second, output = (tmp_path / name for name in ("first", "second", "merged"))
+    source = "out/linear/linear_op.csv"
+    first_source = publish_job(first, source, [LINEAR_ROW])
+    second_source = publish_job(second, source, [{**LINEAR_ROW, "num_tokens": "16"}])
+
+    assert main(merge_args(
+        output, [first, second],
+        ["linear_op.csv", f"@0::{source}", f"@1::{source}"],
+    )) == 0
+
+    manifest, generation, receipt = resolved(output)
+    assert len(manifest.expected_cases) == 2
+    entries = receipt["tables"]["linear_op.csv"]["sources"]
+    assert [entry["path"] for entry in entries] == [source, source]
+    assert [entry["run_dir"] for entry in entries] == [str(first), str(second)]
+    assert [entry["admission"]["resolved_path"] for entry in entries] == [
+        str(admit_path(first_source).resolved_path), str(admit_path(second_source).resolved_path),
+    ]
+    columns, rows = read_rows(generation / "linear_op.csv")
+    assert columns == list(LINEAR_ROW)
+    assert [row["num_tokens"] for row in rows] == ["8", "16"]
+    assert [entry["output_rows"] for entry in entries] == [[0, 1], [1, 2]]
+
+
+def test_unqualified_source_with_one_owner_keeps_working_with_multiple_runs(tmp_path):
+    first, second, output = (tmp_path / name for name in ("first", "second", "merged"))
+    source = "out/linear/linear_op.csv"
+    first_source = publish_job(first, source, [LINEAR_ROW])
+    publish_job(second, "out/linear/other.csv", [{**LINEAR_ROW, "num_tokens": "16"}])
+
+    assert main(merge_args(output, [first, second], ["linear_op.csv", source])) == 0
+
+    _, _, receipt = resolved(output)
+    entry = receipt["tables"]["linear_op.csv"]["sources"][0]
+    assert entry["run_dir"] == str(first)
+    assert entry["admission"]["resolved_path"] == str(admit_path(first_source).resolved_path)
+
+
 @pytest.mark.parametrize("timing", ["0.01", "0.02"])
 def test_repeated_source_identity_always_fails(tmp_path, timing):
     first, second = tmp_path / "first", tmp_path / "second"
