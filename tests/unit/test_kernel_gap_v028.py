@@ -89,7 +89,7 @@ def test_kernel_gap_engine_uses_selected_version_profiler_hook(
     _install_fake_vllm(monkeypatch, captured, trace_events=trace_events)
     monkeypatch.delenv("VLLM_TORCH_PROFILER_DIR", raising=False)
 
-    engine_args = {"tensor_parallel_size": 1}
+    engine_args = {"tensor_parallel_size": 1, "worker_extension_cls": "deployment.CustomExtension"}
     gaps = vllm_decode_graph_gaps(
         "qwen2_dense_test",
         engine_args,
@@ -101,6 +101,7 @@ def test_kernel_gap_engine_uses_selected_version_profiler_hook(
 
     assert gaps == {"rank0.pt.trace.json.gz": [pytest.approx(1.0)]}
     assert captured["tensor_parallel_size"] == 1
+    assert captured["worker_extension_cls"] == engine_args["worker_extension_cls"]
     if expected_hook == "engine_argument":
         assert captured["profiler_config"] == {
             "profiler": "torch",
@@ -134,3 +135,24 @@ def test_v028_profiler_config_preserves_existing_engine_options(tmp_path):
         "max_iterations": 3,
         "ignore_frontend": True,
     }
+
+
+def test_v028_collection_rejects_conflicting_extension_before_engine_start(monkeypatch, tmp_path):
+    captured = {}
+    _install_fake_vllm(monkeypatch, captured, trace_events=[])
+    engine_args = {"tensor_parallel_size": 2, "worker_extension_cls": "deployment.CustomExtension"}
+    with pytest.raises(ValueError, match="conflicting caller-supplied extension.*deployment.CustomExtension"):
+        vllm_decode_graph_gaps(
+            "qwen2_dense_test", engine_args, None, 4, tmp_path,
+            vllm_version="v0.28.0", attestation_ctx={},
+        )
+    assert captured == {}
+    assert engine_args == {
+        "tensor_parallel_size": 2, "worker_extension_cls": "deployment.CustomExtension",
+    }
+    assert not (tmp_path / "model").exists()
+
+
+def test_step5_kernel_gap_profiler_hook_remains_unsupported(tmp_path):
+    with pytest.raises(ValueError, match="does not define a native profiler hook for 'step-5-preview'"):
+        configure_vllm_profiler({}, "step-5-preview", tmp_path)

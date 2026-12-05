@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import gzip
 import hashlib
+import importlib
 import json
 import sys
 from pathlib import Path
@@ -74,15 +75,31 @@ def collect(monkeypatch, tmp_path):
     class LLM:
         def __init__(self, **kwargs):
             self.kwargs = kwargs
+            assert kwargs.get("worker_extension_cls") == state["worker_extension_cls"] or (
+                state["runtime"]["vllm"] == "0.28.0")
             self.llm_engine = SimpleNamespace(vllm_config=SimpleNamespace(
                 scheduler_config=SimpleNamespace(max_num_seqs=1)))
         def collective_rpc(self, callback, args):
+            if state["runtime"]["vllm"] == "0.28.0":
+                # v0.28 MsgpackEncoder rejects functions with secure serialization.
+                if callable(callback):
+                    raise TypeError(f"Object of type {type(callback)} is not serializable")
+                callback, args = json.loads(json.dumps([callback, args]))
             results = []
             for rank in range(state["tp"]):
                 state["rank"] = rank
                 worker = SimpleNamespace(rank=rank, local_rank=rank,
                     parallel_config=SimpleNamespace(distributed_executor_backend=state["executor"]))
-                results.append(callback(worker, *args))
+                if isinstance(callback, str):
+                    module, name = self.kwargs["worker_extension_cls"].rsplit(".", 1)
+                    extension = getattr(importlib.import_module(module), name)
+                    worker = type("Worker", (extension,), {})()
+                    worker.rank = worker.local_rank = rank
+                    worker.parallel_config = SimpleNamespace(
+                        distributed_executor_backend=state["executor"])
+                    results.append(getattr(worker, callback)(*args))
+                else:
+                    results.append(callback(worker, *args))
             return results
         def generate(self, *a, **kw):
             pass
@@ -104,18 +121,22 @@ def collect(monkeypatch, tmp_path):
     monkeypatch.setitem(sys.modules, "vllm", SimpleNamespace(LLM=LLM, SamplingParams=lambda **kw: kw))
     monkeypatch.setitem(sys.modules, "vllm.inputs", SimpleNamespace(TokensPrompt=lambda **kw: kw))
 
-    def run(directory, tp, *, model=MODEL, version="v0.28.0", executor=None, bad_hash=False, torch_version=None):
+    def run(directory, tp, *, model=MODEL, version="v0.28.0", executor=None, bad_hash=False, torch_version=None, worker_extension_cls=None):
         versions = dict(RUNTIME)
         if version == "v0.10.2":
             versions.update(vllm="0.10.2", torch="2.7.0", torch_cuda="12.4", triton="3.2.0")
             versions["flashinfer-python"] = "0.3.1"
         if torch_version:
             versions["torch"] = torch_version
-        state.update(rank=0, tp=tp, runtime=versions, executor=executor or ("uni" if tp == 1 else "mp"))
+        state.update(rank=0, tp=tp, runtime=versions, executor=executor or ("uni" if tp == 1 else "mp"),
+                     worker_extension_cls=worker_extension_cls)
         torch.__version__, torch.version.cuda = versions["torch"], versions["torch_cuda"]
         directory.mkdir(parents=True, exist_ok=True)
         engine_args = directory / "engine.json"
-        engine_args.write_text(json.dumps({"tensor_parallel_size": tp, "load_format": "dummy", "skip_tokenizer_init": True}))
+        options = {"tensor_parallel_size": tp, "load_format": "dummy", "skip_tokenizer_init": True}
+        if worker_extension_cls is not None:
+            options["worker_extension_cls"] = worker_extension_cls
+        engine_args.write_text(json.dumps(options))
         with monkeypatch.context() as patch:
             if bad_hash:
                 patch.setattr(collector, "file_sha256", lambda *a: "a" * 64)
@@ -236,3 +257,31 @@ def test_eager_only_source_admits_cuda_event_hooks(collect, tmp_path):
     admitted = admit_path(tmp_path / "merged/kernel_gap.csv", policy=AdmissionPolicy.strict())
     envelope = extract_provenance_envelope(json.loads(admitted.sidecar_path.read_text()))
     assert envelope.declared_instrumentation.kind == "cuda_event_hooks"
+
+
+@pytest.mark.parametrize("version", ["v0.10.2", "v0.28.0"])
+def test_collection_crosses_native_rpc_serializer_boundary(collect, tmp_path, version):
+    source = collect(tmp_path / "run", 2, version=version)
+    policy = AdmissionPolicy.strict(expected_vllm_version=version)
+    admitted = admit_path(tmp_path / "run" / source, policy=policy)
+    envelope = extract_provenance_envelope(json.loads(admitted.sidecar_path.read_text()))
+    assert {receipt.global_rank for receipt in envelope.participant_receipts} == {0, 1}
+    assert envelope.launch_topology.launcher == "process_pool"
+    assert read_kernel_gap_ms(str(tmp_path / "run" / source), 2, admission_policy=policy) == pytest.approx(
+        {"eager": 0.002, "cuda_graph": 0.001})
+
+
+@pytest.mark.parametrize("extension", [
+    "", "frontier.profiling.other_overhead.kernel_gap.main.KernelGapWorkerExtension",
+])
+def test_collection_accepts_empty_or_kernel_gap_worker_extension(collect, tmp_path, extension):
+    source = collect(tmp_path / "run", 2, worker_extension_cls=extension)
+    admitted = admit_path(tmp_path / "run" / source, policy=AdmissionPolicy.strict())
+    envelope = extract_provenance_envelope(json.loads(admitted.sidecar_path.read_text()))
+    assert len(envelope.participant_receipts) == 2
+
+
+def test_legacy_collection_preserves_caller_worker_extension(collect, tmp_path):
+    source = collect(tmp_path / "run", 2, version="v0.10.2",
+                     worker_extension_cls="deployment.CustomExtension")
+    admit_path(tmp_path / "run" / source, policy=AdmissionPolicy.strict())

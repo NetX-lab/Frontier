@@ -282,6 +282,13 @@ def _attest_kernel_gap_vllm_worker(worker, vllm_version: str) -> dict:
     return {"worker_receipt": receipt.to_dict(), "executor_backend": executor}
 
 
+class KernelGapWorkerExtension:
+    """Expose runtime attestation through vLLM's native string-method RPC."""
+
+    def attest_kernel_gap_runtime(self, vllm_version: str) -> dict:
+        return _attest_kernel_gap_vllm_worker(self, vllm_version)
+
+
 def vllm_decode_graph_gaps(model: str, engine_args: dict, attention_backend: str | None, prompt_tokens: int,
                            work_dir: Path, *, vllm_version: str,
                            attestation_ctx: dict | None = None) -> dict[str, list[float]]:
@@ -289,6 +296,20 @@ def vllm_decode_graph_gaps(model: str, engine_args: dict, attention_backend: str
 
     trace_dir = work_dir / "vllm_traces"
     engine_args = configure_vllm_profiler(engine_args, vllm_version, trace_dir)
+    attestation_method: str | Callable = _attest_kernel_gap_vllm_worker
+    # v0.28 serializes this RPC through EngineCore and rejects Python functions.
+    if attestation_ctx is not None and vllm_version == "v0.28.0":
+        extension = (
+            "frontier.profiling.other_overhead.kernel_gap.main.KernelGapWorkerExtension"
+        )
+        supplied_extension = engine_args.get("worker_extension_cls")
+        if supplied_extension and supplied_extension != extension:
+            raise ValueError(
+                f"Kernel-gap attestation requires worker_extension_cls={extension!r}; "
+                f"conflicting caller-supplied extension: {supplied_extension!r}"
+            )
+        engine_args["worker_extension_cls"] = extension
+        attestation_method = "attest_kernel_gap_runtime"
     # vLLM records Python stacks unless told otherwise, at a host cost per operator.
     os.environ["VLLM_TORCH_PROFILER_WITH_STACK"] = "0"
     if attention_backend is not None:
@@ -308,7 +329,7 @@ def vllm_decode_graph_gaps(model: str, engine_args: dict, attention_backend: str
         tp_size = max(1, int(attestation_ctx["tp_size"]))
         platform = detect_platform(torch)
         try:
-            rpc_results = llm.collective_rpc(_attest_kernel_gap_vllm_worker, args=(vllm_version,))
+            rpc_results = llm.collective_rpc(attestation_method, args=(vllm_version,))
             _, receipts = collect_rpc_worker_receipts(
                 rpc_results, expected_world_size=tp_size
             )
