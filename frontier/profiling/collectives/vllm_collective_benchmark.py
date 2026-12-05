@@ -1234,6 +1234,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     add_vllm_version_argument(parser)
     parser.add_argument("--config", type=Path)
+    parser.add_argument(
+        "--output_dir", type=Path,
+        help="Override output_dir from the benchmark config",
+    )
     parser.add_argument("--resummarize", type=Path, metavar="DIR",
                         help="Rewrite the summaries of a finished run directory and exit")
     parser.add_argument("--list-cases", action="store_true",
@@ -1304,7 +1308,7 @@ def main() -> None:
         for case in sequences:
             print("decode_sequence", json.dumps(case.describe(), sort_keys=True))
         return
-    output = Path(config["output_dir"])
+    output = args.output_dir if args.output_dir is not None else Path(config["output_dir"])
     suppressed_paths = (
         output / "plan.json",
         output / "case_manifest.json",

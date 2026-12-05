@@ -888,11 +888,13 @@ def check_native_canonical(case_dir: Path, run_dir: Path, run_tag: str, mode: st
         harness, commit = native_harness_pinned(manifest, required)
         # A fresh interpreter prevents preloaded modules from a different worktree being consumed.
         code = '''import json, pathlib, sys
-sys.path.insert(0, sys.argv[1])
+frontier_root, harness, run, trace = sys.argv[1:5]
+sys.path.insert(0, frontier_root)
+sys.path.insert(0, harness)
 from tests.comparison.calibration.pd_replay import canonical_workload, instance_env, kv_transfer_config
 from tests.comparison.calibration.client_metrics import native_client_rows
 from vllm_replay import server_command
-run, trace = map(pathlib.Path, sys.argv[2:4])
+run, trace = map(pathlib.Path, (run, trace))
 workload = canonical_workload(trace)
 rows = native_client_rows(run, workload, json.loads((trace / "request_ids.json").read_text()))
 manifest = json.loads((run / "run_manifest.json").read_text())
@@ -920,8 +922,9 @@ for node in sorted((run / "nodes").glob("*/result.json")):
     commands[node.parent.name] = result["server_command"][1:] == command[1:] and actual_env == env
 print(json.dumps({"workload": workload[0], "rows": {k: len(v) for k, v in rows.items()}, "commands": commands}))
 '''
-        read = subprocess.run([sys.executable, "-I", "-B", "-c", code, harness, str(run_dir),
-                               str(case_dir / manifest["trace_dir"])],
+        frontier_root = Path(__file__).resolve().parents[3]
+        read = subprocess.run([sys.executable, "-I", "-B", "-c", code, str(frontier_root),
+                               harness, str(run_dir), str(case_dir / manifest["trace_dir"])],
                               check=True, capture_output=True, text=True)
         parsed = json.loads(read.stdout)
         workload = parsed["workload"]
@@ -1091,13 +1094,15 @@ def check_native_colocation(case_dir: Path, run_dir: Path, run_tag: str, mode: s
         required.add("tests/comparison/dp_placement_pp/vllm_replay.py")
         harness, _ = native_harness_pinned(manifest, required)
         code = """import json, pathlib, sys
-sys.path.insert(0, sys.argv[1])
+frontier_root, harness, run, trace = sys.argv[1:5]
+sys.path.insert(0, frontier_root)
+sys.path.insert(0, harness)
 from urllib.parse import urlsplit
 from tests.comparison.calibration.pd_replay import canonical_workload
 from tests.comparison.calibration.client_metrics import native_client_rows
-sys.path.insert(0, str(pathlib.Path(sys.argv[1]) / "tests/comparison/dp_placement_pp"))
+sys.path.insert(0, str(pathlib.Path(harness) / "tests/comparison/dp_placement_pp"))
 from vllm_replay import adapter_record, server_command, server_env
-run, trace = map(pathlib.Path, sys.argv[2:4])
+run, trace = map(pathlib.Path, (run, trace))
 workload = canonical_workload(trace)
 request_ids = json.loads((trace / "request_ids.json").read_text())
 rows = native_client_rows(run, workload, request_ids)
@@ -1124,9 +1129,10 @@ print(json.dumps({
     "pinned_image": adapter_record(engine["vllm_version"])["native_reference"]["image"],
 }))
 """
+        frontier_root = Path(__file__).resolve().parents[3]
         read = subprocess.run(
-            [sys.executable, "-I", "-B", "-c", code, harness, str(run_dir),
-             str(case_dir / manifest["trace_dir"])],
+            [sys.executable, "-I", "-B", "-c", code, str(frontier_root), harness,
+             str(run_dir), str(case_dir / manifest["trace_dir"])],
             check=True, capture_output=True, text=True)
         parsed = json.loads(read.stdout)
         workload = parsed["workload"]
