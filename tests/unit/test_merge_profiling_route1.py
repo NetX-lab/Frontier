@@ -6,6 +6,7 @@ import csv
 import hashlib
 import io
 import json
+from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
@@ -23,6 +24,7 @@ from frontier.profiling.common.worker_attestation import (
     sidecar_path_for,
     write_verified_provenance_sidecar,
 )
+from frontier.profiling.collectives.vllm_collective_benchmark import summarize
 from frontier.provenance import (
     AdmissionError,
     AdmissionPolicy,
@@ -36,6 +38,7 @@ from frontier.provenance import (
 )
 from frontier.types import ClusterType, MeasurementType
 from tests.comparison.calibration.merge_profiling_csvs import main
+from tests.comparison.calibration import run_profiling_plan
 
 ROOT = Path(__file__).resolve().parents[2]
 NETWORK_TABLE = ROOT / "data/profiling/vllm/v0.28.0/network/h800_dgx/summary.csv"
@@ -249,6 +252,184 @@ def test_network_generation_preserves_historical_bytes_and_backend_reads_extensi
     )
     assert backend.predict_allreduce(98_765_432, 8, comm_domain="ATTN_TP", cuda_graph=False) == pytest.approx(0.257)
     assert hashlib.sha256(NETWORK_TABLE.read_bytes()).hexdigest() == NETWORK_SHA256
+
+
+def collective_record(tp: int) -> dict:
+    tokens = 4
+    return {
+        "pass": 0,
+        "scenario": f"ticket29_eager_tp{tp}",
+        "call": "ticket29_all_reduce",
+        "op": "all_reduce",
+        "group": "tp",
+        "group_size": tp,
+        "cuda_graph": False,
+        "calls_per_forward": 1,
+        "calls_per_repeat": 1,
+        "tokens_per_dp_rank": [tokens],
+        "useful_tokens_per_dp_rank": [tokens],
+        "padded_tokens_per_dp_rank": [tokens],
+        "dtypes": ["bfloat16"],
+        "columns": [4096],
+        "concurrent_dp_rails": None,
+        "participating_ranks": list(range(tp)),
+        "group_ranks": [list(range(tp))],
+        "shard_rows": [tokens] * tp,
+        "max_input_bytes": 90_000_000 + tp * 4096,
+        "max_output_bytes": 90_000_000 + tp * 4096,
+        "kernels": ["ncclDevKernel_AllReduce"],
+        "per_rank_call_us": [[10.0 + tp] for _ in range(tp)],
+        "per_rank_launch_call_us": [[12.0 + tp] for _ in range(tp)],
+        "per_rank_queue_held": [[True] for _ in range(tp)],
+    }
+
+
+def test_summarize_rows_run_through_plan_runner_and_publish(tmp_path, monkeypatch):
+    plan_path = tmp_path / "plan.json"
+    plan = {
+        "environment": {
+            "devices": ["NVIDIA H800"], "required_imports": [],
+            "pip_install_args": [], "pip_packages": [], "pip_timeout_s": 1,
+        },
+        "common_args": ["--vllm_version", "v0.28.0"],
+        "archive_traces_only": True,
+        "invocations": [
+            {
+                "name": f"tp{tp}",
+                "module": "frontier.profiling.collectives.vllm_collective_benchmark",
+                "args": ["--config", str(tmp_path / f"tp{tp}.json")],
+                "launcher": "torchrun",
+                "process_count": tp,
+                "timeout_s": 1,
+            }
+            for tp in (2, 4, 8)
+        ],
+    }
+    plan_path.write_text(json.dumps(plan))
+    paths = SimpleNamespace(
+        plan=plan_path,
+        frontier_tree=ROOT,
+        work_dir=tmp_path / "work",
+        archive_dir=tmp_path / "archive",
+        evidence_dir=tmp_path / "evidence",
+    )
+    monkeypatch.setattr(run_profiling_plan, "parse_args", lambda: paths)
+    monkeypatch.setattr(run_profiling_plan, "child_environment", lambda *args: {})
+    monkeypatch.setattr(
+        run_profiling_plan.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(
+            returncode=0,
+            stderr="",
+            stdout=json.dumps({
+                "devices": ["NVIDIA H800"], "cuda_available": True,
+                "python": "3.10.6", "imports": {}, "torch_cuda": "12.8",
+            }),
+        ),
+    )
+    commands = []
+
+    def run_logged(command, log_path, timeout_s, **kwargs):
+        commands.append(command)
+        log_path.write_text("synthetic runner invocation\n")
+        if command[0] != "torchrun":
+            return {"returncode": 0, "wall_s": 0}
+        tp = int(command[command.index("--nproc-per-node") + 1])
+        output = Path(command[command.index("--output_dir") + 1])
+        run_dir = output.parents[1]
+        source = f"{output.relative_to(run_dir).as_posix()}/summary.csv"
+        row = summarize(collective_record(tp))[0]
+        row.update(dtypes="synthetic dtype", columns="producer diagnostic", communicator="custom")
+        publish_job(run_dir, source, [row], family="collectives", ending="\n")
+        (output / "plan.json").write_text(json.dumps({"config": {"gpus_per_node": 8}}))
+        return {"returncode": 0, "wall_s": 0}
+
+    monkeypatch.setattr(run_profiling_plan, "run_logged", run_logged)
+    monkeypatch.setattr(run_profiling_plan.os, "chown", lambda *args: None)
+
+    assert run_profiling_plan.main() == 0
+    runner_manifest = json.loads((paths.archive_dir / "manifest.json").read_text())
+    assert (paths.archive_dir / "COMPLETE").read_text() == "status=0\n"
+    for tp, command, invocation in zip((2, 4, 8), commands[1:], runner_manifest["invocations"]):
+        assert command[:4] == [
+            "torchrun", "--nproc-per-node", str(tp), "-m",
+        ]
+        assert command[4] == "frontier.profiling.collectives.vllm_collective_benchmark"
+        assert command[-2] == "--output_dir"
+        assert Path(command[-1]) == paths.work_dir / "run" / "out" / f"tp{tp}"
+        source = f"out/tp{tp}/summary.csv"
+        entry = next(csv for csv in invocation["csvs"] if csv["path"] == source)
+        assert entry["sha256"] == hashlib.sha256((paths.archive_dir / source).read_bytes()).hexdigest()
+        with (paths.archive_dir / source).open(newline="") as handle:
+            producer_rows = list(csv.DictReader(handle))
+        assert len(producer_rows[0]) == 32
+        assert producer_rows[0]["communicator"] == "custom"
+
+    output = tmp_path / "network"
+    sources = [f"@0::out/tp{tp}/summary.csv" for tp in (2, 4, 8)]
+    assert main(merge_args(
+        output, [paths.archive_dir], ["summary.csv", *sources], base=NETWORK_TABLE.parent,
+    )) == 0
+    published = output / "summary.csv"
+    assert published.read_bytes().startswith(NETWORK_TABLE.read_bytes())
+    projected_columns, projected_rows = read_rows(published)
+    assert projected_columns == read_rows(NETWORK_TABLE)[0]
+    assert [row["group_size"] for row in projected_rows[-3:]] == ["2", "4", "8"]
+    admitted = admit_path(published, policy=AdmissionPolicy.strict())
+    assert admitted.route == "staged_generation"
+    manifest, generation_dir, receipt = resolved(output, "collectives")
+    source_entries = receipt["tables"]["summary.csv"]["sources"]
+    for tp, source_entry in zip((2, 4, 8), source_entries):
+        source = f"out/tp{tp}/summary.csv"
+        manifest_entry = next(
+            csv for invocation in runner_manifest["invocations"] for csv in invocation["csvs"]
+            if csv["path"] == source
+        )
+        assert source_entry["path"] == source
+        assert source_entry["run_dir"] == str(paths.archive_dir)
+        assert source_entry["sha256"] == manifest_entry["sha256"]
+    parent_paths = {parent.path for parent in manifest.provenance.replay_parents}
+    assert {
+        str(admit_path(paths.archive_dir / f"out/tp{tp}/summary.csv").resolved_path)
+        for tp in (2, 4, 8)
+    } <= parent_paths
+    assert generation_dir.name == manifest.generation_id
+
+    backend = MeasuredCCBackend(
+        MeasuredCCBackendConfig(summary_csv_path=str(published)),
+        ClusterType.PREFILL, "h800", "h800_dgx", 32,
+    )
+    for tp in (2, 4, 8):
+        expected_us = 10 + tp
+        assert backend.predict_allreduce(
+            90_000_000 + tp * 4096, tp, comm_domain="ATTN_TP", cuda_graph=False,
+        ) == pytest.approx(expected_us / 1000)
+
+
+@pytest.mark.parametrize(("column", "value", "tp"), [
+    ("concurrent_dp_rails", "2", 2),
+    ("timing_domain", "host", 2),
+    ("useful_tokens_per_dp_rank", "5", 2),
+    ("padded_tokens_per_dp_rank", "5", 2),
+    ("group_ranks", "[[0, 2]]", 2),
+    ("group_ranks", "[[7, 8]]", 2),
+    ("group_ranks", "[[0, 1], [0, 1]]", 2),
+    ("group_ranks", "[[0, 1, 2]]", 3),
+    ("participating_ranks", "0/2", 2),
+    ("group_rows", "5", 2),
+])
+def test_collective_projection_rejects_backend_semantic_drift(tmp_path, column, value, tp):
+    run = tmp_path / "run"
+    row = summarize(collective_record(tp))[0]
+    row[column] = value
+    source = "out/collectives/summary.csv"
+    publish_job(run, source, [row], family="collectives", ending="\n")
+    (run / "out/collectives/plan.json").write_text(json.dumps({"config": {"gpus_per_node": 8}}))
+
+    with pytest.raises(ValueError, match=column):
+        main(merge_args(
+            tmp_path / "network", [run], ["summary.csv", source], base=NETWORK_TABLE.parent,
+        ))
 
 
 def test_startup_pins_compute_and_required_compute_check_admits_it(tmp_path):
