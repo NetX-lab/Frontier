@@ -124,9 +124,9 @@ def client_rows(request_ids: dict, workload: tuple, endpoints: list[str]) -> lis
     records = []
     for repeat in workload[0]["repetitions"]["repeat_indices"]:
         start = 1000.0 + repeat * 100.0
-        for ordinal, template in enumerate(templates):
+        for template in templates:
             server_index = template["frontier_request_id"] % len(endpoints)
-            dispatch = start + ordinal * 0.05
+            dispatch = start + template["arrived_at"]
             first = dispatch + 0.01
             last = first + (template["num_decode_tokens"] - 1) * 0.002
             records.append(template | {
@@ -151,6 +151,8 @@ def client_rows(request_ids: dict, workload: tuple, endpoints: list[str]) -> lis
                     "total_tokens": template["num_prefill_tokens"] + template["num_decode_tokens"],
                 },
                 "dispatch_monotonic": dispatch,
+                "dispatch_offset_s": dispatch - start,
+                "send_lateness_s": 0.0,
                 "first_token_monotonic": first,
                 "last_token_monotonic": last,
                 "ttft_ms": (first - dispatch) * 1000,
@@ -192,7 +194,8 @@ def idle_observations(records: list[dict], workload: tuple, server_count: int) -
         "client_workload_verified": True,
         "observation_errors": [],
         "reference_admission": "UNVERIFIED",
-        "repetitions": [{"repeat": repeat, "client_workload_verified": True}
+        "repetitions": [{"repeat": repeat, "client_workload_verified": True,
+                         "origin_monotonic": 1000.0 + repeat * 100.0}
                         for repeat in workload[0]["repetitions"]["repeat_indices"]],
         "idle_boundaries": boundaries,
         "servers": [{"index": index, "endpoint": f"http://host{index}:800{index}", "warmup_count": 1}
@@ -285,8 +288,7 @@ def make_case(root: Path, harness: Path, *, kv_transfer: bool = False,
         "mode": "clean",
         "written_before_launch_utc": "2026-01-01T00:00:00Z",
         "authorization": "CPU synthetic fixture",
-        "groundtruth_commit": "image-bound-synthetic",
-        "groundtruth_tree_dirty": False,
+        "schema": "frontier.native_colocation_run.v1",
         "harness_worktree": str(harness),
         "harness_commit": git(harness, "rev-parse", "HEAD"),
         "harness_branch": git(harness, "branch", "--show-current"),
@@ -557,3 +559,20 @@ def test_normalize_reads_the_real_colocation_check_receipt_and_rejects_failure(
     denied = run_gate_normalize(failing, tmp_path, "failing")
     assert denied["reference_admission"] == {"synthetic": "UNVERIFIED"}
     assert denied["reference_evidence"]["synthetic"]["reasons"]
+
+
+@pytest.mark.parametrize("lag", [-0.85, 0.02])
+def test_colocation_run_check_enforces_trace_schedule(tmp_path, pinned_harness, monkeypatch, lag):
+    fixture = make_case(tmp_path / "case", pinned_harness)
+    for row in fixture["records"]:
+        origin = 1000.0 + row["repeat"] * 100.0
+        for key in ("dispatch_monotonic", "first_token_monotonic", "last_token_monotonic"):
+            row[key] += lag
+        row["dispatch_offset_s"] = row["dispatch_monotonic"] - origin
+        row["send_lateness_s"] = row["dispatch_monotonic"] - (origin + row["trace_arrived_at"])
+    (fixture["run_dir"] / "run/client_requests.jsonl").write_text(
+        "".join(json.dumps(row) + "\n" for row in fixture["records"]), encoding="utf-8")
+    _, result = run_check(fixture, monkeypatch)
+    assert result["status"] == ("PASS" if lag >= 0 else "FAIL"), result["checks"]
+    if lag < 0:
+        assert result["checks"]["harness_pinned_and_client_rows"].startswith("FAIL")

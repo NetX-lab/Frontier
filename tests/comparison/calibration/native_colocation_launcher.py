@@ -280,9 +280,6 @@ def prepare_job(config: dict[str, Any]) -> list[dict[str, Any]]:
             "qps": qps,
             "written_before_launch_utc": datetime.now(timezone.utc).isoformat(),
             "authorization": config["authorization"],
-            # The shared vLLM 0.28 metrics reader still requires these pinned-source fields.
-            "groundtruth_commit": layout["engine"]["native_reference"]["source_sha"],
-            "groundtruth_tree_dirty": False,
             "harness_worktree": harness["root"],
             "harness_commit": harness["commit"],
             "harness_branch": harness["branch"],

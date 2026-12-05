@@ -150,7 +150,9 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
     output_dir = tmp_path / "native"
     output_dir.mkdir()
     write_json(output_dir / "run_manifest.json", {
-        "mode": "clean", "groundtruth_tree_dirty": False, "groundtruth_commit": "synthetic-oracle",
+        "schema": "frontier.native_colocation_run.v1", "mode": "clean",
+        "harness_commit": "synthetic-oracle", "harness_tree_dirty_paths": [],
+        "resources": {"image": vllm_replay.V028_IMAGE},
     })
     os.utime(output_dir / "run_manifest.json", (1, 1))
     received: list[list[tuple[str, dict]]] = [[], []]

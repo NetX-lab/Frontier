@@ -1086,6 +1086,8 @@ def check_native_colocation(case_dir: Path, run_dir: Path, run_tag: str, mode: s
 
     def harness_readers():
         nonlocal workload, fresh_pinned_image
+        if manifest.get("schema") != "frontier.native_colocation_run.v1":
+            raise ValueError("Co-location run requires image-and-harness provenance schema")
         required = {
             "tests/comparison/calibration/" + name + ".py" for name in
             ("client_metrics", "colocation_replay", "pd_replay", "pd_metrics", "pd_proxy",

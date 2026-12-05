@@ -6,10 +6,12 @@ import asyncio
 import builtins
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import shutil
 import socket
 import subprocess
+import sys
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
@@ -343,6 +345,11 @@ async def start_fake_servers(count: int) -> tuple[list[TestServer], list[int], l
 
 
 def test_worker_replay_builds_evidence_and_ticket20_accepts_it(tmp_path, monkeypatch):
+    # Keep the real checker rooted in the repository and use the simulator environment
+    # for its isolated reader; the fake HTTP servers run in the aiohttp environment.
+    monkeypatch.setitem(sys.modules, "check_groundtruth_run", check_groundtruth_run)
+    monkeypatch.setattr(check_groundtruth_run, "sys", SimpleNamespace(
+        executable=os.environ.get("FRONTIER_PYTHON", sys.executable)))
     harness = make_pinned_harness(tmp_path)
     loaded_replays: list = []
     install_fake_replay(monkeypatch, loaded_replays)
@@ -379,9 +386,8 @@ def test_worker_replay_builds_evidence_and_ticket20_accepts_it(tmp_path, monkeyp
                     "preemptible": False,
                 }
                 assert run_manifest["authorization"] == config["authorization"]
-                source_engine = json.loads(Path(config["engine_config"]).read_text())
-                assert run_manifest["groundtruth_commit"] == source_engine["native_reference"]["source_sha"]
-                assert run_manifest["groundtruth_tree_dirty"] is False
+                assert "groundtruth_commit" not in run_manifest
+                assert "groundtruth_tree_dirty" not in run_manifest
                 assert run_manifest["harness_commit"]
                 assert not run_manifest["harness_tree_dirty_paths"]
                 assert run_manifest["inputs_sha256"]
