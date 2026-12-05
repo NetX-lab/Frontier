@@ -1,0 +1,140 @@
+{
+  "traceEvents": [
+    {
+      "ph": "X",
+      "cat": "kernel",
+      "name": "ncclDevKernel_AllReduce_RING_LL",
+      "ts": 100,
+      "dur": 8,
+      "args": {
+        "Process Group": "tp",
+        "nranks": 2,
+        "payload_bytes": 8192,
+        "layer_name": "model.layers.0.mlp.experts"
+      }
+    },
+    {
+      "ph": "X",
+      "cat": "kernel",
+      "name": "vllm::custom_all_reduce",
+      "ts": 110,
+      "dur": 7,
+      "args": {
+        "Input Dims": "[128, 2048]",
+        "Input type": "float16",
+        "layer_name": "model.layers.0.mlp.experts"
+      }
+    },
+    {
+      "ph": "X",
+      "cat": "kernel",
+      "name": "ncclDevKernel_AllToAll",
+      "ts": 120,
+      "dur": 6,
+      "args": {
+        "group_name": "ep",
+        "group_size": 4,
+        "nbytes": 4096,
+        "layer_name": "model.layers.0.mlp.experts"
+      }
+    },
+    {
+      "ph": "X",
+      "cat": "kernel",
+      "name": "vllm_fused_allreduce_rmsnorm_kernel",
+      "ts": 130,
+      "dur": 5,
+      "args": {
+        "process_group": "tp",
+        "nranks": 2,
+        "layer_name": "model.layers.0.mlp.experts"
+      }
+    },
+    {
+      "ph": "X",
+      "cat": "cuda_runtime",
+      "name": "cudaGraphLaunch",
+      "ts": 200,
+      "dur": 2,
+      "args": {
+        "graph id": 1
+      }
+    },
+    {
+      "ph": "X",
+      "cat": "kernel",
+      "name": "fused_moe_kernel",
+      "ts": 202,
+      "dur": 9,
+      "args": {
+        "graph id": 1,
+        "graph node id": 1,
+        "layer_name": "model.layers.0.mlp.experts"
+      }
+    },
+    {
+      "ph": "X",
+      "cat": "kernel",
+      "name": "flash_attn_kernel",
+      "ts": 203,
+      "dur": 9,
+      "args": {
+        "graph id": 1,
+        "graph node id": 2,
+        "layer_name": "model.layers.0.self_attn"
+      }
+    },
+    {
+      "ph": "X",
+      "cat": "cuda_runtime",
+      "name": "cudaGraphLaunch",
+      "ts": 300,
+      "dur": 2,
+      "args": {
+        "graph id": 2
+      }
+    },
+    {
+      "ph": "X",
+      "cat": "kernel",
+      "name": "fused_moe_kernel",
+      "ts": 302,
+      "dur": 9,
+      "args": {
+        "graph id": 2,
+        "graph node id": 1,
+        "layer_name": "model.layers.0.mlp.experts"
+      }
+    },
+    {
+      "ph": "X",
+      "cat": "kernel",
+      "name": "eager_prefill_attention",
+      "ts": 303,
+      "dur": 10,
+      "args": {
+        "layer_name": "model.layers.0.self_attn"
+      }
+    },
+    {
+      "ph": "X",
+      "cat": "kernel",
+      "name": "moe_dispatch_kernel",
+      "ts": 304,
+      "dur": 4,
+      "args": {
+        "layer_name": "model.layers.0.mlp.experts"
+      }
+    },
+    {
+      "ph": "X",
+      "cat": "kernel",
+      "name": "moe_combine_kernel",
+      "ts": 305,
+      "dur": 4,
+      "args": {
+        "layer_name": "model.layers.0.mlp.experts"
+      }
+    }
+  ]
+}

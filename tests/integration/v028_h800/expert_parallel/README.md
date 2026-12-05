@@ -1,0 +1,29 @@
+# Qwen3 expert-parallel semantics on vLLM 0.28.0
+
+`plan.py --dry-run` prints the complete single-node plan. It reads the pinned image, StepMind resource defaults, cloud-volume mount and dummy-model directory from Ticket 01; it does not import the StepMind SDK or call the platform. `plan.py --submit` is the later submission entry point.
+
+The worker runs TP2/EP2, TP4/EP4 and TP8/EP8 sequentially on one 8-GPU H800 node. For every layout it runs two separate servers:
+
+- `clean`: D2 defaults, explicit dummy weights, prefix caching off, DP 1 and expert parallel enabled. It captures one profiler window for prefill, one for a mixed prefill/decode interval and one for pure decode with vLLM 0.28.0 `profiler_config`.
+- `diagnostic`: the same request sequence with `--enforce-eager`. `sitecustomize.py` installs the observer only when `FRONTIER_EXPERT_ROUTING_OUTPUT` is set. It copies router-selected expert IDs after selection without changing them or choosing a routing distribution.
+
+All durable files go under `/mnt/codesign-exp/ycfeng/frontier_v028_h800/expert_parallel/<run-id>/`. The worker prints the run ID and writes `summary.json`. After the RJob ends, run one CPU analysis command for all three layouts:
+
+```bash
+/data/ycfeng/envs/frontier-runtime-py310-d29-20261025/bin/python \
+  tests/integration/v028_h800/expert_parallel/trace.py analyze-run \
+  --run-root /mnt/codesign-exp/ycfeng/frontier_v028_h800/expert_parallel/<run-id> \
+  --experiment-config tests/integration/v028_h800/expert_parallel/experiment.json \
+  --model-config data/config/models/qwen3-a3b-30b-moe.json \
+  --output /mnt/codesign-exp/ycfeng/frontier_v028_h800/expert_parallel/<run-id>/analysis.json
+```
+
+The output is written to `analysis.json` on the cloud volume. The trace report includes per-trace and combined SHA-256 hashes; logged parallel configuration; collective kernel names, operation, process group, participant count, payload and implementation classification; all-to-all and dispatch/combine evidence; and graph evidence for each phase. Missing trace metadata is `unknown`. The routing report includes the observed local expert map for each layer, per-step expert counts when the EP ranks recorded the same route matrix, per-rank EP loads and max-to-mean imbalance, and total-variation-distance comparisons against Frontier's existing `balanced` and `random` implementations. Partial rank coverage or differing route matrices remain explicit in the report.
+
+## Source expectations to verify against native output
+
+At vLLM v0.28.0, `FusedMoEParallelConfig.use_all2all_kernels` checks EP together with DP, PCP and sequence parallel sizes at `vllm/model_executor/layers/fused_moe/config.py:1056-1059`; its EP layout construction sets MoE TP to 1 and derives EP size from input TP at `1208-1254`. `ParallelConfig` defaults expert placement to `linear` at `vllm/config/parallel.py:178`; `determine_expert_map` assigns contiguous expert ranges at `vllm/model_executor/layers/fused_moe/expert_map_manager.py:22-80`, and the manager logs the effective map at `243-255`. `FusedMoERouter.select_experts` returns selected IDs and documents that they are global logical IDs when EPLB is off at `vllm/model_executor/layers/fused_moe/router/fused_moe_router.py:45-81`. `MoERunner` gates dispatch/combine on DP or sequence parallelism and PCP collectives on PCP size at `vllm/model_executor/layers/fused_moe/runner/moe_runner.py:776-823`. `FULL_AND_PIECEWISE` maps to FULL decode and PIECEWISE mixed modes at `vllm/config/compilation.py:59-69,630-634`. These are source expectations only; the native trace and engine logs supply the reported results.
+
+The routing hook is expected to run with the planned D2 defaults. `KernelConfig.moe_backend` defaults to `auto` (`vllm/config/kernel.py:176`); on Hopper, the unquantized backend order places Triton before FlashInfer (`vllm/model_executor/layers/fused_moe/oracle/unquantized.py:62-73,284-291`). `TritonExperts` is modular (`vllm/model_executor/layers/fused_moe/experts/triton_moe.py:59-83`), and `MoERunner._apply_quant_method` calls `router.select_experts` on its modular path (`vllm/model_executor/layers/fused_moe/runner/moe_runner.py:534-555`). The run must still confirm the chosen backend in its engine log and produce route records; no routes makes the diagnostic run fail.
+
+The routing observer wraps the v0.28.0 `MoERunner.forward` and `FusedMoERouter.select_experts` APIs. It requires the diagnostic run to use eager execution because copying selected IDs to CPU during graph capture would alter capture behavior. The clean run retains D2's graph defaults. Diagnostic timings are not used as clean performance evidence.
