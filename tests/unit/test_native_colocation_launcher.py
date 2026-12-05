@@ -22,6 +22,7 @@ from aiohttp.test_utils import TestServer
 from tests.comparison.calibration import check_groundtruth_run
 from tests.comparison.calibration import native_colocation_launcher as launcher
 from tests.comparison.dp_placement_pp import vllm_replay
+from tests.comparison.e2e_gate.admission import client_reference
 from tests.integration.v028_h800 import submit_t07
 from tests.fixtures.v028_gpu_devices import get_gpu_device
 
@@ -475,6 +476,15 @@ def test_worker_replay_builds_evidence_and_ticket20_accepts_it(tmp_path, monkeyp
             launcher.write_launcher_receipts(prepared["runs"], "ticket07-fake-rjob")
             results = submit_t07.finalize_run(config, "ticket07-fake-rjob", receipt)
             assert all(row["result"]["status"] == "PASS" for row in results), results
+            for context, result in zip(prepared["runs"], results):
+                origin = Path(context["case_dir"])
+                status_path = origin / "analysis/run_check_status.groundtruth_clean.json"
+                aggregate = json.loads(status_path.read_text())
+                assert aggregate["runs"][context["run_tag"]] == result["result"]
+                evidence = client_reference(
+                    {"case_id": aggregate["case_id"]}, {"native_client_source": "vllm028"},
+                    Path(context["run_dir"]), status_path)
+                assert evidence["status"] == "PASS", evidence
 
             case_dir = Path(prepared["runs"][0]["case_dir"])
             run_tag = prepared["runs"][0]["run_tag"]
@@ -520,6 +530,61 @@ def test_worker_replay_builds_evidence_and_ticket20_accepts_it(tmp_path, monkeyp
                     launcher.prepare_job(dirty_config)
             finally:
                 source.write_bytes(original)
+        finally:
+            for server in servers:
+                await server.close()
+
+    asyncio.run(exercise())
+
+
+def test_observer_only_rc4_archives_completed_requests_without_saturation(tmp_path, monkeypatch):
+    monkeypatch.setitem(get_gpu_device("h800"), "artifact_root", str(tmp_path / "cloud"))
+    harness = make_pinned_harness(tmp_path, monkeypatch)
+    install_fake_replay(monkeypatch, [])
+    load_replay = launcher._load_replay
+
+    async def failed_observer(*args, **kwargs):
+        raise OSError("idle metrics observer unavailable")
+
+    def replay_with_failed_observer(path):
+        replay = load_replay(path)
+        monkeypatch.setattr(replay, "observe_idle", failed_observer)
+        return replay
+
+    monkeypatch.setattr(launcher, "_load_replay", replay_with_failed_observer)
+
+    async def exercise():
+        servers, ports, received = await start_fake_servers(8, service_delay_s=0.001)
+        try:
+            config, _ = make_config(tmp_path / "observer", harness, run_kind="sizing", ports=ports)
+            contexts = launcher.prepare_job(config)
+            with pytest.raises(RuntimeError, match="Native replay returned status 4"):
+                await asyncio.to_thread(launcher.run_prepared_job, config)
+            context = contexts[0]
+            run_dir = Path(context["run_dir"])
+            records = [json.loads(line) for line in
+                       (run_dir / "run/client_requests.jsonl").read_text().splitlines()]
+            assert records and len(records) == sum(received)
+            assert all(row["status"] == "completed" for row in records)
+            repetitions = json.loads((run_dir / "run/canonical_repetitions.json").read_text())
+            assert repetitions["status"] == "REFERENCE_UNSTABLE"
+            assert not repetitions["client_workload_verified"]
+            assert repetitions["observation_errors"]
+            assert all("idle metrics observer unavailable" in error
+                       for error in repetitions["observation_errors"])
+            assert all(not phase["failed_request_ids"] for repeat in repetitions["repetitions"]
+                       for phase in repeat["phases"].values())
+            report = json.loads((Path(config["run_root"]) / "sizing_report.json").read_text())
+            [observation] = report["observations"]
+            assert observation["status"] == "FAILED" and observation["returncode"] == 4
+            assert report["estimated_saturation_qps"] is None
+            assert report["saturation_bracket"]["first_below_delivery_threshold_qps"] is None
+            assert not (Path(context["case_dir"]) / "analysis/run_check_status.groundtruth_clean.json").exists()
+            archive = Path(config["cloud_output_path"]) / context["run_tag"]
+            archived_run = archive / run_dir.relative_to(context["case_dir"])
+            for name in ("run/client_requests.jsonl", "run/canonical_repetitions.json",
+                         "replay_finished.json", "sizing_observation.json"):
+                assert (archived_run / name).read_bytes() == (run_dir / name).read_bytes()
         finally:
             for server in servers:
                 await server.close()

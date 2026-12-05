@@ -139,9 +139,10 @@ def test_submit_checks_existing_prepared_case_before_spawn(prepared, monkeypatch
     monkeypatch.chdir(submit_t07.REPO_ROOT)
     monkeypatch.setenv("EXP_ID", "offline-test")
     for name in ("steptron", "steptron.exp", "steptron.exp.base_exp",
-                 "steptron.utils", "steptron.utils.stepmind"):
+                 "steptron.utils", "steptron.utils.stepmind", "steptron.utils.stepmind_control"):
         monkeypatch.setitem(sys.modules, name, ModuleType(name))
     sys.modules["steptron.exp.base_exp"].ResourceConfig = SimpleNamespace
+    sys.modules["steptron.utils.stepmind_control"].RJobBackend = SimpleNamespace(submit=lambda *args: None)
     calls = []
 
     class SpawnReached(Exception):

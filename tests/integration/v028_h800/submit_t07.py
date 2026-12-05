@@ -4,13 +4,13 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import shlex
 import sys
-import time
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -18,7 +18,6 @@ CALIBRATION_DIR = REPO_ROOT / "tests/comparison/calibration"
 RUNNER = CALIBRATION_DIR / "native_colocation_launcher.py"
 CLOUD_ROOT = Path("/mnt/codesign-exp/ycfeng")
 CLOUD_VOLUME = "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
-POLL_INTERVAL_SECONDS = 5
 
 sys.path[:0] = [str(REPO_ROOT), str(CALIBRATION_DIR)]
 from tests.comparison.calibration import native_colocation_launcher as launcher  # noqa: E402
@@ -200,11 +199,11 @@ def finalize_run(config: dict[str, Any], job_name: str, receipt: dict[str, Any])
     contexts = prepared["runs"]
     launcher.write_terminal_receipts(contexts, receipt)
 
-    from check_groundtruth_run import check
+    from check_groundtruth_run import check_and_write_status
 
     results = []
     for context in contexts:
-        result = check(Path(context["case_dir"]), context["run_tag"], "clean")
+        result = check_and_write_status(Path(context["case_dir"]), context["run_tag"], "clean")
         result_path = Path(context["run_dir"]) / "run_check.json"
         launcher.write_json(result_path, result)
         results.append({"run_tag": context["run_tag"], "result": result,
@@ -212,12 +211,21 @@ def finalize_run(config: dict[str, Any], job_name: str, receipt: dict[str, Any])
     return results
 
 
-def _wait_for_terminal(workers: Any) -> str:
-    while True:
-        status = workers.poll()
-        if status in {"succeeded", "failed", "killed", "stopped"}:
-            return status
-        time.sleep(POLL_INTERVAL_SECONDS)
+@contextmanager
+def own_submit_callback(backend: Any, callback):
+    """Bind the returned job before spawn_tasks enters its synchronous workers.wait()."""
+    original = backend.submit
+
+    def submitted(instance, *args, **kwargs):
+        workers = original(instance, *args, **kwargs)
+        callback(workers.rjob.meta.name)
+        return workers
+
+    backend.submit = submitted
+    try:
+        yield
+    finally:
+        backend.submit = original
 
 
 def prepare_and_check(config: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -269,23 +277,40 @@ def submit(config: dict[str, Any], config_path: Path) -> int:
     from steptron.exp.base_exp import ResourceConfig
     from steptron.utils.stepmind import get_rjob_client, spawn_tasks
 
-    workers = spawn_tasks(
-        ResourceConfig(**resources),
-        command=command,
-        charged_group=config["resources"]["charged_group"],
-        use_image=True,
-        code_mount_point=str(REPO_ROOT),
-    )
-    job_name = workers.rjob.meta.name
-    launcher.write_launcher_receipts(prepared, job_name)
-    print("RJOB_NAME", job_name, flush=True)
-    final_status = _wait_for_terminal(workers)
-    print("FINAL_STATUS", final_status, flush=True)
-    client = get_rjob_client()
-    receipt = platform_terminal_receipt(client, job_name)
-    results = finalize_run(config, job_name, receipt)
-    print("RUN_CHECKS", json.dumps(results, sort_keys=True), flush=True)
-    return 0 if final_status == "succeeded" and all(
+    from steptron.utils.stepmind_control import RJobBackend
+
+    job_name = None
+    receipt, results = None, None
+
+    def record_job(name):
+        nonlocal job_name
+        job_name = name
+        launcher.write_launcher_receipts(prepared, job_name)
+        print("RJOB_NAME", job_name, flush=True)
+
+    try:
+        with own_submit_callback(RJobBackend, record_job):
+            spawn_tasks(
+                ResourceConfig(**resources),
+                command=command,
+                charged_group=config["resources"]["charged_group"],
+                use_image=True,
+                code_mount_point=str(REPO_ROOT),
+            )
+    finally:
+        original_error = sys.exc_info()[1]
+        if job_name is not None:
+            try:
+                receipt = platform_terminal_receipt(get_rjob_client(), job_name)
+                print("FINAL_STATUS", receipt["status"]["phase"], flush=True)
+                results = finalize_run(config, job_name, receipt)
+                print("RUN_CHECKS", json.dumps(results, sort_keys=True), flush=True)
+            except BaseException as evidence_error:
+                if original_error is None:
+                    raise
+                print(f"TERMINAL_EVIDENCE_ERROR {job_name}: {type(evidence_error).__name__}: "
+                      f"{evidence_error}", file=sys.stderr, flush=True)
+    return 0 if receipt["status"]["phase"] == "Succeeded" and all(
         item["result"].get("status") == "PASS" for item in results) else 1
 
 

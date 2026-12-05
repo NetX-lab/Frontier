@@ -1642,12 +1642,8 @@ def check(case_dir: Path, run_tag: str, mode: str) -> dict:
     }
 
 
-def main() -> int:
-    case_dir, run_tag, mode = Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3]
-    if sys.argv[4:] == ["--pre-launch"]:
-        result = check_colocation_prelaunch(case_dir, run_tag, mode)
-        print(json.dumps(result, ensure_ascii=False))
-        return 0 if result["status"] == "PASS" else 1
+def check_and_write_status(case_dir: Path, run_tag: str, mode: str) -> dict:
+    """Run the full post-run check and update the case's clean admission receipt."""
     result = check(case_dir, run_tag, mode)
     status_path = case_dir / "analysis" / f"run_check_status.groundtruth_{mode}.json"
     status = json.loads(status_path.read_text()) if status_path.exists() else {
@@ -1659,6 +1655,16 @@ def main() -> int:
     status["runs"][run_tag] = result
     status_path.parent.mkdir(exist_ok=True)
     status_path.write_text(json.dumps(status, indent=1, ensure_ascii=False) + "\n")
+    return result
+
+
+def main() -> int:
+    case_dir, run_tag, mode = Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3]
+    if sys.argv[4:] == ["--pre-launch"]:
+        result = check_colocation_prelaunch(case_dir, run_tag, mode)
+        print(json.dumps(result, ensure_ascii=False))
+        return 0 if result["status"] == "PASS" else 1
+    result = check_and_write_status(case_dir, run_tag, mode)
     print(json.dumps({"run_tag": run_tag, "status": result["status"],
                       "failed": [k for k, v in result["checks"].items() if v.startswith("FAIL")],
                       "derived_num_blocks": result["derived_num_blocks"]}))
