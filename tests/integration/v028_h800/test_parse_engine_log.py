@@ -59,7 +59,38 @@ def main() -> None:
     assert unquoted_enums["values"]["compilation_mode"] == "VLLM_COMPILE"
     assert unquoted_enums["values"]["cuda_graph_mode"] == "FULL"
     assert unquoted_enums["values"]["cuda_graph_capture_sizes"] == [1, 2]
+    fusion_true = parse_engine_log(
+        "Initializing a V1 LLM engine (v0.28.0) with config: "
+        "compilation_config=CompilationConfig(pass_config=PassConfig(fuse_allreduce_rms=True))\n"
+    )
+    fusion_false = parse_engine_log(
+        "Initializing a V1 LLM engine (v0.28.0) with config: "
+        "compilation_config=CompilationConfig(pass_config=PassConfig(fuse_allreduce_rms=False))\n"
+    )
+    fusion_absent = parse_engine_log(
+        "Initializing a V1 LLM engine (v0.28.0) with config: "
+        "compilation_config=CompilationConfig(pass_config=PassConfig())\n"
+    )
+    assert fusion_true["values"]["fuse_allreduce_rms"] is True
+    assert fusion_false["values"]["fuse_allreduce_rms"] is False
+    assert fusion_absent["values"]["fuse_allreduce_rms"] is None
+    fusion_only_outside_engine_config = parse_engine_log(
+        "(Worker pid=41) diagnostic: fuse_allreduce_rms=True\n"
+    )
+    assert fusion_only_outside_engine_config["values"]["fuse_allreduce_rms"] is None
     print("SYNTHETIC_LOG_PARSER_PASS")
+
+
+def test_fuse_allreduce_rms_parses_true_false_and_absent_as_unknown():
+    for rendered, expected in (("True", True), ("False", False), (None, None)):
+        suffix = "" if rendered is None else f"fuse_allreduce_rms={rendered}"
+        parsed = parse_engine_log(
+            "Initializing a V1 LLM engine (v0.28.0) with config: "
+            f"compilation_config=CompilationConfig(pass_config=PassConfig({suffix}))\n"
+        )
+        assert parsed["values"]["fuse_allreduce_rms"] is expected
+        if expected is None:
+            assert "fuse_allreduce_rms" in parsed["field_notes"]
 
 
 if __name__ == "__main__":

@@ -106,6 +106,11 @@ def parse_engine_log(text: str) -> dict[str, Any]:
         text,
         parse_bool,
     )
+    fuse_allreduce_rms = first_match(
+        (r"\bfuse_allreduce_rms\s*=\s*(True|False)\b",),
+        config_text,
+        parse_bool,
+    )
     kv_block_size = first_match(
         (
             r"kv_cache_config\s*=\s*[^\n]*?\bblock_size\s*=\s*(\d+)",
@@ -187,6 +192,7 @@ def parse_engine_log(text: str) -> dict[str, Any]:
         "cuda_graph_mode": graph_mode,
         "cuda_graph_capture_sizes": capture_sizes,
         "async_scheduling": async_scheduling,
+        "fuse_allreduce_rms": fuse_allreduce_rms,
         "kv_cache_block_size": kv_block_size,
         "kv_cache_block_count": kv_block_count,
         "kv_cache_tokens": kv_cache_tokens,

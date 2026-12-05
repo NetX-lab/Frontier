@@ -6,7 +6,6 @@ from __future__ import annotations
 import ctypes
 import ctypes.util
 from datetime import datetime, timezone
-import hashlib
 import http.client
 import importlib.metadata
 import json
@@ -23,6 +22,8 @@ from typing import Any
 from uuid import uuid4
 
 from parse_engine_log import parse_engine_log
+from prepared_inputs import PREPARED_ROOT, verify_prepared_models
+from vllm_worker_probe import RECEIPT_ENV, validate_lm_head_receipts
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -30,20 +31,13 @@ TASK_ROOT = Path(__file__).resolve().parent
 UPSTREAM_MANIFEST = TASK_ROOT / "upstream" / "files_manifest.json"
 CLOUD_ROOT = Path("/mnt/codesign-exp/ycfeng")
 ARTIFACT_ROOT = CLOUD_ROOT / "frontier_v028_h800"
-MODEL_ROOT = ARTIFACT_ROOT / "models"
 RUNS_ROOT = ARTIFACT_ROOT / "t01"
-REQUIRED_TOKENIZER_FILES = ("generation_config.json", "tokenizer.json", "tokenizer_config.json")
+WORKER_SUMMARY_ROOT = REPO_ROOT / "cache" / "v028_h800_t01" / "worker-summaries"
+WORKER_SUMMARY_ENV = "T01_WORKER_SUMMARY_PATH"
+REQUESTED_OUTPUT_TOKENS = 16
 STARTUP_TIMEOUT_SECONDS = 900
 SHUTDOWN_TIMEOUT_SECONDS = 90
 REQUEST_TIMEOUT_SECONDS = 180
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def configure_cuda_library_path() -> dict[str, Any]:
@@ -130,106 +124,6 @@ def probe_environment(cuda_path: dict[str, Any]) -> dict[str, Any]:
     return probe
 
 
-def expected_model_manifest(model: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
-    files = model.get("files", {})
-    required = set(REQUIRED_TOKENIZER_FILES)
-    missing = [name for name in sorted(required) if files.get(name, {}).get("http_status") != 200 or not files.get(name, {}).get("sha256")]
-    if missing:
-        raise RuntimeError(f"Pinned upstream files are unavailable: {', '.join(missing)}")
-
-    frontier_config = REPO_ROOT / model["frontier_config"]
-    expected_config_hash = model.get("frontier_config_sha256")
-    if not expected_config_hash or sha256_file(frontier_config) != expected_config_hash:
-        raise RuntimeError(f"Checked-in model config no longer matches collected manifest: {frontier_config}")
-
-    expected_files: dict[str, str] = {"config.json": expected_config_hash}
-    download_paths: dict[str, str] = {}
-    for filename in model.get("download_files", []):
-        record = files[filename]
-        if record.get("http_status") != 200 or not record.get("sha256"):
-            if filename == "special_tokens_map.json":
-                continue
-            raise RuntimeError(f"Pinned upstream file is unavailable: {filename}")
-        expected_files[filename] = record["sha256"]
-        download_paths[filename] = record["url"]
-    special_tokens = files.get("special_tokens_map.json", {})
-    if special_tokens.get("attempts") and special_tokens.get("http_status") != 200:
-        raise RuntimeError("special_tokens_map.json exists upstream but could not be downloaded and verified")
-
-    manifest = {
-        "schema_version": 1,
-        "repo_id": model["repo_id"],
-        "revision": model["revision"],
-        "files": dict(sorted(expected_files.items())),
-    }
-    return manifest, download_paths
-
-
-def verify_model_directory(path: Path, expected: dict[str, Any]) -> None:
-    for filename, expected_hash in expected["files"].items():
-        candidate = path / filename
-        if not candidate.is_file():
-            raise RuntimeError(f"Published model directory lacks {filename}: {path}")
-        actual = sha256_file(candidate)
-        if actual != expected_hash:
-            raise RuntimeError(f"Published model file changed: {candidate} expected {expected_hash}, observed {actual}")
-
-
-def fetch_pinned_file(url: str, destination: Path, expected_hash: str) -> None:
-    command = [
-        "curl",
-        "--noproxy",
-        "*",
-        "--fail",
-        "--location",
-        "--silent",
-        "--show-error",
-        "--max-time",
-        "300",
-        "--output",
-        str(destination),
-        "--write-out",
-        "%{http_code}\n%{size_download}\n",
-        url,
-    ]
-    result = subprocess.run(command, text=True, capture_output=True, check=False)
-    lines = result.stdout.splitlines()
-    status = int(lines[0]) if lines and lines[0].isdigit() else None
-    if result.returncode != 0 or status != 200:
-        raise RuntimeError(
-            f"Download failed for {url}: HTTP {status}, curl exit {result.returncode}; {result.stderr.strip()}"
-        )
-    actual_hash = sha256_file(destination)
-    if actual_hash != expected_hash:
-        raise RuntimeError(f"SHA-256 mismatch for {url}: expected {expected_hash}, observed {actual_hash}")
-
-
-def prepare_model(stem: str, model: dict[str, Any]) -> Path:
-    expected, download_paths = expected_model_manifest(model)
-    final_path = MODEL_ROOT / stem
-    manifest_path = final_path / "MANIFEST.sha256.json"
-    if final_path.exists():
-        if not manifest_path.is_file():
-            raise RuntimeError(f"Existing model directory has no manifest; refusing to edit it: {final_path}")
-        existing = json.loads(manifest_path.read_text())
-        if existing != expected:
-            raise RuntimeError(f"Existing model directory has a different manifest; refusing to edit it: {final_path}")
-        verify_model_directory(final_path, expected)
-        return final_path
-
-    MODEL_ROOT.mkdir(parents=True, exist_ok=True)
-    temporary_path = MODEL_ROOT / f".{stem}.tmp-{os.getpid()}-{uuid4().hex}"
-    temporary_path.mkdir(exist_ok=False)
-    source_config = REPO_ROOT / model["frontier_config"]
-    shutil.copyfile(source_config, temporary_path / "config.json")
-    for filename, source_url in download_paths.items():
-        fetch_pinned_file(source_url, temporary_path / filename, model["files"][filename]["sha256"])
-    (temporary_path / "MANIFEST.sha256.json").write_text(json.dumps(expected, indent=2, ensure_ascii=False) + "\n")
-    verify_model_directory(temporary_path, expected)
-    os.rename(temporary_path, final_path)
-    return final_path
-
-
 def reserve_local_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
         listener.bind(("127.0.0.1", 0))
@@ -265,7 +159,7 @@ def completion_request(port: int, model_path: Path) -> dict[str, Any]:
     payload = {
         "model": str(model_path),
         "prompt": list(range(512)),
-        "max_tokens": 16,
+        "max_tokens": REQUESTED_OUTPUT_TOKENS,
         "ignore_eos": True,
         "stream": True,
         "return_token_ids": True,
@@ -276,6 +170,7 @@ def completion_request(port: int, model_path: Path) -> dict[str, Any]:
         "http_status": None,
         "stream_chunks_received": 0,
         "tokens_received": None,
+        "tokens_requested": REQUESTED_OUTPUT_TOKENS,
         "token_count_source": None,
         "error": None,
     }
@@ -338,23 +233,86 @@ def completion_request(port: int, model_path: Path) -> dict[str, Any]:
 
 
 def stop_server(process: subprocess.Popen[bytes]) -> dict[str, Any]:
-    if process.poll() is not None:
-        return {"shutdown_clean": True, "shutdown_signal": None, "exit_status": process.returncode}
+    running_at_shutdown = process.poll() is None
+    if not running_at_shutdown:
+        return {
+            "server_running_at_shutdown": False,
+            "shutdown_clean": False,
+            "shutdown_signal": None,
+            "exit_status": process.returncode,
+        }
     try:
         os.killpg(process.pid, signal.SIGINT)
         process.wait(timeout=SHUTDOWN_TIMEOUT_SECONDS)
-        return {"shutdown_clean": True, "shutdown_signal": "SIGINT", "exit_status": process.returncode}
+        return {
+            "server_running_at_shutdown": True,
+            "shutdown_clean": process.returncode == 0,
+            "shutdown_signal": "SIGINT",
+            "exit_status": process.returncode,
+        }
     except subprocess.TimeoutExpired:
         os.killpg(process.pid, signal.SIGTERM)
         try:
             process.wait(timeout=30)
-            return {"shutdown_clean": False, "shutdown_signal": "SIGTERM after SIGINT timeout", "exit_status": process.returncode}
+            return {
+                "server_running_at_shutdown": True,
+                "shutdown_clean": False,
+                "shutdown_signal": "SIGTERM after SIGINT timeout",
+                "exit_status": process.returncode,
+            }
         except subprocess.TimeoutExpired:
             os.killpg(process.pid, signal.SIGKILL)
             process.wait(timeout=15)
-            return {"shutdown_clean": False, "shutdown_signal": "SIGKILL after graceful shutdown timeout", "exit_status": process.returncode}
+            return {
+                "server_running_at_shutdown": True,
+                "shutdown_clean": False,
+                "shutdown_signal": "SIGKILL after graceful shutdown timeout",
+                "exit_status": process.returncode,
+            }
     except ProcessLookupError:
-        return {"shutdown_clean": process.poll() is not None, "shutdown_signal": "process exited during shutdown", "exit_status": process.poll()}
+        return {
+            "server_running_at_shutdown": True,
+            "shutdown_clean": False,
+            "shutdown_signal": "process exited during shutdown",
+            "exit_status": process.poll(),
+        }
+
+
+def evaluate_case(request: dict[str, Any], shutdown: dict[str, Any]) -> dict[str, Any]:
+    """Apply the native request and graceful-shutdown acceptance conditions."""
+    errors = []
+    if shutdown.get("server_running_at_shutdown") is not True:
+        errors.append("server was not running when shutdown began")
+    if shutdown.get("shutdown_clean") is not True:
+        errors.append("server shutdown was not clean")
+    if request.get("http_status") != 200:
+        errors.append(f"completion request returned HTTP {request.get('http_status')}, expected 200")
+    requested = request.get("tokens_requested")
+    received = request.get("tokens_received")
+    if not isinstance(requested, int) or received != requested:
+        errors.append(f"completion returned {received} tokens, expected {requested}")
+    if request.get("error"):
+        errors.append(f"completion request error: {request['error']}")
+    return {"status": "succeeded" if not errors else "failed", "errors": errors}
+
+
+def read_lm_head_evidence(
+    receipt_directory: Path, expected_vocab_size: int, expected_tp_size: int
+) -> dict[str, Any]:
+    receipts = []
+    errors = []
+    for receipt_path in sorted(receipt_directory.glob("tp-*-pid-*.json")):
+        try:
+            receipts.append(json.loads(receipt_path.read_text()))
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(f"could not read LM-head receipt {receipt_path}: {type(exc).__name__}: {exc}")
+    validation = validate_lm_head_receipts(receipts, expected_vocab_size, expected_tp_size)
+    if errors:
+        validation["errors"] = errors + validation["errors"]
+        validation["status"] = "failed"
+    validation["receipt_directory"] = str(receipt_directory)
+    validation["raw_receipts"] = receipts
+    return validation
 
 
 def run_case(
@@ -363,6 +321,8 @@ def run_case(
     model_path: Path,
     skip_tokenizer_init: bool,
     log_path: Path,
+    lm_head_receipt_dir: Path | None = None,
+    expected_vocab_size: int | None = None,
 ) -> dict[str, Any]:
     port = reserve_local_port()
     command = [
@@ -387,6 +347,13 @@ def run_case(
         command.append("--skip-tokenizer-init")
     environment = os.environ.copy()
     environment["CUDA_VISIBLE_DEVICES"] = layout["cuda_visible_devices"]
+    if lm_head_receipt_dir is not None:
+        lm_head_receipt_dir.mkdir(parents=True, exist_ok=True)
+        environment[RECEIPT_ENV] = str(lm_head_receipt_dir)
+        extra_python_paths = (str(TASK_ROOT / "vllm_diagnostics"), str(TASK_ROOT), str(REPO_ROOT))
+        environment["PYTHONPATH"] = os.pathsep.join(
+            (*extra_python_paths, environment.get("PYTHONPATH", ""))
+        ).rstrip(os.pathsep)
     if shutil.which("vllm") is None:
         raise RuntimeError("The pinned image does not provide the vllm executable")
 
@@ -414,15 +381,50 @@ def run_case(
         result["health"] = "failed"
         result["request"] = {"http_status": None, "stream_chunks_received": 0, "tokens_received": None, "error": f"{type(exc).__name__}: {exc}"}
     finally:
-        result.update(stop_server(process))
+        shutdown = stop_server(process)
+        result.update(shutdown)
     result["engine_selection"] = parse_engine_log(log_path.read_text(errors="replace"))
-    if result["request"].get("error"):
-        result["error"] = result["request"]["error"]
+    verdict = evaluate_case(result["request"], shutdown)
+    result["status"] = verdict["status"]
+    result["errors"] = verdict["errors"]
+    if lm_head_receipt_dir is not None and expected_vocab_size is not None:
+        result["lm_head_evidence"] = read_lm_head_evidence(
+            lm_head_receipt_dir,
+            expected_vocab_size,
+            layout["tensor_parallel_size"],
+        )
     return result
 
 
 def write_json(path: Path, value: Any) -> None:
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
+
+
+def write_shared_summary(path: Path, summary: dict[str, Any]) -> None:
+    resolved_path = path.resolve()
+    repo_root = REPO_ROOT.resolve()
+    prepared_root = PREPARED_ROOT.resolve()
+    if not resolved_path.is_relative_to(repo_root):
+        raise RuntimeError(f"Worker summary path is outside the mounted worktree: {resolved_path}")
+    if resolved_path == prepared_root or prepared_root in resolved_path.parents:
+        raise RuntimeError(f"Worker summary path must be outside prepared model directories: {resolved_path}")
+    resolved_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = resolved_path.with_name(resolved_path.name + f".tmp-{os.getpid()}")
+    write_json(temporary_path, summary)
+    os.replace(temporary_path, resolved_path)
+
+
+def prepared_input_record(prepared: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    return {
+        stem: {
+            "directory": str(model["directory"]),
+            "files": [
+                {"name": filename, "sha256": expected_hash}
+                for filename, expected_hash in model["expected"]["files"].items()
+            ],
+        }
+        for stem, model in prepared.items()
+    }
 
 
 def tail_text(path: Path, lines: int = 50) -> str:
@@ -435,9 +437,17 @@ def main() -> int:
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid4().hex[:8]
     temporary_run = RUNS_ROOT / f".{run_id}.tmp"
     final_run = RUNS_ROOT / run_id
+    summary_path = Path(os.environ.get(WORKER_SUMMARY_ENV, WORKER_SUMMARY_ROOT / f"{run_id}.json"))
     summary: dict[str, Any] = {"run_id": run_id, "status": "incomplete", "models": {}, "errors": []}
-    temporary_run.mkdir(parents=True, exist_ok=False)
     try:
+        temporary_run.mkdir(parents=True, exist_ok=False)
+        prepared_before = verify_prepared_models()
+        summary["prepared_inputs"] = {
+            "status": "verified_before_run",
+            "root": str(PREPARED_ROOT),
+            "models": prepared_input_record(prepared_before),
+        }
+
         cuda_path = configure_cuda_library_path()
         environment_probe = probe_environment(cuda_path)
         write_json(temporary_run / "environment_probe.json", environment_probe)
@@ -463,28 +473,15 @@ def main() -> int:
                 "cuda_visible_devices": "0,1",
             },
         }
-        ready_models: dict[str, tuple[dict[str, Any], Path]] = {}
-        for stem, layout in layouts.items():
-            model = manifest["models"].get(stem)
-            if not model or not model.get("revision"):
-                message = f"No pinned upstream manifest is available for {stem}; model was skipped"
-                summary["models"][stem] = {"status": "skipped", "error": message}
-                summary["errors"].append(message)
-                continue
-            try:
-                model_path = prepare_model(stem, model)
-                ready_models[stem] = (layout, model_path)
-                summary["models"][stem] = {"status": "prepared", "model_directory": str(model_path)}
-            except Exception as exc:
-                message = f"{stem}: {type(exc).__name__}: {exc}"
-                summary["models"][stem] = {"status": "failed", "error": message}
-                summary["errors"].append(message)
-
         environment_ready = not any(
             item.startswith("Expected vLLM") or item.startswith("Expected at least two") or item.startswith("Expected H800")
             for item in summary["errors"]
         )
-        for stem, (layout, model_path) in ready_models.items():
+        for stem, layout in layouts.items():
+            model = manifest["models"][stem]
+            model_path = prepared_before[stem]["directory"]
+            model_config = json.loads((REPO_ROOT / model["frontier_config"]).read_text())
+            expected_vocab_size = int(model_config["vocab_size"])
             layout_result: dict[str, Any] = {
                 "model": stem,
                 "tensor_parallel_size": layout["tensor_parallel_size"],
@@ -498,27 +495,93 @@ def main() -> int:
                     suffix = "skip_tokenizer_init_on" if skip_tokenizer_init else "skip_tokenizer_init_off"
                     log_path = temporary_run / "logs" / f"{layout['output_name']}_{suffix}.log"
                     log_path.parent.mkdir(parents=True, exist_ok=True)
-                    case_result = run_case(stem, layout, model_path, skip_tokenizer_init, log_path)
+                    receipt_dir = temporary_run / "evidence" / f"{layout['output_name']}_{suffix}" / "lm_head"
+                    case_result = run_case(
+                        stem,
+                        layout,
+                        model_path,
+                        skip_tokenizer_init,
+                        log_path,
+                        receipt_dir,
+                        expected_vocab_size,
+                    )
                     case_result["server_log"] = str(log_path.relative_to(temporary_run))
-                    if case_result.get("error"):
-                        summary["errors"].append(f"{stem}/{suffix}: {case_result['error']}")
+                    if case_result["status"] != "succeeded":
+                        summary["errors"].extend(
+                            f"{stem}/{suffix}: {error}" for error in case_result["errors"]
+                        )
+                    lm_head_evidence = case_result.get("lm_head_evidence")
+                    if not lm_head_evidence or lm_head_evidence["status"] != "verified":
+                        errors = (lm_head_evidence or {}).get("errors") or ["LM-head evidence was not collected"]
+                        summary["errors"].extend(
+                            f"{stem}/{suffix}: {error}" for error in errors
+                        )
                     layout_result["runs"].append(case_result)
             else:
                 layout_result["status"] = "not run because environment probe did not match the pinned H800 image"
             layout_output = temporary_run / layout["output_name"]
             layout_output.mkdir(parents=True, exist_ok=True)
             write_json(layout_output / "engine_selection.json", layout_result)
-            summary["models"][stem].update({"layout": layout["output_name"], "runs": len(layout_result["runs"])})
+            model_status = "succeeded" if environment_ready and all(
+                run.get("status") == "succeeded"
+                and (run.get("lm_head_evidence") or {}).get("status") == "verified"
+                for run in layout_result["runs"]
+            ) else "failed"
+            summary["models"][stem] = {
+                "status": model_status,
+                "layout": layout["output_name"],
+                "model_directory": str(model_path),
+                "tensor_parallel_size": layout["tensor_parallel_size"],
+                "expected_unpadded_vocabulary_size_from_bound_config": expected_vocab_size,
+                "runs": len(layout_result["runs"]),
+            }
+
+        prepared_after = verify_prepared_models()
+        summary["prepared_inputs"]["status"] = "verified_before_and_after_run"
+        summary["prepared_inputs"]["after_run_models"] = prepared_input_record(prepared_after)
 
         summary["status"] = "succeeded" if not summary["errors"] else "failed"
     except Exception as exc:
         summary["status"] = "failed"
         summary["errors"].append(f"{type(exc).__name__}: {exc}")
-        (temporary_run / "worker_error.txt").write_text(traceback.format_exc())
+        try:
+            (temporary_run / "worker_error.txt").write_text(traceback.format_exc())
+        except OSError:
+            pass
     finally:
+        if "prepared_inputs" in summary and "after_run_models" not in summary["prepared_inputs"]:
+            try:
+                prepared_after = verify_prepared_models()
+                summary["prepared_inputs"]["after_run_models"] = prepared_input_record(prepared_after)
+                summary["prepared_inputs"]["status"] = "verified_before_and_after_run"
+            except Exception as exc:
+                summary["prepared_inputs"]["status"] = "failed_after_run"
+                summary["errors"].append(
+                    f"Prepared input verification after the run failed: {type(exc).__name__}: {exc}"
+                )
+        summary["status"] = "succeeded" if not summary["errors"] else "failed"
         summary["output_directory"] = str(final_run)
-        write_json(temporary_run / "summary.json", summary)
-        os.rename(temporary_run, final_run)
+        try:
+            write_json(temporary_run / "summary.json", summary)
+            os.rename(temporary_run, final_run)
+        except Exception as exc:
+            summary["status"] = "failed"
+            summary["errors"].append(f"Could not finalize cloud run artifacts: {type(exc).__name__}: {exc}")
+        summary["worker_summary_path"] = str(summary_path)
+        try:
+            write_shared_summary(summary_path, summary)
+        except Exception as exc:
+            summary["status"] = "failed"
+            summary["errors"].append(
+                f"Could not write submitter-readable worker summary: {type(exc).__name__}: {exc}"
+            )
+            print(
+                "T01_WORKER_SUMMARY_WRITE_ERROR "
+                + f"{type(exc).__name__}: {exc}",
+                flush=True,
+            )
+        else:
+            print(f"T01_WORKER_SUMMARY {summary_path}", flush=True)
         print(json.dumps(summary, separators=(",", ":"), ensure_ascii=False), flush=True)
     return 0 if summary["status"] == "succeeded" else 1
 
