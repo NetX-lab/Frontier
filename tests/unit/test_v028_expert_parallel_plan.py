@@ -143,3 +143,18 @@ def test_submit_binds_current_worktree_from_another_directory(monkeypatch, tmp_p
     monkeypatch.setitem(sys.modules, "steptron.exp.base_exp", SimpleNamespace(ResourceConfig=lambda **kwargs: kwargs))
     monkeypatch.setitem(sys.modules, "steptron.utils.stepmind", SimpleNamespace(spawn_tasks=spawn))
     assert module.submit("h200") == 0
+
+
+def test_plan_uses_independent_decode_request_without_increasing_token_budget():
+    module = load_module()
+    config = module.load_config()
+    sequence = module.request_sequence(config)
+    mixed = next(row for row in sequence if row["phase"] == "mixed" and row["max_tokens"] == 256)
+    decode = next(row for row in sequence if row["phase"] == "decode")
+    for field in ("prompt_tokens", "max_tokens"):
+        assert mixed[field] == decode[field] == config["requests"]["background_decode"][field]
+    assert "before profiler stop/flush" in mixed["purpose"]
+    assert "independent" in decode["purpose"] and "require new traces" in decode["purpose"]
+    for layout in module.build_plan("h200")["layouts"]:
+        assert "worker-local" in layout["routing_write_location"]
+        assert "not observed native step kinds" in layout["phase_label_basis"]

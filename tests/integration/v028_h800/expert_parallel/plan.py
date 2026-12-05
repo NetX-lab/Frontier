@@ -135,9 +135,9 @@ def request_sequence(config: dict[str, Any]) -> list[dict[str, Any]]:
     return [
         {"phase": "warmup", **requests["warmup"], "purpose": "compile and warm the server before profiling"},
         {"phase": "prefill", **requests["prefill"], "purpose": "one prompt with a single generated token"},
-        {"phase": "mixed", **requests["background_decode"], "purpose": "start first and keep decoding while mixed_arrival prefills"},
+        {"phase": "mixed", **requests["background_decode"], "purpose": "start before mixed_arrival; finish both requests before profiler stop/flush"},
         {"phase": "mixed", **requests["mixed_arrival"], "purpose": "submit after background_decode emits its first token"},
-        {"phase": "decode", "purpose": "finish background_decode after mixed_arrival completes"},
+        {"phase": "decode", **requests["background_decode"], "purpose": "start an independent background request after the mixed flush; start profiling after actual first token IDs and require new traces"},
     ]
 
 
@@ -175,6 +175,8 @@ def build_plan(device: str, config: dict[str, Any] | None = None) -> dict[str, A
             "trace_output": str(clean_root / "traces"),
             "diagnostic_engine_log": str(diagnostic_root / "engine.log"),
             "routing_output": str(diagnostic_root / "routing"),
+            "routing_write_location": "worker-local tempfile directory; archive to routing_output after server shutdown, including failures",
+            "phase_label_basis": "client request windows, not observed native step kinds",
         })
 
     submitter = existing_submitter()
