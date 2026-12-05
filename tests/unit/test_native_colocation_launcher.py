@@ -378,9 +378,8 @@ def test_worker_replay_builds_evidence_and_ticket20_accepts_it(tmp_path, monkeyp
                     "preemptible": False,
                 }
                 assert run_manifest["authorization"] == config["authorization"]
-                source_engine = json.loads(Path(config["engine_config"]).read_text())
-                assert run_manifest["groundtruth_commit"] == source_engine["native_reference"]["source_sha"]
-                assert run_manifest["groundtruth_tree_dirty"] is False
+                assert "groundtruth_commit" not in run_manifest
+                assert "groundtruth_tree_dirty" not in run_manifest
                 assert run_manifest["harness_commit"]
                 assert not run_manifest["harness_tree_dirty_paths"]
                 assert run_manifest["inputs_sha256"]
