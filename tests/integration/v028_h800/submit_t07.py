@@ -99,6 +99,12 @@ def load_config(path: Path) -> dict[str, Any]:
 
 
 def check_submission_paths(config: dict[str, Any], config_path: Path) -> None:
+    if Path(config["harness_worktree"]).resolve() != REPO_ROOT:
+        raise ValueError("Real submissions require harness_worktree to match the mounted REPO_ROOT")
+    for name in ("model_config", "engine_config"):
+        source = Path(config[name]).resolve()
+        if not source.is_relative_to(REPO_ROOT):
+            raise ValueError(f"Real submissions require {name} inside the mounted REPO_ROOT: {source}")
     plan = config_path.resolve()
     run_root = Path(config["run_root"]).resolve()
     cloud_output = Path(config["cloud_output_path"]).resolve()
@@ -112,24 +118,20 @@ def check_submission_paths(config: dict[str, Any], config_path: Path) -> None:
         run_root.mkdir()
 
 
-def _field(value: Any, name: str, default: Any = None) -> Any:
-    if isinstance(value, dict):
-        return value.get(name, default)
-    return getattr(value, name, default)
-
-
-def _container_receipt(container_status: Any) -> dict[str, Any]:
-    terminated = _field(_field(container_status, "state", {}), "terminated")
-    state = {"terminated": {"exitCode": _field(terminated, "exit_code")}} if terminated else {}
+def _container_receipt(container_status: dict[str, Any]) -> dict[str, Any]:
+    image_id = container_status.get("imageID")
+    if isinstance(image_id, str):
+        image_id = image_id.removeprefix("docker-pullable://")
     return {
-        "state": state,
-        "restartCount": _field(container_status, "restart_count"),
-        "imageID": _field(container_status, "image_id"),
+        "state": container_status.get("state", {}),
+        "lastState": container_status.get("lastState", {}),
+        "restartCount": container_status.get("restartCount"),
+        "imageID": image_id,
     }
 
 
 def platform_terminal_receipt(client: Any, job_name: str) -> dict[str, Any]:
-    """Read the final RJob and pod state into the ticket 20 receipt shape."""
+    """Read the final RJob and default Replica state into the ticket 20 receipt shape."""
     job = client.api.get_namespaced_custom_object(
         group=client.group,
         version=client.version,
@@ -155,18 +157,22 @@ def platform_terminal_receipt(client: Any, job_name: str) -> dict[str, Any]:
     ]
     replica_rows = client.get_rjob_infos(job_name)
     replicas = []
-    for task_name, rows in replica_rows.items():
-        for row in rows:
-            pod = client.corev1_api.read_namespaced_pod(
-                name=row["name"], namespace=client.namespace)
-            pod_status = _field(pod, "status", {})
-            pod_spec = _field(pod, "spec", {})
-            container_statuses = _field(pod_status, "container_statuses", []) or []
-            replicas.append({
-                "node": _field(pod_spec, "node_name"),
-                "phase": _field(pod_status, "phase"),
-                "containers": [_container_receipt(container) for container in container_statuses],
-            })
+    for row in replica_rows.get("default", []):
+        replica = client.api.get_namespaced_custom_object(
+            group="rjob.brainpp.cn",
+            version="v1alpha1",
+            namespace=client.namespace,
+            plural="replicas",
+            name=row["name"],
+            _request_timeout=40,
+        )
+        replica_status = replica.get("status") or {}
+        container_statuses = replica_status.get("containerStatuses") or []
+        replicas.append({
+            "node": replica_status.get("nodeName"),
+            "phase": replica_status.get("phase"),
+            "containers": [_container_receipt(container) for container in container_statuses],
+        })
     return {
         "job": metadata.get("name", job_name),
         "creator": labels.get("kubebrain.brainpp.cn/creator"),
@@ -183,7 +189,6 @@ def finalize_run(config: dict[str, Any], job_name: str, receipt: dict[str, Any])
     run_root = Path(config["run_root"])
     prepared = json.loads((run_root / "prepared_runs.json").read_text(encoding="utf-8"))
     contexts = prepared["runs"]
-    launcher.write_launcher_receipts(contexts, job_name)
     launcher.write_terminal_receipts(contexts, receipt)
 
     from check_groundtruth_run import check
@@ -232,6 +237,7 @@ def submit(config: dict[str, Any], config_path: Path) -> int:
         code_mount_point=str(REPO_ROOT),
     )
     job_name = workers.rjob.meta.name
+    launcher.write_launcher_receipts(prepared, job_name)
     print("RJOB_NAME", job_name, flush=True)
     final_status = _wait_for_terminal(workers)
     print("FINAL_STATUS", final_status, flush=True)

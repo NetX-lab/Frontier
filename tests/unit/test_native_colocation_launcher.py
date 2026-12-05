@@ -6,10 +6,12 @@ import asyncio
 import builtins
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import shutil
 import socket
 import subprocess
+import sys
 from types import SimpleNamespace
 from urllib.parse import urlsplit
 
@@ -239,28 +241,20 @@ class FakePlatformClient:
                 },
             },
         }
-        self.pod = SimpleNamespace(
-            status=SimpleNamespace(
-                phase="Succeeded",
-                container_statuses=[SimpleNamespace(
-                    state=SimpleNamespace(terminated=SimpleNamespace(exit_code=exit_code)),
-                    restart_count=0,
-                    image_id=image,
-                )],
-            ),
-            spec=SimpleNamespace(node_name=node),
-        )
+        self.replica = {"status": {
+            "phase": "Succeeded", "nodeName": node,
+            "containerStatuses": [{
+                "state": {"terminated": {"exitCode": exit_code}},
+                "restartCount": 0, "imageID": "docker-pullable://" + image,
+            }],
+        }}
         self.api = self
-        self.corev1_api = self
 
     def get_namespaced_custom_object(self, **kwargs):
-        return self.job
+        return self.replica if kwargs["plural"] == "replicas" else self.job
 
     def get_rjob_infos(self, job_name):
         return {"default": [{"name": "ticket07-fake-pod"}]}
-
-    def read_namespaced_pod(self, name, namespace):
-        return self.pod
 
 
 def install_fake_replay(monkeypatch, loaded_replays: list) -> None:
@@ -343,6 +337,11 @@ async def start_fake_servers(count: int) -> tuple[list[TestServer], list[int], l
 
 
 def test_worker_replay_builds_evidence_and_ticket20_accepts_it(tmp_path, monkeypatch):
+    # Keep the real checker rooted in the repository and use the simulator environment
+    # for its isolated reader; the fake HTTP servers run in the aiohttp environment.
+    monkeypatch.setitem(sys.modules, "check_groundtruth_run", check_groundtruth_run)
+    monkeypatch.setattr(check_groundtruth_run, "sys", SimpleNamespace(
+        executable=os.environ.get("FRONTIER_PYTHON", sys.executable)))
     harness = make_pinned_harness(tmp_path)
     loaded_replays: list = []
     install_fake_replay(monkeypatch, loaded_replays)
@@ -421,6 +420,7 @@ def test_worker_replay_builds_evidence_and_ticket20_accepts_it(tmp_path, monkeyp
                 FakePlatformClient(vllm_replay.V028_IMAGE, node), "ticket07-fake-rjob")
             assert receipt["replicas"][0]["node"] == node
             assert receipt["replicas"][0]["containers"][0]["imageID"] == vllm_replay.V028_IMAGE
+            launcher.write_launcher_receipts(prepared["runs"], "ticket07-fake-rjob")
             results = submit_t07.finalize_run(config, "ticket07-fake-rjob", receipt)
             assert all(row["result"]["status"] == "PASS" for row in results), results
 
