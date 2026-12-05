@@ -87,6 +87,8 @@ def probe_environment() -> dict[str, Any]:
     driver_api, driver_error = cuda_driver_api_version()
     probe: dict[str, Any] = {
         "python": sys.version.split()[0],
+        "hostname": socket.gethostname(),
+        "platform_node_name": os.environ.get("NODE_NAME"),
         "versions": versions,
         "libcuda": {"cuda_driver_api_version": driver_api, "error": driver_error},
         "cuda_available": None,
