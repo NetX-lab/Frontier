@@ -41,6 +41,16 @@ EXECUTOR_IDENTITIES = {
 EXCLUDED_OPERATORS = ("qkv_proj", "q_norm", "k_norm", "rotary_emb", "o_proj")
 
 
+class NativeAttentionWorkerExtension:
+    """Expose attention diagnostics through vLLM's named worker RPC interface."""
+
+    def frontier_attention_prepare(self, version, expected_backend, profile_method):
+        return prepare_worker(self, version, expected_backend, profile_method)
+
+    def frontier_attention_measure(self, queries, cached, is_prefill, profile_method, output_dir):
+        return measure_worker(self, queries, cached, is_prefill, profile_method, output_dir)
+
+
 def batch_geometry(item):
     """Return query lengths, cached lengths and existing row metadata."""
     if isinstance(item, AttentionInput):
@@ -78,6 +88,7 @@ def build_engine(args, model, tp, dtype, max_num_seqs):
         enable_prefix_caching=False,
         max_model_len=args.max_model_len, max_num_seqs=max_num_seqs,
         block_size=args.block_size,
+        worker_extension_cls=f"{__name__}.NativeAttentionWorkerExtension",
     )
 
 
@@ -228,6 +239,10 @@ def measure_worker(worker, queries, cached, is_prefill, profile_method, output_d
                 stats[op]["kernel_count"] = counts.pop()
             else:
                 stats = tracer.get_operation_time_stats()
+    # vLLM's safe RPC encoder rejects the NumPy scalars returned by timing stats.
+    for values in stats.values():
+        for name in ("min", "max", "mean", "median", "std"):
+            values[name] = float(values[name])
     return {"time_stats": stats, "execution_form": form, "trace_path": trace_path, "worker_rank": rank}
 
 
@@ -244,7 +259,7 @@ def prepare_collection(args, model, tp, dtype, items, attestation_state):
         llm = build_engine(args, model, tp, dtype, max_num_seqs)
         attestation_state["native_engine"] = llm
         workers = llm.collective_rpc(
-            prepare_worker, args=(args.vllm_version, args.attention_backend, args.profile_method))
+            "frontier_attention_prepare", args=(args.vllm_version, args.attention_backend, args.profile_method))
         executors = {worker["executor_backend"] for worker in workers}
         if len(executors) != 1 or {worker["world_size"] for worker in workers} != {tp}:
             raise ValueError("Native worker executor/world size disagrees with requested topology")
@@ -292,7 +307,7 @@ def _profile(args, model, tp, items, max_num_blocks, dtype, pbar, attestation_st
         rows = []
         for item in items:
             queries, cached, row = batch_geometry(item)
-            measured = llm.collective_rpc(measure_worker, args=(
+            measured = llm.collective_rpc("frontier_attention_measure", args=(
                 queries, cached, bool(row["is_prefill"]), args.profile_method, args.output_dir))
             ranks = [result["worker_rank"] for result in measured]
             if sorted(ranks) != list(range(tp)):
