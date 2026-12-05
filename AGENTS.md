@@ -25,6 +25,7 @@
 | 2026-11-25 | Added the rule that key modules are organized and corrected by the `frontier-calibration` skill, and pointed the split of a large module at its placement rules. |
 | 2026-11-25 | Corrected the vLLM DP placement scope for P/D roles and Step NIXL endpoints. |
 | 2026-11-26 | Described the host and device timeline of a DP lane that runs dummy forwards, and the collective scaling factors keyed by role, domain and operation, whose default table belongs to the simulated vLLM version. |
+| 2026-11-28 | Added the `roofline` execution-time predictor type and its example matrix. |
 | 2026-11-30 | Removed the developer-host paths from the scratch-root and pinned-Reference sections. |
 
 - Current public branch supports `co-location`, sequential PDD / `pd-disaggregation`, and sequential PD-AF / `pd-af-disaggregation`.
@@ -78,7 +79,7 @@ Frontier models an LLM serving system as a set of clusters and replicas processi
 
 - **Request arrival** and workload generation (synthetic or trace-based)
 - **Hierarchical scheduling** (global → cluster → replica → pipeline stage)
-- **Execution time prediction** for model operations (ML-driven or “dummy mode”)
+- **Execution time prediction** for model operations (ML-driven, roofline, or “dummy mode”)
 - **MoE execution modeling**, including Expert Parallelism (EP) synchronization and token imbalance
 - **Speculative decoding / MTP runtime modeling** for supported `spec_decode` methods
 - **Prefix caching** with block-hash-based KV reuse on supported schedulers
@@ -96,6 +97,7 @@ Frontier models an LLM serving system as a set of clusters and replicas processi
   - ASTRA-Sim-inspired analytical backend (direct CLI/config default)
   - Collective-sim topology-aware backend (optional; requires explicit `--cc_backend_config_type collective_sim`)
   - Vidur (sklearn-based) backend trained on profiling data
+- Roofline predictor type (`--execution_time_predictor_config_type roofline`): operator times from device peak rates, without profiling tables, training or a predictor cache
 - Detailed metrics collection + optional plots
 - Optional per-cluster **event logging** for debugging
 
@@ -383,6 +385,7 @@ examples/
 ├── architecture/
 │   ├── README.md
 │   ├── run_dummy_smoke_matrix.sh
+│   ├── run_roofline_matrix.sh
 │   ├── pdd/
 │   │   ├── run_all.sh
 │   │   ├── dense_model_basic.sh
@@ -452,7 +455,7 @@ PDD recipes:
 | `examples/architecture/pdd/online/moe_spec_dec_online.sh`     | Online MoE PDD Speculative Decoding/MTP  | Mirrors the speculative decoding offline case with `--simulation_mode online`                                  |
 | `examples/architecture/pdd/online/moe_prefix_caching_online.sh` | Online MoE PDD Prefix Caching recipe   | Replays the same prefix-cache fixture with `--simulation_mode online`                                          |
 
-`examples/architecture/pdd/dense_model_basic.sh` is a top-level shortcut to the offline dense PDD case. `examples/architecture/run_dummy_smoke_matrix.sh` runs the smallest dense and MoE cases of all three architectures, offline and online, in dummy predictor mode; `CASE_FILTER=co-location/online` selects a subset.
+`examples/architecture/pdd/dense_model_basic.sh` is a top-level shortcut to the offline dense PDD case. `examples/architecture/run_dummy_smoke_matrix.sh` runs the smallest dense and MoE cases of all three architectures, offline and online, in dummy predictor mode; `CASE_FILTER=co-location/online` selects a subset. `examples/architecture/run_roofline_matrix.sh` runs the same 12 cases with the roofline predictor type and takes the same `CASE_FILTER`.
 
 Co-location recipes:
 
@@ -509,6 +512,8 @@ bash examples/architecture/co-location/offline/moe_prefix_caching.sh
 All public architecture examples default to `--cc_backend_config_type analytical` and pass the selected backend explicitly. Thinking Mode, Speculative Decoding / MTP, and Prefix Caching examples are limited to the supported co-location/PDD paths described above. `collective_sim` is optional: build `frontier/cc_backend/backends/collective-sim/sim/datacenter/htsim_ndp` only when you explicitly select `--cc_backend_config_type collective_sim`.
 
 Dummy mode (`--random_forrest_execution_time_predictor_config_enable_dummy_mode`) skips ML predictor training and profiling metadata loading; it is suitable for structural smoke tests, not realistic latency prediction. In particular, dummy-mode evidence is not trained numerical parity. For production simulations, disable dummy mode and provide matching CSV datasets under `data/profiling/vllm/<version>/compute/<device>/<model>/`.
+
+The roofline predictor type (`--execution_time_predictor_config_type roofline`) is the third way to run without trained predictors: it estimates each operator's time from the device's peak arithmetic rate and memory bandwidth and reads no profiling table. Its result is an idealized estimate, not a guaranteed bound and not calibration evidence. `docs/cli/README.md` ("Roofline predictor type") lists its three settings, the configurations it rejects at start-up, and how to read its output.
 
 Profiling examples cover three operator classes and write to the canonical compute taxonomy:
 
@@ -679,7 +684,7 @@ The scheduling logic is split across four distinct layers to mirror real-world s
 
 ### 3. Execution Time Prediction & Events
 
-- **Predictors**: `SklearnExecutionTimePredictor` uses ML models (Random Forest/Linear Regression) trained on profiling data to predict granular operation latencies (Found in `frontier/execution_time_predictor/`).
+- **Predictors**: `SklearnExecutionTimePredictor` uses ML models (Random Forest/Linear Regression) trained on profiling data to predict granular operation latencies (Found in `frontier/execution_time_predictor/`). `RooflineExecutionTimePredictor` uses the same batch and stage composition with operator times from `frontier/operator_work/roofline/` and the device peak rates instead of trained models.
 - **CC Backend**: Predicts collective communication costs (AllReduce, AllGather). Release-supported implementations include `CollectiveSimCCBackend`, `AstraSimAnalyticalCCBackend`, `VidurCCBackend`, and `AnalyticalCCBackend`.
 - **Event Logic**: The simulation is driven by specific event types:
   - `ClusterBatchEndEvent`: Handles cluster-local completion for monolithic batches.

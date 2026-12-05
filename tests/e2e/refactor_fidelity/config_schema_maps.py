@@ -568,9 +568,28 @@ SINGLE_SERVER_PRICE_UNWRITTEN = tuple(
 )
 
 
+ATTENTION_REMOVED_KEYS = tuple(
+    RemovedKey(
+        path=f"/cluster_config/execution_time_predictor_config/{name}",
+        flat_field=f"{predictor}_execution_time_predictor_config_{name}",
+        variant=None,
+        active_when=None,
+        inactive_value=default,
+        source="D20: dense attention uses one measured work-count model per kernel",
+    )
+    for name, default in (
+        ("attention_prefill_batching_overhead_fraction", 0.1),
+        ("attention_decode_batching_overhead_fraction", 0.1),
+        ("attn_decode_in_mixed_calibration_scale", None),
+    )
+    for predictor in ("random_forrest", "linear_regression")
+)
+
+
 MAIN_7FDAFCFB = ConfigSchemaMap(
     source_revision="7fdafcfb502742ef8a44e24a707f249afe418c2e",
     flat_fields_fixture="main_7fdafcfb.txt",
+    removed=ATTENTION_REMOVED_KEYS,
     category_moves=(KERNEL_GAP_MOVE,),
     changed_defaults=(CPU_OVERHEAD_DEFAULT,),
     added=(
@@ -787,9 +806,19 @@ def _measured_kv_cache_transfer_unwritten() -> tuple[UnwrittenField, ...]:
     )
 
 
+ROOFLINE_PREDICTOR_UNWRITTEN = tuple(
+    UnwrittenField(
+        f"roofline_execution_time_predictor_config_{name}",
+        "the roofline execution-time predictor type; type roofline, selected by no reference",
+    )
+    for name in ("kernel_launch_time_ms", "compute_efficiency", "memory_efficiency")
+)
+
+
 STEP2_F7CBE66B = ConfigSchemaMap(
     source_revision="f7cbe66b9f503d4647dc81e275eaa6a588615181",
     flat_fields_fixture="step2_f7cbe66b.txt",
+    removed=ATTENTION_REMOVED_KEYS,
     category_moves=(KERNEL_GAP_MOVE,),
     changed_defaults=(CPU_OVERHEAD_DEFAULT,),
     added=(
@@ -825,6 +854,7 @@ STEP2_F7CBE66B = ConfigSchemaMap(
         _omitted("replica_config_moe_all2all_backend", STEP_MERGE),
         *_measured_kv_cache_transfer_unwritten(),
         *STEP_PORT_UNWRITTEN,
+        *ROOFLINE_PREDICTOR_UNWRITTEN,
     ),
     added_columns=CLIENT_TTFT_COLUMNS,
 )
@@ -855,7 +885,7 @@ GLM_00D7E15A = ConfigSchemaMap(
             for role in ("prefill_replica_config", "decode_replica_config")
         ),
     ),
-    removed=(*VARIANT_REMOVED_KEYS, *FORWARDS_IN_FLIGHT_REMOVED),
+    removed=(*ATTENTION_REMOVED_KEYS, *VARIANT_REMOVED_KEYS, *FORWARDS_IN_FLIGHT_REMOVED),
     replaced=(*ASYNC_SCHEDULING_REPLACED, _role_async_scheduling_replaced("decode")),
     unwritten=(
         *SINGLE_SERVER_PRICE_UNWRITTEN,
@@ -863,6 +893,7 @@ GLM_00D7E15A = ConfigSchemaMap(
         _role_async_scheduling_unwritten("prefill"),
         *_measured_kv_cache_transfer_unwritten(),
         *STEP_PORT_UNWRITTEN,
+        *ROOFLINE_PREDICTOR_UNWRITTEN,
     ),
     templates=BRANCH_DATA_MOVE_TEMPLATES,
     added_columns=CLIENT_TTFT_COLUMNS,
@@ -892,7 +923,7 @@ STEP_EFAA67F0 = ConfigSchemaMap(
             GLM_MERGE,
         ),
     ),
-    removed=(*VARIANT_REMOVED_KEYS, *STEP_REMOVED_KEYS),
+    removed=(*ATTENTION_REMOVED_KEYS, *VARIANT_REMOVED_KEYS, *STEP_REMOVED_KEYS),
     replaced=(
         *ASYNC_SCHEDULING_REPLACED,
         *(_role_async_scheduling_replaced(role) for role in ROLES_WITH_SCHEDULER_OVERRIDES),
@@ -903,6 +934,7 @@ STEP_EFAA67F0 = ConfigSchemaMap(
         *ENGINE_STEP_UNWRITTEN,
         _omitted("replica_config_moe_gating_routing_runtime_path"),
         *STEP_PORT_UNWRITTEN,
+        *ROOFLINE_PREDICTOR_UNWRITTEN,
     ),
     templates=BRANCH_DATA_MOVE_TEMPLATES,
 )
@@ -917,12 +949,12 @@ STEP_WORKLOAD_COMMANDS = (
 START_F0AEDACB = ConfigSchemaMap(
     source_revision="f0aedacb5c1380c90ad85505ad54f683b8bfa0f2",
     flat_fields_fixture="start_f0aedacb.txt",
-    removed=FORWARDS_IN_FLIGHT_REMOVED,
+    removed=(*ATTENTION_REMOVED_KEYS, *FORWARDS_IN_FLIGHT_REMOVED),
     replaced=(
         *ASYNC_SCHEDULING_REPLACED,
         *(_role_async_scheduling_replaced(role) for role in ROLES_WITH_SCHEDULER_OVERRIDES),
     ),
-    unwritten=(*STEP_PORT_UNWRITTEN, *SINGLE_SERVER_PRICE_UNWRITTEN),
+    unwritten=(*STEP_PORT_UNWRITTEN, *SINGLE_SERVER_PRICE_UNWRITTEN, *ROOFLINE_PREDICTOR_UNWRITTEN),
     case_definition_changes=(
         CaseDefinitionChange(
             "step5_workload_h200_32", "d37caa93c882fd94", "f5276516bc71617d", STEP_WORKLOAD_COMMANDS,
@@ -968,6 +1000,7 @@ STEP_148F771B = ConfigSchemaMap(
     changed_defaults=(CPU_OVERHEAD_DEFAULT,),
     added=STEP_EFAA67F0.added,
     removed=(
+        *ATTENTION_REMOVED_KEYS,
         *VARIANT_REMOVED_KEYS,
         *(entry for entry in STEP_REMOVED_KEYS if not entry.path.endswith("/dp_dummy_step_host_profile")),
         *(
@@ -1013,6 +1046,7 @@ STEP_148F771B = ConfigSchemaMap(
         *ENGINE_STEP_UNWRITTEN,
         _omitted("replica_config_moe_gating_routing_runtime_path"),
         *(entry for entry in STEP_PORT_UNWRITTEN if entry.flat_field.endswith("_collective_scaling_factors")),
+        *ROOFLINE_PREDICTOR_UNWRITTEN,
     ),
     templates=BRANCH_DATA_MOVE_TEMPLATES,
 )

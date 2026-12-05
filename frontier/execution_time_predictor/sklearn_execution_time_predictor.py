@@ -1,13 +1,10 @@
-import ast
-import bisect
 import copy
 import hashlib
 import json
 import os
 import pickle
-from abc import abstractmethod
-from contextlib import contextmanager
-from dataclasses import dataclass, field
+from contextlib import contextmanager, nullcontext
+from dataclasses import dataclass, field, replace
 from itertools import product
 from typing import (
     TYPE_CHECKING,
@@ -45,7 +42,7 @@ from frontier.attention.model_binding import (
 )
 from frontier.attention.ops import AttentionOperatorRole
 from frontier.attention.ops import AttentionPhase
-from frontier.attention.string_coercion import coerce_truthy_bool, coerce_truthy_int
+from frontier.attention.string_coercion import coerce_truthy_int
 from frontier.attention.profiling_mapping import (
     get_enabled_predictor_feature_columns,
     get_enabled_predictor_median_column_by_role,
@@ -64,7 +61,7 @@ from frontier.config import (
     global_vars,
     get_quantization_manager,
 )
-from frontier.entities import Batch, EPBatchGroup, Request
+from frontier.entities import Batch, EPBatchGroup
 from frontier.entities.time_components import (
     AttentionTime,
     AttentionOperatorTimes,
@@ -76,8 +73,11 @@ from frontier.entities.time_components import (
 from frontier.execution_time_predictor.base_execution_time_predictor import (
     BaseExecutionTimePredictor,
 )
+from frontier.execution_time_predictor.operator_cost_source import TrainedOperatorCosts, measurement_family_name
 from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_type
 from frontier.execution_time_predictor.dsv4_training import train_dsv4_for_predictor, dsv4_predictions
+from frontier.execution_time_predictor.prediction_family_trainers import dense_attention_kernel_fits, fit_operator_model, operator_training_rows
+from frontier.execution_time_predictor.per_unit_times import PredictionUndefined, SmallestCalls
 from frontier.execution_time_predictor.required_compute_inputs import validate_predictor_compute_inputs
 from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
@@ -89,7 +89,7 @@ from frontier.execution_time_predictor.measurement_input_paths import (
     resolve_event_measurement_type,
     uses_two_stream_eager_pricing,
 )
-from frontier.execution_time_predictor.profiling_dataframe_loaders import load_cpu_overhead_dataframe
+from frontier.execution_time_predictor.profiling_dataframe_loaders import dense_attention_rows, load_cpu_overhead_dataframe
 from frontier.execution_time_predictor.cache_io import atomic_pickle_dump
 from frontier.execution_time_predictor.kernel_gap import (
     KernelCountTraining,
@@ -160,6 +160,7 @@ from frontier.execution_time_predictor.profiling_metadata import (
     validate_model_architecture_profile,
 )
 from frontier.entities import ExecutionTime, StageExecutionTime
+from frontier.operator_work.attention import AttentionWork, BatchKVCacheSaveWork, attention_work_of_batch
 from frontier.types import ClusterType, MeasurementType
 
 
@@ -198,164 +199,6 @@ def _build_exact_feature_lookup(
         key_tuple = key if isinstance(key, tuple) else (key,)
         lookup[tuple(float(item) for item in key_tuple)] = float(value)
     return lookup
-
-
-_PREDICTION_FEATURE_DEFAULT_BOUNDS: Dict[str, Tuple[float | None, float | None]] = {
-    "batch_composition_ratio": (0.0, 1.0),
-    "is_decode": (0.0, 1.0),
-    "is_prefill": (0.0, 1.0),
-}
-
-# Equivalent float64 computations of one feature differ by a few ulps; for
-# example, the load CV of the same expert counts in another order or scale.
-# A value within this many ulps of a declared bound is that bound.
-_PREDICTION_BOUND_ROUNDING_ULPS = 16
-
-
-def _as_prediction_feature_names(
-    model_name: str,
-    raw_feature_names: Any,
-) -> Tuple[str, ...]:
-    if isinstance(raw_feature_names, (str, bytes)):
-        raise ValueError(
-            f"On-demand prediction feature schema for {model_name} must be a sequence"
-        )
-    try:
-        feature_names = tuple(str(name) for name in raw_feature_names)
-    except TypeError as exc:
-        raise ValueError(
-            f"On-demand prediction feature schema for {model_name} is invalid"
-        ) from exc
-    if not feature_names or any(not name for name in feature_names):
-        raise ValueError(
-            f"On-demand prediction feature schema for {model_name} must be non-empty"
-        )
-    if len(set(feature_names)) != len(feature_names):
-        raise ValueError(
-            f"On-demand prediction feature schema for {model_name} contains duplicates: "
-            f"{feature_names!r}"
-        )
-    return feature_names
-
-
-def _coerce_finite_prediction_feature(model_name: str, feature_name: str, value: Any) -> float:
-    if isinstance(value, (bool, np.bool_)):
-        raise ValueError(
-            f"On-demand prediction feature {feature_name!r} for {model_name} must be numeric"
-        )
-    try:
-        numeric_value = float(value)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(
-            f"On-demand prediction feature {feature_name!r} for {model_name} is not numeric: "
-            f"{value!r}"
-        ) from exc
-    if not math.isfinite(numeric_value):
-        raise ValueError(
-            f"On-demand prediction feature {feature_name!r} for {model_name} must be finite; "
-            f"got {value!r}"
-        )
-    if numeric_value < 0.0:
-        raise ValueError(
-            f"On-demand prediction feature {feature_name!r} for {model_name} must be "
-            f"non-negative; got {numeric_value}"
-        )
-    return numeric_value
-
-
-def _parse_prediction_bounds(
-    model_name: str,
-    feature_name: str,
-    raw_bounds: Any,
-) -> Tuple[float | None, float | None]:
-    if isinstance(raw_bounds, Mapping):
-        lower = raw_bounds.get("min", raw_bounds.get("lower"))
-        upper = raw_bounds.get("max", raw_bounds.get("upper"))
-    elif isinstance(raw_bounds, (tuple, list)) and len(raw_bounds) == 2:
-        lower, upper = raw_bounds
-    else:
-        raise ValueError(
-            f"On-demand prediction bounds for {model_name}/{feature_name} must be "
-            "a two-item sequence or mapping"
-        )
-
-    parsed: list[float | None] = []
-    for bound_name, bound in (("minimum", lower), ("maximum", upper)):
-        if bound is None:
-            parsed.append(None)
-            continue
-        try:
-            numeric_bound = float(bound)
-        except (TypeError, ValueError) as exc:
-            raise ValueError(
-                f"On-demand prediction {bound_name} bound for {model_name}/{feature_name} "
-                f"is not numeric: {bound!r}"
-            ) from exc
-        if not math.isfinite(numeric_bound):
-            raise ValueError(
-                f"On-demand prediction {bound_name} bound for {model_name}/{feature_name} "
-                f"must be finite: {bound!r}"
-            )
-        parsed.append(numeric_bound)
-
-    minimum, maximum = parsed
-    if minimum is not None and maximum is not None and minimum > maximum:
-        raise ValueError(
-            f"On-demand prediction bounds for {model_name}/{feature_name} are inverted: "
-            f"{minimum} > {maximum}"
-        )
-    return minimum, maximum
-
-
-def _validate_prediction_constraints(
-    model_name: str,
-    features: Mapping[str, float],
-    raw_constraints: Any,
-) -> None:
-    if raw_constraints is None:
-        return
-    if not isinstance(raw_constraints, (tuple, list)):
-        raise ValueError(
-            f"On-demand prediction relational constraints for {model_name} must be a sequence"
-        )
-    for constraint in raw_constraints:
-        if not isinstance(constraint, Mapping):
-            raise ValueError(
-                f"On-demand prediction relational constraint for {model_name} is invalid"
-            )
-        constraint_type = constraint.get("type")
-        if constraint_type != "linear_lte":
-            raise ValueError(
-                f"Unsupported on-demand prediction relational constraint for {model_name}: "
-                f"{constraint_type!r}"
-            )
-        terms = constraint.get("terms")
-        if not isinstance(terms, Mapping) or not terms:
-            raise ValueError(
-                f"On-demand prediction relational constraint for {model_name} requires terms"
-            )
-        unknown_features = sorted(set(terms) - set(features))
-        if unknown_features:
-            raise ValueError(
-                f"On-demand prediction relational constraint for {model_name} references "
-                f"unknown features: {unknown_features!r}"
-            )
-        try:
-            maximum = float(constraint["max"])
-            value = sum(float(coefficient) * features[name] for name, coefficient in terms.items())
-        except (KeyError, TypeError, ValueError) as exc:
-            raise ValueError(
-                f"On-demand prediction relational constraint for {model_name} is malformed"
-            ) from exc
-        if not math.isfinite(maximum) or not math.isfinite(value):
-            raise ValueError(
-                f"On-demand prediction relational constraint for {model_name} must be finite"
-            )
-        if value > maximum and not math.isclose(value, maximum, rel_tol=0.0, abs_tol=1e-9):
-            raise ValueError(
-                f"On-demand prediction relational constraint violated for {model_name}: "
-                f"value={value}, max={maximum}"
-            )
 
 
 if TYPE_CHECKING:
@@ -470,24 +313,18 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         self._cc_backend = cc_backend  # CC Backend for communication predictions
         self._attention_tp_warning_cache: Set[str] = set()
 
-        self._initialize_file_paths(training_file_paths)
-        self._pp_stage_boundary_lookup: Dict[Tuple[int, int, int, int, int, int], float] = {}
-        self._pp_stage_boundary_profile_rows: List[
-            Tuple[Tuple[int, int, int, int, int, int], float]
-        ] = []
-        self._pp_receiver_head_lookup: Dict[Tuple[int, int, int, int, int, int], float] = {}
-        self._pp_producer_send_path_lookup: Dict[
-            Tuple[int, int, int, int, int, int], float
-        ] = {}
-        self._pp_producer_send_path_profile_rows: List[
-            Tuple[Tuple[int, int, int, int, int, int], float]
-        ] = []
-        self._pp_prefill_consumer_active_lookup: Dict[
-            Tuple[int, int, int, int, int, int], float
-        ] = {}
-        self._pp_prefill_consumer_active_profile_rows: List[
-            Tuple[Tuple[int, int, int, int, int, int], float]
-        ] = []
+        self._initialize_operator_costs(training_file_paths)
+        self._activate_measurement_type(self._get_default_measurement_type_for_cluster())
+        self._step_measurement_type = self._active_measurement_type
+
+    def _initialize_pp_overhead_state(self):
+        self._pp_stage_boundary_lookup = {}
+        self._pp_stage_boundary_profile_rows = []
+        self._pp_receiver_head_lookup = {}
+        self._pp_producer_send_path_lookup = {}
+        self._pp_producer_send_path_profile_rows = []
+        self._pp_prefill_consumer_active_lookup = {}
+        self._pp_prefill_consumer_active_profile_rows = []
         self._missing_pp_stage_boundary_predictions_logged: Set[str] = set()
         self._missing_pp_stage_boundary_metrics_logged = (
             self._missing_pp_stage_boundary_predictions_logged
@@ -495,23 +332,11 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         self._missing_pp_receiver_head_predictions_logged: Set[str] = set()
         self._missing_pp_producer_send_path_predictions_logged: Set[str] = set()
         self._missing_pp_prefill_consumer_active_predictions_logged: Set[str] = set()
-        self._initialize_pp_stage_boundary_lookup()
-        self._initialize_pp_receiver_head_lookup()
-        self._initialize_pp_producer_send_path_lookup()
-        self._initialize_pp_prefill_consumer_active_lookup()
+
+    def _configure_operator_precision_and_scales(self):
         get_quantization_manager().configure_from_model_config(self._model_config)
         self._log_quantization_details()
 
-        self._attention_prefill_batching_overhead_fraction = (
-            (self._config.attention_prefill_batching_overhead_fraction)
-            if self._model_config.num_q_heads > self._model_config.num_kv_heads
-            else 0
-        )
-        self._attention_decode_batching_overhead_fraction = (
-            (self._config.attention_decode_batching_overhead_fraction)
-            if self._model_config.num_q_heads > self._model_config.num_kv_heads
-            else 0
-        )
         self._attn_pre_proj_calibration_scale = self._get_calibration_scale(
             "_attn_pre_proj_calibration_scale", "attn_pre_proj_calibration_scale"
         )
@@ -531,12 +356,37 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         self._mlp_down_proj_calibration_scale = self._get_operator_calibration_scale(
             _get_operator_spec_by_name(FFN_FAMILY, "mlp_down_proj")
         )
-        # Predictor caches are indexed by Batch.get_effective_total_tokens_rounded(), which is a
-        # *batch-level* compute-effective token count (e.g., batch_size * seq_len for prefill).
-        # The helper name is backward-compatible; token values follow exact compute semantics.
-        #
-        # For schedulers with an explicit batch token budget (e.g., vLLM v1 max_num_batched_tokens),
-        # we must ensure the cache range covers that budget to avoid KeyError at runtime.
+
+    def _initialize_worker_topology(self):
+        if self._cluster_type in [
+            ClusterType.PREFILL,
+            ClusterType.DECODE_ATTN,
+            ClusterType.MONOLITHIC,
+        ]:
+            tp_size = self._replica_config.attn_tensor_parallel_size
+        else:  # ClusterType.DECODE_FFN
+            tp_size = self._replica_config.moe_tensor_parallel_size
+        num_workers = self._replica_config.num_pipeline_stages * tp_size
+        devices_per_node = self._replica_config.node_config.num_devices_per_node
+        assert (
+            num_workers < devices_per_node or num_workers % devices_per_node == 0
+        ), "Number of workers should be less than devices per node or a multiple of devices per node"
+
+        self._is_multi_node = num_workers > devices_per_node
+
+        super()._initialize_normal_mode()
+
+    def _initialize_operator_costs(self, training_file_paths):
+        cluster_type = self._cluster_type
+        replica_config = self._replica_config
+        self._initialize_file_paths(training_file_paths)
+        self._initialize_pp_overhead_state()
+        self._initialize_pp_stage_boundary_lookup()
+        self._initialize_pp_receiver_head_lookup()
+        self._initialize_pp_producer_send_path_lookup()
+        self._initialize_pp_prefill_consumer_active_lookup()
+        self._configure_operator_precision_and_scales()
+        # The prediction range must cover a whole batch, including chunked prefill.
         if self._replica_scheduler_provider == "orca":
             self._max_tokens = (
                 self._config.prediction_max_tokens_per_request
@@ -545,7 +395,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         else:
             self._max_tokens = self._config.prediction_max_tokens_per_request
 
-        max_tokens_in_batch = getattr(replica_scheduler_config, "max_tokens_in_batch", None)
+        max_tokens_in_batch = getattr(self._replica_scheduler_config, "max_tokens_in_batch", None)
         if max_tokens_in_batch is not None:
             self._max_tokens = max(self._max_tokens, int(max_tokens_in_batch))
 
@@ -561,34 +411,15 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 int(self._config.prediction_max_prefill_chunk_size),
             )
 
-        # Design note: PREFILL/MONOLITHIC cache sizing keeps the current shared max-token budget.
-        if cluster_type in [
-            ClusterType.PREFILL,
-            ClusterType.DECODE_ATTN,
-            ClusterType.MONOLITHIC,
-        ]:
-            tp_size = replica_config.attn_tensor_parallel_size
-        else:  # ClusterType.DECODE_FFN
-            tp_size = replica_config.moe_tensor_parallel_size
-        num_workers = self._replica_config.num_pipeline_stages * tp_size
-        devices_per_node = self._replica_config.node_config.num_devices_per_node
-        assert (
-            num_workers < devices_per_node or num_workers % devices_per_node == 0
-        ), "Number of workers should be less than devices per node or a multiple of devices per node"
-
-        self._is_multi_node = num_workers > devices_per_node
-
-        # Call parent class initialization first
-        super()._initialize_normal_mode()
-
+        self._initialize_worker_topology()
         self._models_eager: Dict[str, BaseEstimator] = {}
         self._models_device_event: Dict[str, BaseEstimator] = {}
         self._models_kernel_only: Dict[str, BaseEstimator] = {}
-        self._predictions_eager: Dict[str, Any] = {}
-        self._predictions_device_event: Dict[str, Any] = {}
-        self._predictions_kernel_only: Dict[str, Any] = {}
         self._models = {}
-        self._predictions = {}
+        self._operator_costs = TrainedOperatorCosts(
+            self._record_kernel_count, replica_config=self._replica_config, model_config=self._model_config,
+            block_size=self._block_size, predictor_config=self._config,
+        )
         self._mtp_secondary_predictors: Dict[str, BaseExecutionTimePredictor] = {}
         self._two_stream_eager_pricing = uses_two_stream_eager_pricing(
             self._config,
@@ -625,14 +456,14 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         self._active_measurement_type = self._get_default_measurement_type_for_cluster()
 
         if not self._enable_dummy_mode:
-            if model_manager is not None:
+            if self._model_manager is not None:
                 logger.info(
                     f"Using shared execution time prediction models from ExecutionTimePredictionModelManager for cluster {cluster_type}"
                 )
                 models_by_family = (
-                    model_manager.get_models()
+                    self._model_manager.get_models()
                     if cluster_type is None
-                    else model_manager.get_models_for_cluster(cluster_type)
+                    else self._model_manager.get_models_for_cluster(cluster_type)
                 )
                 self._models_eager = dict(models_by_family.get("eager", {}))
                 self._models_device_event = dict(
@@ -649,7 +480,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                     MeasurementType.KERNEL_ONLY
                 )
                 validate_predictor_compute_inputs(
-                    cluster_type, replica_config, predictor_config,
+                    cluster_type, replica_config, self._config,
                     event_measurement_type, should_load_event, should_load_kernel_only,
                     overrides=training_file_paths,
                 )
@@ -662,31 +493,20 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 if should_load_kernel_only:
                     self._models_kernel_only = self._train_models_for_family(MeasurementType.KERNEL_ONLY)
 
-            self._predictions_eager = self._predict_from_models_for_family(
-                MeasurementType.CUDA_EVENT, self._models_eager
-            )
-            self._predictions_device_event = self._predict_from_models_for_family(
-                MeasurementType.DEVICE_EVENT, self._models_device_event
-            )
-            self._predictions_kernel_only = self._predict_from_models_for_family(
-                MeasurementType.KERNEL_ONLY, self._models_kernel_only
-            )
+            for method, models in (
+                (MeasurementType.CUDA_EVENT, self._models_eager),
+                (MeasurementType.DEVICE_EVENT, self._models_device_event),
+                (MeasurementType.KERNEL_ONLY, self._models_kernel_only),
+            ):
+                predictions = self._predict_from_models_for_family(method, models)
+                self._operator_costs.set_family(method, models, predictions)
         else:
             logger.info(
                 "Skipped ML model training and prediction cache generation in dummy mode"
             )
 
-        if not self._enable_dummy_mode and model_manager is not None:
+        if not self._enable_dummy_mode and self._model_manager is not None:
             self._register_profiling_metadata_from_files()
-
-        from collections import defaultdict
-
-        self._runtime_cache: Dict[str, Dict[str, Dict[tuple, float]]] = defaultdict(
-            lambda: defaultdict(dict)
-        )
-        self._activate_measurement_type(self._get_default_measurement_type_for_cluster())
-        self._step_measurement_type = self._active_measurement_type
-
 
     @staticmethod
     def _validate_positive_scale(scale: float, field_name: str) -> float:
@@ -765,6 +585,10 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
         return self._get_optional_calibration_scale(attr_name, field_name)
 
+
+    @staticmethod
+    def _compute_time_adjustment():
+        return get_quantization_manager().adjust_compute_time
 
     def _log_quantization_details(self) -> None:
         quant_manager = get_quantization_manager()
@@ -866,15 +690,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             paths.cpu_overhead,
         )
 
-    @staticmethod
-    def _measurement_family_name(measurement_type: MeasurementType) -> str:
-        if measurement_type == MeasurementType.CUDA_EVENT:
-            return "eager"
-        if measurement_type == MeasurementType.DEVICE_EVENT:
-            return "device_event"
-        if measurement_type == MeasurementType.KERNEL_ONLY:
-            return "kernel_only"
-        raise ValueError(f"Unsupported measurement_type={measurement_type!r}")
+    _measurement_family_name = staticmethod(measurement_family_name)
 
     @staticmethod
     def _is_event_measurement_type(measurement_type: MeasurementType) -> bool:
@@ -1079,7 +895,6 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             self._moe_input_file = self._moe_input_file_eager
             self._cpu_overhead_input_file = self._cpu_overhead_input_file_eager
             self._models = self._models_eager
-            self._predictions = self._predictions_eager
         elif measurement_type == MeasurementType.DEVICE_EVENT:
             self._compute_input_file = self._compute_input_file_device_event
             self._attention_input_file = self._attention_input_file_device_event
@@ -1087,16 +902,15 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             # The device-event family shares the eager CPU-overhead file (resolve_measurement_input_paths).
             self._cpu_overhead_input_file = self._cpu_overhead_input_file_eager
             self._models = self._models_device_event
-            self._predictions = self._predictions_device_event
         elif measurement_type == MeasurementType.KERNEL_ONLY:
             self._compute_input_file = self._compute_input_file_kernel_only
             self._attention_input_file = self._attention_input_file_kernel_only
             self._moe_input_file = self._moe_input_file_kernel_only
             self._cpu_overhead_input_file = self._cpu_overhead_input_file_kernel_only
             self._models = self._models_kernel_only
-            self._predictions = self._predictions_kernel_only
         else:
             raise ValueError(f"Unsupported measurement_type={measurement_type!r}")
+        self._operator_costs.use_measurement_type(measurement_type)
 
     @staticmethod
     def _cuda_graph_capture_hit(
@@ -1265,19 +1079,12 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
     ) -> Dict[str, Any]:
         if not models:
             return {}
-        previous_measurement_type = getattr(self, "_active_measurement_type", None)
-        previous_models = getattr(self, "_models", {})
-        previous_predictions = getattr(self, "_predictions", {})
-        self._models = models
-        self._predictions = {}
+        previous_measurement_type = self._active_measurement_type
         self._activate_measurement_type(measurement_type)
         try:
             return self._predict_from_models()
         finally:
-            self._models = previous_models
-            self._predictions = previous_predictions
-            if previous_measurement_type is not None:
-                self._activate_measurement_type(previous_measurement_type)
+            self._activate_measurement_type(previous_measurement_type)
 
     def _train_models_for_family(
         self, measurement_type: MeasurementType
@@ -1293,16 +1100,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
     def _require_predictions_for_measurement_type(
         self, measurement_type: MeasurementType, batch: Batch
     ) -> None:
-        predictions_by_type = {
-            MeasurementType.CUDA_EVENT: self._predictions_eager,
-            MeasurementType.DEVICE_EVENT: self._predictions_device_event,
-            MeasurementType.KERNEL_ONLY: self._predictions_kernel_only,
-        }
-        try:
-            predictions = predictions_by_type[measurement_type]
-        except KeyError as exc:
-            raise ValueError(f"Unsupported measurement_type={measurement_type!r}") from exc
-        if predictions:
+        if self._operator_costs.has_measurements(measurement_type):
             return
         raise ValueError(
             f"No {self._measurement_family_name(measurement_type)} predictor family is loaded for "
@@ -2556,234 +2354,15 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         return df_with_derived_features
 
     def _get_attention_df_with_derived_features(self, df: pd.DataFrame) -> pd.DataFrame:
-        df_with_derived_features = df.copy()
         if self._is_mla_attention_family():
+            df_with_derived_features = df.copy()
             if "is_prefill" in df_with_derived_features.columns:
                 df_with_derived_features["is_prefill"] = coerce_truthy_int(
                     df_with_derived_features["is_prefill"]
                 )
             return df_with_derived_features
 
-        df_with_derived_features["num_tokens"] = df_with_derived_features[
-            ["prefill_chunk_size", "batch_size"]
-        ].max(axis=1)
-
-        if "is_prefill" in df_with_derived_features.columns:
-            normalized_prefill_values = coerce_truthy_bool(
-                df_with_derived_features["is_prefill"]
-            )
-            df_with_derived_features["is_decode"] = ~normalized_prefill_values
-        else:
-            df_with_derived_features["is_decode"] = (
-                df_with_derived_features["prefill_chunk_size"] == 0
-            )
-
-        df_with_derived_features["prefill_chunk_size_squared"] = (
-            df_with_derived_features["prefill_chunk_size"] ** 2
-        )
-
-        def _normalize_bool_series(series: pd.Series) -> pd.Series:
-            return coerce_truthy_bool(series)
-
-        if "is_mixed_batch" in df_with_derived_features.columns:
-            df_with_derived_features["is_mixed_batch"] = _normalize_bool_series(
-                df_with_derived_features["is_mixed_batch"]
-            )
-        else:
-            df_with_derived_features["is_mixed_batch"] = False
-
-        if "is_true_mixed_batch" in df_with_derived_features.columns:
-            df_with_derived_features["is_true_mixed_batch"] = _normalize_bool_series(
-                df_with_derived_features["is_true_mixed_batch"]
-            )
-        else:
-            df_with_derived_features["is_true_mixed_batch"] = False
-
-        def _parse_numeric_list(value: Any, column_name: str) -> List[float]:
-            if isinstance(value, str):
-                stripped = value.strip()
-                if stripped == "" or stripped.lower() in {"nan", "none", "<na>"}:
-                    return []
-                try:
-                    parsed_value = ast.literal_eval(stripped)
-                except (SyntaxError, ValueError) as exc:
-                    raise ValueError(
-                        f"Invalid true-mixed attention profile list column "
-                        f"{column_name}: {value!r}"
-                    ) from exc
-            else:
-                parsed_value = value
-
-            if isinstance(parsed_value, pd.Series):
-                parsed_value = parsed_value.tolist()
-            elif isinstance(parsed_value, np.ndarray):
-                parsed_value = parsed_value.tolist()
-
-            if isinstance(parsed_value, (list, tuple)):
-                parsed_list = []
-                for item in parsed_value:
-                    if pd.isna(item):
-                        continue
-                    parsed_list.append(float(item))
-                return parsed_list
-
-            if pd.isna(parsed_value):
-                return []
-            return [float(parsed_value)]
-
-        def _round_kv_cache_size(avg_kv_cache_size: int) -> int:
-            granularity = self._config.kv_cache_prediction_granularity
-            return (
-                (avg_kv_cache_size + granularity - 1) // granularity
-            ) * granularity
-
-        if {
-            "prefill_seq_lens",
-            "prefill_kv_cache_sizes",
-        }.issubset(df_with_derived_features.columns):
-            true_mixed_mask = df_with_derived_features["is_true_mixed_batch"]
-            for row_idx, row in df_with_derived_features.loc[true_mixed_mask].iterrows():
-                prefill_seq_lens = _parse_numeric_list(
-                    row["prefill_seq_lens"],
-                    "prefill_seq_lens",
-                )
-                prefill_kv_cache_sizes = _parse_numeric_list(
-                    row["prefill_kv_cache_sizes"],
-                    "prefill_kv_cache_sizes",
-                )
-                if not prefill_seq_lens:
-                    raise ValueError(
-                        "True-mixed attention profile row is missing "
-                        f"prefill_seq_lens at index {row_idx}."
-                    )
-                if len(prefill_seq_lens) != len(prefill_kv_cache_sizes):
-                    raise ValueError(
-                        "True-mixed attention profile row has mismatched "
-                        f"prefill_seq_lens/prefill_kv_cache_sizes lengths "
-                        f"at index {row_idx}: {len(prefill_seq_lens)} vs "
-                        f"{len(prefill_kv_cache_sizes)}."
-                    )
-
-                seq_lens_arr = np.array(prefill_seq_lens, dtype=np.float64)
-                batch_size = len(prefill_seq_lens)
-                avg_kv_cache_size = int(np.mean(prefill_kv_cache_sizes))
-                avg_seq_len = float(seq_lens_arr.mean())
-                seq_len_variance = (
-                    float(seq_lens_arr.var()) if batch_size > 1 else 0.0
-                )
-                seq_len_std = float(seq_lens_arr.std())
-                seq_len_cv = seq_len_std / avg_seq_len if avg_seq_len > 0 else 0.0
-                min_seq_len = int(seq_lens_arr.min())
-                max_seq_len = int(seq_lens_arr.max())
-                total_tokens = int(seq_lens_arr.sum())
-
-                df_with_derived_features.loc[
-                    row_idx,
-                    "prefill_mixed_batch_size",
-                ] = batch_size
-                df_with_derived_features.loc[
-                    row_idx,
-                    "prefill_mixed_kv_cache_size",
-                ] = _round_kv_cache_size(avg_kv_cache_size)
-                df_with_derived_features.loc[
-                    row_idx,
-                    "prefill_mixed_total_tokens",
-                ] = total_tokens
-                df_with_derived_features.loc[
-                    row_idx,
-                    "prefill_mixed_avg_seq_len",
-                ] = avg_seq_len
-                df_with_derived_features.loc[
-                    row_idx,
-                    "prefill_mixed_min_seq_len",
-                ] = min_seq_len
-                df_with_derived_features.loc[
-                    row_idx,
-                    "prefill_mixed_max_seq_len",
-                ] = max_seq_len
-                df_with_derived_features.loc[
-                    row_idx,
-                    "prefill_mixed_total_tokens_squared",
-                ] = total_tokens**2
-                df_with_derived_features.loc[
-                    row_idx,
-                    "prefill_mixed_seq_len_variance",
-                ] = seq_len_variance
-                df_with_derived_features.loc[
-                    row_idx,
-                    "prefill_mixed_seq_len_cv",
-                ] = seq_len_cv
-                df_with_derived_features.loc[
-                    row_idx,
-                    "prefill_mixed_seq_len_range",
-                ] = max_seq_len - min_seq_len
-                df_with_derived_features.loc[
-                    row_idx,
-                    "prefill_mixed_batch_variance_interaction",
-                ] = batch_size * seq_len_variance
-                df_with_derived_features.loc[
-                    row_idx,
-                    "prefill_mixed_batch_cv_interaction",
-                ] = batch_size * seq_len_cv
-
-        # Mixed-batch derived features for optional attn_prefill_mixed training.
-        if "total_tokens" in df_with_derived_features.columns:
-            df_with_derived_features["total_tokens_squared"] = (
-                df_with_derived_features["total_tokens"] ** 2
-            )
-            if {
-                "max_seq_len",
-                "min_seq_len",
-            }.issubset(df_with_derived_features.columns):
-                df_with_derived_features["seq_len_range"] = (
-                    df_with_derived_features["max_seq_len"]
-                    - df_with_derived_features["min_seq_len"]
-                )
-            if {
-                "batch_size",
-                "seq_len_variance",
-            }.issubset(df_with_derived_features.columns):
-                df_with_derived_features["batch_variance_interaction"] = (
-                    df_with_derived_features["batch_size"]
-                    * df_with_derived_features["seq_len_variance"]
-                )
-            if {"batch_size", "seq_len_cv"}.issubset(df_with_derived_features.columns):
-                df_with_derived_features["batch_cv_interaction"] = (
-                    df_with_derived_features["batch_size"]
-                    * df_with_derived_features["seq_len_cv"]
-                )
-
-        # True mixed (prefill+decode) decode model features.
-        if {
-            "num_prefill_seqs",
-            "num_decode_seqs",
-        }.issubset(df_with_derived_features.columns) and (
-            "total_batch_size" not in df_with_derived_features.columns
-        ):
-            df_with_derived_features["total_batch_size"] = (
-                df_with_derived_features["num_prefill_seqs"]
-                + df_with_derived_features["num_decode_seqs"]
-            )
-
-        if {
-            "num_prefill_seqs",
-            "total_batch_size",
-        }.issubset(df_with_derived_features.columns) and (
-            "batch_composition_ratio" not in df_with_derived_features.columns
-        ):
-            total_batch_size = df_with_derived_features["total_batch_size"].replace(0, np.nan)
-            df_with_derived_features["batch_composition_ratio"] = (
-                df_with_derived_features["num_prefill_seqs"] / total_batch_size
-            ).fillna(0.0)
-
-        if (
-            "num_decode_seqs" in df_with_derived_features.columns
-            and "decode_batch_size" not in df_with_derived_features.columns
-        ):
-            df_with_derived_features["decode_batch_size"] = df_with_derived_features[
-                "num_decode_seqs"
-            ]
-        return df_with_derived_features
+        return dense_attention_rows(df)
 
     def _get_all_reduce_df_with_derived_features(
         self, df: pd.DataFrame
@@ -3045,14 +2624,6 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             greater_is_better=False,
         )
 
-    @abstractmethod
-    def _get_grid_search_params(self) -> Dict[str, Any]:
-        pass
-
-    @abstractmethod
-    def _get_estimator(self) -> BaseEstimator:
-        pass
-
     def _get_model_hash(self, model_name: str, df: pd.DataFrame = None) -> str:
         config_str = str(self.to_dict())
 
@@ -3147,30 +2718,22 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         feature_cols: List[str],
         target_col: str,
         persist_exact_lookup: bool = True,
+        *, smallest_calls: Optional[SmallestCalls] = None, ratio_only_columns: int = 0, layer_contract=None,
+        input_file: Optional[str] = None,
     ) -> BaseEstimator:
         if len(df) == 0:
             raise Exception(f"Training data for model {model_name} is empty")
 
-        required_cols = feature_cols + [target_col]
-        nan_row_mask = df[required_cols].isna().any(axis=1)
-        nan_row_count = int(nan_row_mask.sum())
-        if nan_row_count > 0:
-            logger.warning(
-                "Dropping %d/%d rows with NaN feature/target values before training %s "
-                "(target=%s).",
-                nan_row_count,
-                len(df),
-                model_name,
-                target_col,
+        df = operator_training_rows(model_name, df, feature_cols, target_col, smallest_calls)
+        registry = ExecutionTimePredictionModelManager
+        if smallest_calls is None:
+            model_hash = self._get_model_hash(model_name, df)
+        else:
+            model_hash = registry._get_model_hash(
+                model_name, df, self._config, registry._get_profiling_precision_from_df(df),
+                self._active_measurement_type, layer_contract,
+                per_unit_time_fit=(feature_cols, target_col, smallest_calls, ratio_only_columns),
             )
-            df = df.loc[~nan_row_mask].copy()
-        if len(df) == 0:
-            raise ValueError(
-                f"Training data for model {model_name} is empty after dropping NaN rows "
-                f"(target={target_col})."
-            )
-
-        model_hash = self._get_model_hash(model_name, df)
 
         cached_model = self._load_model_from_cache(model_name, model_hash)
         if cached_model:
@@ -3187,29 +2750,35 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 cached_model, model_name, df, feature_cols, target_col, self._train_model
             )
 
-        model = self._get_estimator()
         X, y = df[feature_cols], df[target_col]
-        if len(df) == 1:
-            best_estimator = model.fit(X, y)
-            logger.info("Model %s trained on its single row", model_name)
+        if smallest_calls is not None:
+            best_estimator = fit_operator_model(
+                model_name, X, y, model_hash, registry._create_estimator_and_params(self._config), registry._get_scorer,
+                self._config.k_fold_cv_splits, self._config.num_training_job_threads,
+                smallest_calls=smallest_calls, ratio_only_columns=ratio_only_columns, input_file=input_file,
+            )
+            registry._model_contract_identity(best_estimator, layer_contract)
         else:
-            cv = 2 if len(df) < self._config.k_fold_cv_splits else self._config.k_fold_cv_splits
-            grid_search = GridSearchCV(
-                estimator=model, param_grid=self._get_grid_search_params(),
-                scoring=self._get_scorer(), cv=cv,
-                n_jobs=self._config.num_training_job_threads,
-            )
-            # Fit all measured rows: predictions stay in the same domain.
-            grid_search.fit(X, y)
-            score = grid_search.score(X, y)
-            logger.info(
-                f"Trained model {model_name} and found best parameters: {grid_search.best_params_} "
-                f"with mean absolute percentage error (MEAP) {-score}%"
-            )
-            best_estimator = grid_search.best_estimator_
-        # Attach model identity so prediction cache can stay in sync with the actual estimator.
-        setattr(best_estimator, "_frontier_model_hash", model_hash)
-        setattr(best_estimator, "_frontier_feature_names", list(feature_cols))
+            model = self._get_estimator()
+            if len(df) == 1:
+                best_estimator = model.fit(X, y)
+                logger.info("Model %s trained on its single row", model_name)
+            else:
+                cv = 2 if len(df) < self._config.k_fold_cv_splits else self._config.k_fold_cv_splits
+                grid_search = GridSearchCV(
+                    estimator=model, param_grid=self._get_grid_search_params(),
+                    scoring=self._get_scorer(), cv=cv,
+                    n_jobs=self._config.num_training_job_threads,
+                )
+                grid_search.fit(X, y)
+                score = grid_search.score(X, y)
+                logger.info(
+                    f"Trained model {model_name} and found best parameters: {grid_search.best_params_} "
+                    f"with mean absolute percentage error (MEAP) {-score}%"
+                )
+                best_estimator = grid_search.best_estimator_
+            setattr(best_estimator, "_frontier_model_hash", model_hash)
+            setattr(best_estimator, "_frontier_feature_names", list(feature_cols))
 
         if persist_exact_lookup:
             setattr(
@@ -3221,12 +2790,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         self._store_model_in_cache(model_name, model_hash, best_estimator)
 
         self._store_training_prediction_data(
-            model_name=model_name,
-            model_hash=model_hash,
-            df=df,
-            feature_cols=feature_cols,
-            target_col=target_col,
-            model=best_estimator,
+            model_name=model_name, model_hash=model_hash, df=df, feature_cols=feature_cols,
+            target_col=target_col, model=best_estimator,
         )
         return self._paired_with_kernel_count_model(
             best_estimator, model_name, df, feature_cols, target_col, self._train_model
@@ -3565,262 +3130,10 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
         attention_df = self._load_attention_df(self._attention_input_file)
         attention_df = self._get_attention_df_with_derived_features(attention_df)
-        true_mixed_df = attention_df[attention_df["is_true_mixed_batch"]].copy()
-        standard_df = attention_df[~attention_df["is_true_mixed_batch"]].copy()
-        prefill_df = standard_df[~standard_df["is_decode"]].copy()
-        decode_df = standard_df[standard_df["is_decode"]].copy()
-
-        models = {}
-        measurement_type = getattr(self, "_active_measurement_type", MeasurementType.CUDA_EVENT)
-        dense_attention_model_names = get_enabled_predictor_metric_names(
-            DENSE_ATTENTION_FAMILY
-        )
-        dense_attention_target_columns = dict(
-            zip(
-                dense_attention_model_names,
-                get_enabled_predictor_median_columns(DENSE_ATTENTION_FAMILY),
-            )
-        )
-        dense_attention_feature_columns = get_enabled_shared_predictor_feature_columns(
-            DENSE_ATTENTION_FAMILY
-        )
-        prefill_model_name = get_enabled_predictor_metric_name_by_role(
-            DENSE_ATTENTION_FAMILY,
-            AttentionOperatorRole.PREFILL_KERNEL,
-        )
-        decode_model_name = get_enabled_predictor_metric_name_by_role(
-            DENSE_ATTENTION_FAMILY,
-            AttentionOperatorRole.DECODE_KERNEL,
-        )
-
-        is_event = self._is_event_measurement_type(measurement_type)
-        if not is_event and measurement_type != MeasurementType.KERNEL_ONLY:
-            raise ValueError(f"Unsupported measurement_type={measurement_type!r}")
-        family_name = self._measurement_family_name(measurement_type)
-        # Event tables always profile prefill attention. Kernel-only tables
-        # profile it for two-stream eager pricing, whose eager steps take their
-        # device stream from kernel-only operator tables.
-        trains_prefill = is_event or not prefill_df.empty
-
-        if trains_prefill:
-            if "prefill_chunk_size" not in prefill_df.columns:
-                raise ValueError(
-                    "Missing required column 'prefill_chunk_size' in attention profiling data."
-                )
-            standard_prefill_df = prefill_df[prefill_df["prefill_chunk_size"] > 0].copy()
-            if len(standard_prefill_df) == 0:
-                raise ValueError(
-                    "No standard prefill rows (prefill_chunk_size > 0) found in "
-                    f"{family_name} attention profiling data."
-                )
-
-            models[prefill_model_name] = self._train_model(
-                model_name=prefill_model_name,
-                df=standard_prefill_df,
-                feature_cols=list(dense_attention_feature_columns[prefill_model_name]),
-                target_col=dense_attention_target_columns[prefill_model_name],
-            )
-
-        if is_event:
-            if len(decode_df) > 0:
-                decode_feature_cols = list(
-                    dense_attention_feature_columns[decode_model_name]
-                )
-                missing_decode_cols = [
-                    col
-                    for col in [
-                        *decode_feature_cols,
-                        dense_attention_target_columns[decode_model_name],
-                    ]
-                    if col not in decode_df.columns
-                ]
-                if missing_decode_cols:
-                    logger.info(
-                        "Skipping eager %s training: missing decode feature columns %s",
-                        decode_model_name,
-                        missing_decode_cols,
-                    )
-                else:
-                    models[decode_model_name] = self._train_model(
-                        model_name=decode_model_name,
-                        df=decode_df,
-                        feature_cols=decode_feature_cols,
-                        target_col=dense_attention_target_columns[decode_model_name],
-                    )
-            else:
-                logger.info(
-                    "Skipping eager %s training: no standard decode rows",
-                    decode_model_name,
-                )
-        else:
-            if len(decode_df) == 0:
-                raise ValueError(
-                    "No standard decode rows found in kernel-only attention profiling data."
-                )
-            models[decode_model_name] = self._train_model(
-                model_name=decode_model_name,
-                df=decode_df,
-                feature_cols=list(dense_attention_feature_columns[decode_model_name]),
-                target_col=dense_attention_target_columns[decode_model_name],
-            )
-
-        if trains_prefill:
-            mixed_feature_cols = [
-                "avg_seq_len",
-                "batch_cv_interaction",
-                "batch_size",
-                "batch_variance_interaction",
-                "kv_cache_size",
-                "max_seq_len",
-                "min_seq_len",
-                "seq_len_cv",
-                "seq_len_range",
-                "seq_len_variance",
-                "total_tokens",
-                "total_tokens_squared",
-            ]
-            if all(col in prefill_df.columns for col in mixed_feature_cols):
-                mixed_prefill_sources = [
-                    prefill_df[
-                        prefill_df["is_mixed_batch"] | (prefill_df["batch_size"] > 1)
-                    ].copy()
-                ]
-                true_mixed_prefill_feature_map = {
-                    "avg_seq_len": "prefill_mixed_avg_seq_len",
-                    "batch_cv_interaction": "prefill_mixed_batch_cv_interaction",
-                    "batch_size": "prefill_mixed_batch_size",
-                    "batch_variance_interaction": (
-                        "prefill_mixed_batch_variance_interaction"
-                    ),
-                    "kv_cache_size": "prefill_mixed_kv_cache_size",
-                    "max_seq_len": "prefill_mixed_max_seq_len",
-                    "min_seq_len": "prefill_mixed_min_seq_len",
-                    "seq_len_cv": "prefill_mixed_seq_len_cv",
-                    "seq_len_range": "prefill_mixed_seq_len_range",
-                    "seq_len_variance": "prefill_mixed_seq_len_variance",
-                    "total_tokens": "prefill_mixed_total_tokens",
-                    "total_tokens_squared": "prefill_mixed_total_tokens_squared",
-                }
-                true_mixed_required_cols = [
-                    *true_mixed_prefill_feature_map.values(),
-                    "time_stats.attn_prefill.median",
-                ]
-                if len(true_mixed_df) > 0 and all(
-                    col in true_mixed_df.columns for col in true_mixed_required_cols
-                ):
-                    true_mixed_prefill_df = true_mixed_df[
-                        true_mixed_df["time_stats.attn_prefill.median"].notna()
-                    ].copy()
-                    if len(true_mixed_prefill_df) > 0:
-                        for (
-                            training_col,
-                            source_col,
-                        ) in true_mixed_prefill_feature_map.items():
-                            true_mixed_prefill_df[training_col] = (
-                                true_mixed_prefill_df[source_col]
-                            )
-                        valid_feature_mask = true_mixed_prefill_df[
-                            [*mixed_feature_cols, "time_stats.attn_prefill.median"]
-                        ].notna().all(axis=1)
-                        invalid_count = int((~valid_feature_mask).sum())
-                        if invalid_count:
-                            logger.warning(
-                                "Dropping %d/%d true-mixed rows with incomplete "
-                                "prefill-side mixed features before training "
-                                "attn_prefill_mixed.",
-                                invalid_count,
-                                len(true_mixed_prefill_df),
-                            )
-                        true_mixed_prefill_df = true_mixed_prefill_df.loc[
-                            valid_feature_mask
-                        ].copy()
-                        if len(true_mixed_prefill_df) == 0:
-                            raise ValueError(
-                                "True-mixed attention profiling data contains "
-                                "attn_prefill targets but no rows with complete "
-                                "prefill-side mixed features for attn_prefill_mixed."
-                            )
-                        mixed_prefill_sources.append(true_mixed_prefill_df)
-                elif len(true_mixed_df) > 0 and all(
-                    col in true_mixed_df.columns
-                    for col in [*mixed_feature_cols, "time_stats.attn_prefill.median"]
-                ):
-                    true_mixed_prefill_df = true_mixed_df[
-                        true_mixed_df["time_stats.attn_prefill.median"].notna()
-                    ].copy()
-                    valid_feature_mask = true_mixed_prefill_df[
-                        [*mixed_feature_cols, "time_stats.attn_prefill.median"]
-                    ].notna().all(axis=1)
-                    true_mixed_prefill_df = true_mixed_prefill_df.loc[
-                        valid_feature_mask
-                    ].copy()
-                    if len(true_mixed_prefill_df) > 0:
-                        mixed_prefill_sources.append(true_mixed_prefill_df)
-                mixed_prefill_df = pd.concat(
-                    mixed_prefill_sources,
-                    ignore_index=True,
-                )
-                if len(mixed_prefill_df) > 0:
-                    models["attn_prefill_mixed"] = self._train_model(
-                        model_name="attn_prefill_mixed",
-                        df=mixed_prefill_df,
-                        feature_cols=mixed_feature_cols,
-                        target_col="time_stats.attn_prefill.median",
-                        persist_exact_lookup=True,
-                    )
-                    logger.info(
-                        "Trained model attn_prefill_mixed with %d mixed-batch samples",
-                        len(mixed_prefill_df),
-                    )
-                else:
-                    logger.info(
-                        "Skipping attn_prefill_mixed training: no rows with batch_size > 1"
-                    )
-            else:
-                missing_cols = [c for c in mixed_feature_cols if c not in prefill_df.columns]
-                logger.info(
-                    "Skipping attn_prefill_mixed training: missing mixed-batch feature columns %s",
-                    missing_cols,
-                )
-
-        decode_in_mixed_feature_cols = [
-            "decode_batch_size",
-            "decode_avg_kv_cache_size",
-            "num_prefill_seqs",
-            "total_prefill_tokens",
-            "total_batch_size",
-            "batch_composition_ratio",
-            "total_tokens",
-        ]
-        if all(col in true_mixed_df.columns for col in decode_in_mixed_feature_cols):
-            if len(true_mixed_df) > 0:
-                models["attn_decode_in_mixed"] = self._train_model(
-                    model_name="attn_decode_in_mixed",
-                    df=true_mixed_df,
-                    feature_cols=decode_in_mixed_feature_cols,
-                    target_col="time_stats.attn_decode.median",
-                    persist_exact_lookup=True,
-                )
-                logger.info(
-                    "Trained %s model attn_decode_in_mixed with %d true mixed samples",
-                    family_name,
-                    len(true_mixed_df),
-                )
-            else:
-                logger.info(
-                    "Skipping %s attn_decode_in_mixed training: no true mixed rows",
-                    family_name,
-                )
-        else:
-            missing_cols = [
-                c for c in decode_in_mixed_feature_cols if c not in true_mixed_df.columns
-            ]
-            logger.info(
-                "Skipping %s attn_decode_in_mixed training: missing true mixed feature columns %s",
-                family_name,
-                missing_cols,
-            )
-        return models
+        return {
+            fit["model_name"]: self._train_model(**fit, input_file=self._attention_input_file)
+            for fit in dense_attention_kernel_fits(attention_df, self._active_measurement_type)
+        }
 
     def _train_models(self) -> Dict[str, BaseEstimator]:
         if self._dsv4_measurement_type is not None:
@@ -4112,72 +3425,15 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             )
         )
 
-        # Build only the grids we actually need to avoid unnecessary compute/memory.
-        decode_df = None
-        attention_max_tokens = self._get_attention_prediction_max_tokens_per_request()
-
-        decode_op_name = self._dense_attention_decode_op_name()
-        prefill_op_name = self._dense_attention_prefill_op_name()
-
-        if need_decode and decode_op_name in self._models:
-            decode_batch_size_range = np.arange(
-                1, self._config.prediction_max_batch_size + 1
-            )
-            decode_kv_cache_size_range = np.arange(
-                0,
-                attention_max_tokens + 1,
-                self._config.kv_cache_prediction_granularity,
-            )
-            decode_df = pd.DataFrame(
-                {
-                    "batch_size": np.repeat(
-                        decode_batch_size_range, len(decode_kv_cache_size_range)
-                    ),
-                    "kv_cache_size": np.tile(
-                        decode_kv_cache_size_range, len(decode_batch_size_range)
-                    ),
+        for needed, name in ((need_prefill, self._dense_attention_prefill_op_name()),
+                             (need_decode, self._dense_attention_decode_op_name())):
+            if needed and name in self._models:
+                model = self._models[name]
+                features = model._frontier_feature_names
+                predictions[name] = {
+                    "_on_demand_prediction": True, "_n_features": len(features), "_model": model,
+                    "_feature_names": features, "_exact_lookup": model._frontier_exact_lookup,
                 }
-            )
-            predictions[decode_op_name] = self._get_model_prediction(
-                decode_op_name,
-                self._models[decode_op_name],
-                decode_df[["batch_size", "kv_cache_size"]],
-            )
-
-        if need_prefill and prefill_op_name in self._models:
-            model = self._models[prefill_op_name]
-            feature_names = list(
-                getattr(
-                    model,
-                    "_frontier_feature_names",
-                    [
-                        "kv_cache_size",
-                        "prefill_chunk_size_squared",
-                    ],
-                )
-            )
-            n_features = int(getattr(model, "n_features_in_", len(feature_names)))
-            if feature_names != [
-                "kv_cache_size",
-                "prefill_chunk_size_squared",
-            ]:
-                raise ValueError(
-                    "Attention prefill model feature schema mismatch: "
-                    f"expected ['kv_cache_size', 'prefill_chunk_size_squared'], "
-                    f"got {feature_names}"
-                )
-            if n_features != len(feature_names):
-                raise ValueError(
-                    "Attention prefill model feature count mismatch: "
-                    f"expected {len(feature_names)}, got {n_features}"
-                )
-            predictions[prefill_op_name] = {
-                "_on_demand_prediction": True,
-                "_n_features": n_features,
-                "_model": model,
-                "_feature_names": feature_names,
-                "_exact_lookup": getattr(model, "_frontier_exact_lookup", {}),
-            }
 
         extract_op_name = DENSE_ATTENTION_KV_CACHE_EXTRACT.name
         if self._cluster_type == ClusterType.PREFILL and extract_op_name in self._models:
@@ -4190,84 +3446,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 "_exact_lookup": getattr(model, "_frontier_exact_lookup", {}),
             }
 
-        # Handle attn_prefill_mixed: high-dimensional model requiring on-demand prediction
-        # This model uses 12 features and cannot be pre-computed efficiently
-        if need_prefill and "attn_prefill_mixed" in self._models:
-            model = self._models["attn_prefill_mixed"]
-            n_features = getattr(model, "n_features_in_", 12)
-            feature_names = list(
-                getattr(
-                    model,
-                    "_frontier_feature_names",
-                    [
-                        "avg_seq_len",
-                        "batch_cv_interaction",
-                        "batch_size",
-                        "batch_variance_interaction",
-                        "kv_cache_size",
-                        "max_seq_len",
-                        "min_seq_len",
-                        "seq_len_cv",
-                        "seq_len_range",
-                        "seq_len_variance",
-                        "total_tokens",
-                        "total_tokens_squared",
-                    ],
-                )
-            )
-            logger.info(
-                f"attn_prefill_mixed detected with {n_features} features. "
-                f"Prediction will be computed on-demand instead of using a lookup cache."
-            )
-            # Store the model and feature names for on-demand prediction
-            predictions["attn_prefill_mixed"] = {
-                "_on_demand_prediction": True,
-                "_n_features": n_features,
-                "_model": model,  # Store model for on-demand prediction
-                "_feature_names": feature_names,
-                "_exact_lookup": getattr(model, "_frontier_exact_lookup", {}),
-            }
-
-        need_true_mixed_decode = self._cluster_type == ClusterType.MONOLITHIC
-        if need_true_mixed_decode and "attn_decode_in_mixed" in self._models:
-            model = self._models["attn_decode_in_mixed"]
-            feature_names = list(
-                getattr(
-                    model,
-                    "_frontier_feature_names",
-                    [
-                        "decode_batch_size",
-                        "decode_avg_kv_cache_size",
-                        "num_prefill_seqs",
-                        "total_prefill_tokens",
-                        "total_batch_size",
-                        "batch_composition_ratio",
-                        "total_tokens",
-                    ],
-                )
-            )
-            predictions["attn_decode_in_mixed"] = {
-                "_on_demand_prediction": True,
-                "_n_features": getattr(model, "n_features_in_", len(feature_names)),
-                "_model": model,
-                "_feature_names": feature_names,
-                "_exact_lookup": getattr(model, "_frontier_exact_lookup", {}),
-            }
-
         return predictions
-
-    def _get_attention_prediction_max_tokens_per_request(self) -> int:
-        max_tokens = int(self._config.prediction_max_tokens_per_request)
-        model_config = getattr(self, "_model_config", None)
-        if model_config is None:
-            return max_tokens
-
-        for attr in ("max_model_len", "max_position_embeddings", "max_seq_len"):
-            value = getattr(model_config, attr, None)
-            if value is None:
-                continue
-            max_tokens = max(max_tokens, int(value))
-        return max_tokens
 
     def _predict_from_models(self) -> Dict[str, Any]:
         if self._dsv4_measurement_type is not None:
@@ -4295,697 +3474,6 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             f"Generated predictions for {len(predictions)} model types for cluster {self._cluster_type}"
         )
         return predictions
-
-    def _get_batch_decode_attention_params(self, batch: Batch) -> Tuple[int, int]:
-        if hasattr(batch, "_decode_params"):
-            return batch._decode_params
-
-        decode_kv_cache_sizes = []
-
-        for request, is_decoding in zip(batch.requests, batch.request_is_decoding):
-            if is_decoding:
-                decode_kv_cache_sizes.append(
-                    self._get_decode_attention_context_tokens(request)
-                )
-
-        if not decode_kv_cache_sizes:
-            batch._decode_params = (0, 0)
-            return batch._decode_params
-
-        # A FULL graph replay pads the batch, but vLLM's padded rows hold no KV
-        # pages, so decode attention runs on the real decode requests only.
-        decode_batch_size = len(decode_kv_cache_sizes)
-
-        decode_avg_kv_cache_size = int(np.mean(decode_kv_cache_sizes))
-        # round up to the nearest multiple of kv_cache_prediction_granularity in csv file
-        decode_avg_kv_cache_size = (
-            (
-                decode_avg_kv_cache_size
-                + self._config.kv_cache_prediction_granularity
-                - 1
-            )
-            // self._config.kv_cache_prediction_granularity
-        ) * self._config.kv_cache_prediction_granularity
-
-        batch._decode_params = (decode_batch_size, decode_avg_kv_cache_size)
-
-        return batch._decode_params
-
-    @staticmethod
-    def _get_decode_attention_context_tokens(request: Request) -> int:
-        """Return the KV context visible to the next decode-attention step."""
-        context_tokens = int(request.num_processed_tokens)
-        processed_decode_tokens = int(request.num_processed_decode_tokens)
-        emitted_decode_tokens = int(request.num_emitted_decode_tokens)
-        if processed_decode_tokens < 0 or emitted_decode_tokens < 0:
-            raise ValueError(
-                "Decode token counters must be non-negative: "
-                f"processed={processed_decode_tokens}, emitted={emitted_decode_tokens}."
-            )
-        if emitted_decode_tokens < processed_decode_tokens:
-            raise ValueError(
-                "Emitted decode tokens cannot trail processed decode tokens: "
-                f"processed={processed_decode_tokens}, emitted={emitted_decode_tokens}."
-            )
-        if processed_decode_tokens == 0:
-            context_tokens += emitted_decode_tokens
-        return context_tokens
-
-    def _get_batch_prefill_attention_params(
-        self, batch: Batch
-    ) -> List[Tuple[int, int]]:
-        if hasattr(batch, "_prefill_params"):
-            return batch._prefill_params
-
-        prefill_params = []
-
-        for is_decoding, num_tokens_to_process, num_context_tokens in zip(
-            batch.request_is_decoding, batch.num_tokens, batch.num_context_tokens
-        ):
-            if is_decoding:
-                continue
-
-            prefill_chunk_size = num_tokens_to_process
-            kv_cache_size = (
-                (
-                    num_context_tokens
-                    + self._config.kv_cache_prediction_granularity
-                    - 1
-                )
-                // self._config.kv_cache_prediction_granularity
-            ) * self._config.kv_cache_prediction_granularity
-
-            prefill_params.append((kv_cache_size, prefill_chunk_size))
-
-        batch._prefill_params = prefill_params
-
-        return prefill_params
-
-    def _get_batch_prefill_mixed_features(self, batch: Batch) -> Dict[str, float]:
-        """
-        Extract mixed-prefill features for attn_prefill_mixed from a mixed prefill batch.
-        Feature order must match ATTN_PREFILL_MIXED_FEATURES exactly.
-
-        Features:
-        - batch_size: Number of prefill requests in the batch
-        - kv_cache_size: Rounded average KV cache context for the batch
-        - total_tokens: Total number of tokens across all prefill requests
-        - avg_seq_len: Average sequence length
-        - min_seq_len: Minimum sequence length
-        - max_seq_len: Maximum sequence length
-        - total_tokens_squared: total_tokens^2 for quadratic attention
-        - seq_len_variance: Variance of sequence lengths
-        - seq_len_cv: Coefficient of variation (std/mean)
-        - seq_len_range: max_seq_len - min_seq_len
-        - batch_variance_interaction: batch_size * seq_len_variance
-        - batch_cv_interaction: batch_size * seq_len_cv
-        """
-        if hasattr(batch, "_prefill_mixed_features"):
-            return batch._prefill_mixed_features
-
-        # Collect sequence lengths and live cache context for prefill requests only.
-        seq_lens = []
-        kv_cache_sizes = []
-        for is_decoding, num_tokens, num_context_tokens in zip(
-            batch.request_is_decoding, batch.num_tokens, batch.num_context_tokens
-        ):
-            if not is_decoding:
-                seq_lens.append(num_tokens)
-                kv_cache_sizes.append(num_context_tokens)
-
-        if not seq_lens:
-            # No prefill requests - return zeros (should not happen in normal flow)
-            return {
-                "batch_size": 0,
-                "kv_cache_size": 0,
-                "total_tokens": 0,
-                "avg_seq_len": 0,
-                "min_seq_len": 0,
-                "max_seq_len": 0,
-                "total_tokens_squared": 0,
-                "seq_len_variance": 0,
-                "seq_len_cv": 0,
-                "seq_len_range": 0,
-                "batch_variance_interaction": 0,
-                "batch_cv_interaction": 0,
-            }
-
-        import numpy as np
-
-        seq_lens_arr = np.array(seq_lens, dtype=np.float64)
-
-        batch_size = len(seq_lens)
-        avg_kv_cache_size = int(np.mean(kv_cache_sizes))
-        avg_kv_cache_size = (
-            (
-                avg_kv_cache_size
-                + self._config.kv_cache_prediction_granularity
-                - 1
-            )
-            // self._config.kv_cache_prediction_granularity
-        ) * self._config.kv_cache_prediction_granularity
-        total_tokens = int(seq_lens_arr.sum())
-        avg_seq_len = float(seq_lens_arr.mean())
-        min_seq_len = int(seq_lens_arr.min())
-        max_seq_len = int(seq_lens_arr.max())
-        total_tokens_squared = total_tokens**2
-        seq_len_variance = float(seq_lens_arr.var()) if batch_size > 1 else 0.0
-        seq_len_cv = (
-            (float(seq_lens_arr.std()) / avg_seq_len) if avg_seq_len > 0 else 0.0
-        )
-        seq_len_range = max_seq_len - min_seq_len
-        batch_variance_interaction = batch_size * seq_len_variance
-        batch_cv_interaction = batch_size * seq_len_cv
-
-        features = {
-            "batch_size": batch_size,
-            "kv_cache_size": avg_kv_cache_size,
-            "total_tokens": total_tokens,
-            "avg_seq_len": avg_seq_len,
-            "min_seq_len": min_seq_len,
-            "max_seq_len": max_seq_len,
-            "total_tokens_squared": total_tokens_squared,
-            "seq_len_variance": seq_len_variance,
-            "seq_len_cv": seq_len_cv,
-            "seq_len_range": seq_len_range,
-            "batch_variance_interaction": batch_variance_interaction,
-            "batch_cv_interaction": batch_cv_interaction,
-        }
-
-        batch._prefill_mixed_features = features
-        return features
-
-    def _get_batch_decode_mixed_features(self, batch: Batch) -> Dict[str, float]:
-        """Extract decode-in-mixed features for true mixed prefill+decode batches."""
-        if hasattr(batch, "_decode_mixed_features"):
-            return batch._decode_mixed_features
-
-        prefill_tokens = []
-        decode_kv_cache_sizes = []
-        for request, num_tokens, is_decoding in zip(
-            batch.requests, batch.num_tokens, batch.request_is_decoding
-        ):
-            if is_decoding:
-                decode_kv_cache_sizes.append(request.num_processed_tokens)
-            else:
-                prefill_tokens.append(num_tokens)
-
-        decode_batch_size = len(decode_kv_cache_sizes)
-        num_prefill_seqs = len(prefill_tokens)
-        total_batch_size = decode_batch_size + num_prefill_seqs
-        total_prefill_tokens = int(sum(prefill_tokens))
-        total_tokens = int(batch.total_num_tokens)
-
-        if decode_batch_size == 0:
-            decode_avg_kv_cache_size = 0
-        else:
-            decode_avg_kv_cache_size = int(np.mean(decode_kv_cache_sizes))
-            decode_avg_kv_cache_size = (
-                (
-                    decode_avg_kv_cache_size
-                    + self._config.kv_cache_prediction_granularity
-                    - 1
-                )
-                // self._config.kv_cache_prediction_granularity
-            ) * self._config.kv_cache_prediction_granularity
-
-        batch_composition_ratio = (
-            float(num_prefill_seqs) / float(total_batch_size)
-            if total_batch_size > 0
-            else 0.0
-        )
-
-        features = {
-            "decode_batch_size": decode_batch_size,
-            "decode_avg_kv_cache_size": decode_avg_kv_cache_size,
-            "num_prefill_seqs": num_prefill_seqs,
-            "total_prefill_tokens": total_prefill_tokens,
-            "total_batch_size": total_batch_size,
-            "batch_composition_ratio": batch_composition_ratio,
-            "total_tokens": total_tokens,
-        }
-        batch._decode_mixed_features = features
-        return features
-
-    def _get_prediction_for_features(
-        self,
-        model_name: str,
-        features: Mapping[str, Any],
-        *,
-        feature_names: Optional[Tuple[str, ...]] = None,
-    ) -> float:
-        """Resolve an exact row, runtime result, or trained model prediction.
-
-        Finite prediction tables are materialized for the common runtime domain,
-        while the trained model remains the authoritative fallback for a legal
-        combination that was not materialized.  The runtime cache stores only
-        validated model results; measured rows remain read-only.
-        """
-        model_info = self._predictions.get(model_name)
-        if model_info is None:
-            raise ValueError(f"Model {model_name} not found in predictions")
-
-        if isinstance(model_info, Mapping) and model_info.get(
-            "_on_demand_prediction"
-        ) is True:
-            if not isinstance(features, Mapping):
-                raise ValueError(
-                    f"Prediction features for {model_name} must be a mapping"
-                )
-            return self._get_on_demand_prediction(model_name, dict(features))
-
-        if not isinstance(model_info, Mapping):
-            raise ValueError(
-                f"Prediction table for {model_name} must be a mapping"
-            )
-        if not isinstance(features, Mapping):
-            raise ValueError(
-                f"Prediction features for {model_name} must be a mapping"
-            )
-
-        model = None
-        models = getattr(self, "_models", None)
-        if isinstance(models, Mapping):
-            model = models.get(model_name)
-        if model is None:
-            candidate = model_info.get("_model")
-            if candidate is not None:
-                model = candidate
-
-        if feature_names is None:
-            model_feature_names = getattr(model, "_frontier_feature_names", None)
-            if model_feature_names is None:
-                model_feature_names = getattr(model, "feature_names_in_", None)
-            if model_feature_names is None:
-                raise ValueError(
-                    f"Finite prediction model {model_name} has no feature schema"
-                )
-            normalized_feature_names = _as_prediction_feature_names(
-                model_name, model_feature_names
-            )
-        else:
-            normalized_feature_names = _as_prediction_feature_names(
-                model_name, feature_names
-            )
-
-        missing = [name for name in normalized_feature_names if name not in features]
-        if missing:
-            raise ValueError(
-                f"Prediction missing required features for {model_name}: {missing}"
-            )
-        unexpected = sorted(set(features) - set(normalized_feature_names))
-        if unexpected:
-            raise ValueError(
-                f"Prediction has unexpected features for {model_name}: {unexpected}"
-            )
-
-        normalized_features = {
-            name: _coerce_finite_prediction_feature(model_name, name, features[name])
-            for name in normalized_feature_names
-        }
-        feature_key = tuple(normalized_features[name] for name in normalized_feature_names)
-
-        model_feature_names = getattr(model, "_frontier_feature_names", None)
-        if model_feature_names is None:
-            model_feature_names = getattr(model, "feature_names_in_", None)
-        if model_feature_names is not None:
-            normalized_model_feature_names = _as_prediction_feature_names(
-                model_name, model_feature_names
-            )
-            if normalized_model_feature_names != normalized_feature_names:
-                raise ValueError(
-                    f"Prediction feature schema mismatch for {model_name}: "
-                    f"record={normalized_feature_names!r}, "
-                    f"model={normalized_model_feature_names!r}"
-                )
-        model_feature_count = getattr(model, "n_features_in_", None)
-        if model_feature_count is not None and int(model_feature_count) != len(
-            normalized_feature_names
-        ):
-            raise ValueError(
-                f"Prediction feature schema mismatch for {model_name}: "
-                f"record has {len(normalized_feature_names)} features, "
-                f"model has {model_feature_count}"
-            )
-
-        self._record_kernel_count(model_name, model, feature_key, normalized_feature_names)
-        # A persisted measured row is authoritative when the producer attached
-        # exact metadata to the estimator.  Finite prediction tables remain
-        # compatible with older artifacts that do not carry this optional map.
-        exact_lookup = getattr(model, "_frontier_exact_lookup", None)
-        if exact_lookup is not None and not isinstance(exact_lookup, Mapping):
-            raise ValueError(
-                f"Prediction exact lookup metadata for {model_name} must be a mapping"
-            )
-
-        missing_value = object()
-        exact_value = (
-            exact_lookup.get(feature_key, missing_value)
-            if exact_lookup is not None
-            else missing_value
-        )
-        if exact_value is missing_value:
-            exact_value = model_info.get(feature_key, missing_value)
-        if exact_value is not missing_value:
-            if isinstance(exact_value, (bool, np.bool_)):
-                raise ValueError(
-                    f"Prediction exact lookup value for {model_name} must be numeric"
-                )
-            try:
-                normalized_exact_value = float(exact_value)
-            except (TypeError, ValueError) as exc:
-                raise ValueError(
-                    f"Prediction exact lookup value for {model_name} is not numeric: "
-                    f"{exact_value!r}"
-                ) from exc
-            if not math.isfinite(normalized_exact_value) or normalized_exact_value < 0.0:
-                raise ValueError(
-                    f"Prediction exact lookup value for {model_name} must be finite "
-                    "and non-negative"
-                )
-            return normalized_exact_value
-
-        runtime_cache_store = getattr(self, "_runtime_cache", None)
-        if runtime_cache_store is None:
-            raise RuntimeError(
-                "Runtime prediction cache is not initialized before model fallback"
-            )
-        family_name = self._measurement_family_name(self._active_measurement_type)
-        runtime_cache = runtime_cache_store[family_name][model_name]
-        if feature_key in runtime_cache:
-            cached_value = runtime_cache[feature_key]
-            if isinstance(cached_value, (bool, np.bool_)):
-                raise ValueError(
-                    f"Prediction runtime cache value for {model_name} must be numeric"
-                )
-            try:
-                normalized_cached_value = float(cached_value)
-            except (TypeError, ValueError) as exc:
-                raise ValueError(
-                    f"Prediction runtime cache value for {model_name} is not numeric: "
-                    f"{cached_value!r}"
-                ) from exc
-            if not math.isfinite(normalized_cached_value) or normalized_cached_value < 0.0:
-                raise ValueError(
-                    f"Prediction runtime cache value for {model_name} must be finite "
-                    "and non-negative"
-                )
-            return normalized_cached_value
-
-        if model is None:
-            raise ValueError(
-                f"Prediction key {feature_key} for {model_name} is not materialized and "
-                "no trained model is available for fallback"
-            )
-
-        feature_vector = pd.DataFrame(
-            [[normalized_features[name] for name in normalized_feature_names]],
-            columns=normalized_feature_names,
-        )
-        try:
-            raw_prediction = model.predict(feature_vector)
-        except Exception as exc:
-            raise ValueError(f"Prediction failed for {model_name}: {exc}") from exc
-        try:
-            prediction_values = list(raw_prediction)
-        except TypeError as exc:
-            raise ValueError(
-                f"Prediction output for {model_name} must contain exactly one value"
-            ) from exc
-        if len(prediction_values) != 1:
-            raise ValueError(
-                f"Prediction model {model_name} returned {len(prediction_values)} values; "
-                "expected exactly one"
-            )
-        try:
-            prediction = float(prediction_values[0])
-        except (TypeError, ValueError) as exc:
-            raise ValueError(
-                f"Prediction output for {model_name} is not numeric: "
-                f"{prediction_values[0]!r}"
-            ) from exc
-        if not math.isfinite(prediction) or prediction < 0.0:
-            raise ValueError(
-                f"Prediction output for {model_name} must be finite and non-negative; "
-                f"got {prediction!r}"
-            )
-
-        runtime_cache[feature_key] = prediction
-        return prediction
-
-    def _get_on_demand_prediction(
-        self, model_name: str, features: Dict[str, float]
-    ) -> float:
-        """
-        Perform on-demand prediction with runtime caching for high-dimensional models.
-
-        This method is used for models with many features (e.g., attn_prefill_mixed with 12 features)
-        where pre-computing all combinations is impractical.
-
-        Args:
-            model_name: Name of the prediction model (e.g., "attn_prefill_mixed")
-            features: Dictionary of feature names to values
-
-        Returns:
-            Predicted execution time in seconds
-        """
-        family_name = self._measurement_family_name(self._active_measurement_type)
-        model_info = self._predictions.get(model_name)
-        if model_info is None:
-            raise ValueError(f"Model {model_name} not found in predictions")
-
-        if not isinstance(model_info, Mapping) or model_info.get(
-            "_on_demand_prediction"
-        ) is not True:
-            raise ValueError(
-                f"Model {model_name} is not configured for on-demand prediction"
-            )
-
-        model = model_info.get("_model")
-        feature_names = _as_prediction_feature_names(
-            model_name,
-            model_info.get("_feature_names", ()),
-        )
-        if model is None:
-            raise ValueError(f"Model {model_name} has no trained model available")
-
-        model_feature_names = getattr(model, "_frontier_feature_names", None)
-        if model_feature_names is None:
-            model_feature_names = getattr(model, "feature_names_in_", None)
-        if model_feature_names is not None:
-            normalized_model_feature_names = _as_prediction_feature_names(
-                model_name,
-                model_feature_names,
-            )
-            if normalized_model_feature_names != feature_names:
-                raise ValueError(
-                    f"On-demand prediction feature schema mismatch for {model_name}: "
-                    f"record={feature_names!r}, model={normalized_model_feature_names!r}"
-                )
-        model_feature_count = getattr(model, "n_features_in_", None)
-        if model_feature_count is not None and int(model_feature_count) != len(feature_names):
-            raise ValueError(
-                f"On-demand prediction feature schema mismatch for {model_name}: "
-                f"record has {len(feature_names)} features, model has {model_feature_count}"
-            )
-
-        if not isinstance(features, Mapping):
-            raise ValueError(
-                f"On-demand prediction features for {model_name} must be a mapping"
-            )
-        missing = [name for name in feature_names if name not in features]
-        if missing:
-            raise ValueError(
-                f"On-demand prediction missing required features for {model_name}: {missing}. "
-                f"Provided keys: {sorted(list(features.keys()))}"
-            )
-        unexpected = sorted(set(features) - set(feature_names))
-        if unexpected:
-            raise ValueError(
-                f"On-demand prediction has unexpected features for {model_name}: {unexpected}"
-            )
-
-        normalized_features = {
-            name: _coerce_finite_prediction_feature(model_name, name, features[name])
-            for name in feature_names
-        }
-
-        domain = model_info.get("_feature_domain")
-        if domain is None:
-            domain = getattr(model, "_frontier_feature_domain", None)
-        if domain is not None and not isinstance(domain, Mapping):
-            raise ValueError(
-                f"On-demand prediction feature domain for {model_name} must be a mapping"
-            )
-
-        raw_bounds = model_info.get("_feature_bounds")
-        if raw_bounds is None and isinstance(domain, Mapping):
-            raw_bounds = domain.get("bounds", domain.get("physical_bounds"))
-        if raw_bounds is not None:
-            if not isinstance(raw_bounds, Mapping):
-                raise ValueError(
-                    f"On-demand prediction feature bounds for {model_name} must be a mapping"
-                )
-            bounds_by_feature = dict(raw_bounds)
-        else:
-            bounds_by_feature = {}
-        for feature_name, default_bounds in _PREDICTION_FEATURE_DEFAULT_BOUNDS.items():
-            if feature_name in feature_names and feature_name not in bounds_by_feature:
-                bounds_by_feature[feature_name] = default_bounds
-        for feature_name, raw_bound in bounds_by_feature.items():
-            if feature_name not in normalized_features:
-                raise ValueError(
-                    f"On-demand prediction bounds for {model_name} reference unknown feature "
-                    f"{feature_name!r}"
-                )
-            minimum, maximum = _parse_prediction_bounds(
-                model_name,
-                feature_name,
-                raw_bound,
-            )
-            value = normalized_features[feature_name]
-            if minimum is not None and value < minimum - _PREDICTION_BOUND_ROUNDING_ULPS * math.ulp(minimum):
-                raise ValueError(
-                    f"On-demand prediction feature {feature_name!r} for {model_name} is below "
-                    f"declared minimum {minimum}: {value}"
-                )
-            if maximum is not None and value > maximum + _PREDICTION_BOUND_ROUNDING_ULPS * math.ulp(maximum):
-                raise ValueError(
-                    f"On-demand prediction feature {feature_name!r} for {model_name} is above "
-                    f"declared maximum {maximum}: {value}"
-                )
-
-        raw_constraints = model_info.get("_feature_constraints")
-        if raw_constraints is None and isinstance(domain, Mapping):
-            raw_constraints = domain.get("constraints")
-        _validate_prediction_constraints(model_name, normalized_features, raw_constraints)
-
-        declared_identity = model_info.get("_identity")
-        if declared_identity is None:
-            declared_identity = model_info.get("_model_identity")
-        if declared_identity is not None:
-            if not isinstance(declared_identity, Mapping):
-                raise ValueError(f"On-demand prediction identity for {model_name} is invalid")
-            runtime_identity = getattr(self, "_prediction_identity", None)
-            if runtime_identity is None:
-                runtime_identity = {}
-                model_hash = getattr(model, "_frontier_model_hash", None)
-                if model_hash is not None:
-                    runtime_identity["model_hash"] = model_hash
-                replica_config = getattr(self, "_replica_config", None)
-                model_config = getattr(self, "_model_config", None)
-                get_name = getattr(model_config, "get_name", None)
-                if callable(get_name):
-                    runtime_identity["model_name"] = get_name()
-                elif replica_config is not None:
-                    runtime_identity["model_name"] = getattr(
-                        replica_config, "model_name", None
-                    )
-                if replica_config is not None:
-                    for identity_name in (
-                        "device",
-                        "network_device",
-                        "attn_tensor_parallel_size",
-                        "moe_tensor_parallel_size",
-                        "moe_expert_parallel_size",
-                        "expert_parallel_size",
-                    ):
-                        value = getattr(replica_config, identity_name, None)
-                        if value is not None:
-                            runtime_identity[identity_name] = value
-                runtime_identity["measurement_family"] = family_name
-            if not isinstance(runtime_identity, Mapping):
-                raise ValueError(
-                    f"On-demand prediction runtime identity for {model_name} is invalid"
-                )
-            identity_mismatches = {
-                key: (declared_value, runtime_identity.get(key))
-                for key, declared_value in declared_identity.items()
-                if key not in runtime_identity or runtime_identity.get(key) != declared_value
-            }
-            if identity_mismatches:
-                raise ValueError(
-                    f"On-demand prediction identity mismatch for {model_name}: "
-                    f"{identity_mismatches!r}"
-                )
-
-        feature_key = tuple(normalized_features[name] for name in feature_names)
-        self._record_kernel_count(model_name, model, feature_key, feature_names)
-        exact_lookup = model_info.get("_exact_lookup", {})
-        if exact_lookup is None:
-            exact_lookup = {}
-        if not isinstance(exact_lookup, Mapping):
-            raise ValueError(
-                f"On-demand prediction exact lookup metadata for {model_name} is invalid"
-            )
-        missing_exact_value = object()
-        exact_value = exact_lookup.get(feature_key, missing_exact_value)
-        if exact_value is not missing_exact_value:
-            if isinstance(exact_value, (bool, np.bool_)):
-                raise ValueError(
-                    f"On-demand prediction exact lookup value for {model_name} must be numeric"
-                )
-            try:
-                normalized_exact_value = float(exact_value)
-            except (TypeError, ValueError) as exc:
-                raise ValueError(
-                    f"On-demand prediction exact lookup value for {model_name} is not numeric: "
-                    f"{exact_value!r}"
-                ) from exc
-            if normalized_exact_value < 0.0 or not math.isfinite(normalized_exact_value):
-                raise ValueError(
-                    f"On-demand prediction exact lookup value for {model_name} must be finite "
-                    "and non-negative"
-                )
-            return normalized_exact_value
-
-        runtime_cache = self._runtime_cache[family_name][model_name]
-        if feature_key in runtime_cache:
-            cached_value = runtime_cache[feature_key]
-            if isinstance(cached_value, (bool, np.bool_)):
-                raise ValueError(
-                    f"On-demand prediction runtime cache value for {model_name} must be numeric"
-                )
-            try:
-                cached_prediction = float(cached_value)
-            except (TypeError, ValueError) as exc:
-                raise ValueError(
-                    f"On-demand prediction runtime cache value for {model_name} is not numeric: "
-                    f"{cached_value!r}"
-                ) from exc
-            if not math.isfinite(cached_prediction) or cached_prediction < 0.0:
-                raise ValueError(
-                    f"On-demand prediction runtime cache value for {model_name} must be finite "
-                    "and non-negative"
-                )
-            return cached_prediction
-
-        feature_vector = pd.DataFrame(
-            [[normalized_features[name] for name in feature_names]],
-            columns=feature_names,
-        )
-
-        try:
-            raw_prediction = model.predict(feature_vector)
-            if len(raw_prediction) != 1:
-                raise ValueError(
-                    f"model returned {len(raw_prediction)} values; expected exactly one"
-                )
-            prediction = float(raw_prediction[0])
-        except ValueError:
-            raise
-        except Exception as exc:
-            raise ValueError(f"On-demand prediction failed for {model_name}: {exc}") from exc
-
-        if not math.isfinite(prediction) or prediction < 0.0:
-            raise ValueError(
-                f"On-demand prediction output for {model_name} must be finite and non-negative; "
-                f"got {prediction!r}"
-            )
-
-        runtime_cache[feature_key] = prediction
-
-        return prediction
 
     def _get_tensor_parallel_size_for_comm(self) -> int:
         if self._cluster_type == ClusterType.DECODE_FFN:
@@ -5174,11 +3662,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 f"attention pre-projection operation not supported for cluster {self._cluster_type}"
             )
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        raw_time = self._get_prediction_for_features(
-            "attn_pre_proj",
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        raw_time = self._operator_costs.time_ms("attn_pre_proj", effective_tokens)
         if getattr(batch, "num_prefill_tokens", 0) > 0:
             prefill_phase_scale = self._get_optional_calibration_scale(
                 "_prefill_phase_attn_pre_proj_calibration_scale",
@@ -5197,11 +3681,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 f"attention post-projection operation not supported for cluster {self._cluster_type}"
             )
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        raw_time = self._get_prediction_for_features(
-            "attn_post_proj",
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        raw_time = self._operator_costs.time_ms("attn_post_proj", effective_tokens)
         if getattr(batch, "num_prefill_tokens", 0) > 0:
             prefill_phase_scale = self._get_optional_calibration_scale(
                 "_prefill_phase_attn_post_proj_calibration_scale",
@@ -5221,11 +3701,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             )
         operator = _get_operator_spec_by_name(FFN_FAMILY, "mlp_up_proj")
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        raw_time = self._get_prediction_for_features(
-            operator.profiling_name(),
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        raw_time = self._operator_costs.time_ms(operator.profiling_name(), effective_tokens)
         if getattr(batch, "num_prefill_tokens", 0) > 0:
             prefill_phase_scale = self._get_optional_operator_phase_calibration_scale(
                 operator,
@@ -5243,11 +3719,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             )
         operator = _get_operator_spec_by_name(FFN_FAMILY, "mlp_down_proj")
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        raw_time = self._get_prediction_for_features(
-            operator.profiling_name(),
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        raw_time = self._operator_costs.time_ms(operator.profiling_name(), effective_tokens)
         decode_phase_scale = None
         if getattr(batch, "num_prefill_tokens", 0) == 0:
             decode_phase_scale = self._get_optional_operator_phase_calibration_scale(
@@ -5265,11 +3737,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 f"MLP activation operation not supported for cluster {self._cluster_type}"
             )
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        return self._get_prediction_for_features(
-            "mlp_act",
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        return self._operator_costs.time_ms("mlp_act", effective_tokens)
 
     def _get_attn_norm_layer_act_execution_time(
         self, batch: Batch, layer_id: int | None = None,
@@ -5281,11 +3749,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         from frontier.execution_time_predictor.sequence_parallel_moe import input_layernorm_tokens
 
         effective_tokens = input_layernorm_tokens(self, batch, layer_id)
-        return self._get_prediction_for_features(
-            "input_layernorm",
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        return self._operator_costs.time_ms("input_layernorm", effective_tokens)
 
     def _get_mlp_norm_layer_act_execution_time(self, batch: Batch) -> float:
         if not self._model_config.post_attn_norm:
@@ -5297,11 +3761,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 f"post-attention layernorm operation not supported for cluster {self._cluster_type}"
             )
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        return self._get_prediction_for_features(
-            "post_attention_layernorm",
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        return self._operator_costs.time_ms("post_attention_layernorm", effective_tokens)
 
     def _get_add_layer_act_execution_time(self, batch: Batch) -> float:
         if self._model_config.uses_fused_add_norm:
@@ -5311,11 +3771,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 f"add operation not supported for cluster {self._cluster_type}"
             )
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        return self._get_prediction_for_features(
-            "add",
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        return self._operator_costs.time_ms("add", effective_tokens)
 
     def _get_named_linear_op_execution_time(
         self,
@@ -5323,11 +3779,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         op_name: str,
         num_tokens: int,
     ) -> float:
-        return self._get_prediction_for_features(
-            op_name,
-            {"num_tokens": num_tokens},
-            feature_names=("num_tokens",),
-        )
+        return self._operator_costs.time_ms(op_name, num_tokens)
 
     @staticmethod
     def _get_mtp_active_request_indices(
@@ -5946,17 +4398,13 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 f"attn_inter_norm operation not supported for cluster {self._cluster_type} "
                 f"(requires matching model architecture profile)"
             )
-        if "attn_inter_norm" not in self._predictions:
+        if not self._operator_costs.has_operator("attn_inter_norm"):
             raise ValueError(
                 f"attn_inter_norm prediction cache not found. "
                 f"Ensure architecture-profile profiling data is available."
             )
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        return self._get_prediction_for_features(
-            "attn_inter_norm",
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        return self._operator_costs.time_ms("attn_inter_norm", effective_tokens)
 
     def _get_attn_wq_proj_execution_time(self, batch: Batch) -> float:
         """Get architecture-profile WQ projection execution time."""
@@ -5965,17 +4413,13 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 f"attn_wq_proj operation not supported for cluster {self._cluster_type} "
                 f"(requires matching model architecture profile)"
             )
-        if "attn_wq_proj" not in self._predictions:
+        if not self._operator_costs.has_operator("attn_wq_proj"):
             raise ValueError(
                 f"attn_wq_proj prediction cache not found. "
                 f"Ensure architecture-profile profiling data is available."
             )
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        return self._get_prediction_for_features(
-            "attn_wq_proj",
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        return self._operator_costs.time_ms("attn_wq_proj", effective_tokens)
 
     def _get_share_expert_up_proj_execution_time(self, batch: Batch) -> float:
         """Get shared-expert up projection execution time."""
@@ -5984,17 +4428,13 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 f"share_expert_up_proj operation not supported for cluster {self._cluster_type} "
                 f"(requires shared-expert MoE profile)"
             )
-        if "share_expert_up_proj" not in self._predictions:
+        if not self._operator_costs.has_operator("share_expert_up_proj"):
             raise ValueError(
                 f"share_expert_up_proj prediction cache not found. "
                 f"Ensure shared-expert MoE profiling data is available."
             )
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        return self._get_prediction_for_features(
-            "share_expert_up_proj",
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        return self._operator_costs.time_ms("share_expert_up_proj", effective_tokens)
 
     def _get_share_expert_down_proj_execution_time(self, batch: Batch) -> float:
         """Get shared-expert down projection execution time."""
@@ -6003,17 +4443,13 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 f"share_expert_down_proj operation not supported for cluster {self._cluster_type} "
                 f"(requires shared-expert MoE profile)"
             )
-        if "share_expert_down_proj" not in self._predictions:
+        if not self._operator_costs.has_operator("share_expert_down_proj"):
             raise ValueError(
                 f"share_expert_down_proj prediction cache not found. "
                 f"Ensure shared-expert MoE profiling data is available."
             )
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        return self._get_prediction_for_features(
-            "share_expert_down_proj",
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        return self._operator_costs.time_ms("share_expert_down_proj", effective_tokens)
 
     def _get_share_expert_act_execution_time(self, batch: Batch) -> float:
         """Get shared-expert activation execution time."""
@@ -6022,17 +4458,13 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 f"share_expert_act operation not supported for cluster {self._cluster_type} "
                 f"(requires shared-expert MoE profile)"
             )
-        if "share_expert_act" not in self._predictions:
+        if not self._operator_costs.has_operator("share_expert_act"):
             raise ValueError(
                 f"share_expert_act prediction cache not found. "
                 f"Ensure shared-expert MoE profiling data is available."
             )
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        return self._get_prediction_for_features(
-            "share_expert_act",
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        return self._operator_costs.time_ms("share_expert_act", effective_tokens)
 
     def _validate_prediction_value(
         self, value: float, operation_name: str, batch: Batch, context: str = ""
@@ -6344,16 +4776,12 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             raise ValueError(
                 f"attention rope operation not supported for cluster {self._cluster_type}"
             )
-        if "attn_rope" not in self._predictions:
+        if not self._operator_costs.has_operator("attn_rope"):
             raise ValueError(
                 f"attention rope prediction cache not found for cluster {self._cluster_type}"
             )
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        return self._get_prediction_for_features(
-            "attn_rope",
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        return self._operator_costs.time_ms("attn_rope", effective_tokens)
 
     def _get_attention_kv_cache_save_execution_time(self, batch: Batch) -> float:
         cache_write_op_name = self._dense_attention_cache_write_op_name()
@@ -6361,45 +4789,11 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             raise ValueError(
                 f"attention kv cache save operation not supported for cluster {self._cluster_type}"
             )
-        if cache_write_op_name not in self._predictions:
+        if not self._operator_costs.has_operator(cache_write_op_name):
             raise ValueError(
                 f"attention kv cache save prediction cache not found for cluster {self._cluster_type}"
             )
-        prediction_info = self._predictions[cache_write_op_name]
-        if isinstance(prediction_info, dict) and prediction_info.get(
-            "_on_demand_prediction", False
-        ):
-            total_tokens = batch.total_num_tokens
-            batch_size = len(batch.requests)
-            kv_cache_size = 0
-            if batch.num_decode_tokens > 0:
-                _, kv_cache_size = self._get_batch_decode_attention_params(batch)
-            features = {
-                "total_tokens": total_tokens,
-                "kv_cache_size": kv_cache_size,
-                "batch_size": batch_size,
-            }
-            raw_time = self._get_on_demand_prediction(cache_write_op_name, features)
-            if getattr(batch, "num_prefill_tokens", 0) > 0:
-                prefill_phase_scale = self._get_optional_calibration_scale(
-                    "_prefill_phase_attn_kv_cache_save_calibration_scale",
-                    "prefill_phase_attn_kv_cache_save_calibration_scale",
-                )
-                if prefill_phase_scale is not None:
-                    return raw_time * prefill_phase_scale
-            return raw_time * self._get_calibration_scale(
-                "_attn_kv_cache_save_calibration_scale",
-                "attn_kv_cache_save_calibration_scale",
-            )
-
-        # don't use round up to the nearest multiple of 8 here, because we want to
-        # predict the execution time for the exact number of tokens
-        num_tokens = batch.total_num_tokens
-        raw_time = self._get_prediction_for_features(
-            cache_write_op_name,
-            {"num_tokens": num_tokens},
-            feature_names=("num_tokens",),
-        )
+        raw_time = self._operator_costs.time_ms(cache_write_op_name, BatchKVCacheSaveWork(batch))
         if getattr(batch, "num_prefill_tokens", 0) > 0:
             prefill_phase_scale = self._get_optional_calibration_scale(
                 "_prefill_phase_attn_kv_cache_save_calibration_scale",
@@ -6420,7 +4814,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         each layer's attention (save_kv_layer).
         """
         extract_op_name = DENSE_ATTENTION_KV_CACHE_EXTRACT.name
-        if extract_op_name not in self._predictions:
+        if not self._operator_costs.has_operator(extract_op_name):
             raise ValueError(
                 f"kv_connector=p2p_nccl prices {extract_op_name} from the "
                 f"time_stats.{extract_op_name} rows of {self._attention_input_file}, "
@@ -6431,10 +4825,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             if request.num_processed_tokens + num_tokens < request.num_prefill_tokens:
                 continue
             with self._counting_launch():
-                extract_time += self._get_on_demand_prediction(
-                    extract_op_name,
-                    {"num_blocks": math.ceil(request.num_prefill_tokens / self._block_size)},
-                )
+                extract_time += self._operator_costs.time_ms(extract_op_name, request.num_prefill_tokens)
         return extract_time
 
     def _get_kv_send_slowdown_time(self, batch: Batch) -> float:
@@ -6451,365 +4842,46 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         )
         return global_vars.get_kv_send_slowdown_per_layer_ms() if sends_kv else 0.0
 
-    def _get_attention_decode_execution_time(self, batch: Batch) -> float:
-        (
-            decode_batch_size,
-            decode_avg_kv_cache_size,
-        ) = self._get_batch_decode_attention_params(batch)
-        if decode_batch_size == 0:
+    def _dense_attention_kernel_time(self, name: str, work: AttentionWork) -> float:
+        if not self._supports_operation(name):
+            raise ValueError(f"{name} operation not supported for cluster {self._cluster_type}")
+        if not self._operator_costs.has_operator(name):
+            raise ValueError(f"{name} prediction cache not found for cluster {self._cluster_type}")
+        return self._operator_costs.time_ms(name, work)
+
+    def _get_attention_decode_execution_time(self, batch: Batch, work: Optional[AttentionWork] = None) -> float:
+        if batch.num_decode_tokens and batch.num_prefill_tokens and self._cluster_type != ClusterType.MONOLITHIC:
+            raise ValueError("True mixed prefill+decode batches are only supported in co-location "
+                             f"(ClusterType.MONOLITHIC), but got cluster={self._cluster_type}.")
+        work = work if work is not None else attention_work_of_batch(batch)
+        if not work.decode_requests:
             return 0.0
-
-        if batch.num_prefill_tokens > 0:
-            if self._cluster_type != ClusterType.MONOLITHIC:
-                raise ValueError(
-                    "True mixed prefill+decode batches are only supported in co-location "
-                    f"(ClusterType.MONOLITHIC), but got cluster={self._cluster_type}."
-                )
-            if "attn_decode_in_mixed" not in self._predictions:
-                raise ValueError(
-                    "attn_decode_in_mixed prediction is required for true mixed batches "
-                    f"but not found for cluster {self._cluster_type}. "
-                    "Please provide merged attention profiling data via atten_input_file "
-                    "(Option A) and train attn_decode_in_mixed."
-                )
-            features = self._get_batch_decode_mixed_features(batch)
-            raw_time = self._get_on_demand_prediction("attn_decode_in_mixed", features)
-            mixed_scale = self._get_optional_calibration_scale(
-                "_attn_decode_in_mixed_calibration_scale",
-                "attn_decode_in_mixed_calibration_scale",
-            )
-            if mixed_scale is not None:
-                return raw_time * mixed_scale
-            return raw_time
-
-        decode_op_name = self._dense_attention_decode_op_name()
-        if not self._supports_operation(decode_op_name):
-            raise ValueError(
-                f"attention decode operation not supported for cluster {self._cluster_type}"
-            )
-        if decode_op_name not in self._predictions:
-            raise ValueError(
-                f"attention decode prediction cache not found for cluster {self._cluster_type}"
-            )
-
-        raw_time = self._get_prediction_for_features(
-            decode_op_name,
-            {
-                "batch_size": decode_batch_size,
-                "kv_cache_size": decode_avg_kv_cache_size,
-            },
-            feature_names=("batch_size", "kv_cache_size"),
-        ) * (
-            1
-            + self._attention_decode_batching_overhead_fraction
-            * int(decode_batch_size > 1)
+        if work.query_tokens and self._cluster_type != ClusterType.MONOLITHIC:
+            # Outside co-location, normal decode beside speculative verify is priced as decode alone.
+            work = replace(work, query_tokens=0)
+        name = self._dense_attention_decode_op_name()
+        if work.query_tokens and not self._operator_costs.has_operator(name):
+            raise ValueError("Profile mixed prefill+decode rows and provide the merged attention profiling data via atten_input_file.")
+        try:
+            raw_time = self._dense_attention_kernel_time(name, work)
+        except PredictionUndefined as exc:
+            if work.query_tokens:
+                raise ValueError(f"{exc}. Profile mixed prefill+decode rows and provide the merged "
+                                 "attention profiling data via atten_input_file.") from exc
+            raise
+        late_scale = self._get_late_decode_only_calibration_scale(
+            batch, "_late_decode_attn_decode_calibration_scale", "late_decode_attn_decode_calibration_scale",
         )
-        late_decode_scale = self._get_late_decode_only_calibration_scale(
-            batch,
-            "_late_decode_attn_decode_calibration_scale",
-            "late_decode_attn_decode_calibration_scale",
+        scale = late_scale if late_scale is not None else self._get_calibration_scale(
+            "_attn_decode_calibration_scale", "attn_decode_calibration_scale",
         )
-        if late_decode_scale is not None:
-            return raw_time * late_decode_scale
-        return raw_time * self._get_calibration_scale(
-            "_attn_decode_calibration_scale", "attn_decode_calibration_scale"
-        )
+        return raw_time * scale
 
-    def _get_attention_prefill_execution_time(self, batch: Batch) -> float:
-        prefill_params = self._get_batch_prefill_attention_params(batch)
-
-        if len(prefill_params) == 0:
-            # Decode-only batches legitimately have no prefill requests.
-            # In that case, attention prefill time should be 0 by definition.
-            if batch.num_prefill_tokens == 0:
-                return 0.0
-            raise ValueError(
-                f"no prefill parameters found for batch {batch.id} "
-                f"(num_prefill_tokens={batch.num_prefill_tokens}, num_tokens={batch.num_tokens})"
-            )
-
-        prefill_op_name = self._dense_attention_prefill_op_name()
-        if not self._supports_operation(prefill_op_name):
-            raise ValueError(
-                f"attention prefill operation not supported for cluster {self._cluster_type}"
-            )
-
-        # Check if we should use attn_prefill_mixed for mixed-batch prediction
-        # Use attn_prefill_mixed when:
-        # 1. The model is available
-        # 2. There are multiple prefill requests (mixed batch)
-        if len(prefill_params) > 1 and "attn_prefill_mixed" in self._predictions:
-            model_info = self._predictions["attn_prefill_mixed"]
-            if isinstance(model_info, dict) and model_info.get("_on_demand_prediction"):
-                # Extract mixed-prefill features, including live KV cache context
-                features = self._get_batch_prefill_mixed_features(batch)
-                return self._get_on_demand_prediction("attn_prefill_mixed", features)
-
-        # Fall back to original attn_prefill model for single-request prefill
-        if prefill_op_name not in self._predictions:
-            raise ValueError(
-                f"attention prefill prediction cache not found for cluster {self._cluster_type}"
-            )
-
-        kv_cache_sizes, prefill_chunk_sizes = zip(*prefill_params)
-
-        agg_kv_cache_size = sum(kv_cache_sizes)
-        agg_prefill_chunk_size = sum([x**2 for x in prefill_chunk_sizes]) ** 0.5
-
-        raw_time = self._get_prediction_for_features(
-            prefill_op_name,
-            {
-                "kv_cache_size": agg_kv_cache_size,
-                "prefill_chunk_size_squared": round(agg_prefill_chunk_size) ** 2,
-            },
-            feature_names=("kv_cache_size", "prefill_chunk_size_squared"),
-        )
-        return raw_time * (
-            1
-            + self._attention_prefill_batching_overhead_fraction
-            * int(len(prefill_params) > 1)
-        )
-
-    def _get_spec_verify_attention_prefill_execution_time(self, batch: Batch) -> float:
-        metadata = getattr(batch, "spec_decode_metadata", None)
-        if metadata is None:
+    def _get_attention_prefill_execution_time(self, batch: Batch, work: Optional[AttentionWork] = None) -> float:
+        work = work if work is not None else attention_work_of_batch(batch)
+        if not work.prefill_requests:
             return 0.0
-        metadata.validate(len(batch.requests))
-
-        verify_entries: List[Tuple[Any, int]] = []
-        normal_decode_request_count = 0
-        for request, is_decoding, verify_tokens in zip(
-            batch.requests,
-            batch.request_is_decoding,
-            metadata.verify_tokens_per_request,
-        ):
-            if not is_decoding:
-                continue
-            verify_tokens_int = int(verify_tokens)
-            if verify_tokens_int <= 1:
-                normal_decode_request_count += 1
-                continue
-            verify_entries.append((request, verify_tokens_int))
-
-        if not verify_entries:
-            return 0.0
-
-        # In co-location, verify requests execute together as one batched
-        # prefill-style kernel. That batching benefit exists both for:
-        # 1. true speculative mixed batches (verify + normal decode), and
-        # 2. pure verify batches with multiple verify requests.
-        if (
-            self._cluster_type == ClusterType.MONOLITHIC
-            and len(verify_entries) > 1
-        ):
-            if "attn_prefill_mixed" not in self._predictions:
-                raise ValueError(
-                    "attn_prefill_mixed prediction is required for speculative verify "
-                    "multi-request batches in co-location mode but was not found."
-                )
-            model_info = self._predictions["attn_prefill_mixed"]
-            if not (isinstance(model_info, dict) and model_info.get("_on_demand_prediction")):
-                raise ValueError(
-                    "attn_prefill_mixed must be configured for on-demand prediction "
-                    "when used by speculative verify multi-request batches."
-                )
-            features = self._get_spec_verify_prefill_mixed_features(verify_entries)
-            return self._get_on_demand_prediction("attn_prefill_mixed", features)
-
-        prefill_op_name = self._dense_attention_prefill_op_name()
-        if not self._supports_operation(prefill_op_name):
-            raise ValueError(
-                f"attention prefill operation not supported for cluster {self._cluster_type}"
-            )
-        if prefill_op_name not in self._predictions:
-            raise ValueError(
-                f"attention prefill prediction cache not found for cluster {self._cluster_type}"
-            )
-        total_verify_prefill_time = 0.0
-        for request, verify_tokens in verify_entries:
-            kv_cache_size = (
-                (
-                    request.num_processed_tokens
-                    + self._config.kv_cache_prediction_granularity
-                    - 1
-                )
-                // self._config.kv_cache_prediction_granularity
-            ) * self._config.kv_cache_prediction_granularity
-
-            # attn_prefill cache uses prefill_chunk_size_squared as its second
-            # dimension in this codebase. For speculative verify, query_len is
-            # verify_tokens, so we map to verify_tokens**2 here.
-            total_verify_prefill_time += self._get_prediction_for_features(
-                prefill_op_name,
-                {
-                    "kv_cache_size": int(kv_cache_size),
-                    "prefill_chunk_size_squared": int(verify_tokens**2),
-                },
-                feature_names=("kv_cache_size", "prefill_chunk_size_squared"),
-            )
-
-        return total_verify_prefill_time
-
-    def _get_spec_verify_prefill_mixed_features(
-        self, verify_entries: List[Tuple[Any, int]]
-    ) -> Dict[str, float]:
-        kv_cache_sizes = [request.num_processed_tokens for request, _ in verify_entries]
-        seq_lens_arr = np.array([tokens for _, tokens in verify_entries], dtype=np.float64)
-        batch_size = len(verify_entries)
-        avg_kv_cache_size = int(np.mean(kv_cache_sizes))
-        avg_kv_cache_size = (
-            (
-                avg_kv_cache_size
-                + self._config.kv_cache_prediction_granularity
-                - 1
-            )
-            // self._config.kv_cache_prediction_granularity
-        ) * self._config.kv_cache_prediction_granularity
-        total_tokens = int(seq_lens_arr.sum())
-        avg_seq_len = float(seq_lens_arr.mean())
-        min_seq_len = int(seq_lens_arr.min())
-        max_seq_len = int(seq_lens_arr.max())
-        total_tokens_squared = total_tokens**2
-        seq_len_variance = float(seq_lens_arr.var()) if batch_size > 1 else 0.0
-        seq_len_cv = (
-            (float(seq_lens_arr.std()) / avg_seq_len) if avg_seq_len > 0 else 0.0
-        )
-        seq_len_range = max_seq_len - min_seq_len
-        batch_variance_interaction = batch_size * seq_len_variance
-        batch_cv_interaction = batch_size * seq_len_cv
-
-        return {
-            "batch_size": batch_size,
-            "kv_cache_size": avg_kv_cache_size,
-            "total_tokens": total_tokens,
-            "avg_seq_len": avg_seq_len,
-            "min_seq_len": min_seq_len,
-            "max_seq_len": max_seq_len,
-            "total_tokens_squared": total_tokens_squared,
-            "seq_len_variance": seq_len_variance,
-            "seq_len_cv": seq_len_cv,
-            "seq_len_range": seq_len_range,
-            "batch_variance_interaction": batch_variance_interaction,
-            "batch_cv_interaction": batch_cv_interaction,
-        }
-
-    def _get_spec_normal_decode_attention_execution_time(self, batch: Batch) -> float:
-        metadata = getattr(batch, "spec_decode_metadata", None)
-        if metadata is None:
-            return self._get_attention_decode_execution_time(batch)
-        metadata.validate(len(batch.requests))
-
-        verify_tokens_list: List[int] = []
-        decode_kv_cache_sizes = []
-        for request, is_decoding, verify_tokens in zip(
-            batch.requests,
-            batch.request_is_decoding,
-            metadata.verify_tokens_per_request,
-        ):
-            if not is_decoding:
-                continue
-            verify_tokens_int = int(verify_tokens)
-            if verify_tokens_int > 1:
-                verify_tokens_list.append(verify_tokens_int)
-                continue
-            decode_kv_cache_sizes.append(request.num_processed_tokens)
-
-        if not decode_kv_cache_sizes:
-            return 0.0
-
-        if verify_tokens_list and self._cluster_type == ClusterType.MONOLITHIC:
-            if "attn_decode_in_mixed" not in self._predictions:
-                raise ValueError(
-                    "attn_decode_in_mixed prediction is required for speculative "
-                    "mixed decode batches in co-location mode but was not found."
-                )
-            model_info = self._predictions["attn_decode_in_mixed"]
-            if not (isinstance(model_info, dict) and model_info.get("_on_demand_prediction")):
-                raise ValueError(
-                    "attn_decode_in_mixed must be configured for on-demand prediction "
-                    "when used by speculative mixed decode batches."
-                )
-            features = self._get_spec_decode_mixed_features(
-                decode_kv_cache_sizes=decode_kv_cache_sizes,
-                verify_tokens_list=verify_tokens_list,
-            )
-            return self._get_on_demand_prediction("attn_decode_in_mixed", features)
-
-        decode_op_name = self._dense_attention_decode_op_name()
-        if not self._supports_operation(decode_op_name):
-            raise ValueError(
-                f"attention decode operation not supported for cluster {self._cluster_type}"
-            )
-        if decode_op_name not in self._predictions:
-            raise ValueError(
-                f"attention decode prediction cache not found for cluster {self._cluster_type}"
-            )
-
-        decode_batch_size = len(decode_kv_cache_sizes)
-        decode_avg_kv_cache_size = int(np.mean(decode_kv_cache_sizes))
-        decode_avg_kv_cache_size = (
-            (
-                decode_avg_kv_cache_size
-                + self._config.kv_cache_prediction_granularity
-                - 1
-            )
-            // self._config.kv_cache_prediction_granularity
-        ) * self._config.kv_cache_prediction_granularity
-
-        raw_time = self._get_prediction_for_features(
-            decode_op_name,
-            {
-                "batch_size": int(decode_batch_size),
-                "kv_cache_size": int(decode_avg_kv_cache_size),
-            },
-            feature_names=("batch_size", "kv_cache_size"),
-        ) * (
-            1
-            + self._attention_decode_batching_overhead_fraction
-            * int(decode_batch_size > 1)
-        )
-        return raw_time * self._get_calibration_scale(
-            "_attn_decode_calibration_scale", "attn_decode_calibration_scale"
-        )
-
-    def _get_spec_decode_mixed_features(
-        self,
-        *,
-        decode_kv_cache_sizes: List[int],
-        verify_tokens_list: List[int],
-    ) -> Dict[str, float]:
-        decode_batch_size = len(decode_kv_cache_sizes)
-        decode_avg_kv_cache_size = int(np.mean(decode_kv_cache_sizes))
-        decode_avg_kv_cache_size = (
-            (
-                decode_avg_kv_cache_size
-                + self._config.kv_cache_prediction_granularity
-                - 1
-            )
-            // self._config.kv_cache_prediction_granularity
-        ) * self._config.kv_cache_prediction_granularity
-
-        num_prefill_seqs = len(verify_tokens_list)
-        total_prefill_tokens = int(sum(verify_tokens_list))
-        total_batch_size = decode_batch_size + num_prefill_seqs
-        batch_composition_ratio = (
-            float(num_prefill_seqs) / float(total_batch_size)
-            if total_batch_size > 0
-            else 0.0
-        )
-        # In speculative mixed decode, normal decode requests still contribute 1 token
-        # each, while verify requests contribute verify_tokens as prefill-like work.
-        total_tokens = int(total_prefill_tokens + decode_batch_size)
-
-        return {
-            "decode_batch_size": decode_batch_size,
-            "decode_avg_kv_cache_size": decode_avg_kv_cache_size,
-            "num_prefill_seqs": num_prefill_seqs,
-            "total_prefill_tokens": total_prefill_tokens,
-            "total_batch_size": total_batch_size,
-            "batch_composition_ratio": batch_composition_ratio,
-            "total_tokens": total_tokens,
-        }
+        return self._dense_attention_kernel_time(self._dense_attention_prefill_op_name(), work)
 
     def _get_spec_decode_method_proposer_overhead_ms(self, method_name: str) -> float:
         replica_config = getattr(self, "_replica_config", None)
@@ -6920,7 +4992,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             return 0.0
         return method_host_overhead_ms
 
-    def _get_cpu_overhead_features(self, batch: Batch) -> Dict[str, int]:
+    @staticmethod
+    def _get_cpu_overhead_features(batch: Batch) -> Dict[str, int]:
         batch_size = int(getattr(batch, "size", 0))
 
         num_prefill_tokens = int(
@@ -6984,55 +5057,14 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
         A required term has no stand-in, so a missing or invalid prediction raises.
         """
-        metric_predictions = self._predictions.get(metric_name)
-        if metric_predictions is None:
-            if required:
-                raise ValueError(
-                    f"CPU-overhead term {metric_name!r} has no trained model for "
-                    f"model_name={self._model_config.get_name()!r}, "
-                    f"tensor_parallel_degree={self._replica_config.attn_tensor_parallel_size} "
-                    f"in {getattr(self, '_cpu_overhead_input_file', '')}."
-                )
+        value = self._operator_costs.cpu_overhead_time(
+            metric_name, batch, stage_id, required, getattr(self, "_cpu_overhead_input_file", ""),
+            self._get_cpu_overhead_features, CPU_OVERHEAD_PIPELINE_STAGE_COLUMN, CPU_OVERHEAD_ENGINE_IDLE_COLUMN,
+        )
+        if value is None:
             self._log_missing_cpu_overhead_prediction_once(metric_name)
             return 0.0
-
-        if isinstance(metric_predictions, dict) and metric_predictions.get(
-            "_on_demand_prediction"
-        ):
-            feature_names = metric_predictions["_feature_names"]
-            features = self._get_cpu_overhead_features(batch)
-            # A table from a PP>1 probe keys rows by the stage that runs the interval.
-            if CPU_OVERHEAD_PIPELINE_STAGE_COLUMN in feature_names:
-                features[CPU_OVERHEAD_PIPELINE_STAGE_COLUMN] = stage_id
-            # A table with engine-idle buckets keys rows by the largest bucket
-            # edge at or below the engine's idle time before the step.
-            if CPU_OVERHEAD_ENGINE_IDLE_COLUMN in feature_names:
-                edges = metric_predictions["_engine_idle_edges_ms"]
-                features[CPU_OVERHEAD_ENGINE_IDLE_COLUMN] = edges[
-                    bisect.bisect_right(edges, batch.engine_idle_time * 1e3) - 1
-                ]
-            feature_key = tuple(float(features[name]) for name in feature_names)
-            exact_lookup = metric_predictions.get("_exact_lookup") or {}
-            if feature_key in exact_lookup:
-                return float(exact_lookup[feature_key])
-            try:
-                return self._get_on_demand_prediction(metric_name, features)
-            except Exception:
-                if required:
-                    raise
-                self._log_missing_cpu_overhead_prediction_once(metric_name)
-                return 0.0
-
-        batch_size_key = (int(getattr(batch, "size", 0)),)
-        if batch_size_key in metric_predictions:
-            return float(metric_predictions[batch_size_key])
-
-        if required:
-            raise ValueError(
-                f"CPU-overhead term {metric_name!r} has no prediction for batch size {batch_size_key[0]}."
-            )
-        self._log_missing_cpu_overhead_prediction_once(metric_name)
-        return 0.0
+        return value
 
     def _get_schedule_time(self, batch: Batch, stage_id: int) -> float:
         return self._get_cpu_overhead_prediction_or_default("schedule", batch, stage_id)
@@ -7447,38 +5479,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 op_times[op_name] = 0.0
                 continue
             features = self._get_mla_imported_predictor_features(batch, op_name)
-            model_info = self._predictions.get(op_name)
-            if not isinstance(model_info, dict) or not model_info.get(
-                "_on_demand_prediction"
-            ):
-                raise ValueError(
-                    "MLA predictor requires imported-row on-demand metadata for "
-                    f"{op_name}"
-                )
-            feature_names = list(model_info.get("_feature_names", ()))
-            expected_feature_names = list(feature_columns_by_op[op_name])
-            if feature_names != expected_feature_names:
-                raise ValueError(
-                    "MLA predictor feature schema mismatch for "
-                    f"{op_name}: expected {expected_feature_names}, got "
-                    f"{feature_names}"
-                )
-            exact_key = tuple(float(features[name]) for name in feature_names)
-            exact_lookup = model_info.get("_exact_lookup") or {}
-            if exact_key in exact_lookup:
-                op_times[op_name] = float(exact_lookup[exact_key])
-                self._record_kernel_count(op_name, model_info.get("_model"), exact_key, feature_names)
-                continue
-
-            model = model_info.get("_model")
-            if model is None or getattr(model, "_frontier_model_hash", None) is None:
-                raise ValueError(
-                    f"No exact MLA profiling row for {op_name}: "
-                    f"features={dict(zip(feature_names, exact_key))}. "
-                    "No trained MLA prediction model is available for exact-miss "
-                    "prediction."
-                )
-            op_times[op_name] = self._get_on_demand_prediction(op_name, features)
+            op_times[op_name] = self._operator_costs.mla_operator_time(op_name, features, feature_columns_by_op[op_name])
         return AttentionOperatorTimes(op_times)
 
     def _predict_mla_attention_layer_time(
@@ -7551,6 +5552,11 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         from frontier.execution_time_predictor.step5_cost import step5_batch_workload
 
         return step5_batch_workload(self, batch)
+
+    def _predict_step5_attention_time(self, batch: Batch, layer_id: int) -> AttentionTime:
+        from frontier.execution_time_predictor.step5_cost import predict_step5_attention_time
+
+        return predict_step5_attention_time(self, batch, layer_id)
 
     def _predict_step5_dummy_attention_time(self, batch: Batch, layer_id: int) -> AttentionTime:
         """Price exclusive source scopes with controlled durations, never native timings."""
@@ -7665,8 +5671,14 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             )
 
         if attention_family is DSA_ATTENTION_FAMILY:
-            self._dsa_predictor = self._predictions["dsa_attention"]
-            attention_time = self._dsa_predictor.predict_attention_time(self, batch, layer_id)
+            operators = self._operator_costs.dsa_batch_times(batch, layer_id)
+            attention_time = AttentionTime(
+                attention_layer_pre_proj_execution_time=self._get_attention_layer_pre_proj_execution_time(batch),
+                attention_layer_post_proj_execution_time=self._get_attention_layer_post_proj_execution_time(batch),
+                attention_rope_execution_time=self._get_attention_rope_execution_time(batch),
+                attn_norm_time=self._get_attn_norm_layer_act_execution_time(batch, layer_id=layer_id),
+                operator_times=operators,
+            )
             from frontier.entities import DummyForwardBatch
 
             if (isinstance(batch, DummyForwardBatch)
@@ -7678,8 +5690,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 features = build_dsa_features(batch.num_tokens, [0], self._model_config.index_topk)
                 spec = bind_layer_attention(self._model_config, layer_id)
                 variant = "full_index" if spec.index_producer_layer_id == layer_id else "shared_index"
-                attention_time.operator_times = self._dsa_predictor.operator_times(
-                    features, variant, record_kernel_count=self._record_kernel_count,
+                attention_time.operator_times = self._operator_costs.dsa_operator_times(
+                    features, variant,
                     dummy_capture_width=batch.get_effective_total_tokens_for_compute(cluster_type),
                 )
             return attention_time
@@ -7691,9 +5703,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             )
 
         if attention_family.family_id == STEP5_ATTENTION_FAMILY.family_id:
-            from frontier.execution_time_predictor.step5_cost import predict_step5_attention_time
-
-            timing = predict_step5_attention_time(self, batch, layer_id)
+            timing = self._predict_step5_attention_time(batch, layer_id)
             timing.attn_norm_time = self._get_attn_norm_layer_act_execution_time(batch)
             return timing
 
@@ -7705,52 +5715,20 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         prefill_op_name = self._dense_attention_prefill_op_name()
         decode_op_name = self._dense_attention_decode_op_name()
         cache_write_op_name = self._dense_attention_cache_write_op_name()
-        attn_prefill_time = (
-            self._get_attention_prefill_execution_time(batch)
-            if batch.num_prefill_tokens > 0 and self._supports_operation(prefill_op_name)
-            else 0.0
-        )
-        attn_decode_time = (
-            self._get_attention_decode_execution_time(batch)
-            if batch.num_decode_tokens > 0 and self._supports_operation(decode_op_name)
-            else 0.0
-        )
-
-        # Phase 1 speculative decode modeling:
-        # verify requests (verify_tokens > 1) are routed to attn_prefill predictor,
-        # normal decode requests stay on attn_decode predictor.
-        # Aggregate with SUM semantics to match serial kernel launches.
-        spec_metadata = getattr(batch, "spec_decode_metadata", None)
-        if spec_metadata is not None:
-            if self._should_use_hybrid_attention_measurement_for_spec_piecewise(batch):
-                with self._temporary_measurement_type(MeasurementType.CUDA_EVENT):
-                    verify_prefill_time = (
-                        self._get_spec_verify_attention_prefill_execution_time(batch)
-                    )
-                    normal_decode_time = (
-                        self._get_spec_normal_decode_attention_execution_time(batch)
-                    )
-            else:
-                verify_prefill_time = (
-                    self._get_spec_verify_attention_prefill_execution_time(batch)
-                )
-                normal_decode_time = (
-                    self._get_spec_normal_decode_attention_execution_time(batch)
-                )
-            attn_prefill_time = attn_prefill_time + verify_prefill_time
-            attn_decode_time = normal_decode_time
+        work = attention_work_of_batch(batch)
+        hybrid = self._should_use_hybrid_attention_measurement_for_spec_piecewise(batch)
+        # In piecewise mode only a prefill kernel containing speculative verify work uses event time.
+        verify_prefill = work.query_tokens > batch.num_prefill_tokens
+        with self._temporary_measurement_type(MeasurementType.CUDA_EVENT) if hybrid and verify_prefill else nullcontext():
+            attn_prefill_time = (self._get_attention_prefill_execution_time(batch, work)
+                                 if work.prefill_requests and self._supports_operation(prefill_op_name) else 0.0)
+        with self._temporary_measurement_type(MeasurementType.CUDA_EVENT) if hybrid else nullcontext():
+            attn_decode_time = (self._get_attention_decode_execution_time(batch, work)
+                                if batch.num_decode_tokens and self._supports_operation(decode_op_name) else 0.0)
+            attn_kv_cache_save_time = self._get_attention_kv_cache_save_execution_time(batch)
         attn_pre_proj_time = self._get_attention_layer_pre_proj_execution_time(batch)
         attn_post_proj_time = self._get_attention_layer_post_proj_execution_time(batch)
         attn_rope_time = self._get_attention_rope_execution_time(batch)
-        if self._should_use_hybrid_attention_measurement_for_spec_piecewise(batch):
-            with self._temporary_measurement_type(MeasurementType.CUDA_EVENT):
-                attn_kv_cache_save_time = (
-                    self._get_attention_kv_cache_save_execution_time(batch)
-                )
-        else:
-            attn_kv_cache_save_time = self._get_attention_kv_cache_save_execution_time(
-                batch
-            )
         attn_kv_cache_extract_time = (
             self._get_attention_kv_cache_extract_execution_time(batch)
             if prices_kv_cache_extract
@@ -8531,49 +6509,49 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             f"stage={stage_id}",
         )
 
-        quant_manager = get_quantization_manager()
-        attn_rope_time = quant_manager.adjust_compute_time(
+        adjust_compute_time = self._compute_time_adjustment()
+        attn_rope_time = adjust_compute_time(
             "attn_rope", attn_rope_time, self._cluster_type
         )
-        attn_kv_save_time = quant_manager.adjust_compute_time(
+        attn_kv_save_time = adjust_compute_time(
             self._dense_attention_cache_write_op_name(),
             attn_kv_save_time,
             self._cluster_type,
         )
-        attn_decode_time = quant_manager.adjust_compute_time(
+        attn_decode_time = adjust_compute_time(
             self._dense_attention_decode_op_name(),
             attn_decode_time,
             self._cluster_type,
         )
-        attn_prefill_time = quant_manager.adjust_compute_time(
+        attn_prefill_time = adjust_compute_time(
             self._dense_attention_prefill_op_name(),
             attn_prefill_time,
             self._cluster_type,
         )
-        attn_pre_proj_time = quant_manager.adjust_compute_time(
+        attn_pre_proj_time = adjust_compute_time(
             "attn_pre_proj", attn_pre_proj_time, self._cluster_type
         )
-        attn_post_proj_time = quant_manager.adjust_compute_time(
+        attn_post_proj_time = adjust_compute_time(
             "attn_post_proj", attn_post_proj_time, self._cluster_type
         )
         if include_ffn:
-            mlp_up_proj_time = quant_manager.adjust_compute_time(
+            mlp_up_proj_time = adjust_compute_time(
                 "mlp_up_proj", mlp_up_proj_time, self._cluster_type
             )
-            mlp_down_proj_time = quant_manager.adjust_compute_time(
+            mlp_down_proj_time = adjust_compute_time(
                 "mlp_down_proj", mlp_down_proj_time, self._cluster_type
             )
-            mlp_act_time = quant_manager.adjust_compute_time(
+            mlp_act_time = adjust_compute_time(
                 "mlp_act", mlp_act_time, self._cluster_type
             )
-        attn_norm_time = quant_manager.adjust_compute_time(
+        attn_norm_time = adjust_compute_time(
             "input_layernorm", attn_norm_time, self._cluster_type
         )
         if include_ffn:
-            mlp_norm_time = quant_manager.adjust_compute_time(
+            mlp_norm_time = adjust_compute_time(
                 "post_attention_layernorm", mlp_norm_time, self._cluster_type
             )
-            add_time = quant_manager.adjust_compute_time(
+            add_time = adjust_compute_time(
                 "add", add_time, self._cluster_type
             )
 

@@ -503,7 +503,7 @@ class AttentionWrapper:
         true_mixed_input: "TrueMixedBatchInput",
     ):
         """Profile a batch containing both prefill and decode sequences."""
-        if not true_mixed_input.is_valid(self._max_model_len, max_batch_size=128):
+        if true_mixed_input.sweep_row_id is None and not true_mixed_input.is_valid(self._max_model_len, max_batch_size=128):
             raise ValueError(f"Invalid true mixed input: {true_mixed_input}")
         self._validate_precision()
 
@@ -525,9 +525,13 @@ class AttentionWrapper:
                 allow_zero_cuda_ops=self._get_allow_zero_cuda_ops_for_current_forward(),
             )
             with record_function_tracer:
-                get_attention_wrapper().forward(
-                    query, key, value, kv_cache, softmax_scale=self._softmax_scale
-                )
+                repeats = ACTIVE_STEPS if true_mixed_input.sweep_row_id is not None else 1
+                for repeat in range(repeats):
+                    if repeat:
+                        self._flush_l2()
+                    get_attention_wrapper().forward(
+                        query, key, value, kv_cache, softmax_scale=self._softmax_scale
+                    )
 
             time_stats = record_function_tracer.get_operation_time_stats()
         else:

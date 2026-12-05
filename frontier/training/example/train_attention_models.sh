@@ -194,11 +194,10 @@ if [ -n "$COMPUTE_DATASET_PATH" ]; then
     echo "    - post_attention_layernorm"
     echo "    - add"
 fi
-echo "  Layer models (3-4):"
+echo "  Layer models (up to 3):"
 echo "    - attn_kv_cache_save"
 echo "    - attn_prefill"
 echo "    - attn_decode"
-echo "    - attn_prefill_mixed (if mixed-batch data available)"
 echo ""
 echo "You can now use these models in simulations by setting:"
 echo "  execution_time_predictor_config.cache_dir=$OUTPUT_DIR"

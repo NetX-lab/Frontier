@@ -8,6 +8,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 import frontier.config  # noqa: F401  (imports the operator registry in dependency order)
 from frontier.attention.families import DENSE_ATTENTION_FAMILY, DENSE_ATTENTION_KV_CACHE_EXTRACT
 from frontier.config import AnalyticalKVCacheTransferConfig, SimulationConfig, global_vars
@@ -63,11 +65,13 @@ class _ExtractPricing(_Pricing):
 
     def __init__(self, predictions=None):
         super().__init__()
-        self._predictions = {EXTRACT: {"_on_demand_prediction": True}} if predictions is None else predictions
+        self._operator_costs = trained_costs(self, {EXTRACT: {"_on_demand_prediction": True}} if predictions is None else predictions)
         self.model = _priced_model(EXTRACT, _CountModel(predicted=1.0))
         self.lookups = []
 
-    def _get_on_demand_prediction(self, model_name, features):
+        self._operator_costs._time_for_features = self._query
+
+    def _query(self, model_name, features):
         key = (float(features["num_blocks"]),)
         self.lookups.append(key)
         self._record_kernel_count(model_name, self.model, key, ["num_blocks"])

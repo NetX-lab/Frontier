@@ -10,6 +10,7 @@ from frontier.config import global_vars
 from frontier.config.model_config import BaseModelConfig
 from frontier.execution_time_predictor.step5 import step5_operator_training_rows
 from frontier.types import ClusterType, MeasurementType
+from tests.unit.predictor_cache_fixtures import trained_costs
 from tests.unit.test_step5_measured_ffn import _tables
 from test_step5_measured_public_predictor import _public_predictor
 from frontier.entities import Batch, EPBatchGroup, Request
@@ -115,7 +116,7 @@ def test_public_native_scope_owns_shuffle_for_selected_family(tmp_path, monkeypa
                         predictor._get_moe_shuffling_time(batch, moe_tokens_input=1)
                     # Inclusive experts must not require a separate shuffle model.
                     with monkeypatch.context() as context:
-                        context.delitem(predictor._predictions, "moe_shuffling")
+                        context.setattr(predictor, "_operator_costs", trained_costs(predictor, {}))
                         with predictor._counting_kernels() as counts:
                             assert predictor._get_moe_shuffling_time(batch) == 0
                         assert counts.operators == {}

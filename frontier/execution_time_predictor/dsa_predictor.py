@@ -23,7 +23,7 @@ from frontier.attention.model_binding import bind_layer_attention
 from frontier.attention.string_coercion import coerce_truthy_bool
 from frontier.config import global_vars
 from frontier.entities.batch import DummyForwardBatch
-from frontier.entities.time_components import AttentionOperatorTimes, AttentionTime
+from frontier.entities.time_components import AttentionOperatorTimes
 from frontier.types import MeasurementType
 
 
@@ -215,27 +215,19 @@ class DSAPredictor:
                 record_kernel_count(name, model, key, columns)
         return AttentionOperatorTimes(times)
 
-    def predict_attention_time(self, predictor, batch, layer_id: int) -> AttentionTime:
+    def batch_operator_times(self, batch, layer_id, model_config, replica_config, record_kernel_count):
         if any(batch.request_is_decoding) and not all(batch.request_is_decoding):
             raise DSACoverageError("DSA coverage missing for mixed serving batches")
-        spec = bind_layer_attention(predictor._model_config, layer_id)
+        spec = bind_layer_attention(model_config, layer_id)
         variant = "full_index" if spec.index_producer_layer_id == layer_id else "shared_index"
         if isinstance(batch, DummyForwardBatch):
             # Native attention-DP dummy passes have no attention metadata:
             # projections/norms execute, but sparse scopes and KV writes do not.
-            operators = AttentionOperatorTimes(dict.fromkeys(DSA_FEATURE_COLUMNS, 0.0))
-        else:
-            features = build_dsa_features(
-                batch.num_tokens, batch.num_context_tokens, predictor._model_config.index_topk,
-                decode_query_limit=dsa_decode_query_limit(
-                    predictor._model_config.num_q_heads // predictor._replica_config.attn_tensor_parallel_size,
-                ),
-            )
-            operators = self.operator_times(features, variant, record_kernel_count=predictor._record_kernel_count)
-        return AttentionTime(
-            attention_layer_pre_proj_execution_time=predictor._get_attention_layer_pre_proj_execution_time(batch),
-            attention_layer_post_proj_execution_time=predictor._get_attention_layer_post_proj_execution_time(batch),
-            attention_rope_execution_time=predictor._get_attention_rope_execution_time(batch),
-            attn_norm_time=predictor._get_attn_norm_layer_act_execution_time(batch, layer_id=layer_id),
-            operator_times=operators,
+            return AttentionOperatorTimes(dict.fromkeys(DSA_FEATURE_COLUMNS, 0.0))
+        features = build_dsa_features(
+            batch.num_tokens, batch.num_context_tokens, model_config.index_topk,
+            decode_query_limit=dsa_decode_query_limit(
+                model_config.num_q_heads // replica_config.attn_tensor_parallel_size,
+            ),
         )
+        return self.operator_times(features, variant, record_kernel_count=record_kernel_count)

@@ -140,33 +140,33 @@ def test_loader_missing_file_preserves_cause(trained, tmp_path, loader, filename
 
 def test_all_exact_operator_and_moe_coordinates_and_duplicate_gate_mean(trained):
     p, _ = trained
-    runtime = p._predictions['dsv4_operators']
+    runtime = p._operator_costs
     linear = load_dsv4_operator_dataframe(TABLES / 'linear_op_kernel_only.csv', p._model_config, p._replica_config)
     for _, row in linear.iterrows():
-        result = runtime.operator(row.operator, int(row.num_tokens), row.selected_tensor_parallel_size)
+        result = runtime.dsv4_operator(row.operator, int(row.num_tokens), row.selected_tensor_parallel_size)
         assert result.time_ms == row[f'time_stats.{row.operator}.median']
         assert result.kernel_count == row[f'time_stats.{row.operator}.kernel_count']
     moe = load_dsv4_moe_dataframe(TABLES / 'moe_kernel_only.csv', p._model_config, p._replica_config)
     for local, rows in moe.groupby('gating_num_tokens'):
         for name in GATE_OPERATORS:
-            result = runtime.gate(name, int(local))
+            result = runtime.dsv4_gate(name, int(local))
             assert result.time_ms == pytest.approx(rows[f'time_stats.{name}.median'].mean(), rel=1e-14)
             assert result.kernel_count == rows[f'time_stats.{name}.kernel_count'].mean()
     for (ep, population), rows in moe.groupby(['expert_parallel_size', 'num_tokens']):
         work = materialize_balanced_ep_workload(routing_token_count=int(population), router_topk=6,
                                                total_expert_num=256, moe_expert_parallel_size=int(ep))
         for rank in range(int(ep)):
-            result = runtime.grouped_gemm(work.lane(rank))
+            result = runtime.dsv4_grouped_gemm(work.lane(rank))
             matching = rows[rows.local_routed_rows == work.per_ep_routed_tokens[rank]]
             assert not matching.empty
             assert result.time_ms == pytest.approx(matching[f'time_stats.{GROUPED_GEMM}.median'].mean(), rel=1e-14)
             assert result.kernel_count == matching[f'time_stats.{GROUPED_GEMM}.kernel_count'].mean()
     with pytest.raises(DeepSeekV4CoverageError, match='dsv4_mhc_first_pre.*5'):
-        runtime.operator('dsv4_mhc_first_pre', 5, 1)
+        runtime.dsv4_operator('dsv4_mhc_first_pre', 5, 1)
     work = materialize_balanced_ep_workload(routing_token_count=80, router_topk=6,
                                            total_expert_num=256, moe_expert_parallel_size=16)
     with pytest.raises(DeepSeekV4CoverageError, match='moe_grouped_gemm.*80'):
-        runtime.grouped_gemm(work.lane(0))
+        runtime.dsv4_grouped_gemm(work.lane(0))
     # Same total is insufficient: a changed expert vector must not alias a measured class.
     lane = materialize_balanced_ep_workload(routing_token_count=32, router_topk=6,
                                            total_expert_num=256, moe_expert_parallel_size=16).lane(0)
@@ -174,7 +174,7 @@ def test_all_exact_operator_and_moe_coordinates_and_duplicate_gate_mean(trained)
     changed[0] += 1
     changed[1] -= 1
     with pytest.raises(DeepSeekV4CoverageError, match='moe_grouped_gemm.*balanced'):
-        runtime.grouped_gemm(replace(lane, global_token_counts=tuple(changed), local_token_counts=tuple(changed[:16])))
+        runtime.dsv4_grouped_gemm(replace(lane, global_token_counts=tuple(changed), local_token_counts=tuple(changed[:16])))
 
 
 @pytest.mark.parametrize('mode', ['FULL', 'NONE'])

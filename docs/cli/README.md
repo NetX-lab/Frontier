@@ -4,6 +4,10 @@
 
 | Date       | Summary of Changes |
 | ---------- | ------------------ |
+| 2026-12-01 | Roofline predictor type: stated that the FP4 rate is a convention and that the GDN prefill core is priced as a stand-in. |
+| 2026-11-30 | Roofline predictor type: how its times compare with the H200 kernel-only tables per operator, what a kernel launch time of 0.002 ms changes, and where measured kernel counts differ from the modeled ones. |
+| 2026-11-30 | Roofline predictor type: the model families it now prices (GDN, DeepSeek-V4, Step5, FP4 and FP8 block-wise experts), the start-up rules that changed, the DeepSeek-V4 ledger flags and the model-config run. |
+| 2026-11-28 | Documented the `roofline` execution-time predictor type. |
 | 2026-11-28 | Documented the `collective_sim` defaults: the NCCL models and the stop when the collective has finished. |
 | 2026-11-26 | Documented the DP dummy-forward timeline, `async_scheduling`, `moe_skip_padding`, and the collective scaling factors with their default per simulated vLLM version. |
 | 2026-11-25 | Corrected the P/D role and topology requirements for `vllm_load_balancing`. |
@@ -447,6 +451,58 @@ Rules that decide which tables a non-dummy run reads:
   first kernel-only step, and the gap is not modeled.
 - On a ROCm device such as `mi355x`, the predictor reads the
   `<op>_device_event.csv` tables instead.
+
+### Roofline predictor type
+
+`--execution_time_predictor_config_type roofline` estimates each operator's time from the device's peak arithmetic rate and memory bandwidth (`frontier/config/device_sku_config.py`) and from the arithmetic operations and bytes the operator needs. A roofline run reads no profiling table, trains nothing and writes no predictor cache. The flags of the trained predictor types are not read.
+
+| Option | Use |
+|--------|-----|
+| `--roofline_execution_time_predictor_config_kernel_launch_time_ms` | Fixed time added per launched kernel. Default `0.0`; finite and not negative. |
+| `--roofline_execution_time_predictor_config_compute_efficiency` | Fraction of the device's peak arithmetic rate an operator reaches. Default `1.0`; range (0, 1]. |
+| `--roofline_execution_time_predictor_config_memory_efficiency` | Fraction of the device's memory bandwidth an operator reaches. Default `1.0`; range (0, 1]. |
+
+```bash
+# All 12 dense/MoE examples (co-location, PDD, PD-AF; offline and online).
+bash examples/architecture/run_roofline_matrix.sh
+
+# A subset, and one example with its own flags.
+CASE_FILTER=co-location/offline bash examples/architecture/run_roofline_matrix.sh
+ENABLE_DUMMY_MODE=false bash examples/architecture/pdd/offline/moe_model_basic.sh -- \
+  --execution_time_predictor_config_type roofline \
+  --roofline_execution_time_predictor_config_kernel_launch_time_ms 0.002
+
+# The Qwen configs, DeepSeek-V4-Flash and Step-5-Preview of data/config/models on H200 (12 cases, about 10 minutes).
+python tests/integration/run_roofline_model_configs.py --output-root "$TMPDIR/roofline-model-configs"
+```
+
+The roofline prices dense attention, gated delta network (GDN) layers, DeepSeek-V4 attention and hyper-connections, Step5 sliding-window and sparse attention, the linear, normalization and residual operators, the dense, shared-expert and routed-expert FFN, and an embedded multi-token-prediction head. `tests/integration/run_roofline_model_configs.py` runs one case per Qwen config, two DeepSeek-V4-Flash cases (co-location and PDD) and one Step-5-Preview PDD case; a case passes when it exits with 0, which means it priced every operator the simulator asked for, and when the audit of `tests/integration/test_roofline_matrix.py` saw no read under `data/profiling`, no training and no predictor cache entry. `--case <name>` selects cases.
+
+A roofline run stops at start-up, with a message that names the setting, when it selects something the roofline has no model for:
+
+- a model with latent (MLA) attention or DeepSeek-V3.2 sparse (DSA) attention;
+- a device without peak rates, or without a rate for an operator's precision (today `h800` and `h20` have none, and `rtx_pro_6000` has none for FP16);
+- a communication backend other than `analytical`, `astra_sim_analytical` or `collective_sim`, and a KV-cache or M2N transfer type other than `analytical`;
+- quantized routed experts other than FP4 weights and FP8 with dynamic input scales (per tensor, or per group with block-wise weight scales);
+- `--replica_config_moe_routing_distribution_type position_cyclic`, which counts expert rows from the token positions of the request-owner batches of a DP wave: the roofline has no work model for that routing source and its input preparation;
+- a speculative-decoding method other than a multi-token-prediction head embedded in the target model, such a head together with `num_pipeline_stages > 1`, or a measured proposer latency profile;
+- `--replica_config_moe_skip_padding`, which prices a routed layer without assignments from measured grouped GEMM rows;
+- a per-role calibration scale.
+
+An MoE batch with more than 32,768 tokens in one EP domain (one fused-MoE chunk of vLLM) is not priced; the run stops with an error that names the operator and the limit.
+
+A DeepSeek-V4 run needs `--no-metrics_config_store_frontier_stage_batch_ledger` and `--no-metrics_config_store_frontier_stage_batch_ledger_summary`, as with the trained predictor types: the ledger requires the operator times of a stage to sum to the stage time, and a DeepSeek-V4 layer time is the critical path of parallel streams.
+
+How to read the result:
+
+- The measured host terms (CPU overhead, pipeline-stage handoff, kernel gap) cost zero. Collective communication, pipeline transfers and KV/M2N transfers still use the selected analytical models.
+- The roofline time is an idealized estimate. It is not a guaranteed lower bound and not calibration evidence. `tests/comparison/calibration/roofline_against_measured.py` compares it with measured tables and gives one verdict per operator, model, parallel setting and table. Of the 69 operators with a work model, 65 have an H200 kernel-only measurement; the four GDN scopes have none. With the default settings the dense FFN projections and the Step5 attention projections are 20% to 58% below the measured time, and most small calls are more than 80% below it: a call of a few microseconds is mostly fixed time per kernel, which the default settings do not charge.
+- Routing top-k and shuffling cost almost nothing in a roofline run. Measured, they are a visible share of the routed-expert time at small batches (at 1 token on Qwen3-235B-A22B, TP8/EP1: 36.7% and 18.5% of the grouped GEMM's time), so small MoE batches are more optimistic than large ones.
+- With a kernel launch time of 0.002 ms, 56 of those 65 operators are within 80% of the measured time in every group. This setting is not a lower bound either: some measured single kernels on H200 take less than 2 µs, so some small calls are then priced above their measured time.
+- The kernel counts are those of vLLM `v0.10.2`; `v0.28.0` and `step-5-preview` runs are taken to launch the same kernels for the shared operators. The GDN, DeepSeek-V4 and Step5 scopes count one kernel per named step or scope, except where the kernel source and the H200 tables both show another count. The tables record other counts for some scopes: routing top-k is modeled with 4 kernels and measures 1 in the Step5 build, and DeepSeek-V4 sparse attention is modeled with 1 kernel and measures 2 to 5. The counts change a result only with a kernel launch time above zero.
+- FP4 expert weights are read at their stored size and their products take the rate of the model's default precision, since no device lists an FP4 rate. This is a convention of the estimate, not a measured rate.
+- The core of a GDN prefill call is a stand-in: it is priced as the convolution and the recurrence of a decode step at the call's token and request counts. vLLM runs a chunked recurrence with separate normalization and gate passes for prefill, which the estimate does not follow, and no H200 table measures the GDN scopes.
+- `system_metrics.json` records the mode under `simulation_metadata`: `execution_time_predictor_type`, and a `roofline` entry with the three settings and, per cluster role, the device, its peak arithmetic rate per precision used, and its memory bandwidth. Runs of the other predictor types do not carry these keys.
 
 ### KV cache transfer
 

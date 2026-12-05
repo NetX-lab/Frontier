@@ -859,8 +859,6 @@ def test_moe_trainer_gating_context_filter_uses_operator_precision(
     training_df = trainer._get_training_df_for_model(
         df=df,
         model_name="moe_family_gate",
-        feature_cols=["num_tokens"],
-        target_col="time_stats.moe_family_gate.median",
     )
 
     assert training_df["gating_runtime_context"].tolist() == ["standalone_legacy"]
