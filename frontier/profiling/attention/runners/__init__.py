@@ -20,7 +20,7 @@ from frontier.provenance.contract import (
 
 @dataclass(frozen=True)
 class AttentionRunnerSpec:
-    """Resolved execution contract for standalone dense/GQA attention profiling."""
+    """Resolved execution contract for dense/GQA attention profiling."""
 
     vllm_version: str
     attention_backend: str
@@ -34,14 +34,21 @@ class AttentionRunnerSpec:
 
 
 _V0102_RUNNER_MODULE = "frontier.profiling.attention.runners.v0_10_2_standalone"
-_SUPPORTED_RUNNER_CONFIGS: dict[tuple[str, str, str], tuple[str, str]] = {
+_SUPPORTED_RUNNER_CONFIGS: dict[tuple[str, str, str], tuple[str, str, str]] = {
     ("v0.10.2", "FLASHINFER", "cuda"): (
         _V0102_RUNNER_MODULE,
         "standalone_flashinfer",
+        "standalone",
     ),
     ("v0.10.2", "VLLM_ROCM", "rocm"): (
         _V0102_RUNNER_MODULE,
         "standalone_vllm_rocm",
+        "standalone",
+    ),
+    ("v0.28.0", "FLASH_ATTN", "cuda"): (
+        "frontier.profiling.attention.runners.native",
+        "vllm_native_attention",
+        "native",
     ),
 }
 
@@ -99,7 +106,7 @@ def inspect_attention_runner_spec(
         (normalized_version, backend_name, resolved_platform)
     )
     if entry is not None:
-        runner_module, executed_provider = entry
+        runner_module, executed_provider, execution_mode = entry
         return AttentionRunnerSpec(
             vllm_version=normalized_version,
             attention_backend=backend_name,
@@ -107,6 +114,7 @@ def inspect_attention_runner_spec(
             supported=True,
             runner_module=runner_module,
             executed_provider=executed_provider,
+            execution_mode=execution_mode,
         )
 
     contract_reason: Optional[str] = None
@@ -178,3 +186,13 @@ __all__ = [
     "load_attention_runner",
     "resolve_attention_runner_spec",
 ]
+
+
+def default_attention_backend(vllm_version: str, platform: str = "cuda") -> str:
+    """Use the registered backend for this version/platform when one exists."""
+    version = resolve_vllm_version(vllm_version)
+    backends = [backend for label, backend, device in _SUPPORTED_RUNNER_CONFIGS
+                if label == version and device == platform]
+    if len(backends) == 1:
+        return backends[0]
+    return "VLLM_ROCM" if platform == "rocm" else "FLASHINFER"

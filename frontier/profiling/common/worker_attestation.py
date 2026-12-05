@@ -605,7 +605,10 @@ def write_verified_provenance_sidecar(
         execution_mode=execution_mode,
         executed_provider=first.executed_provider,
         measurement_family=measurement_family,
-        verification_status=verification_status,
+        verification_status=(
+            "quarantined_debug" if verification_status == "unverified_debug"
+            else verification_status
+        ),
         runtime_versions=dict(first.runtime_versions),
         declared_instrumentation=first.declared_instrumentation,
         launch_topology=launch_topology,
@@ -644,6 +647,8 @@ def write_verified_provenance_sidecar(
         base_v1["table"] = primary.name
     if "rows" not in base_v1 and primary_row_count is not None:
         base_v1["rows"] = primary_row_count
+    if verification_status == "unverified_debug":
+        base_v1["verification_status"] = "unverified_debug"
     sidecar_payload = embed_v2_in_v1_sidecar(base_v1, envelope)
     target_sidecar = (
         Path(sidecar_output_path) if sidecar_output_path is not None else sidecar_path_for(primary)

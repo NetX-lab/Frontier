@@ -869,9 +869,9 @@ def _build_operation_contracts() -> Mapping[tuple[str, str, str, str], RuntimeOp
             op_family="attention",
             mode="native",
             packages=_cuda_stack_packages("v0.28.0", require_flashinfer=True),
-            allowed_executed_providers=(),
+            allowed_executed_providers=("vllm_native_attention",),
             admissible_for_timing=False,
-            allowed_instrumentation_kinds=("diagnostic_quarantine",),
+            allowed_instrumentation_kinds=("cuda_event_hooks", "module_hooks"),
             blocked_reason="v0.28.0 CUDA dense/GQA native attention awaits Wave 3 Ticket 19 qualification",
         ),
         RuntimeOperationContract(
