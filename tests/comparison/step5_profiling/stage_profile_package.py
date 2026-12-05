@@ -9,7 +9,8 @@ import shlex
 from pathlib import Path
 
 from source_package import (
-    CLOUD_MOUNT, CLOUD_ROOT, IMAGE, STEPMIND_ENV, VLLM_VERSION, describe_job, stage_package,
+    CLOUD_MOUNT, CLOUD_ROOT, IMAGE, STEPMIND_ENV, VLLM_VERSION, describe_job, job_output,
+    render_probe_worker_setup, stage_package,
 )
 
 
@@ -19,13 +20,15 @@ WORKLOAD_MANIFEST_SHA256 = "5c3acb69017a9088ce20179c4a1bbfa99eadb8fbc15f6ced5104
 WORKLOAD_SUMS_SHA256 = "594c3cb671f13dff4804dc269f957820c51fd6fe5af5f841194091c623e013b9"
 PROBE_INPUTS = Path("tests/comparison/step5_profiling/fixed_probe_inputs.json")
 PROBE_RUN_ID = "fixed_h200_small_probe_20261021_01"
+VERIFICATION_SCRIPTS = ("verify_fixed_probe.py", "judge_attention_smoke.py", "source_package.py")
 
 
 def describe_smoke(stage, run_id, *, gpus=1):
     stage = Path(stage).resolve()
     if gpus != 1:
         raise ValueError("The smoke package profiles one isolated TP8 rank on one GPU")
-    output = CLOUD_ROOT / run_id
+    cloud_root, credential_env = CLOUD_ROOT, STEPMIND_ENV
+    output = job_output(cloud_root, run_id)
     q = shlex.quote
     worker = "\n".join([
         "set -euo pipefail", "export TMPDIR=/data/ycfeng/tmp/step5_attention_worker",
@@ -45,7 +48,7 @@ def describe_smoke(stage, run_id, *, gpus=1):
         f"--output-dir {q(str(output))}",
     ])
     return {**describe_job(stage, run_id, worker_command=worker, gpus=gpus,
-                          cloud_root=CLOUD_ROOT, credential_env=STEPMIND_ENV),
+                          cloud_root=cloud_root, credential_env=credential_env),
             "expected_rows": 12,
             "expected_gpu_active_rows": 8, "expected_csv_rows": 20,
             "native_max_num_seqs": 1, "native_cudagraph_capture_sizes": [1, 2],
@@ -66,9 +69,8 @@ def describe_probe(stage, run_id=PROBE_RUN_ID, *, gpus=1, preemptible=False):
 
     if gpus != 1:
         raise ValueError("The small probe measures one isolated TP-local GPU")
-    # Reuse path validation before reading any model or workload inputs.
-    manifest = describe_job(stage, run_id, worker_command="", gpus=gpus,
-                            gpu_tag="H200", charged_group="step_main", preemptible=preemptible)
+    cloud_root, credential_env = CLOUD_ROOT, STEPMIND_ENV
+    output = job_output(cloud_root, run_id)
     hashes = {"SHA256SUMS": hashlib.sha256(
         (REPO_ROOT / WORKLOAD / "SHA256SUMS").read_bytes()).hexdigest()}
     if hashes["SHA256SUMS"] != WORKLOAD_SUMS_SHA256:
@@ -85,13 +87,13 @@ def describe_probe(stage, run_id=PROBE_RUN_ID, *, gpus=1, preemptible=False):
     cells = read_profile_inputs(REPO_ROOT / PROBE_INPUTS, cudagraph_capture_sizes=(1, 2))
     for cell in cells:
         cell.workload(config, block_size=16, max_model_len=7168)
-    output = CLOUD_ROOT / run_id
     linear_output = output / "linear"
     tokens = tuple(sorted({cell.num_tokens for cell in cells}))
     linear_plan = planned_profile(linear_output, tokens=tokens, device="h200")
+    tmp_root = Path("/data/ycfeng/tmp/step5_fixed_probe")
     attention_args = [
         "--vllm_version", VLLM_VERSION,
-        "--model-path", str(Path("/data/ycfeng/tmp/step5_fixed_probe") / run_id / "model"),
+        "--model-path", str(tmp_root / run_id / "model"),
         "--device", "h200",
         "--tensor-parallel-size", "8", "--block-size", "16", "--max-model-len", "7168",
         "--input-file", str(PROBE_INPUTS), "--disable-chunked-prefill",
@@ -101,16 +103,7 @@ def describe_probe(stage, run_id=PROBE_RUN_ID, *, gpus=1, preemptible=False):
         "--output-dir", str(output / "attention"),
     ]
     q = shlex.quote
-    worker = [
-        "set -euo pipefail",
-        f"export TMPDIR={q('/data/ycfeng/tmp/step5_fixed_probe/' + run_id)}",
-        'mkdir -p "$TMPDIR/model"', f"test ! -e {q(str(output))}",
-        f"mkdir -p {q(str(output.parent))}", f"mkdir {q(str(output))}",
-        'cp data/config/models/stepfun-ai__Step-5-Preview.json "$TMPDIR/model/config.json"',
-        'export PYTHONPATH="$PWD/offline_site${PYTHONPATH:+:$PYTHONPATH}"',
-        "export VLLM_USE_BREAKABLE_CUDAGRAPH=1",
-        f"(cd {q(str(WORKLOAD))} && sha256sum -c SHA256SUMS)",
-    ]
+    worker = render_probe_worker_setup(output, run_id, WORKLOAD, tmp_root=tmp_root)
     command = shlex.join([
         "bash", "tests/comparison/step5_profiling/run_on_worker.sh",
         "-m", "frontier.profiling.attention.step5_attn.main", *attention_args,
@@ -123,10 +116,11 @@ def describe_probe(stage, run_id=PROBE_RUN_ID, *, gpus=1, preemptible=False):
             *profile_arguments(linear_output, method, tokens=tokens, device="h200"),
         ]) + f" 2>&1 | tee {q(str(output / ('linear_' + method + '_worker.log')))}")
     manifest = describe_job(stage, run_id, worker_command="\n".join(worker), gpus=gpus,
+                            cloud_root=cloud_root, credential_env=credential_env,
                             gpu_tag="H200", charged_group="step_main", preemptible=preemptible)
     return {
         **manifest, "purpose": "SMALL_OPERATOR_PROBE_ONLY_NOT_CANONICAL_SERVING_QUALIFICATION",
-        "verification_scripts": ["verify_fixed_probe.py", "judge_attention_smoke.py"],
+        "verification_scripts": list(VERIFICATION_SCRIPTS),
         "workload": {"path": str(WORKLOAD), "upstream_commit": "68f891b",
                      "local_commit": "958d81a", "sha256": hashes},
         "attention_arguments": attention_args,
@@ -166,6 +160,8 @@ def describe_p0_profiles(stage, run_id, *, role, gpus=1, profile_plan=None):
 
     if gpus != 1:
         raise ValueError("Role compute profiling measures one isolated TP-local rank per role package")
+    cloud_root, credential_env = CLOUD_ROOT, STEPMIND_ENV
+    output = job_output(cloud_root, run_id)
     plan = json.loads((REPO_ROOT / "tests/comparison/step5_profiling/p0_profile_plan.json" if profile_plan is None else Path(profile_plan)).read_text())
     # Only a plan that names a native reference runs its image with position routing.
     reference = plan.get("native_reference")
@@ -184,9 +180,7 @@ def describe_p0_profiles(stage, run_id, *, role, gpus=1, profile_plan=None):
     attention_tp = attention_tp.pop()
     expert_parallel_sizes = sorted({topology["expert_parallel"] for topology in topologies})
     device = plan["device"]
-    describe_job(stage, run_id, worker_command="", gpus=gpus)
-    output = CLOUD_ROOT / run_id
-    temporary = Path("/data/ycfeng/tmp/step5_p0_profiles") / run_id
+    tmp_root = Path("/data/ycfeng/tmp/step5_p0_profiles")
     config = ModelConfig.from_model_name(plan["model"])
     cells = read_profile_inputs(REPO_ROOT / selected["input_file"],
                                cudagraph_capture_sizes=plan["cudagraph_capture_sizes"])
@@ -194,7 +188,7 @@ def describe_p0_profiles(stage, run_id, *, role, gpus=1, profile_plan=None):
         cell.workload(config, block_size=plan["block_size"], max_model_len=plan["max_model_len"])
     attention_args = [
         "--vllm_version", version_label,
-        "--model-path", str(temporary / "model"), "--device", device, "--role", role,
+        "--model-path", str(tmp_root / run_id / "model"), "--device", device, "--role", role,
         "--tensor-parallel-size", str(attention_tp),
         "--block-size", str(plan["block_size"]), "--max-model-len", str(plan["max_model_len"]),
         "--max-num-seqs", str(plan["max_num_seqs"]),
@@ -232,26 +226,15 @@ def describe_p0_profiles(stage, run_id, *, role, gpus=1, profile_plan=None):
                 args[args.index("--routing_runtime_path") + 1] = reference["routing_strategy"]
                 args += ["--routing_input_file", "profile_artifacts/moe_inputs.json"]
     q = shlex.quote
-    worker = [
-        "set -euo pipefail", f"export TMPDIR={q(str(temporary))}",
-        'mkdir -p "$TMPDIR/model"', f"test ! -e {q(str(output))}",
-        f"mkdir -p {q(str(output.parent))}", f"mkdir {q(str(output))}",
-        'cp data/config/models/stepfun-ai__Step-5-Preview.json "$TMPDIR/model/config.json"',
-        'export PYTHONPATH="$PWD/offline_site${PYTHONPATH:+:$PYTHONPATH}"',
-        "export VLLM_USE_BREAKABLE_CUDAGRAPH=1", "nvidia-smi -L",
-        f"(cd {q(str(WORKLOAD))} && sha256sum -c SHA256SUMS)",
-    ]
-    if reference is not None:
-        worker[1:1] = [
-            "unset VLLM_MOE_ROUTING_SIMULATION_STRATEGY",
-            f"export VLLM_MOE_ROUTING_SIMULATION_STRATEGY={q(reference['routing_strategy'])}",
-            "export VLLM_MOE_SKIP_PADDING=1",
-        ]
+    worker = render_probe_worker_setup(
+        output, run_id, WORKLOAD, tmp_root=tmp_root, check_gpu=True,
+        routing_strategy=reference["routing_strategy"] if reference is not None else None)
     for command in commands:
         worker.append(shlex.join(["bash", "tests/comparison/step5_profiling/run_on_worker.sh",
                                   *command["arguments"]]) + " 2>&1 | tee " +
                       q(str(output / f"{command['family']}_{command['method']}_worker.log")))
     manifest = describe_job(stage, run_id, worker_command="\n".join(worker), gpus=gpus,
+                            cloud_root=cloud_root, credential_env=credential_env,
                             gpu_tag=plan["gpu_tag"], charged_group=plan["charged_group"],
                              preemptible=plan["preemptible"], timeout_seconds=plan["timeout_seconds"],
                              image=IMAGE if reference is None else reference["image"])
@@ -262,7 +245,7 @@ def describe_p0_profiles(stage, run_id, *, role, gpus=1, profile_plan=None):
         raise ValueError("P0 profiles require the unchanged common workload identity")
     return {**manifest, **({"source": plan["source"]} if reference is not None else {}),
              "purpose": "P0_ROLE_COMPUTE_PROFILES_NOT_COMPLETE_ADMISSION",
-            "verification_scripts": ["verify_fixed_probe.py", "judge_attention_smoke.py"],
+            "verification_scripts": list(VERIFICATION_SCRIPTS),
             "measurement_role": role, "measurement_plan": plan, "producer_commands": commands,
             "attention_arguments": attention_args, "workload": {"path": str(WORKLOAD), "sha256": workload_hashes},
             "expected_attention_event_rows": len(cells),

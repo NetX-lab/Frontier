@@ -75,17 +75,21 @@ def test_commands_parse_as_canonical_linear_cli(tmp_path, monkeypatch, method):
     assert dry_run["models"][job.MODEL]["plans"] == job.planned_profile(tmp_path)["plans"]
 
 
-def test_description_preserves_job_resources_and_separate_csvs(tmp_path):
+def test_description_preserves_job_resources_and_separate_csvs(tmp_path, monkeypatch):
     stage = tmp_path / "not_created"
+    cloud = Path("/mnt/codesign-exp/fixture/linear profiles")
+    credentials = tmp_path / "credential env.sh"
+    monkeypatch.setattr(job, "CLOUD_ROOT", cloud)
+    monkeypatch.setattr(job, "STEPMIND_ENV", credentials)
     manifest = job.describe_smoke(stage)
-    output = Path("/mnt/codesign-exp/ycfeng/frontier/step5_profiling/linear_smoke_20261020_01")
+    output = cloud / job.RUN_ID
     assert manifest["image"].endswith(
         "sha256:69308454cff61240995e0a17b7baf62b84d1e5ac49afd224e718715adb6a7f20")
     assert manifest["gpu_tag"] == "H800" and manifest["charged_group"] == "codesign"
     assert (manifest["gpus"], manifest["cpus"], manifest["mem_gb"]) == (1, 8, 32)
     assert manifest["mounts"] == [f"local_nfs:{stage}:{stage}", job.CLOUD_MOUNT]
     assert manifest["cloud_output"] == str(output)
-    assert manifest["credential_env"] == "/data/ycfeng/tmp/step5_native_pd_r1/stepmind_env.sh"
+    assert manifest["credential_env"] == str(credentials)
     assert not manifest["preemptible"] and manifest["timeout_seconds"] == 3600
     assert manifest["expected_csv_rows"] == 12
     assert manifest["csv_paths"] == {
@@ -93,7 +97,8 @@ def test_description_preserves_job_resources_and_separate_csvs(tmp_path):
         "record_function": str(output / "compute/h800/stepfun-ai/Step-5-Preview/linear_op_kernel_only.csv"),
     }
     worker = manifest["worker_command"]
-    assert f"test ! -e {output}" in worker and f"mkdir {output}" in worker
+    quoted_output = shlex.quote(str(output))
+    assert f"test ! -e {quoted_output}" in worker and f"mkdir {quoted_output}" in worker
     assert "OFFLINE_DEPENDENCIES_READY" in worker
     assert "--is_moe" not in worker and "--include_target_embedded_mtp" not in worker
     assert worker.count("-m frontier.profiling.linear_op.main") == 2

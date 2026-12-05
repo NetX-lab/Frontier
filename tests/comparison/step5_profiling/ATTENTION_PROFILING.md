@@ -53,15 +53,21 @@ clearly rather than silently measuring an unpadded graph.
 
 ```bash
 PYTHONPATH=$PWD python tests/comparison/step5_profiling/stage_profile_package.py \
-  --stage /data/ycfeng/tmp/step5_attention_20261020/smoke_stage04 \
+  --stage "${STAGE_DIR:?set STAGE_DIR}" \
   --dependency-site /path/to/cpu-verified/cp312/dependency-site \
-  --run-id attention_smoke_20261020_03
+  --run-id "${RUN_ID:-attention_smoke_01}"
 ```
 
 `manifest.json` records the locked image digest, one-H800/codesign resources,
 local NFS source mount, personal cloud root, every staged source SHA-256, worker
-command and exact submission command. The parent must run `submit_with_env.sh`,
-which sources `/data/ycfeng/tmp/step5_native_pd_r1/stepmind_env.sh`, checks that
+command and exact submission command. Before staging, export `CLOUD_ROOT` to an
+absolute path under `/mnt/codesign-exp` that the worker can see and write. Keep
+that setting when verifying the stage. `STEPMIND_ENV` selects the credential
+environment script; a relative value is resolved against the staging command's
+working directory and recorded as an absolute path. Unset or blank variables
+use the defaults from `source_package.py`.
+`manifest["cloud_output"]` is the run directory under that root. The parent must
+run `submit_with_env.sh`, which sources `manifest["credential_env"]`, checks that
 personal credentials are set and replaces itself with the existing launcher
 path in `submit.sh`. Running `submit.sh` alone requires an already initialized
 credential environment. Keep the launcher alive through terminal job status;
@@ -143,9 +149,9 @@ full grid. It pins the unchanged D18 workload from shared commit `68f891b`
 
 ```bash
 PYTHONPATH=$PWD python tests/comparison/step5_profiling/stage_profile_package.py --fixed-workload-probe \
-  --stage /data/ycfeng/tmp/d18_profile_20261021/h200_small_probe_stage02 \
-  --run-id fixed_h200_small_probe_20261021_02 \
-  --dependency-site /data/ycfeng/tmp/step5_attention_20261020/offline_site01
+  --stage "${STAGE_DIR:?set STAGE_DIR}" \
+  --run-id "${RUN_ID:-fixed_h200_small_probe_01}" \
+  --dependency-site "${DEPENDENCY_SITE:?set DEPENDENCY_SITE}"
 ```
 
 The existing source packager creates a new stage only. The manifest requests

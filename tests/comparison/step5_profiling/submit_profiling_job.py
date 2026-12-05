@@ -29,7 +29,7 @@ GPU_TAG = "H800"
 CHARGED_GROUP = "codesign"
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv=None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--job-tag", required=True, help="Experiment id recorded on the job.")
     parser.add_argument("--gpus", type=int, required=True)
@@ -44,7 +44,7 @@ def parse_args() -> argparse.Namespace:
         "worker_command",
         help="Shell command the worker runs from the repository root.",
     )
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
 def main() -> int:

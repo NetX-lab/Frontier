@@ -11,7 +11,7 @@ from collections import Counter
 from pathlib import Path
 
 from source_package import (
-    CLOUD_MOUNT, CLOUD_ROOT, IMAGE, STEPMIND_ENV, VLLM_VERSION, describe_job, stage_package,
+    CLOUD_MOUNT, CLOUD_ROOT, IMAGE, STEPMIND_ENV, VLLM_VERSION, describe_job, job_output, stage_package,
 )
 
 
@@ -109,7 +109,8 @@ def csv_paths(output, *, device="h800"):
 def describe_smoke(stage, run_id=RUN_ID, *, gpus=1):
     if gpus != 1:
         raise ValueError("The linear smoke measures TP-local shapes on one isolated GPU")
-    output = CLOUD_ROOT / run_id
+    cloud_root, credential_env = CLOUD_ROOT, STEPMIND_ENV
+    output = job_output(cloud_root, run_id)
     q = shlex.quote
     worker = [
         "set -euo pipefail",
@@ -136,7 +137,7 @@ def describe_smoke(stage, run_id=RUN_ID, *, gpus=1):
         '  echo "LINEAR_PROFILE_SUMMARY_UNVERIFIED" >&2', "fi",
     ]
     manifest = describe_job(stage, run_id, worker_command="\n".join(worker), gpus=gpus,
-                            cloud_root=CLOUD_ROOT, credential_env=STEPMIND_ENV)
+                            cloud_root=cloud_root, credential_env=credential_env)
     plan = planned_profile(output)
     return {
         **manifest, "profile_methods": list(METHODS), "profile_plan": plan,

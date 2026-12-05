@@ -3,9 +3,12 @@
 import copy
 from contextlib import nullcontext
 from fractions import Fraction
+import hashlib
 import json
+import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -13,6 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 from tests.unit.test_step5_attention_timing import AsyncCudaClock, AsyncEvent
+from tests.unit.test_step5_source_package import fresh_module
 
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "comparison/step5_profiling"
@@ -203,6 +207,124 @@ def test_staging_refuses_uncommitted_source_before_creating_directory(modules, t
     with pytest.raises(ValueError, match="clean source"):
         job.stage_experiment(tmp_path / "stage", dependency_site=tmp_path)
     assert not (tmp_path / "stage").exists()
+
+
+@pytest.fixture
+def clean_boundary_job(tmp_path, monkeypatch):
+    # Exercise the real clean-tree and committed-byte checks, independent of the working checkout.
+    monkeypatch.syspath_prepend(str(SCRIPTS))
+    monkeypatch.setenv("CLOUD_ROOT", "/mnt/codesign-exp/review/import-time")
+    for optional in ("torch", "ray"):
+        monkeypatch.setitem(sys.modules, optional, None)
+    fresh_module("source_package", monkeypatch)
+    stager = fresh_module("stage_profile_package", monkeypatch)
+    boundary_probe = fresh_module("boundary_probe", monkeypatch)
+    job = fresh_module("boundary_probe_job", monkeypatch)
+
+    root, repo = job.REPO_ROOT, tmp_path / "repo"
+    for name in job.SOURCE_FILES:
+        target = repo / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(root / name, target)
+    for name in (stager.WORKLOAD, Path("data/config")):
+        shutil.copytree(root / name, repo / name, dirs_exist_ok=True)
+    for args in (["init", "-q"], ["add", "."], ["-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid",
+                                                 "commit", "-qm", "boundary probe fixture"]):
+        subprocess.run(["git", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false", *args], cwd=repo, check=True)
+    for module in (stager, job, boundary_probe):
+        monkeypatch.setattr(module, "REPO_ROOT", repo)
+    assert stager.CLOUD_ROOT == Path("/mnt/codesign-exp/review/import-time")
+    monkeypatch.chdir(repo)
+    return job, stager
+
+
+def test_clean_boundary_job_rejects_caller_off_mount_before_staging(clean_boundary_job, tmp_path, monkeypatch):
+    job, stager = clean_boundary_job
+    monkeypatch.setattr(stager, "CLOUD_ROOT", Path("/tmp/reviewer-profiles"))
+    site = tmp_path / "site"
+    site.mkdir()
+    with pytest.raises(ValueError, match="cloud_output must be under"):
+        job.stage_experiment(tmp_path / "stage", dependency_site=site)
+    assert not (tmp_path / "stage").exists()
+
+
+def boundary_offline_dependencies(site):
+    # The miniature source repo contains only the tracked experiment inputs. Supply the
+    # Frontier imports for the real CPU dry run as offline dependencies, not via host PYTHONPATH.
+    shutil.copytree(SCRIPTS.parents[2] / "frontier", site / "frontier",
+                    ignore=shutil.ignore_patterns("collective-sim", "__pycache__", "*.pyc"))
+    (site / "sitecustomize.py").write_text("import sys\nsys.modules['torch'] = None\n")
+
+
+def test_clean_boundary_stage_uses_caller_bindings_without_host_env(clean_boundary_job, tmp_path, monkeypatch):
+    job, stager = clean_boundary_job
+    stage, site, run_id = tmp_path / "stage", tmp_path / "site", "review check"
+    root, credentials = Path("/mnt/codesign-exp/reviewer/team profiles"), tmp_path / "caller cred.sh "
+    monkeypatch.setattr(stager, "CLOUD_ROOT", root)
+    monkeypatch.setattr(stager, "STEPMIND_ENV", credentials)
+    boundary_offline_dependencies(site)
+    job.stage_experiment(stage, run_id=run_id, dependency_site=site)
+    path = stage / "manifest.json"
+    manifest = json.loads(path.read_text())
+    output = str(root / run_id)
+    assert manifest["cloud_output"] == output
+    script = stage / "submit.sh"
+    worker = shlex.split(script.read_text().split("set -euo pipefail\n", 1)[1])[-1]
+    assert worker == manifest["worker_command"]
+    args = shlex.split(worker.splitlines()[-1])[2:-4]
+    assert args == manifest["experiment_arguments"] and args[args.index("--output-dir") + 1] == output
+    assert manifest["credential_env"] == str(credentials)
+    assert f"source {shlex.quote(str(credentials))}" in (stage / "submit_with_env.sh").read_text().splitlines()
+    monkeypatch.delenv("CLOUD_ROOT")
+    assert job.verify(stage)["status"] == "PASS"
+    verifier = stage / job.SCRIPTS / "boundary_probe_job.py"
+    cmd = [sys.executable, "-B", str(verifier), "--stage", str(stage), "--verify"]
+    env = {**os.environ, "PYTHONOPTIMIZE": "1", "PYTHONPATH": f"{stage}:{stage / 'offline_site'}"}
+    assert json.loads(subprocess.check_output(cmd, cwd=stage, env=env, text=True))["status"] == "PASS"
+
+    path.write_text(json.dumps({**manifest, "cloud_output": str(root / "elsewhere")}))
+    result = subprocess.run(cmd, cwd=stage, env=env, text=True, capture_output=True)
+    assert result.returncode != 0 and "ValueError: experiment --output-dir differs" in result.stderr
+    script.write_text(script.read_text() + "# resealed but different\n")
+    manifest["sha256"]["submit.sh"] = hashlib.sha256(script.read_bytes()).hexdigest()
+    path.write_text(json.dumps(manifest))
+    result = subprocess.run(cmd, cwd=stage, env=env, text=True, capture_output=True)
+    assert result.returncode != 0 and "ValueError: submit.sh differs" in result.stderr
+
+
+@pytest.mark.parametrize("change,error", [
+    ("timeout", "profile launcher timeout_seconds differs from manifest"),
+    ("submit.sh", "submit.sh differs from manifest submission_command"),
+    ("submit_with_env.sh", "submit_with_env.sh differs from manifest credential_env"),
+])
+def test_boundary_rejects_resealed_launcher_before_dry_run(clean_boundary_job, tmp_path, monkeypatch, change, error):
+    from source_package import render_submit_script
+
+    job, _ = clean_boundary_job
+    stage, site = tmp_path / "stage", tmp_path / "site"
+    boundary_offline_dependencies(site)
+    manifest = job.stage_experiment(stage, run_id="review check", dependency_site=site)
+    if change == "timeout":
+        assert manifest["timeout_seconds"] == 600 and manifest["max_gpu_hours"] == pytest.approx(1 / 6)
+        args = shlex.split(manifest["submission_command"])
+        args[args.index("--timeout-seconds") + 1] = "3600"
+        manifest["submission_command"] = shlex.join(args)
+        script = stage / "submit.sh"
+        script.write_bytes(render_submit_script(manifest["submission_command"]).encode("utf-8"))
+    else:
+        script = stage / change
+        script.write_bytes(script.read_bytes().replace(b"\n", b"\r\n"))
+    manifest["sha256"][script.name] = hashlib.sha256(script.read_bytes()).hexdigest()
+    (stage / "manifest.json").write_text(json.dumps(manifest))
+
+    monkeypatch.delenv("CLOUD_ROOT")
+    monkeypatch.setattr(job, "dry_run", lambda *a, **kw: pytest.fail("unexpected dry run"))
+    with pytest.raises(ValueError, match=error):
+        job.verify(stage)
+    cmd = [sys.executable, "-B", str(stage / job.SCRIPTS / "boundary_probe_job.py"), "--stage", str(stage), "--verify"]
+    env = {**os.environ, "PYTHONOPTIMIZE": "1", "PYTHONPATH": f"{stage}:{stage / 'offline_site'}"}
+    result = subprocess.run(cmd, cwd=stage, env=env, text=True, capture_output=True)
+    assert result.returncode != 0 and f"ValueError: {error}" in result.stderr, result.stderr
 
 
 def test_clock_observation_uses_only_read_only_query_and_retains_raw_values(modules, monkeypatch):
