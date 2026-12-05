@@ -89,7 +89,8 @@ def test_version_table_declares_one_shape_for_every_version():
     # components that select their behavior by version today.
     assert {
         component for version in VLLM_VERSIONS.values() for component in version.variants
-    } == {"cudagraph_capture_sizes", "dp_finish_check", "dp_placement", "nixl_read_completion"}
+    } == {"cudagraph_capture_sizes", "dp_finish_check", "dp_placement", "nixl_read_completion",
+          "model_runner", "nixl_submission", "v2_row_rule"}
     registries = {
         "cudagraph_capture_sizes": CAPTURE_SIZE_RULES,
         "dp_finish_check": DP_FINISH_CHECKS,

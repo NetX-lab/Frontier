@@ -156,7 +156,7 @@ def step5_batch_workload(predictor, batch):
 
     config = predictor._model_config
     descriptor = batch.forward_start_descriptor
-    if getattr(predictor, "requires_forward_start_agreement", False):
+    if getattr(predictor, "uses_step5_role_measurement_families", False):
         from frontier.scheduler.utils.forward_start_agreement import ForwardStartDescriptor
 
         if not isinstance(descriptor, ForwardStartDescriptor):

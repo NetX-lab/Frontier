@@ -6,7 +6,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from frontier.config.config import MetricsConfig, RandomForrestExecutionTimePredictorConfig, ReplicaConfig
+from frontier.config.config import MetricsConfig, RandomForrestExecutionTimePredictorConfig, ReplicaConfig, VllmV1SchedulerConfig
 from frontier.execution_time_predictor.measurement_input_paths import (
     substitute_input_path,
     resolve_measurement_input_paths,
@@ -151,7 +151,7 @@ def test_manager_training_passes_each_roles_selected_moe_file(paths, tmp_path, m
     config.moe_kernel_only_input_file = "{CLUSTER_TYPE}/moe.kernel.csv"
     manager = ExecutionTimePredictionModelManager({role: SimpleNamespace(
         replica_config=replica, execution_time_predictor_config=config,
-        replica_scheduler_config=SimpleNamespace(block_size=16),
+        replica_scheduler_config=VllmV1SchedulerConfig(block_size=16),
         cc_backend_config=SimpleNamespace(get_name=lambda: "analytical"),
     ) for role in roles}, MetricsConfig(cache_dir=str(tmp_path)))
     for method in ("_get_measurement_types_for_cluster", "_get_compute_measurement_types_for_cluster"):

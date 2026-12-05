@@ -44,7 +44,7 @@ def _public_predictor(tmp_path, monkeypatch, *, role=ClusterType.PREFILL,
                       graph_mode="full_decode_only", native_kernel=False):
     """Construct the public predictor from independent labelled CPU families."""
     for name, value in (
-        ("SYS_ARCH", "co-location"), ("SIMULATION_MODE", "offline"),
+        ("VLLM_VERSION", "step-5-preview"), ("SYS_ARCH", "co-location"), ("SIMULATION_MODE", "offline"),
         ("USE_CUDA_GRAPH", False), ("DECODE_CUDA_GRAPH_MODE", graph_mode),
         ("KV_CONNECTOR", "none"), ("QUANTIZATION_MANAGER", None),
         ("CUDAGRAPH_CAPTURE_SIZES", [1, 2, 16, 32]), ("IS_MOE", None),
@@ -215,7 +215,7 @@ def test_normal_public_constructor_and_dense_ffn_stage(tmp_path, monkeypatch, ow
     if owner_scope == "dummy_first":
         return
     sink = _TraceStore()
-    store = MetricsStore(SimulationConfig(cluster_config=cluster, metrics_config=MetricsConfig(
+    store = MetricsStore(SimulationConfig(vllm_version="step-5-preview", cluster_config=cluster, metrics_config=MetricsConfig(
         output_dir=str(tmp_path / "reported_metrics"), write_metrics=True, store_plots=False,
         store_operation_metrics=True, enable_op_level_tracing=True,
         store_frontier_stage_batch_ledger=True,

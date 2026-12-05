@@ -29,7 +29,7 @@ def test_a_lone_lane_wakes_its_idle_sibling_engine_and_waits_for_its_dummy_forwa
     scheduler._forward_sync_state = ForwardSyncState()
     scheduler._replica_dp_size = 2
     scheduler._predictor = SimpleNamespace(
-        _num_layers_per_pipeline_stage=4, requires_forward_start_agreement=False,
+        _num_layers_per_pipeline_stage=4, uses_step5_role_measurement_families=False,
     )
     setattr(scheduler, f"_uses_shared_{sync_kind}_layer_path", lambda *_: True)
     sibling_engine = SimpleNamespace(engine_loop_idle=True)
@@ -56,8 +56,8 @@ def test_a_lone_lane_wakes_its_idle_sibling_engine_and_waits_for_its_dummy_forwa
         completed.append(kwargs["layer_id"])
         assert kwargs["cohort_batches"] == {0: batch, 1: dummy}
         # Both lanes arrive at the layer's device time, but the room opens
-        # only when the slower launch, from the later start, reached the layer.
-        assert kwargs["time"] == 0.5 + 8.0 * (kwargs["layer_id"] + 1) / 4
+        # only when both lanes have launched their share of this layer.
+        assert kwargs["time"] == 8.0 * (kwargs["layer_id"] + 1) / 4
         return []
 
     setattr(scheduler, f"_on_{sync_kind}_ep_wave_ready", wave_ready)

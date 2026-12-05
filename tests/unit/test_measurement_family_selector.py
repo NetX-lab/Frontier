@@ -303,7 +303,7 @@ def test_step5_attention_families_do_not_choose_pd_step_family() -> None:
     prefill_predictor = _make_predictor(ClusterType.PREFILL)
     decode_predictor = _make_predictor(ClusterType.DECODE)
     for predictor in (prefill_predictor, decode_predictor):
-        predictor.requires_forward_start_agreement = True
+        predictor.uses_step5_role_measurement_families = True
     batch = SimpleNamespace(num_prefill_tokens=0, num_decode_tokens=4)
 
     # Graph-replayed Step attention is CUDA_EVENT; the other operators of a

@@ -1,10 +1,11 @@
 """Bind admitted DP lanes before their first predictor call; timing stays in events."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from frontier.attention.step5_inputs import MRv2DummyDescriptor
 from frontier.config import global_vars
 from frontier.config.graph_policy import GRAPH_MODE_ORDER, graph_policy
+from frontier.config.vllm_versions import ModelRunner, STEP_V2
 from frontier.entities.batch import DecodeCudaGraphMetadata, DummyForwardBatch
 
 
@@ -18,135 +19,84 @@ class ForwardStartDescriptor:
     max_query_len: int | None
 
 
-def _query_lens(batch):
-    return (1,) if isinstance(batch, DummyForwardBatch) else tuple(batch.num_tokens)
+@dataclass(frozen=True)
+class ForwardDispatch:
+    """One engine's graph manager. A scheduled batch retains its local decision across PP stages."""
+
+    runner: ModelRunner
+    mode: str
+    capture_sizes: tuple
+    request_capacity: int
+    decode_width: int = 1
+    measured_step: bool = False
+
+    def dispatch(self, tokens, uniform, max_mode="FULL"):
+        return graph_policy(self.mode).dispatch(tokens, self.capture_sizes, uniform,
+            self.request_capacity, self.runner, max_mode=max_mode, decode_width=self.decode_width)
+
+    def snapshot(self, batch):
+        if isinstance(batch, DummyForwardBatch):
+            rows = [True]
+        else:
+            drafts = (batch.spec_decode_metadata.planned_draft_tokens_per_request
+                      if batch.spec_decode_metadata else [0] * batch.size)
+            rows = []
+            for req, context, tokens, draft in zip(batch.requests, batch.num_context_tokens, batch.num_tokens, drafts):
+                target = req.num_processed_tokens if req.is_recomputing else req.num_prefill_tokens
+                rows.append(self.runner.row_rule == "query_length" or context >= target or (
+                    self.runner.row_rule == "allow_one_token_prompt_extension" and context > 0 and tokens - draft == 1
+                ))
+        uniform = self.decode_width if all(rows) and all(q == self.decode_width for q in batch.num_tokens) else None
+        mode, width = self.dispatch(batch.total_num_tokens, uniform)
+        decode_rows = (sum(batch.request_is_decoding) if self.runner.name == "V1" and not isinstance(batch, DummyForwardBatch) else sum(rows))
+        metadata = DecodeCudaGraphMetadata(self.mode, mode, uniform is None, batch.total_num_tokens, width,
+            decode_rows, decode_rows + (width // self.decode_width - batch.size if mode == "FULL" else 0))
+        batch.forward_dispatch = self
+        batch.local_forward_metadata = metadata
+        return metadata
 
 
-def local_forward_mode(batch, *, request_capacity, capture_sizes):
-    """Graph mode one lane's forward resolves on its own, before the DP agreement."""
-    policy_name = global_vars.get_decode_cuda_graph_mode()
-    sizes = capture_sizes
-    if policy_name != "none" and not sizes:
-        raise ValueError(
-            "The DP forward-start agreement needs CUDA graph capture sizes, and vLLM "
-            f"{global_vars.get_vllm_version()} builds none for this engine; set "
-            "cudagraph_capture_sizes with at least one size within max_tokens_in_batch"
-        )
-    queries = _query_lens(batch)
-    uniform = isinstance(batch, DummyForwardBatch) or all(
-        query == 1 and (decoding or context > 0)
-        for query, decoding, context in zip(
-            queries, batch.request_is_decoding, batch.num_context_tokens,
-        )
-    )
-    mode, _ = graph_policy(policy_name).resolve_capture(
-        sum(queries), sizes, uniform_decode=uniform, request_capacity=request_capacity,
-    )
-    return mode
-
-
-def bind_forward_start(batches, *, group_id, request_capacity, capture_sizes):
-    """Apply native min-mode/local-eager-or-shared-capture semantics to a group."""
+def bind_forward_start(batches, *, group_id, request_capacity=None, capture_sizes=None):
+    """Bind the lowest mode. V2 exchanges raw counts; modern V1 exchanges padded counts."""
     local = []
     for batch in batches:
-        queries = _query_lens(batch)
-        local.append((
-            batch, sum(queries), len(queries),
-            local_forward_mode(
-                batch, request_capacity=request_capacity, capture_sizes=capture_sizes,
-            ),
-        ))
-    policy_name = global_vars.get_decode_cuda_graph_mode()
-    policy = graph_policy(policy_name)
-    sizes = capture_sizes
-    mode = min((row[-1] for row in local), key=GRAPH_MODE_ORDER.__getitem__)
-    width = max(row[1] for row in local)
-    if mode != "NONE":
-        mode, width = policy.resolve_capture(
-            width, sizes, uniform_decode=mode == "FULL", request_capacity=request_capacity,
-        )
-        if mode == "NONE":
-            raise ValueError("DP-agreed graph width has no capture bucket")
+        if request_capacity is not None:
+            # Standalone measured-Step pricing has no engine to take the snapshot.
+            dispatch = ForwardDispatch(STEP_V2, global_vars.get_decode_cuda_graph_mode(),
+                                       tuple(capture_sizes or ()), request_capacity, measured_step=True)
+            if dispatch.mode != "none" and not capture_sizes:
+                raise ValueError("The DP forward-start agreement needs CUDA graph capture sizes")
+            metadata = dispatch.snapshot(batch)
+        else:
+            dispatch = batch.forward_dispatch
+            metadata = batch.local_forward_metadata
+        local.append((batch, dispatch, metadata))
+    lowest = min((m.runtime_mode for _, _, m in local), key=GRAPH_MODE_ORDER.__getitem__)
+    widest = max(m.original_total_tokens if d.runner.name == "V2" else m.padded_total_tokens for _, d, m in local)
+    uniforms = {None if m.is_mixed_batch else d.decode_width for _, d, m in local}
+    uniform = uniforms.pop() if len(uniforms) == 1 else None
     bindings = []
-    for batch, tokens, requests, _ in local:
-        physical_tokens = tokens if mode == "NONE" else width
-        physical_requests = (
-            physical_tokens if mode == "FULL" else requests if mode == "NONE" else None
-        )
-        # No-MTP uniform FULL captures carry uniform_token_count=1 and raw
-        # max_query_len=None; PIECEWISE captures constrain neither field.
-        # gpu/cudagraph_utils.py:328-333 and dp_utils.py:155-210.
-        descriptor = ForwardStartDescriptor(
-            group_id, mode, physical_tokens, physical_requests,
-            1 if mode == "FULL" else None, None,
-        )
+    for batch, dispatch, metadata in local:
+        mode = lowest
+        if mode == "NONE":
+            width = metadata.original_total_tokens if dispatch.runner.name == "V2" else metadata.padded_total_tokens
+        else:
+            # V1 redispatches within the voted mode. V2 only vetoes capture
+            # on NONE, then queries its graph manager again at the shared width
+            # (v1/worker/gpu/dp_utils.py:80-90 upstream, 181-195 on Step).
+            ceiling = lowest if dispatch.runner.name == "V1" else "FULL"
+            mode, width = dispatch.dispatch(widest, uniform, ceiling)
+        requests = width // dispatch.decode_width if mode == "FULL" else batch.size
+        descriptor = ForwardStartDescriptor(group_id, mode, width, None if mode == "PIECEWISE" else requests,
+                                            uniform if mode == "FULL" else None, None)
         dummy = None
-        if isinstance(batch, DummyForwardBatch):
-            dummy = MRv2DummyDescriptor(
-                physical_tokens, physical_requests, mode.lower(), descriptor.max_query_len,
+        if dispatch.measured_step and isinstance(batch, DummyForwardBatch):
+            dummy = MRv2DummyDescriptor(width, descriptor.num_reqs, mode.lower(), None,
                 "MRv2 gpu/dp_utils.py:155-210; gpu/model_runner.py execute_dummy_batch InputBatch",
-                descriptor.uniform_token_count,
-            )
-        bindings.append((batch, descriptor, dummy, tokens, requests))
-    # Validate every split before changing any lane's runtime input.
-    for batch, descriptor, dummy, tokens, requests in bindings:
+                descriptor.uniform_token_count)
+        bindings.append((batch, descriptor, dummy, replace(metadata, runtime_mode=mode,
+            padded_total_tokens=width, padded_decode_batch_size=metadata.original_decode_batch_size + requests - batch.size)))
+    for batch, descriptor, dummy, metadata in bindings:
         batch.forward_start_descriptor = descriptor
-        if dummy is not None:
-            batch.mrv2_dummy_descriptor = dummy
-        batch.decode_cuda_graph_metadata = DecodeCudaGraphMetadata(
-            policy_name, mode, mode != "FULL", tokens,
-            descriptor.num_tokens, requests, descriptor.num_reqs or requests,
-        )
-
-
-def hold_forward_start(scheduler, stage, batch, *, time, replica_id, stage_id):
-    """Hold one admitted batch and resume all lanes through existing stage events."""
-    from frontier.events.replica_schedule_event import ReplicaScheduleEvent
-    from frontier.events.replica_stage_schedule_event import ReplicaStageScheduleEvent
-
-    context = scheduler.get_stage_execution_context(replica_id, stage_id)
-    if context.full_stage_capacity != scheduler._replica_dp_size:
-        raise ValueError("Step forward agreement requires full-stage capacity equal to attention DP")
-    lane_id = stage._replica_local_id
-    lane_id = 0 if lane_id is None else lane_id
-    stage.hold_forward_start(batch)
-    ready = context.arrive_forward_start(batch._stage_admission_ticket, lane_id)
-    stages = [
-        scheduler.get_replica_stage_scheduler(replica_id, lane, stage_id)
-        for lane in range(context.full_stage_capacity)
-    ]
-    if ready:
-        batches = [lane.held_forward_start_batch for lane in stages]
-        group = batch._forward_cohort_provisional_id
-        if any(
-            lane_batch is None or lane_batch._forward_cohort_provisional_id != group
-            for lane_batch in batches
-        ):
-            raise ValueError("forward start lanes must hold the same admitted group")
-        lane_scheduler = scheduler.get_replica_scheduler(replica_id, lane_id)
-        bind_forward_start(
-            batches, group_id=group,
-            request_capacity=lane_scheduler._config.batch_size_cap,
-            capture_sizes=lane_scheduler._cudagraph_capture_sizes,
-        )
-        context.resolve_forward_start()
-        return [
-            ReplicaStageScheduleEvent(
-                time, replica_id, stage_id, scheduler._cluster_type, lane._replica_local_id,
-            ) for lane in stages
-        ]
-    events = []
-    for lane_id, lane in enumerate(stages):
-        if lane.is_busy:
-            continue
-        if not lane.is_empty():
-            if context.claim_forward_start_wakeup(lane_id):
-                events.append(ReplicaStageScheduleEvent(
-                    time, replica_id, stage_id, scheduler._cluster_type, lane._replica_local_id,
-                ))
-        elif scheduler.get_replica_scheduler(replica_id, lane_id).engine_loop_idle:
-            if context.claim_forward_start_wakeup(lane_id):
-                events.append(ReplicaScheduleEvent(
-                    time, replica_id, scheduler._cluster_type, lane_id,
-                ))
-    return events
+        batch.mrv2_dummy_descriptor = dummy
+        batch.decode_cuda_graph_metadata = metadata

@@ -9,20 +9,25 @@
 | Component or setting | Under `v0.28.0` |
 | --- | --- |
 | DP placement of `VllmLoadBalancingClusterScheduler` | Scores each lane as `max(client_count * in_flight, waiting + running) + waiting * 6 * max(0, kv_usage - 0.5)` and picks the lowest score. The scan starts one lane later for each request, so ties rotate. A request keeps its lane until its terminal output, and each placement adds `client_count` to the lane's waiting count until the next load snapshot. |
-| CUDA Graph capture sizes | A given `--cudagraph_capture_sizes` list is deduplicated, cut at `max_num_batched_tokens` and sorted. Without one, the sizes are 1, 2, 4, then steps of 8 below 256 and steps of 16 from 256, up to `min(max_num_seqs * (1 + spec tokens) * 2, 512, max_num_batched_tokens)`. `max_num_batched_tokens` is added when it is within that ceiling. |
-| NIXL read completion | Each read goes through DECODE engine steps. The lane's next schedule pass claims the reserved request, the read is posted when that pass's step starts, and it is found complete at the start of a later step, whose output reports it. |
+| CUDA Graph capture sizes | The initial grid uses `--cudagraph_capture_sizes`, deduplicated, cut at `max_num_batched_tokens` and sorted. Without a list, the sizes are 1, 2, 4, then steps of 8 below 256 and steps of 16 from 256, up to `min(max_num_seqs * (1 + spec tokens) * 2, 512, max_num_batched_tokens)`. `max_num_batched_tokens` is added when it is within that ceiling. For speculative `FULL` graphs, the V1 runner rounds sizes up to multiples of `1 + spec tokens` and keeps those within the grid maximum. If none fit, it uses `1 + spec tokens` itself; startup fails if that width exceeds the maximum. |
+| NIXL read completion | Each read goes through DECODE engine steps. The lane's next schedule pass claims the reserved request, the stage-0 worker posts it at the launch instant and polls at the end of host launch. The finding output reports it on consumption, in issue order. An ordinary zero-token output posts and polls at one instant; synthetic dummy passes do neither. |
 | DP finish check | A MoE replica with attention DP above 1 runs its DP engines in waves. After every 32nd step of a wave, the engines wait in an all-reduce over the DP group, which ends the wave once no engine has unfinished requests. |
 | Collective scaling factors | None declared: every collective keeps its predicted time unless `collective_scaling_factors` is given ([CLI guide](../cli/README.md)). |
-| `--decode_cuda_graph_mode` | Default `full_and_piecewise` for co-location and PDD, where the mode applies. Allowed: `none`, `full_decode_only`, `piecewise`, `full_and_piecewise`. For DeepSeek-V4, `full_and_piecewise` is the V2 runner's graph manager, synchronized across DP lanes. |
+| `--decode_cuda_graph_mode` | Default `full_and_piecewise` for co-location and PDD, where the mode applies. Allowed: `none`, `full_decode_only`, `piecewise`, `full_and_piecewise`. For models served by V2, `full_and_piecewise` is the V2 runner's graph manager, synchronized across DP lanes. |
 | `kv_connector` | Default `none`. Allowed: `none`, `p2p_nccl`, `nixl`. A connector other than `none` requires `pd-disaggregation`. |
 | `--replica_config_moe_all2all_backend` | Unset, which gives the EP all-to-all dispatch, or `allgather_reducescatter`. |
 
 Two consequences of the graph-mode default:
 
-- Speculative decoding requires `--decode_cuda_graph_mode none`, so a speculative run under this version passes it explicitly.
+- Pass `--decode_cuda_graph_mode none` for speculative decoding unless using `--allow_spec_decode_cuda_graph_diagnostic` to compare graph modes.
 - DeepSeek-V4 stops when `full_and_piecewise` meets speculative decoding.
 
 With `allgather_reducescatter`, MoE dispatch is sequence parallel when the model keeps a full shared-expert copy on each rank (DeepSeek-V4) and the replica runs PP 1 with attention TP > 1, DP > 1 and EP > 1. In that case the attention TP ranks split their DP lane's tokens and gather and scatter them across TP x DP. Otherwise whole DP-lane token sets are gathered and scattered across attention DP, except that DeepSeek-V4 outside that case stops the run.
+
+Native runner selection is per model, platform and speculative method (`vllm/config/vllm.py:68–80,614–665,691–711`). Both runners block on the DP exchange before the connector and forward:
+
+- V1 prepares inputs first, agrees on the lowest graph mode and, for a graph, the largest locally padded width, then dispatches again within that mode (`vllm/v1/worker/gpu_model_runner.py:4055,4129,4289,4371,4390,4560`; `vllm/v1/worker/dp_utils.py:104,173`).
+- V2 updates requests, agrees on the lowest mode, maximum token count, matching uniform token count and maximum query length if all ranks supply one. An eager vote keeps each lane at its local count. Otherwise each lane dispatches again using its own request count and the agreed widths; the shared token bucket can select a different capture mode from a local vote. Input preparation and the connector follow (`vllm/v1/worker/gpu/model_runner.py:1408,1423,1456,1477,1634,1655`; `vllm/v1/worker/gpu/dp_utils.py:16,98`). V2 excludes still-prefilling rows from uniform decode.
 
 ## Measured data in the repository
 
@@ -65,5 +70,5 @@ Every case uses dummy timing. The cases check structure and lifecycle against th
 - There is no measured NIXL table, so `--kv_cache_transfer_config_type measured` stops at the first transfer under this version. Use the analytical transfer with `kv_connector nixl` and explicit values. The two DeepSeek-V4 PDD reference cases pass 126.2 Gbps and 0.0647 ms, as [Measured collective communication](measured-communication.md) describes.
 - In `h200_dgx/summary.csv` the eager TP all-reduce is measured at 8,192 B and 50,331,648 B only. The measured backend interpolates on the log-log line between the two points, which prices the sizes between them high. In DeepSeek-V4 this all-reduce runs once per step, and the excess stays below 0.3% of an eager step. The graph rows of that file cover seven sizes, and the H800 eager curve has twelve.
 - A group size without rows, or a payload outside a curve's measured byte range, stops a measured-collective run with `MeasuredCCOutOfRangeError`; there is no extrapolation.
-- The capture sizes leave out `max_cudagraph_capture_size`, the interactivity performance mode, compilation sequence parallelism, and the V1 runner's rounding under speculative decoding with FULL graphs.
+- The initial grid omits `max_cudagraph_capture_size`, interactivity performance mode and compilation sequence parallelism. These limits apply before V1 rounds speculative `FULL` sizes to multiples of `1 + spec tokens`.
 - vLLM derives the number of batches in flight from async scheduling, which v0.28.0 turns on by default. Frontier takes it as the replica scheduler input `async_scheduling`, which is off by default and covers only some scheduler configurations (see `docs/cli/README.md`).

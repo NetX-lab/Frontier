@@ -122,7 +122,7 @@ def test_schedule_publishes_root_operation_and_actual_trace_proof(tmp_path, expa
                             attn_tensor_parallel_size=8, attn_dp=1,
                             moe_tensor_parallel_size=8, moe_expert_parallel_size=1)
     cluster = ClusterConfig(replica_config=replica)
-    config = SimulationConfig(cluster_config=cluster, metrics_config=MetricsConfig(
+    config = SimulationConfig(cluster_config=cluster, vllm_version="step-5-preview", metrics_config=MetricsConfig(
         output_dir=str(tmp_path), write_metrics=True, store_plots=False,
         store_operation_metrics=True, enable_op_level_tracing=True,
         enable_per_layer_expansion=expand, num_requests_to_trace_per_layer=1,

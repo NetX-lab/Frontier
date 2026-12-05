@@ -118,6 +118,8 @@ from frontier.config.replica_scheduler_config import (
     Sj2qPenaltyOnlySchedulerConfig,
     VllmSchedulerConfig,
     VllmV1SchedulerConfig,
+    resolve_replica_scheduler_config,
+    uses_vllm_v1_engine_scheduler,
 )
 from frontier.config.metrics_config import MetricsConfig
 from frontier.config.speculative_decoding_config import SpeculativeDecodingConfig
@@ -212,8 +214,8 @@ class SimulationConfig(ABC):
             "Use full_decode_only to pad pure decode batches only, piecewise "
             "to model segmented CUDA graphs with eager attention, and "
             "full_and_piecewise to select FULL for uniform decode and PIECEWISE "
-            "for other captured batches. DeepSeek V4 dispatches full_and_piecewise "
-            "as the vLLM V2 runner's FULL_AND_PIECEWISE graph manager, "
+            "for other captured batches. Models using the V2 runner dispatch "
+            "through its graph manager, "
             "synchronized across DP lanes. If not set, the mode is the selected "
             "vllm_version's default where it is active, and none elsewhere.",
             "choices": list(setting_values("decode_cuda_graph_mode")),
@@ -458,6 +460,8 @@ class SimulationConfig(ABC):
             self.allow_spec_decode_cuda_graph_diagnostic,
         )
 
+        self._resolve_replica_graph_modes()
+
         # Initialize global IS_MOE flag from model configuration
         # This must be done early, before any code checks is_moe
         # The IS_MOE flag is determined SOLELY by model architecture (model_config.is_moe),
@@ -701,6 +705,32 @@ class SimulationConfig(ABC):
         if self.use_cuda_graph or self.sys_arch == "pd-af-disaggregation":
             return "none"
         return setting_default(self.vllm_version, "decode_cuda_graph_mode")
+
+    def _resolve_replica_graph_modes(self):
+        from frontier.config.graph_policy import (
+            engine_capture_sizes, graph_policy, resolve_replica_graph_mode, rounded_full_sizes,
+        )
+        from frontier.config.vllm_versions import resolve_model_runner
+
+        cluster = self.cluster_config
+        for replica in _role_replica_configs(cluster):
+            if self.sys_arch != "co-location" and replica is cluster.replica_config:
+                continue
+            cluster_type = ClusterType.from_str(replica.cluster_prefix or "monolithic")
+            limits = resolve_replica_scheduler_config(cluster, cluster_type)
+            runner = resolve_model_runner(self.vllm_version, replica)
+            if (runner.name != "V2" and not cluster.execution_time_predictor_config.enable_dummy_mode
+                    and any(spec.family_id == "step5_attention" for spec in replica.model_config.get_layer_attention_specs())):
+                raise ValueError("Measured step5_attention requires the V2 model runner")
+            mode = resolve_replica_graph_mode(self.vllm_version, replica, limits.block_size, self.decode_cuda_graph_mode)
+            spec = replica.speculative_decoding_config
+            if (uses_vllm_v1_engine_scheduler(limits) and not runner.legacy
+                    and runner.name == "V1" and spec.enabled
+                    and graph_policy(mode).uniform_decode == "FULL"):
+                rounded_full_sizes(engine_capture_sizes(replica, limits, spec.num_speculative_tokens),
+                                   1 + spec.num_speculative_tokens, v1=True)
+            replica.model_runner = runner
+            replica.resolved_decode_cuda_graph_mode = mode
 
     def _validate_version_settings(self) -> None:
         """Check the child-config settings whose values the version decides."""

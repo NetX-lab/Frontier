@@ -47,7 +47,7 @@ def train_dsv4_for_manager(manager, cluster_type, cluster_config, linear, attent
                           "model_architecture_profile": replica.model_config.get_model_architecture_profile().profile_id},
     )
     paths = manager.get_training_file_paths(cluster_type)
-    return train_dsv4_models(replica.model_config, replica, cluster_config.replica_scheduler_config.block_size,
+    return train_dsv4_models(replica.model_config, replica, manager._scheduler_config_for_cluster(cluster_type).block_size,
                              linear, attention, moe, [paths[f"{stem}_input_file"] for stem in ENGINE_STEP_TABLE_STEMS], fit)
 
 

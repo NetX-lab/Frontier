@@ -480,6 +480,22 @@ def _normalize_step5_text_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
     return cfg
 
 
+def _expert_count(config, source):
+    counts = {key: config[key] for key in (
+        "num_experts", "moe_num_experts", "n_routed_experts", "num_local_experts",
+    ) if key in config}
+    for key, count in counts.items():
+        if type(count) is not int or count < 0:
+            raise ValueError(f"{key} must be a non-negative int in {source}: {count!r}")
+    if len(set(counts.values())) > 1:
+        raise ValueError(f"Conflicting expert counts in {source}: {counts}")
+    count = next(iter(counts.values()), 0)
+    if not count and any(b.get("block_type") == "moe" and b.get("n_routed_experts")
+                         for b in (config.get("block_configs") or ())):
+        raise ValueError(f"Expert count only in block_configs is unsupported in {source}")
+    return count
+
+
 @dataclass
 class BaseModelConfig(BaseFixedConfig):
     num_layers: int
@@ -653,6 +669,8 @@ class BaseModelConfig(BaseFixedConfig):
 
     def __post_init__(self):
         """Validate model configuration after initialization."""
+        if type(self.num_experts) is not int or self.num_experts < 0 or self.num_experts == 1:
+            raise ValueError(f"Unsupported num_experts={self.num_experts!r}: expected zero or an integer > 1")
         if self.model_type is not None:
             self.model_type = str(self.model_type).lower()
         if self.model_architecture_profile is not None:
@@ -948,15 +966,9 @@ class BaseModelConfig(BaseFixedConfig):
         with open(file_path, "r", encoding="utf-8") as f:
             cfg = _normalize_hf_text_config(json.load(f))
 
-        num_experts = cfg.get("num_experts", cfg.get("n_routed_experts", 0))
-        if type(num_experts) is not int or num_experts < 0:
-            raise ValueError(f"num_experts must be a non-negative int in {file_path}")
-        if (
-            "num_experts" in cfg
-            and "n_routed_experts" in cfg
-            and cfg["num_experts"] != cfg["n_routed_experts"]
-        ):
-            raise ValueError(f"Conflicting expert counts in {file_path}")
+        num_experts = _expert_count(cfg, file_path)
+        if num_experts == 1:
+            raise ValueError(f"num_experts=1 is unsupported in {file_path}")
         is_moe = num_experts > 1
 
         # Required fields (fail fast)

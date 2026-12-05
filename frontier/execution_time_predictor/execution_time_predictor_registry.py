@@ -39,6 +39,20 @@ class ExecutionTimePredictorRegistry(BaseRegistry):
         return ExecutionTimePredictorType.from_str(key_str)
 
     @classmethod
+    def get_for_cluster(cls, role: ClusterType, role_config: ClusterConfig, **kwargs) -> BaseExecutionTimePredictor:
+        """Construct the predictor with the same scheduler limits as this role's lanes."""
+        from frontier.config.replica_scheduler_config import resolve_replica_scheduler_config
+
+        return cls.get(
+            role_config.execution_time_predictor_config.get_type(),
+            predictor_config=role_config.execution_time_predictor_config,
+            replica_config=role_config.replica_config,
+            replica_scheduler_config=resolve_replica_scheduler_config(role_config, role),
+            cluster_type=role,
+            **kwargs,
+        )
+
+    @classmethod
     def get(
         cls,
         predictor_type: str,

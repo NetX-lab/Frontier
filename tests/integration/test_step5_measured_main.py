@@ -436,7 +436,7 @@ def test_corrected_shapes_fit_and_match_actual_agreed_batch_keys(tmp_path, monke
                 str(tmp_path / "absent_linear.csv"), str(path), set())
     predictor = _predictor(model, models, method)
     predictor._step5_max_model_len = 7168
-    predictor.requires_forward_start_agreement = True
+    predictor.uses_step5_role_measurement_families = True
     source = {tuple(step5_row_features(row)[name] for name in STEP5_FEATURE_COLUMNS): row for row in rows}
     for pair in batches:
         for batch in pair:

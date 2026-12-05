@@ -43,7 +43,7 @@ CPU_FIELDS = (
 def inputs(monkeypatch, tmp_path):
     monkeypatch.chdir(REPO)
     for name, value in (
-        ("SYS_ARCH", "co-location"), ("SIMULATION_MODE", "offline"),
+        ("VLLM_VERSION", "step-5-preview"), ("SYS_ARCH", "co-location"), ("SIMULATION_MODE", "offline"),
         ("USE_CUDA_GRAPH", False), ("DECODE_CUDA_GRAPH_MODE", "none"),
         ("KV_CONNECTOR", "none"), ("QUANTIZATION_MANAGER", None),
         ("CUDAGRAPH_CAPTURE_SIZES", None),
@@ -230,7 +230,8 @@ def test_merge_then_fp32_tp_reduction_has_one_phase_and_one_ledger_owner(inputs)
     names = Counter(name for phase in ("pre_dispatch", "routed_compute", "post_combine")
                     for _, name, _ in layer.moe_phase_operator_times(phase))
     assert names["step5_ffn_merge"] == names["moe_tensor_parallel_allreduce"] == 1
-    cluster = ClusterConfig(replica_config=inputs["replica_config"])
+    cluster = ClusterConfig(replica_config=inputs["replica_config"],
+                            execution_time_predictor_config=inputs["predictor_config"])
     store = MetricsStore(SimulationConfig(
         cluster_config=cluster, metrics_config=replace(inputs["metrics_config"], write_metrics=False),
     ), {ClusterType.MONOLITHIC: cluster})
@@ -252,7 +253,8 @@ class TraceSink:
 def test_actual_metrics_preserve_layer_precision_fusion_and_trace_totals(inputs, expand, graph):
     source_batch = batch("decode", 4105, 1, graph, 8)
     stage = predict(RandomForrestExecutionTimePredictor(**inputs), source_batch)
-    cluster = ClusterConfig(replica_config=inputs["replica_config"])
+    cluster = ClusterConfig(replica_config=inputs["replica_config"],
+                            execution_time_predictor_config=inputs["predictor_config"])
     config = SimulationConfig(
         cluster_config=cluster, metrics_config=replace(
             inputs["metrics_config"], write_metrics=False, store_plots=False,
@@ -340,7 +342,7 @@ def test_metrics_catalog_uses_existing_registry_and_does_not_label_legacy_as_ste
         monkeypatch.setattr(global_vars, "IS_MOE", None)
         monkeypatch.setattr(global_vars, "_IS_MOE_INITIALIZED", False)
         replica = inputs["replica_config"] if expected_step else ReplicaConfig(model_name=name)
-        cluster = ClusterConfig(replica_config=replica)
+        cluster = ClusterConfig(replica_config=replica, execution_time_predictor_config=inputs["predictor_config"])
         store = MetricsStore(SimulationConfig(
             cluster_config=cluster, metrics_config=replace(inputs["metrics_config"], write_metrics=False),
         ), {ClusterType.MONOLITHIC: cluster})
@@ -411,7 +413,6 @@ def test_first_serving_event_includes_input_scope_and_preserves_launch_start(inp
         source_batch.requests[0]._is_prefill_complete = True
     stage_scheduler = SimpleNamespace(
         is_busy=False, get_queue_batches=Mock(return_value=[source_batch]),
-        take_forward_start_batch=Mock(return_value=None),
         pop_batch_if_not_busy=Mock(return_value=source_batch),
         consume_last_stale_drops=Mock(return_value=[]), _execution_time_predictor=predictor,
     )
@@ -441,7 +442,8 @@ def test_stage_and_wave_share_one_cached_layer_metadata_owner(inputs, monkeypatc
     from frontier.scheduler.utils.expert_parallel import EPWaveLaneTiming
 
     step_layer = predict(RandomForrestExecutionTimePredictor(**inputs), batch("decode", 4105, 1)).layer_execution_times[7]
-    cluster = ClusterConfig(replica_config=inputs["replica_config"])
+    cluster = ClusterConfig(replica_config=inputs["replica_config"],
+                            execution_time_predictor_config=inputs["predictor_config"])
     store = MetricsStore(SimulationConfig(
         cluster_config=cluster, metrics_config=replace(
             inputs["metrics_config"], write_metrics=False, enable_op_level_tracing=True,

@@ -111,7 +111,7 @@ def prepare_ep_wave_inputs(
         if all(native_bound) else
         any(source_batch.decode_cuda_graph_metadata is not None for source_batch in lane_batches)
     )
-    if shared_padding:
+    if shared_padding and not all(native_bound):
         lane_compute_tokens = [max(lane_compute_tokens)] * len(lane_batches)
     aggregate_batch = (
         sample_batch

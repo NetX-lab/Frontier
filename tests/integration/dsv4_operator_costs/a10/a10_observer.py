@@ -172,10 +172,13 @@ class ForwardObserver:
             return call
 
         def sync_wrapper(original):
-            def call(scheduler, replica_id, batches):
+            def call(scheduler, replica_id, stage_id, layer_id, room):
+                batches = room["batches"]
+                if not any(getattr(b, "_first_layer_pricing_deferred", False) for b in batches.values()):
+                    return original(scheduler, replica_id, stage_id, layer_id, room)
                 local = {lane: {**batch_shape(batch), "desired_mode": batch.get_decode_cuda_graph_runtime_mode()}
                          for lane, batch in batches.items()}
-                result = original(scheduler, replica_id, batches)
+                result = original(scheduler, replica_id, stage_id, layer_id, room)
                 widths = [batch.get_effective_total_tokens_for_compute(scheduler._cluster_type)
                           for _, batch in sorted(batches.items())]
                 for lane, batch in batches.items():
@@ -290,7 +293,7 @@ class ForwardObserver:
             return call
 
         install(VLLMv1EngineReplicaScheduler, "on_schedule", schedule_wrapper)
-        install(dp_dummy_forward, "_synchronize_dp_descriptors", sync_wrapper)
+        install(dp_dummy_forward, "resolve_first_layer_inputs", sync_wrapper)
         install(SklearnMoEExecutionTimePredictor, "predict_stage_execution_time", predict_wrapper)
         install(BaseClusterScheduler, "_prepare_moe_ep_wave_plan", wave_wrapper)
         install(BaseClusterScheduler, "_get_shared_ep_phase_times_ms", phases_wrapper, static=True)

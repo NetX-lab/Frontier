@@ -24,10 +24,11 @@ from frontier.scheduler.replica_scheduler.vllm_v1_iteration_policy import (
     IterationSchedulingPolicy,
 )
 from frontier.scheduler.utils.dp_dummy_forward import (
-    _synchronize_dp_descriptors,
     defer_first_layer,
     resolve_first_layer_inputs,
 )
+from frontier.config.vllm_versions import UPSTREAM_V2, resolve_model_runner
+from frontier.scheduler.utils.forward_start_agreement import ForwardDispatch, bind_forward_start
 from frontier.types import ClusterType
 
 FIXTURE = json.loads(
@@ -49,6 +50,7 @@ def v4_config():
 
 @pytest.fixture
 def native_graphs(monkeypatch):
+    monkeypatch.setattr(global_vars, "VLLM_VERSION", "v0.28.0")
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
 
 
@@ -57,7 +59,7 @@ def policy(cluster_type=ClusterType.DECODE):
     owner._cluster_type = cluster_type
     owner._max_num_running_reqs = FIXTURE["max_full_num_reqs"]
     owner._cudagraph_capture_sizes = FIXTURE["capture_sizes"]
-    owner._replica_config = SimpleNamespace(model_config=V4_MODEL)
+    owner._replica_config = SimpleNamespace(model_config=V4_MODEL, model_runner=UPSTREAM_V2)
     return owner
 
 
@@ -74,6 +76,8 @@ class RecordedLane:
     """A DP lane known only through the native all-reduce vectors."""
 
     def __init__(self, size, metadata):
+        self.forward_dispatch = ForwardDispatch(UPSTREAM_V2, "full_and_piecewise", tuple(FIXTURE["capture_sizes"]), FIXTURE["max_full_num_reqs"])
+        self.local_forward_metadata = metadata
         self.size = size
         self.decode_cuda_graph_metadata = metadata
 
@@ -130,7 +134,7 @@ def test_synchronization_reproduces_every_recorded_descriptor(native_graphs):
         ]
         assert all(lane.size == lane.decode_cuda_graph_metadata.original_total_tokens
                    for lane in uniform_lanes)
-        _synchronize_dp_descriptors(owner, 0, lanes)
+        bind_forward_start(lanes.values(), group_id=0)
         recorder = lanes[row["recording_dp_rank"]]
         widths = [
             lane.decode_cuda_graph_metadata.get_effective_total_tokens_for_compute()
@@ -219,7 +223,7 @@ def synchronized_forward(lanes, cluster_type=ClusterType.DECODE):
         lane._cluster_type = cluster_type
         lane.decode_cuda_graph_metadata = owner._build_decode_cuda_graph_metadata(lane)
     native = native_tuples(lanes)
-    _synchronize_dp_descriptors(lane_scheduler(owner), 0, lanes)
+    bind_forward_start(lanes.values(), group_id=0)
     for row in native:
         assert [lane.get_decode_cuda_graph_runtime_mode() for lane in lanes.values()] == (
             [row["descriptor_mode"]] * len(lanes)
@@ -357,7 +361,7 @@ def rendezvous_room(lanes, cluster_type=ClusterType.DECODE):
         _config=v4_config(),
         _predictor=SimpleNamespace(
             _num_layers_per_pipeline_stage=4, predict_stage_execution_time=predict,
-            requires_forward_start_agreement=False,
+            uses_step5_role_measurement_families=False,
         ),
         get_pipeline_stage_layer_bounds=lambda stage_id, num_layers: (0, num_layers),
     )
@@ -434,7 +438,13 @@ def test_only_real_prefill_lanes_extend_the_prefill_ledger():
     "deepseek-ai/DeepSeek-V4-Flash", "stepfun-ai/Step-5-Preview",
 ])
 @pytest.mark.parametrize("version", ["v0.10.2", "v0.28.0", "step-5-preview"])
-def test_lanes_keep_their_own_launch_start_through_the_room(monkeypatch, model_name, version):
+@pytest.mark.parametrize("preps,launches,attention,layers,end", [
+    ((2, 1), (4, 0), 10, 4, .112),  # device arrivals bind
+    ((0, 2), (10, 1), 0, 1, .110),  # crossed maxima: not .112
+    ((0, 2), (1, 10), 0, 1, .112),  # same lane has both maxima
+])
+def test_lanes_keep_their_own_launch_start_through_the_room(monkeypatch, model_name, version,
+                                                            preps, launches, attention, layers, end):
     """Every model and version prepares each lane after the same DP rendezvous."""
     from frontier.scheduler.cluster_scheduler.round_robin_cluster_scheduler import (
         RoundRobinClusterScheduler,
@@ -445,7 +455,7 @@ def test_lanes_keep_their_own_launch_start_through_the_room(monkeypatch, model_n
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "none")
     monkeypatch.setattr(global_vars, "VLLM_VERSION", version)
     real, dummy = decode_lane(4), dummy_lane()
-    costs = {id(real): (0.0, 10.0, 2.0, 4.0), id(dummy): (0.0, 10.0, 1.0, 0.0)}
+    costs = {id(b): (0., attention, p, duration) for b, p, duration in zip((real, dummy), preps, launches)}
 
     def predict(batch, *args, **kwargs):
         pre_dp, attention, preparation, launch = costs[id(batch)]
@@ -458,16 +468,20 @@ def test_lanes_keep_their_own_launch_start_through_the_room(monkeypatch, model_n
 
     scheduler = object.__new__(RoundRobinClusterScheduler)
     scheduler._cluster_type = ClusterType.DECODE
-    scheduler._config = SimpleNamespace(
-        vllm_version=version,
-        replica_config=SimpleNamespace(model_config=BaseModelConfig.create_from_name(model_name)),
-    )
+    replica = SimpleNamespace(model_config=BaseModelConfig.create_from_name(model_name),
+                              device_config=SimpleNamespace(gpu_platform="cuda"), num_pipeline_stages=1)
+    scheduler._config = SimpleNamespace(vllm_version=version, replica_config=replica)
+    runner = resolve_model_runner(version, replica)
+    if not runner.legacy:
+        dispatch = ForwardDispatch(runner, "none", (), 16)
+        for batch in (real, dummy):
+            batch.decode_cuda_graph_metadata = dispatch.snapshot(batch)
     initialize_sync_waiting_rooms(scheduler)
     scheduler._forward_sync_state = ForwardSyncState()
     scheduler._replica_dp_size = 2
     scheduler._predictor = SimpleNamespace(
-        _num_layers_per_pipeline_stage=4, predict_stage_execution_time=predict,
-        requires_forward_start_agreement=False,
+        _num_layers_per_pipeline_stage=layers, predict_stage_execution_time=predict,
+        uses_step5_role_measurement_families=False,
     )
     scheduler._uses_shared_decode_layer_path = lambda *_: True
     scheduler._replica_schedulers = {
@@ -485,10 +499,10 @@ def test_lanes_keep_their_own_launch_start_through_the_room(monkeypatch, model_n
         assert event.time == entry
     for lane_id, (batch, entry) in entries.items():
         scheduler.on_decode_sync(entry, 0, 0, batch, lane_id, "pre_moe", 0, 0.0)
-    assert real._forward_launch_start_time == pytest.approx(0.102)
-    assert dummy._forward_launch_start_time == pytest.approx(0.101)
-    # Device arrival 0.112 s; the launch bound, 0.102 + 1/4 * 4 ms, is earlier.
-    assert waves == [pytest.approx(0.112)]
+    for batch, prep in zip((real, dummy), preps):
+        assert (batch.forward_start_descriptor is None) == runner.legacy
+        assert batch._forward_launch_start_time == pytest.approx(.1 + prep / 1000)
+    assert waves == [pytest.approx(end)]
 
 
 def validation_owner(model_name, *, spec_decode=False):

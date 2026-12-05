@@ -8,7 +8,9 @@
 
 The fork follows the v0.28.0 line. It shares the DP placement, the NIXL read completion and every setting with [`v0.28.0`](vllm-v0.28.0.md), including the `full_and_piecewise` graph-mode default and the explicit `--decode_cuda_graph_mode none` that speculative decoding needs.
 
-Three things differ: the capture sizes, the DP finish check and one collective scaling factor.
+The default runner is V2 (`vllm/config/vllm.py:704–741`). Its blocking DP exchange agrees on the same four quantities as upstream V2: the lowest mode, largest token count, a common uniform width and the maximum query length when present on all lanes. Eager lanes keep their own counts. The runner updates requests, dispatches and synchronizes, prepares inputs, then enters the connector (`vllm/v1/worker/gpu/model_runner.py:1746,1763,1810,1839,2030,2055`; `vllm/v1/worker/gpu/dp_utils.py:44,213`). A one-token prompt extension with existing context can participate in uniform decode. Medusa uses V1: the worker prepares inputs, checks uniform query length and excludes prefilling rows, then coordinates locally padded widths and graph modes before entering the connector (`vllm/v1/worker/gpu_model_runner.py:3896,3989,4031,4280,4302,4475`; `vllm/v1/worker/dp_utils.py:122,190`).
+
+A stage-0 forwarding output stores its asynchronous NIXL load arguments at launch and submits the READ immediately before polling at the end of host launch (`vllm/v1/worker/gpu/kv_connector.py:78–92,128–142`). A zero-token ordinary output runs both phases at one instant. The finding output reports the READ on consumption; synthetic dummy passes have no connector step.
 
 Without a given `--cudagraph_capture_sizes` list, the sizes are the v0.28.0 sizes plus the widths of uniform decode batches. With speculative tokens, these widths are the request-count grid times the decode query length `1 + spec tokens`, up to `min(max_num_seqs * (1 + spec tokens) * 2, 512)`. Without speculative tokens, the added width is `max_num_seqs` when it is at most 512. Widths above `max_num_batched_tokens` are dropped. A given list is treated as under v0.28.0.
 

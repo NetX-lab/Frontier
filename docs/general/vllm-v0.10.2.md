@@ -16,6 +16,8 @@
 | `kv_connector` | Default `none`. Allowed: `none`, `p2p_nccl`. NIXL is not available. |
 | `--replica_config_moe_all2all_backend` | Only the unset value. MoE dispatch is the EP all-to-all. |
 
+The only native runner is V1. In `vllm/v1/worker/gpu_model_runner.py`, `execute_model` (2240) prepares inputs (2286); `_preprocess` (1971–2005, called at 2301) applies local graph padding and `get_dp_padding` (1907–1930). Outside eager mode, multiple DP ranks use the blocking token-count all-reduce (`vllm/forward_context.py:73–91`) and pad to the largest count. Each rank chooses its own graph mode afterward (2304–2312); the connector wraps the forward (2431). `_dummy_run` (3099, 3135) follows the same padding rule. Frontier keeps its legacy approximation: real lanes retain their local dispatch; dummy lanes follow the group’s minimum mode and widest graph width. A dummy starts with one token, and capture sizes are not rounded.
+
 ## Measured data in the repository
 
 Everything sits under `data/profiling/vllm/v0.10.2/`. There is no `network/` directory: the Vidur-era network tables of `main` were removed when the data moved here. So the `measured` and `vidur` communication backends have no default input under this version.

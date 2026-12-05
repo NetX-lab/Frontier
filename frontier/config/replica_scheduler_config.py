@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Optional
+import copy
+from dataclasses import dataclass, field, fields, is_dataclass, replace
+from typing import Any, Optional
 
 from frontier.config.base_poly_config import BasePolyConfig
-from frontier.types import ReplicaSchedulerType
+from frontier.types import ClusterType, ReplicaSchedulerType
 
 
 @dataclass
@@ -751,3 +752,120 @@ class SglangSchedulerConfig(VllmV1SchedulerConfig):
     @staticmethod
     def get_type():
         return ReplicaSchedulerType.SGLANG
+
+
+_CLUSTER_PREFIX = {
+    ClusterType.PREFILL: "prefill",
+    ClusterType.DECODE: "decode",
+    ClusterType.DECODE_ATTN: "decode_attn",
+    ClusterType.DECODE_FFN: "decode_ffn",
+}
+
+_SCHEDULER_TYPES = {
+    "vllm": ReplicaSchedulerType.VLLM,
+    "vllm_v1": ReplicaSchedulerType.VLLM_V1,
+    "sj2q_fastserve_lite": ReplicaSchedulerType.SJ2Q_FASTSERVE_LITE,
+    "sj2q_penalty_only": ReplicaSchedulerType.SJ2Q_PENALTY_ONLY,
+    "sj2q_bounded_carryover": ReplicaSchedulerType.SJ2Q_BOUNDED_CARRYOVER,
+    "sglang": ReplicaSchedulerType.SGLANG,
+    "orca": ReplicaSchedulerType.ORCA,
+    "sarathi": ReplicaSchedulerType.SARATHI,
+    "lightllm": ReplicaSchedulerType.LIGHTLLM,
+    "faster_transformer": ReplicaSchedulerType.FASTER_TRANSFORMER,
+}
+
+VLLM_V1_ENGINE_SCHEDULER_TYPES = frozenset({
+    ReplicaSchedulerType.VLLM_V1,
+    ReplicaSchedulerType.SGLANG,
+    ReplicaSchedulerType.SJ2Q_FASTSERVE_LITE,
+    ReplicaSchedulerType.SJ2Q_PENALTY_ONLY,
+    ReplicaSchedulerType.SJ2Q_BOUNDED_CARRYOVER,
+})
+
+
+def uses_vllm_v1_engine_scheduler(scheduler: Any) -> bool:
+    """Whether a scheduler config or type runs on VLLMv1EngineReplicaScheduler."""
+    if scheduler is None:
+        return False
+    scheduler_type = scheduler if isinstance(scheduler, ReplicaSchedulerType) else scheduler.get_type()
+    return scheduler_type in VLLM_V1_ENGINE_SCHEDULER_TYPES
+
+
+PHASE_AWARE_THINKING_PROFILE_ROLES = frozenset({
+    ClusterType.MONOLITHIC,
+    ClusterType.PREFILL,
+})
+
+
+def supports_phase_aware_thinking_profile(role: ClusterType) -> bool:
+    """Whether a cluster role applies phase-aware thinking scheduler overrides."""
+    return role in PHASE_AWARE_THINKING_PROFILE_ROLES
+
+
+_OVERRIDE_FIELDS = (
+    "batch_size_cap",
+    "max_tokens_in_batch",
+    "enable_chunked_prefill",
+    "long_prefill_token_threshold",
+    "num_blocks",
+    "block_size",
+    "watermark_blocks_fraction",
+    "async_scheduling",
+)
+
+
+def resolve_replica_scheduler_config(config: Any, cluster_type: ClusterType) -> Any:
+    """Return a copied scheduler config with cluster-local overrides applied.
+
+    The role config is rebuilt with ``dataclasses.replace`` so that its
+    ``__post_init__`` checks the values the role actually runs with.
+    """
+
+    base_config = config.replica_scheduler_config
+    prefix = _CLUSTER_PREFIX.get(cluster_type)
+    if prefix is None:
+        return copy.deepcopy(base_config)
+
+    type_field = f"{prefix}_replica_scheduler_config_type"
+    override_type_name = (
+        getattr(config, type_field, None)
+        if hasattr(config, type_field)
+        else None
+    )
+    role_values = {}
+    if override_type_name is None:
+        cluster_config = copy.deepcopy(base_config)
+    else:
+        try:
+            override_type = _SCHEDULER_TYPES[override_type_name.lower()]
+        except KeyError as exc:
+            raise ValueError(
+                f"Invalid scheduler type '{override_type_name}' for {cluster_type.name}. "
+                f"Valid options: {list(_SCHEDULER_TYPES)}"
+            ) from exc
+        cluster_config = BaseReplicaSchedulerConfig.create_from_type(override_type)
+        if not is_dataclass(base_config) or not is_dataclass(cluster_config):
+            raise TypeError(
+                "Replica scheduler configs must be dataclasses for field-copy behavior"
+            )
+        base_names = {field.name for field in fields(base_config)}
+        cluster_names = {field.name for field in fields(cluster_config)}
+        for field_name in sorted(base_names & cluster_names):
+            role_values[field_name] = getattr(base_config, field_name)
+
+    for field_name in _OVERRIDE_FIELDS:
+        config_name = f"{prefix}_replica_scheduler_config_{field_name}"
+        if hasattr(config, config_name):
+            value = getattr(config, config_name)
+            if value is not None and hasattr(cluster_config, field_name):
+                role_values[field_name] = value
+    if is_dataclass(cluster_config):
+        cluster_config = replace(cluster_config, **role_values)
+    elif role_values:
+        for field_name, value in role_values.items():
+            setattr(cluster_config, field_name, value)
+    if cluster_type == ClusterType.PREFILL and isinstance(
+        cluster_config, VllmV1SchedulerConfig
+    ):
+        cluster_config.validate_final_prefill_reserve()
+    return cluster_config

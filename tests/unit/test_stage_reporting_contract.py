@@ -399,12 +399,12 @@ def test_ep_and_attention_share_source_batch_expansion_decision(tmp_path, wave_f
     )
     replica = store._cluster_configs[ClusterType.MONOLITHIC].replica_config
     replica.model_config = replace(replica.model_config, is_moe=True,
-                                   num_experts=1, num_experts_per_tok=1)
+                                   num_experts=2, num_experts_per_tok=1)
     request = Request(arrived_at=0.0, num_prefill_tokens=8, num_decode_tokens=1)
     lane = EPBatchGroup(
         requests=[request], num_tokens=[8], replica_id=0, ep_id=0, time=1.0,
         source_batch_ids=[73], cluster_type=ClusterType.MONOLITHIC, is_moe=True,
-        lane_workload=EPLaneWorkload(0, 1, 1, (0,), (8,), (8,), 8, 1),
+        lane_workload=EPLaneWorkload(0, 1, 2, (0, 1), (8, 0), (8, 0), 8, 1),
     )
     lane.moe_pre_routing_effective_total_tokens = 8
     layer = _layer(7, is_moe=True, op_times={

@@ -102,7 +102,8 @@ def _observations(templates, replica):
 def runtime(request, curve_rows, tmp_path, monkeypatch):
     old_replica, templates, _ = curve_rows
     dp = request.param
-    for key, value in [('SYS_ARCH', 'pd-disaggregation'), ('SIMULATION_MODE', 'offline'),
+    for key, value in [('VLLM_VERSION', 'step-5-preview'),
+                       ('SYS_ARCH', 'pd-disaggregation'), ('SIMULATION_MODE', 'offline'),
                        ('DECODE_CUDA_GRAPH_MODE', 'full_and_piecewise'), ('USE_CUDA_GRAPH', False),
                        ('KV_CONNECTOR', 'none'), ('CUDAGRAPH_CAPTURE_SIZES', [8, 16, 32])]:
         monkeypatch.setattr(global_vars, key, value)

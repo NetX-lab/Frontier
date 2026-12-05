@@ -486,3 +486,24 @@ The main sklearn predictor goes from 8,626 to 8,628 lines: its constructor
 resolves the DeepSeek-V4 measurement type once, and the six functions that
 resolved it for every call read the stored value. The planned splits above are
 unchanged.
+
+### DP forward agreement and measurement inputs (2026-12-02)
+
+Against `2ed34f9b`, `frontier/execution_time_predictor/sklearn_execution_time_predictor.py`
+changes from 8,642 to 8,638 physical lines. Inspection of the family selection,
+training, metadata registration and speculative attention getters found duplicate
+row filtering, an unused normal-row counter and a comment describing a method
+already removed. Both speculative getters now iterate the same validated decode
+rows. The predictor skips metadata and model inputs that its role cannot read.
+The reachable compute, attention and CPU families are calculated in
+`execution_time_predictor/forward_measurement_families.py`, shared with the model
+manager. The active step and operator views remain on the predictor: training,
+lookup and temporary event-family overrides must agree on those same views.
+
+For a subsequent split, first move the family views, their activation and
+restoration together under `execution_time_predictor/`, retaining the existing
+predictor delegates. Once those callers take an explicit view, move the dense
+speculative attention lookups together, including their preliminary reads and
+KV-cache save. Moving only the override would hide which family's predictions
+it consumes. The metrics store needs no change: the stage already supplies its
+reported start to its readers.
