@@ -23,6 +23,21 @@ ROOT = Path(__file__).resolve().parents[2]
 SETTINGS = dict(seed=73, qps=2.0, num_formal_requests=5, num_warmup_requests=3,
                 prompt_min_tokens=10, prompt_max_tokens=30,
                 output_min_tokens=2, output_max_tokens=8, repetitions=3)
+REPRODUCED_SETTINGS = (
+    dict(seed=2, qps=30.0, num_formal_requests=4000, num_warmup_requests=32,
+         prompt_min_tokens=512, prompt_max_tokens=4096,
+         output_min_tokens=128, output_max_tokens=1024, repetitions=3),
+    dict(seed=29, qps=100.0, num_formal_requests=256, num_warmup_requests=32,
+         prompt_min_tokens=128, prompt_max_tokens=4096,
+         output_min_tokens=64, output_max_tokens=512, repetitions=3),
+)
+UNTIED_PACKAGE_SHA256 = {
+    "SHA256SUMS": "c3471ff0b3452ae2c24b3de90ec2ffc31f2de5f7288be0f451b0b3a8b5dc8248",
+    "manifest.json": "e81a0e4d5cee132678c8b7f321a641c926ec5a65c38270d99b1781ba44225a8c",
+    "request_ids.json": "adf9c35d9e7fc7bf56f9e802ea1bda910afdabf7af47f3fcc80df0c409583593",
+    "trace.csv": "c405f3f17bfef6d8a57bcefa24cd5fa0d4b1e268c553424f9b58982da02bbd75",
+    "warmup_pool.csv": "266efe35b0f757ceb61097b039a6343f6cccb25e21f611b74555e2b23bf3d69e",
+}
 CASE = {"routing": {"status": "NOT_APPLICABLE"}, "architecture": "co-location"}
 CELL = {"cell_id": "trace/poisson", "case_id": "trace", "status": "claimed", "gate": "client"}
 
@@ -222,6 +237,86 @@ def test_trace_generator_is_byte_deterministic_and_records_settings(tmp_path):
     assert manifest["arrivals"]["formal_phase_offset_s"] == warmup_rows[-1]["arrived_at"]
     assert formal_rows[0]["arrived_at"] - warmup_rows[-1]["arrived_at"] == formal_rows[0]["phase_arrived_at"]
     assert all(left["arrived_at"] < right["arrived_at"] for left, right in zip(rows, rows[1:]))
+
+
+def test_trace_without_rounded_arrival_ties_keeps_its_original_bytes(tmp_path):
+    trace_dir = tmp_path / "trace"
+
+    build(trace_dir, **SETTINGS)
+
+    assert {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in trace_dir.iterdir()} == UNTIED_PACKAGE_SHA256
+
+
+@pytest.mark.parametrize("settings", REPRODUCED_SETTINGS, ids=["seed-2-qps-30", "seed-29-qps-100"])
+def test_reproduced_poisson_traces_pass_both_readers_with_stable_placement(tmp_path, settings):
+    trace_dir = tmp_path / "trace"
+    build(trace_dir, **settings)
+    workload = canonical_workload(trace_dir)
+    request_ids = json.loads((trace_dir / "request_ids.json").read_text(encoding="utf-8"))
+    trace_rows = request_ids["rows"]
+
+    assert workload is not None
+    assert len(trace_rows) == settings["num_warmup_requests"] + settings["num_formal_requests"]
+    assert [row["frontier_request_id"] for row in trace_rows] == list(range(len(trace_rows)))
+    phase_indices = {"warmup": 0, "formal": 0}
+    for row in trace_rows:
+        phase = row["role"]
+        assert row["request_id"] == (
+            f"trace-seed-{settings['seed']}-{phase}-r{phase_indices[phase]:06d}"
+        )
+        phase_indices[phase] += 1
+
+    manifest = workload[0]
+    frontier_config = TraceRequestGeneratorConfig(
+        trace_file=str(trace_dir / "trace.csv"),
+        prefill_scale_factor=1.0,
+        decode_scale_factor=1.0,
+        time_scale_factor=1.0,
+        max_tokens=manifest["frontier_replay"]["minimum_max_tokens"],
+    )
+    frontier_requests = TraceReplayRequestGenerator(frontier_config).generate()
+    assert [(request.arrived_at, request.num_prefill_tokens, request.num_decode_tokens)
+            for request in frontier_requests] == [
+                (row["arrived_at"], row["num_prefill_tokens"], row["num_decode_tokens"])
+                for row in trace_rows
+            ]
+
+    native_dir, _, _ = make_native(
+        tmp_path / "native", trace_dir, latency=lambda row: (8.0, 2.0)
+    )
+    native_repeats = native_client_rows(native_dir, workload, request_ids)
+    assert set(native_repeats) == {f"repeat{repeat:02d}" for repeat in range(1, settings["repetitions"] + 1)}
+    assert all(len(rows) == settings["num_formal_requests"] for rows in native_repeats.values())
+    for server_count in (2, 4):
+        placement = [row["frontier_request_id"] % server_count for row in trace_rows]
+        assert placement == [index % server_count for index in range(len(trace_rows))]
+
+
+def test_frontier_trace_reader_rejects_nonincreasing_canonical_arrivals(tmp_path):
+    trace_dir = create_workload(tmp_path)
+    trace_path = trace_dir / "trace.csv"
+    trace = pd.read_csv(trace_path)
+    trace.loc[1, "arrived_at"] = trace.loc[0, "arrived_at"]
+    trace.to_csv(trace_path, index=False, float_format="%.6f", lineterminator="\n")
+    refresh_checksum(trace_dir, "trace.csv")
+    config = TraceRequestGeneratorConfig(
+        trace_file=str(trace_path), prefill_scale_factor=1.0, decode_scale_factor=1.0,
+        time_scale_factor=1.0, max_tokens=64,
+    )
+
+    with pytest.raises(ValueError, match="strictly increasing"):
+        TraceReplayRequestGenerator(config)
+
+
+def test_trace_builder_does_not_return_when_frontier_reader_rejects_output(tmp_path, monkeypatch):
+    def reject_generated_trace(self):
+        raise ValueError("synthetic Frontier reader rejection")
+
+    monkeypatch.setattr(TraceReplayRequestGenerator, "generate", reject_generated_trace)
+
+    with pytest.raises(ValueError, match="synthetic Frontier reader rejection"):
+        build(tmp_path / "rejected", **SETTINGS)
 
 
 def test_trace_loader_rejects_a_formal_offset_that_breaks_the_poisson_timeline(tmp_path):

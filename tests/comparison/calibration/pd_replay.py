@@ -69,6 +69,12 @@ import sys
 import time
 from urllib.parse import urlsplit
 
+from frontier.request_generator.trace_replay_request_generator import (
+    _arrival_microseconds,
+    _format_arrival_microseconds,
+    _validate_next_serialized_arrival,
+)
+
 HARNESS_DIR = Path(__file__).resolve().parent
 sys.path[:0] = [str(HARNESS_DIR), str(HARNESS_DIR.parent / "dp_placement_pp")]
 from pd_metrics import engine_request_id, write_pd_rows  # noqa: E402
@@ -267,11 +273,12 @@ def _canonical_trace_workload(trace_dir, manifest):
         raise ValueError("Canonical formal/warmup template IDs must be disjoint")
     if phase_offset != rows[expected_warmup - 1]["phase_arrived_at"]:
         raise ValueError("Canonical formal phase offset must equal the last warmup arrival")
+    phase_offset_us = _arrival_microseconds(phase_offset)
 
     lengths = settings["prompt_tokens"], settings["output_tokens"]
     local_rows = {"warmup": [], "formal": []}
     previous = {"warmup": -math.inf, "formal": -math.inf}
-    previous_trace_arrival = -math.inf
+    previous_trace_arrival_us = None
     for index, row in enumerate(rows):
         phase = row["role"]
         prompt, output = row["num_prefill_tokens"], row["num_decode_tokens"]
@@ -280,15 +287,21 @@ def _canonical_trace_workload(trace_dir, manifest):
                 or type(local_arrival) not in (int, float) or not math.isfinite(local_arrival)
                 or local_arrival <= previous[phase]
                 or type(trace_arrival) not in (int, float) or not math.isfinite(trace_arrival)
-                or trace_arrival <= previous_trace_arrival
                 or type(prompt) is not int or type(output) is not int or prompt <= 0 or output <= 1
                 or not lengths[0]["min"] <= prompt <= lengths[0]["max"]
                 or not lengths[1]["min"] <= output <= lengths[1]["max"]):
             raise ValueError(f"Invalid canonical trace row {index}")
-        if local_arrival != trace_arrival - (phase_offset if phase == "formal" else 0.0):
+        try:
+            trace_arrival_us = _validate_next_serialized_arrival(
+                trace_arrival, previous_trace_arrival_us
+            )
+            local_arrival_us = _arrival_microseconds(local_arrival)
+        except ValueError as exc:
+            raise ValueError(f"Invalid canonical trace row {index}") from exc
+        previous_trace_arrival_us = trace_arrival_us
+        if local_arrival_us != trace_arrival_us - (phase_offset_us if phase == "formal" else 0):
             raise ValueError(f"Canonical trace arrival mismatch at row {index}")
         previous[phase] = local_arrival
-        previous_trace_arrival = trace_arrival
         local_rows[phase].append(row | {"arrived_at": local_arrival})
 
     with (trace_dir / "trace.csv").open(newline="", encoding="utf-8") as stream:
@@ -300,7 +313,9 @@ def _canonical_trace_workload(trace_dir, manifest):
     # back exactly; longer arrival text can parse to a different double there.
     if len(trace) != len(rows) or any(
             float(csv_row["arrived_at"]) != row["arrived_at"]
-            or csv_row["arrived_at"] != format(row["arrived_at"], ".6f")
+            or csv_row["arrived_at"] != _format_arrival_microseconds(
+                _arrival_microseconds(row["arrived_at"])
+            )
             or int(csv_row["num_prefill_tokens"]) != row["num_prefill_tokens"]
             or int(csv_row["num_decode_tokens"]) != row["num_decode_tokens"]
             for csv_row, row in zip(trace, rows)):
@@ -311,6 +326,9 @@ def _canonical_trace_workload(trace_dir, manifest):
     if len(warmup_csv) != expected_warmup or any(
             csv_row["request_id"] != row["request_id"]
             or float(csv_row["arrived_at"]) != row["arrived_at"]
+            or csv_row["arrived_at"] != _format_arrival_microseconds(
+                _arrival_microseconds(row["arrived_at"])
+            )
             or int(csv_row["num_prefill_tokens"]) != row["num_prefill_tokens"]
             or int(csv_row["num_decode_tokens"]) != row["num_decode_tokens"]
             for csv_row, row in zip(warmup_csv, local_rows["warmup"])):
