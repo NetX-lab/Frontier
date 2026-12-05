@@ -290,6 +290,11 @@ def validate_initialization_receipts(receipts: list[dict[str, Any]], expected_tp
         errors.append(f"Initialization evidence is missing TP ranks: {missing}")
     if len({receipt.get("async_scheduling") for receipt in ranks.values()}) > 1:
         errors.append("TP ranks disagree on resolved async scheduling")
+    geometries = {json.dumps({"num_gpu_blocks": receipt.get("num_gpu_blocks"),
+                              "cache_groups": receipt.get("cache_groups")}, sort_keys=True)
+                  for receipt in ranks.values()}
+    if len(geometries) > 1:
+        errors.append("TP ranks disagree on allocated KV geometry")
     return {"status": "failed" if errors else "verified", "errors": errors,
             "ranks": [ranks[rank] for rank in sorted(ranks)]}
 

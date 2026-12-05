@@ -153,3 +153,21 @@ def test_initialization_receipts_use_allocated_geometry_and_resolved_scheduler(a
     assert probe.validate_initialization_receipts(receipts[:1], 2)["status"] == "failed"
     receipts[0]["async_scheduling"] = None
     assert probe.validate_initialization_receipts(receipts, 2)["status"] == "failed"
+
+
+@pytest.mark.parametrize("field,value", [
+    ("num_gpu_blocks", 124),
+    ("cache_groups", [{"block_size": 32, "layer_names": ["model.layers.0.attn"]}]),
+])
+def test_initialization_rejects_rank_geometry_disagreement(field, value):
+    receipts = []
+    for rank in range(2):
+        worker = types.SimpleNamespace(vllm_config=types.SimpleNamespace(
+            scheduler_config=types.SimpleNamespace(async_scheduling=True)))
+        cache = types.SimpleNamespace(num_blocks=123, kv_cache_groups=[types.SimpleNamespace(
+            kv_cache_spec=types.SimpleNamespace(block_size=16), layer_names=["model.layers.0.attn"])])
+        receipts.append(probe.collect_initialization_evidence(worker, cache, FakeParallelState(2, rank)))
+    receipts[1][field] = value
+    result = probe.validate_initialization_receipts(receipts, 2)
+    assert result["status"] == "failed"
+    assert "TP ranks disagree on allocated KV geometry" in result["errors"]
