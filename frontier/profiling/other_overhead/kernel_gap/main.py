@@ -38,7 +38,8 @@ engine_args.json holds vllm.LLM keyword arguments other than the model, e.g.
 
 Output: <output_dir>/other_overhead/<device>/<model>/kernel_gap.csv, one row per execution
 mode, each recording --num_tensor_parallel_workers, which must equal the engine's
-tensor_parallel_size. One model's table may hold the rows of several TP sizes.
+tensor_parallel_size. Each invocation publishes only its measured TP size; the
+profiling-table merge publishes multi-TP unions with each invocation's lineage.
 """
 
 from __future__ import annotations
@@ -70,11 +71,11 @@ from frontier.profiling.common.worker_attestation import (
     write_unverified_debug_quarantine,
     write_verified_provenance_sidecar,
 )
-from frontier.provenance import StagedGenerationPublisher, resolve_logical_file_in_root
+from frontier.provenance import StagedGenerationPublisher
 from frontier.provenance.contract import DeclaredInstrumentation, LaunchTopology
 from frontier.profiling.other_overhead.kernel_gap.schema import (EXECUTION_MODE_COLUMN, EXECUTION_MODES, KERNEL_GAP_US_COLUMN,
                                                 TENSOR_PARALLEL_COLUMN)
-from frontier.profiling.common.runtime_identity import collect_driver_version
+from frontier.profiling.common.runtime_identity import collect_driver_version, file_sha256, model_config_json_path
 from frontier.profiling.common.output_paths import build_profiling_output_path
 
 # torch.cuda._sleep launches this kernel; it holds the stream and is not part of a chain.
@@ -92,6 +93,11 @@ _PROFILER_TRACE_DIRECTORY_NAME = "torch_profiler_dir"
 _PROFILER_TYPE_NAME = "profiler"
 _TORCH_PROFILER_NAME = "torch"
 _TORCH_PROFILER_DIRECTORY_ENV = "VLLM_TORCH_PROFILER_DIR"
+_EXECUTOR_IDENTITIES = {
+    "mp": ("process_pool", "process_pool_worker"),
+    "ray": ("ray", "ray_actor"),
+    "uni": ("single_process", "driver"),
+}
 
 
 def _profiler_hook_for_version(vllm_version: str) -> str:
@@ -124,34 +130,6 @@ def configure_vllm_profiler(
         _PROFILER_TRACE_DIRECTORY_NAME: str(trace_dir),
     }
     return configured_args
-
-
-def load_current_kernel_gap_rows(output_path: Path) -> pd.DataFrame:
-    """Load the active generation's regular kernel-gap rows, if one exists."""
-
-    resolved = resolve_logical_file_in_root(
-        output_path.parent,
-        output_path.name,
-        producer_family="kernel_gap",
-    )
-    if resolved is None:
-        return pd.DataFrame()
-    return pd.read_csv(resolved.file_path, float_precision="round_trip")
-
-
-def merge_kernel_gap_rows(current: pd.DataFrame, measured: pd.DataFrame) -> pd.DataFrame:
-    """The current generation's rows plus this run's rows; a key measured again must keep its values."""
-
-    key_columns = [EXECUTION_MODE_COLUMN, TENSOR_PARALLEL_COLUMN]
-    frames = [rows for rows in (current, measured) if not rows.empty]
-    merged = pd.concat(frames, ignore_index=True).drop_duplicates()
-    conflicts = merged.loc[merged.duplicated(key_columns, keep=False), key_columns]
-    if not conflicts.empty:
-        raise ValueError(
-            "Cannot publish a duplicate kernel-gap key with different values: "
-            f"{conflicts.drop_duplicates().to_dict('records')}"
-        )
-    return merged.sort_values([TENSOR_PARALLEL_COLUMN, EXECUTION_MODE_COLUMN], kind="stable").reset_index(drop=True)
 
 
 def chain_kernels(trace_events: Sequence[dict]) -> list[dict]:
@@ -280,8 +258,12 @@ def _attest_kernel_gap_vllm_worker(worker, vllm_version: str) -> dict:
     """Run Q1=B runtime attestation once inside a spawned kernel-gap vLLM worker."""
     import torch
 
+    executor = worker.parallel_config.distributed_executor_backend
+    if executor not in _EXECUTOR_IDENTITIES:
+        raise ValueError(f"Unsupported observed vLLM executor: {executor!r}")
+    _, worker_kind = _EXECUTOR_IDENTITIES[executor]
     _, global_rank, local_rank, resolved_worker_kind = resolve_torch_rpc_worker_ranks(
-        worker, torch
+        worker, torch, worker_kind=worker_kind
     )
     receipt = attest_worker_runtime(
         vllm_version_label=vllm_version,
@@ -297,7 +279,7 @@ def _attest_kernel_gap_vllm_worker(worker, vllm_version: str) -> dict:
         local_rank=local_rank,
         torch_module=torch,
     )
-    return {"worker_receipt": receipt.to_dict()}
+    return {"worker_receipt": receipt.to_dict(), "executor_backend": executor}
 
 
 def vllm_decode_graph_gaps(model: str, engine_args: dict, attention_backend: str | None, prompt_tokens: int,
@@ -328,16 +310,19 @@ def vllm_decode_graph_gaps(model: str, engine_args: dict, attention_backend: str
         try:
             rpc_results = llm.collective_rpc(_attest_kernel_gap_vllm_worker, args=(vllm_version,))
             _, receipts = collect_rpc_worker_receipts(
-                rpc_results, expected_world_size=len(rpc_results)
+                rpc_results, expected_world_size=tp_size
             )
+            executors = {result["executor_backend"] for result in rpc_results}
+            if len(executors) != 1:
+                raise ValueError(f"Kernel-gap workers disagree on observed executor: {executors}")
+            executor = executors.pop()
             world_size = len(rpc_results)
             topology = LaunchTopology(
-                launcher="ray" if world_size > 1 else "single_process",
+                launcher=_EXECUTOR_IDENTITIES[executor][0],
                 world_size=world_size,
                 nnodes=1,
                 nproc_per_node=world_size,
                 tp_size=tp_size,
-                logical_tp_emulation=(tp_size > 1 and world_size == 1),
             )
         except Exception as exc:
             if allow_unverified:
@@ -371,6 +356,7 @@ def vllm_decode_graph_gaps(model: str, engine_args: dict, attention_backend: str
         )
         if qpath is not None:
             raise _KernelGapQuarantined(qpath)
+        attestation_ctx["executor_backend"] = executor
         attestation_ctx["cuda_graph_receipts"] = validated
         attestation_ctx["cuda_graph_topology"] = topology
         attestation_ctx["platform"] = platform
@@ -460,6 +446,7 @@ def parse_args():
 
 def main() -> None:
     args = parse_args()
+    model_hash = file_sha256(model_config_json_path(args.model))
     engine_args = json.loads(Path(args.vllm_engine_args).read_text())
     # Both rows of the table record one TP size.
     engine_tensor_parallel_size = engine_args.get("tensor_parallel_size", 1)
@@ -610,8 +597,6 @@ def main() -> None:
         "cuda_version": torch.version.cuda,
     } for mode, mode_gaps in gaps.items()]
     measured_rows = pd.DataFrame(rows)
-    carried_rows = load_current_kernel_gap_rows(output_path)
-    merged_rows = merge_kernel_gap_rows(carried_rows, measured_rows)
 
     publisher = StagedGenerationPublisher(output_path.parent, "kernel_gap")
     staged_csv = publisher.register_artifact(
@@ -619,9 +604,9 @@ def main() -> None:
         output_path.name,
         "CUDA_GRAPH_AND_EAGER",
         flat_path=output_path,
-        row_count=len(merged_rows),
+        row_count=len(measured_rows),
     )
-    merged_rows.to_csv(staged_csv, index=False)
+    measured_rows.to_csv(staged_csv, index=False)
     cuda_graph_receipts = attestation_ctx.get("cuda_graph_receipts") or validated_eager_receipts
     cuda_graph_topology = attestation_ctx.get("cuda_graph_topology") or eager_topology
     sidecar_mode = "graph_replay" if "cuda_graph_receipts" in attestation_ctx else "native"
@@ -640,14 +625,18 @@ def main() -> None:
         participant_receipts=cuda_graph_receipts,
         device_sku=args.device,
         model_name=args.model,
+        model_config_sha256=model_hash,
+        extra_metadata={"native_executor_backend": attestation_ctx.get("executor_backend")},
         allow_shared_device_uuid=(cuda_graph_topology.world_size == 1),
         v1_sidecar={
             "model_name": args.model,
+            "model_config_sha256": model_hash,
+            "native_executor_backend": attestation_ctx.get("executor_backend"),
             "device": args.device,
             "eager_driver_receipt": validated_eager_receipts[0].to_dict(),
             "cuda_graph_worker_receipts": [r.to_dict() for r in cuda_graph_receipts],
             "tensor_parallel_sizes": sorted(
-                int(value) for value in merged_rows[TENSOR_PARALLEL_COLUMN].unique()
+                int(value) for value in measured_rows[TENSOR_PARALLEL_COLUMN].unique()
             ),
         },
         sidecar_output_path=staged_sidecar,
@@ -657,16 +646,12 @@ def main() -> None:
         provenance=provenance_env,
         expected_cases=tuple(
             f"{args.model}:tp{int(tp_size)}:{mode}"
-            for tp_size, mode in merged_rows[
+            for tp_size, mode in measured_rows[
                 [TENSOR_PARALLEL_COLUMN, EXECUTION_MODE_COLUMN]
             ].itertuples(index=False, name=None)
         ),
     )
-    print(
-        f"Wrote {len(measured_rows)} measured kernel-gap rows and carried "
-        f"{len(merged_rows) - len(measured_rows)} rows across "
-        f"{len(merged_rows)} total rows to {output_path}"
-    )
+    print(f"Wrote {len(measured_rows)} measured kernel-gap rows to {output_path}")
 
 
 if __name__ == "__main__":

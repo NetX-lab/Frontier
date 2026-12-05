@@ -8,17 +8,12 @@ from pathlib import Path
 import sys
 from types import ModuleType, SimpleNamespace
 
-import pandas as pd
 import pytest
 
-from frontier.execution_time_predictor.kernel_gap import read_kernel_gap_ms
 from frontier.profiling.other_overhead.kernel_gap.main import (
     configure_vllm_profiler,
-    load_current_kernel_gap_rows,
-    merge_kernel_gap_rows,
     vllm_decode_graph_gaps,
 )
-from tests.helpers.provenance_fixtures import publish_test_generation
 
 
 def _install_fake_vllm(monkeypatch, captured, *, trace_events):
@@ -117,62 +112,6 @@ def test_kernel_gap_engine_uses_selected_version_profiler_hook(
         assert __import__("os").environ["VLLM_TORCH_PROFILER_DIR"] == str(
             tmp_path / "vllm_traces"
         )
-
-
-def _gap_rows(tp: int, eager: float, graph: float) -> pd.DataFrame:
-    return pd.DataFrame(
-        [
-            {
-                "execution_mode": "eager",
-                "num_tensor_parallel_workers": tp,
-                "kernel_gap_us": eager,
-            },
-            {
-                "execution_mode": "cuda_graph",
-                "num_tensor_parallel_workers": tp,
-                "kernel_gap_us": graph,
-            },
-        ]
-    )
-
-
-def test_kernel_gap_generation_carries_two_tp_sizes_and_reader_selects_each(
-    tmp_path,
-):
-    root = tmp_path / "kernel_gap_root"
-    first = _gap_rows(1, 1.0, 0.5)
-    publish_test_generation(
-        root,
-        "kernel_gap",
-        {"kernel_gap.csv": first.to_csv(index=False)},
-        vllm_version_label="v0.28.0",
-        measurement_family="KERNEL_ONLY",
-    )
-
-    carried = load_current_kernel_gap_rows(root / "kernel_gap.csv")
-    merged = merge_kernel_gap_rows(carried, _gap_rows(2, 2.0, 0.75))
-    publish_test_generation(
-        root,
-        "kernel_gap",
-        {"kernel_gap.csv": merged.to_csv(index=False)},
-        vllm_version_label="v0.28.0",
-        measurement_family="KERNEL_ONLY",
-    )
-
-    result = load_current_kernel_gap_rows(root / "kernel_gap.csv")
-    assert sorted(result["num_tensor_parallel_workers"].unique()) == [1, 2]
-    assert len(result) == 4
-    assert read_kernel_gap_ms(str(root / "kernel_gap.csv"), 1) == pytest.approx(
-        {"eager": 0.001, "cuda_graph": 0.0005}
-    )
-    assert read_kernel_gap_ms(str(root / "kernel_gap.csv"), 2) == pytest.approx(
-        {"eager": 0.002, "cuda_graph": 0.00075}
-    )
-
-
-def test_kernel_gap_generation_rejects_changed_duplicate_tp_rows():
-    with pytest.raises(ValueError, match="duplicate kernel-gap key"):
-        merge_kernel_gap_rows(_gap_rows(1, 1.0, 0.5), _gap_rows(1, 1.1, 0.5))
 
 
 def test_v028_profiler_config_preserves_existing_engine_options(tmp_path):

@@ -1792,6 +1792,7 @@ def test_multi_rank_rpc_workers_propagate_and_fail_closed_local_rank(monkeypatch
                 if caller == "cache_blocks":
                     payload = cache_mod.attest_worker(worker, "v0.28.0")["worker_receipt"]
                 elif caller == "kernel_gap":
+                    worker.parallel_config = SimpleNamespace(distributed_executor_backend="ray")
                     payload = kg_main._attest_kernel_gap_vllm_worker(worker, "v0.28.0")["worker_receipt"]
                 elif caller == "dsa_rpc":
                     payload = dsa_runner.attest_rpc_worker(
@@ -1866,7 +1867,9 @@ def test_multi_rank_rpc_workers_propagate_and_fail_closed_local_rank(monkeypatch
         monkeypatch.setitem(sys.modules, "torch", fake_torch)
         dup_env_receipts.append(
             ParticipantReceipt.from_dict(
-                kg_main._attest_kernel_gap_vllm_worker(SimpleNamespace(rank=r), "v0.28.0")["worker_receipt"]
+                kg_main._attest_kernel_gap_vllm_worker(
+                    SimpleNamespace(rank=r, parallel_config=SimpleNamespace(distributed_executor_backend="ray")),
+                    "v0.28.0")["worker_receipt"]
             )
         )
     with pytest.raises(ProvenanceContractError, match="Duplicate instance-local rank receipt"):
