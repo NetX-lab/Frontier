@@ -6,36 +6,282 @@ from __future__ import annotations
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timezone
+import importlib
+import importlib.machinery
 import json
 import os
 from pathlib import Path
+import runpy
 import shlex
 import sys
-from typing import Any
+import types
+from typing import Any, Sequence
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CALIBRATION_DIR = REPO_ROOT / "tests/comparison/calibration"
 RUNNER = CALIBRATION_DIR / "native_colocation_launcher.py"
 CLOUD_ROOT = Path("/mnt/codesign-exp/ycfeng")
 CLOUD_VOLUME = "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
+WORKER_BOOTSTRAP_ENV = "FRONTIER_T07_WORKER_BOOTSTRAP"
+
+# The launcher imports these modules through the mounted source package. Keep
+# their qualified names separate from the compatibility aliases below: the
+# calibration helpers intentionally import each other by short name after
+# adding their own directories to sys.path.
+WORKER_QUALIFIED_SOURCE_MODULES = (
+    "tests.comparison.calibration.native_colocation_launcher",
+    "tests.comparison.calibration.build_canonical_trace_workload",
+    "tests.comparison.calibration.pd_replay",
+    "tests.integration.v028_h800.submit_t07",
+    "tests.fixtures.v028_gpu_devices",
+)
+WORKER_COMPATIBILITY_MODULES = (
+    "build_canonical_trace_workload",
+    "vllm_replay",
+    "pd_replay",
+    "pd_proxy",
+    "pd_metrics",
+    "colocation_replay",
+    "vllm_burst_driver",
+)
+WORKER_SOURCE_MODULES = WORKER_QUALIFIED_SOURCE_MODULES + WORKER_COMPATIBILITY_MODULES
+
+# This is deliberately independent from WORKER_SOURCE_MODULES. It protects
+# the source-origin gate from a future edit that removes a module and updates
+# only the configured tuple and its tests.
+EXPECTED_WORKER_SOURCE_MODULES = frozenset({
+    "tests.comparison.calibration.native_colocation_launcher",
+    "tests.comparison.calibration.build_canonical_trace_workload",
+    "tests.comparison.calibration.pd_replay",
+    "tests.integration.v028_h800.submit_t07",
+    "tests.fixtures.v028_gpu_devices",
+    "build_canonical_trace_workload",
+    "vllm_replay",
+    "pd_replay",
+    "pd_proxy",
+    "pd_metrics",
+    "colocation_replay",
+    "vllm_burst_driver",
+})
+WORKER_TOP_LEVEL_MODULES = WORKER_COMPATIBILITY_MODULES
+
+
+def _path_is_under(path: str | Path, root: Path) -> bool:
+    try:
+        return Path(path).resolve().is_relative_to(root)
+    except (OSError, RuntimeError, TypeError):
+        return False
+
+
+def _module_is_under(module: Any, root: Path) -> bool:
+    namespace = getattr(module, "__dict__", None)
+    if namespace is None:
+        return False
+    origin = namespace.get("__file__")
+    if origin and origin not in {"built-in", "frozen"}:
+        return _path_is_under(origin, root)
+    locations = namespace.get("__path__")
+    if locations is None:
+        return False
+    raw_locations = getattr(locations, "_path", locations)
+    try:
+        paths = list(raw_locations)
+    except (KeyError, OSError, RuntimeError, TypeError):
+        return False
+    return bool(paths) and all(_path_is_under(path, root) for path in paths)
+
+
+def _source_tests_package(source_tests: Path) -> types.ModuleType:
+    spec = importlib.machinery.ModuleSpec(
+        "tests", loader=None, is_package=True
+    )
+    spec.submodule_search_locations = [str(source_tests)]
+    package = types.ModuleType("tests")
+    package.__package__ = "tests"
+    package.__path__ = [str(source_tests)]
+    package.__spec__ = spec
+    package.__loader__ = None
+    return package
+
+
+def bootstrap_source_namespace(source_root: Path) -> None:
+    """Bind every ``tests`` import to the mounted source tree.
+
+    The pinned image contains a regular ``tests`` package and may also contain
+    regular packages below it.  A source checkout without package markers can
+    therefore be masked at any level.  Install a source-only namespace package
+    in this process instead of importing the image package, and discard stale
+    test submodules whose concrete files are outside the mount.
+    """
+    source_root = source_root.resolve()
+    source_tests = source_root / "tests"
+    if not source_tests.is_dir():
+        raise RuntimeError(f"Mounted source has no tests directory: {source_tests}")
+
+    source_root_text = str(source_root)
+    sys.path[:] = [
+        source_root_text,
+        *[path for path in sys.path if path != source_root_text],
+    ]
+
+    for name, module in tuple(sys.modules.items()):
+        if name == __name__:
+            continue
+        is_source_tree_module = name.startswith("tests.") or name in WORKER_TOP_LEVEL_MODULES
+        if is_source_tree_module and not _module_is_under(module, source_root):
+            del sys.modules[name]
+
+    tests_package = sys.modules.get("tests")
+    if tests_package is None or not _module_is_under(tests_package, source_root):
+        tests_package = _source_tests_package(source_tests)
+        sys.modules["tests"] = tests_package
+    else:
+        tests_package.__path__ = [str(source_tests)]
+        spec = getattr(tests_package, "__spec__", None)
+        if spec is not None:
+            spec.submodule_search_locations = [str(source_tests)]
+
+
+def _source_origin(module_name: str, source_root: Path) -> Path:
+    module = importlib.import_module(module_name)
+    origin = getattr(module, "__file__", None)
+    if not origin or origin in {"built-in", "frozen"}:
+        raise RuntimeError(f"{module_name} has no source file")
+    origin_path = Path(origin).resolve()
+    if not origin_path.is_relative_to(source_root.resolve()):
+        raise RuntimeError(
+            f"{module_name} resolved outside mounted source: {origin_path}"
+        )
+    return origin_path
+
+
+def assert_worker_source_origins(source_root: Path) -> dict[str, str]:
+    """Assert that the fixed worker source set comes from the mount."""
+    configured = tuple(WORKER_SOURCE_MODULES)
+    configured_set = set(configured)
+    if configured_set != EXPECTED_WORKER_SOURCE_MODULES or len(configured) != len(configured_set):
+        missing = sorted(EXPECTED_WORKER_SOURCE_MODULES - configured_set)
+        unexpected = sorted(configured_set - EXPECTED_WORKER_SOURCE_MODULES)
+        raise RuntimeError(
+            "T07 worker source allowlist drifted; "
+            f"missing={missing!r}, unexpected={unexpected!r}, duplicate_entries={len(configured) != len(configured_set)}"
+        )
+    source_root = source_root.resolve()
+    return {
+        name: str(_source_origin(name, source_root))
+        for name in configured
+    }
+
+
+def _write_source_bootstrap_evidence(
+    source_root: Path, origins: dict[str, str], script: Path
+) -> None:
+    tests_package = sys.modules["tests"]
+    evidence = {
+        "source_root": str(source_root.resolve()),
+        "script": str(Path(script).resolve()),
+        "tests_path": [str(path) for path in tests_package.__path__],
+        "origins": origins,
+    }
+    print(
+        "FRONTIER_T07_SOURCE_BOOTSTRAP "
+        + json.dumps(evidence, sort_keys=True),
+        file=sys.stderr,
+        flush=True,
+    )
+
+
+def run_bootstrapped_script(
+    script: Path,
+    arguments: Sequence[str | Path],
+    *,
+    source_root: Path = REPO_ROOT,
+) -> dict[str, Any]:
+    """Run a worker or CPU preflight script after the T07 import checks."""
+    bootstrap_source_namespace(source_root)
+    origins = assert_worker_source_origins(source_root)
+    _write_source_bootstrap_evidence(source_root, origins, script)
+    sys.argv = [str(script), *(str(argument) for argument in arguments)]
+    return runpy.run_path(str(Path(script).resolve()), run_name="__main__")
+
+
+def _bootstrap_run_code() -> str:
+    """Return the shared same-process bootstrap and ``runpy`` program."""
+    return (
+        "import os, runpy, sys; "
+        f"os.environ[{WORKER_BOOTSTRAP_ENV!r}] = '1'; "
+        f"namespace = runpy.run_path({str(Path(__file__).resolve())!r}, "
+        "run_name='_frontier_t07_bootstrap'); "
+        "script, *arguments = sys.argv[1:]; "
+        "namespace['run_bootstrapped_script'](script, arguments)"
+    )
+
+
+def bootstrap_run_command(
+    script: Path,
+    arguments: Sequence[str | Path],
+    *,
+    python_executable: str = "python3",
+) -> str:
+    """Build a CPU/worker command that shares the T07 import bootstrap."""
+    command_arguments = [
+        str(Path(script).resolve()),
+        *(str(argument) for argument in arguments),
+    ]
+    return (
+        f"{shlex.quote(python_executable)} -B -c "
+        + shlex.quote(_bootstrap_run_code())
+        + " "
+        + shlex.join(command_arguments)
+    )
+
+
+def _shell_command(command: str, *, device: str | None = None) -> str:
+    """Run a T07 command with the same mounted-source shell setup."""
+    setup = ["set -euo pipefail; "]
+    if device is not None:
+        setup.append(cuda_compat_export(device))
+    setup.extend(
+        [
+            f"cd {shlex.quote(str(REPO_ROOT))}; ",
+            f"export PYTHONPATH={shlex.quote(str(REPO_ROOT))}${{PYTHONPATH:+:$PYTHONPATH}}; ",
+            f"exec {command}",
+        ]
+    )
+    return "bash -lc " + shlex.quote("".join(setup))
+
+
+def cpu_preflight_command(
+    preflight_script: Path,
+    plan_paths: Sequence[Path],
+    *,
+    device: str,
+) -> str:
+    """Build the CPU image preflight with the worker's shell setup."""
+    arguments: list[str | Path] = ["--source", REPO_ROOT, "--native"]
+    for plan_path in plan_paths:
+        arguments.extend(("--plan", plan_path))
+    return _shell_command(bootstrap_run_command(preflight_script, arguments), device=device)
+
+
+def worker_command(config_path: Path, device: str) -> str:
+    return _shell_command(
+        bootstrap_run_command(RUNNER, ["--config", config_path, "--device", device]),
+        device=device,
+    )
+
+
+if (
+    os.environ.get(WORKER_BOOTSTRAP_ENV) == "1"
+    and __name__ == "_frontier_t07_bootstrap"
+):
+    bootstrap_source_namespace(REPO_ROOT)
 
 sys.path[:0] = [str(REPO_ROOT), str(CALIBRATION_DIR)]
 from tests.comparison.calibration import native_colocation_launcher as launcher  # noqa: E402
 from tests.fixtures.v028_gpu_devices import (  # noqa: E402
     SUPPORTED_GPU_DEVICES, cuda_compat_export, get_gpu_device,
 )
-
-
-def worker_command(config_path: Path, device: str) -> str:
-    body = (
-        "set -euo pipefail; "
-        f"{cuda_compat_export(device)}"
-        f"cd {shlex.quote(str(REPO_ROOT))}; "
-        f"export PYTHONPATH={shlex.quote(str(REPO_ROOT))}; "
-        f"exec python -B {shlex.quote(str(RUNNER))} --config {shlex.quote(str(config_path))} "
-        f"--device {shlex.quote(device)}"
-    )
-    return "bash -lc " + shlex.quote(body)
 
 
 def resource_arguments(config: dict[str, Any], command: str) -> dict[str, Any]:
