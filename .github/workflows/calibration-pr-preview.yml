@@ -1,0 +1,122 @@
+name: Calibration PR Accuracy Preview
+
+on:
+  pull_request:
+    paths:
+      - "frontier/**"
+      - "tests/comparison/e2e_gate/**"
+      - "ui/shared/**"
+      - "ui/calibration/**"
+      - ".github/workflows/calibration-pr-preview.yml"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: frontier-calibration-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview-and-comment:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install UI dependencies
+        working-directory: ui
+        run: npm ci
+
+      - name: Run calibration tests
+        working-directory: ui
+        run: npm run test:shared && npm run test:calibration
+
+      - name: Extract base readings and matrix for PR diff
+        run: |
+          BASE_REF="origin/${{ github.base_ref }}"
+          BASE_SHA="$(git rev-parse --short "${BASE_REF}" 2>/dev/null || echo "${{ github.base_ref }}")"
+          echo "BASE_SHA=${BASE_SHA}" >> "${GITHUB_ENV}"
+          git show "${BASE_REF}:tests/comparison/e2e_gate/cases/published_readings.json" > /tmp/base_readings.json \
+            || cp tests/comparison/e2e_gate/cases/published_readings.json /tmp/base_readings.json
+          git show "${BASE_REF}:tests/comparison/e2e_gate/cases/scenario_matrix.json" > /tmp/base_matrix.json \
+            || cp tests/comparison/e2e_gate/cases/scenario_matrix.json /tmp/base_matrix.json
+
+      - name: Build PR preview bundle (with base & PR head snapshots)
+        working-directory: ui
+        env:
+          VITE_BASE_PATH: "/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/e2e-accuracy/"
+          FRONTIER_GIT_BRANCH: "pr-${{ github.event.pull_request.number }}"
+          ARCHIVE_SNAPSHOT_ID: "pr-${{ github.event.pull_request.number }}"
+          EXTRA_BASE_ID: "main"
+          EXTRA_BASE_BRANCH: "${{ github.base_ref }}"
+          EXTRA_BASE_SHA: "${{ env.BASE_SHA }}"
+          EXTRA_BASE_READINGS: "/tmp/base_readings.json"
+          EXTRA_BASE_MATRIX: "/tmp/base_matrix.json"
+        run: |
+          SHORT_SHA="${{ github.event.pull_request.head.sha }}"
+          SHORT_SHA="${SHORT_SHA::7}"
+          FRONTIER_GIT_SHA="${SHORT_SHA}" npm run build:calibration
+
+      - name: Generate PR diff Markdown
+        run: |
+          SHORT_SHA="${{ github.event.pull_request.head.sha }}"
+          SHORT_SHA="${SHORT_SHA::7}"
+          PREVIEW_URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/e2e-accuracy/"
+          node ui/calibration/scripts/pr-diff-comment.mjs \
+            --base /tmp/base_readings.json \
+            --head tests/comparison/e2e_gate/cases/published_readings.json \
+            --pr "${{ github.event.pull_request.number }}" \
+            --sha "${SHORT_SHA}" \
+            --preview-url "${PREVIEW_URL}" \
+            --output /tmp/pr_diff_comment.md
+
+      - name: Deploy PR preview to gh-pages
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ui/calibration/dist
+          destination_dir: pr-${{ github.event.pull_request.number }}/e2e-accuracy
+          keep_files: true
+          commit_message: "ci(calibration): preview PR #${{ github.event.pull_request.number }}"
+
+      - name: Post or update PR calibration comment
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const body = fs.readFileSync("/tmp/pr_diff_comment.md", "utf8");
+            const marker = "<!-- frontier-calibration-pr-preview -->";
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+            const existing = comments.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }
