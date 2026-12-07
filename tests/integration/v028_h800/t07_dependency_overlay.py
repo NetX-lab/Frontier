@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from contextlib import contextmanager
+from email.parser import HeaderParser
 import hashlib
 import importlib
 import json
@@ -114,11 +115,28 @@ def _dist_info(source_site: Path, pattern: str) -> Path:
 
 
 def _metadata(dist_info: Path) -> dict[str, str]:
+    metadata_path = dist_info / "METADATA"
+    if not metadata_path.is_file():
+        raise ValueError(f"Missing package metadata: {metadata_path}")
+    message = HeaderParser().parsestr(metadata_path.read_text(encoding="utf-8"))
+    if message.defects:
+        raise ValueError(f"Invalid package metadata {metadata_path}: {message.defects!r}")
     metadata: dict[str, str] = {}
-    for line in (dist_info / "METADATA").read_text(encoding="utf-8").splitlines():
-        key, separator, value = line.partition(":")
-        if separator and key not in metadata:
-            metadata[key.strip()] = value.strip()
+    for key, value in message.items():
+        normalized_key = key.strip()
+        if normalized_key and normalized_key not in metadata:
+            metadata[normalized_key] = " ".join(value.split())
+    for field in ("Name", "Version"):
+        values = message.get_all(field, [])
+        if len(values) != 1:
+            raise ValueError(
+                f"Package metadata {metadata_path} must contain exactly one {field} field; "
+                f"observed {len(values)}"
+            )
+        value = " ".join(values[0].split())
+        if not value:
+            raise ValueError(f"Package metadata {metadata_path} has empty {field} field")
+        metadata[field] = value
     return metadata
 
 
@@ -159,6 +177,10 @@ def _check_wheel_tags(package: str, dist_info: Path) -> tuple[str, ...]:
     return tags
 
 
+def _normalise_distribution_name(value: str) -> str:
+    return value.replace("-", "_").replace(".", "_").lower()
+
+
 def _resolve_roots(source_site: Path) -> tuple[list[Path], list[dict[str, Any]]]:
     roots: list[Path] = []
     packages: list[dict[str, Any]] = []
@@ -182,10 +204,14 @@ def _resolve_roots(source_site: Path) -> tuple[list[Path], list[dict[str, Any]]]
         if dist is None:
             raise ValueError(f"No dist-info root for {package}")
         metadata = _metadata(dist)
+        metadata_name = metadata["Name"]
+        if _normalise_distribution_name(metadata_name) != _normalise_distribution_name(package):
+            raise ValueError(f"{package} metadata has unexpected Name: {metadata_name!r}")
+        metadata_version = metadata["Version"]
         _check_wheel_tags(package, dist)
         packages.append({
             "distribution": package,
-            "version": metadata.get("Version"),
+            "version": metadata_version,
             "payload_roots": package_roots,
             "wheel_tags": list(wheel_tags(dist)),
         })
@@ -264,10 +290,6 @@ def read_manifest(path: Path) -> dict[str, Any]:
     if manifest.get("python_abi") != PYTHON_ABI:
         raise ValueError("T07 dependency overlay Python ABI does not match cp312-cp312")
     return manifest
-
-
-def _normalise_distribution_name(value: str) -> str:
-    return value.replace("-", "_").replace(".", "_").lower()
 
 
 def _overlay_payload_contract(

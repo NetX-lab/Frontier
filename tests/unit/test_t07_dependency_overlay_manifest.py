@@ -105,6 +105,88 @@ def _binding(manifest: dict) -> dict[str, str]:
     }
 
 
+def test_metadata_ignores_indented_license_continuation_fields(tmp_path):
+    overlay = _load_overlay()
+    dist_info = tmp_path / "scipy-1.15.3.dist-info"
+    dist_info.mkdir()
+    (dist_info / "METADATA").write_text(
+        "Metadata-Version: 2.1\n"
+        "Name: scipy\n"
+        "Version: 1.15.3\n"
+        "License: BSD-3-Clause\n"
+        "\tName: libquadmath\n"
+        "\tCopyright notice\n",
+        encoding="utf-8",
+    )
+
+    metadata = overlay._metadata(dist_info)
+
+    assert metadata["Name"] == "scipy"
+    assert metadata["Version"] == "1.15.3"
+    assert "libquadmath" not in metadata.values()
+
+
+
+def test_metadata_uses_rfc822_header_block_and_unfolds_fields(tmp_path):
+    overlay = _load_overlay()
+    dist_info = tmp_path / "scipy-1.15.3.dist-info"
+    dist_info.mkdir()
+    (dist_info / "METADATA").write_text(
+        "Metadata-Version: 2.1\n"
+        "Name: scipy\n"
+        "Version:\n"
+        " 1.15.3\n"
+        "License: BSD-3-Clause\n"
+        "\n"
+        "README\n"
+        "Version : body-value\n"
+        "Name : body-value\n",
+        encoding="utf-8",
+    )
+
+    metadata = overlay._metadata(dist_info)
+
+    assert metadata["Name"] == "scipy"
+    assert metadata["Version"] == "1.15.3"
+    assert "body-value" not in metadata.values()
+
+
+def test_metadata_rejects_duplicate_single_use_fields(tmp_path):
+    overlay = _load_overlay()
+    dist_info = tmp_path / "scipy-1.15.3.dist-info"
+    dist_info.mkdir()
+    (dist_info / "METADATA").write_text(
+        "Metadata-Version: 2.1\n"
+        "Name: scipy\n"
+        "Name: scipy\n"
+        "Version: 1.15.3\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="exactly one Name"):
+        overlay._metadata(dist_info)
+
+
+def test_build_validates_metadata_before_copying_or_writing_manifest(tmp_path):
+    overlay = _load_overlay()
+    site = _make_staged_site(tmp_path / "staging")
+    metadata = site / "scipy-1.15.3.dist-info" / "METADATA"
+    metadata.write_text(
+        "Metadata-Version: 2.1\n"
+        "Name: wrong-distribution\n"
+        "Version: 1.15.3\n",
+        encoding="utf-8",
+    )
+    destination = tmp_path / "overlay"
+    manifest_path = tmp_path / "overlay.json"
+
+    with pytest.raises(ValueError, match="unexpected Name"):
+        overlay.build(site, destination, manifest_path)
+
+    assert not destination.exists()
+    assert not manifest_path.exists()
+
+
 def test_validate_rechecks_complete_payload_closure(tmp_path):
     overlay, destination, manifest_path, built = _build(tmp_path)
 
