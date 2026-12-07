@@ -257,3 +257,10 @@ worktreess/
 
 # Per-host bindings of the agent skills under skills/ (skills/README.md).
 skills/*/site.local.md
+
+# Frontier WebUI build artifacts and dependencies
+ui/**/node_modules/
+ui/**/dist/
+ui/**/.vite/
+ui/calibration/public/data/
+

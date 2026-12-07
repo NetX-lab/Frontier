@@ -1,0 +1,190 @@
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const DRIFT_THRESHOLD = 0.005;
+const CATEGORY_ORDER = {
+  REGRESSION: 0,
+  STATUS_CHANGE: 1,
+  DRIFT: 2,
+  CELL_ADDED: 3,
+  CELL_REMOVED: 4,
+  GAIN: 5,
+  UNCHANGED: 6,
+};
+
+function peakErrorOf(cell) {
+  let peak = null;
+  for (const entry of Object.values(cell?.gated ?? {})) {
+    if (typeof entry?.relative_error === "number" && !Number.isNaN(entry.relative_error)) {
+      if (peak === null || entry.relative_error > peak) peak = entry.relative_error;
+    }
+  }
+  return peak;
+}
+
+function metricDeltaExtremes(baseCell, headCell) {
+  const keys = new Set([
+    ...Object.keys(baseCell?.gated ?? {}),
+    ...Object.keys(headCell?.gated ?? {}),
+  ]);
+  let maxIncrease = null;
+  let maxDecrease = null;
+  for (const k of keys) {
+    const bv = baseCell?.gated?.[k]?.relative_error;
+    const hv = headCell?.gated?.[k]?.relative_error;
+    if (typeof bv === "number" && typeof hv === "number" && !Number.isNaN(bv) && !Number.isNaN(hv)) {
+      const d = hv - bv;
+      if (maxIncrease === null || d > maxIncrease) maxIncrease = d;
+      if (maxDecrease === null || d < maxDecrease) maxDecrease = d;
+    }
+  }
+  return { maxIncrease, maxDecrease };
+}
+
+function fmtPct(v) {
+  return v === null || Number.isNaN(v) ? "—" : `${(v * 100).toFixed(2)}%`;
+}
+
+export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
+  const { prNumber = "0", sha = "head", previewUrl = "" } = opts;
+  const baseMap = new Map((baseReadings?.cells ?? []).map((c) => [c.cell_id, c]));
+  const headMap = new Map((headReadings?.cells ?? []).map((c) => [c.cell_id, c]));
+  const allIds = Array.from(new Set([...baseMap.keys(), ...headMap.keys()]));
+
+  const rows = [];
+  const counts = {
+    REGRESSION: 0,
+    STATUS_CHANGE: 0,
+    DRIFT: 0,
+    GAIN: 0,
+    CELL_ADDED: 0,
+    CELL_REMOVED: 0,
+    UNCHANGED: 0,
+  };
+
+  for (const cellId of allIds) {
+    const b = baseMap.get(cellId);
+    const h = headMap.get(cellId);
+    const bp = peakErrorOf(b);
+    const hp = peakErrorOf(h);
+    const delta = bp !== null && hp !== null ? hp - bp : null;
+    const { maxIncrease, maxDecrease } = metricDeltaExtremes(b, h);
+
+    let category = "UNCHANGED";
+    if (!b && h) category = "CELL_ADDED";
+    else if (b && !h) category = "CELL_REMOVED";
+    else if (b.verdict === "PASS" && h.verdict === "FAIL") category = "REGRESSION";
+    else if (
+      b.verdict === "FAIL" &&
+      h.verdict === "FAIL" &&
+      ((delta !== null && delta > 0.01) || (maxIncrease !== null && maxIncrease > 0.01))
+    )
+      category = "REGRESSION";
+    else if (b.verdict !== h.verdict) category = "STATUS_CHANGE";
+    else if (
+      (delta !== null && delta >= DRIFT_THRESHOLD) ||
+      (maxIncrease !== null && maxIncrease >= DRIFT_THRESHOLD)
+    )
+      category = "DRIFT";
+    else if (
+      (delta !== null && delta <= -DRIFT_THRESHOLD) ||
+      (maxDecrease !== null && maxDecrease <= -DRIFT_THRESHOLD)
+    )
+      category = "GAIN";
+
+    const sortDelta =
+      category === "REGRESSION" &&
+      (delta === null || delta < 0.01) &&
+      maxIncrease !== null &&
+      maxIncrease > 0.01
+        ? maxIncrease
+        : delta !== null && Math.abs(delta) >= DRIFT_THRESHOLD
+          ? delta
+          : category === "DRIFT"
+            ? maxIncrease
+            : category === "GAIN"
+              ? maxDecrease
+              : delta;
+
+    counts[category] += 1;
+    if (category !== "UNCHANGED") {
+      rows.push({
+        cellId,
+        category,
+        baseVerdict: b?.verdict ?? "∅",
+        headVerdict: h?.verdict ?? "∅",
+        basePeak: bp,
+        headPeak: hp,
+        delta: sortDelta,
+      });
+    }
+  }
+
+  rows.sort((a, b) => {
+    const c = CATEGORY_ORDER[a.category] - CATEGORY_ORDER[b.category];
+    if (c !== 0) return c;
+    return Math.abs(b.delta ?? 0) - Math.abs(a.delta ?? 0);
+  });
+
+  const deepLink = previewUrl
+    ? `${previewUrl.replace(/\/+$/, "")}/?tab=diff&base=main&head=pr-${prNumber}&v=${sha}`
+    : `?tab=diff&base=main&head=pr-${prNumber}&v=${sha}`;
+
+  const headPass = (headReadings?.cells ?? []).filter((c) => c.verdict === "PASS").length;
+  const headTotal = (headReadings?.cells ?? []).length;
+
+  const lines = [
+    "<!-- frontier-calibration-pr-preview -->",
+    `### Frontier E2E Calibration Accuracy Preview (\`${sha}\`)`,
+    "",
+    `- **Claimed Cells:** ${headPass}/${headTotal} PASS`,
+    `- **Summary:** REGRESSION=${counts.REGRESSION} · STATUS_CHANGE=${counts.STATUS_CHANGE} · DRIFT=${counts.DRIFT} · GAIN=${counts.GAIN} · ADDED=${counts.CELL_ADDED} · REMOVED=${counts.CELL_REMOVED}`,
+    `- **Interactive Dashboard Diff:** [Open PR #${prNumber} Calibration Diff](${deepLink})`,
+    "",
+  ];
+
+  if (rows.length === 0) {
+    lines.push("No calibration regressions or accuracy deltas (≥0.5%) detected relative to `main`.");
+  } else {
+    lines.push("| Category | Cell ID | Verdict | Base Peak | Head Peak | Delta |");
+    lines.push("| :--- | :--- | :--- | ---: | ---: | ---: |");
+    for (const r of rows) {
+      const deltaStr =
+        r.delta === null ? "—" : `${r.delta >= 0 ? "+" : ""}${(r.delta * 100).toFixed(2)}%`;
+      lines.push(
+        `| \`${r.category}\` | \`${r.cellId}\` | ${r.baseVerdict} → ${r.headVerdict} | ${fmtPct(r.basePeak)} | ${fmtPct(r.headPeak)} | ${deltaStr} |`,
+      );
+    }
+  }
+
+  return lines.join("\n") + "\n";
+}
+
+function parseCliArgs(argv) {
+  const args = {};
+  for (let i = 0; i < argv.length; i += 2) {
+    args[argv[i].replace(/^--/, "")] = argv[i + 1];
+  }
+  return args;
+}
+
+const isMain =
+  process.argv[1] &&
+  path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+
+if (isMain) {
+  const args = parseCliArgs(process.argv.slice(2));
+  const base = JSON.parse(fs.readFileSync(args.base, "utf8"));
+  const head = JSON.parse(fs.readFileSync(args.head, "utf8"));
+  const md = generatePrDiffMarkdown(base, head, {
+    prNumber: args.pr ?? "0",
+    sha: args.sha ?? "head",
+    previewUrl: args["preview-url"] ?? "",
+  });
+  if (args.output) {
+    fs.writeFileSync(args.output, md);
+  } else {
+    process.stdout.write(md);
+  }
+}

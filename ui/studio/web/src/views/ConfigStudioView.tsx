@@ -1,0 +1,479 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { Check, CheckCircle2, Copy, FlaskConical, Play, SlidersHorizontal, XCircle } from "lucide-react";
+import { EmptyState, StatusBadge } from "@frontier/ui-shared";
+import { api } from "../api/client";
+import type {
+  PresetEntry,
+  SchemaFieldMeta,
+  StudioSchemaResponse,
+  ValidationResponse,
+} from "../api/client";
+import { TopologyPreview } from "../components/TopologyPreview";
+import { GuardBanner } from "../components/GuardBanner";
+import { AdvancedDrawer } from "../components/AdvancedDrawer";
+
+export interface ConfigStudioViewProps {
+  schema: StudioSchemaResponse | null;
+  presets: PresetEntry[];
+  onJobLaunched: (jobId: string) => void;
+}
+
+const CATEGORY_LABELS: Record<string, string> = {
+  "co-location": "Co-location (Monolithic)",
+  pdd: "PDD (Sequential)",
+  "pd-af-disagg": "PD-AF Disaggregation",
+};
+
+export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
+  schema,
+  presets,
+  onJobLaunched,
+}) => {
+  const [selectedPresetId, setSelectedPresetId] = useState<string>("");
+  const [params, setParams] = useState<Record<string, unknown>>({
+    sys_arch: "co-location",
+    simulation_mode: "online",
+    cc_backend_config_type: "analytical",
+    replica_config_model_name: "Phi-tiny-MoE-instruct",
+    replica_config_device: "a100",
+    cluster_config_num_replicas: 1,
+    replica_config_attn_tensor_parallel_size: 4,
+    replica_config_moe_tensor_parallel_size: 2,
+    replica_config_moe_expert_parallel_size: 2,
+    replica_config_num_pipeline_stages: 1,
+    replica_config_total_expert_num: 8,
+    replica_config_router_topk: 2,
+    replica_scheduler_config_type: "vllm_v1",
+    decode_cuda_graph_mode: "full_decode_only",
+    vllm_v1_scheduler_config_enable_chunked_prefill: true,
+    vllm_v1_scheduler_config_max_tokens_in_batch: 1024,
+    vllm_v1_scheduler_config_long_prefill_token_threshold: 64,
+    request_generator_config_type: "synthetic",
+    synthetic_request_generator_config_num_requests: 8,
+    fixed_request_length_generator_config_prefill_tokens: 256,
+    fixed_request_length_generator_config_decode_tokens: 64,
+    poisson_request_interval_generator_config_qps: 1.0,
+    random_forrest_execution_time_predictor_config_enable_dummy_mode: true,
+    random_forrest_execution_time_predictor_config_dummy_execution_time_ms: 1.0,
+    metrics_config_run_id: "studio_run",
+  });
+  const [validation, setValidation] = useState<ValidationResponse | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [launchError, setLaunchError] = useState<string | null>(null);
+
+  // Seed default preset on initial load
+  useEffect(() => {
+    if (presets.length > 0 && !selectedPresetId) {
+      const def =
+        presets.find((p) => p.id === "co-location/online/moe_model_basic_online") ?? presets[0];
+      setSelectedPresetId(def.id);
+      setParams({ ...def.params });
+    }
+  }, [presets, selectedPresetId]);
+
+  // Debounced live validation against release_guards.py & profiling CSVs
+  useEffect(() => {
+    let alive = true;
+    const timer = setTimeout(() => {
+      api
+        .validateConfig(params)
+        .then((res) => {
+          if (alive) setValidation(res);
+        })
+        .catch(() => {});
+    }, 180);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [params]);
+
+  const advancedCount = useMemo(
+    () => (schema ? Object.values(schema.fields).filter((f) => !f.is_core).length : 0),
+    [schema],
+  );
+
+  const groupedPresets = useMemo(() => {
+    const map = new Map<string, PresetEntry[]>();
+    for (const p of presets) {
+      if (!map.has(p.category)) map.set(p.category, []);
+      map.get(p.category)!.push(p);
+    }
+    return Array.from(map.entries());
+  }, [presets]);
+
+  const handleSelectPreset = (preset: PresetEntry) => {
+    setSelectedPresetId(preset.id);
+    setParams({ ...preset.params });
+    setLaunchError(null);
+  };
+
+  const handleFieldChange = (name: string, value: unknown) => {
+    setParams((prev) => {
+      const next = { ...prev, [name]: value };
+      // Auto-apply sequential lock and required AF micro-batch defaults when switching architectures
+      if (name === "sys_arch" && (value === "pd-disaggregation" || value === "pd-af-disaggregation")) {
+        next.enable_parallel_clusters = false;
+        if (value === "pd-af-disaggregation") {
+          next.vllm_v1_scheduler_config_enable_prefix_caching = false;
+          if (!next.cluster_config_decode_attn_af_pipeline_num_micro_batch) {
+            next.cluster_config_decode_attn_af_pipeline_num_micro_batch = 1;
+          }
+          if (!next.cluster_config_decode_ffn_af_pipeline_num_micro_batch) {
+            next.cluster_config_decode_ffn_af_pipeline_num_micro_batch = 1;
+          }
+          next.decode_cuda_graph_mode = "none";
+        }
+      }
+      if (name === "sys_arch" && (value === "co-location" || value === "pd-disaggregation")) {
+        if (next.use_cuda_graph) {
+          next.use_cuda_graph = false;
+        }
+      }
+      return next;
+    });
+  };
+
+  const handleCopyCli = async () => {
+    if (!validation?.cli_command) return;
+    try {
+      await navigator.clipboard.writeText(validation.cli_command);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard fallback ignored in non-secure test contexts
+    }
+  };
+
+  const handleLaunch = async (mode: "run" | "dummy_check") => {
+    setSubmitting(true);
+    setLaunchError(null);
+    try {
+      const job = await api.launchRun(params, mode);
+      onJobLaunched(job.job_id);
+    } catch (err) {
+      setLaunchError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (!schema) {
+    return <EmptyState title="Loading Frontier flat_dataclass schema..." />;
+  }
+
+  const renderFieldInput = (meta: SchemaFieldMeta) => {
+    const lock = validation?.locks[meta.name];
+    const value = meta.name in params ? params[meta.name] : meta.default;
+    const isLocked = Boolean(lock);
+
+    if (meta.type === "boolean") {
+      return (
+        <label
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            fontSize: 12.5,
+            cursor: isLocked ? "not-allowed" : "pointer",
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={Boolean(value)}
+            disabled={isLocked}
+            onChange={(e) => handleFieldChange(meta.name, e.target.checked)}
+          />
+          <span>{isLocked ? `Locked (${String(lock?.value)})` : Boolean(value) ? "Enabled" : "Disabled"}</span>
+        </label>
+      );
+    }
+
+    if (meta.choices && meta.choices.length > 0) {
+      const strVal = String(value ?? "");
+      const hasMatch = meta.choices.some((c) => String(c) === strVal);
+      return (
+        <select
+          className="fr-select"
+          value={strVal}
+          disabled={isLocked}
+          onChange={(e) => handleFieldChange(meta.name, e.target.value)}
+          style={{ width: "100%" }}
+        >
+          {!hasMatch && strVal !== "" && (
+            <option value={strVal}>{strVal} (custom)</option>
+          )}
+          {meta.choices.map((c) => (
+            <option key={String(c)} value={String(c)}>
+              {String(c)}
+            </option>
+          ))}
+        </select>
+      );
+    }
+
+    return (
+      <input
+        type={meta.type === "integer" || meta.type === "number" ? "number" : "text"}
+        className="fr-input"
+        style={{ width: "100%" }}
+        disabled={isLocked}
+        value={value === null || value === undefined ? "" : String(value)}
+        step={meta.type === "number" ? "any" : 1}
+        onChange={(e) => {
+          const raw = e.target.value;
+          if (meta.type === "integer" || meta.type === "number") {
+            if (raw === "") {
+              handleFieldChange(meta.name, "");
+              return;
+            }
+            const parsed = meta.type === "integer" ? parseInt(raw, 10) : parseFloat(raw);
+            if (Number.isFinite(parsed)) handleFieldChange(meta.name, parsed);
+            return;
+          }
+          handleFieldChange(meta.name, raw);
+        }}
+      />
+    );
+  };
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {/* Action bar */}
+      <div
+        className="fr-card"
+        style={{
+          padding: "10px 14px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 10,
+        }}
+      >
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <StatusBadge label={`${schema.total_fields} flat_dataclass fields`} tone="info" />
+          <StatusBadge label={`${presets.length} official presets`} tone="neutral" />
+        </div>
+        <div style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
+          <button type="button" className="fr-btn" onClick={() => setDrawerOpen(true)}>
+            <SlidersHorizontal size={14} />
+            Advanced Overrides ({advancedCount})
+          </button>
+          <button type="button" className="fr-btn" onClick={handleCopyCli}>
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+            {copied ? "Copied CLI!" : "Copy CLI Cmd"}
+          </button>
+          <button
+            type="button"
+            className="fr-btn fr-btn-warning"
+            disabled={submitting || validation?.valid === false}
+            onClick={() => handleLaunch("dummy_check")}
+          >
+            <FlaskConical size={14} />
+            Dummy Check
+          </button>
+          <button
+            type="button"
+            className="fr-btn fr-btn-success"
+            disabled={submitting || validation?.valid === false}
+            onClick={() => handleLaunch("run")}
+          >
+            <Play size={14} />
+            Run Sim
+          </button>
+        </div>
+      </div>
+
+      {launchError && <EmptyState title="Launch failed" description={launchError} tone="error" />}
+
+      {/* 3-column Studio Layout */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "240px minmax(0, 1fr) 360px",
+          gap: 14,
+          alignItems: "start",
+        }}
+      >
+        {/* Left: Official Presets Sidebar */}
+        <aside className="fr-card" style={{ padding: "12px 10px", maxHeight: "78vh", overflowY: "auto" }}>
+          <div style={{ fontSize: 12.5, fontWeight: 700, padding: "0 6px 8px", borderBottom: "1px solid var(--fr-border)" }}>
+            Official Presets (examples/)
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 10 }}>
+            {groupedPresets.map(([cat, list]) => (
+              <div key={cat}>
+                <div
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                    color: "var(--fr-text-muted)",
+                    padding: "0 6px 4px",
+                  }}
+                >
+                  {CATEGORY_LABELS[cat] ?? cat}
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                  {list.map((p) => {
+                    const active = p.id === selectedPresetId;
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => handleSelectPreset(p)}
+                        style={{
+                          textAlign: "left",
+                          padding: "6px 8px",
+                          borderRadius: 6,
+                          border: "none",
+                          cursor: "pointer",
+                          fontSize: 12,
+                          fontWeight: active ? 600 : 400,
+                          backgroundColor: active ? "var(--fr-surface-selected)" : "transparent",
+                          color: active ? "var(--fr-accent)" : "var(--fr-text-secondary)",
+                        }}
+                        title={p.script_path}
+                      >
+                        <div>{p.title}</div>
+                        <div className="fr-mono" style={{ fontSize: 10.5, opacity: 0.7 }}>
+                          {p.mode}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </aside>
+
+        {/* Center: Schema-Driven 5-Group Config Form */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, minWidth: 0 }}>
+          <GuardBanner validation={validation} />
+
+          {schema.groups.map((group) => (
+            <section key={group.id} className="fr-card" style={{ padding: "14px 16px" }}>
+              <h3 style={{ margin: "0 0 2px", fontSize: 13.5, fontWeight: 700 }}>{group.title}</h3>
+              <p style={{ margin: "0 0 12px", fontSize: 12, color: "var(--fr-text-muted)" }}>
+                {group.description}
+                {group.id === "topology" && params.sys_arch !== "co-location" && (
+                  <span>
+                    {" "}
+                    (Per-cluster TP/PP/EP/device overrides in disaggregated presets are reflected in the Topology Preview &amp; Advanced Overrides.)
+                  </span>
+                )}
+              </p>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                  gap: "10px 14px",
+                }}
+              >
+                {group.fields.map((fname) => {
+                  const meta = schema.fields[fname];
+                  if (!meta) return null;
+                  const hasErr = validation?.errors.some((e) => e.field === fname);
+                  return (
+                    <div key={fname} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                      <label
+                        style={{
+                          fontSize: 12,
+                          fontWeight: 600,
+                          color: hasErr ? "var(--fr-danger)" : "var(--fr-text-secondary)",
+                        }}
+                        title={meta.cli_flag}
+                      >
+                        {meta.label}
+                      </label>
+                      {renderFieldInput(meta)}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+
+        {/* Right: Topology Preview, Profiling CSV Check & CLI Preview */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <TopologyPreview params={params} />
+
+          <section className="fr-card" style={{ padding: "12px 14px" }}>
+            <h3 style={{ margin: "0 0 8px", fontSize: 13.5, fontWeight: 700 }}>
+              Profiling Input Auto-Resolution
+            </h3>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12 }}>
+              {(validation?.profiling_files ?? []).map((pf, idx) => (
+                <div
+                  key={`${pf.path}-${idx}`}
+                  style={{ display: "flex", alignItems: "flex-start", gap: 6 }}
+                >
+                  {pf.exists ? (
+                    <CheckCircle2 size={14} style={{ color: "var(--fr-success)", flexShrink: 0, marginTop: 2 }} />
+                  ) : (
+                    <XCircle size={14} style={{ color: "var(--fr-warning)", flexShrink: 0, marginTop: 2 }} />
+                  )}
+                  <div style={{ minWidth: 0 }}>
+                    <div className="fr-mono" style={{ wordBreak: "break-all", fontSize: 11.5 }}>
+                      {pf.path}
+                    </div>
+                    <div style={{ color: "var(--fr-text-muted)", fontSize: 11 }}>{pf.note}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="fr-card" style={{ padding: "12px 14px" }}>
+            <h3 style={{ margin: "0 0 6px", fontSize: 13.5, fontWeight: 700 }}>
+              Generated CLI Command
+            </h3>
+            <pre
+              className="fr-mono"
+              style={{
+                margin: 0,
+                padding: 10,
+                borderRadius: 6,
+                backgroundColor: "var(--fr-surface-subtle)",
+                fontSize: 11,
+                whiteSpace: "pre-wrap",
+                wordBreak: "break-all",
+                maxHeight: 220,
+                overflowY: "auto",
+              }}
+            >
+              {validation?.cli_command || "python -m frontier.main ..."}
+            </pre>
+          </section>
+        </div>
+      </div>
+
+      {drawerOpen && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(15, 23, 42, 0.35)",
+            zIndex: 50,
+            display: "flex",
+            justifyContent: "flex-end",
+            padding: 16,
+          }}
+        >
+          <AdvancedDrawer
+            open
+            fields={schema.fields}
+            params={params}
+            onChange={handleFieldChange}
+            onClose={() => setDrawerOpen(false)}
+          />
+        </div>
+      )}
+    </div>
+  );
+};

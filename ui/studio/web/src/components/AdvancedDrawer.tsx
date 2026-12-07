@@ -1,0 +1,220 @@
+import React, { useMemo, useState } from "react";
+import { ProvenanceDrawer } from "@frontier/ui-shared";
+import type { SchemaFieldMeta } from "../api/client";
+
+export interface AdvancedDrawerProps {
+  open: boolean;
+  fields: Record<string, SchemaFieldMeta>;
+  params: Record<string, unknown>;
+  onChange: (name: string, value: unknown) => void;
+  onClose: () => void;
+}
+
+function formatComplexValue(val: unknown, type: SchemaFieldMeta["type"]): string {
+  if (val === null || val === undefined) return "";
+  if (type === "array") {
+    return Array.isArray(val) ? val.join(", ") : String(val);
+  }
+  if (type === "object") {
+    return typeof val === "string" ? val : JSON.stringify(val);
+  }
+  return String(val);
+}
+
+function parseArrayInput(raw: string): unknown[] {
+  if (!raw.trim()) return [];
+  return raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0)
+    .map((tok) => {
+      if (/^-?\d+$/.test(tok)) return parseInt(tok, 10);
+      if (/^-?\d+\.\d+$/.test(tok)) return parseFloat(tok);
+      return tok;
+    });
+}
+
+export const AdvancedDrawer: React.FC<AdvancedDrawerProps> = ({
+  open,
+  fields,
+  params,
+  onChange,
+  onClose,
+}) => {
+  const [query, setQuery] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const allAdvanced = useMemo(
+    () => Object.values(fields).filter((f) => !f.is_core),
+    [fields],
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = q
+      ? allAdvanced.filter(
+          (f) =>
+            f.name.toLowerCase().includes(q) ||
+            f.label.toLowerCase().includes(q) ||
+            f.cli_flag.toLowerCase().includes(q),
+        )
+      : allAdvanced;
+    return list.slice(0, 80);
+  }, [allAdvanced, query]);
+
+  return (
+    <ProvenanceDrawer
+      open={open}
+      title={`Advanced Overrides (${allAdvanced.length} fields)`}
+      subtitle="Reflected live from frontier.config.flat_dataclass"
+      onClose={onClose}
+      width={500}
+    >
+      <input
+        type="search"
+        className="fr-input"
+        placeholder={`Search all ${allAdvanced.length} flat_dataclass fields...`}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        style={{ width: "100%" }}
+      />
+      <div style={{ fontSize: 11.5, color: "var(--fr-text-muted)" }}>
+        Showing {filtered.length} of {allAdvanced.length} fields (refine search to narrow)
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        {filtered.map((meta) => {
+          const currentVal = meta.name in params ? params[meta.name] : meta.default;
+          return (
+            <div
+              key={meta.name}
+              style={{
+                paddingBottom: 8,
+                borderBottom: "1px solid var(--fr-border)",
+                display: "flex",
+                flexDirection: "column",
+                gap: 4,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "flex-start",
+                  gap: 8,
+                  minWidth: 0,
+                }}
+              >
+                <span
+                  className="fr-mono"
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    minWidth: 0,
+                    overflowWrap: "anywhere",
+                    wordBreak: "break-word",
+                  }}
+                >
+                  {meta.cli_flag}
+                </span>
+                <span style={{ fontSize: 11, color: "var(--fr-text-muted)", flexShrink: 0 }}>
+                  {meta.type}
+                </span>
+              </div>
+              {meta.type === "boolean" ? (
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12.5 }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(currentVal)}
+                    onChange={(e) => onChange(meta.name, e.target.checked)}
+                  />
+                  <span>{Boolean(currentVal) ? "Enabled" : "Disabled"}</span>
+                </label>
+              ) : meta.choices && meta.choices.length > 0 ? (
+                <select
+                  className="fr-select"
+                  value={String(currentVal ?? "")}
+                  onChange={(e) => onChange(meta.name, e.target.value)}
+                >
+                  {String(currentVal ?? "") !== "" &&
+                    !meta.choices.some((c) => String(c) === String(currentVal)) && (
+                      <option value={String(currentVal)}>{String(currentVal)} (custom)</option>
+                    )}
+                  {meta.choices.map((c) => (
+                    <option key={String(c)} value={String(c)}>
+                      {String(c)}
+                    </option>
+                  ))}
+                </select>
+              ) : meta.type === "array" ? (
+                <input
+                  type="text"
+                  className="fr-input fr-mono"
+                  placeholder="Comma-separated values (e.g. 8, 16, 32, 64)"
+                  value={
+                    meta.name in drafts
+                      ? drafts[meta.name]
+                      : formatComplexValue(currentVal, "array")
+                  }
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setDrafts((prev) => ({ ...prev, [meta.name]: raw }));
+                    onChange(meta.name, parseArrayInput(raw));
+                  }}
+                />
+              ) : meta.type === "object" ? (
+                <input
+                  type="text"
+                  className="fr-input fr-mono"
+                  placeholder='JSON object (e.g. {"ngram": 0.0})'
+                  value={
+                    meta.name in drafts
+                      ? drafts[meta.name]
+                      : formatComplexValue(currentVal, "object")
+                  }
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    setDrafts((prev) => ({ ...prev, [meta.name]: raw }));
+                    if (!raw.trim()) {
+                      onChange(meta.name, "");
+                      return;
+                    }
+                    try {
+                      const parsed = JSON.parse(raw);
+                      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+                        onChange(meta.name, parsed);
+                      } else {
+                        onChange(meta.name, raw);
+                      }
+                    } catch {
+                      onChange(meta.name, raw);
+                    }
+                  }}
+                />
+              ) : (
+                <input
+                  type={meta.type === "integer" || meta.type === "number" ? "number" : "text"}
+                  className="fr-input"
+                  step={meta.type === "number" ? "any" : 1}
+                  value={currentVal === null || currentVal === undefined ? "" : String(currentVal)}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    if (meta.type === "integer" || meta.type === "number") {
+                      if (raw === "") {
+                        onChange(meta.name, "");
+                        return;
+                      }
+                      const parsed = meta.type === "integer" ? parseInt(raw, 10) : parseFloat(raw);
+                      if (Number.isFinite(parsed)) onChange(meta.name, parsed);
+                      return;
+                    }
+                    onChange(meta.name, raw);
+                  }}
+                />
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </ProvenanceDrawer>
+  );
+};
