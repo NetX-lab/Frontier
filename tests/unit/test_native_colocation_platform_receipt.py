@@ -287,7 +287,7 @@ def test_submit_binds_receipt_before_sdk_wait_and_preserves_failure(
     monkeypatch.setenv("BRAINPP_SECRET_KEY", "offline-test")
     monkeypatch.setenv("EXP_ID", "offline-test")
     monkeypatch.chdir(submit_t07.REPO_ROOT)
-    monkeypatch.setattr(submit_t07, "prepare_and_check", lambda config: (
+    monkeypatch.setattr(submit_t07, "prepare_and_check", lambda config, config_path=None: (
         [context], {"phase": "pre-launch", "status": "PASS"}))
     monkeypatch.setattr(submit_t07, "resource_arguments", lambda *args: {"resolved_command": "offline"})
     for name in ("steptron", "steptron.exp", "steptron.exp.base_exp",

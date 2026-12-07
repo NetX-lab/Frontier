@@ -14,6 +14,7 @@ from tests.comparison.calibration.pd_replay import canonical_workload
 from tests.comparison.e2e_gate.admission import client_reference
 from tests.unit.test_native_colocation_launcher import make_config, make_pinned_harness, write_json
 from tests.integration.v028_h800 import submit_t07
+from tests.unit.test_submit_t07 import _make_staged_site
 
 
 @pytest.fixture
@@ -22,7 +23,11 @@ def prepared(tmp_path, monkeypatch):
         executable=os.environ.get("FRONTIER_PYTHON", sys.executable), argv=[]))
     harness = make_pinned_harness(tmp_path, monkeypatch)
     config, path = make_config(tmp_path / "job", harness)
-    contexts = submit_t07.launcher.prepare_job(config)
+    staged = _make_staged_site(tmp_path / "staging")
+    monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE", staged)
+    monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE_LABEL", "fixture-staging-v1")
+    contexts, result = submit_t07.prepare_and_check(config, path)
+    assert result["status"] == "PASS", result
     return config, path, contexts[0]
 
 

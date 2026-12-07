@@ -59,6 +59,7 @@ RUNNER_FILES = (
     "tests/comparison/calibration/build_canonical_trace_workload.py",
     "tests/comparison/calibration/native_colocation_launcher.py",
     "tests/integration/v028_h800/submit_t07.py",
+    "tests/integration/v028_h800/t07_dependency_overlay.py",
 )
 TRACE_FILES = ("trace.csv", "request_ids.json", "warmup_pool.csv", "manifest.json", "SHA256SUMS")
 
@@ -320,6 +321,8 @@ def prepare_job(config: dict[str, Any]) -> list[dict[str, Any]]:
             "sizing": ({"minimum_delivery_fraction": config["workload"]["minimum_delivery_fraction"]}
                        if config["run_kind"] == "sizing" else None),
         }
+        if "dependency_overlay" in config:
+            manifest["dependency_overlay"] = deepcopy(config["dependency_overlay"])
         case_run = case_dir / "runs/groundtruth_clean" / tag
         case_run.mkdir(parents=True)
         manifest_path = case_run / "run_manifest.json"

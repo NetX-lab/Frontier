@@ -196,6 +196,11 @@ def make_pinned_harness(root: Path, monkeypatch) -> Path:
 @pytest.mark.parametrize("device", ["h200", "h800"])
 def test_submitter_dry_run_lists_named_layout_without_stepmind(
         tmp_path, monkeypatch, capsys, model, layout, servers, tp, ep, run_kind, device):
+    from tests.unit.test_submit_t07 import _make_staged_site
+
+    staged = _make_staged_site(tmp_path / "staging")
+    monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE", staged)
+    monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE_LABEL", "fixture-staging-v1")
     harness = make_pinned_harness(tmp_path, monkeypatch)
     monkeypatch.setattr(check_groundtruth_run, "sys", SimpleNamespace(
         executable=os.environ.get("FRONTIER_PYTHON", sys.executable)))

@@ -8,6 +8,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 import importlib
 import importlib.machinery
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -23,6 +24,11 @@ RUNNER = CALIBRATION_DIR / "native_colocation_launcher.py"
 CLOUD_ROOT = Path("/mnt/codesign-exp/ycfeng")
 CLOUD_VOLUME = "juicefs+s3://oss.i.shaipower.com/codesign-exp:/mnt/codesign-exp"
 WORKER_BOOTSTRAP_ENV = "FRONTIER_T07_WORKER_BOOTSTRAP"
+T07_STAGING_SOURCE = Path(
+    "/data/ycfeng/tmp/d31_h20064_width64_20261031_01/native01/stage/offline_site"
+)
+T07_STAGING_SOURCE_LABEL = "v028-h800-native01-offline-site-20261031"
+OVERLAY_RELATIVE = Path("tests/integration/v028_h800/t07_dependency_overlay.py")
 
 # The launcher imports these modules through the mounted source package. Keep
 # their qualified names separate from the compatibility aliases below: the
@@ -33,6 +39,7 @@ WORKER_QUALIFIED_SOURCE_MODULES = (
     "tests.comparison.calibration.build_canonical_trace_workload",
     "tests.comparison.calibration.pd_replay",
     "tests.integration.v028_h800.submit_t07",
+    "tests.integration.v028_h800.t07_dependency_overlay",
     "tests.fixtures.v028_gpu_devices",
 )
 WORKER_COMPATIBILITY_MODULES = (
@@ -54,6 +61,7 @@ EXPECTED_WORKER_SOURCE_MODULES = frozenset({
     "tests.comparison.calibration.build_canonical_trace_workload",
     "tests.comparison.calibration.pd_replay",
     "tests.integration.v028_h800.submit_t07",
+    "tests.integration.v028_h800.t07_dependency_overlay",
     "tests.fixtures.v028_gpu_devices",
     "build_canonical_trace_workload",
     "vllm_replay",
@@ -104,24 +112,183 @@ def _source_tests_package(source_tests: Path) -> types.ModuleType:
     return package
 
 
-def bootstrap_source_namespace(source_root: Path) -> None:
-    """Bind every ``tests`` import to the mounted source tree.
+def _overlay_module(source_root: Path = REPO_ROOT):
+    overlay_path = source_root.resolve() / OVERLAY_RELATIVE
+    spec = importlib.util.spec_from_file_location(
+        "_frontier_t07_dependency_overlay", overlay_path
+    )
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Cannot load T07 dependency overlay verifier: {overlay_path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
-    The pinned image contains a regular ``tests`` package and may also contain
-    regular packages below it.  A source checkout without package markers can
-    therefore be masked at any level.  Install a source-only namespace package
-    in this process instead of importing the image package, and discard stale
-    test submodules whose concrete files are outside the mount.
-    """
+
+def _validate_overlay_binding(
+    binding: dict[str, Any], *, source_root: Path = REPO_ROOT, runtime_check: bool = False
+) -> dict[str, Any]:
+    return _overlay_module(source_root).validate_binding(binding, runtime_check=runtime_check)
+
+def _launcher_module():
+    """Import the scientific-Python launcher only after bootstrap validation."""
+    from tests.comparison.calibration import native_colocation_launcher
+
+    return native_colocation_launcher
+
+
+def _gpu_device_module():
+    """Import GPU metadata only when command construction or main needs it."""
+    from tests.fixtures import v028_gpu_devices
+
+    return v028_gpu_devices
+
+class _LazyModuleProxy:
+    """Preserve legacy module attributes without importing during bootstrap."""
+
+    def __init__(self, loader):
+        self._loader = loader
+
+    def __getattr__(self, name: str):
+        return getattr(self._loader(), name)
+
+
+launcher = _LazyModuleProxy(_launcher_module)
+
+def _extract_config_paths(
+    arguments: Sequence[str | Path],
+) -> list[tuple[str, Path]]:
+    """Extract config/plan paths from both separated and ``--option=`` forms."""
+    result: list[tuple[str, Path]] = []
+    seen_paths: dict[str, Path] = {}
+    index = 0
+    while index < len(arguments):
+        argument = str(arguments[index])
+        option: str | None = None
+        raw_path: str | None = None
+        if argument in {"--config", "--plan"}:
+            option = argument
+            if index + 1 >= len(arguments):
+                raise RuntimeError(f"T07 {argument} argument is missing its path")
+            raw_path = str(arguments[index + 1])
+            if not raw_path:
+                raise RuntimeError(f"T07 {argument} argument has an empty path")
+            index += 2
+        else:
+            for candidate in ("--config", "--plan"):
+                prefix = candidate + "="
+                if argument.startswith(prefix):
+                    option = candidate
+                    raw_path = argument[len(prefix):]
+                    if not raw_path:
+                        raise RuntimeError(f"T07 {argument} argument has an empty path")
+                    index += 1
+                    break
+            else:
+                index += 1
+        if option is None or raw_path is None:
+            continue
+        path = Path(raw_path).resolve(strict=True)
+        previous = seen_paths.get(option)
+        if option == "--config" and previous is not None and previous != path:
+            raise RuntimeError(
+                f"T07 command contains inconsistent duplicate {option} paths: "
+                f"{previous} and {path}"
+            )
+        seen_paths[option] = path
+        result.append((option, path))
+    return result
+
+
+def _config_overlay_bindings(
+    arguments: Sequence[str | Path],
+) -> list[tuple[str, Path, dict[str, Any], dict[str, Any]]]:
+    """Read every config/plan binding and retain its config for generation checks."""
+    result: list[tuple[str, Path, dict[str, Any], dict[str, Any]]] = []
+    for option, path in _extract_config_paths(arguments):
+        config = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(config, dict):
+            raise RuntimeError(f"T07 {option} config is not a JSON object: {path}")
+        binding = config.get("dependency_overlay")
+        if not isinstance(binding, dict):
+            raise RuntimeError(
+                f"T07 {option} config is missing the generation overlay binding: {path}"
+            )
+        result.append((option, path, config, dict(binding)))
+    return result
+
+
+def _prepared_generation_manifests(config: dict[str, Any]) -> list[tuple[dict[str, Any], Path]]:
+    index = Path(config["run_root"]).resolve() / "prepared_runs.json"
+    try:
+        prepared = json.loads(index.read_text(encoding="utf-8"))
+    except FileNotFoundError as error:
+        raise RuntimeError(f"T07 prepared run index is missing: {index}") from error
+    rows = prepared.get("runs")
+    if not isinstance(rows, list) or not rows:
+        raise RuntimeError(f"T07 prepared run index has no runs: {index}")
+    result = []
+    for row in rows:
+        if not isinstance(row, dict) or not isinstance(row.get("manifest_path"), str):
+            raise RuntimeError(f"T07 prepared run index has an invalid run row: {row!r}")
+        result.append((row, Path(row["manifest_path"]).resolve(strict=True)))
+    return result
+
+
+def verify_generation_overlay(
+    config: dict[str, Any], *, source_root: Path = REPO_ROOT, runtime_check: bool = False
+) -> dict[str, Any]:
+    """Verify the same overlay binding in every manifest of this prepared generation."""
+    binding = config.get("dependency_overlay")
+    if not isinstance(binding, dict):
+        raise RuntimeError("T07 config is missing dependency_overlay generation binding")
+    result = _validate_overlay_binding(
+        binding, source_root=source_root, runtime_check=runtime_check
+    )
+    manifests = _prepared_generation_manifests(config)
+    checked = []
+    for row, manifest_path in manifests:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        expected_generation = f"{config['run_generation']}-{row.get('run_tag')}"
+        if manifest.get("run_generation") != expected_generation:
+            raise RuntimeError(
+                "T07 dependency overlay generation does not match the run manifest: "
+                f"expected {expected_generation!r}, observed {manifest.get('run_generation')!r}"
+            )
+        if manifest.get("dependency_overlay") != binding:
+            raise RuntimeError(
+                "T07 dependency overlay binding differs from the frozen run manifest: "
+                f"{manifest_path}"
+            )
+        checked.append(str(manifest_path))
+    return result | {"run_manifests": checked}
+
+
+def bootstrap_source_namespace(
+    source_root: Path, overlay_roots: Path | Sequence[Path] | None = None
+) -> None:
+    """Bind source imports to the mount and put verified overlays first."""
     source_root = source_root.resolve()
     source_tests = source_root / "tests"
     if not source_tests.is_dir():
         raise RuntimeError(f"Mounted source has no tests directory: {source_tests}")
 
+    if overlay_roots is None:
+        overlays: list[Path] = []
+    elif isinstance(overlay_roots, Path):
+        overlays = [overlay_roots]
+    else:
+        overlays = list(overlay_roots)
+    prefix: list[str] = []
+    for overlay_root in overlays:
+        resolved = overlay_root.resolve(strict=True)
+        if str(resolved) not in prefix:
+            prefix.append(str(resolved))
+
     source_root_text = str(source_root)
     sys.path[:] = [
+        *prefix,
         source_root_text,
-        *[path for path in sys.path if path != source_root_text],
+        *[path for path in sys.path if path not in {source_root_text, *prefix}],
     ]
 
     for name, module in tuple(sys.modules.items()):
@@ -140,7 +307,6 @@ def bootstrap_source_namespace(source_root: Path) -> None:
         spec = getattr(tests_package, "__spec__", None)
         if spec is not None:
             spec.submodule_search_locations = [str(source_tests)]
-
 
 def _source_origin(module_name: str, source_root: Path) -> Path:
     module = importlib.import_module(module_name)
@@ -196,24 +362,93 @@ def run_bootstrapped_script(
     arguments: Sequence[str | Path],
     *,
     source_root: Path = REPO_ROOT,
+    overlay_binding: dict[str, Any] | None = None,
+    runtime_check: bool = False,
 ) -> dict[str, Any]:
-    """Run a worker or CPU preflight script after the T07 import checks."""
-    bootstrap_source_namespace(source_root)
+    """Run a worker or CPU preflight after static and runtime overlay checks."""
+    config_bindings = _config_overlay_bindings(arguments)
+    configured = [binding for _, _, _, binding in config_bindings]
+    if config_bindings and overlay_binding is not None and len(config_bindings) == 1:
+        if configured[0] != overlay_binding:
+            raise RuntimeError("T07 command overlay binding differs from its config")
+
+    bindings: list[dict[str, Any]] = []
+    for binding in configured:
+        if binding not in bindings:
+            bindings.append(binding)
+    if overlay_binding is not None:
+        if config_bindings and overlay_binding not in bindings:
+            raise RuntimeError(
+                "T07 injected overlay binding does not match any command config"
+            )
+        if overlay_binding not in bindings:
+            bindings.insert(0, overlay_binding)
+    if config_bindings and not bindings:
+        raise RuntimeError("T07 command config is missing dependency_overlay")
+
+    # Complete all static checks before any overlay path is installed or any
+    # scientific-Python source is imported.
+    static_results = []
+    for binding in bindings:
+        static_results.append(
+            (binding, _validate_overlay_binding(
+                binding, source_root=source_root, runtime_check=False
+            ))
+        )
+    for _, path, config, binding in config_bindings:
+        if binding not in bindings:
+            raise RuntimeError(f"T07 command binding was not verified: {path}")
+        verify_generation_overlay(config, source_root=source_root, runtime_check=False)
+
+    if len(static_results) > 1:
+        contracts = []
+        for binding, result in static_results:
+            contracts.append((
+                result["schema"],
+                result["python_abi"],
+                result["manifest_sha256"],
+                result["tree_sha256"],
+                result["file_count"],
+                tuple(tuple(sorted(row.items())) for row in result["external_runtime"]),
+                tuple(sorted((binding.get("source_identity") or {}).items())),
+            ))
+        if any(contract != contracts[0] for contract in contracts[1:]):
+            raise RuntimeError(
+                "T07 multi-plan dependency overlays do not share one source and "
+                "package/manifest contract"
+            )
+
+    if runtime_check:
+        if not static_results:
+            raise RuntimeError("T07 runtime check requires at least one verified overlay binding")
+        # Python keeps imported extension modules in sys.modules.  Running the
+        # same runtime import probe against a second generation-local overlay
+        # would therefore resolve its packages from the first overlay and
+        # falsely report an origin mismatch.  Static validation above covers
+        # every generation; the runtime import probe runs once against the
+        # primary binding that will be placed first on sys.path below.
+        _validate_overlay_binding(static_results[0][0], source_root=source_root, runtime_check=True)
+
+    overlay_roots = [Path(binding["overlay_root"]) for binding in bindings]
+    bootstrap_source_namespace(source_root, overlay_roots)
     origins = assert_worker_source_origins(source_root)
     _write_source_bootstrap_evidence(source_root, origins, script)
     sys.argv = [str(script), *(str(argument) for argument in arguments)]
     return runpy.run_path(str(Path(script).resolve()), run_name="__main__")
 
-
-def _bootstrap_run_code() -> str:
+def _bootstrap_run_code(
+    overlay_binding: dict[str, Any] | None = None, *, runtime_check: bool = False
+) -> str:
     """Return the shared same-process bootstrap and ``runpy`` program."""
+    binding = repr(overlay_binding) if overlay_binding is not None else "None"
     return (
         "import os, runpy, sys; "
         f"os.environ[{WORKER_BOOTSTRAP_ENV!r}] = '1'; "
         f"namespace = runpy.run_path({str(Path(__file__).resolve())!r}, "
         "run_name='_frontier_t07_bootstrap'); "
         "script, *arguments = sys.argv[1:]; "
-        "namespace['run_bootstrapped_script'](script, arguments)"
+        f"namespace['run_bootstrapped_script'](script, arguments, "
+        f"overlay_binding={binding}, runtime_check={runtime_check!r})"
     )
 
 
@@ -222,66 +457,185 @@ def bootstrap_run_command(
     arguments: Sequence[str | Path],
     *,
     python_executable: str = "python3",
+    overlay_binding: dict[str, Any] | None = None,
+    runtime_check: bool = False,
 ) -> str:
-    """Build a CPU/worker command that shares the T07 import bootstrap."""
-    command_arguments = [
-        str(Path(script).resolve()),
-        *(str(argument) for argument in arguments),
-    ]
+    """Build a CPU/worker command with the shared source and overlay bootstrap."""
+    command_arguments = [str(Path(script).resolve()), *(str(argument) for argument in arguments)]
     return (
         f"{shlex.quote(python_executable)} -B -c "
-        + shlex.quote(_bootstrap_run_code())
+        + shlex.quote(_bootstrap_run_code(overlay_binding, runtime_check=runtime_check))
         + " "
         + shlex.join(command_arguments)
     )
 
 
-def _shell_command(command: str, *, device: str | None = None) -> str:
-    """Run a T07 command with the same mounted-source shell setup."""
+def _shell_command(
+    command: str, *, device: str | None = None, overlay_binding: dict[str, Any] | None = None
+) -> str:
+    """Run a T07 command with the same mounted-source and overlay setup."""
     setup = ["set -euo pipefail; "]
     if device is not None:
-        setup.append(cuda_compat_export(device))
-    setup.extend(
-        [
-            f"cd {shlex.quote(str(REPO_ROOT))}; ",
-            f"export PYTHONPATH={shlex.quote(str(REPO_ROOT))}${{PYTHONPATH:+:$PYTHONPATH}}; ",
-            f"exec {command}",
-        ]
-    )
+        setup.append(_gpu_device_module().cuda_compat_export(device))
+    # The verifier must run before the overlay can enter import resolution.
+    setup.extend([
+        f"cd {shlex.quote(str(REPO_ROOT))}; ",
+        f"export PYTHONPATH={shlex.quote(str(REPO_ROOT))}${{PYTHONPATH:+:$PYTHONPATH}}; ",
+        f"exec {command}",
+    ])
     return "bash -lc " + shlex.quote("".join(setup))
 
+
+def _plan_bindings(paths: Sequence[Path]) -> list[dict[str, Any]]:
+    if not paths:
+        raise RuntimeError("T07 CPU preflight requires at least one plan path")
+    candidates = [Path(path).resolve() for path in paths]
+    existing = [path for path in candidates if path.is_file()]
+    missing = [path for path in candidates if not path.is_file()]
+    if existing and missing:
+        raise RuntimeError(
+            "T07 CPU preflight plans mix missing and present config paths: "
+            f"missing={missing!r}, present={existing!r}"
+        )
+    bindings: list[dict[str, Any]] = []
+    for candidate in existing:
+        value = json.loads(candidate.read_text(encoding="utf-8")).get("dependency_overlay")
+        if not isinstance(value, dict):
+            raise RuntimeError(
+                f"T07 CPU preflight plan is missing the generation overlay binding: {candidate}"
+            )
+        bindings.append(dict(value))
+    if not bindings:
+        raise RuntimeError("T07 CPU preflight requires at least one plan binding")
+    return bindings
+
+
+def _binding_from_paths(paths: Sequence[Path]) -> dict[str, Any] | None:
+    """Read one binding and require all paths to identify the same generation."""
+    bindings = _plan_bindings(paths)
+    if any(value != bindings[0] for value in bindings[1:]):
+        raise RuntimeError("T07 CPU preflight plans do not share one dependency overlay binding")
+    return bindings[0]
 
 def cpu_preflight_command(
     preflight_script: Path,
     plan_paths: Sequence[Path],
     *,
     device: str,
+    dependency_overlay: dict[str, Any] | None = None,
 ) -> str:
     """Build the CPU image preflight with the worker's shell setup."""
+    if not plan_paths:
+        raise RuntimeError("T07 CPU preflight requires at least one plan path")
+    plan_bindings = _plan_bindings(plan_paths)
+    if dependency_overlay is not None and dependency_overlay not in plan_bindings:
+        raise RuntimeError(
+            "T07 CPU preflight injected binding does not match any plan binding"
+        )
+    binding = (
+        dependency_overlay
+        if dependency_overlay is not None
+        else plan_bindings[0] if len(plan_bindings) == 1 else None
+    )
     arguments: list[str | Path] = ["--source", REPO_ROOT, "--native"]
     for plan_path in plan_paths:
         arguments.extend(("--plan", plan_path))
-    return _shell_command(bootstrap_run_command(preflight_script, arguments), device=device)
-
-
-def worker_command(config_path: Path, device: str) -> str:
     return _shell_command(
-        bootstrap_run_command(RUNNER, ["--config", config_path, "--device", device]),
-        device=device,
+        bootstrap_run_command(
+            preflight_script, arguments, overlay_binding=binding, runtime_check=True
+        ),
+        device=device, overlay_binding=binding,
     )
+
+
+def worker_command(
+    config_path: Path, device: str, dependency_overlay: dict[str, Any] | None = None
+) -> str:
+    binding = dependency_overlay
+    if binding is None and Path(config_path).is_file():
+        value = json.loads(Path(config_path).resolve().read_text(encoding="utf-8")).get("dependency_overlay")
+        if isinstance(value, dict):
+            binding = value
+    return _shell_command(
+        bootstrap_run_command(
+            RUNNER, ["--config", config_path, "--device", device],
+            overlay_binding=binding, runtime_check=True,
+        ),
+        device=device, overlay_binding=binding,
+    )
+
 
 
 if (
     os.environ.get(WORKER_BOOTSTRAP_ENV) == "1"
     and __name__ == "_frontier_t07_bootstrap"
 ):
-    bootstrap_source_namespace(REPO_ROOT)
+    # Keep this phase stdlib-only.  run_bootstrapped_script performs binding
+    # and frozen-generation checks before installing overlay paths.
+    pass
 
-sys.path[:0] = [str(REPO_ROOT), str(CALIBRATION_DIR)]
-from tests.comparison.calibration import native_colocation_launcher as launcher  # noqa: E402
-from tests.fixtures.v028_gpu_devices import (  # noqa: E402
-    SUPPORTED_GPU_DEVICES, cuda_compat_export, get_gpu_device,
-)
+def _overlay_binding_from_artifact(run_root: Path) -> dict[str, Any]:
+    overlay = _overlay_module()
+    destination = (run_root / "dependency_overlay").resolve()
+    manifest_path = (run_root / "dependency_overlay.manifest.json").resolve()
+    if not destination.is_dir() or not manifest_path.is_file():
+        raise RuntimeError(
+            "T07 generation overlay artifact is incomplete: "
+            f"expected {destination} and {manifest_path}"
+        )
+    binding = {
+        "overlay_root": str(destination),
+        "manifest_path": str(manifest_path),
+        "manifest_sha256": overlay.manifest_sha256(manifest_path),
+    }
+    overlay.validate_binding(binding)
+    overlay.validate_source_identity(
+        manifest_path, T07_STAGING_SOURCE, source_label=T07_STAGING_SOURCE_LABEL
+    )
+    manifest = overlay.read_manifest(manifest_path)
+    binding["source_identity"] = dict(manifest["source_identity"])
+    return binding
+
+
+def _prepare_generation_overlay(
+    config: dict[str, Any], *, existing_generation: bool
+) -> dict[str, Any]:
+    """Build or load the generation-local overlay before freezing run inputs."""
+    overlay = _overlay_module()
+    root = Path(config["run_root"]).resolve()
+    destination = root / "dependency_overlay"
+    manifest_path = root / "dependency_overlay.manifest.json"
+    if not T07_STAGING_SOURCE.is_absolute() or not T07_STAGING_SOURCE.is_dir():
+        raise RuntimeError(f"T07 fixed staging source is unavailable: {T07_STAGING_SOURCE}")
+    if existing_generation or destination.exists() or manifest_path.exists():
+        binding = _overlay_binding_from_artifact(root)
+    else:
+        manifest = overlay.build(
+            T07_STAGING_SOURCE,
+            destination,
+            manifest_path,
+            source_label=T07_STAGING_SOURCE_LABEL,
+        )
+        binding = {
+            "overlay_root": manifest["overlay_root"],
+            "manifest_path": manifest["manifest_path"],
+            "manifest_sha256": manifest["manifest_sha256"],
+            "source_identity": dict(manifest["source_identity"]),
+        }
+    configured = config.get("dependency_overlay")
+    if configured is not None and configured != binding:
+        raise RuntimeError("T07 dependency overlay binding differs from the generation artifact")
+    config["dependency_overlay"] = binding
+    return binding
+
+
+def _write_prepared_config(config: dict[str, Any], config_path: Path | None) -> None:
+    if config_path is not None:
+        _launcher_module().write_json(config_path.resolve(), config, exclusive=False)
+
+
+def _verify_prepared_generation_overlay(config: dict[str, Any]) -> dict[str, Any]:
+    return verify_generation_overlay(config)
 
 
 def resource_arguments(config: dict[str, Any], command: str) -> dict[str, Any]:
@@ -305,7 +659,7 @@ def resource_arguments(config: dict[str, Any], command: str) -> dict[str, Any]:
 
 
 def submission_plan(config: dict[str, Any], config_path: Path) -> dict[str, Any]:
-    command = worker_command(config_path, config["device"])
+    command = worker_command(config_path, config["device"], config.get("dependency_overlay"))
     resources = resource_arguments(config, command)
     resolved_command = resources.pop("resolved_command")
     return {
@@ -315,7 +669,7 @@ def submission_plan(config: dict[str, Any], config_path: Path) -> dict[str, Any]
         "model": config["model"],
         "layout": config["layout"],
         "run_kind": config["run_kind"],
-        "run_tags": [tag for tag, _ in launcher.run_tags(config)],
+        "run_tags": [tag for tag, _ in _launcher_module().run_tags(config)],
         "workload": config["workload"],
         "resources": resources,
         "pinned_image": config["resources"]["image"],
@@ -331,7 +685,7 @@ def submission_plan(config: dict[str, Any], config_path: Path) -> dict[str, Any]
 
 
 def _platform_fields(config: dict[str, Any]) -> None:
-    selected = get_gpu_device(config.get("device"))
+    selected = _gpu_device_module().get_gpu_device(config.get("device"))
     platform = config.get("platform")
     required = ("positive_tags", "extra_requirements", "mounts", "custom_resources", "envs",
                 "preemptible", "task_specs")
@@ -345,9 +699,9 @@ def _platform_fields(config: dict[str, Any]) -> None:
 
 
 def load_config(path: Path, device: str) -> dict[str, Any]:
-    get_gpu_device(device)
-    config = launcher.resolve_job_config(json.loads(path.read_text(encoding="utf-8")), device)
-    launcher.validate_job_config(config)
+    _gpu_device_module().get_gpu_device(device)
+    config = _launcher_module().resolve_job_config(json.loads(path.read_text(encoding="utf-8")), device)
+    _launcher_module().validate_job_config(config)
     _platform_fields(config)
     return config
 
@@ -444,7 +798,7 @@ def finalize_run(config: dict[str, Any], job_name: str, receipt: dict[str, Any])
     run_root = Path(config["run_root"])
     prepared = json.loads((run_root / "prepared_runs.json").read_text(encoding="utf-8"))
     contexts = prepared["runs"]
-    launcher.write_terminal_receipts(contexts, receipt)
+    _launcher_module().write_terminal_receipts(contexts, receipt)
 
     from check_groundtruth_run import check_and_write_status
 
@@ -452,7 +806,7 @@ def finalize_run(config: dict[str, Any], job_name: str, receipt: dict[str, Any])
     for context in contexts:
         result = check_and_write_status(Path(context["case_dir"]), context["run_tag"], "clean")
         result_path = Path(context["run_dir"]) / "run_check.json"
-        launcher.write_json(result_path, result)
+        _launcher_module().write_json(result_path, result)
         results.append({"run_tag": context["run_tag"], "result": result,
                         "run_check_path": str(result_path)})
     return results
@@ -475,7 +829,9 @@ def own_submit_callback(backend: Any, callback):
         backend.submit = original
 
 
-def prepare_and_check(config: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+def prepare_and_check(
+    config: dict[str, Any], config_path: Path | None = None
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Prepare once so a checked dry run can be submitted with the same frozen inputs."""
     from tests.comparison.calibration.check_groundtruth_run import check_colocation_prelaunch
 
@@ -483,9 +839,13 @@ def prepare_and_check(config: dict[str, Any]) -> tuple[list[dict[str, Any]], dic
     try:
         root = Path(config["run_root"]).resolve()
         index = root / "prepared_runs.json"
-        prepared = (json.loads(index.read_text())["runs"] if index.exists()
-                    else launcher.prepare_job(config))
-        if [row["run_tag"] for row in prepared] != [tag for tag, _ in launcher.run_tags(config)]:
+        existing_generation = index.exists()
+        _prepare_generation_overlay(config, existing_generation=existing_generation)
+        if not existing_generation:
+            _write_prepared_config(config, config_path)
+        prepared = (json.loads(index.read_text())["runs"] if existing_generation
+                    else _launcher_module().prepare_job(config))
+        if [row["run_tag"] for row in prepared] != [tag for tag, _ in _launcher_module().run_tags(config)]:
             raise ValueError("Prepared run index differs from the submission plan")
         for row in prepared:
             case = root / row["run_tag"]
@@ -495,7 +855,12 @@ def prepare_and_check(config: dict[str, Any]) -> tuple[list[dict[str, Any]], dic
                 raise ValueError("Prepared run paths differ from the submission plan")
             if any(path.name != "run_manifest.json" for path in run.iterdir()):
                 raise ValueError("Prepared run already has launch/output artifacts; use a new run root")
-            launcher._verify_frozen_inputs(case, run / "run_manifest.json", config)
+            _launcher_module()._verify_frozen_inputs(case, run / "run_manifest.json", config)
+            _verify_prepared_generation_overlay(config)
+        if existing_generation:
+            _write_prepared_config(config, config_path)
+        for row in prepared:
+            case = root / row["run_tag"]
             results.append(check_colocation_prelaunch(case, row["run_tag"]))
     except (Exception, SystemExit) as error:
         results.append({"status": "FAIL", "error": f"{type(error).__name__}: {error}"})
@@ -509,13 +874,13 @@ def submit(config: dict[str, Any], config_path: Path) -> int:
     if not os.environ.get("BRAINPP_ACCESS_KEY") or not os.environ.get("BRAINPP_SECRET_KEY"):
         raise RuntimeError("Personal RJob credentials must be initialized before submission")
     check_submission_paths(config, config_path)
-    prepared, prelaunch = prepare_and_check(config)
+    prepared, prelaunch = prepare_and_check(config, config_path)
     print("PRELAUNCH_CHECKS", json.dumps(prelaunch, sort_keys=True), flush=True)
     if prelaunch["status"] != "PASS":
         return 1
     print("PREPARED_RUNS", json.dumps([row["run_tag"] for row in prepared]), flush=True)
 
-    command = worker_command(config_path.resolve(), config["device"])
+    command = worker_command(config_path.resolve(), config["device"], config.get("dependency_overlay"))
     resources = resource_arguments(config, command)
     resources.pop("resolved_command")
     os.chdir(REPO_ROOT)
@@ -532,7 +897,7 @@ def submit(config: dict[str, Any], config_path: Path) -> int:
     def record_job(name):
         nonlocal job_name
         job_name = name
-        launcher.write_launcher_receipts(prepared, job_name)
+        _launcher_module().write_launcher_receipts(prepared, job_name)
         print("RJOB_NAME", job_name, flush=True)
 
     try:
@@ -565,14 +930,14 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", type=Path, required=True,
                         help="JSON job configuration shared with the RJob worker")
-    parser.add_argument("--device", required=True, choices=SUPPORTED_GPU_DEVICES)
+    parser.add_argument("--device", required=True, choices=_gpu_device_module().SUPPORTED_GPU_DEVICES)
     parser.add_argument("--dry-run", action="store_true",
                         help="print the exact one-node submission plan without SDK/auth/platform access")
     args = parser.parse_args(argv)
     config_path = args.plan.resolve()
     config = load_config(config_path, args.device)
     if args.dry_run:
-        _, prelaunch = prepare_and_check(config)
+        _, prelaunch = prepare_and_check(config, config_path)
         plan = submission_plan(config, config_path) | {"prelaunch": prelaunch}
         print(json.dumps(plan, indent=2, ensure_ascii=False))
         return 0 if prelaunch["status"] == "PASS" else 1

@@ -13,6 +13,8 @@ import sys
 import pytest
 
 from tests.integration.v028_h800 import submit_t07
+from tests.comparison.calibration import check_groundtruth_run
+from tests.unit.test_native_colocation_launcher import make_config, make_pinned_harness
 
 ROOT = Path(__file__).resolve().parents[2]
 EXPECTED_SOURCE_MODULES = frozenset({
@@ -20,6 +22,7 @@ EXPECTED_SOURCE_MODULES = frozenset({
     "tests.comparison.calibration.build_canonical_trace_workload",
     "tests.comparison.calibration.pd_replay",
     "tests.integration.v028_h800.submit_t07",
+    "tests.integration.v028_h800.t07_dependency_overlay",
     "tests.fixtures.v028_gpu_devices",
     "build_canonical_trace_workload",
     "vllm_replay",
@@ -32,9 +35,15 @@ EXPECTED_SOURCE_MODULES = frozenset({
 
 
 def test_worker_and_cpu_commands_use_same_runpy_bootstrap(tmp_path):
-    worker = submit_t07.worker_command(tmp_path / "plan with spaces.json", "h200")
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"dependency_overlay": {"fixture": True}}), encoding="utf-8")
+    binding = {"fixture": True}
+    worker = submit_t07.worker_command(
+        tmp_path / "plan with spaces.json", "h200", binding
+    )
     cpu = submit_t07.cpu_preflight_command(
-        tmp_path / "cpu preflight.py", [tmp_path / "plan.json"], device="h200"
+        tmp_path / "cpu preflight.py", [plan], device="h200",
+        dependency_overlay=binding,
     )
     worker_shell = shlex.split(worker)[2]
     cpu_shell = shlex.split(cpu)[2]
@@ -179,6 +188,7 @@ def test_source_allowlist_is_fixed_and_split_by_import_contract():
         "tests.comparison.calibration.build_canonical_trace_workload",
         "tests.comparison.calibration.pd_replay",
         "tests.integration.v028_h800.submit_t07",
+        "tests.integration.v028_h800.t07_dependency_overlay",
         "tests.fixtures.v028_gpu_devices",
     )
     assert submit_t07.WORKER_COMPATIBILITY_MODULES == (
@@ -316,3 +326,238 @@ def test_bootstrap_fails_closed_before_target_when_source_origin_is_outside(tmp_
     assert "resolved outside mounted source" in result.stderr
     assert "FRONTIER_T07_SOURCE_BOOTSTRAP " not in result.stderr
     assert not marker.exists()
+
+
+def _write_dist_info(site: Path, directory: str, version: str, tags: tuple[str, ...]) -> None:
+    dist_info = site / directory
+    dist_info.mkdir(parents=True)
+    (dist_info / "METADATA").write_text(
+        f"Metadata-Version: 2.1\nName: {directory.split('-')[0]}\nVersion: {version}\n",
+        encoding="utf-8",
+    )
+    (dist_info / "WHEEL").write_text(
+        "Wheel-Version: 1.0\n" + "".join(f"Tag: {tag}\n" for tag in tags),
+        encoding="utf-8",
+    )
+
+
+def _make_staged_site(root: Path) -> Path:
+    site = root / "offline_site"
+    site.mkdir(parents=True)
+    directory_payloads = {
+        "scipy": "scipy/__init__.py",
+        "scipy.libs": "scipy.libs/libscipy.so",
+        "pandas": "pandas/__init__.py",
+        "dateutil": "dateutil/__init__.py",
+        "pytz": "pytz/__init__.py",
+        "tzdata": "tzdata/__init__.py",
+        "joblib": "joblib/__init__.py",
+        "sklearn": "sklearn/__init__.py",
+        "scikit_learn.libs": "scikit_learn.libs/libsklearn.so",
+    }
+    for directory, relative in directory_payloads.items():
+        path = site / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f"# {directory}\n", encoding="utf-8")
+    (site / "scipy" / "stats").mkdir(parents=True, exist_ok=True)
+    (site / "scipy" / "stats" / "__init__.py").write_text(
+        "class _Gamma:\n"
+        "    @staticmethod\n"
+        "    def mean(a):\n"
+        "        return float(a)\n"
+        "gamma = _Gamma()\n",
+        encoding="utf-8",
+    )
+    (site / "pandas" / "__init__.py").write_text(
+        "class DataFrame:\n"
+        "    def __init__(self, data):\n"
+        "        self.shape = (len(next(iter(data.values()))), len(data))\n",
+        encoding="utf-8",
+    )
+    (site / "sklearn" / "__init__.py").write_text("# sklearn\n", encoding="utf-8")
+    (site / "sklearn" / "utils").mkdir(parents=True, exist_ok=True)
+    (site / "sklearn" / "utils" / "__init__.py").write_text(
+        "def check_array(value):\n"
+        "    return value\n",
+        encoding="utf-8",
+    )
+    (site / "six.py").write_text("VERSION = '1.17.0'\n", encoding="utf-8")
+    (site / "threadpoolctl.py").write_text("VERSION = '3.7.0'\n", encoding="utf-8")
+    tags = ("cp312-cp312-manylinux_2_17_x86_64", "cp312-cp312-manylinux2014_x86_64")
+    _write_dist_info(site, "scipy-1.15.3.dist-info", "1.15.3", tags)
+    _write_dist_info(site, "pandas-3.0.5.dist-info", "3.0.5", tags)
+    pure_tag = ("py3-none-any",)
+    _write_dist_info(site, "python_dateutil-2.9.0.post0.dist-info", "2.9.0.post0", pure_tag)
+    _write_dist_info(site, "six-1.17.0.dist-info", "1.17.0", pure_tag)
+    _write_dist_info(site, "pytz-2025.2.dist-info", "2025.2", pure_tag)
+    _write_dist_info(site, "tzdata-2025.2.dist-info", "2025.2", pure_tag)
+    _write_dist_info(site, "joblib-1.6.0.dist-info", "1.6.0", pure_tag)
+    _write_dist_info(site, "threadpoolctl-3.7.0.dist-info", "3.7.0", pure_tag)
+    _write_dist_info(site, "scikit_learn-1.7.2.dist-info", "1.7.2", tags)
+    return site
+
+
+def test_dependency_overlay_builds_actual_closure_and_binds_hashes(tmp_path):
+    site = _make_staged_site(tmp_path)
+    destination = tmp_path / "overlay"
+    manifest_path = tmp_path / "overlay.json"
+    manifest = submit_t07._overlay_module().build(site, destination, manifest_path)
+
+    assert manifest["overlay_root"] == str(destination.resolve())
+    assert manifest["manifest_path"] == str(manifest_path.resolve())
+    assert manifest["manifest_sha256"] == submit_t07._overlay_module().manifest_sha256(manifest_path)
+    assert manifest["tree_sha256"] == submit_t07._overlay_module().tree_sha256(destination)
+    assert {"scipy", "scipy.libs", "pandas", "sklearn", "scikit_learn.libs"}.issubset(
+        set(manifest["payload_roots"])
+    )
+    assert {row["import_name"] for row in manifest["external_runtime"]} == {"numpy"}
+    assert "six.py" in manifest["files"]
+    assert "threadpoolctl.py" in manifest["files"]
+    submit_t07._overlay_module().validate_binding({
+        "overlay_root": manifest["overlay_root"],
+        "manifest_path": manifest["manifest_path"],
+        "manifest_sha256": manifest["manifest_sha256"],
+    })
+
+
+def test_dependency_overlay_parses_cp312_manylinux_tags_without_collapsing_platform():
+    overlay = submit_t07._overlay_module()
+    assert overlay.parse_wheel_tag("cp312-cp312-manylinux_2_17_x86_64") == (
+        "cp312", "cp312", "manylinux_2_17_x86_64"
+    )
+    assert overlay.parse_wheel_tag("cp312-cp312-manylinux2014_x86_64") == (
+        "cp312", "cp312", "manylinux2014_x86_64"
+    )
+    with pytest.raises(ValueError):
+        overlay.parse_wheel_tag("cp312-cp312")
+
+
+def test_dependency_overlay_fails_closed_on_tampered_file(tmp_path):
+    overlay = submit_t07._overlay_module()
+    site = _make_staged_site(tmp_path)
+    destination = tmp_path / "overlay"
+    manifest_path = tmp_path / "overlay.json"
+    manifest = overlay.build(site, destination, manifest_path)
+    (destination / "six.py").write_text("tampered\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="hash mismatch"):
+        overlay.validate_binding({
+            "overlay_root": manifest["overlay_root"],
+            "manifest_path": manifest["manifest_path"],
+            "manifest_sha256": manifest["manifest_sha256"],
+        })
+
+
+def test_worker_startup_rejects_generation_manifest_mismatch_before_target(tmp_path):
+    overlay = submit_t07._overlay_module()
+    site = _make_staged_site(tmp_path)
+    destination = tmp_path / "overlay"
+    manifest_path = tmp_path / "overlay.json"
+    built = overlay.build(site, destination, manifest_path)
+    binding = {
+        "overlay_root": built["overlay_root"],
+        "manifest_path": built["manifest_path"],
+        "manifest_sha256": built["manifest_sha256"],
+    }
+    run_root = tmp_path / "runs"
+    run_root.mkdir()
+    run_manifest = run_root / "run_manifest.json"
+    run_manifest.write_text(json.dumps({
+        "run_generation": "generation-case-sizing-01",
+        "dependency_overlay": {**binding, "manifest_sha256": "0" * 64},
+    }), encoding="utf-8")
+    (run_root / "prepared_runs.json").write_text(json.dumps({"runs": [{
+        "run_tag": "case-sizing-01",
+        "manifest_path": str(run_manifest),
+    }]}), encoding="utf-8")
+    config_path = tmp_path / "config.json"
+    config_path.write_text(json.dumps({
+        "run_root": str(run_root),
+        "run_tag": "case-sizing-01",
+        "run_generation": "generation",
+        "dependency_overlay": binding,
+    }), encoding="utf-8")
+    marker = tmp_path / "target-ran"
+    target = tmp_path / "target.py"
+    target.write_text(f"Path({str(marker)!r}).write_text('ran')\n", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="binding differs"):
+        submit_t07.run_bootstrapped_script(
+            target, ["--config", config_path], source_root=ROOT
+        )
+    assert not marker.exists()
+
+
+
+def test_production_prepare_builds_and_freezes_generation_overlay(tmp_path, monkeypatch):
+    staged = _make_staged_site(tmp_path / "staging")
+    monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE", staged)
+    monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE_LABEL", "fixture-staging-v1")
+    harness = make_pinned_harness(tmp_path, monkeypatch)
+    config, config_path = make_config(tmp_path / "production", harness)
+    assert "dependency_overlay" not in config
+
+    monkeypatch.setattr(
+        check_groundtruth_run,
+        "check_colocation_prelaunch",
+        lambda case_dir, run_tag: {"status": "PASS", "run_tag": run_tag},
+    )
+    prepared, result = submit_t07.prepare_and_check(config, config_path)
+
+    assert result["status"] == "PASS", result
+    binding = config["dependency_overlay"]
+    assert binding["overlay_root"] == str((Path(config["run_root"]) / "dependency_overlay").resolve())
+    assert binding["manifest_path"] == str(
+        (Path(config["run_root"]) / "dependency_overlay.manifest.json").resolve()
+    )
+    assert binding["source_identity"] == {
+        "label": "fixture-staging-v1",
+        "tree_sha256": submit_t07._overlay_module().tree_sha256(staged),
+    }
+    assert json.loads(config_path.read_text(encoding="utf-8"))["dependency_overlay"] == binding
+    for row in prepared:
+        case_dir = Path(row["case_dir"])
+        run_manifest = json.loads(Path(row["manifest_path"]).read_text(encoding="utf-8"))
+        submission = json.loads((case_dir / "inputs/submission.json").read_text(encoding="utf-8"))
+        assert submission["dependency_overlay"] == binding
+        assert run_manifest["dependency_overlay"] == binding
+        assert "source_site" not in submit_t07._overlay_module().read_manifest(
+            Path(binding["manifest_path"])
+        )
+    worker = submit_t07.worker_command(config_path, config["device"])
+    cpu = submit_t07.cpu_preflight_command(
+        tmp_path / "cpu_preflight.py", [config_path], device=config["device"]
+    )
+    assert binding["overlay_root"] in worker and binding["manifest_path"] in worker
+    assert binding["manifest_sha256"] in worker
+    assert binding["overlay_root"] in cpu and binding["manifest_path"] in cpu
+    assert binding["manifest_sha256"] in cpu
+
+
+def test_existing_generation_overlay_mismatch_fails_closed(tmp_path, monkeypatch):
+    staged = _make_staged_site(tmp_path / "staging")
+    monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE", staged)
+    monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE_LABEL", "fixture-staging-v1")
+    harness = make_pinned_harness(tmp_path, monkeypatch)
+    config, config_path = make_config(tmp_path / "existing", harness)
+    monkeypatch.setattr(
+        check_groundtruth_run,
+        "check_colocation_prelaunch",
+        lambda case_dir, run_tag: {"status": "PASS", "run_tag": run_tag},
+    )
+    prepared, result = submit_t07.prepare_and_check(config, config_path)
+    assert result["status"] == "PASS", result
+    binding = dict(config["dependency_overlay"])
+    manifest_path = Path(binding["manifest_path"])
+    manifest_before = manifest_path.read_bytes()
+    index_before = (Path(config["run_root"]) / "prepared_runs.json").read_bytes()
+
+    changed = _make_staged_site(tmp_path / "changed-staging")
+    (changed / "six.py").write_text("VERSION = 'changed'\n", encoding="utf-8")
+    monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE", changed)
+    _, failed = submit_t07.prepare_and_check(config, config_path)
+
+    assert failed["status"] == "FAIL"
+    assert "source identity mismatch" in failed["runs"][0]["error"]
+    assert manifest_path.read_bytes() == manifest_before
+    assert (Path(config["run_root"]) / "prepared_runs.json").read_bytes() == index_before
+    assert prepared
