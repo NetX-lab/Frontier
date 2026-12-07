@@ -1,0 +1,158 @@
+# Progressive disclosure metadata for Frontier's flat_dataclass (~760 fields).
+# Surfaces ~35 core knobs across 5 groups; remaining fields stay searchable in Advanced Overrides.
+
+groups:
+  - id: architecture
+    title: "1. Architecture & Execution Mode"
+    description: "Serving topology (co-location, sequential PDD, PD-AF disaggregation) and communication backend."
+    fields:
+      - sys_arch
+      - simulation_mode
+      - enable_parallel_clusters
+      - cc_backend_config_type
+      - seed
+
+  - id: topology
+    title: "2. Model, Hardware & Parallelism"
+    description: "Model architecture, accelerator profile, replica counts, and TP/PP/EP layout."
+    fields:
+      - replica_config_model_name
+      - replica_config_device
+      - cluster_config_num_replicas
+      - replica_config_attn_tensor_parallel_size
+      - replica_config_moe_tensor_parallel_size
+      - replica_config_moe_expert_parallel_size
+      - replica_config_num_pipeline_stages
+      - replica_config_total_expert_num
+      - replica_config_router_topk
+      - cluster_config_prefill_cluster_num_replicas
+      - cluster_config_decode_cluster_num_replicas
+      - cluster_config_decode_attn_cluster_num_replicas
+      - cluster_config_decode_ffn_cluster_num_replicas
+
+  - id: runtime
+    title: "3. Runtime Optimizations"
+    description: "Scheduler engine, CUDA Graph capture mode, chunked prefill, prefix caching, and speculative decoding."
+    fields:
+      - replica_scheduler_config_type
+      - decode_cuda_graph_mode
+      - vllm_v1_scheduler_config_enable_chunked_prefill
+      - vllm_v1_scheduler_config_max_tokens_in_batch
+      - vllm_v1_scheduler_config_long_prefill_token_threshold
+      - vllm_v1_scheduler_config_enable_prefix_caching
+      - speculative_decoding_config_enabled
+      - speculative_decoding_config_num_speculative_tokens
+
+  - id: workload
+    title: "4. Workload & Execution-Time Predictor"
+    description: "Request generation, arrival QPS, sequence lengths, and dummy/profiling predictor mode."
+    fields:
+      - request_generator_config_type
+      - synthetic_request_generator_config_num_requests
+      - fixed_request_length_generator_config_prefill_tokens
+      - fixed_request_length_generator_config_decode_tokens
+      - poisson_request_interval_generator_config_qps
+      - random_forrest_execution_time_predictor_config_enable_dummy_mode
+      - random_forrest_execution_time_predictor_config_dummy_execution_time_ms
+
+  - id: metrics
+    title: "5. Output & Telemetry Collection"
+    description: "Artifact destination, run identifier, CSV telemetry toggles, and Perfetto Chrome trace export."
+    fields:
+      - metrics_config_output_dir
+      - metrics_config_run_id
+      - metrics_config_write_metrics
+      - metrics_config_store_request_metrics
+      - metrics_config_store_batch_metrics
+      - metrics_config_store_utilization_metrics
+      - metrics_config_store_plots
+      - metrics_config_enable_chrome_trace
+
+field_overrides:
+  sys_arch:
+    label: "System Architecture"
+    choices: ["co-location", "pd-disaggregation", "pd-af-disaggregation"]
+  simulation_mode:
+    label: "Simulation Mode"
+    choices: ["online", "offline"]
+  cc_backend_config_type:
+    label: "Comm Backend"
+    choices: ["analytical", "astra_sim_analytical", "collective_sim", "vidur"]
+  decode_cuda_graph_mode:
+    label: "Decode CUDA Graph Mode"
+    choices: ["none", "full_decode_only", "piecewise"]
+  replica_config_device:
+    label: "Accelerator Device"
+    choices: ["h200", "h800", "h100", "a100", "a800", "a40", "rtx_pro_6000"]
+  replica_scheduler_config_type:
+    label: "Replica Scheduler"
+    choices: ["vllm_v1", "vllm", "sarathi", "orca", "sglang", "lightllm"]
+  request_generator_config_type:
+    label: "Request Generator"
+    choices: ["synthetic", "trace_replay"]
+  enable_parallel_clusters:
+    label: "Parallel Clusters"
+  replica_config_model_name:
+    label: "Model Name"
+  cluster_config_num_replicas:
+    label: "Monolithic Replicas"
+  replica_config_attn_tensor_parallel_size:
+    label: "ATTN TP"
+  replica_config_moe_tensor_parallel_size:
+    label: "MoE TP"
+  replica_config_moe_expert_parallel_size:
+    label: "MoE EP"
+  replica_config_num_pipeline_stages:
+    label: "Pipeline Stages (PP)"
+  replica_config_total_expert_num:
+    label: "Total Experts"
+  replica_config_router_topk:
+    label: "Router Top-K"
+  cluster_config_prefill_cluster_num_replicas:
+    label: "Prefill Replicas"
+  cluster_config_decode_cluster_num_replicas:
+    label: "Decode Replicas"
+  cluster_config_decode_attn_cluster_num_replicas:
+    label: "Decode-Attn Replicas"
+  cluster_config_decode_ffn_cluster_num_replicas:
+    label: "Decode-FFN Replicas"
+  vllm_v1_scheduler_config_enable_chunked_prefill:
+    label: "Chunked Prefill"
+  vllm_v1_scheduler_config_max_tokens_in_batch:
+    label: "Max Tokens / Batch"
+  vllm_v1_scheduler_config_long_prefill_token_threshold:
+    label: "Long Prefill Threshold"
+  vllm_v1_scheduler_config_enable_prefix_caching:
+    label: "Prefix Caching"
+  speculative_decoding_config_enabled:
+    label: "Speculative Decoding (MTP)"
+  speculative_decoding_config_num_speculative_tokens:
+    label: "Speculative Tokens"
+  synthetic_request_generator_config_num_requests:
+    label: "Num Requests"
+  fixed_request_length_generator_config_prefill_tokens:
+    label: "Prefill Tokens"
+  fixed_request_length_generator_config_decode_tokens:
+    label: "Decode Tokens"
+  poisson_request_interval_generator_config_qps:
+    label: "Arrival QPS"
+  random_forrest_execution_time_predictor_config_enable_dummy_mode:
+    label: "Dummy Mode (Fast Smoke)"
+  random_forrest_execution_time_predictor_config_dummy_execution_time_ms:
+    label: "Dummy Exec Time (ms)"
+  metrics_config_output_dir:
+    label: "Output Directory"
+  metrics_config_run_id:
+    label: "Run ID"
+  metrics_config_write_metrics:
+    label: "Write Metrics"
+  metrics_config_store_request_metrics:
+    label: "Store Request CSV"
+  metrics_config_store_batch_metrics:
+    label: "Store Batch CSV"
+  metrics_config_store_utilization_metrics:
+    label: "Store Utilization"
+  metrics_config_store_plots:
+    label: "Store Plots & Util CSVs"
+  metrics_config_enable_chrome_trace:
+    label: "Chrome Trace (Perfetto)"

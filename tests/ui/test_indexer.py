@@ -1,0 +1,437 @@
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+from ui.studio.server.indexer import RunIndexer
+
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+REAL_OUTPUTS = REPO_ROOT / "outputs"
+
+
+def _write_synthetic_run(
+    run_dir: Path,
+    *,
+    sys_arch: str,
+    model_name: str,
+    cluster_configs: dict,
+    ttft_values: list[float],
+    tpot_values: list[float],
+    with_batch_csv: bool = False,
+    with_util_csv: bool = False,
+    with_trace: bool = False,
+) -> None:
+    run_dir.mkdir(parents=True, exist_ok=True)
+    sys_metrics = {
+        "simulation_metadata": {
+            "total_requests": len(ttft_values),
+            "completed_requests": len(ttft_values),
+            "system_architecture": sys_arch,
+        },
+        "ttft_statistics": {
+            "count": len(ttft_values),
+            "mean": sum(ttft_values) / len(ttft_values),
+            "p50": sorted(ttft_values)[len(ttft_values) // 2],
+            "p95": max(ttft_values),
+            "p99": max(ttft_values),
+            "unit": "ms",
+        },
+        "tpot_statistics": {
+            "count": len(tpot_values),
+            "mean": sum(tpot_values) / len(tpot_values),
+            "p50": sorted(tpot_values)[len(tpot_values) // 2],
+            "p95": max(tpot_values),
+            "p99": max(tpot_values),
+            "unit": "ms",
+        },
+        "request_e2e_time_statistics": {
+            "count": len(ttft_values),
+            "mean": 1000.0,
+            "p50": 1000.0,
+            "p95": 1200.0,
+            "p99": 1200.0,
+            "unit": "ms",
+        },
+        "throughput_metrics": {
+            "total_duration_seconds": 10.0,
+            "requests_per_second": len(ttft_values) / 10.0,
+            "tokens_per_second": 500.0,
+            "decode_tokens_per_second": 250.0,
+        },
+        "memory_utilization_percent": {k: 45.0 for k in cluster_configs},
+        "system_architecture_info": {
+            "system_architecture": sys_arch,
+            "cluster_configurations": cluster_configs,
+        },
+    }
+    (run_dir / "system_metrics.json").write_text(json.dumps(sys_metrics))
+    (run_dir / "config.json").write_text(
+        json.dumps({"sys_arch": sys_arch, "simulation_mode": "online", "seed": 42})
+    )
+
+    header = (
+        "Request Id,ttft,ttft_prefill_only,ttft_kv_transfer,ttft_decode_first_token,"
+        "request_first_scheduling_delay,tpot,tpot_computation,tpot_transfer,"
+        "request_e2e_time,request_num_prefill_tokens,request_num_decode_tokens\n"
+    )
+    rows = []
+    for idx, (ttft, tpot) in enumerate(zip(ttft_values, tpot_values)):
+        rows.append(
+            f"{idx},{ttft},{ttft * 0.6},{ttft * 0.25},{ttft * 0.15},"
+            f"5.0,{tpot},{tpot * 0.8},{tpot * 0.2},{ttft + tpot * 16},256,16\n"
+        )
+    (run_dir / "request_metrics.csv").write_text(header + "".join(rows))
+
+    ledger_lines = []
+    for step in range(6):
+        for role in cluster_configs:
+            ledger_lines.append(
+                json.dumps(
+                    {
+                        "cluster_type": role,
+                        "replica_id": 0,
+                        "stage_id": 0,
+                        "stage_start_ts": float(step),
+                        "stage_end_ts": float(step) + 0.2,
+                        "request_ids": ["0", "1"],
+                        "request_num_tokens": [32, 1],
+                        "request_num_prefill_tokens": [32, 0],
+                        "execution_time": {"total_time_ms": 20.0 + step, "model_time_ms": 18.0},
+                    }
+                )
+            )
+    (run_dir / "frontier_stage_batch_ledger.jsonl").write_text("\n".join(ledger_lines) + "\n")
+
+    if with_batch_csv:
+        role = next(iter(cluster_configs)).lower()
+        (run_dir / f"{role}_batch_metrics.csv").write_text(
+            "Batch Id,batch_num_tokens,batch_execution_time\n0,64,12.5\n1,128,18.2\n"
+        )
+    if with_util_csv:
+        role = next(iter(cluster_configs)).lower()
+        plot_dir = run_dir / "plots" / role
+        plot_dir.mkdir(parents=True, exist_ok=True)
+        (plot_dir / "replica_1_local_0_memory_usage.csv").write_text(
+            "Time (sec),Memory Usage (%)\n0.0,10.0\n1.0,42.5\n2.0,55.0\n"
+        )
+        (plot_dir / "replica_1_local_0_stage_1_busy_time_percent.csv").write_text(
+            "Time (sec),Busy Time (%)\n0.0,0.0\n1.0,85.0\n2.0,90.0\n"
+        )
+    if with_trace:
+        (run_dir / "chrome_trace.json").write_text(json.dumps({"traceEvents": []}))
+
+
+def test_indexer_scans_real_frontier_outputs():
+    if not REAL_OUTPUTS.exists():
+        pytest.skip("outputs/ directory not present")
+    indexer = RunIndexer(REAL_OUTPUTS)
+    runs = indexer.list_runs()
+    assert len(runs) >= 1
+    coloc = [r for r in runs if r["sys_arch"] == "co-location" and r["has_request_metrics"]]
+    assert coloc, "expected a co-location run with request metrics"
+    first = coloc[0]
+    assert "/" not in first["run_id"]
+    assert first["sys_arch"] == "co-location"
+
+    summary = indexer.get_run_summary(first["run_id"])
+    assert summary["system_metrics"]["ttft_statistics"]["count"] == 2
+    assert "batch_tokens" in summary["available_series"]
+
+    series = indexer.query_series(run_ids=[first["run_id"]], metric="batch_tokens")
+    assert len(series["series"]) >= 1
+    assert len(series["series"][0]["points"]) > 0
+
+
+def test_indexer_multi_arch_cdf_pareto_and_utilization(tmp_path: Path):
+    _write_synthetic_run(
+        tmp_path / "pdd_run",
+        sys_arch="pd-disaggregation",
+        model_name="Qwen3-30B-A3B",
+        cluster_configs={
+            "PREFILL": {
+                "num_replicas": 1,
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "MOE_TP": 1, "MOE_EP": 2},
+                "model_name": "Qwen3-30B-A3B",
+                "device_type": "H200",
+            },
+            "DECODE": {
+                "num_replicas": 2,
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "MOE_TP": 1, "MOE_EP": 2},
+                "model_name": "Qwen3-30B-A3B",
+                "device_type": "H200",
+            },
+        },
+        ttft_values=[100.0, 120.0, 140.0, 180.0],
+        tpot_values=[15.0, 16.0, 17.0, 20.0],
+        with_batch_csv=True,
+        with_util_csv=True,
+        with_trace=True,
+    )
+    _write_synthetic_run(
+        tmp_path / "pdaf_run",
+        sys_arch="pd-af-disaggregation",
+        model_name="Qwen3-30B-A3B",
+        cluster_configs={
+            "PREFILL": {
+                "num_replicas": 1,
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "MOE_TP": 1, "MOE_EP": 2},
+                "model_name": "Qwen3-30B-A3B",
+                "device_type": "H200",
+            },
+            "DECODE_ATTN": {
+                "num_replicas": 1,
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "MOE_TP": 1, "MOE_EP": 1},
+                "model_name": "Qwen3-30B-A3B",
+                "device_type": "H200",
+            },
+            "DECODE_FFN": {
+                "num_replicas": 1,
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 1, "MOE_TP": 2, "MOE_EP": 2},
+                "model_name": "Qwen3-30B-A3B",
+                "device_type": "H200",
+            },
+        },
+        ttft_values=[80.0, 90.0, 100.0, 110.0],
+        tpot_values=[12.0, 13.0, 14.0, 15.0],
+    )
+
+    indexer = RunIndexer(tmp_path)
+    runs = indexer.list_runs()
+    assert len(runs) == 2
+
+    pdd_runs = indexer.list_runs(sys_arch="pd-disaggregation")
+    assert len(pdd_runs) == 1
+    pdd_id = pdd_runs[0]["run_id"]
+    assert pdd_runs[0]["total_gpus"] == 6  # 1*2 + 2*2
+    assert pdd_runs[0]["has_chrome_trace"] is True
+
+    cdf = indexer.get_cdf(pdd_id, ["ttft", "tpot"])
+    assert len(cdf["cdfs"]["ttft"]) == 101
+    assert cdf["breakdown"]["ttft"]["ttft_kv_transfer"] > 0
+
+    reqs = indexer.get_requests(pdd_id, page=1, page_size=2, sort_by="ttft", order="desc")
+    assert reqs["total"] == 4
+    assert len(reqs["rows"]) == 2
+    assert reqs["rows"][0]["ttft"] == 180.0
+
+    mem_series = indexer.query_series(
+        run_ids=[pdd_id], metric="memory_usage_percent", cluster_role="PREFILL"
+    )
+    assert len(mem_series["series"]) == 1
+    assert mem_series["series"][0]["points"][-1][1] == 55.0
+
+    pareto = indexer.get_pareto(run_ids=None, x_metric="tokens_per_second_per_gpu", y_metric="ttft_p50", gpu_hour_cost=4.0)
+    assert len(pareto["points"]) == 2
+    assert any(p["is_pareto_optimal"] for p in pareto["points"])
+
+    diff = indexer.diff_runs(pdd_id, runs[0]["run_id"] if runs[0]["run_id"] != pdd_id else runs[1]["run_id"])
+    assert "config_diffs" in diff
+
+    with pytest.raises(KeyError):
+        indexer.get_run_summary("../etc/passwd")
+
+
+def test_indexer_non_overlapping_ttft_breakdown_and_distinct_lanes(tmp_path: Path):
+    run_dir = tmp_path / "dp2_run"
+    _write_synthetic_run(
+        run_dir,
+        sys_arch="co-location",
+        model_name="Qwen3-30B-A3B",
+        cluster_configs={
+            "MONOLITHIC": {
+                "num_replicas": 1,
+                "parallel_parameters": {"PP": 2, "ATTN_TP": 2, "ATTN_DP": 2, "MOE_TP": 1, "MOE_EP": 4},
+                "model_name": "Qwen3-30B-A3B",
+                "device_type": "H200",
+            }
+        },
+        ttft_values=[100.0, 200.0],
+        tpot_values=[15.0, 20.0],
+        with_util_csv=True,
+    )
+    # Write a request_metrics.csv mirroring real Frontier semantics where
+    # ttft_decode_first_token == ttft - prefill - kv_transfer (includes scheduling delay)
+    (run_dir / "request_metrics.csv").write_text(
+        "Request Id,ttft,ttft_prefill_only,ttft_kv_transfer,ttft_decode_first_token,"
+        "request_first_scheduling_delay,tpot,tpot_computation,tpot_transfer,request_e2e_time\n"
+        "0,100.0,60.0,10.0,30.0,20.0,15.0,12.0,3.0,340.0\n"
+        "1,200.0,100.0,20.0,80.0,80.0,20.0,16.0,4.0,520.0\n"
+    )
+    # Add second utilization CSV (full_stage_world) + multi-lane ledger
+    plot_dir = run_dir / "plots" / "monolithic"
+    (plot_dir / "replica_1_full_stage_world_memory_usage.csv").write_text(
+        "Time (sec),Memory Usage (%)\n0.0,15.0\n1.0,60.0\n"
+    )
+    ledger_rows = [
+        {
+            "cluster_type": "MONOLITHIC",
+            "replica_id": 0,
+            "replica_local_id": lane,
+            "stage_id": 0,
+            "stage_start_ts": float(step),
+            "request_ids": ["0"],
+            "request_num_tokens": [32 * (lane + 1)],
+            "request_num_prefill_tokens": [32],
+            "execution_time": {"total_time_ms": 10.0, "model_time_ms": 8.0},
+        }
+        for lane in (0, 1)
+        for step in (0, 1)
+    ]
+    (run_dir / "frontier_stage_batch_ledger.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in ledger_rows) + "\n"
+    )
+
+    indexer = RunIndexer(tmp_path)
+    runs = indexer.list_runs()
+    assert runs[0]["total_gpus"] == 8  # PP=2 * max(2*2, 1*4)
+
+    cdf = indexer.get_cdf("dp2_run", ["ttft"])
+    b = cdf["breakdown"]["ttft"]
+    # Mean TTFT = 150.0; prefill=80, kv=15, sched=50, residual=(10+0)/2=5 -> sum == 150.0
+    assert pytest.approx(
+        b["ttft_prefill_only"]
+        + b["ttft_kv_transfer"]
+        + b["request_first_scheduling_delay"]
+        + b["ttft_decode_residual"],
+        abs=1e-3,
+    ) == 150.0
+
+    # Utilization CSVs must have distinct lane labels (local_0 vs full_stage_world)
+    mem_series = indexer.query_series(run_ids=["dp2_run"], metric="memory_usage_percent")
+    lanes = {s["labels"].get("lane") for s in mem_series["series"]}
+    assert lanes == {"local_0", "full_stage_world"}
+
+    # Multi-lane stage batch ledger must split by lane
+    batch_series = indexer.query_series(run_ids=["dp2_run"], metric="batch_tokens")
+    batch_lanes = {s["labels"].get("lane") for s in batch_series["series"]}
+    assert batch_lanes == {"local_0", "local_1"}
+
+
+def _monolithic_cluster() -> dict:
+    return {
+        "MONOLITHIC": {
+            "num_replicas": 1,
+            "parallel_parameters": {"PP": 1, "ATTN_TP": 1, "MOE_TP": 1, "MOE_EP": 1},
+            "model_name": "llama2_7b_dense_example",
+            "device_type": "H200",
+        }
+    }
+
+
+def test_batch_csv_execution_time_is_converted_from_seconds_to_ms(tmp_path: Path):
+    run_dir = tmp_path / "batch_csv_run"
+    _write_synthetic_run(
+        run_dir,
+        sys_arch="co-location",
+        model_name="llama2_7b_dense_example",
+        cluster_configs=_monolithic_cluster(),
+        ttft_values=[10.0],
+        tpot_values=[1.0],
+        with_batch_csv=True,
+    )
+    # Ledger is preferred and already stores milliseconds. Drop it so the
+    # *_batch_metrics.csv fallback (seconds) is the source under test.
+    (run_dir / "frontier_stage_batch_ledger.jsonl").unlink()
+
+    indexer = RunIndexer(tmp_path)
+    timing = indexer.query_series(run_ids=["batch_csv_run"], metric="stage_execution_time_ms")
+    assert timing["series"], timing
+    assert [point[1] for point in timing["series"][0]["points"]] == [12500.0, 18200.0]
+    assert timing["series"][0]["y_unit"] == "ms"
+
+    tokens = indexer.query_series(run_ids=["batch_csv_run"], metric="batch_tokens")
+    assert [point[1] for point in tokens["series"][0]["points"]] == [64.0, 128.0]
+
+
+def test_get_requests_replaces_nan_and_inf_with_none(tmp_path: Path):
+    run_dir = tmp_path / "nonfinite_run"
+    _write_synthetic_run(
+        run_dir,
+        sys_arch="co-location",
+        model_name="llama2_7b_dense_example",
+        cluster_configs=_monolithic_cluster(),
+        ttft_values=[10.0, 11.0, 12.0],
+        tpot_values=[1.0, 1.0, 1.0],
+    )
+    (run_dir / "request_metrics.csv").write_text(
+        "Request Id,ttft,tpot\n"
+        "0,1.5,2.5\n"
+        "1,nan,inf\n"
+        "2,-inf,3.25\n"
+    )
+
+    indexer = RunIndexer(tmp_path)
+    rows = indexer.get_requests("nonfinite_run", page=1, page_size=10)["rows"]
+    by_id = {row["Request Id"]: row for row in rows}
+    assert by_id[0]["ttft"] == 1.5
+    assert by_id[0]["tpot"] == 2.5
+    assert by_id[1]["ttft"] is None
+    assert by_id[1]["tpot"] is None
+    assert by_id[2]["ttft"] is None
+    assert by_id[2]["tpot"] == 3.25
+
+    encoded = json.dumps(rows)
+    assert "NaN" not in encoded
+    assert "Infinity" not in encoded
+    assert encoded.count("null") == 3
+
+
+def test_refresh_swaps_run_index_atomically(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    _write_synthetic_run(
+        tmp_path / "keep_run",
+        sys_arch="co-location",
+        model_name="llama2_7b_dense_example",
+        cluster_configs=_monolithic_cluster(),
+        ttft_values=[10.0],
+        tpot_values=[1.0],
+    )
+    indexer = RunIndexer(tmp_path)
+    assert set(indexer._runs) == {"keep_run"}
+
+    _write_synthetic_run(
+        tmp_path / "new_run",
+        sys_arch="co-location",
+        model_name="llama2_7b_dense_example",
+        cluster_configs=_monolithic_cluster(),
+        ttft_values=[20.0],
+        tpot_values=[2.0],
+    )
+    original = indexer._load_run
+    seen: list[set[str]] = []
+
+    def spy_load(run_id: str, run_dir: Path, rel_path: str):
+        seen.append(set(indexer._runs))
+        return original(run_id, run_dir, rel_path)
+
+    monkeypatch.setattr(indexer, "_load_run", spy_load)
+    indexer.refresh()
+    assert len(seen) == 2
+    assert all(snap == {"keep_run"} for snap in seen)
+    assert set(indexer._runs) == {"keep_run", "new_run"}
+
+    shutil.rmtree(tmp_path / "keep_run")
+    seen.clear()
+    indexer.refresh()
+    assert seen
+    assert all("keep_run" in snap and "new_run" in snap for snap in seen)
+    assert set(indexer._runs) == {"new_run"}
+
+
+def test_empty_or_truncated_csvs_do_not_crash_indexer(tmp_path: Path):
+    run_dir = tmp_path / "crashed_run"
+    run_dir.mkdir(parents=True)
+    (run_dir / "config.json").write_text(json.dumps({"sys_arch": "co-location"}), encoding="utf-8")
+    (run_dir / "request_metrics.csv").write_text("", encoding="utf-8")
+    (run_dir / "monolithic_batch_metrics.csv").write_text("", encoding="utf-8")
+
+    indexer = RunIndexer(tmp_path)
+    cdf = indexer.get_cdf("crashed_run")
+    assert cdf["cdfs"] == {}
+    reqs = indexer.get_requests("crashed_run")
+    assert reqs["total"] == 0
+    assert reqs["rows"] == []
+    assert indexer.query_series(run_ids=["crashed_run"], metric="request_ttft_ms")["series"] == []
+    assert indexer.query_series(run_ids=["crashed_run"], metric="batch_tokens")["series"] == []
+
