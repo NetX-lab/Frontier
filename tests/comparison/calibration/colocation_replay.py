@@ -150,7 +150,7 @@ def validate_engine(engine: dict, model_dir: Path) -> tuple[str, dict]:
 
 async def replay_repetitions(workload: tuple, request_ids: dict, endpoints: list[str], vocab_size: int,
                              origin_lead_s: float, idle_timeout_s: float, idle_poll_s: float,
-                             *, checkpoint=None) -> tuple[dict, list[dict]]:
+                             *, checkpoint=None, soft_checks=False) -> tuple[dict, list[dict]]:
     """Replay warm-up and formal rows as one ordered stream per repeat; trace row k goes to
     server k mod N, Frontier's round_robin rule over the same ordinal."""
     manifest, _, warmup_rows = workload
@@ -232,11 +232,17 @@ async def replay_repetitions(workload: tuple, request_ids: dict, endpoints: list
                                "failed_request_ids": [record["request_id"] for record in phase_records
                                                       if record["status"] != "completed"]}
                        for phase, phase_records in by_phase.items()},
-            "metrics": formal_metrics(by_phase["formal"]),
         }
-        if warmup_config is not None:
-            current["warmup_class_coverage"] = warmup_class_coverage(
-                repeat_records, warmup_config[0], len(endpoints))
+        try:
+            current["metrics"] = formal_metrics(by_phase["formal"])
+            if warmup_config is not None:
+                current["warmup_class_coverage"] = warmup_class_coverage(
+                    repeat_records, warmup_config[0], len(endpoints))
+        except Exception as error:
+            if not soft_checks:
+                raise
+            result["observation_errors"].append(f"repeat {repeat} metrics: {error!r}")
+            print("NATIVE_COLOCATION_AUXILIARY_UNVERIFIED", result["observation_errors"][-1], flush=True)
         current["client_workload_verified"] = not any(
             phase["failed_request_ids"] for phase in current["phases"].values())
         result["repetitions"].append(current)
@@ -271,7 +277,7 @@ def _write_run_artifacts(run_dir: Path, summary: dict, repetitions: dict, record
     (run_dir / "replay_summary.json").write_text(json.dumps(summary, indent=1) + "\n", encoding="utf-8")
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None, *, soft_checks: bool = False) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--engine-config", type=Path, required=True)
     parser.add_argument("--deployment-config", type=Path, required=True,
@@ -348,16 +354,22 @@ def main(argv: list[str] | None = None) -> int:
                 else:
                     try:
                         shutil.copyfile(instance["launch_record_source"], server_dir / "launch.json")
-                        launch_record = json.loads((server_dir / "launch.json").read_text(encoding="utf-8"))
+                        content = (server_dir / "launch.json").read_text(encoding="utf-8")
+                    except OSError as error:
+                        raise ValueError(f"server {index}: {type(error).__name__}: {error}") from error
+                    try:
+                        launch_record = json.loads(content)
                         validate_server_launch(
                             launch_record, engine, args.model_dir, server_dir,
                             expected_index=index, expected_endpoint=instance["endpoint"],
                             expected_engine_config_sha256=engine_config_sha256,
                         )
                     except (Exception, SystemExit) as error:
-                        raise ValueError(
-                            f"server {index}: {type(error).__name__}: {error}"
-                        ) from error
+                        detail = f"server {index}: {type(error).__name__}: {error}"
+                        if not soft_checks:
+                            raise ValueError(detail) from error
+                        summary.setdefault("launch_observation_errors", []).append(detail)
+                        print("NATIVE_COLOCATION_AUXILIARY_UNVERIFIED", detail, flush=True)
                 summary["instances"][str(index)] = server_record
             started = time.monotonic()
             for instance in instances:
@@ -368,7 +380,10 @@ def main(argv: list[str] | None = None) -> int:
             repetitions, records = asyncio.run(replay_repetitions(
                 workload, request_ids, [instance["endpoint"] for instance in instances],
                 int(model["vocab_size"]), args.origin_lead_s, args.idle_timeout_s, args.idle_poll_s,
-                checkpoint=lambda state, rows: _write_run_artifacts(run_dir, summary, state, rows)))
+                soft_checks=soft_checks, checkpoint=lambda state, rows: _write_run_artifacts(run_dir, summary, state, rows)))
+            if summary.get("launch_observation_errors"):
+                repetitions["observation_errors"].extend(summary["launch_observation_errors"])
+                repetitions.update(client_workload_verified=False, status="REFERENCE_UNSTABLE")
             summary["num_requests"] = len(records)
             summary["failed_request_ids"] = [record["request_id"] for record in records
                                              if record["status"] != "completed"]

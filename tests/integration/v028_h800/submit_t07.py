@@ -549,7 +549,8 @@ def cpu_preflight_command(
 
 
 def worker_command(
-    config_path: Path, device: str, dependency_overlay: dict[str, Any] | None = None
+    config_path: Path, device: str, dependency_overlay: dict[str, Any] | None = None,
+    *, runner: Path = RUNNER,
 ) -> str:
     binding = dependency_overlay
     if binding is None and Path(config_path).is_file():
@@ -558,7 +559,7 @@ def worker_command(
             binding = value
     return _shell_command(
         bootstrap_run_command(
-            RUNNER, ["--config", config_path, "--device", device],
+            runner, ["--config", config_path, "--device", device],
             overlay_binding=binding, runtime_check=True,
         ),
         device=device, overlay_binding=binding,
@@ -658,8 +659,8 @@ def resource_arguments(config: dict[str, Any], command: str) -> dict[str, Any]:
     } | {"resolved_command": command}
 
 
-def submission_plan(config: dict[str, Any], config_path: Path) -> dict[str, Any]:
-    command = worker_command(config_path, config["device"], config.get("dependency_overlay"))
+def submission_plan(config: dict[str, Any], config_path: Path, *, runner: Path = RUNNER) -> dict[str, Any]:
+    command = worker_command(config_path, config["device"], config.get("dependency_overlay"), runner=runner)
     resources = resource_arguments(config, command)
     resolved_command = resources.pop("resolved_command")
     return {
@@ -702,6 +703,8 @@ def load_config(path: Path, device: str) -> dict[str, Any]:
     _gpu_device_module().get_gpu_device(device)
     config = _launcher_module().resolve_job_config(json.loads(path.read_text(encoding="utf-8")), device)
     _launcher_module().validate_job_config(config)
+    if config["resources"]["replica"] != 1:
+        raise ValueError("T07 requires a one-node layout")
     _platform_fields(config)
     return config
 
@@ -870,7 +873,7 @@ def prepare_and_check(
                       "status": "PASS" if results and all(row["status"] == "PASS" for row in results) else "FAIL"}
 
 
-def submit(config: dict[str, Any], config_path: Path) -> int:
+def submit(config: dict[str, Any], config_path: Path, *, runner: Path = RUNNER) -> int:
     if os.environ.get("STEPMIND_BACKEND") != "rjob":
         raise RuntimeError("Initialize StepMind with STEPMIND_BACKEND=rjob before submission")
     if not os.environ.get("BRAINPP_ACCESS_KEY") or not os.environ.get("BRAINPP_SECRET_KEY"):
@@ -881,7 +884,7 @@ def submit(config: dict[str, Any], config_path: Path) -> int:
         return 1
     print("PREPARED_RUNS", json.dumps([row["run_tag"] for row in prepared]), flush=True)
 
-    command = worker_command(config_path.resolve(), config["device"], config.get("dependency_overlay"))
+    command = worker_command(config_path.resolve(), config["device"], config.get("dependency_overlay"), runner=runner)
     resources = resource_arguments(config, command)
     resources.pop("resolved_command")
     os.chdir(REPO_ROOT)

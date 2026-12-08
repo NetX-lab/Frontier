@@ -34,6 +34,8 @@ from tests.fixtures.v028_gpu_devices import (  # noqa: E402
 
 LAYOUTS = {
     "llama3.1-8b": {
+        "llama-8x-tp2": {"servers": 8, "tensor_parallel_size": 2, "expert_parallel_size": 1},
+        "llama-8x-tp4": {"servers": 8, "tensor_parallel_size": 4, "expert_parallel_size": 1},
         "llama-8x-tp1": {"servers": 8, "tensor_parallel_size": 1, "expert_parallel_size": 1},
         "llama-4x-tp2": {"servers": 4, "tensor_parallel_size": 2, "expert_parallel_size": 1},
         "llama-2x-tp4": {"servers": 2, "tensor_parallel_size": 4, "expert_parallel_size": 1},
@@ -61,6 +63,10 @@ RUNNER_FILES = (
     "tests/integration/v028_h800/submit_t07.py",
     "tests/integration/v028_h800/t07_dependency_overlay.py",
 )
+MULTINODE_FILES = (
+    "tests/comparison/calibration/native_colocation_multinode.py",
+    "tests/integration/v028_h800/submit_t08.py",
+)
 TRACE_FILES = ("trace.csv", "request_ids.json", "warmup_pool.csv", "manifest.json", "SHA256SUMS")
 
 
@@ -87,7 +93,7 @@ def git(root: Path, *args: str) -> str:
     ).stdout.strip()
 
 
-def harness_identity(root: Path) -> dict[str, Any]:
+def harness_identity(root: Path, extra_files: tuple[str, ...] = ()) -> dict[str, Any]:
     """Require the checked-out harness and launcher to match a clean committed tree."""
     root = root.resolve()
     commit = git(root, "rev-parse", "HEAD")
@@ -96,7 +102,7 @@ def harness_identity(root: Path) -> dict[str, Any]:
     if dirty:
         raise ValueError(f"Commit the actual native harness before launch; tree is dirty: {dirty.splitlines()[:8]}")
     hashes = {}
-    for name in RUN_CHECK_FILES + RUNNER_FILES:
+    for name in RUN_CHECK_FILES + RUNNER_FILES + extra_files:
         path = root / name
         if not path.is_file():
             raise ValueError(f"Pinned harness file is missing: {name}")
@@ -115,7 +121,7 @@ def harness_identity(root: Path) -> dict[str, Any]:
 def run_tags(config: dict[str, Any]) -> list[tuple[str, float]]:
     base = config["run_tag"]
     qps_values = config["workload"]["qps_values"]
-    if config["run_kind"] == "clean-repeats":
+    if config["run_kind"] != "sizing":
         return [(base, float(qps_values[0]))]
     return [(f"{base}-sizing-{index:02d}", float(qps))
             for index, qps in enumerate(qps_values, start=1)]
@@ -143,9 +149,11 @@ def validate_job_config(config: dict[str, Any]) -> dict[str, Any]:
         raise ValueError(f"Expected {SCHEMA} job configuration")
     model, layout_name, run_kind = config.get("model"), config.get("layout"), config.get("run_kind")
     if model not in LAYOUTS or layout_name not in LAYOUTS[model]:
-        raise ValueError("Model/layout must name a supported one-node layout")
-    if run_kind not in ("sizing", "clean-repeats"):
-        raise ValueError("run_kind must be sizing or clean-repeats")
+        raise ValueError("Model/layout must name a supported native layout")
+    layout = LAYOUTS[model][layout_name]
+    total_gpus = layout["servers"] * layout["tensor_parallel_size"]
+    if run_kind not in (("smoke",) if total_gpus > 8 else ("sizing", "clean-repeats")):
+        raise ValueError("Multi-node layouts require a smoke; one-node layouts require sizing or clean-repeats")
     for key in ("run_tag", "case_id", "run_generation", "authorization"):
         if not isinstance(config.get(key), str) or not config[key].strip():
             raise ValueError(f"{key} must be a non-empty string")
@@ -161,11 +169,11 @@ def validate_job_config(config: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(resources, dict) or any(name not in resources for name in required_resources):
         raise ValueError(f"resources must provide {', '.join(required_resources)}")
     if (resources["image"] != V028_IMAGE or resources["gpu_type"] != selected["gpu_name_substring"]
-            or resources["charged_group"] != selected["charged_group"] or resources["replica"] != 1
-            or resources["gpu"] != 8 or resources["gpus"] != 8
+            or resources["charged_group"] != selected["charged_group"] or resources["replica"] != total_gpus // 8
+            or resources["gpu"] != 8 or resources["gpus"] != total_gpus
             or type(resources["cpu"]) is not int or resources["cpu"] <= 0
             or type(resources["mem_gb"]) is not int or resources["mem_gb"] <= 0):
-        raise ValueError("resources must describe one eight-GPU replica on the selected device and charged group with the pinned image")
+        raise ValueError("resources must match the layout with eight GPUs per replica on the selected device and charged group with the pinned image")
     workload = config.get("workload")
     required_ints = ("seed", "num_formal_requests", "num_warmup_requests", "prompt_min_tokens",
                      "prompt_max_tokens", "output_min_tokens", "output_max_tokens", "repetitions")
@@ -189,7 +197,6 @@ def validate_job_config(config: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("Sizing requires an explicit minimum_delivery_fraction in (0, 1]")
     elif len(qps_values) != 1:
         raise ValueError("clean-repeats requires exactly one qps_value")
-    layout = LAYOUTS[model][layout_name]
     _, stride = canonical_trace_warmup({
         "algorithm": "python_random_expovariate_and_uniform_integer_v2",
         "prompt_tokens": {"min": workload["prompt_min_tokens"], "max": workload["prompt_max_tokens"]},
@@ -204,6 +211,12 @@ def validate_job_config(config: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"Required input file does not exist: {config[key]}")
     engine = json.loads(Path(config["engine_config"]).read_text(encoding="utf-8"))
     model_config = json.loads(Path(config["model_config"]).read_text(encoding="utf-8"))
+    if run_kind == "smoke":
+        if engine.get("host") != "0.0.0.0":
+            raise ValueError("Multi-node servers must bind 0.0.0.0")
+        if (engine.get("enforce_eager") is not False or engine.get("enable_chunked_prefill") is not True
+                or engine.get("async_scheduling", True) is not True or "compilation_config" in engine):
+            raise ValueError("Smoke requires async scheduling, chunked prefill and native default compilation")
     expected_architecture = {"llama3.1-8b": "LlamaForCausalLM",
                              "qwen3-a3b-30b-moe": "Qwen3MoeForCausalLM"}[model]
     if model_config.get("architectures") != [expected_architecture]:
@@ -231,7 +244,8 @@ def _case_manifest(case_id: str, run_generation: str, model: str, layout: str) -
 def prepare_job(config: dict[str, Any]) -> list[dict[str, Any]]:
     """Freeze traces, configs, manifest and hashes before submitting the RJob."""
     layout = validate_job_config(config)
-    harness = harness_identity(Path(config["harness_worktree"]))
+    root = Path(config["harness_worktree"])
+    harness = harness_identity(root, MULTINODE_FILES) if config["run_kind"] == "smoke" else harness_identity(root)
     run_root = Path(config["run_root"]).resolve()
     model_source = Path(config["model_config"]).resolve()
     engine_source = Path(config["engine_config"]).resolve()
@@ -295,8 +309,6 @@ def prepare_job(config: dict[str, Any]) -> list[dict[str, Any]]:
             "gpus": layout["servers"] * layout["tensor_parallel_size"],
             "preemptible": False,
         }
-        if resources["gpus"] != resources["gpu"]:
-            raise ValueError("One-node layouts must consume every allocated GPU")
         manifest = {
             "schema": "frontier.native_colocation_run.v1",
             "case_id": case_id,
@@ -391,6 +403,8 @@ def _verify_frozen_inputs(case_dir: Path, manifest_path: Path, config: dict[str,
     if changed:
         raise ValueError(f"Prepared inputs changed after the run manifest was written: {changed}")
     expected_files = RUN_CHECK_FILES + RUNNER_FILES
+    if config["run_kind"] == "smoke":
+        expected_files += MULTINODE_FILES
     if set(manifest["harness_sha256"]) != set(expected_files):
         raise ValueError("Prepared harness file set differs from the required worker files")
     harness_root = Path(manifest["harness_worktree"])
@@ -467,6 +481,8 @@ def _sizing_report(config: dict[str, Any], observations: list[dict[str, Any]]) -
 def run_prepared_job(config: dict[str, Any]) -> dict[str, Any]:
     """Run each frozen trace through ticket 19's replay and archive the raw case."""
     layout = validate_job_config(config)
+    if config["resources"]["replica"] != 1:
+        raise ValueError("Multi-node smokes require the multi-node worker")
     contexts = json.loads((Path(config["run_root"]) / "prepared_runs.json").read_text(encoding="utf-8"))["runs"]
     expected_tags = [tag for tag, _ in run_tags(config)]
     if [row["run_tag"] for row in contexts] != expected_tags:
