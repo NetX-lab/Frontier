@@ -9,6 +9,7 @@ import sys
 from types import SimpleNamespace
 
 import pytest
+from aiohttp import web
 
 from tests.comparison.calibration import check_groundtruth_run as checker
 from tests.comparison.calibration import native_colocation_launcher as native
@@ -88,16 +89,27 @@ def fake_receipt(config, hosts):
     return submit_t07.platform_terminal_receipt(job, job.job["metadata"]["name"])
 
 
-@pytest.mark.parametrize("nodes,fault", [(2, False), (4, False), (4, True)])
-def test_attached_smoke(tmp_path, monkeypatch, capsys, nodes, fault):
+@pytest.mark.parametrize("nodes,fault,rtt_fault", [(2, False, None), (4, False, None),
+                                                  (4, True, "endpoint"), (2, False, "write")])
+def test_attached_smoke(tmp_path, monkeypatch, capsys, nodes, fault, rtt_fault):
     hosts = [f"127.0.0.{i+1}" for i in range(nodes)]
     monkeypatch.setenv("no_proxy", ",".join(hosts))
     per_node = 8 // nodes
     test_server = fixtures.TestServer
     listeners = []
+    version_requests = []
 
     def server_on_node(app):
+        index = len(listeners)
         rank, local_index = divmod(len(listeners), per_node)
+        async def version(request):
+            version_requests.append((index, request.transport))
+            assert (run_dir / "run/replay_summary.json").is_file() and not stops
+            if rtt_fault == "endpoint" and index == 7:
+                return web.Response(status=503)
+            return web.json_response({"version": "0.28.0"})
+
+        app.router.add_get("/version", version)
         port = listeners[local_index].port if rank else 0
         server = test_server(app, host=hosts[rank], port=port)
         listeners.append(server)
@@ -133,11 +145,20 @@ def test_attached_smoke(tmp_path, monkeypatch, capsys, nodes, fault):
         monkeypatch.setattr(replay, "formal_metrics", broken)
 
     async def exercise():
+        nonlocal run_dir
         servers, ports, received = await fixtures.start_fake_servers(8, 0.001)
         try:
             config = prepare(tmp_path, nodes, ports, monkeypatch, capsys)
             [context] = read(Path(config["run_root"]) / "prepared_runs.json")["runs"]
+            run_dir = Path(context["run_dir"])
             native.write_launcher_receipts([context], "ticket07-fake-rjob")
+            if rtt_fault == "write":
+                write = native.write_json
+                def fail_rtt_write(path, *args, **kwargs):
+                    if path == run_dir / "http_rtt.json":
+                        raise OSError("injected RTT write failure")
+                    return write(path, *args, **kwargs)
+                monkeypatch.setattr(native, "write_json", fail_rtt_write)
             def run(rank):
                 rank_context.set(rank)
                 worker.run_node(config, (rank, f"node{rank}", hosts[rank]))
@@ -145,7 +166,6 @@ def test_attached_smoke(tmp_path, monkeypatch, capsys, nodes, fault):
             # The terminal API cannot return until the workload has finished.
             receipt = fake_receipt(config, hosts)
             [checked] = submit_t07.finalize_run(config, receipt["job"], receipt)
-            run_dir = Path(context["run_dir"])
             assert read(run_dir / "platform_terminal_receipt.json") == receipt
             assert checked["result"]["status"] == ("FAIL" if fault else "PASS"), checked
             assert len(client_ranks) == config["workload"]["repetitions"] and set(client_ranks) == {0}
@@ -159,15 +179,44 @@ def test_attached_smoke(tmp_path, monkeypatch, capsys, nodes, fault):
             assert len(rows) == sum(received) == 66 and all(r["status"] == "completed" for r in rows)
             assert all(r["server_index"] == r["frontier_request_id"] % 8 for r in rows)
             assert read(run_dir / "replay_finished.json")["returncode"] == (4 if fault else 0)
+            archive = Path(config["cloud_output_path"]) / config["run_tag"] / run_dir.relative_to(context["case_dir"])
+            status = "UNVERIFIED" if rtt_fault else "COMPLETE"
+            assert read(archive / "replay_finished.json")["http_rtt"] == status
+            assert [index for index, _ in version_requests] == list(range(8)) * 5
+            assert len({transport for _, transport in version_requests}) == 8
+            for index in range(8):
+                assert len({transport for target, transport in version_requests if target == index}) == 1
+            stdout = capsys.readouterr().out
+            if rtt_fault:
+                assert "NATIVE_COLOCATION_AUXILIARY_UNVERIFIED http_rtt" in stdout
+            if rtt_fault == "write":
+                assert not (archive / "http_rtt.json").exists() and "injected RTT write failure" in stdout
+            else:
+                rtt = read(archive / "http_rtt.json")
+                assert rtt["client"] == dict(rank=0, node="node0", host=hosts[0])
+                assert rtt["status"] == status and rtt["expected_samples_per_endpoint"] == 5
+                assert len(rtt["targets"]) == 8
+                for index, target in enumerate(rtt["targets"]):
+                    rank = index // per_node
+                    assert (target["rank"], target["node"], target["url"], target["locality"]) == (
+                        rank, f"node{rank}", f"http://{hosts[rank]}:{ports[index]}/version",
+                        "cross_node" if rank else "same_node")
+                    samples = target["samples"]
+                    assert [s["round"] for s in samples] == list(range(5))
+                    assert [s["connections"] for s in samples] == [["new"]] + [["reused"]] * 4
+                    if rtt_fault == "endpoint" and index == 7:
+                        assert target["sample_count"] == 0 and all("503" in s["error"] for s in samples)
+                    else:
+                        assert target["sample_count"] == 5
+                        assert all(s["end_ns"] - s["start_ns"] == s["rtt_ns"] > 0 for s in samples)
             if fault:
                 errors = read(run_dir / "run/canonical_repetitions.json")["observation_errors"]
                 assert sum("injected metrics failure" in e for e in errors) == 2
                 assert sum("injected launch validator failure" in e for e in errors) == 8
-                assert "AUXILIARY_UNVERIFIED" in capsys.readouterr().out
-            assert (Path(config["cloud_output_path"]) / config["run_tag"] / run_dir.relative_to(context["case_dir"]) / "replay_finished.json").is_file()
         finally:
             for server in servers:
                 await server.close()
+    run_dir = None
     asyncio.run(exercise())
 
 
