@@ -1173,9 +1173,13 @@ print(json.dumps({"workload": workload[0],
                     or any(resources[name] != value for name, value in submission["resources"].items())):
                 raise ValueError("Frozen submission differs from the prepared deployment")
             ports = submission.get("ports")
-            if ports is not None and (len(ports) != count or len(set(ports)) != count
-                    or any(type(port) is not int or not 0 < port < 65536 for port in ports)):
-                raise ValueError("Configured HTTP ports must be valid, unique and match the server count")
+            if ports is not None:
+                per_node = resources["gpu"] // tp
+                if (len(ports) != count
+                        or any(type(port) is not int or not 0 < port < 65536 for port in ports)
+                        or any(len(set(ports[start:start + per_node])) != per_node
+                               for start in range(0, count, per_node))):
+                    raise ValueError("Configured HTTP ports must be valid, unique per node and match the server count")
             devices = submission.get("device_ids")
             if devices is not None and (len(devices) != resources["gpu"]
                     or len(set(map(str, devices))) != len(devices)):
