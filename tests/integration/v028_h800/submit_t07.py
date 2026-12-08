@@ -708,17 +708,17 @@ def load_config(path: Path, device: str) -> dict[str, Any]:
 
 def check_submission_paths(config: dict[str, Any], config_path: Path) -> None:
     if Path(config["harness_worktree"]).resolve() != REPO_ROOT:
-        raise ValueError("Real submissions require harness_worktree to match the mounted REPO_ROOT")
+        raise ValueError("Submission plans require harness_worktree to match the mounted REPO_ROOT")
     for name in ("model_config", "engine_config"):
         source = Path(config[name]).resolve()
         if not source.is_relative_to(REPO_ROOT):
-            raise ValueError(f"Real submissions require {name} inside the mounted REPO_ROOT: {source}")
+            raise ValueError(f"Submission plans require {name} inside the mounted REPO_ROOT: {source}")
     plan = config_path.resolve()
     run_root = Path(config["run_root"]).resolve()
     cloud_output = Path(config["cloud_output_path"]).resolve()
     output_root = (REPO_ROOT / "outputs").resolve()
     if not plan.is_relative_to(output_root) or not run_root.is_relative_to(output_root):
-        raise ValueError("Real submissions require the plan and shared run root under the ignored repository outputs directory")
+        raise ValueError("Submission plans require the plan and shared run root under the ignored repository outputs directory")
     if not cloud_output.is_relative_to(CLOUD_ROOT) or cloud_output == CLOUD_ROOT:
         raise ValueError("Cloud output must be below /mnt/codesign-exp/ycfeng")
     if not run_root.is_dir():
@@ -832,11 +832,13 @@ def own_submit_callback(backend: Any, callback):
 def prepare_and_check(
     config: dict[str, Any], config_path: Path | None = None
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Prepare once so a checked dry run can be submitted with the same frozen inputs."""
+    """Check mount eligibility for a supplied plan, then freeze or reuse its inputs."""
     from tests.comparison.calibration.check_groundtruth_run import check_colocation_prelaunch
 
     prepared, results = [], []
     try:
+        if config_path is not None:
+            check_submission_paths(config, config_path)
         root = Path(config["run_root"]).resolve()
         index = root / "prepared_runs.json"
         existing_generation = index.exists()
@@ -873,7 +875,6 @@ def submit(config: dict[str, Any], config_path: Path) -> int:
         raise RuntimeError("Initialize StepMind with STEPMIND_BACKEND=rjob before submission")
     if not os.environ.get("BRAINPP_ACCESS_KEY") or not os.environ.get("BRAINPP_SECRET_KEY"):
         raise RuntimeError("Personal RJob credentials must be initialized before submission")
-    check_submission_paths(config, config_path)
     prepared, prelaunch = prepare_and_check(config, config_path)
     print("PRELAUNCH_CHECKS", json.dumps(prelaunch, sort_keys=True), flush=True)
     if prelaunch["status"] != "PASS":

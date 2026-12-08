@@ -14,7 +14,7 @@ import pytest
 
 from tests.integration.v028_h800 import submit_t07
 from tests.comparison.calibration import check_groundtruth_run
-from tests.unit.test_native_colocation_launcher import make_config, make_pinned_harness
+from tests.unit.test_native_colocation_launcher import make_config, make_mounted_config, make_pinned_harness
 
 ROOT = Path(__file__).resolve().parents[2]
 EXPECTED_SOURCE_MODULES = frozenset({
@@ -492,8 +492,7 @@ def test_production_prepare_builds_and_freezes_generation_overlay(tmp_path, monk
     staged = _make_staged_site(tmp_path / "staging")
     monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE", staged)
     monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE_LABEL", "fixture-staging-v1")
-    harness = make_pinned_harness(tmp_path, monkeypatch)
-    config, config_path = make_config(tmp_path / "production", harness)
+    config, config_path = make_mounted_config(tmp_path, monkeypatch)
     assert "dependency_overlay" not in config
 
     monkeypatch.setattr(
@@ -538,13 +537,13 @@ def test_existing_generation_overlay_mismatch_fails_closed(tmp_path, monkeypatch
     monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE", staged)
     monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE_LABEL", "fixture-staging-v1")
     harness = make_pinned_harness(tmp_path, monkeypatch)
-    config, config_path = make_config(tmp_path / "existing", harness)
+    config, _ = make_config(tmp_path / "existing", harness)
     monkeypatch.setattr(
         check_groundtruth_run,
         "check_colocation_prelaunch",
         lambda case_dir, run_tag: {"status": "PASS", "run_tag": run_tag},
     )
-    prepared, result = submit_t07.prepare_and_check(config, config_path)
+    prepared, result = submit_t07.prepare_and_check(config)
     assert result["status"] == "PASS", result
     binding = dict(config["dependency_overlay"])
     manifest_path = Path(binding["manifest_path"])
@@ -554,7 +553,7 @@ def test_existing_generation_overlay_mismatch_fails_closed(tmp_path, monkeypatch
     changed = _make_staged_site(tmp_path / "changed-staging")
     (changed / "six.py").write_text("VERSION = 'changed'\n", encoding="utf-8")
     monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE", changed)
-    _, failed = submit_t07.prepare_and_check(config, config_path)
+    _, failed = submit_t07.prepare_and_check(config)
 
     assert failed["status"] == "FAIL"
     assert "source identity mismatch" in failed["runs"][0]["error"]

@@ -12,7 +12,7 @@ import pytest
 
 from tests.comparison.calibration import check_groundtruth_run
 from tests.integration.v028_h800 import submit_t07
-from tests.unit.test_native_colocation_launcher import make_config, make_pinned_harness
+from tests.unit.test_native_colocation_launcher import make_mounted_config
 from tests.unit.test_submit_t07 import _make_staged_site
 
 
@@ -175,8 +175,7 @@ def test_existing_generation_keeps_config_bytes_until_frozen_overlay_verificatio
     staged = _make_staged_site(tmp_path / "staging")
     monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE", staged)
     monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE_LABEL", "fixture-staging-v1")
-    harness = make_pinned_harness(tmp_path, monkeypatch)
-    config, config_path = make_config(tmp_path / "existing", harness)
+    config, config_path = make_mounted_config(tmp_path, monkeypatch)
     monkeypatch.setattr(
         check_groundtruth_run,
         "check_colocation_prelaunch",

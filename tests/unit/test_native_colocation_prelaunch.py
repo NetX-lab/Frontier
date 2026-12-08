@@ -12,7 +12,9 @@ from tests.comparison.calibration import check_groundtruth_run as checker
 from tests.comparison.calibration.client_metrics import native_client_rows
 from tests.comparison.calibration.pd_replay import canonical_workload
 from tests.comparison.e2e_gate.admission import client_reference
-from tests.unit.test_native_colocation_launcher import make_config, make_pinned_harness, write_json
+from tests.unit.test_native_colocation_launcher import (
+    make_config, make_mounted_config, make_pinned_harness, write_json,
+)
 from tests.integration.v028_h800 import submit_t07
 from tests.unit.test_submit_t07 import _make_staged_site
 
@@ -21,8 +23,7 @@ from tests.unit.test_submit_t07 import _make_staged_site
 def prepared(tmp_path, monkeypatch):
     monkeypatch.setattr(checker, "sys", SimpleNamespace(
         executable=os.environ.get("FRONTIER_PYTHON", sys.executable), argv=[]))
-    harness = make_pinned_harness(tmp_path, monkeypatch)
-    config, path = make_config(tmp_path / "job", harness)
+    config, path = make_mounted_config(tmp_path, monkeypatch)
     staged = _make_staged_site(tmp_path / "staging")
     monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE", staged)
     monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE_LABEL", "fixture-staging-v1")
@@ -134,13 +135,12 @@ def test_prelaunch_binds_stride_to_planned_server_count(tmp_path, monkeypatch):
     assert "stride does not cover" in result["checks"]["prepared_deployment"], result
 
 
-@pytest.mark.parametrize("fault", [None, "image", "already_launched"])
+@pytest.mark.parametrize("fault", [None, "image", "already_launched", "unmounted_plan"])
 def test_submit_checks_existing_prepared_case_before_spawn(prepared, monkeypatch, fault):
     config, plan, context = prepared
     monkeypatch.setenv("STEPMIND_BACKEND", "rjob")
     monkeypatch.setenv("BRAINPP_ACCESS_KEY", "offline-test")
     monkeypatch.setenv("BRAINPP_SECRET_KEY", "offline-test")
-    monkeypatch.setattr(submit_t07, "check_submission_paths", lambda *args: None)
     monkeypatch.chdir(submit_t07.REPO_ROOT)
     monkeypatch.setenv("EXP_ID", "offline-test")
     for name in ("steptron", "steptron.exp", "steptron.exp.base_exp",
@@ -164,6 +164,9 @@ def test_submit_checks_existing_prepared_case_before_spawn(prepared, monkeypatch
             manifest = json.loads(Path(context["manifest_path"]).read_text())
             manifest["resources"]["image"] = "wrong@sha256:" + "0" * 64
             write_json(Path(context["manifest_path"]), manifest)
+        elif fault == "unmounted_plan":
+            plan = plan.parent.parent / "outside-outputs.json"
+            write_json(plan, config)
         else:
             write_json(Path(context["run_dir"]) / "launcher_receipt.json", {"rjob_name": "previous-job"})
         assert submit_t07.submit(config, plan) == 1
@@ -172,6 +175,25 @@ def test_submit_checks_existing_prepared_case_before_spawn(prepared, monkeypatch
         with pytest.raises(SpawnReached):
             submit_t07.submit(config, plan)
         assert calls == ["spawn"]
+
+
+@pytest.mark.parametrize("misplaced", ["plan", "run_root"])
+def test_dry_run_rejects_ineligible_paths_before_writing(tmp_path, monkeypatch, capsys, misplaced):
+    config, plan = make_mounted_config(tmp_path, monkeypatch)
+    if misplaced == "plan":
+        plan = tmp_path / "outside-mount.json"
+    else:
+        config["run_root"] = str(submit_t07.REPO_ROOT / "outside-outputs")
+    write_json(plan, config)
+    before = plan.read_bytes(), plan.stat().st_mtime_ns
+
+    assert submit_t07.main(["--plan", str(plan), "--device", "h800", "--dry-run"]) == 1
+    verdict = json.loads(capsys.readouterr().out)["prelaunch"]
+    assert verdict["status"] == "FAIL"
+    assert "under the ignored repository outputs directory" in verdict["runs"][0]["error"]
+    assert submit_t07.prepare_and_check(config, plan) == ([], verdict)
+    assert not Path(config["run_root"]).exists()
+    assert (plan.read_bytes(), plan.stat().st_mtime_ns) == before
 
 
 def test_dry_run_reuses_frozen_inputs_and_reports_failed_prelaunch(prepared, capsys):

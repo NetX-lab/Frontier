@@ -184,6 +184,20 @@ def make_pinned_harness(root: Path, monkeypatch) -> Path:
     return harness
 
 
+def make_mounted_config(tmp_path, monkeypatch, **options):
+    """Build a plan inside a scratch copy of the submit host's mounted layout."""
+    harness = make_pinned_harness(tmp_path, monkeypatch)
+    monkeypatch.setattr(submit_t07, "REPO_ROOT", harness)
+    config, plan = make_config(harness / "outputs", harness, **options)
+    source = Path(config["model_config"])
+    mounted = harness / source.relative_to(ROOT)
+    mounted.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, mounted)
+    config["model_config"] = str(mounted)
+    write_json(plan, config)
+    return config, plan
+
+
 @pytest.mark.parametrize(("model", "layout", "servers", "tp", "ep"), [
     ("llama3.1-8b", "llama-8x-tp1", 8, 1, 1),
     ("llama3.1-8b", "llama-4x-tp2", 4, 2, 1),
@@ -201,12 +215,11 @@ def test_submitter_dry_run_lists_named_layout_without_stepmind(
     staged = _make_staged_site(tmp_path / "staging")
     monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE", staged)
     monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE_LABEL", "fixture-staging-v1")
-    harness = make_pinned_harness(tmp_path, monkeypatch)
     monkeypatch.setattr(check_groundtruth_run, "sys", SimpleNamespace(
         executable=os.environ.get("FRONTIER_PYTHON", sys.executable)))
     qps = [50.0, 100.0] if run_kind == "sizing" else [50.0]
-    config, config_path = make_config(
-        tmp_path / f"{model}-{layout}-{run_kind}", harness, model=model, layout=layout,
+    config, config_path = make_mounted_config(
+        tmp_path, monkeypatch, model=model, layout=layout,
         run_kind=run_kind, qps_values=qps, device=device)
     original_import = builtins.__import__
 
