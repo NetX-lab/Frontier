@@ -290,6 +290,7 @@ def prepare_job(config: dict[str, Any]) -> list[dict[str, Any]]:
             repetitions=config["workload"]["repetitions"],
             warmup_prompt_length_classes=config["workload"]["warmup_prompt_length_classes"],
             warmup_server_stride=config["workload"]["warmup_server_stride"],
+            drain_server_count=layout["servers"] if config["run_kind"] in ("sizing", "clean-repeats") else None,
         )
         case_id = f"{config['case_id']}-{tag}"
         run_generation = f"{config['run_generation']}-{tag}"
@@ -333,6 +334,8 @@ def prepare_job(config: dict[str, Any]) -> list[dict[str, Any]]:
             "sizing": ({"minimum_delivery_fraction": config["workload"]["minimum_delivery_fraction"]}
                        if config["run_kind"] == "sizing" else None),
         }
+        if "collection_policy" in trace_manifest:
+            manifest["collection_policy"] = trace_manifest["collection_policy"]
         if "dependency_overlay" in config:
             manifest["dependency_overlay"] = deepcopy(config["dependency_overlay"])
         case_run = case_dir / "runs/groundtruth_clean" / tag
@@ -532,6 +535,11 @@ def run_prepared_job(config: dict[str, Any]) -> dict[str, Any]:
                     raise RuntimeError(f"Native replay returned status {replay_status} for {context['run_tag']}")
                 records_path = run_dir / "run/client_requests.jsonl"
                 replay_records = [json.loads(line) for line in records_path.read_text(encoding="utf-8").splitlines()]
+                if "collection_policy" in manifest:
+                    from tests.comparison.calibration.client_metrics import native_client_rows
+                    trace_dir = case_dir / manifest["trace_dir"]
+                    native_client_rows(run_dir, replay.canonical_workload(trace_dir),
+                                       json.loads((trace_dir / "request_ids.json").read_text()))
                 report.update(
                     delivery=_formal_delivery(replay_records, context["qps"]),
                     repetitions=json.loads((run_dir / "run/canonical_repetitions.json").read_text()),

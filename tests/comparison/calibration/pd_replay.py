@@ -231,6 +231,19 @@ TRACE_GENERATOR_ALGORITHMS = {
 }
 
 
+DRAIN_POLICY = "per_system_warmup_drain_v1"
+
+
+def drain_servers(manifest):
+    if "collection_policy" not in manifest:
+        return None
+    policy = manifest["collection_policy"]
+    if (policy["name"] != DRAIN_POLICY or type(policy["servers"]) is not int
+            or policy["servers"] <= 0):
+        raise ValueError("Invalid co-location collection policy")
+    return policy["servers"]
+
+
 def canonical_trace_warmup(settings):
     """Validate the versioned warm-up declaration; v1 keeps its random placement."""
     algorithm = settings["algorithm"]
@@ -301,6 +314,9 @@ def _canonical_trace_workload(trace_dir, manifest):
     phase_offset = manifest["arrivals"]["formal_phase_offset_s"]
     qps = settings["target_qps"]
     warmup_config = canonical_trace_warmup(settings)
+    servers = drain_servers(manifest)
+    if servers is not None and (not warmup_config or warmup_config[1] % servers):
+        raise ValueError("Drain policy requires declared warm-up classes on every server")
     if (type(settings["seed"]) is not int or not math.isfinite(qps) or qps <= 0
             or type(expected_formal) is not int or expected_formal <= 0
             or type(expected_warmup) is not int or expected_warmup <= 0
@@ -606,6 +622,8 @@ async def replay_repetitions(workload, port, vocab_size, origin_lead_s, urls, dp
                              profiler_config=None, pair_warmup=False):
     """Run canonical warmup/formal phases in one existing proxy/client lifetime."""
     manifest, formal, warmup = workload
+    if drain_servers(manifest):
+        raise ValueError("Independent co-location drain requires the co-location replay")
     if pair_warmup:
         warmup = warmup_pair_targets(warmup, {role: dp_size for role in ROLES})
     if any("intended_pair" in row for row in formal):

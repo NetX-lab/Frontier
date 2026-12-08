@@ -85,6 +85,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+from contextlib import nullcontext
 import hashlib
 import ipaddress
 import json
@@ -702,10 +703,16 @@ async def read_completion_stream(response, *, cancel_after_first_content: bool =
     return payload, timing
 
 
+def replay_session():
+    import aiohttp
+    return aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=None), connector=aiohttp.TCPConnector(limit=0))
+
+
 async def replay(rows: list[dict], port: int, vocab_size: int, origin_lead_s: float,
                  profile_windows: list[dict] = (), *,
                  vllm_version: str = "0.10.2", records: list[dict] | None = None,
-                 checkpoint=None, completion_url: str | None = None) -> tuple[dict, list[dict]]:
+                 checkpoint=None, completion_url: str | None = None, phase_clock: bool = False,
+                 session=None) -> tuple[dict, list[dict]]:
     """Post every row at its arrival offset; for each profile window, also open and
     close the server's torch profiler at its ``start_s`` and ``stop_s`` offsets of the
     same clock. A window's optional ``request`` is the ``/start_profile`` JSON body, and its
@@ -718,12 +725,10 @@ async def replay(rows: list[dict], port: int, vocab_size: int, origin_lead_s: fl
     the native stream against that plan; callers retaining partial results pass those
     records. In these two contracts a row's optional ``completion_url`` sends it to that
     server instead of the replay server, and its optional ``trace_arrived_at`` replaces
-    ``arrived_at`` as the dispatch offset. The ``per_row`` contract lets each row opt into streaming, recorded token
+    ``arrived_at`` as the dispatch offset unless replay uses a phase clock. The ``per_row`` contract lets each row opt into streaming, recorded token
     IDs and cancellation, and records only the rows that asked for token IDs before
     their responses arrive.
     """
-    import aiohttp
-
     contract = adapter_record(vllm_version)["client_contract"]
     url = completion_url or f"http://127.0.0.1:{port}/v1/completions"
     bodies = {
@@ -768,9 +773,7 @@ async def replay(rows: list[dict], port: int, vocab_size: int, origin_lead_s: fl
                 print("NATIVE_PD_AUXILIARY_UNVERIFIED checkpoint", repr(error), flush=True)
 
     persist()
-    timeout = aiohttp.ClientTimeout(total=None)
-    connector = aiohttp.TCPConnector(limit=0)
-    async with aiohttp.ClientSession(timeout=timeout, connector=connector) as session:
+    async with (replay_session() if session is None else nullcontext(session)) as session:
         origin = time.monotonic() + origin_lead_s
         origin_wall = time.time() + origin_lead_s
 
@@ -778,7 +781,8 @@ async def replay(rows: list[dict], port: int, vocab_size: int, origin_lead_s: fl
             if not native_serving(vllm_version):
                 record["engine_request_id"] = f"cmpl-{record['request_id']}-0"
             try:
-                due = origin + record.get("trace_arrived_at", record["arrived_at"])
+                offset = record["arrived_at"] if phase_clock else record.get("trace_arrived_at", record["arrived_at"])
+                due = origin + offset
                 await asyncio.sleep(max(0.0, due - time.monotonic()))
                 dispatched = time.monotonic()
                 record.update(dispatch_monotonic=dispatched, dispatch_offset_s=dispatched - origin,

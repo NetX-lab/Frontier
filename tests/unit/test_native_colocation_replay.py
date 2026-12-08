@@ -138,12 +138,13 @@ def test_replay_rejects_fewer_warmup_rows_than_servers(tmp_path):
             32768, 0.0, 1.0, 0.01))
 
 
-@pytest.mark.parametrize("lifecycle_owner,bind_host", [
-    ("attached", "127.0.0.1"), ("attached", "0.0.0.0"), ("local", "127.0.0.1"),
-])
-@pytest.mark.parametrize("class_warmup", [False, True])
+@pytest.mark.parametrize("lifecycle_owner,bind_host,class_warmup,drain", [
+    (owner, host, classes, False) for owner, host in (
+        ("attached", "127.0.0.1"), ("attached", "0.0.0.0"), ("local", "127.0.0.1"))
+    for classes in (False, True)
+] + [pytest.param("attached", "127.0.0.1", True, True, id="delayed-drain")])
 def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
-        tmp_path, monkeypatch, lifecycle_owner, bind_host, class_warmup):
+        tmp_path, monkeypatch, lifecycle_owner, bind_host, class_warmup, drain):
     if class_warmup:
         trace_dir = tmp_path / "trace"
         build(trace_dir, **(TRACE_SETTINGS | {
@@ -152,7 +153,7 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
                 {"min": 8, "max": 10, "max_inclusive": False},
                 {"min": 10, "max": 13, "max_inclusive": False},
                 {"min": 13, "max": 16, "max_inclusive": True}],
-            "warmup_server_stride": 2}))
+            "warmup_server_stride": 2, "drain_server_count": 2 if drain else None}))
     else:
         trace_dir = make_trace(tmp_path / "trace")
     trace_rows = json.loads((trace_dir / "request_ids.json").read_text(encoding="utf-8"))["rows"]
@@ -163,6 +164,7 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
     output_dir = tmp_path / "native"
     output_dir.mkdir()
     write_json(output_dir / "run_manifest.json", {
+        **({"collection_policy": canonical_workload(trace_dir)[0]["collection_policy"]} if drain else {}),
         "schema": "frontier.native_colocation_run.v1", "mode": "clean",
         "harness_commit": "synthetic-oracle", "harness_tree_dirty_paths": [],
         "resources": {"image": vllm_replay.V028_IMAGE},
@@ -181,6 +183,8 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
                 body = await request.json()
                 identity = request.headers["X-Request-Id"]
                 received[server_index].append((identity, body))
+                if drain and "warmup-r000006" in identity:
+                    await asyncio.sleep(0.2)
                 completion_counts[server_index] += 1
                 token_ids = [17] * body["max_tokens"]
                 response = web.StreamResponse(headers={"Content-Type": "text/event-stream"})
@@ -302,7 +306,8 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
     assert summary["status"] == 0
     assert repetitions["client_workload_verified"] is True
     assert [boundary["boundary"] for boundary in repetitions["idle_boundaries"]] == [
-        "before_repeat01_warmup", "after_repeat01_formal", "after_repeat02_formal"]
+        "before_repeat01_warmup", *[f"after_repeat{r:02d}_{phase}" for r in (1, 2)
+            for phase in (("warmup", "formal") if drain else ("formal",))]]
     assert all(boundary["verified"] for boundary in repetitions["idle_boundaries"])
     assert len(records) == 2 * len(trace_rows)
     for index, server in enumerate(repetitions["servers"]):
@@ -321,7 +326,7 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
         assert record["server_endpoint"] == endpoints[record["server_index"]]
         assert record["arrived_at"] == template["phase_arrived_at"]
         assert record["trace_arrived_at"] == template["arrived_at"]
-        assert 0 <= record["dispatch_offset_s"] - template["arrived_at"] < 0.1
+        assert 0 <= record["dispatch_offset_s"] - template["phase_arrived_at" if drain else "arrived_at"] < 0.1
         assert record["status"] == "completed"
     for repeat in (1, 2):
         current = [record for record in records if record["repeat"] == repeat]
@@ -335,7 +340,8 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
     per_server_count = [sum(row["frontier_request_id"] % 2 == index for row in trace_rows)
                         for index in range(2)]
     expected_boundaries = [0, 1, 2]
-    for boundary, completed_repeats in zip(repetitions["idle_boundaries"], expected_boundaries):
+    for boundary, completed_repeats in zip([b for b in repetitions["idle_boundaries"] if not b["boundary"].startswith("after")
+                                                      or b["boundary"].endswith("formal")], expected_boundaries):
         observed = boundary["observations"][-1]["roles"]
         assert [observed[f"server{index:02d}"]["completed_requests"] for index in range(2)] == [
             completed_repeats * count for count in per_server_count]
@@ -346,6 +352,33 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
     assert all(list(frame["request_id"]) == request_ids["formal_request_ids"]
                for frame in repeats.values())
 
+    if drain:
+        for rep in repetitions["repetitions"]:
+            warm = [r for r in records if r["repeat"] == rep["repeat"] and r["role"] == "warmup"]
+            last = max(warm, key=lambda r: r["response_monotonic"])
+            assert last["response_monotonic"] - last["dispatch_monotonic"] >= 0.2
+            assert rep["phases"]["formal"]["origin_monotonic"] >= last["response_monotonic"]
+        path = run_dir / "replay_summary.json"
+        original = path.read_bytes()
+        for damage in ("missing", "busy", "counter", "late", "clock"):
+            evidence = json.loads(original)
+            rep = evidence["canonical_repetitions"]
+            boundary = rep["idle_boundaries"][1]
+            server = boundary["observations"][-1]["roles"]["server00"]
+            if damage == "missing":
+                rep["idle_boundaries"].pop(1)
+            elif damage == "busy":
+                server["lanes"]["0"]["num_requests_waiting"] = 1
+            elif damage == "counter":
+                server["completed_requests"] -= 1
+            elif damage == "late":
+                boundary["observed_until"] += 10
+            else:
+                rep["repetitions"][0]["phases"]["formal"]["origin_monotonic"] -= 1
+            write_json(path, evidence)
+            with pytest.raises(ValueError):
+                native_client_rows(output_dir, workload, request_ids)
+        path.write_bytes(original)
     if lifecycle_owner == "attached":
         _run_frontier_and_gate(tmp_path, trace_dir, run_dir.parent, request_ids, workload)
 
@@ -382,6 +415,8 @@ def _run_frontier_and_gate(tmp_path: Path, trace_dir: Path, native_dir: Path,
         "--cluster_config_num_replicas", "2",
         "--random_forrest_execution_time_predictor_config_enable_dummy_mode",
     ]
+    if "collection_policy" in workload[0]:
+        command[command.index("frontier.main")] = "tests.comparison.calibration.colocation_frontier"
     env = dict(os.environ, PYTHONPATH=str(ROOT), WANDB_DISABLED="true", VIDUR_DISABLE_WANDB="1",
                PYTHONDONTWRITEBYTECODE="1")
     result = subprocess.run(command, cwd=ROOT, env=env, text=True, capture_output=True, timeout=90)
@@ -437,3 +472,21 @@ print(json.dumps({"verdict": reading["verdict"], "metrics": reading["metrics"],
     assert result.returncode == 0, f"E2E gate normalization failed:\n{result.stdout}\n{result.stderr}"
     reading = json.loads(result.stdout.strip().splitlines()[-1])
     assert reading["repetitions"] == len(workload[0]["repetitions"]["repeat_indices"])
+
+    if "collection_policy" in workload[0]:
+        from tests.comparison.calibration.colocation_frontier import verify_replay
+        # Normalization uses this same proof before selecting the formal population.
+        original = ledger_path.read_bytes()
+        first, *rest = original.splitlines()
+        batch = json.loads(first)
+        batch["replica_id"] ^= 1
+        ledger_path.write_bytes(b"\n".join([json.dumps(batch).encode(), *rest]))
+        with pytest.raises(ValueError, match="placement"):
+            verify_replay(frontier_dir, request_ids["rows"], 2)
+        ledger_path.write_bytes(original)
+        original = truth_path.read_text()
+        truth_path.write_text("\n".join(line for line in original.splitlines() if not (
+            json.loads(line)["request_id"] == 0 and json.loads(line)["event_type"] == "request_completion")))
+        with pytest.raises(ValueError, match="completion"):
+            verify_replay(frontier_dir, request_ids["rows"], 2)
+        truth_path.write_text(original)

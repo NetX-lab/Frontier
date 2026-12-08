@@ -582,9 +582,14 @@ def test_observer_only_rc4_archives_completed_requests_without_saturation(tmp_pa
             run_dir = Path(context["run_dir"])
             records = [json.loads(line) for line in
                        (run_dir / "run/client_requests.jsonl").read_text().splitlines()]
-            assert records and len(records) == sum(received)
-            assert all(row["status"] == "completed" for row in records)
+            warmup = [row for row in records if row["segment"] == "warmup"]
+            formal = [row for row in records if row["segment"] == "formal"]
+            assert len(warmup) == sum(received) == config["workload"]["num_warmup_requests"]
+            assert all(row["status"] == "completed" for row in warmup)
+            assert len(formal) == config["workload"]["num_formal_requests"]
+            assert all(row["dispatch_monotonic"] is None for row in formal)
             repetitions = json.loads((run_dir / "run/canonical_repetitions.json").read_text())
+            assert repetitions["formal_dispatch_withheld_after_warmup_repeat"] == 1
             assert repetitions["status"] == "REFERENCE_UNSTABLE"
             assert not repetitions["client_workload_verified"]
             assert repetitions["observation_errors"]

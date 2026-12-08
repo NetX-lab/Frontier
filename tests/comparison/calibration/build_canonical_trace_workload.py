@@ -19,7 +19,7 @@ from frontier.request_generator.trace_replay_request_generator import (
     _next_arrival_microseconds,
 )
 
-from tests.comparison.calibration.pd_replay import canonical_trace_warmup
+from tests.comparison.calibration.pd_replay import DRAIN_POLICY, canonical_trace_warmup
 
 SCHEMA = CANONICAL_TRACE_SCHEMA
 TRACE_FIELDS = ("arrived_at", "num_prefill_tokens", "num_decode_tokens")
@@ -74,7 +74,7 @@ def build(output_dir: Path, *, seed: int, qps: float, num_formal_requests: int,
           num_warmup_requests: int, prompt_min_tokens: int, prompt_max_tokens: int,
           output_min_tokens: int, output_max_tokens: int, repetitions: int = 3,
           warmup_prompt_length_classes: list[dict] | None = None,
-          warmup_server_stride: int | None = None) -> dict:
+          warmup_server_stride: int | None = None, drain_server_count: int | None = None) -> dict:
     """Write the trace package and its identity maps; refuse to replace existing files."""
 
     if (type(seed) is not int or not math.isfinite(qps) or qps <= 0
@@ -216,6 +216,15 @@ def build(output_dir: Path, *, seed: int, qps: float, num_formal_requests: int,
             "rule": "seeded Python PRNG, ordered rows, UTF-8, LF, sorted JSON keys, no timestamps or absolute paths",
         },
     }
+    if drain_server_count is not None:
+        if (type(drain_server_count) is not int or drain_server_count <= 0
+                or not warmup_classes or warmup_classes[1] % drain_server_count):
+            raise ValueError("Independent drain requires warm-up classes covering every server")
+        manifest["collection_policy"] = {"name": DRAIN_POLICY, "servers": drain_server_count}
+        manifest["warmup"]["origin"] = "warm-up phase origin"
+        manifest["repetitions"]["sequence"] = "warmup, verified drain, formal, verified idle"
+        manifest["native_request_contract"] = manifest["native_request_contract"].replace(
+            "at its global arrived_at from the repetition origin", "at its phase_arrived_at from its phase origin")
     (output_dir / "manifest.json").write_text(
         json.dumps(manifest, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     (output_dir / "SHA256SUMS").write_text(

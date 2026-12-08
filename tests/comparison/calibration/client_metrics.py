@@ -8,6 +8,7 @@ import pandas as pd
 
 from tests.comparison.calibration.e2e_metrics_gap import require_written_after
 from tests.comparison.calibration.pd_metrics import read_jsonl
+from tests.comparison.calibration.pd_replay import drain_servers, canonical_trace_warmup, warmup_class_coverage
 from tests.comparison.dp_placement_pp.vllm_replay import adapter_record
 
 TTFT_SEMANTIC = "request_issue_to_first_output_token"
@@ -36,6 +37,7 @@ def native_client_rows(run_dir: Path, workload: tuple, request_ids: dict, source
     """Keep repeat-qualified transport IDs, joining only by the stable template ID."""
     workload, formal_rows, warmup_rows = workload
     trace_schema = workload.get("schema") == "frontier.canonical_trace_workload.v1"
+    drain = drain_servers(workload)
     template_by_id = {row["request_id"]: row for row in formal_rows + warmup_rows}
     if trace_schema:
         trace_rows = {row["request_id"]: row for row in request_ids["rows"]}
@@ -76,6 +78,9 @@ def native_client_rows(run_dir: Path, workload: tuple, request_ids: dict, source
             raise ValueError("Client metrics require recorded clean source provenance")
         for name in ("client_requests.jsonl", source["summary"]):
             require_written_after(run / name, manifest)
+    if ((drain and not colocation) or
+            (colocation and metadata.get("collection_policy") != workload.get("collection_policy"))):
+        raise ValueError("Native collection policy differs from the prepared trace")
     summary = json.loads((run / source["summary"]).read_text())
     if colocation and summary.get("engine_config", {}).get("native_reference", {}).get("image") != metadata["resources"]["image"]:
         raise ValueError("Co-location engine image differs from recorded provenance")
@@ -109,7 +114,7 @@ def native_client_rows(run_dir: Path, workload: tuple, request_ids: dict, source
     boundaries = repetitions["idle_boundaries"]
     # A trace repeat sends its warm-up and formal rows as one continuous stream, as Frontier
     # replays the trace, so only whole repeats end at an idle boundary.
-    idle_after_phases = ("formal",) if trace_schema else ("warmup", "formal")
+    idle_after_phases = ("formal",) if trace_schema and not drain else ("warmup", "formal")
     expected_boundaries = ["before_repeat01_warmup"] + (["after_length_sweep"] if sweep else []) + [
         f"after_repeat{repeat:02d}_{phase}" for repeat in repeats for phase in idle_after_phases]
     if source["provenance"] == "image" and "startup_observation" in repetitions:
@@ -119,12 +124,22 @@ def native_client_rows(run_dir: Path, workload: tuple, request_ids: dict, source
     if ([b["boundary"] for b in boundaries] != expected_boundaries
             or not all(b["verified"] for b in boundaries)):
         raise ValueError("Missing independently warmed idle boundaries")
+    if drain:
+        from tests.comparison.calibration.colocation_replay import drain_sample
+        services = [f"server{i:02d}" for i in range(drain)]
+        if summary["replica_count"] != drain:
+            raise ValueError("Native server count differs from collection plan")
+        boundaries_by_name = {b["boundary"]: b for b in boundaries}
+        baseline = boundaries[0]
+        counts = drain_sample(baseline, services, None)
+        observed_until = baseline["observed_until"]
     result, previous_end, segment_end = {}, -math.inf, -math.inf
     for repeat in repeats:
         selected = [r for r in records if r["repeat"] == repeat]
         rows = []
-        if trace_schema:
-            origin = next(item for item in repetitions["repetitions"] if item["repeat"] == repeat).get("origin_monotonic")
+        repetition = next(item for item in repetitions["repetitions"] if item["repeat"] == repeat)
+        if trace_schema and not drain:
+            origin = repetition.get("origin_monotonic")
             if type(origin) not in (int, float) or not math.isfinite(origin):
                 raise ValueError("Missing or invalid native trace repeat origin")
         for phase, templates in (("warmup", warmup_rows), ("formal", formal_rows)):
@@ -134,6 +149,31 @@ def native_client_rows(run_dir: Path, workload: tuple, request_ids: dict, source
                 raise ValueError("Native warmup/formal population mismatch")
             if trace_schema and {r.get("template_request_id") for r in phase_rows} != set(arrivals):
                 raise ValueError("Native request IDs do not match the canonical trace")
+            if drain:
+                origin = repetition["phases"][phase]["origin_monotonic"]
+                if not math.isfinite(origin) or origin < observed_until:
+                    raise ValueError("Native phase origin precedes verified idle")
+                boundary = boundaries_by_name[f"after_repeat{repeat:02d}_{phase}"]
+                expected = counts.copy()
+                for r in phase_rows:
+                    ordinal = trace_rows[r["template_request_id"]]["frontier_request_id"]
+                    index = ordinal % drain
+                    if (ordinal != template_by_id[r["template_request_id"]]["frontier_request_id"]
+                            or r["frontier_request_id"] != ordinal or r["server_index"] != index
+                            or r["server_endpoint"] != summary["instances"][str(index)]["endpoint"]):
+                        raise ValueError("Native drain placement differs from prepared ordinal")
+                    expected[services[index]] += 1
+                    response = r["response_monotonic"]
+                    if not r["last_token_monotonic"] <= response <= boundary["observations"][0]["monotonic"]:
+                        raise ValueError("Native HTTP response not complete before drain scrape")
+                counts = drain_sample(boundary, services, expected)
+                observed_until = boundary["observed_until"]
+                if phase == "warmup":
+                    classes, _ = canonical_trace_warmup(workload["generator"])
+                    coverage = warmup_class_coverage(phase_rows, classes, drain)
+                    if repetition["warmup_class_coverage"] != coverage or any(
+                            0 in server["class_counts"] for server in coverage):
+                        raise ValueError("Incomplete native warm-up class coverage")
             phase_clock = None
             if source["provenance"] == "image":
                 phase_clock = next(item for item in repetitions["repetitions"] if item["repeat"] == repeat)["phases"][phase]
@@ -167,10 +207,11 @@ def native_client_rows(run_dir: Path, workload: tuple, request_ids: dict, source
                 if trace_schema:
                     arrival = trace_rows[template]["arrived_at"]
                     dispatch = r["dispatch_monotonic"]
-                    if (r.get("trace_arrived_at") != arrival or dispatch < origin + arrival):
+                    offset = arrivals[template] if drain else arrival
+                    if (r.get("trace_arrived_at") != arrival or dispatch < origin + offset):
                         raise ValueError("Native trace dispatch precedes or disagrees with scheduled arrival")
                     for name, expected in (("dispatch_offset_s", dispatch - origin),
-                                           ("send_lateness_s", dispatch - (origin + arrival))):
+                                           ("send_lateness_s", dispatch - (origin + offset))):
                         value = r.get(name)
                         if (type(value) not in (int, float) or not math.isfinite(value)
                                 or not math.isclose(value * 1000, expected * 1000,

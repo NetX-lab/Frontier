@@ -9,6 +9,7 @@ import contextlib
 import hashlib
 import importlib.metadata
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -23,7 +24,7 @@ sys.path[:0] = [str(HARNESS_DIR.parent / "dp_placement_pp")]
 from vllm_replay import (  # noqa: E402
     adapter_record,
     local_model_config,
-    replay,
+    replay, replay_session,
     request_records,
     runtime_version,
     server_command,
@@ -32,7 +33,7 @@ from vllm_replay import (  # noqa: E402
     wait_until_ready,
 )
 from pd_replay import (  # noqa: E402
-    canonical_trace_warmup, canonical_workload, formal_metrics, observe_idle, warmup_class_coverage,
+    canonical_trace_warmup, canonical_workload, drain_servers, formal_metrics, observe_idle, warmup_class_coverage,
 )
 
 SUPPORTED_ARCHITECTURES = ("LlamaForCausalLM", "Qwen3MoeForCausalLM")
@@ -148,15 +149,45 @@ def validate_engine(engine: dict, model_dir: Path) -> tuple[str, dict]:
     return version, model
 
 
+def drain_sample(boundary, services, expected_counts):
+    """Check the final scrape rather than trusting the observation's verdict."""
+    samples = boundary["observations"]
+    if not boundary["verified"] or boundary.get("error") or not samples:
+        raise ValueError("Missing verified drain observation")
+    sample = samples[-1]
+    stamps = [item["monotonic"] for item in samples]
+    if (any(item["errors"] for item in samples) or any(not math.isfinite(t) for t in stamps)
+            or any(b <= a for a, b in zip(stamps, stamps[1:])) or set(sample["roles"]) != set(services)
+            or not math.isfinite(boundary["observed_until"])
+            or sample["monotonic"] > boundary["observed_until"]):
+        raise ValueError("Incomplete native drain scrape")
+    counts = {}
+    for service, observed in sample["roles"].items():
+        lanes = observed["lanes"]
+        counters = observed["completion_counters"]
+        if (not observed["idle"] or lanes != {"0": {"num_requests_running": 0,
+                "num_requests_waiting": 0, "kv_cache_usage_perc": 0}}
+                or set(counters) != {"0"} or not counters["0"]
+                or any(not math.isfinite(n) or n < 0 or int(n) != n for n in counters["0"].values())
+                or sum(counters["0"].values()) != observed["completed_requests"]):
+            raise ValueError(f"Invalid native idle gauges or counters: {service}")
+        counts[service] = observed["completed_requests"]
+    if expected_counts is not None and (counts != expected_counts or boundary["completed_after"] != counts):
+        raise ValueError("Native completion delta differs from phase population")
+    return counts
+
+
 async def replay_repetitions(workload: tuple, request_ids: dict, endpoints: list[str], vocab_size: int,
                              origin_lead_s: float, idle_timeout_s: float, idle_poll_s: float,
                              *, checkpoint=None, soft_checks=False) -> tuple[dict, list[dict]]:
-    """Replay warm-up and formal rows as one ordered stream per repeat; trace row k goes to
-    server k mod N, Frontier's round_robin rule over the same ordinal."""
+    """Replay each prepared phase schedule, routing global ordinal k to server k mod N."""
     manifest, _, warmup_rows = workload
     if len(warmup_rows) < len(endpoints):
         raise ValueError(f"Canonical trace needs at least {len(endpoints)} warm-up requests for "
                          f"{len(endpoints)} servers; found {len(warmup_rows)} warm-up rows")
+    drain = drain_servers(manifest)
+    if drain is not None and drain != len(endpoints):
+        raise ValueError("Deployment differs from prepared drain server count")
     warmup_config = canonical_trace_warmup(manifest["generator"])
     if warmup_config is not None and warmup_config[1] % len(endpoints):
         raise ValueError("Server count must divide the declared warm-up server stride")
@@ -183,6 +214,7 @@ async def replay_repetitions(workload: tuple, request_ids: dict, endpoints: list
                 print("NATIVE_COLOCATION_AUXILIARY_UNVERIFIED", result["observation_errors"][-1], flush=True)
 
     async def boundary(name: str, completed_after: dict | None = None, *, first: bool = False) -> dict:
+        observed = {"observations": []}
         try:
             observed = await observe_idle(dict(zip(services, endpoints)), 1, idle_timeout_s, idle_poll_s,
                                           completed_after=completed_after)
@@ -190,8 +222,11 @@ async def replay_repetitions(workload: tuple, request_ids: dict, endpoints: list
                 observed["completed_after"] = completed_after
                 if completed_after is None:
                     observed.update(verified=False, error="Initial native completion baseline is unverified")
+            if drain and observed["verified"]:
+                observed["observed_until"] = time.monotonic()
+                drain_sample(observed, services, completed_after)
         except Exception as error:
-            observed = {"verified": False, "error": f"{type(error).__name__}: {error}", "observations": []}
+            observed.update(verified=False, error=f"{type(error).__name__}: {error}")
         observed["boundary"] = name
         if not observed["verified"]:
             result["observation_errors"].append(f"{name}: {observed.get('error', 'idle not verified')}")
@@ -220,15 +255,32 @@ async def replay_repetitions(workload: tuple, request_ids: dict, endpoints: list
             })
         repeat_records = request_records(planned_rows)
         records.extend(repeat_records)
-        clock, _ = await replay(planned_rows, None, vocab_size, origin_lead_s,
-                                vllm_version="0.28.0", records=repeat_records)
         by_phase = {phase: [record for record in repeat_records if record["segment"] == phase]
                     for phase in ("warmup", "formal")}
+        phases = {}
+        warmup_verified = True
+        async with replay_session() as session:
+            for segment, batch in (by_phase.items() if drain else [("repeat", repeat_records)]):
+                clock, _ = await replay(batch, None, vocab_size, origin_lead_s if segment != "formal" else 0,
+                                        vllm_version="0.28.0", records=batch, phase_clock=bool(drain), session=session)
+                phases[segment] = {key: clock[key] for key in ("origin_monotonic", "origin_wall")}
+                if completed is not None:
+                    completed = {service: completed[service] + sum(row["server_index"] == index for row in batch)
+                                 for index, service in enumerate(services)}
+                if segment == "warmup":
+                    warm_idle = await boundary(f"after_repeat{repeat:02d}_warmup", completed)
+                    warmup_verified = warm_idle["verified"]
+                    if not soft_checks and (not warmup_verified or any(
+                            row["status"] != "completed" for row in batch)):
+                        result["status"] = "REFERENCE_UNSTABLE"
+                        result["formal_dispatch_withheld_after_warmup_repeat"] = repeat
+                        persist()
+                        return result, records
         current = {
             "repeat": repeat,
-            "origin_monotonic": clock["origin_monotonic"],
-            "origin_wall": clock["origin_wall"],
-            "phases": {phase: {"planned_requests": len(phase_records),
+            **phases.get("repeat", {}),
+            "phases": {phase: {**phases.get(phase, {}),
+                               "planned_requests": len(phase_records),
                                "failed_request_ids": [record["request_id"] for record in phase_records
                                                       if record["status"] != "completed"]}
                        for phase, phase_records in by_phase.items()},
@@ -243,14 +295,10 @@ async def replay_repetitions(workload: tuple, request_ids: dict, endpoints: list
                 raise
             result["observation_errors"].append(f"repeat {repeat} metrics: {error!r}")
             print("NATIVE_COLOCATION_AUXILIARY_UNVERIFIED", result["observation_errors"][-1], flush=True)
-        current["client_workload_verified"] = not any(
+        current["client_workload_verified"] = warmup_verified and not any(
             phase["failed_request_ids"] for phase in current["phases"].values())
         result["repetitions"].append(current)
         persist()
-        if completed is not None:
-            completed = {service: completed[service] + sum(record["server_index"] == index
-                                                           for record in repeat_records)
-                         for index, service in enumerate(services)}
         idle = await boundary(f"after_repeat{repeat:02d}_formal", completed)
         current["client_workload_verified"] &= idle["verified"]
         persist()

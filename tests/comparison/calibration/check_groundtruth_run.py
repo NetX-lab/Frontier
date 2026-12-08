@@ -1131,6 +1131,9 @@ server_env("clean", engine, pathlib.Path(manifest_path).parent / "run", {})
 workload = canonical_workload(case / manifest["trace_dir"])
 if workload[0]["schema"] != "frontier.canonical_trace_workload.v1":
     raise ValueError("Co-location requires the canonical trace workload")
+if "collection_policy" in workload[0]:
+    from tests.comparison.calibration.pd_replay import drain_servers
+    drain_servers(workload[0])
 print(json.dumps({"workload": workload[0],
                   "pinned_image": adapter_record(version)["native_reference"]["image"]}))
 """
@@ -1162,6 +1165,9 @@ print(json.dumps({"workload": workload[0],
         if (workload["warmup"]["num_requests_per_repetition"] < count
                 or (warmup is not None and warmup[1] % count)):
             raise ValueError("Warm-up count/stride does not cover the declared server count")
+        if (manifest.get("collection_policy") != workload.get("collection_policy")
+                or "collection_policy" in workload and workload["collection_policy"]["servers"] != count):
+            raise ValueError("Prepared deployment differs from trace collection policy")
         if "inputs/submission.json" in manifest["inputs_sha256"]:
             from tests.comparison.calibration.native_colocation_launcher import validate_job_config, run_tags
 
@@ -1451,6 +1457,7 @@ print(json.dumps({
         services = {f"server{index:02d}": lambda record, index=index: record["server_index"] == index
                     for index in range(summary["replica_count"])}
         return native_idle_evidence(repetitions, records, workload, 1, services,
+                                    PD_IDLE_PHASES if "collection_policy" in workload else
                                     (("formal", ("warmup", "formal")),))
 
     record("idle_boundaries", idle)

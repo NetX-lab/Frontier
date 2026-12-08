@@ -97,7 +97,13 @@ def normalize_cell(cell: dict, case: dict, request_ids: dict, vllm_runs: dict[st
         if cell["gate"] == "client":
             if case.get("native_client_source") == "step5" and "native_topology" in case:
                 frontier_runtime[label] = step_frontier_runtime(case, run_dir)
-            rows = frontier_client_rows(run_dir, trace_rows)
+            schedule = trace_rows
+            if "collection_policy" in workload[0]:
+                from tests.comparison.calibration.colocation_frontier import verify_replay
+                from tests.comparison.calibration.pd_replay import drain_servers
+                schedule = trace_rows.assign(arrived_at=verify_replay(
+                    run_dir, request_ids["rows"], drain_servers(workload[0])))
+            rows = frontier_client_rows(run_dir, schedule)
         else:
             [metrics_csv] = (run_dir / "metrics").rglob("request_metrics.csv")
             rows, _ = frontier_rows(metrics_csv.parent, trace_rows)
