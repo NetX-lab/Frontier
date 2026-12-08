@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Own one replica's native servers; replay the frozen smoke only on node zero."""
 import argparse
+import asyncio
 from contextlib import ExitStack
 from ipaddress import IPv4Address
 import json
@@ -41,6 +42,68 @@ def attached_deployment(nodes, per_node):
             endpoints.append(f"http://{row['host']}:{port}")
             launches.append(str(directory / f"server_{index:02d}.json"))
     return {"endpoints": endpoints, "launch_records": launches}
+
+
+# Five sequential rounds across eight endpoints allow at most 20 s of HTTP waits.
+RTT_ROUNDS = 5
+RTT_REQUEST_TIMEOUT_S = 0.5
+
+
+async def sample_http_rtt(targets):
+    import aiohttp
+
+    trace = aiohttp.TraceConfig()
+
+    async def connected(session, context, params):
+        context.trace_request_ctx["connections"].append("new")
+
+    async def reused(session, context, params):
+        context.trace_request_ctx["connections"].append("reused")
+
+    trace.on_connection_create_end.append(connected)
+    trace.on_connection_reuseconn.append(reused)
+    async with aiohttp.ClientSession(trace_configs=[trace],
+                                     timeout=aiohttp.ClientTimeout(total=RTT_REQUEST_TIMEOUT_S)) as client:
+        for sequence in range(RTT_ROUNDS):
+            for target in targets:
+                sample = {"round": sequence, "connections": [], "start_ns": time.monotonic_ns()}
+                try:
+                    async with client.get(target["url"], allow_redirects=False, trace_request_ctx=sample) as response:
+                        body = await response.read()
+                        end = time.monotonic_ns()
+                        if response.status != 200 or not json.loads(body).get("version"):
+                            raise ValueError(f"Invalid /version response (HTTP {response.status})")
+                        sample.update(end_ns=end, rtt_ns=end - sample["start_ns"])
+                        target["sample_count"] += 1
+                except Exception as error:
+                    sample["error"] = repr(error)
+                target["samples"].append(sample)
+
+
+def record_http_rtt(run, identity, nodes, endpoints, per_node):
+    rank, node, host = identity
+    try:
+        names = [json.loads((directory / "servers.json").read_text())["node"] for directory in nodes]
+        targets = []
+        for index, endpoint in enumerate(endpoints):
+            server_rank = index // per_node
+            targets.append(dict(rank=server_rank, node=names[server_rank], url=endpoint + "/version",
+                                locality="same_node" if server_rank == rank else "cross_node",
+                                sample_count=0, samples=[]))
+        asyncio.run(sample_http_rtt(targets))
+        incomplete = [target["url"] for target in targets if target["sample_count"] != RTT_ROUNDS]
+        status = "UNVERIFIED" if incomplete else "COMPLETE"
+        native.write_json(run / "http_rtt.json", dict(
+            status=status, client=dict(rank=rank, node=node, host=host), targets=targets,
+            expected_samples_per_endpoint=RTT_ROUNDS, request_timeout_s=RTT_REQUEST_TIMEOUT_S,
+            boundary="Client monotonic_ns before GET /version to full HTTP response body; "
+                     "includes API handling and connection setup only for new connections; excludes model inference and JSON decoding."))
+        if incomplete:
+            print("NATIVE_COLOCATION_AUXILIARY_UNVERIFIED http_rtt", incomplete, flush=True)
+        return status
+    except Exception as error:
+        print("NATIVE_COLOCATION_AUXILIARY_UNVERIFIED http_rtt", repr(error), flush=True)
+        return "UNVERIFIED"
 
 
 def check_servers(servers):
@@ -115,7 +178,8 @@ def run_node(config, identity):
             if rank == 0:
                 await_nodes(nodes, "started", nodes, servers, deadline)
                 deployment = run / "deployment.json"
-                native.write_json(deployment, attached_deployment(nodes, per_node))
+                attached = attached_deployment(nodes, per_node)
+                native.write_json(deployment, attached)
                 args = ["--engine-config", str(engine_path), "--model-dir", str(case / "model"),
                         "--trace-dir", str(case / manifest["trace_dir"]), "--output-dir", str(run),
                         "--deployment-config", str(deployment)]
@@ -124,13 +188,19 @@ def run_node(config, identity):
                 except BaseException as error:
                     native.write_json(run / "replay_finished.json", {"returncode": 1, "error": repr(error)})
                     raise
-                native.write_json(run / "replay_finished.json", {"returncode": rc})
-                if rc:
-                    summary = json.loads((run / "run/replay_summary.json").read_text())
-                    if not (soft and rc == 4 and not summary["failed_request_ids"]
-                            and summary["canonical_repetitions"]["observation_errors"]):
-                        raise RuntimeError(f"Native replay returned {rc}")
+                finished = {"returncode": rc}
+                try:
+                    if rc:
+                        summary = json.loads((run / "run/replay_summary.json").read_text())
+                        if not (soft and rc == 4 and not summary["failed_request_ids"]
+                                and summary["canonical_repetitions"]["observation_errors"]):
+                            raise RuntimeError(f"Native replay returned {rc}")
+                    finished["http_rtt"] = record_http_rtt(run, identity, nodes, attached["endpoints"], per_node)
+                finally:
+                    native.write_json(run / "replay_finished.json", finished)
                 (local / "replayed").touch(exist_ok=False)
+            # Preserve the original coordination budget for the replay and shutdown.
+            deadline += replicas * per_node * RTT_ROUNDS * RTT_REQUEST_TIMEOUT_S
             await_nodes(nodes, "replayed", nodes[:1], servers, deadline)
         (local / "stopped").touch(exist_ok=False)
         if rank == 0:
