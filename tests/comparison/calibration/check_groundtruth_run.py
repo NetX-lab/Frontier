@@ -1169,10 +1169,12 @@ print(json.dumps({"workload": workload[0],
                 or "collection_policy" in workload and workload["collection_policy"]["servers"] != count):
             raise ValueError("Prepared deployment differs from trace collection policy")
         if "inputs/submission.json" in manifest["inputs_sha256"]:
-            from tests.comparison.calibration.native_colocation_launcher import validate_job_config, run_tags
+            from tests.comparison.calibration.native_colocation_launcher import client_keepalive_timeout, validate_job_config, run_tags
 
             submission = json.loads((case_dir / "inputs/submission.json").read_text())
             layout = validate_job_config(submission)
+            if client_keepalive_timeout(manifest) != client_keepalive_timeout(submission):
+                raise ValueError("Client keepalive timeout differs from the frozen submission")
             if (layout["servers"] != count or layout["engine"] != engine
                     or manifest["layout"] != config["layout"] or config["layout"] != submission["layout"]
                     or (run_tag, config["qps"]) not in run_tags(submission)
@@ -1302,7 +1304,11 @@ print(json.dumps({
 
     def replay():
         nonlocal summary, repetitions, records
+        from tests.comparison.calibration.native_colocation_launcher import client_keepalive_timeout
+
         summary = read_output(native_run / "replay_summary.json")
+        if client_keepalive_timeout(summary) != client_keepalive_timeout(manifest):
+            raise ValueError("Replay client keepalive timeout differs from the run manifest")
         repetitions = read_output(native_run / "canonical_repetitions.json")
         finished = read_output(run_dir / "replay_finished.json")
         records_path = native_run / "client_requests.jsonl"

@@ -397,6 +397,7 @@ def test_colocation_run_check_accepts_pinned_native_server_evidence(tmp_path, pi
 
 @pytest.mark.parametrize("fault", [
     "wrong_image",
+    "unexpected_client_keepalive",
     "dirty_harness",
     "unequal_engine_arguments",
     "kv_transfer",
@@ -421,7 +422,12 @@ def test_colocation_run_check_rejects_invalid_native_server_evidence(
         options["cold"] = "readiness"
     fixture = make_case(tmp_path / "case", pinned_harness, **options)
 
-    if fault == "wrong_image":
+    if fault == "unexpected_client_keepalive":
+        path = fixture["run_dir"] / "run/replay_summary.json"
+        write_json(path, json.loads(path.read_text()) | {"client_keepalive_timeout_s": 1.0})
+        _, result = run_check(fixture, monkeypatch)
+        assert "keepalive timeout" in result["checks"]["requests_and_replay"]
+    elif fault == "wrong_image":
         wrong_image = "vllm-openai@sha256:" + "0" * 64
         run_manifest = json.loads(fixture["run_manifest_path"].read_text())
         run_manifest["resources"]["image"] = wrong_image
@@ -486,6 +492,7 @@ def test_colocation_run_check_rejects_invalid_native_server_evidence(
     assert result["status"] == "FAIL", result["checks"]
     assert any(value.startswith("FAIL") for value in result["checks"].values())
     failing_check = {
+        "unexpected_client_keepalive": "requests_and_replay",
         "wrong_image": "server_launch_records",
         "dirty_harness": "harness_pinned_and_client_rows",
         "unequal_engine_arguments": "harness_pinned_and_client_rows",

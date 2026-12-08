@@ -672,6 +672,8 @@ def submission_plan(config: dict[str, Any], config_path: Path, *, runner: Path =
         "run_kind": config["run_kind"],
         "run_tags": [tag for tag, _ in _launcher_module().run_tags(config)],
         "workload": config["workload"],
+        **({"client_keepalive_timeout_s": config["client_keepalive_timeout_s"]}
+           if "client_keepalive_timeout_s" in config else {}),
         "resources": resources,
         "pinned_image": config["resources"]["image"],
         "command": resolved_command,

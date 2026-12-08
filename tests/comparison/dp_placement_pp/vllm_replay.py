@@ -703,9 +703,10 @@ async def read_completion_stream(response, *, cancel_after_first_content: bool =
     return payload, timing
 
 
-def replay_session():
+def replay_session(*, client_keepalive_timeout_s: float | None = None):
     import aiohttp
-    return aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=None), connector=aiohttp.TCPConnector(limit=0))
+    options = {} if client_keepalive_timeout_s is None else {"keepalive_timeout": client_keepalive_timeout_s}
+    return aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=None), connector=aiohttp.TCPConnector(limit=0, **options))
 
 
 async def replay(rows: list[dict], port: int, vocab_size: int, origin_lead_s: float,

@@ -179,7 +179,8 @@ def drain_sample(boundary, services, expected_counts):
 
 async def replay_repetitions(workload: tuple, request_ids: dict, endpoints: list[str], vocab_size: int,
                              origin_lead_s: float, idle_timeout_s: float, idle_poll_s: float,
-                             *, checkpoint=None, soft_checks=False) -> tuple[dict, list[dict]]:
+                             *, client_keepalive_timeout_s: float | None = None, checkpoint=None,
+                             soft_checks=False) -> tuple[dict, list[dict]]:
     """Replay each prepared phase schedule, routing global ordinal k to server k mod N."""
     manifest, _, warmup_rows = workload
     if len(warmup_rows) < len(endpoints):
@@ -259,7 +260,7 @@ async def replay_repetitions(workload: tuple, request_ids: dict, endpoints: list
                     for phase in ("warmup", "formal")}
         phases = {}
         warmup_verified = True
-        async with replay_session() as session:
+        async with replay_session(client_keepalive_timeout_s=client_keepalive_timeout_s) as session:
             for segment, batch in (by_phase.items() if drain else [("repeat", repeat_records)]):
                 clock, _ = await replay(batch, None, vocab_size, origin_lead_s if segment != "formal" else 0,
                                         vllm_version="0.28.0", records=batch, phase_clock=bool(drain), session=session)
@@ -340,7 +341,12 @@ def main(argv: list[str] | None = None, *, soft_checks: bool = False) -> int:
     parser.add_argument("--stop-timeout-s", type=float, default=60.0)
     parser.add_argument("--idle-timeout-s", type=float, default=180.0)
     parser.add_argument("--idle-poll-s", type=float, default=1.0)
+    parser.add_argument("--client-keepalive-timeout-s", type=float,
+                        help="Maximum idle time for pooled client connections, in seconds (aiohttp default if omitted)")
     args = parser.parse_args(argv)
+    if args.client_keepalive_timeout_s is not None and not (
+            math.isfinite(args.client_keepalive_timeout_s) and args.client_keepalive_timeout_s > 0):
+        parser.error("--client-keepalive-timeout-s must be a positive finite number")
 
     engine = json.loads(args.engine_config.read_text(encoding="utf-8"))
     version, model = validate_engine(engine, args.model_dir)
@@ -367,6 +373,8 @@ def main(argv: list[str] | None = None, *, soft_checks: bool = False) -> int:
         "instances": {},
         "status": 4,
     }
+    if args.client_keepalive_timeout_s is not None:
+        summary["client_keepalive_timeout_s"] = args.client_keepalive_timeout_s
     processes: dict[int, subprocess.Popen] = {}
     records: list[dict] = []
     engine_config_sha256 = hashlib.sha256(args.engine_config.read_bytes()).hexdigest()
@@ -428,6 +436,7 @@ def main(argv: list[str] | None = None, *, soft_checks: bool = False) -> int:
             repetitions, records = asyncio.run(replay_repetitions(
                 workload, request_ids, [instance["endpoint"] for instance in instances],
                 int(model["vocab_size"]), args.origin_lead_s, args.idle_timeout_s, args.idle_poll_s,
+                client_keepalive_timeout_s=args.client_keepalive_timeout_s,
                 soft_checks=soft_checks, checkpoint=lambda state, rows: _write_run_artifacts(run_dir, summary, state, rows)))
             if summary.get("launch_observation_errors"):
                 repetitions["observation_errors"].extend(summary["launch_observation_errors"])

@@ -10,6 +10,7 @@ import hashlib
 import importlib
 import importlib.util
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -143,6 +144,15 @@ def resolve_job_config(config: dict[str, Any], device: str) -> dict[str, Any]:
     return resolved
 
 
+def client_keepalive_timeout(config: dict[str, Any]) -> float | None:
+    if "client_keepalive_timeout_s" not in config:
+        return None
+    timeout = config["client_keepalive_timeout_s"]
+    if type(timeout) not in (int, float) or not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("client_keepalive_timeout_s must be a positive finite number")
+    return timeout
+
+
 def validate_job_config(config: dict[str, Any]) -> dict[str, Any]:
     selected = get_gpu_device(config.get("device"))
     if config.get("schema") != SCHEMA:
@@ -174,6 +184,8 @@ def validate_job_config(config: dict[str, Any]) -> dict[str, Any]:
             or type(resources["cpu"]) is not int or resources["cpu"] <= 0
             or type(resources["mem_gb"]) is not int or resources["mem_gb"] <= 0):
         raise ValueError("resources must match the layout with eight GPUs per replica on the selected device and charged group with the pinned image")
+    if client_keepalive_timeout(config) is not None and run_kind != "clean-repeats":
+        raise ValueError("client_keepalive_timeout_s is only supported for clean-repeats")
     workload = config.get("workload")
     required_ints = ("seed", "num_formal_requests", "num_warmup_requests", "prompt_min_tokens",
                      "prompt_max_tokens", "output_min_tokens", "output_max_tokens", "repetitions")
@@ -334,6 +346,8 @@ def prepare_job(config: dict[str, Any]) -> list[dict[str, Any]]:
             "sizing": ({"minimum_delivery_fraction": config["workload"]["minimum_delivery_fraction"]}
                        if config["run_kind"] == "sizing" else None),
         }
+        if "client_keepalive_timeout_s" in config:
+            manifest["client_keepalive_timeout_s"] = config["client_keepalive_timeout_s"]
         if "collection_policy" in trace_manifest:
             manifest["collection_policy"] = trace_manifest["collection_policy"]
         if "dependency_overlay" in config:
@@ -415,6 +429,8 @@ def _verify_frozen_inputs(case_dir: Path, manifest_path: Path, config: dict[str,
     if hashes != manifest["harness_sha256"]:
         raise ValueError("Prepared harness changed after the run manifest was written")
     saved_submission = json.loads((case_dir / "inputs/submission.json").read_text(encoding="utf-8"))
+    if client_keepalive_timeout(manifest) != client_keepalive_timeout(saved_submission):
+        raise ValueError("Run manifest client_keepalive_timeout_s differs from the frozen submission")
     if saved_submission != config:
         raise ValueError("Worker submission config differs from the pre-launch frozen copy")
     execution = json.loads((case_dir / manifest["execution_config"]).read_text(encoding="utf-8"))
@@ -521,6 +537,8 @@ def run_prepared_job(config: dict[str, Any]) -> dict[str, Any]:
                 "--output-dir", str(run_dir),
                 "--model-dir", str(case_dir / "model"),
             ]
+            if "client_keepalive_timeout_s" in manifest:
+                command.extend(["--client-keepalive-timeout-s", str(manifest["client_keepalive_timeout_s"])])
             report = {"run_tag": context["run_tag"], "qps": context["qps"], "status": "FAILED"}
             try:
                 try:
