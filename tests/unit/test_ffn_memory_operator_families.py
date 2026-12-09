@@ -13,7 +13,7 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
 )
 from frontier.operators.binding import build_operator_manifest
-from frontier.operators.families import FFN_FAMILY, MEMORY_FAMILY
+from frontier.operators.families import FFN_FAMILY, LLAMA_BOUNDARY_NORMS, MEMORY_FAMILY
 from frontier.operators.spec import OperatorPhase, OperatorRole, ResourceClass, TraceKind
 from frontier.types import ClusterType
 from frontier.types import ActivationType, NormType
@@ -89,6 +89,7 @@ def test_memory_family_declares_compute_folded_memory_ops() -> None:
         "add_attn_residual",
         "add_ffn_residual",
         "emb",
+        *LLAMA_BOUNDARY_NORMS,
         "input_cast",
         "final_residual",
     ]
@@ -98,6 +99,9 @@ def test_memory_family_declares_compute_folded_memory_ops() -> None:
         "add_attn_residual_time",
         "add_ffn_residual_time",
         "embedding_time",
+        "attn_norm_time",
+        "attn_norm_time",
+        "final_residual_time",
         "input_cast_time",
         "final_residual_time",
     ]
@@ -107,18 +111,11 @@ def test_memory_family_declares_compute_folded_memory_ops() -> None:
         "add",
         "add",
         "emb",
+        *LLAMA_BOUNDARY_NORMS,
         "input_cast",
         "final_residual",
     ]
-    assert [operator.e2e_trace_target for operator in MEMORY_FAMILY.operators] == [
-        True,
-        True,
-        True,
-        True,
-        True,
-        True,
-        True,
-    ]
+    assert all(operator.e2e_trace_target for operator in MEMORY_FAMILY.operators)
     assert all(operator.trace_kind is TraceKind.COMPUTE for operator in MEMORY_FAMILY.operators)
     assert [operator.role for operator in MEMORY_FAMILY.operators] == [
         OperatorRole.NORMALIZATION,
@@ -126,6 +123,7 @@ def test_memory_family_declares_compute_folded_memory_ops() -> None:
         OperatorRole.RESIDUAL,
         OperatorRole.RESIDUAL,
         OperatorRole.EMBEDDING,
+        *([OperatorRole.NORMALIZATION] * 3),
         OperatorRole.RESHAPE,
         OperatorRole.RESIDUAL,
     ]
@@ -149,6 +147,7 @@ def test_dense_manifest_appends_memory_and_ffn_after_attention() -> None:
         "add_attn_residual",
         "add_ffn_residual",
         "emb",
+        *LLAMA_BOUNDARY_NORMS,
         "input_cast",
         "final_residual",
         "mlp_up_proj",

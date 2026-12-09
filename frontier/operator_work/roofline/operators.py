@@ -36,7 +36,7 @@ from frontier.operator_work.roofline.deepseek_v4_attention import DeepSeekV4Atte
 from frontier.operator_work.roofline.dimensions import OperatorDimensions
 from frontier.operator_work.roofline.step5_attention import Step5AttentionWork
 from frontier.operator_work.roofline.work import RooflineWork
-from frontier.operators.families import OPERATOR_REGISTRY
+from frontier.operators.families import LLAMA_BOUNDARY_NORMS, OPERATOR_REGISTRY
 
 
 @dataclass(frozen=True)
@@ -224,6 +224,7 @@ _NEVER_IN_AN_ATTENTION_WORKLOAD = (
 )
 # Single operators without a roofline work model, in families that otherwise have one.
 OPERATORS_WITHOUT_ROOFLINE_WORK: dict[str, str] = {
+    **dict.fromkeys(LLAMA_BOUNDARY_NORMS, "measured Llama NONE forward scopes; roofline uses architectural operators"),
     "step5_layer_e2e": (
         "is the measured time of a whole Step5 attention call; the roofline prices the scopes inside it"
     ),

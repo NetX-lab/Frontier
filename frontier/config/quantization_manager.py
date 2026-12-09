@@ -22,6 +22,7 @@ from frontier.config.precision_type import PrecisionType, PrecisionMismatchInfo
 from frontier.logger import init_logger
 from frontier.operators.families import (
     DEEPSEEK_V4_MHC_FAMILY,
+    LLAMA_BOUNDARY_NORMS,
     MOE_FAMILY,
     SHARE_EXPERT_FAMILY,
 )
@@ -154,6 +155,7 @@ class QuantizationManager:
                 "mlp_act",
                 *_family_precision_and_profiling_operations(MOE_FAMILY),
                 *_family_precision_and_profiling_operations(SHARE_EXPERT_FAMILY),
+                *LLAMA_BOUNDARY_NORMS,
                 "input_layernorm",
                 "post_attention_layernorm",
                 "add",
@@ -877,7 +879,7 @@ class QuantizationManager:
                     continue
             elif op_name in self._DSV4_OPERATION_NAMES:
                 continue
-            elif op_name in context_moe_ops and op_name not in self._operation_profiling_precision:
+            elif (op_name in context_moe_ops or op_name in LLAMA_BOUNDARY_NORMS) and op_name not in self._operation_profiling_precision:
                 continue
             if op_name in self._GDN_OPERATION_NAMES and not self._active_gdn_operations:
                 continue

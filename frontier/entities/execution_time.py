@@ -23,7 +23,7 @@ from frontier.entities.time_components import (
     OverheadTime,
     ResidualTime,
 )
-from frontier.operators.families import STEP5_FFN_FAMILY, get_comm_operator
+from frontier.operators.families import LLAMA_RESIDUAL_MODEL_NORM, STEP5_FFN_FAMILY, get_comm_operator
 
 
 _MOE_BRANCH_MERGE_OPERATORS = STEP5_FFN_FAMILY.e2e_trace_ops()
@@ -549,7 +549,9 @@ class ExecutionTime(BaseEntity):
         self._require_mutable()
         compute_counts = dict(kernel_counts)
         self._input_cast_kernel_gap_time = gap_ms * compute_counts.pop("input_cast", 0.0)
-        self._final_residual_kernel_gap_time = gap_ms * compute_counts.pop("final_residual", 0.0)
+        self._final_residual_kernel_gap_time = gap_ms * (
+            compute_counts.pop("final_residual", 0.0) + compute_counts.pop(LLAMA_RESIDUAL_MODEL_NORM, 0.0)
+        )
 
         def collective_count(op_name: str, time_ms: float) -> float:
             return get_comm_operator(op_name).kernel_count if time_ms > 0 else 0.0

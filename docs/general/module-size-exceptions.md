@@ -10,6 +10,18 @@ also the only Python files under `frontier/` above 2,000 lines on `main` at
 
 ## Inventory
 
+D33 (2026-12-09) changes `sklearn_execution_time_predictor.py` from 6,742
+lines at `75faeb5c7` to 6,814. The measured dense predictor owns both the
+active training family and the batch's runtime dispatch. It must select the
+same named norm at training, lookup and cost adjustment. The stage assembles
+one first layer, shares one interior layer's prices, and adds the terminal
+price to the existing stage owner. No new predictor, model loader or stage
+type is needed. The shared layer prediction reuses kernel counting, stage
+assembly and precision handling; an unused family import was removed. Move
+the measurement-family state with its lookups during the functional split
+below; moving only these three targets would split that ownership. Roofline
+continues to use its existing architectural operators.
+
 D26-PREFILL-TARGET (2026-10-22) changes `frontier/entities/request.py` from
 2,020 lines at `ebd5baf` to 2,049. Cleanup inspection found no duplicate or dead
 target/completion implementation in the touched lifecycle methods. The added

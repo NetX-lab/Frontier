@@ -321,6 +321,12 @@ STEP5_FFN_FAMILY = OperatorFamilySpec(
 )
 
 
+LLAMA_EMBEDDING_NORM = "llama_embedding_input_rmsnorm"
+LLAMA_RESIDUAL_INPUT_NORM = "llama_residual_input_rmsnorm"
+LLAMA_RESIDUAL_MODEL_NORM = "llama_residual_model_rmsnorm"
+LLAMA_BOUNDARY_NORMS = (LLAMA_EMBEDDING_NORM, LLAMA_RESIDUAL_INPUT_NORM, LLAMA_RESIDUAL_MODEL_NORM)
+
+
 MEMORY_FAMILY = OperatorFamilySpec(
     family_id="memory",
     display_name="Replicated Memory Ops",
@@ -376,6 +382,20 @@ MEMORY_FAMILY = OperatorFamilySpec(
             execution_time_attr="embedding_time",
             resource_class=ResourceClass.MEMORY,
             tp_mode=TensorParallelMode.REPLICATED,
+        ),
+        # Native forward measurements; the standalone profiler cannot emit these scopes.
+        *(
+            OperatorSpec(
+                name=name, role=OperatorRole.NORMALIZATION, phases=_ALL_PHASES,
+                predictor_target=False, profiling_target=False,
+                execution_time_attr=attribute, resource_class=ResourceClass.MEMORY,
+                tp_mode=TensorParallelMode.REPLICATED,
+            )
+            for name, attribute in (
+                (LLAMA_EMBEDDING_NORM, "attn_norm_time"),
+                (LLAMA_RESIDUAL_INPUT_NORM, "attn_norm_time"),
+                (LLAMA_RESIDUAL_MODEL_NORM, "final_residual_time"),
+            )
         ),
         *(
             OperatorSpec(

@@ -110,7 +110,10 @@ from frontier.moe_gating_runtime import get_moe_gating_base_model_name
 from frontier.model_architectures import ModelArchitectureProfile, ResolvedLayerContract
 from frontier.operators.families import (
     FFN_FAMILY,
-    MEMORY_FAMILY,
+    LLAMA_BOUNDARY_NORMS,
+    LLAMA_EMBEDDING_NORM,
+    LLAMA_RESIDUAL_INPUT_NORM,
+    LLAMA_RESIDUAL_MODEL_NORM,
     SHARE_EXPERT_FAMILY,
     get_family_profiling_names,
     get_family_profiling_name_set,
@@ -227,6 +230,8 @@ def _get_operator_spec_by_name(family, op_name: str) -> OperatorSpec:
 
 
 class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseExecutionTimePredictor):
+    _llama_none_boundaries = False
+
     @staticmethod
     def _dense_attention_cache_write_op_name() -> str:
         return get_enabled_predictor_metric_name_by_role(
@@ -398,6 +403,15 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
     def _initialize_operator_costs(self, training_file_paths):
         cluster_type = self._cluster_type
         replica_config = self._replica_config
+        version = self._vllm_spec.label if self._vllm_spec else global_vars.get_vllm_version()
+        self._llama_none_boundaries = (
+            version == "v0.28.0" and cluster_type == ClusterType.MONOLITHIC
+            and global_vars.get_sys_arch() == "co-location"
+            and self._replica_scheduler_provider == "vllm_v1"
+            and replica_config.model_name == "llama3.1-8b"
+            and replica_config.attn_tensor_parallel_size == replica_config.num_pipeline_stages == 1
+            and not replica_config.speculative_decoding_config.enabled
+        )
         self._initialize_file_paths(training_file_paths)
         self._initialize_pp_overhead_state()
         self._initialize_pp_stage_boundary_lookup()
@@ -1148,7 +1162,9 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         metadata = self._get_profiling_metadata(df, file_path)
         self._validate_active_measurement_type(metadata, file_path)
         self._register_profiling_metadata_for_ops(
-            self._get_compute_model_names(), metadata, file_path
+            [name for name in self._get_compute_model_names()
+             if name not in LLAMA_BOUNDARY_NORMS or f"time_stats.{name}.median" in df],
+            metadata, file_path,
         )
 
         logger.debug(f"Length of complete compute df: {len(df)} {file_path}")
@@ -2503,9 +2519,30 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
         return True
 
+    def _uses_llama_boundary_norms(self, batch: Batch) -> bool:
+        if not self._llama_none_boundaries or self._enable_dummy_mode:
+            return False
+        step = self._forward_step_batch(batch)
+        if step.decode_cuda_graph_metadata is None:
+            return global_vars.get_decode_cuda_graph_mode() == "none"
+        return step.get_decode_cuda_graph_runtime_mode() == "NONE"
+
+    def _dense_input_norm_name(self, batch: Batch, layer_id: int) -> str:
+        if self._uses_llama_boundary_norms(batch):
+            return LLAMA_EMBEDDING_NORM if layer_id == 0 else LLAMA_RESIDUAL_INPUT_NORM
+        return "input_layernorm"
+
+    def _llama_boundary_training_names(self) -> tuple[str, ...]:
+        if not self._llama_none_boundaries:
+            return ()
+        eager_family = (MeasurementType.KERNEL_ONLY if self._two_stream_eager_pricing
+                        else self._event_measurement_type_for_replica())
+        return LLAMA_BOUNDARY_NORMS if self._active_measurement_type == eager_family else ()
+
     def _get_compute_model_names(self) -> List[str]:
         model_names = [
             "emb",
+            *self._llama_boundary_training_names(),
             "attn_pre_proj",
             "attn_post_proj",
             "input_layernorm",
@@ -3044,6 +3081,10 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 )
                 continue
             if compute_df[target_col].isna().all():
+                if model_name in LLAMA_BOUNDARY_NORMS:
+                    # Captured steps use the ordinary norm; NONE requires this target at lookup.
+                    logger.warning("No measured %s for TP=%s; skipping its model", model_name, tp_key)
+                    continue
                 raise ValueError(
                     f"Column '{target_col}' is all-NaN in compute dataframe for TP={tp_key}. "
                     "Please re-run linear-op profiling for this TP configuration."
@@ -3321,6 +3362,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                         "mlp_act",
                     ]
                 )
+
+        model_names.extend(self._llama_boundary_training_names())
 
         # Common models needed by all clusters
         model_names.extend(
@@ -5859,7 +5902,12 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         kv_send_slowdown_time = (
             self._get_kv_send_slowdown_time(batch) if prices_kv_cache_extract else 0.0
         )
-        attn_norm_time = self._get_attn_norm_layer_act_execution_time(batch)
+        norm_name = self._dense_input_norm_name(batch, layer_id)
+        if norm_name != "input_layernorm":
+            tokens = batch.get_effective_total_tokens_for_compute(cluster_type)
+            attn_norm_time = self._operator_costs.time_ms(norm_name, tokens)
+        else:
+            attn_norm_time = self._get_attn_norm_layer_act_execution_time(batch)
 
         # Architecture-profile attention extras are 0.0 when not declared by the profile.
         attn_inter_norm_time = 0.0
@@ -5886,7 +5934,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             f"num_prefill_tokens={batch.num_prefill_tokens}, num_decode_tokens={batch.num_decode_tokens}"
         )
         logger.info(
-            f"[OP-TRACE][{cluster_name}][ATTENTION][input_layernorm] batch_id={batch.id}, layer_id={layer_id}, "
+            f"[OP-TRACE][{cluster_name}][ATTENTION][{norm_name}] batch_id={batch.id}, layer_id={layer_id}, "
             f"predicted_time_ms={attn_norm_time:.6f}"
         )
         logger.info(
@@ -6367,13 +6415,43 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         """Predict homogeneous layer numerics once and publish ordered identities."""
         if type(num_layers) is not int or num_layers < 1:
             raise ValueError("num_layers must be a positive int")
-        timing = self._predict_layer_with_kernel_gap(
-            self._predict_dense_layer_execution_time,
-            batch, stage_id, cluster_type, num_layers, layer_id,
-            include_moe, include_ffn, include_attention,
-        )
-        timing = timing.finalized_copy()
-        return self._assemble_stage([timing] * num_layers, first_layer_id=layer_id)
+        if not self._enable_dummy_mode:
+            measurement_type = self._activate_measurement_type_for_batch(batch)
+            self._emit_cuda_graph_activation_records(batch, measurement_type, cluster_type)
+
+        def predict(first: int, count: int) -> ExecutionTime:
+            return self._predict_layer_with_kernel_gap(
+                self._predict_dense_layer_execution_time,
+                batch, stage_id, cluster_type, count, first,
+                include_moe, include_ffn, include_attention,
+            ).finalized_copy()
+
+        first = predict(layer_id, num_layers)
+        native_boundaries = self._uses_llama_boundary_norms(batch)
+        if native_boundaries and layer_id == 0 and num_layers > 1:
+            layers = [first] + [predict(1, 1)] * (num_layers - 1)
+        else:
+            layers = [first] * num_layers
+        stage = self._assemble_stage(layers, first_layer_id=layer_id)
+        if not (native_boundaries and include_ffn and layer_id + num_layers == self._model_config.num_layers):
+            return stage
+
+        def predict_terminal() -> ExecutionTime:
+            last = stage.layer_execution_times[-1]
+            owner = stage.stage_execution_time.as_single_layer(
+                global_layer_id=last.global_layer_id,
+                attention_family_id=last.attention_family_id,
+                attention_variant_id=last.attention_variant_id,
+            )
+            name = LLAMA_RESIDUAL_MODEL_NORM
+            tokens = batch.get_effective_total_tokens_for_compute(cluster_type)
+            price = self._validate_prediction_value(self._operator_costs.time_ms(name, tokens), name, batch)
+            adjust_compute_time = self._compute_time_adjustment()
+            owner._replace_operator_time_values({name: adjust_compute_time(name, price, cluster_type)})
+            return owner
+
+        owner = self._predict_layer_with_kernel_gap(predict_terminal)
+        return StageExecutionTime(stage.layer_execution_times, stage_execution_time=owner)
 
     def _predict_dense_layer_execution_time(
         self,
@@ -6424,13 +6502,6 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         )
 
         assert num_layers >= 1, f"num_layers must be >= 1, got {num_layers}"
-
-        measurement_type = self._activate_measurement_type_for_batch(batch)
-        self._emit_cuda_graph_activation_records(
-            batch,
-            measurement_type,
-            cluster_type,
-        )
 
         # Calculate first-class communication operators for the dense live path.
         communication_operator_times: dict[str, float] = {}
@@ -6666,9 +6737,9 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             mlp_act_time = adjust_compute_time(
                 "mlp_act", mlp_act_time, self._cluster_type
             )
-        attn_norm_time = adjust_compute_time(
-            "input_layernorm", attn_norm_time, self._cluster_type
-        )
+        norm_name = self._dense_input_norm_name(batch, layer_id)
+        attn_norm_time = adjust_compute_time(norm_name, attn_norm_time, cluster_type)
+        boundary_times = {norm_name: attn_norm_time} if norm_name != "input_layernorm" else {}
         if include_ffn:
             mlp_norm_time = adjust_compute_time(
                 "post_attention_layernorm", mlp_norm_time, self._cluster_type
@@ -6719,6 +6790,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             forward_launch_time=forward_launch_time,
             forward_drain_time=forward_drain_time,
             is_moe=False,
+            op_times=boundary_times,
             pp_producer_send_path_runtime_time=pp_producer_send_path_runtime_time,
             pp_receiver_head_runtime_time=pp_receiver_head_runtime_time,
             pp_prefill_consumer_active_runtime_time=pp_prefill_consumer_active_runtime_time,
