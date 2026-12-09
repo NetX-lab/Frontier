@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare or submit a native Llama multi-node smoke from its T08 plan."""
+"""Prepare or submit a native multi-node co-location measurement."""
 import argparse
 import json
 import math
@@ -14,11 +14,11 @@ RDMA = ["mellanox.com/mlnx_rdma:1", "rdma/mlnx_shared:8"]
 def load_config(path, device):
     config = shared.launcher.resolve_job_config(json.loads(path.read_text()), device)
     shared.launcher.validate_job_config(config)
-    if config["run_kind"] != "smoke":
-        raise ValueError("T08 requires a multi-node Llama smoke layout")
+    if config["resources"]["replica"] <= 1:
+        raise ValueError("Expected a multi-node layout")
     timeout = config.get("coordination_timeout_s")
     if type(timeout) not in (int, float) or not math.isfinite(timeout) or timeout <= 0:
-        raise ValueError("coordination_timeout_s must cover the full smoke in seconds")
+        raise ValueError("coordination_timeout_s must cover each replay in seconds")
     platform = config["platform"]
     if (platform["custom_resources"] != RDMA or platform["envs"].get("DISTRIBUTED_JOB") != "true"
             or platform["mounts"] != [shared.CLOUD_VOLUME] or platform["preemptible"] is not False

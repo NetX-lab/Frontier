@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Own one replica's native servers; replay the frozen smoke only on node zero."""
+"""Own one replica's native servers; replay each frozen workload on node zero."""
 import argparse
 import asyncio
 from contextlib import ExitStack
@@ -126,16 +126,23 @@ def await_nodes(nodes, marker, expected, servers, deadline):
 
 
 def run_node(config, identity):
+    contexts = json.loads((Path(config["run_root"]) / "prepared_runs.json").read_text())["runs"]
+    if [row["run_tag"] for row in contexts] != [tag for tag, _ in native.run_tags(config)]:
+        raise ValueError("Prepared run index differs from the submission")
+    for context in contexts:
+        run_case(config, identity, context)
+
+
+def run_case(config, identity, context):
     replicas = config["resources"]["replica"]
-    soft = config["resources"]["gpus"] == 32
+    soft = config["resources"]["gpus"] >= 32
     rank, node, host = identity
-    tag = config["run_tag"]
+    tag = context["run_tag"]
     case = Path(config["run_root"]) / tag
     run = case / "runs/groundtruth_clean" / tag
-    [context] = json.loads((case.parent / "prepared_runs.json").read_text())["runs"]
-    if (context["run_tag"], Path(context["case_dir"]), Path(context["run_dir"]), Path(context["manifest_path"])) != (
-            tag, case, run, run / "run_manifest.json"):
-        raise ValueError("Prepared smoke index differs from the submission")
+    if (Path(context["case_dir"]), Path(context["run_dir"]), Path(context["manifest_path"])) != (
+            case, run, run / "run_manifest.json"):
+        raise ValueError("Prepared run paths differ from the submission")
     nodes = [run / f"node_{r:02d}" for r in range(replicas)]
     local = nodes[rank]
     local.mkdir()
@@ -183,6 +190,8 @@ def run_node(config, identity):
                 args = ["--engine-config", str(engine_path), "--model-dir", str(case / "model"),
                         "--trace-dir", str(case / manifest["trace_dir"]), "--output-dir", str(run),
                         "--deployment-config", str(deployment)]
+                if "client_keepalive_timeout_s" in manifest:
+                    args.extend(["--client-keepalive-timeout-s", str(manifest["client_keepalive_timeout_s"])])
                 try:
                     rc = replay.main(args, soft_checks=soft)
                 except BaseException as error:

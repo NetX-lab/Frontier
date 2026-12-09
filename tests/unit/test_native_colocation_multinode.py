@@ -24,9 +24,9 @@ def read(path):
     return json.loads(path.read_text())
 
 
-def plan(tmp, harness, nodes, ports=None):
+def plan(tmp, harness, nodes, ports=None, run_kind="smoke"):
     config, path = fixtures.make_config(tmp, harness, device="h200", layout=f"llama-8x-tp{nodes}",
-                                        run_kind="smoke", ports=ports)
+                                        run_kind=run_kind, ports=ports)
     model = tmp / "model_config.json"
     shutil.copyfile(config["model_config"], model)
     config.update(coordination_timeout_s=60, model_config=str(model))
@@ -38,7 +38,7 @@ def plan(tmp, harness, nodes, ports=None):
     return path
 
 
-def prepare(tmp, nodes, ports, monkeypatch, capsys):
+def prepare(tmp, nodes, ports, monkeypatch, capsys, run_kind="smoke"):
     harness = fixtures.make_pinned_harness(tmp, monkeypatch)
     for name in native.MULTINODE_FILES:
         shutil.copyfile(fixtures.ROOT / name, harness / name)
@@ -60,7 +60,7 @@ def prepare(tmp, nodes, ports, monkeypatch, capsys):
     monkeypatch.setitem(sys.modules, "check_groundtruth_run", checker)
     monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE", _make_staged_site(tmp / "staging"))
     monkeypatch.setitem(get_gpu_device("h200"), "artifact_root", str(tmp / "archive"))
-    path = plan(harness / "outputs", harness, nodes, ports)
+    path = plan(harness / "outputs", harness, nodes, ports, run_kind)
     assert submit_t08.main(["--plan", str(path), "--dry-run"]) == 0
     submission = json.loads(capsys.readouterr().out)
     assert submission["prelaunch"]["status"] == "PASS"
@@ -257,3 +257,17 @@ def test_rank_and_rendezvous_reject_mismatch(tmp_path, monkeypatch):
         native.write_json(node / "servers.json", dict(rank=rank, host="10.1.0.1", node=f"node{rank}", ports=[8000]*4))
     with pytest.raises(ValueError, match="same host"):
         worker.attached_deployment(nodes, 4)
+
+
+def test_sizing_replays_each_prepared_rate_on_every_node(tmp_path, monkeypatch, capsys):
+    config = prepare(tmp_path, 4, None, monkeypatch, capsys, run_kind="sizing")
+    contexts = read(Path(config["run_root"]) / "prepared_runs.json")["runs"]
+    seen = []
+    monkeypatch.setattr(worker, "run_case", lambda cfg, identity, row: seen.append((identity[0], row["qps"])))
+    for rank in range(4):
+        worker.run_node(config, (rank, f"node{rank}", f"10.0.0.{rank+1}"))
+    assert seen == [(rank, qps) for rank in range(4) for qps in [50.0, 100.0]]
+    for row in contexts:
+        manifest = read(Path(row["manifest_path"]))
+        assert manifest["collection_policy"]["servers"] == 8
+        assert set(native.MULTINODE_FILES) <= manifest["harness_sha256"].keys()

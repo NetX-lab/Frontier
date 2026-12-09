@@ -42,6 +42,8 @@ LAYOUTS = {
         "llama-2x-tp4": {"servers": 2, "tensor_parallel_size": 4, "expert_parallel_size": 1},
     },
     "qwen3-a3b-30b-moe": {
+        "qwen3-4x-tp4-ep4": {"servers": 4, "tensor_parallel_size": 4, "expert_parallel_size": 4},
+        "qwen3-4x-tp8-ep8": {"servers": 4, "tensor_parallel_size": 8, "expert_parallel_size": 8},
         "qwen3-4x-tp2-ep2": {"servers": 4, "tensor_parallel_size": 2, "expert_parallel_size": 2},
         "qwen3-2x-tp4-ep4": {"servers": 2, "tensor_parallel_size": 4, "expert_parallel_size": 4},
         "qwen3-1x-tp8-ep8": {"servers": 1, "tensor_parallel_size": 8, "expert_parallel_size": 8},
@@ -162,8 +164,8 @@ def validate_job_config(config: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Model/layout must name a supported native layout")
     layout = LAYOUTS[model][layout_name]
     total_gpus = layout["servers"] * layout["tensor_parallel_size"]
-    if run_kind not in (("smoke",) if total_gpus > 8 else ("sizing", "clean-repeats")):
-        raise ValueError("Multi-node layouts require a smoke; one-node layouts require sizing or clean-repeats")
+    if run_kind not in ("sizing", "clean-repeats") and not (total_gpus > 8 and run_kind == "smoke"):
+        raise ValueError("Expected sizing, clean-repeats, or a multi-node smoke")
     for key in ("run_tag", "case_id", "run_generation", "authorization"):
         if not isinstance(config.get(key), str) or not config[key].strip():
             raise ValueError(f"{key} must be a non-empty string")
@@ -223,12 +225,12 @@ def validate_job_config(config: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"Required input file does not exist: {config[key]}")
     engine = json.loads(Path(config["engine_config"]).read_text(encoding="utf-8"))
     model_config = json.loads(Path(config["model_config"]).read_text(encoding="utf-8"))
-    if run_kind == "smoke":
+    if total_gpus > 8:
         if engine.get("host") != "0.0.0.0":
             raise ValueError("Multi-node servers must bind 0.0.0.0")
         if (engine.get("enforce_eager") is not False or engine.get("enable_chunked_prefill") is not True
                 or engine.get("async_scheduling", True) is not True or "compilation_config" in engine):
-            raise ValueError("Smoke requires async scheduling, chunked prefill and native default compilation")
+            raise ValueError("Multi-node collection requires async scheduling, chunked prefill and native default compilation")
     expected_architecture = {"llama3.1-8b": "LlamaForCausalLM",
                              "qwen3-a3b-30b-moe": "Qwen3MoeForCausalLM"}[model]
     if model_config.get("architectures") != [expected_architecture]:
@@ -257,7 +259,7 @@ def prepare_job(config: dict[str, Any]) -> list[dict[str, Any]]:
     """Freeze traces, configs, manifest and hashes before submitting the RJob."""
     layout = validate_job_config(config)
     root = Path(config["harness_worktree"])
-    harness = harness_identity(root, MULTINODE_FILES) if config["run_kind"] == "smoke" else harness_identity(root)
+    harness = harness_identity(root, MULTINODE_FILES) if config["resources"]["replica"] > 1 else harness_identity(root)
     run_root = Path(config["run_root"]).resolve()
     model_source = Path(config["model_config"]).resolve()
     engine_source = Path(config["engine_config"]).resolve()
@@ -420,7 +422,7 @@ def _verify_frozen_inputs(case_dir: Path, manifest_path: Path, config: dict[str,
     if changed:
         raise ValueError(f"Prepared inputs changed after the run manifest was written: {changed}")
     expected_files = RUN_CHECK_FILES + RUNNER_FILES
-    if config["run_kind"] == "smoke":
+    if config["resources"]["replica"] > 1:
         expected_files += MULTINODE_FILES
     if set(manifest["harness_sha256"]) != set(expected_files):
         raise ValueError("Prepared harness file set differs from the required worker files")
@@ -501,7 +503,7 @@ def run_prepared_job(config: dict[str, Any]) -> dict[str, Any]:
     """Run each frozen trace through ticket 19's replay and archive the raw case."""
     layout = validate_job_config(config)
     if config["resources"]["replica"] != 1:
-        raise ValueError("Multi-node smokes require the multi-node worker")
+        raise ValueError("Multi-node jobs require the multi-node worker")
     contexts = json.loads((Path(config["run_root"]) / "prepared_runs.json").read_text(encoding="utf-8"))["runs"]
     expected_tags = [tag for tag, _ in run_tags(config)]
     if [row["run_tag"] for row in contexts] != expected_tags:
