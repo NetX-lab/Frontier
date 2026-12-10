@@ -1,9 +1,10 @@
-"""Exercise the T08 smoke with shared files, local HTTP servers and no platform client."""
+"""Exercise multi-node native replay with shared files, local HTTP servers and no platform client."""
 import asyncio
 from contextvars import ContextVar
 import json
 import os
 import shutil
+import subprocess
 from pathlib import Path
 import sys
 from types import SimpleNamespace
@@ -30,6 +31,9 @@ def plan(tmp, harness, nodes, ports=None, run_kind="smoke"):
     model = tmp / "model_config.json"
     shutil.copyfile(config["model_config"], model)
     config.update(coordination_timeout_s=60, model_config=str(model))
+    if run_kind == "clean-repeats":
+        config["client_processes"] = 2
+        config["workload"]["repetitions"] = 3
     config["resources"].update(replica=nodes, gpus=8 * nodes)
     config["platform"].update(custom_resources=list(submit_t08.RDMA), envs={"DISTRIBUTED_JOB": "true"})
     engine = Path(config["engine_config"])
@@ -89,9 +93,12 @@ def fake_receipt(config, hosts):
     return submit_t07.platform_terminal_receipt(job, job.job["metadata"]["name"])
 
 
-@pytest.mark.parametrize("nodes,fault,rtt_fault", [(2, False, None), (4, False, None),
-                                                  (4, True, "endpoint"), (2, False, "write")])
-def test_attached_smoke(tmp_path, monkeypatch, capsys, nodes, fault, rtt_fault):
+@pytest.mark.parametrize("nodes,fault,rtt_fault,run_kind", [
+    (2, False, None, "smoke"), (4, False, None, "smoke"),
+    (4, True, "endpoint", "smoke"), (2, False, "write", "smoke"),
+    pytest.param(4, False, None, "clean-repeats", id="clean-two-clients"),
+])
+def test_attached_replay(tmp_path, monkeypatch, capsys, nodes, fault, rtt_fault, run_kind):
     hosts = [f"127.0.0.{i+1}" for i in range(nodes)]
     monkeypatch.setenv("no_proxy", ",".join(hosts))
     per_node = 8 // nodes
@@ -125,7 +132,7 @@ def test_attached_smoke(tmp_path, monkeypatch, capsys, nodes, fault, rtt_fault):
     monkeypatch.setattr(replay, "check_vllm_runtime", lambda version: None)
     monkeypatch.setattr(replay.importlib.metadata, "version", fixtures.RUNTIME_VERSIONS.__getitem__)
     inventory = "".join(f"GPU {i}: NVIDIA H200 (UUID: fixture-{i})\n" for i in gpu_ids)
-    monkeypatch.setattr(replay, "subprocess", SimpleNamespace(check_output=lambda *a, **k: inventory))
+    monkeypatch.setattr(replay, "subprocess", SimpleNamespace(check_output=lambda *a, **k: inventory, Popen=subprocess.Popen))
     def spawn(command, *, env, **kwargs):
         groups.append((rank_context.get(), env["CUDA_VISIBLE_DEVICES"], command))
         return SimpleNamespace(poll=lambda: None)
@@ -148,7 +155,7 @@ def test_attached_smoke(tmp_path, monkeypatch, capsys, nodes, fault, rtt_fault):
         nonlocal run_dir
         servers, ports, received = await fixtures.start_fake_servers(8, 0.001)
         try:
-            config = prepare(tmp_path, nodes, ports, monkeypatch, capsys)
+            config = prepare(tmp_path, nodes, ports, monkeypatch, capsys, run_kind)
             [context] = read(Path(config["run_root"]) / "prepared_runs.json")["runs"]
             run_dir = Path(context["run_dir"])
             native.write_launcher_receipts([context], "ticket07-fake-rjob")
@@ -168,7 +175,15 @@ def test_attached_smoke(tmp_path, monkeypatch, capsys, nodes, fault, rtt_fault):
             [checked] = submit_t07.finalize_run(config, receipt["job"], receipt)
             assert read(run_dir / "platform_terminal_receipt.json") == receipt
             assert checked["result"]["status"] == ("FAIL" if fault else "PASS"), checked
-            assert len(client_ranks) == config["workload"]["repetitions"] and set(client_ranks) == {0}
+            workload = config["workload"]
+            repeats = workload["repetitions"]
+            if run_kind == "clean-repeats":
+                summary = read(run_dir / "run/replay_summary.json")
+                assert summary["client_processes"] == 2
+                drains = summary["canonical_repetitions"]["idle_boundaries"]
+                assert len(drains) == 1 + 2 * repeats and all(d["verified"] for d in drains)
+            phases_per_repeat = 2 if run_kind == "clean-repeats" else 1
+            assert len(client_ranks) == phases_per_repeat * repeats and set(client_ranks) == {0}
             assert len(groups) == len(stops) == 8
             for rank in range(nodes):
                 local = [ids.split(",") for r, ids, cmd in groups if r == rank]
@@ -176,7 +191,8 @@ def test_attached_smoke(tmp_path, monkeypatch, capsys, nodes, fault, rtt_fault):
             assert read(run_dir / "deployment.json")["endpoints"] == [
                 f"http://{hosts[i // (8 // nodes)]}:{p}" for i, p in enumerate(ports)]
             rows = [json.loads(line) for line in (run_dir / "run/client_requests.jsonl").read_text().splitlines()]
-            assert len(rows) == sum(received) == 66 and all(r["status"] == "completed" for r in rows)
+            assert len(rows) == sum(received) == repeats * (workload["num_formal_requests"] + workload["num_warmup_requests"])
+            assert all(r["status"] == "completed" for r in rows)
             assert all(r["server_index"] == r["frontier_request_id"] % 8 for r in rows)
             assert read(run_dir / "replay_finished.json")["returncode"] == (4 if fault else 0)
             archive = Path(config["cloud_output_path"]) / config["run_tag"] / run_dir.relative_to(context["case_dir"])
@@ -209,6 +225,12 @@ def test_attached_smoke(tmp_path, monkeypatch, capsys, nodes, fault, rtt_fault):
                     else:
                         assert target["sample_count"] == 5
                         assert all(s["end_ns"] - s["start_ns"] == s["rtt_ns"] > 0 for s in samples)
+            if run_kind == "clean-repeats":
+                # A replay using only one sender must not qualify for this two-sender submission.
+                (run_dir / "run/replay_summary.json").write_text(json.dumps(summary | {"client_processes": 1}))
+                changed = checker.check(Path(context["case_dir"]), context["run_tag"], "clean")
+                assert changed["status"] == "FAIL"
+                assert "client process count differs" in changed["checks"]["requests_and_replay"]
             if fault:
                 errors = read(run_dir / "run/canonical_repetitions.json")["observation_errors"]
                 assert sum("injected metrics failure" in e for e in errors) == 2
