@@ -138,13 +138,14 @@ def test_replay_rejects_fewer_warmup_rows_than_servers(tmp_path):
             32768, 0.0, 1.0, 0.01))
 
 
-@pytest.mark.parametrize("lifecycle_owner,bind_host,class_warmup,drain", [
-    (owner, host, classes, False) for owner, host in (
+@pytest.mark.parametrize("lifecycle_owner,bind_host,class_warmup,drain,clients", [
+    (owner, host, classes, False, 1) for owner, host in (
         ("attached", "127.0.0.1"), ("attached", "0.0.0.0"), ("local", "127.0.0.1"))
     for classes in (False, True)
-] + [pytest.param("attached", "127.0.0.1", True, True, id="delayed-drain")])
+] + [pytest.param("attached", "127.0.0.1", True, True, 1, id="delayed-drain"),
+     pytest.param("attached", "127.0.0.1", True, True, 2, id="two-clients")])
 def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
-        tmp_path, monkeypatch, lifecycle_owner, bind_host, class_warmup, drain):
+        tmp_path, monkeypatch, lifecycle_owner, bind_host, class_warmup, drain, clients):
     if class_warmup:
         trace_dir = tmp_path / "trace"
         build(trace_dir, **(TRACE_SETTINGS | {
@@ -270,6 +271,8 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
             "--idle-timeout-s", "5",
             "--idle-poll-s", "0.005",
         ]
+        if clients == 2:
+            args.extend(["--client-processes", "2"])
         try:
             status = await asyncio.to_thread(colocation_replay.main, args)
         finally:
@@ -303,6 +306,7 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
                                            "triton": "3.7.1", "flashinfer": "0.6.16.post3"}
             assert summary["instances"][str(index)]["launch_record"] == (
                 f"run/server_{index:02d}/launch.json")
+    assert summary.get("client_processes", 1) == clients
     assert summary["status"] == 0
     assert repetitions["client_workload_verified"] is True
     assert [boundary["boundary"] for boundary in repetitions["idle_boundaries"]] == [
@@ -332,8 +336,9 @@ def test_fake_servers_replay_one_round_robin_stream_and_write_gate_format(
         current = [record for record in records if record["repeat"] == repeat]
         assert [record["template_request_id"] for record in current] == [
             row["request_id"] for row in trace_rows]
-        assert [record["dispatch_monotonic"] for record in current] == sorted(
-            record["dispatch_monotonic"] for record in current)
+        if clients == 1:
+            assert [record["dispatch_monotonic"] for record in current] == sorted(
+                record["dispatch_monotonic"] for record in current)
     assert all([identity for identity, _ in received[index]] == [
         record["request_id"] for record in records if record["server_index"] == index]
         for index in range(2))

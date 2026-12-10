@@ -1307,6 +1307,12 @@ print(json.dumps({
         from tests.comparison.calibration.native_colocation_launcher import client_keepalive_timeout
 
         summary = read_output(native_run / "replay_summary.json")
+        expected_clients = 1
+        if "inputs/submission.json" in manifest["inputs_sha256"]:
+            submission = json.loads((case_dir / "inputs/submission.json").read_text())
+            expected_clients = submission.get("client_processes", 1)
+        if summary.get("client_processes", 1) != expected_clients:
+            raise ValueError("Replay client process count differs from the prepared deployment")
         if client_keepalive_timeout(summary) != client_keepalive_timeout(manifest):
             raise ValueError("Replay client keepalive timeout differs from the run manifest")
         repetitions = read_output(native_run / "canonical_repetitions.json")

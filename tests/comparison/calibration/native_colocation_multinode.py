@@ -190,6 +190,8 @@ def run_case(config, identity, context):
                 args = ["--engine-config", str(engine_path), "--model-dir", str(case / "model"),
                         "--trace-dir", str(case / manifest["trace_dir"]), "--output-dir", str(run),
                         "--deployment-config", str(deployment)]
+                if "client_processes" in config:
+                    args.extend(["--client-processes", str(config["client_processes"])])
                 if "client_keepalive_timeout_s" in manifest:
                     args.extend(["--client-keepalive-timeout-s", str(manifest["client_keepalive_timeout_s"])])
                 try:

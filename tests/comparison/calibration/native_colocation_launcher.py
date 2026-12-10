@@ -188,6 +188,11 @@ def validate_job_config(config: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("resources must match the layout with eight GPUs per replica on the selected device and charged group with the pinned image")
     if client_keepalive_timeout(config) is not None and run_kind != "clean-repeats":
         raise ValueError("client_keepalive_timeout_s is only supported for clean-repeats")
+    clients = config.get("client_processes", 1)
+    if type(clients) is not int or clients not in (1, 2):
+        raise ValueError("client_processes must be 1 or 2")
+    if clients == 2 and (run_kind, layout_name) != ("sizing", "llama-8x-tp4"):
+        raise ValueError("Two replay clients are supported for Llama 32-GPU sizing only")
     workload = config.get("workload")
     required_ints = ("seed", "num_formal_requests", "num_warmup_requests", "prompt_min_tokens",
                      "prompt_max_tokens", "output_min_tokens", "output_max_tokens", "repetitions")

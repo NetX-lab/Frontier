@@ -713,7 +713,7 @@ async def replay(rows: list[dict], port: int, vocab_size: int, origin_lead_s: fl
                  profile_windows: list[dict] = (), *,
                  vllm_version: str = "0.10.2", records: list[dict] | None = None,
                  checkpoint=None, completion_url: str | None = None, phase_clock: bool = False,
-                 session=None) -> tuple[dict, list[dict]]:
+                 session=None, phase_origin=None) -> tuple[dict, list[dict]]:
     """Post every row at its arrival offset; for each profile window, also open and
     close the server's torch profiler at its ``start_s`` and ``stop_s`` offsets of the
     same clock. A window's optional ``request`` is the ``/start_profile`` JSON body, and its
@@ -775,8 +775,12 @@ async def replay(rows: list[dict], port: int, vocab_size: int, origin_lead_s: fl
 
     persist()
     async with (replay_session() if session is None else nullcontext(session)) as session:
-        origin = time.monotonic() + origin_lead_s
-        origin_wall = time.time() + origin_lead_s
+        if phase_origin is None:
+            origin = time.monotonic() + origin_lead_s
+            origin_wall = time.time() + origin_lead_s
+        else:
+            # Both clients have prepared their request bodies before this origin is released.
+            origin, origin_wall = await phase_origin()
 
         async def post_planned(record: dict) -> None:
             if not native_serving(vllm_version):

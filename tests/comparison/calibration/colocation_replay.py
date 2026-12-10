@@ -10,6 +10,8 @@ import hashlib
 import importlib.metadata
 import json
 import math
+from multiprocessing import Pipe
+from multiprocessing.connection import Connection
 import os
 from pathlib import Path
 import shutil
@@ -20,7 +22,7 @@ import time
 from urllib.parse import urlsplit
 
 HARNESS_DIR = Path(__file__).resolve().parent
-sys.path[:0] = [str(HARNESS_DIR.parent / "dp_placement_pp")]
+sys.path[:0] = [str(HARNESS_DIR), str(HARNESS_DIR.parent / "dp_placement_pp")]
 from vllm_replay import (  # noqa: E402
     adapter_record,
     local_model_config,
@@ -177,16 +179,78 @@ def drain_sample(boundary, services, expected_counts):
     return counts
 
 
+async def _endpoint_client(pipe: Connection) -> None:
+    vocab_size, keepalive = pipe.recv()
+
+    async def phase_origin():
+        pipe.send_bytes(b"")  # Request bodies are ready; wait for the shared clocks.
+        return pipe.recv()
+
+    async with replay_session(client_keepalive_timeout_s=keepalive) as session:
+        while (batch := pipe.recv()) is not None:
+            clock, rows = await replay(
+                batch, None, vocab_size, 0, records=batch, session=session,
+                vllm_version="0.28.0", phase_clock=True, phase_origin=phase_origin)
+            pipe.send((clock, rows))
+
+
+@contextlib.contextmanager
+def second_client(vocab_size, keepalive):
+    # Run this exact checkout even when the launcher imported it by its frozen path.
+    parent, child = Pipe()
+    with parent, child, subprocess.Popen(
+        [sys.executable, __file__, "--client-fd", str(child.fileno())], pass_fds=(child.fileno(),),
+        env={**os.environ, "PYTHONPATH": os.pathsep.join(sys.path)},
+    ) as worker:
+        child.close()
+        try:
+            parent.send((vocab_size, keepalive))
+            yield parent
+            parent.send(None)
+        except BaseException:
+            worker.kill()
+            raise
+        if worker.wait() != 0:
+            raise RuntimeError(f"Native replay client exited with code {worker.returncode}")
+
+
+async def replay_phase(batch, vocab_size, lead, drain, session, peer):
+    options = dict(vllm_version="0.28.0", phase_clock=bool(drain), session=session)
+    if peer is None:
+        clock, _ = await replay(batch, None, vocab_size, lead, records=batch, **options)
+        return clock
+
+    even = [row for row in batch if row["server_index"] % 2 == 0]
+    odd = [row for row in batch if row["server_index"] % 2 == 1]
+    peer.send(odd)
+
+    async def phase_origin():
+        await asyncio.to_thread(peer.recv_bytes)
+        origin = time.monotonic() + lead, time.time() + lead
+        peer.send(origin)
+        return origin
+
+    clock, _ = await replay(even, None, vocab_size, lead, records=even, phase_origin=phase_origin, **options)
+    peer_clock, received = await asyncio.to_thread(peer.recv)
+    if peer_clock != clock:
+        raise RuntimeError("Replay clients used different phase origins")
+    for row, observed in zip(odd, received, strict=True):
+        row.update(observed)
+    return clock
+
+
 async def replay_repetitions(workload: tuple, request_ids: dict, endpoints: list[str], vocab_size: int,
                              origin_lead_s: float, idle_timeout_s: float, idle_poll_s: float,
                              *, client_keepalive_timeout_s: float | None = None, checkpoint=None,
-                             soft_checks=False) -> tuple[dict, list[dict]]:
+                             soft_checks=False, client_processes=1) -> tuple[dict, list[dict]]:
     """Replay each prepared phase schedule, routing global ordinal k to server k mod N."""
     manifest, _, warmup_rows = workload
     if len(warmup_rows) < len(endpoints):
         raise ValueError(f"Canonical trace needs at least {len(endpoints)} warm-up requests for "
                          f"{len(endpoints)} servers; found {len(warmup_rows)} warm-up rows")
     drain = drain_servers(manifest)
+    if client_processes == 2 and not drain:
+        raise ValueError("Two replay clients require a D27 phase schedule")
     if drain is not None and drain != len(endpoints):
         raise ValueError("Deployment differs from prepared drain server count")
     warmup_config = canonical_trace_warmup(manifest["generator"])
@@ -260,10 +324,14 @@ async def replay_repetitions(workload: tuple, request_ids: dict, endpoints: list
                     for phase in ("warmup", "formal")}
         phases = {}
         warmup_verified = True
-        async with replay_session(client_keepalive_timeout_s=client_keepalive_timeout_s) as session:
+        async with contextlib.AsyncExitStack() as clients:
+            session = await clients.enter_async_context(
+                replay_session(client_keepalive_timeout_s=client_keepalive_timeout_s))
+            peer = (clients.enter_context(second_client(vocab_size, client_keepalive_timeout_s))
+                    if client_processes == 2 else None)
             for segment, batch in (by_phase.items() if drain else [("repeat", repeat_records)]):
-                clock, _ = await replay(batch, None, vocab_size, origin_lead_s if segment != "formal" else 0,
-                                        vllm_version="0.28.0", records=batch, phase_clock=bool(drain), session=session)
+                clock = await replay_phase(batch, vocab_size, origin_lead_s if segment != "formal" else 0,
+                                           drain, session, peer)
                 phases[segment] = {key: clock[key] for key in ("origin_monotonic", "origin_wall")}
                 if completed is not None:
                     completed = {service: completed[service] + sum(row["server_index"] == index for row in batch)
@@ -341,6 +409,8 @@ def main(argv: list[str] | None = None, *, soft_checks: bool = False) -> int:
     parser.add_argument("--stop-timeout-s", type=float, default=60.0)
     parser.add_argument("--idle-timeout-s", type=float, default=180.0)
     parser.add_argument("--idle-poll-s", type=float, default=1.0)
+    parser.add_argument("--client-processes", type=int, choices=(1, 2), default=1,
+                        help="Client processes sharing each D27 phase origin (default: 1)")
     parser.add_argument("--client-keepalive-timeout-s", type=float,
                         help="Maximum idle time for pooled client connections, in seconds (aiohttp default if omitted)")
     args = parser.parse_args(argv)
@@ -373,6 +443,8 @@ def main(argv: list[str] | None = None, *, soft_checks: bool = False) -> int:
         "instances": {},
         "status": 4,
     }
+    if args.client_processes == 2:
+        summary["client_processes"] = args.client_processes
     if args.client_keepalive_timeout_s is not None:
         summary["client_keepalive_timeout_s"] = args.client_keepalive_timeout_s
     processes: dict[int, subprocess.Popen] = {}
@@ -436,7 +508,7 @@ def main(argv: list[str] | None = None, *, soft_checks: bool = False) -> int:
             repetitions, records = asyncio.run(replay_repetitions(
                 workload, request_ids, [instance["endpoint"] for instance in instances],
                 int(model["vocab_size"]), args.origin_lead_s, args.idle_timeout_s, args.idle_poll_s,
-                client_keepalive_timeout_s=args.client_keepalive_timeout_s,
+                client_keepalive_timeout_s=args.client_keepalive_timeout_s, client_processes=args.client_processes,
                 soft_checks=soft_checks, checkpoint=lambda state, rows: _write_run_artifacts(run_dir, summary, state, rows)))
             if summary.get("launch_observation_errors"):
                 repetitions["observation_errors"].extend(summary["launch_observation_errors"])
@@ -458,4 +530,8 @@ def main(argv: list[str] | None = None, *, soft_checks: bool = False) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    if sys.argv[1:2] == ["--client-fd"]:
+        with Connection(int(sys.argv[2])) as pipe:
+            asyncio.run(_endpoint_client(pipe))
+    else:
+        raise SystemExit(main())
