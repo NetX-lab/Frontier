@@ -16,12 +16,25 @@ MODULE_PATH = ROOT / "tests/integration/v028_h800/expert_parallel/trace.py"
 FIXTURE_PATH = ROOT / "tests/fixtures/vllm_versions/v0.28.0/expert_parallel/synthetic_trace.json"
 
 
+@pytest.fixture(autouse=True)
+def script_import_path(monkeypatch):
+    monkeypatch.syspath_prepend(str(MODULE_PATH.parent))
+
+
 def load_module():
     spec = importlib.util.spec_from_file_location("v028_expert_trace", MODULE_PATH)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+@pytest.mark.parametrize(("reported", "accepted"), [([], True), ({}, False)])
+def test_trace_run_receipt_requires_an_error_list(tmp_path, reported, accepted):
+    receipt = tmp_path / "run.json"
+    receipt.write_text(json.dumps({"status": "succeeded", "errors": reported}))
+    _, errors = load_module().read_run_state(receipt)
+    assert (not errors) == accepted
 
 
 def synthetic_events():

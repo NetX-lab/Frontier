@@ -16,6 +16,8 @@ import sys
 import time
 from typing import Any, Iterable
 
+from run_state import read_run_state
+
 
 _RUNNER_CONTEXT: ContextVar[dict[str, Any] | None] = ContextVar("frontier_expert_runner", default=None)
 _INSTALLED = False
@@ -368,42 +370,6 @@ def _expert_placement(records: list[dict[str, Any]], expert_count: int) -> dict[
 _REQUIRED_PHASES = frozenset(("prefill", "mixed", "decode"))
 
 
-def _run_state_errors(run_path: Path) -> tuple[dict[str, Any] | None, list[str]]:
-    if not run_path.is_file():
-        return None, [f"run state is missing: {run_path.name}"]
-    try:
-        state = json.loads(run_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
-        return None, [f"run state could not be read: {type(error).__name__}: {error}"]
-    if not isinstance(state, dict):
-        return None, ["run state must be a JSON object"]
-    errors: list[str] = []
-    if state.get("status") != "succeeded":
-        errors.append(f"run status is {state.get('status')!r}")
-    for field in ("error", "trace_archive_error", "observer_archive_error"):
-        value = state.get(field)
-        if value:
-            errors.append(f"run {field}: {value}")
-    if "errors" in state:
-        value = state["errors"]
-        if isinstance(value, list):
-            errors.extend(f"run errors: {item}" for item in value)
-        else:
-            errors.append(f"run errors must be a list: {value!r}")
-    for field in ("cleanup_errors", "observer_errors", "observer_alignment_errors"):
-        value = state.get(field)
-        if isinstance(value, list):
-            errors.extend(f"run {field}: {item}" for item in value)
-        elif value:
-            errors.append(f"run {field} must be a list: {value!r}")
-    shutdown = state.get("shutdown")
-    if isinstance(shutdown, dict) and shutdown.get("shutdown_clean") is not True:
-        errors.append(f"run shutdown was not clean: {shutdown}")
-    if state.get("observer_status") not in (None, "complete"):
-        errors.append(f"observer status is {state.get('observer_status')!r}")
-    return state, errors
-
-
 def _manifest_errors(phase_manifest: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     phases = phase_manifest.get("phases", {})
     if not isinstance(phases, dict):
@@ -464,7 +430,7 @@ def analyze_routing(
     threshold = compare_config["max_total_variation_distance"]
 
     phase_manifest_phases, report_errors = _manifest_errors(phase_manifest)
-    run_state, run_errors = _run_state_errors(phase_manifest_path.parent / "run.json")
+    run_state, run_errors = read_run_state(phase_manifest_path.parent / "run.json")
     report_errors.extend(run_errors)
     report_errors.extend(
         f"observer error: {error.get('error', error) if isinstance(error, dict) else error}"

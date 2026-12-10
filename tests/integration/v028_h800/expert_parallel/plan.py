@@ -336,6 +336,7 @@ def build_preflight_plan(device: str, config: dict[str, Any] | None = None) -> d
         TASK_DIR / "worker.py",
         TASK_DIR / "sitecustomize.py",
         TASK_DIR / "routing.py",
+        TASK_DIR / "run_state.py",
         TASK_DIR / "trace.py",
         TASK_DIR / "experiment.json",
         T01_DIR / "prepared_inputs.py",

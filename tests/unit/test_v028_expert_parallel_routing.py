@@ -5,11 +5,18 @@ import json
 from pathlib import Path
 import sys
 
+import pytest
+
 from frontier.moe_ep_workload import generate_moe_routing_ratios
 
 
 ROOT = Path(__file__).resolve().parents[2]
 MODULE_PATH = ROOT / "tests/integration/v028_h800/expert_parallel/routing.py"
+
+
+@pytest.fixture(autouse=True)
+def script_import_path(monkeypatch):
+    monkeypatch.syspath_prepend(str(MODULE_PATH.parent))
 
 
 def load_module():
@@ -315,7 +322,6 @@ def test_lazy_hook_runs_only_after_target_import(monkeypatch, tmp_path):
 
 def test_lazy_install_failure_is_recorded_and_propagated(monkeypatch, tmp_path):
     from types import SimpleNamespace
-    import pytest
     module = load_module()
     def fail(output):
         raise RuntimeError("hook installation failed")
@@ -336,7 +342,7 @@ def test_duplicate_call_identity_is_incomplete():
 
 def test_run_state_requires_a_present_successful_state(tmp_path):
     module = load_module()
-    state, errors = module._run_state_errors(tmp_path / "missing-run.json")
+    state, errors = module.read_run_state(tmp_path / "missing-run.json")
     assert state is None
     assert errors == ["run state is missing: missing-run.json"]
 
@@ -350,7 +356,7 @@ def test_run_state_propagates_top_level_errors_and_unclean_shutdown(tmp_path):
         "shutdown": {"shutdown_clean": False},
     }), encoding="utf-8")
 
-    state, errors = module._run_state_errors(run_path)
+    state, errors = module.read_run_state(run_path)
 
     assert state["status"] == "succeeded"
     assert "run errors: phase archive failed" in errors
