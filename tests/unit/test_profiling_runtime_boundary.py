@@ -686,6 +686,7 @@ NON_PROFILING_RAW_READ_ALLOWLIST: dict[str, dict[str, frozenset[str]]] = {
     },
     "frontier/request_generator/trace_replay_request_generator.py": {
         "TraceReplayRequestGenerator.__init__": frozenset({".read_csv"}),
+        "_validate_canonical_trace_arrivals": frozenset({".read_text"}),
     },
     "frontier/request_generator/trace_request_interval_generator.py": {
         "TraceRequestIntervalGenerator.__init__": frozenset({".read_csv"}),
