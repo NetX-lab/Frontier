@@ -622,7 +622,8 @@ def test_moe_runner_and_shell_cross_version_import_isolation() -> None:
             ), f"Shared shell moe/{shell_name} directly imports {direct}"
 
 
-def test_pure_cpu_moe_runners_import_without_runtime_packages() -> None:
+@pytest.mark.parametrize("first", ["vllm_adapters", "moe.runners"])
+def test_pure_cpu_moe_runners_import_without_runtime_packages(first: str) -> None:
     script = (
         "import sys\n"
         "class Blocker:\n"
@@ -632,8 +633,13 @@ def test_pure_cpu_moe_runners_import_without_runtime_packages() -> None:
         "            raise ImportError(f'blocked {fullname}')\n"
         "        return None\n"
         "sys.meta_path.insert(0, Blocker())\n"
+        f"import frontier.profiling.{first}\n"
+        "from frontier.profiling.vllm_adapters import VLLM_ADAPTER_REGISTRY\n"
         "from frontier.profiling.moe import moe_vllm_kernel\n"
         "from frontier.profiling.moe.runners import inspect_moe_runner_spec, load_moe_runner\n"
+        "for version, adapter in VLLM_ADAPTER_REGISTRY.items():\n"
+        "    assert inspect_moe_runner_spec(version) is adapter.moe_runner_spec\n"
+        "    assert adapter.moe_runner_spec.module_path not in sys.modules\n"
         "assert inspect_moe_runner_spec('v0.10.2').runner_id == 'v0.10.2_triton_moe'\n"
         "load_moe_runner('v0.10.2')\n"
         "assert 'frontier.profiling.moe.runners._modular_oracle' not in sys.modules\n"

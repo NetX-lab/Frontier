@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass
 import importlib
 import threading
 from types import SimpleNamespace
@@ -257,10 +258,28 @@ def build_fp8_linear_method_kernels_via_adapter(
             )
 
 
+@dataclass(frozen=True)
+class MoERunnerSpec:
+    """Static capability and isolation metadata for one vLLM MoE runner."""
+
+    vllm_version: str
+    runner_id: str
+    module_path: str
+    symbol_name: str
+    supports_bf16: bool = True
+    supports_block_fp8: bool = True
+    supports_mxfp4: bool = False
+    supports_position_cyclic: bool = False
+    supports_sigmoid_bias_gating: bool = False
+    supports_swiglustep: bool = False
+    isolation_boundary: str = ""
+
+
 class VllmOpAdapter:
     """Base per-version operator adapter. Concrete subclasses isolate imports."""
 
     vllm_version: str = ""
+    moe_runner_spec: MoERunnerSpec
     uses_legacy_block_fp8_op: bool = False
     uses_custom_rms_norm_ops: bool = False
 

@@ -11,6 +11,7 @@ import importlib
 from typing import Any, Optional, Sequence
 
 from frontier.profiling.vllm_adapters.shared import (
+    MoERunnerSpec,
     VllmOpAdapter,
     build_fp8_linear_method_kernels_via_adapter,
     call_vllm_get_rope_with_parameters,
@@ -21,6 +22,17 @@ class Vllm0280OpAdapter(VllmOpAdapter):
     """Operator adapter targeting vLLM ``v0.28.0``."""
 
     vllm_version = "v0.28.0"
+    moe_runner_spec = MoERunnerSpec(
+        vllm_version=vllm_version,
+        runner_id="v0.28.0_modular_moe",
+        module_path="frontier.profiling.moe.runners.v0_28_0",
+        symbol_name="Vllm0280MoERunner",
+        supports_mxfp4=True,
+        isolation_boundary=(
+            "Owns v0.28.0 BF16/block-FP8/MXFP4 modular routed experts and "
+            "GateLinear/grouped_topk/fused_topk/moe_align_block_size."
+        ),
+    )
     uses_legacy_block_fp8_op = False
     uses_custom_rms_norm_ops = False
 

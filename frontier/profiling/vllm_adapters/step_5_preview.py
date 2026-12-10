@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any, Optional, Sequence
 
 from frontier.profiling.vllm_adapters.shared import (
+    MoERunnerSpec,
     VllmOpAdapter,
     build_fp8_linear_method_kernels_via_adapter,
     call_vllm_get_rope_with_parameters,
@@ -20,6 +21,21 @@ class Step5PreviewOpAdapter(VllmOpAdapter):
     """Operator adapter targeting vLLM ``step-5-preview``."""
 
     vllm_version = "step-5-preview"
+    moe_runner_spec = MoERunnerSpec(
+        vllm_version=vllm_version,
+        runner_id="step-5-preview_modular_moe",
+        module_path="frontier.profiling.moe.runners.step_5_preview",
+        symbol_name="Step5PreviewMoERunner",
+        supports_mxfp4=True,
+        supports_position_cyclic=True,
+        supports_sigmoid_bias_gating=True,
+        supports_swiglustep=True,
+        isolation_boundary=(
+            "Owns step-5-preview modular routed experts, swiglustep, "
+            "SigmoidBiasGatingNetwork, position_cyclic router/forward_context, "
+            "and prepare_source/apply_prepared."
+        ),
+    )
     uses_legacy_block_fp8_op = False
     uses_custom_rms_norm_ops = False
 

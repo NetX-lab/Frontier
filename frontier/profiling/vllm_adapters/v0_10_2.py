@@ -9,13 +9,23 @@ from __future__ import annotations
 import importlib
 from typing import Any, Optional, Sequence
 
-from frontier.profiling.vllm_adapters.shared import VllmOpAdapter
+from frontier.profiling.vllm_adapters.shared import MoERunnerSpec, VllmOpAdapter
 
 
 class Vllm0102OpAdapter(VllmOpAdapter):
     """Operator adapter targeting vLLM ``v0.10.2``."""
 
     vllm_version = "v0.10.2"
+    moe_runner_spec = MoERunnerSpec(
+        vllm_version=vllm_version,
+        runner_id="v0.10.2_triton_moe",
+        module_path="frontier.profiling.moe.runners.v0_10_2",
+        symbol_name="Vllm0102MoERunner",
+        isolation_boundary=(
+            "Owns v0.10.2 Triton fused_moe kernel, alignment, config lookup, and "
+            "quantization helpers; forbids modular oracles, MXFP4, and non-SiLU activation."
+        ),
+    )
     uses_legacy_block_fp8_op = True
     uses_custom_rms_norm_ops = True
 
