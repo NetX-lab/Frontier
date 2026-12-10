@@ -30,7 +30,7 @@ def load_config(path, device):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", type=Path, required=True)
-    parser.add_argument("--device", default="h200", choices=shared._gpu_device_module().SUPPORTED_GPU_DEVICES)
+    parser.add_argument("--device", required=True, choices=shared._gpu_device_module().SUPPORTED_GPU_DEVICES)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
     path = args.plan.resolve()

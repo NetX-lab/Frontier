@@ -65,7 +65,7 @@ def prepare(tmp, nodes, ports, monkeypatch, capsys, run_kind="smoke"):
     monkeypatch.setattr(submit_t07, "T07_STAGING_SOURCE", _make_staged_site(tmp / "staging"))
     monkeypatch.setitem(get_gpu_device("h200"), "artifact_root", str(tmp / "archive"))
     path = plan(harness / "outputs", harness, nodes, ports, run_kind)
-    assert submit_t08.main(["--plan", str(path), "--dry-run"]) == 0
+    assert submit_t08.main(["--plan", str(path), "--device", "h200", "--dry-run"]) == 0
     submission = json.loads(capsys.readouterr().out)
     assert submission["prelaunch"]["status"] == "PASS"
     resources = submission["resources"]

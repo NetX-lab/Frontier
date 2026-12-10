@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 
 from tests.fixtures.v028_gpu_devices import GPU_DEVICES, get_gpu_device
-from tests.integration.v028_h800 import submit_t07
+from tests.integration.v028_h800 import submit_t07, submit_t08
 from tests.comparison.calibration import native_colocation_launcher as launcher
 from tests.unit.test_native_colocation_launcher import make_config, make_pinned_harness
 
@@ -55,7 +55,7 @@ def test_host_worker_resolution_and_frozen_submission_match(tmp_path, monkeypatc
     assert called == [host]
 
 
-@pytest.mark.parametrize("entry,flag", [(submit_t07.main, "--plan"), (launcher.main, "--config")])
+@pytest.mark.parametrize("entry,flag", [(submit_t07.main, "--plan"), (submit_t08.main, "--plan"), (launcher.main, "--config")])
 @pytest.mark.parametrize("device_args", [[], ["--device", "unknown"]])
 def test_device_is_required_before_sdk_or_input_read(tmp_path, monkeypatch, entry, flag, device_args):
     original_import = builtins.__import__
