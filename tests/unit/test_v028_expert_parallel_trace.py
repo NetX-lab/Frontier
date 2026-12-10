@@ -5,6 +5,10 @@ import importlib.util
 import json
 from pathlib import Path
 import sys
+import time
+from types import SimpleNamespace
+
+import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -87,6 +91,91 @@ def test_gzip_trace_reader_supports_kineto_json(tmp_path):
     with gzip.open(destination, "wt", encoding="utf-8") as stream:
         json.dump({"traceEvents": synthetic_events()}, stream)
     assert len(module._load_events(destination)) == len(synthetic_events())
+
+
+def test_trace_integrity_rejects_empty_and_truncated_gzip(tmp_path):
+    module = load_module()
+    empty = tmp_path / "empty.pt.trace.json.gz"
+    with gzip.open(empty, "wb"):
+        pass
+    valid = tmp_path / "valid.pt.trace.json.gz"
+    with gzip.open(valid, "wb") as stream:
+        stream.write(json.dumps({"traceEvents": []}).encode("utf-8"))
+    truncated = tmp_path / "truncated.pt.trace.json.gz"
+    truncated.write_bytes(valid.read_bytes()[:-4])
+
+    assert module._trace_integrity(empty) == (
+        False, "gzip trace decompresses to an empty stream"
+    )
+    valid, error = module._trace_integrity(truncated)
+    assert valid is False
+    assert "not readable through EOF" in error
+
+
+@pytest.mark.parametrize("changed_field", ["st_size", "st_mtime_ns"])
+def test_trace_integrity_rejects_size_or_mtime_change_during_read(
+    tmp_path, monkeypatch, changed_field
+):
+    module = load_module()
+    destination = tmp_path / "changing.pt.trace.json"
+    destination.write_text("trace", encoding="utf-8")
+    original_stat = module.Path.stat
+    calls = 0
+
+    def changing_stat(path, *args, **kwargs):
+        nonlocal calls
+        result = original_stat(path, *args, **kwargs)
+        if path == destination:
+            calls += 1
+            if calls == 2:
+                return SimpleNamespace(
+                    st_size=result.st_size + (1 if changed_field == "st_size" else 0),
+                    st_mtime_ns=result.st_mtime_ns + (1 if changed_field == "st_mtime_ns" else 0),
+                )
+        return result
+
+    monkeypatch.setattr(module.Path, "stat", changing_stat)
+    valid, error = module._trace_integrity(destination)
+    assert valid is False
+    assert error == "trace changed while it was being read"
+
+
+def test_256_native_steps_use_shared_indexes_and_complete_quickly():
+    module = load_module()
+    events = []
+    for index in range(256):
+        base = index * 1_000
+        events.extend([
+            {
+                "ph": "X", "cat": "user_annotation",
+                "name": "execute_context_0(0)_generation_1(1)",
+                "pid": 700, "tid": 701, "ts": base, "dur": 100,
+            },
+            {
+                "ph": "X", "cat": "cuda_runtime", "name": "cudaLaunchKernel",
+                "pid": 700, "tid": 701, "ts": base + 10, "dur": 2,
+                "args": {"correlation": index},
+            },
+            {
+                "ph": "X", "cat": "kernel", "name": "fused_moe_kernel",
+                "pid": 0, "tid": 7, "ts": base + 120, "dur": 8,
+                "args": {"correlation": index},
+            },
+        ])
+
+    started = time.perf_counter()
+    result = module.analyze_events(
+        events,
+        "decode",
+        trace_identity="dp0_pp0_tp0_dcp0_ep0_rank0.pt.trace.json",
+    )
+    elapsed = time.perf_counter() - started
+
+    assert result["status"] == "complete"
+    assert result["native_steps"]["count"] == 256
+    assert result["native_steps"]["evidence_errors"] == []
+    assert all(record["kernel_count"] == 1 for record in result["native_steps"]["records"])
+    assert elapsed < 2.0
 
 
 def test_analyze_cli_accepts_output_after_subcommand(tmp_path, monkeypatch):
@@ -250,19 +339,29 @@ def test_t01_engine_log_preserves_compilation_and_graph_enums():
     assert module.analyze_events([], "decode")["cuda_graph"]["form"] == "unknown"
 
 
-def graph_forward_events(piecewise=False):
+def graph_forward_events(piecewise=False, driver_alias=False):
     events = [{"ph": "X", "cat": "python_function", "name": "nn.Module: Qwen3MoeForCausalLM_0",
                "pid": 700, "tid": 701, "ts": 0, "dur": 100}]
     for index, graph_id in enumerate((7, 0, 8) if piecewise else (7,)):
-        events.extend([
-            {"ph": "X", "cat": "cuda_runtime",
-             "name": "cudaGraphLaunch" if graph_id else "cudaLaunchKernel",
-             "pid": 700, "tid": 701, "ts": 10 + 10 * index, "dur": 2,
-             "args": {"correlation": 42 + index}},
-            {"ph": "X", "cat": "kernel", "name": "fused_moe_kernel",
-             "pid": 0, "tid": 7, "ts": 110 + 10 * index, "dur": 8,
-             "args": {"correlation": 42 + index, "graph id": graph_id, "graph node id": 101}},
-        ])
+        correlation = 42 + index
+        runtime = {
+            "ph": "X", "cat": "cuda_runtime",
+            "name": "cudaGraphLaunch" if graph_id else "cudaLaunchKernel",
+            "pid": 700, "tid": 701, "ts": 10 + 10 * index, "dur": 2,
+            "args": {"correlation": correlation},
+        }
+        events.append(runtime)
+        if driver_alias and graph_id:
+            events.append({
+                "ph": "X", "cat": "cuda_driver", "name": "cuGraphLaunch",
+                "pid": 700, "tid": 701, "ts": 11 + 10 * index, "dur": 1,
+                "args": {"correlation": correlation},
+            })
+        events.append({
+            "ph": "X", "cat": "kernel", "name": "fused_moe_kernel",
+            "pid": 0, "tid": 7, "ts": 110 + 10 * index, "dur": 8,
+            "args": {"correlation": correlation, "graph id": graph_id, "graph node id": 101},
+        })
     return events
 
 
@@ -277,6 +376,57 @@ def test_graph_forms_require_complete_forward_and_correlated_launches():
     missing_launch = graph_forward_events()
     missing_launch[1]["args"]["correlation"] = 999
     assert module.analyze_events(missing_launch, "decode")["cuda_graph"]["form"] == "unknown"
+
+
+def test_graph_counts_deduplicate_runtime_and_driver_aliases_for_full_and_piecewise():
+    module = load_module()
+    full = module.analyze_events(
+        graph_forward_events(driver_alias=True), "decode"
+    )
+    piecewise = module.analyze_events(
+        graph_forward_events(piecewise=True, driver_alias=True), "mixed"
+    )
+    assert full["cuda_graph"]["form"] == "FULL"
+    assert full["cuda_graph"]["evidence"]["cuda_graph_launch_count"] == 1
+    assert piecewise["cuda_graph"]["form"] == "PIECEWISE"
+    assert piecewise["cuda_graph"]["evidence"]["cuda_graph_launch_count"] == 2
+
+
+@pytest.mark.parametrize(
+    ("phase", "marker", "piecewise", "expected_form", "expected_count"),
+    [
+        ("decode", "execute_context_0(0)_generation_1(8)", False, "FULL", 1),
+        ("mixed", "execute_context_1(512)_generation_1(8)", True, "PIECEWISE", 2),
+    ],
+)
+def test_native_step_evidence_reports_graph_launch_counts(
+    phase, marker, piecewise, expected_form, expected_count
+):
+    module = load_module()
+    events = [
+        {
+            "ph": "X",
+            "cat": "user_annotation",
+            "name": marker,
+            "pid": 700,
+            "tid": 701,
+            "ts": -10,
+            "dur": 130,
+        },
+        *graph_forward_events(piecewise),
+    ]
+
+    result = module.analyze_events(
+        events,
+        phase,
+        trace_identity="dp0_pp0_tp0_dcp0_ep0_rank0.123.pt.trace.json.gz",
+    )
+    record = result["native_steps"]["records"][0]
+
+    assert result["status"] == "complete"
+    assert record["graph_form"] == expected_form
+    assert record["graph_count"] == expected_count
+    assert record["graph_evidence"]["cuda_graph_launch_count"] == expected_count
 
 
 def test_zero_graph_id_and_unscoped_graph_kernels_do_not_prove_full():
@@ -310,6 +460,36 @@ def test_launch_aliases_keep_metadata_but_missing_or_disjoint_launches_do_not():
     events = kineto_events()
     events[3]["args"].pop("correlation")
     assert module.analyze_events(events, "prefill")["all_collective_kernels"][0]["process_group"] is None
+
+
+def test_graph_launch_aliases_require_concrete_correlation_and_deduplicate_runtime_driver_pairs():
+    module = load_module()
+    runtime = {
+        "ph": "X", "cat": "cuda_runtime", "name": "cudaGraphLaunch",
+        "pid": 700, "tid": 701, "ts": 10, "dur": 4,
+        "args": {"correlation": 42},
+    }
+    driver = {
+        "ph": "X", "cat": "cuda_driver", "name": "cuGraphLaunch",
+        "pid": 700, "tid": 701, "ts": 11, "dur": 1,
+        "args": {"correlation": 42},
+    }
+    assert module._graph_launch_alias(runtime, driver)
+    assert len(module._deduplicated_graph_launches([runtime, driver], [])) == 1
+
+    uncorrelated_left = {**runtime, "args": {"correlation": None}}
+    uncorrelated_right = {**driver, "args": {"correlation": None}}
+    assert not module._graph_launch_alias(uncorrelated_left, uncorrelated_right)
+    assert len(
+        module._deduplicated_graph_launches(
+            [uncorrelated_left, uncorrelated_right], []
+        )
+    ) == 2
+
+    other_thread = {**driver, "tid": 999}
+    assert not module._graph_launch_alias(runtime, other_thread)
+    disjoint = {**driver, "ts": 100}
+    assert not module._graph_launch_alias(runtime, disjoint)
 
 
 def test_concrete_expert_communication_names_are_recognized():
@@ -346,3 +526,264 @@ def test_nccl_sendrecv_needs_correlated_collective_evidence_for_all_to_all():
 def test_missing_graph_metadata_does_not_prove_moe_is_eager():
     report = load_module().analyze_events([{"cat": "kernel", "name": "fused_moe_kernel"}], "decode")
     assert report["cuda_graph"]["moe_layer_inside_captured_graph"] is None
+
+
+
+def _native_step_events(name: str, *, correlated: bool = True):
+    events = [
+        {
+            "ph": "X", "cat": "user_annotation", "name": name,
+            "pid": 700, "tid": 701, "ts": 10, "dur": 100,
+        },
+    ]
+    if correlated:
+        events.extend([
+            {
+                "ph": "X", "cat": "cuda_runtime", "name": "cudaLaunchKernel",
+                "pid": 700, "tid": 701, "ts": 20, "dur": 2,
+                "args": {"correlation": 99},
+            },
+            {
+                "ph": "X", "cat": "kernel", "name": "fused_moe_kernel",
+                "pid": 0, "tid": 7, "ts": 120, "dur": 8,
+                "args": {"correlation": 99},
+            },
+        ])
+    else:
+        events.append({
+            "ph": "X", "cat": "kernel", "name": "fused_moe_kernel",
+            "pid": 0, "tid": 7, "ts": 120, "dur": 8,
+            "args": {"correlation": 1000},
+        })
+    return events
+
+
+@pytest.mark.parametrize(
+    ("phase", "marker", "expected_kind", "context_tokens", "generation_tokens"),
+    [
+        ("prefill", "execute_context_1(512)_generation_0(0)", "prefill", 512, 0),
+        ("mixed", "execute_context_1(512)_generation_1(1)", "mixed", 512, 1),
+        ("decode", "execute_context_0(0)_generation_1(1)", "decode", 0, 1),
+    ],
+)
+def test_native_step_evidence_classifies_context_and_generation(
+    phase, marker, expected_kind, context_tokens, generation_tokens
+):
+    module = load_module()
+    worker_name = "dp0_pp0_tp0_dcp0_ep0_rank0.123.pt.trace.json.gz"
+    result = module.analyze_events(
+        _native_step_events(marker), phase, trace_identity=worker_name
+    )
+    record = result["native_steps"]["records"][0]
+    assert result["status"] == "complete"
+    assert record["kind"] == expected_kind
+    assert record["context_tokens"] == context_tokens
+    assert record["generation_tokens"] == generation_tokens
+    assert record["kernel_count"] == 1
+    assert result["native_steps"]["evidence_errors"] == []
+
+
+def test_native_step_zero_tokens_is_explicitly_incomplete():
+    module = load_module()
+    result = module.analyze_events(
+        _native_step_events("execute_context_0(0)_generation_0(0)"),
+        "decode",
+        trace_identity="dp0_pp0_tp0_dcp0_ep0_rank0.123.pt.trace.json.gz",
+    )
+    assert result["status"] == "incomplete"
+    assert result["native_steps"]["records"][0]["kind"] == "unknown"
+    assert any("zero context_tokens" in error for error in result["native_steps"]["evidence_errors"])
+
+
+def test_mixed_phase_requires_both_context_and_generation_tokens():
+    module = load_module()
+    result = module.analyze_events(
+        _native_step_events("execute_context_1(512)_generation_0(0)"),
+        "mixed",
+        trace_identity="dp0_pp0_tp0_dcp0_ep0_rank0.123.pt.trace.json.gz",
+    )
+    assert result["status"] == "incomplete"
+    assert any("classified as mixed" in error for error in result["native_steps"]["evidence_errors"])
+
+
+def test_native_marker_with_unrelated_kernel_cannot_complete_worker_trace():
+    module = load_module()
+    result = module.analyze_events(
+        _native_step_events("execute_context_0(0)_generation_1(1)", correlated=False),
+        "decode",
+        trace_identity="dp0_pp0_tp0_dcp0_ep0_rank0.123.pt.trace.json.gz",
+    )
+    assert result["status"] == "incomplete"
+    assert result["native_steps"]["records"][0]["kernel_count"] == 0
+    assert any("no correlated kernel evidence" in error for error in result["native_steps"]["evidence_errors"])
+
+
+def test_trace_role_requires_real_worker_basename_and_ignores_frontend():
+    module = load_module()
+    assert module._trace_role("rank-0_extra/trace.pt.trace.json.gz") == "unknown"
+    assert module._trace_role("unrelated_tp0_name.pt.trace.json") == "unknown"
+    assert module._trace_role("api_server.async_llm.pt.trace.json.gz") == "frontend"
+    assert module._trace_role("dp0_pp0_tp0_dcp0_ep0_rank0.123.pt.trace.json.gz") == "worker"
+
+
+def _write_manifest_trace(trace_root: Path, name: str, marker: str) -> None:
+    trace_root.mkdir(parents=True, exist_ok=True)
+    (trace_root / name).write_text(
+        json.dumps({"traceEvents": _native_step_events(marker)}), encoding="utf-8"
+    )
+
+
+def _analyze_manifest(tmp_path: Path, phase_entries: dict[str, dict[str, list[str]]]):
+    module = load_module()
+    trace_root = tmp_path / "traces"
+    for entry in phase_entries.values():
+        for name in entry.get("traces", []):
+            marker = "execute_context_0(0)_generation_1(1)"
+            _write_manifest_trace(trace_root, name, marker)
+    engine_log = tmp_path / "engine.log"
+    engine_log.write_text("", encoding="utf-8")
+    normalized_phases = {}
+    for phase, entry in phase_entries.items():
+        normalized_phases[phase] = {
+            "errors": [],
+            "trace_stable": True,
+            "required_worker_ranks": [0],
+            "archive_traces": list(entry.get("traces", [])),
+            "reused_trace_paths": [],
+            **entry,
+        }
+    phase_manifest = tmp_path / "phase_manifest.json"
+    phase_manifest.write_text(json.dumps({
+        "required_phases": ["prefill", "mixed", "decode"],
+        "run_status": "succeeded",
+        "errors": [],
+        "phases": normalized_phases,
+    }), encoding="utf-8")
+    (tmp_path / "run.json").write_text(
+        json.dumps({"status": "succeeded"}), encoding="utf-8"
+    )
+    return module.analyze_trace_directory(trace_root, engine_log, phase_manifest)
+
+
+def test_trace_directory_requires_prefill_mixed_and_decode_phases(tmp_path):
+    result = _analyze_manifest(
+        tmp_path,
+        {"decode": {"traces": ["dp0_pp0_tp0_dcp0_ep0_rank0.decode.pt.trace.json"]}},
+    )
+    assert result["status"] == "incomplete"
+    assert any("missing profiler phases" in error for error in result["errors"])
+
+
+def test_trace_directory_keeps_frontend_only_evidence_incomplete(tmp_path):
+    result = _analyze_manifest(
+        tmp_path,
+        {"decode": {"traces": ["api_server.async_llm.pt.trace.json"]}},
+    )
+    assert result["status"] == "incomplete"
+    assert any("decode phase has no worker trace" in error for error in result["errors"])
+
+
+def test_trace_directory_ignores_frontend_when_worker_evidence_is_complete(tmp_path):
+    worker = "dp0_pp0_tp0_dcp0_ep0_rank0.decode.pt.trace.json"
+    result = _analyze_manifest(
+        tmp_path,
+        {"decode": {"traces": [worker, "api_server.async_llm.pt.trace.json"]}},
+    )
+    assert result["status"] == "incomplete"
+    assert any("missing profiler phases" in error for error in result["errors"])
+    assert not any("frontend" in error for error in result["errors"])
+
+
+def test_trace_directory_propagates_phase_manifest_errors(tmp_path):
+    module = load_module()
+    trace_root = tmp_path / "traces"
+    markers = {
+        "prefill": "execute_context_1(512)_generation_0(0)",
+        "mixed": "execute_context_1(512)_generation_1(1)",
+        "decode": "execute_context_0(0)_generation_1(1)",
+    }
+    phase_entries = {}
+    for phase, marker in markers.items():
+        name = f"dp0_pp0_tp0_dcp0_ep0_rank0.{phase}.pt.trace.json"
+        _write_manifest_trace(trace_root, name, marker)
+        phase_entries[phase] = {
+            "traces": [name],
+            "errors": [],
+            "trace_stable": True,
+            "required_worker_ranks": [0],
+            "archive_traces": [name],
+            "reused_trace_paths": [],
+        }
+    phase_entries["mixed"]["errors"] = ["request completed but profiler stop failed"]
+    engine_log = tmp_path / "engine.log"
+    engine_log.write_text("", encoding="utf-8")
+    phase_manifest = tmp_path / "phase_manifest.json"
+    phase_manifest.write_text(json.dumps({
+        "required_phases": ["prefill", "mixed", "decode"],
+        "run_status": "succeeded",
+        "errors": [],
+        "phases": phase_entries,
+    }), encoding="utf-8")
+    (tmp_path / "run.json").write_text(
+        json.dumps({"status": "succeeded"}), encoding="utf-8"
+    )
+
+    result = module.analyze_trace_directory(trace_root, engine_log, phase_manifest)
+
+    assert result["status"] == "incomplete"
+    assert result["errors"] == [
+        "mixed phase manifest error: request completed but profiler stop failed"
+    ]
+
+
+def test_trace_directory_rejects_unknown_trace_role_even_with_worker_evidence(tmp_path):
+    result = _analyze_manifest(
+        tmp_path,
+        {
+            "prefill": {
+                "traces": [
+                    "dp0_pp0_tp0_dcp0_ep0_rank0.prefill.pt.trace.json",
+                    "unrelated.pt.trace.json",
+                ]
+            },
+            "mixed": {"traces": ["dp0_pp0_tp0_dcp0_ep0_rank0.mixed.pt.trace.json"]},
+            "decode": {"traces": ["dp0_pp0_tp0_dcp0_ep0_rank0.decode.pt.trace.json"]},
+        },
+    )
+    assert result["status"] == "incomplete"
+    assert any("unknown trace role" in error for error in result["errors"])
+
+
+@pytest.mark.parametrize(
+    ("phase_entries", "expected_error"),
+    [
+        (
+            {
+                "prefill": {"traces": ["dp0_pp0_tp0_dcp0_ep0_rank0.same.pt.trace.json"]},
+                "mixed": {"traces": ["dp0_pp0_tp0_dcp0_ep0_rank0.mixed.pt.trace.json"]},
+                "decode": {"traces": [
+                    "dp0_pp0_tp0_dcp0_ep0_rank0.same.pt.trace.json",
+                    "dp0_pp0_tp0_dcp0_ep0_rank0.decode.pt.trace.json",
+                ]},
+            },
+            "trace path is reused across phases",
+        ),
+        (
+            {
+                "prefill": {"traces": [
+                    "dp0_pp0_tp0_dcp0_ep0_rank0.prefill.pt.trace.json",
+                    "dp0_pp0_tp0_dcp0_ep0_rank0.prefill.pt.trace.json",
+                ]},
+                "mixed": {"traces": ["dp0_pp0_tp0_dcp0_ep0_rank0.mixed.pt.trace.json"]},
+                "decode": {"traces": ["dp0_pp0_tp0_dcp0_ep0_rank0.decode.pt.trace.json"]},
+            },
+            "prefill phase has duplicate trace paths",
+        ),
+    ],
+)
+def test_trace_directory_rejects_duplicate_or_reused_trace_paths(
+    tmp_path, phase_entries, expected_error
+):
+    result = _analyze_manifest(tmp_path, phase_entries)
+    assert result["status"] == "incomplete"
+    assert any(expected_error in error for error in result["errors"])

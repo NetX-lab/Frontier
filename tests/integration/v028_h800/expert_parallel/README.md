@@ -18,7 +18,7 @@ Use `--device h800` to select H800. `plan.py --submit` takes the same required d
 
 The worker runs TP2/EP2, TP4/EP4 and TP8/EP8 sequentially on one 8-GPU node of the selected device. For every layout it runs two separate servers:
 
-- `clean`: D2 defaults, explicit dummy weights, prefix caching off, DP 1 and expert parallel enabled. It captures one profiler window for prefill, one for a mixed prefill/decode interval and one for pure decode with vLLM 0.28.0 `profiler_config`.
+- `clean`: D2 defaults, explicit dummy weights, prefix caching off, DP 1 and expert parallel enabled. It captures one profiler window for prefill, one for a mixed prefill/decode interval and one for pure decode with vLLM 0.28.0 `profiler_config`. Profiler writes go to a worker-local temporary directory; completed phase traces are archived to the durable `clean/traces` directory, and shutdown or partial-failure files are archived after server cleanup.
 - `diagnostic`: the same request sequence with `--enforce-eager`. `sitecustomize.py` installs the observer only when `FRONTIER_EXPERT_ROUTING_OUTPUT` is set. It copies router-selected expert IDs after selection without changing them or choosing a routing distribution.
 
 All durable files go under `<artifact-root>/expert_parallel/<run-id>/`, where the shared device table selects the artifact root. The worker prints the run ID and writes `summary.json`. After the RJob ends, run one CPU analysis command for all three layouts:

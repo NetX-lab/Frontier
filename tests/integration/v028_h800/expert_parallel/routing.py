@@ -365,16 +365,95 @@ def _expert_placement(records: list[dict[str, Any]], expert_count: int) -> dict[
     return {"observed_layer_count": len(layouts), "layers": layouts}
 
 
+_REQUIRED_PHASES = frozenset(("prefill", "mixed", "decode"))
+
+
+def _run_state_errors(run_path: Path) -> tuple[dict[str, Any] | None, list[str]]:
+    if not run_path.is_file():
+        return None, [f"run state is missing: {run_path.name}"]
+    try:
+        state = json.loads(run_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        return None, [f"run state could not be read: {type(error).__name__}: {error}"]
+    if not isinstance(state, dict):
+        return None, ["run state must be a JSON object"]
+    errors: list[str] = []
+    if state.get("status") != "succeeded":
+        errors.append(f"run status is {state.get('status')!r}")
+    for field in ("error", "trace_archive_error", "observer_archive_error"):
+        value = state.get(field)
+        if value:
+            errors.append(f"run {field}: {value}")
+    if "errors" in state:
+        value = state["errors"]
+        if isinstance(value, list):
+            errors.extend(f"run errors: {item}" for item in value)
+        else:
+            errors.append(f"run errors must be a list: {value!r}")
+    for field in ("cleanup_errors", "observer_errors", "observer_alignment_errors"):
+        value = state.get(field)
+        if isinstance(value, list):
+            errors.extend(f"run {field}: {item}" for item in value)
+        elif value:
+            errors.append(f"run {field} must be a list: {value!r}")
+    shutdown = state.get("shutdown")
+    if isinstance(shutdown, dict) and shutdown.get("shutdown_clean") is not True:
+        errors.append(f"run shutdown was not clean: {shutdown}")
+    if state.get("observer_status") not in (None, "complete"):
+        errors.append(f"observer status is {state.get('observer_status')!r}")
+    return state, errors
+
+
+def _manifest_errors(phase_manifest: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    phases = phase_manifest.get("phases", {})
+    if not isinstance(phases, dict):
+        return {}, ["phase manifest phases must be an object"]
+    errors: list[str] = []
+    if "run_status" in phase_manifest and phase_manifest.get("run_status") != "succeeded":
+        errors.append(f"phase manifest run status is {phase_manifest.get('run_status')!r}")
+    if "errors" in phase_manifest:
+        top_level_errors = phase_manifest["errors"]
+        if isinstance(top_level_errors, list):
+            errors.extend(f"phase manifest error: {error}" for error in top_level_errors)
+        else:
+            errors.append(f"phase manifest errors must be a list: {top_level_errors!r}")
+    missing = sorted(_REQUIRED_PHASES - set(phases))
+    if missing:
+        errors.append(f"missing routing phases: {missing}")
+    unexpected = sorted(set(phases) - _REQUIRED_PHASES)
+    if unexpected:
+        errors.append(f"unexpected routing phases: {unexpected}")
+    for phase, entry in phases.items():
+        if not isinstance(entry, dict):
+            errors.append(f"{phase} phase manifest entry must be an object")
+            continue
+        if "errors" not in entry:
+            continue
+        value = entry["errors"]
+        if isinstance(value, list):
+            errors.extend(f"{phase} phase manifest error: {item}" for item in value)
+        else:
+            errors.append(f"{phase} phase manifest errors must be a list: {value!r}")
+    return phases, errors
+
+
 def analyze_routing(
     records_dir: Path,
     phase_manifest_path: Path,
     model_config_path: Path,
     experiment_config_path: Path,
+    expected_worker_ranks: int | None = None,
 ) -> dict[str, Any]:
+    if expected_worker_ranks is not None and (
+        type(expected_worker_ranks) is not int or expected_worker_ranks <= 0
+    ):
+        raise ValueError("expected_worker_ranks must be a positive integer")
     records, observer_errors = load_records(records_dir)
     phase_manifest = json.loads(phase_manifest_path.read_text(encoding="utf-8"))
     model_config = json.loads(model_config_path.read_text(encoding="utf-8"))
     experiment = json.loads(experiment_config_path.read_text(encoding="utf-8"))
+    if not isinstance(phase_manifest, dict):
+        raise ValueError("phase manifest must be a JSON object")
     expert_count = model_config.get("num_experts")
     top_k = model_config.get("num_experts_per_tok")
     if type(expert_count) is not int or type(top_k) is not int:
@@ -384,14 +463,35 @@ def analyze_routing(
     seed = compare_config["seed"]
     threshold = compare_config["max_total_variation_distance"]
 
+    phase_manifest_phases, report_errors = _manifest_errors(phase_manifest)
+    run_state, run_errors = _run_state_errors(phase_manifest_path.parent / "run.json")
+    report_errors.extend(run_errors)
+    report_errors.extend(
+        f"observer error: {error.get('error', error) if isinstance(error, dict) else error}"
+        for error in observer_errors
+    )
+
     phases: dict[str, Any] = {}
     placement = _expert_placement(records, expert_count)
-    for phase in phase_manifest.get("phases", {}):
+    for phase in phase_manifest_phases:
         phase_rows = [
             row for row in records
             if row.get("kind") == "route"
             and _phase_for(row.get("time_ns", -1), phase_manifest) == phase
         ]
+        observed_global_ranks = sorted({
+            row["global_rank"] for row in phase_rows
+            if type(row.get("global_rank")) is int
+        })
+        required_global_ranks = (
+            list(range(expected_worker_ranks))
+            if expected_worker_ranks is not None else None
+        )
+        if required_global_ranks is not None and observed_global_ranks != required_global_ranks:
+            report_errors.append(
+                f"{phase} phase global rank coverage is {observed_global_ranks}, "
+                f"expected {required_global_ranks}"
+            )
         steps = []
         step_rows, unaligned_count = _step_rows(phase_rows)
         for step in step_rows:
@@ -502,16 +602,34 @@ def analyze_routing(
             route_matrices_match = route_matrices_complete and all(route_matrices_equal)
             if per_layer_comparisons:
                 mean_distances = {
-                    name: sum(row["mean_total_variation_distance"][name] for row in per_layer_comparisons)
-                    / len(per_layer_comparisons)
+                    name: (
+                        sum(values) / len(values)
+                        if (values := [
+                            row["mean_total_variation_distance"][name]
+                            for row in per_layer_comparisons
+                            if row["mean_total_variation_distance"][name] is not None
+                        ])
+                        else None
+                    )
                     for name in ("balanced", "random")
                 }
-                minimum = min(mean_distances.values())
-                closer_values = [name for name, value in mean_distances.items() if abs(value - minimum) < 1e-12]
-                closer = closer_values[0] if len(closer_values) == 1 else "tie"
-                distribution_status = (
-                    "match" if minimum <= threshold else "mismatch"
-                ) if complete_ep_set else "unknown: incomplete EP rank or expert-map coverage"
+                known_means = {
+                    name: value for name, value in mean_distances.items()
+                    if value is not None
+                }
+                if known_means:
+                    minimum = min(known_means.values())
+                    closer_values = [
+                        name for name, value in known_means.items()
+                        if abs(value - minimum) < 1e-12
+                    ]
+                    closer = closer_values[0] if len(closer_values) == 1 else "tie"
+                    distribution_status = (
+                        "match" if minimum <= threshold else "mismatch"
+                    ) if complete_ep_set else "unknown: incomplete EP rank or expert-map coverage"
+                else:
+                    closer = None
+                    distribution_status = "unknown"
             else:
                 mean_distances = {"balanced": None, "random": None}
                 closer = None
@@ -545,17 +663,51 @@ def analyze_routing(
                     "implementation": "frontier.moe_ep_workload.generate_moe_routing_ratios",
                 },
             })
+        phase_manifest_entry = phase_manifest_phases.get(phase, {})
+        phase_errors = phase_manifest_entry.get("errors", []) if isinstance(phase_manifest_entry, dict) else []
+        if not isinstance(phase_errors, list):
+            phase_errors = [f"invalid phase errors value: {phase_errors!r}"]
+        global_rank_coverage_complete = (
+            required_global_ranks is None
+            or observed_global_ranks == required_global_ranks
+        )
+        phase_status = "complete" if (
+            steps
+            and not unaligned_count
+            and not phase_errors
+            and global_rank_coverage_complete
+            and all(step["expert_counts"] is not None for step in steps)
+        ) else "incomplete"
+        if unaligned_count:
+            report_errors.append(f"{phase} phase has {unaligned_count} unaligned route records")
+        if phase_status != "complete":
+            report_errors.append(f"{phase} routing phase is incomplete")
         phases[phase] = {
             "route_call_count": len(phase_rows),
             "unaligned_route_call_count": unaligned_count,
+            "observed_global_ranks": observed_global_ranks,
+            "required_global_ranks": required_global_ranks,
+            "global_rank_coverage_status": (
+                "known" if global_rank_coverage_complete
+                else "incomplete"
+            ),
             "step_alignment_basis": "absolute observed per-rank, per-layer call ordinal recorded before phase filtering; not an engine step ID",
-            "status": "complete" if (steps and not unaligned_count and all(
-                step["expert_counts"] is not None for step in steps)) else "incomplete",
+            "status": phase_status,
+            "errors": list(phase_errors),
             "step_count": len(steps),
             "steps": steps,
         }
+    complete_required_phases = all(
+        phases.get(phase, {}).get("status") == "complete" for phase in _REQUIRED_PHASES
+    )
+    status = "complete" if complete_required_phases and not report_errors else "incomplete"
     return {
         "schema_version": 1,
+        "status": status,
+        "errors": sorted(set(report_errors)),
+        "required_phases": sorted(_REQUIRED_PHASES),
+        "expected_worker_ranks": expected_worker_ranks,
+        "run_state": run_state,
         "observer": "vllm.model_executor.layers.fused_moe.router.fused_moe_router.FusedMoERouter.select_experts",
         "observation_mode": "diagnostic run with --enforce-eager; selected IDs copied after routing without mutation",
         "model": {"expert_count": expert_count, "top_k": top_k},
@@ -574,10 +726,17 @@ def main() -> int:
     analyze.add_argument("--phase-manifest", required=True, type=Path)
     analyze.add_argument("--model-config", required=True, type=Path)
     analyze.add_argument("--experiment-config", required=True, type=Path)
+    analyze.add_argument("--expected-worker-ranks", type=int)
     analyze.add_argument("--output", type=Path)
     args = parser.parse_args()
     try:
-        report = analyze_routing(args.records, args.phase_manifest, args.model_config, args.experiment_config)
+        report = analyze_routing(
+            args.records,
+            args.phase_manifest,
+            args.model_config,
+            args.experiment_config,
+            expected_worker_ranks=args.expected_worker_ranks,
+        )
         rendered = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
         if args.output:
             args.output.write_text(rendered, encoding="utf-8")

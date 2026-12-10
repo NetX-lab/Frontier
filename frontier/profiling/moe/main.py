@@ -1374,6 +1374,8 @@ def _dry_run(args: argparse.Namespace, num_tokens_to_profile: List[int]) -> Dict
         routed_layer_groups = _routed_layer_groups_to_profile(model_config)
         routing_inputs = _routing_inputs_for_model(args, model_config)
         models[model] = {
+            "gating_runtime_context": args.gating_runtime_context,
+            "routing_runtime_path": args.routing_runtime_path,
             "num_experts": model_config.num_experts,
             "num_experts_per_tok": model_config.num_experts_per_tok,
             "hidden_dim": model_config.embedding_dim,

@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import json
 from pathlib import Path
+import sys
 
 from frontier.moe_ep_workload import generate_moe_routing_ratios
 
@@ -107,6 +108,60 @@ def test_analysis_reports_per_step_rank_loads_and_missing_rank_as_unknown(tmp_pa
     assert report["expert_placement"]["layers"][0]["local_expert_ids_by_ep_rank"] == {
         "0": [0, 1], "1": [2, 3]
     }
+
+
+def test_zero_token_routes_report_unknown_distribution_without_typeerror(tmp_path):
+    module = load_module()
+    records_dir = tmp_path / "routing"
+    records_dir.mkdir()
+    common = {
+        "kind": "route", "observed_call_ordinal": 0, "time_ns": 15,
+        "layer_name": "model.layers.0.mlp.experts", "layer_id": 0,
+        "ep_size": 2, "input_tokens": 0, "topk_ids": [],
+    }
+    rows = [
+        common | {"global_rank": 0, "ep_rank": 0, "local_expert_ids": [0, 1]},
+        common | {"global_rank": 1, "ep_rank": 1, "local_expert_ids": [2, 3]},
+    ]
+    for rank, row in enumerate(rows):
+        (records_dir / f"routing_rank-{rank}_pid-{rank + 10}.jsonl").write_text(
+            json.dumps(row) + "\n", encoding="utf-8"
+        )
+    phase_path = tmp_path / "phase_manifest.json"
+    phase_path.write_text(
+        json.dumps({"schema_version": 1, "phases": {
+            "prefill": {"start_ns": 10, "end_ns": 20},
+        }}),
+        encoding="utf-8",
+    )
+    (tmp_path / "run.json").write_text(
+        json.dumps({"status": "succeeded"}), encoding="utf-8"
+    )
+    model_path = tmp_path / "model.json"
+    model_path.write_text(
+        json.dumps({"num_hidden_layers": 1, "num_experts": 4, "num_experts_per_tok": 2}),
+        encoding="utf-8",
+    )
+    experiment_path = tmp_path / "experiment.json"
+    experiment_path.write_text(
+        json.dumps({"routing_comparison": {
+            "seed": 0, "max_total_variation_distance": 0.1,
+        }}),
+        encoding="utf-8",
+    )
+
+    report = module.analyze_routing(
+        records_dir, phase_path, model_path, experiment_path,
+        expected_worker_ranks=2,
+    )
+    comparison = report["phases"]["prefill"]["steps"][0][
+        "frontier_distribution_comparison"
+    ]
+    assert comparison["mean_total_variation_distance"] == {
+        "balanced": None, "random": None,
+    }
+    assert comparison["closer_distribution"] is None
+    assert comparison["status"] == "unknown"
 
 
 def test_unaligned_route_records_are_not_counted_as_native_steps(tmp_path):
@@ -277,3 +332,173 @@ def test_duplicate_call_identity_is_incomplete():
     row = {"kind": "route", "global_rank": 0, "layer_id": 0, "observed_call_ordinal": 0}
     errors = module.route_alignment_errors([row, row], 1, 1)
     assert len(errors) == 1 and "Duplicate" in errors[0]
+
+
+def test_run_state_requires_a_present_successful_state(tmp_path):
+    module = load_module()
+    state, errors = module._run_state_errors(tmp_path / "missing-run.json")
+    assert state is None
+    assert errors == ["run state is missing: missing-run.json"]
+
+
+def test_run_state_propagates_top_level_errors_and_unclean_shutdown(tmp_path):
+    module = load_module()
+    run_path = tmp_path / "run.json"
+    run_path.write_text(json.dumps({
+        "status": "succeeded",
+        "errors": ["phase archive failed"],
+        "shutdown": {"shutdown_clean": False},
+    }), encoding="utf-8")
+
+    state, errors = module._run_state_errors(run_path)
+
+    assert state["status"] == "succeeded"
+    assert "run errors: phase archive failed" in errors
+    assert "run shutdown was not clean: {'shutdown_clean': False}" in errors
+
+
+def test_legacy_manifest_without_optional_top_level_fields_remains_compatible():
+    module = load_module()
+    manifest = {"phases": {phase: {} for phase in ("prefill", "mixed", "decode")}}
+
+    phases, errors = module._manifest_errors(manifest)
+
+    assert set(phases) == {"prefill", "mixed", "decode"}
+    assert errors == []
+
+
+def test_manifest_propagates_present_top_level_status_and_errors():
+    module = load_module()
+    manifest = {
+        "run_status": "failed",
+        "errors": ["mixed request failed"],
+        "phases": {phase: {} for phase in ("prefill", "mixed", "decode")},
+    }
+
+    _, errors = module._manifest_errors(manifest)
+
+    assert "phase manifest run status is 'failed'" in errors
+    assert "phase manifest error: mixed request failed" in errors
+
+
+def test_manifest_rejects_invalid_present_top_level_errors():
+    module = load_module()
+    manifest = {
+        "run_status": "succeeded",
+        "errors": "archive failed",
+        "phases": {phase: {} for phase in ("prefill", "mixed", "decode")},
+    }
+
+    _, errors = module._manifest_errors(manifest)
+
+    assert "phase manifest errors must be a list: 'archive failed'" in errors
+
+
+def _write_routing_inputs(tmp_path, *, phase_entries=None, run_state=None, observer_error=None):
+    module = load_module()
+    records_dir = tmp_path / "routing"
+    records_dir.mkdir()
+    if observer_error is not None:
+        (records_dir / "routing_rank-0_pid-1.jsonl").write_text(
+            json.dumps({"kind": "observer_error", "error": observer_error}) + "\n",
+            encoding="utf-8",
+        )
+    phase_path = tmp_path / "phase_manifest.json"
+    phase_path.write_text(
+        json.dumps({"schema_version": 1, "phases": phase_entries or {
+            "prefill": {"start_ns": 0, "end_ns": 1},
+            "mixed": {"start_ns": 2, "end_ns": 3},
+            "decode": {"start_ns": 4, "end_ns": 5},
+        }}),
+        encoding="utf-8",
+    )
+    if run_state is not None:
+        (tmp_path / "run.json").write_text(json.dumps(run_state), encoding="utf-8")
+    model_path = tmp_path / "model.json"
+    model_path.write_text(
+        json.dumps({"num_hidden_layers": 1, "num_experts": 4, "num_experts_per_tok": 2}),
+        encoding="utf-8",
+    )
+    experiment_path = tmp_path / "experiment.json"
+    experiment_path.write_text(
+        json.dumps({"routing_comparison": {"seed": 0, "max_total_variation_distance": 0.1}}),
+        encoding="utf-8",
+    )
+    return module, records_dir, phase_path, model_path, experiment_path
+
+
+def test_routing_report_is_incomplete_when_required_phases_or_manifest_errors_exist(tmp_path):
+    module, records_dir, phase_path, model_path, experiment_path = _write_routing_inputs(
+        tmp_path,
+        phase_entries={
+            "prefill": {"start_ns": 0, "end_ns": 1},
+            "decode": {"start_ns": 4, "end_ns": 5, "errors": ["profiler stop failed"]},
+        },
+        run_state={"status": "succeeded"},
+    )
+    report = module.analyze_routing(records_dir, phase_path, model_path, experiment_path)
+    assert report["status"] == "incomplete"
+    assert any("missing routing phases" in error for error in report["errors"])
+    assert "decode phase manifest error: profiler stop failed" in report["errors"]
+    assert report["phases"]["decode"]["status"] == "incomplete"
+
+
+def test_routing_report_propagates_run_and_observer_failures(tmp_path):
+    module, records_dir, phase_path, model_path, experiment_path = _write_routing_inputs(
+        tmp_path,
+        run_state={
+            "status": "failed",
+            "error": "decode request failed",
+            "cleanup_errors": ["server shutdown failed"],
+            "observer_status": "incomplete",
+        },
+        observer_error="hook failed",
+    )
+    report = module.analyze_routing(records_dir, phase_path, model_path, experiment_path)
+    assert report["status"] == "incomplete"
+    assert any("run status is 'failed'" in error for error in report["errors"])
+    assert any("run error: decode request failed" in error for error in report["errors"])
+    assert any("run cleanup_errors: server shutdown failed" in error for error in report["errors"])
+    assert any("observer status is 'incomplete'" in error for error in report["errors"])
+    assert any("observer error: hook failed" in error for error in report["errors"])
+
+
+def test_expected_worker_ranks_require_each_phase_rank(tmp_path):
+    module, records_dir, phase_path, model_path, experiment_path = _write_routing_inputs(
+        tmp_path, run_state={"status": "succeeded"}
+    )
+
+    report = module.analyze_routing(
+        records_dir,
+        phase_path,
+        model_path,
+        experiment_path,
+        expected_worker_ranks=2,
+    )
+
+    assert report["expected_worker_ranks"] == 2
+    for phase in ("prefill", "mixed", "decode"):
+        assert report["phases"][phase]["required_global_ranks"] == [0, 1]
+        assert report["phases"][phase]["global_rank_coverage_status"] == "incomplete"
+    assert any("expected [0, 1]" in error for error in report["errors"])
+
+
+def test_cli_forwards_expected_worker_ranks_to_analysis(tmp_path, monkeypatch):
+    module, records_dir, phase_path, model_path, experiment_path = _write_routing_inputs(
+        tmp_path, run_state={"status": "succeeded"}
+    )
+    output_path = tmp_path / "routing-report.json"
+    monkeypatch.setattr(sys, "argv", [
+        "routing.py", "analyze",
+        "--records", str(records_dir),
+        "--phase-manifest", str(phase_path),
+        "--model-config", str(model_path),
+        "--experiment-config", str(experiment_path),
+        "--expected-worker-ranks", "2",
+        "--output", str(output_path),
+    ])
+
+    assert module.main() == 0
+    report = json.loads(output_path.read_text(encoding="utf-8"))
+    assert report["expected_worker_ranks"] == 2
+    assert report["phases"]["decode"]["required_global_ranks"] == [0, 1]

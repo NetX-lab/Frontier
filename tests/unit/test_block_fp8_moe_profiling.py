@@ -14,6 +14,14 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
+from frontier.moe_gating_runtime import (
+    DEFAULT_MOE_GATING_RUNTIME_CONTEXT,
+    PREFILL_HOT_MOE_GATING_RUNTIME_CONTEXT,
+)
+from frontier.moe_routing_runtime import (
+    STANDARD_MOE_GATING_ROUTING_RUNTIME_PATH,
+    UNIFORM_MOE_GATING_ROUTING_RUNTIME_PATH,
+)
 from frontier.profiling.common import runtime_identity
 from frontier.profiling.common.model_config import ModelConfig
 from frontier.profiling.moe import main as moe_main
@@ -49,6 +57,53 @@ def test_dry_run_lists_block_fp8_expert_parallel_grid(monkeypatch, capsys):
     assert model["profiled_steps"] == (
         len(plan["num_tokens"]) * 3 * plan["cases_per_parallel_point"]
     )
+
+
+@pytest.mark.parametrize(
+    ("extra_args", "expected_context", "expected_path"),
+    [
+        (
+            (),
+            DEFAULT_MOE_GATING_RUNTIME_CONTEXT,
+            STANDARD_MOE_GATING_ROUTING_RUNTIME_PATH,
+        ),
+        (
+            (
+                "--gating_runtime_context",
+                PREFILL_HOT_MOE_GATING_RUNTIME_CONTEXT,
+                "--routing_runtime_path",
+                UNIFORM_MOE_GATING_ROUTING_RUNTIME_PATH,
+            ),
+            PREFILL_HOT_MOE_GATING_RUNTIME_CONTEXT,
+            UNIFORM_MOE_GATING_ROUTING_RUNTIME_PATH,
+        ),
+    ],
+)
+def test_dry_run_records_moe_runtime_context_and_routing_path(
+    monkeypatch, extra_args, expected_context, expected_path
+):
+    args = _parse_args(
+        monkeypatch,
+        "--dry_run",
+        "--vllm_version",
+        "v0.28.0",
+        "--device",
+        "h800",
+        "--models",
+        DEEPSEEK_V3,
+        "--num_tensor_parallel_workers",
+        "1",
+        "--expert_parallel_sizes",
+        "8",
+        "--num_tokens_list",
+        "1",
+        *extra_args,
+    )
+
+    model = moe_main._dry_run(args, [1])["models"][DEEPSEEK_V3]
+
+    assert model["gating_runtime_context"] == expected_context
+    assert model["routing_runtime_path"] == expected_path
 
 
 def test_revisions_must_be_given_together(monkeypatch):

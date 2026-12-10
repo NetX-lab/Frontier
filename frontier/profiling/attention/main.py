@@ -401,6 +401,20 @@ def _validate_cli_conflicts(args: argparse.Namespace) -> None:
         )
 
 
+def _validate_native_topology(args: argparse.Namespace, runner_spec: Any) -> None:
+    """Require one physical native attention topology per invocation."""
+    if runner_spec.execution_mode != "native":
+        return
+    if len(args.num_tensor_parallel_workers) != 1:
+        raise ValueError(
+            "Native attention diagnostics require one TP size per collection "
+            "so every table has one physical worker topology"
+        )
+    tensor_parallel_size = args.num_tensor_parallel_workers[0]
+    if args.num_gpus < tensor_parallel_size:
+        raise ValueError("Native attention requires num_gpus >= tensor parallel size")
+
+
 def _filter_standard_attention_inputs_by_memory(
     input_combinations: List[AttentionInput],
     max_num_blocks: int,
@@ -930,6 +944,7 @@ def _dry_run(args: argparse.Namespace) -> Dict[str, Any]:
         args.vllm_version,
         args.attention_backend,
     )
+    _validate_native_topology(args, runner_spec)
     runner_metadata = {
         "runner_supported": runner_spec.supported,
         "runner_module": runner_spec.runner_module,
@@ -1119,10 +1134,7 @@ def main():
 
     # Display execution mode
     if runner_spec.execution_mode == "native":
-        if len(args.num_tensor_parallel_workers) != 1:
-            raise ValueError("Native attention diagnostics require one TP size per collection so every table has one physical worker topology")
-        if args.num_gpus < max(args.num_tensor_parallel_workers):
-            raise ValueError("Native attention requires num_gpus >= tensor parallel size")
+        _validate_native_topology(args, runner_spec)
         print("Native vLLM attention diagnostic collection")
     elif args.disable_ray:
         available_gpus = _get_available_gpus(args.num_gpus)

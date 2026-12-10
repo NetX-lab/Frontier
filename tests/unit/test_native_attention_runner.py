@@ -27,6 +27,31 @@ VERSIONS = {"vllm": "0.28.0", "torch": "2.9.0", "torch_cuda": "12.8",
             "flashinfer": "0.6.4", "deep_gemm": "2.1.0"}
 
 
+def test_native_grid_dry_run_rejects_insufficient_gpus(monkeypatch, tmp_path):
+    args = [
+        "attention",
+        "--vllm_version",
+        "v0.28.0",
+        "--models",
+        "llama3.1-8b",
+        "--num_tensor_parallel_workers",
+        "2",
+        "--num_gpus",
+        "1",
+        "--disable_ray",
+        "--dry_run",
+        "--max_seq_len",
+        "64",
+        "--max_model_len",
+        "64",
+        "--output_dir",
+        str(tmp_path),
+    ]
+    monkeypatch.setattr(sys, "argv", args)
+    with pytest.raises(ValueError, match="num_gpus >= tensor parallel size"):
+        main.main()
+
+
 @pytest.mark.parametrize("model", ["llama3.1-8b", "qwen3-a3b-30b-moe"])
 def test_real_cli_selects_native_by_default_and_explicit_backend(model, capsys, monkeypatch):
     for explicit in ([], ["--attention_backend", "FLASH_ATTN"]):
@@ -309,6 +334,62 @@ def test_native_collection_requires_one_physical_topology(runtime, monkeypatch, 
     with pytest.raises(ValueError, match="one TP size per collection"):
         main.main()
     assert runtime.calls == []
+
+
+def test_native_grid_dry_run_requires_one_physical_topology(monkeypatch, tmp_path):
+    args = [
+        "attention",
+        "--vllm_version",
+        "v0.28.0",
+        "--models",
+        "llama3.1-8b",
+        "--num_tensor_parallel_workers",
+        "1",
+        "2",
+        "--num_gpus",
+        "2",
+        "--disable_ray",
+        "--dry_run",
+        "--max_seq_len",
+        "64",
+        "--max_model_len",
+        "64",
+        "--output_dir",
+        str(tmp_path),
+    ]
+    monkeypatch.setattr(sys, "argv", args)
+    with pytest.raises(ValueError, match="one TP size per collection"):
+        main.main()
+
+
+def test_native_grid_dry_run_accepts_single_tp(monkeypatch, tmp_path, capsys):
+    args = [
+        "attention",
+        "--vllm_version",
+        "v0.28.0",
+        "--models",
+        "llama3.1-8b",
+        "--num_tensor_parallel_workers",
+        "2",
+        "--num_gpus",
+        "2",
+        "--disable_ray",
+        "--dry_run",
+        "--max_seq_len",
+        "64",
+        "--max_model_len",
+        "64",
+        "--output_dir",
+        str(tmp_path),
+    ]
+    monkeypatch.setattr(sys, "argv", args)
+    main.main()
+    output = capsys.readouterr().out
+    plan = json.loads(output[output.index("{\n"):])
+    assert plan["mode"] == "grid"
+    assert plan["runner_supported"] is True
+    assert plan["execution_mode"] == "native"
+    assert plan["models"]["llama3.1-8b"]["tensor_parallel_sizes"] == [2]
 
 
 @pytest.mark.parametrize("model", ["llama3.1-8b", "qwen3-a3b-30b-moe"])
