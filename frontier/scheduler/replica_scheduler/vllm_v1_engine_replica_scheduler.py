@@ -419,6 +419,8 @@ class VLLMv1EngineReplicaScheduler(
                     "MONOLITHIC PP1/DP1, PREFILL or unified DECODE, without "
                     "prefix caching, speculation or GDN"
                 )
+            else:
+                self._uses_output_placeholders = self._scheduling_policy == "fcfs"
             self._max_concurrent_batches = self._num_stages + 1
 
     def _create_batch(self, requests: List[Request], num_tokens: List[int]) -> Batch:
@@ -437,13 +439,26 @@ class VLLMv1EngineReplicaScheduler(
             else self._get_settled_kv_progress(request)
             for request, scheduled_tokens in zip(requests, num_tokens)
         ]
-        num_output_placeholders = (
-            [self._get_active_batch_request_counts().get(request.id, 0) for request in requests]
-            if self._uses_output_placeholders
-            else None
-        )
+        num_output_placeholders = None
+        request_is_decoding = None
+        if self._uses_output_placeholders:
+            if self._cluster_type == ClusterType.MONOLITHIC:
+                # Completing the prompt (or recomputing the last retained token)
+                # samples once. Partial chunks advance KV without sampling.
+                num_output_placeholders = [
+                    max(0, context + 1 - max(r.num_prefill_tokens, r.num_processed_tokens))
+                    for r, context in zip(requests, num_context_tokens)
+                ]
+                request_is_decoding = [
+                    r.is_decoding or pending > 0
+                    for r, pending in zip(requests, num_output_placeholders)
+                ]
+            else:
+                active = self._get_active_batch_request_counts()
+                num_output_placeholders = [active.get(r.id, 0) for r in requests]
         batch = super()._create_batch(
-            requests, num_tokens, num_context_tokens, num_output_placeholders
+            requests, num_tokens, num_context_tokens, num_output_placeholders,
+            request_is_decoding=request_is_decoding,
         )
         batch._cluster_type = self._cluster_type
         if self._is_deepseek_v4_kv_allocation():
@@ -929,7 +944,7 @@ class VLLMv1EngineReplicaScheduler(
             # With output placeholders, vLLM skips a request whose steps in
             # flight already sample its last output token (scheduler.py, the
             # num_output_placeholders check) and schedules any other again.
-            if self._uses_output_placeholders and (
+            if self._cluster_type == ClusterType.DECODE and self._uses_output_placeholders and (
                 self._get_active_batch_request_counts().get(request.id, 0)
                 >= request.remaining_decode_tokens
             ):

@@ -559,6 +559,14 @@ class KvBlockAllocation:
         computed_tokens = self._get_scheduler_num_computed_tokens(request)
         cluster_type = getattr(self, "_cluster_type", None)
 
+        if cluster_type == ClusterType.MONOLITHIC and getattr(self, "_uses_output_placeholders", False):
+            # Process the prompt and retained output first. Once all of it is
+            # scheduled, each new input is supplied by the preceding sample.
+            retained = max(request.num_prefill_tokens, request.num_processed_tokens)
+            if computed_tokens < retained:
+                return retained - computed_tokens
+            return int(not request.has_preempted_step and computed_tokens < request.total_tokens - 1)
+
         if request.is_recomputing:
             # vLLM schedules num_tokens - num_computed_tokens and excludes drafts.
             return int(request.num_processed_tokens) - computed_tokens

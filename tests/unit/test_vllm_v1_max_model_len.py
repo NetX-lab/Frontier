@@ -21,6 +21,7 @@ from frontier.config import (
     SyntheticRequestGeneratorConfig,
     SpeculativeDecodingConfig,
     VllmV1SchedulerConfig,
+    global_vars,
 )
 from frontier.entities import Replica, Request
 from frontier.entities.request import RequestRoundPlan
@@ -66,6 +67,9 @@ class _ClusterScheduler:
             for stage_id in range(num_stages)
         }
 
+    def on_replica_batch_scheduled(self, time, replica_id, lane_id, batch):
+        assert batch.scheduled_at == time
+
     def get_stage_execution_context(self, replica_id: int, stage_id: int):
         return self._contexts[(replica_id, stage_id)]
 
@@ -75,6 +79,7 @@ def _build_scheduler(
     config_class=VllmV1SchedulerConfig,
     cluster_type=ClusterType.PREFILL,
     replica_fields=None,
+    num_blocks=100,
     **config_fields,
 ):
     replica_options = dict(
@@ -95,7 +100,7 @@ def _build_scheduler(
     return scheduler_class(
         replica_config=replica_config,
         replica_scheduler_config=config_class(
-            num_blocks=100,
+            num_blocks=num_blocks,
             block_size=16,
             batch_size_cap=4,
             max_tokens_in_batch=256,
@@ -155,10 +160,118 @@ def test_async_prefill_scheduling_rejects_unsupported_scopes(
         )
 
 
-def test_async_monolithic_scheduling_accepts_ordinary_cache_pp1_dp1():
-    scheduler = _build_scheduler(cluster_type=ClusterType.MONOLITHIC, async_scheduling=True)
+@pytest.fixture
+def h800_monolithic_lane(monkeypatch):
+    # The eight-H800 replay has four independent Qwen TP2/EP2 engines.
+    monkeypatch.setattr(global_vars, "VLLM_VERSION", "v0.28.0")
+    monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
+
+    def build(*, async_scheduling=True, **fields):
+        return _build_scheduler(
+            cluster_type=ClusterType.MONOLITHIC,
+            replica_fields=dict(
+                model_name="qwen3-a3b-30b-moe", device="h800", network_device="h800_dgx",
+                num_pipeline_stages=1, attn_dp=1, attn_tensor_parallel_size=2,
+                moe_tensor_parallel_size=1, moe_expert_parallel_size=2,
+            ),
+            async_scheduling=async_scheduling, scheduling_policy="fcfs",
+            num_blocks_mode="explicit", **fields,
+        )
+
+    return build
+
+
+def _end_monolithic(lane, batch, time):
+    batch.apply_preempted_step_samples(time, ClusterType.MONOLITHIC)
+    batch.on_batch_end(time, ClusterType.MONOLITHIC)
+    lane.on_batch_end(batch)
+
+
+def test_async_monolithic_scheduling_accepts_ordinary_cache_pp1_dp1(h800_monolithic_lane):
+    scheduler = h800_monolithic_lane()
     assert scheduler._max_concurrent_batches == 2
-    assert not scheduler._uses_output_placeholders
+    assert scheduler._uses_output_placeholders
+
+
+@pytest.mark.parametrize("outputs", [1, 2, 3])
+def test_async_monolithic_partial_prefill_promises_no_output(h800_monolithic_lane, outputs):
+    lane = h800_monolithic_lane()
+    request = Request(0.0, 257, outputs)  # Token budget 256: the final prompt chunk is one token.
+    lane.add_request(request)
+    partial, final_prompt = lane.on_schedule(1.0)
+    assert (partial.num_prefill_tokens, partial.num_context_tokens) == (256, [0])
+    assert (final_prompt.num_prefill_tokens, final_prompt.num_context_tokens) == (1, [256])
+    assert not final_prompt.is_pure_decode_batch
+
+    _end_monolithic(lane, partial, 2.0)
+    assert request.num_processed_tokens == 256
+    assert request.num_emitted_decode_tokens == 0
+    queued = lane.on_schedule(2.0)
+    if outputs == 1:
+        assert queued == []  # The final prompt already promises the only output.
+    else:
+        assert len(queued) == 1, "first decode must queue before the final prompt callback"
+        first_decode = queued[0]
+        assert not request.is_prefill_complete
+        assert first_decode.request_is_decoding == [True]
+        assert first_decode.is_pure_decode_batch
+        assert (first_decode.num_tokens, first_decode.num_context_tokens) == ([1], [257])
+        assert first_decode.get_decode_cuda_graph_runtime_mode() == "FULL"
+
+    _end_monolithic(lane, final_prompt, 3.0)
+    assert request.num_emitted_decode_tokens == 1
+    assert request.first_decode_token_completed_at == 3.0
+    if outputs == 3:
+        # The first decode is still in flight; its output can feed the next decode.
+        [next_decode] = lane.on_schedule(3.0)
+        assert next_decode.request_is_decoding == [True]
+        assert (next_decode.num_tokens, next_decode.num_context_tokens) == ([1], [258])
+        queued.append(next_decode)
+    else:
+        assert lane.on_schedule(3.0) == []
+    for emitted, batch in enumerate(queued, start=2):
+        time = emitted + 2.0
+        _end_monolithic(lane, batch, time)
+        assert request.num_emitted_decode_tokens == emitted
+        assert lane.on_schedule(time) == []  # No batch beyond the last promised output.
+    assert request.completed and request.num_processed_tokens == 257 + outputs
+    assert not lane.has_unfinished_requests
+
+
+def test_sync_monolithic_waits_for_each_output(h800_monolithic_lane):
+    lane = h800_monolithic_lane(async_scheduling=False)
+    request = Request(0.0, 16, 3)
+    lane.add_request(request)
+    for emitted, context in enumerate((0, 16, 17)):
+        time = 1.0 + emitted
+        [batch] = lane.on_schedule(time)
+        assert batch.request_is_decoding == [emitted > 0]
+        assert batch.num_context_tokens == [context]
+        assert lane.on_schedule(time) == []
+        _end_monolithic(lane, batch, time + 1.0)
+        assert request.num_emitted_decode_tokens == emitted + 1
+    assert request.completed and lane.on_schedule(4.0) == []
+
+
+def test_async_monolithic_preempted_prompt_callback_samples_once(h800_monolithic_lane):
+    lane = h800_monolithic_lane(num_blocks=3, enable_preemption=True)
+    head, tail = (Request(0.0, 16, 3) for _ in range(2))
+    lane.add_request(head)
+    lane.add_request(tail)
+    # Two full prompt blocks fit. Only the FCFS head can grow a second block.
+    batches = lane.on_schedule(1.0)
+    assert len(batches) == 2, "decode must be admitted while both prompts are in flight"
+    prompts, decode = batches
+    assert prompts.requests == [head, tail] and decode.requests == [head]
+    assert tail.get_preemption_count(ClusterType.MONOLITHIC) == 1
+    # The in-flight prompt still supplies its sample. The normal callback from
+    # that same batch belongs to the old epoch and must not advance recompute.
+    prompts.apply_preempted_step_samples(2.0, ClusterType.MONOLITHIC)
+    assert tail.is_recomputing and tail.num_processed_tokens == 17
+    prompts.on_batch_end(2.0, ClusterType.MONOLITHIC)
+    lane.on_batch_end(prompts)
+    assert head.num_emitted_decode_tokens == 1
+    assert tail.num_processed_tokens == 17 and tail.num_context_tokens == 0
 
 
 @pytest.mark.parametrize("stages", [1, 2])

@@ -81,7 +81,7 @@ class IterationSchedulingPolicy:
         decoding_rows = (
             dsv4_request_is_decoding(batch)
             if v4_full_and_piecewise
-            else [request.is_decoding for request in batch.requests]
+            else batch.request_is_decoding
         )
         # vLLM's `execute_dummy_batch` runs `_dummy_run(1, uniform_decode=True)`.
         is_dummy_forward = isinstance(batch, DummyForwardBatch)

@@ -539,6 +539,7 @@ class BaseReplicaScheduler(ABC):
         num_tokens: List[int],
         num_context_tokens: Optional[List[int]] = None,
         num_output_placeholders: Optional[List[int]] = None,
+        request_is_decoding: Optional[List[bool]] = None,
     ) -> Batch:
         from frontier.logger import get_cluster_logger
         logger = get_cluster_logger(__name__, self._cluster_type.name if self._cluster_type else None)
@@ -550,6 +551,7 @@ class BaseReplicaScheduler(ABC):
             is_moe=self._replica_is_moe,
             num_context_tokens=num_context_tokens,
             num_output_placeholders=num_output_placeholders,
+            request_is_decoding=request_is_decoding,
         )
         self._assign_lane_identity(batch, self._batch_creation_counter)
         self._batch_creation_counter += 1
