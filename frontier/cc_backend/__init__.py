@@ -52,6 +52,7 @@ from frontier.cc_backend.cc_backend_config import (
     CollectiveSimCCBackendConfig,
     AstraSimAnalyticalCCBackendConfig,
     MeasuredCCBackendConfig,
+    SimAICCBackendConfig,
 )
 
 # Import base class (no dependencies on config.config)
@@ -64,6 +65,7 @@ from frontier.cc_backend.cc_backend_factory import CCBackendFactory
 from frontier.cc_backend.backends.analytical_cc_backend import AnalyticalCCBackend
 from frontier.cc_backend.backends.vidur_cc_backend import VidurCCBackend
 from frontier.cc_backend.backends.collective_sim_cc_backend import CollectiveSimCCBackend
+from frontier.cc_backend.backends.simai_cc_backend import SimAICCBackend
 from frontier.cc_backend.backends.astra_sim_analytical_cc_backend import (
     AstraSimAnalyticalCCBackend,
 )
@@ -81,9 +83,11 @@ __all__ = [
     "CollectiveSimCCBackendConfig",
     "AstraSimAnalyticalCCBackendConfig",
     "MeasuredCCBackendConfig",
+    "SimAICCBackendConfig",
     "VidurCCBackend",
     "AnalyticalCCBackend",
     "CollectiveSimCCBackend",
+    "SimAICCBackend",
     "AstraSimAnalyticalCCBackend",
     "MeasuredCCBackend",
     "MeasuredCCOutOfRangeError",

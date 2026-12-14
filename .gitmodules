@@ -2,3 +2,7 @@
 	path = frontier/cc_backend/backends/collective-sim
 	url = https://github.com/fwyc0573/frontier-htsim.git
 	branch = main
+[submodule "frontier/cc_backend/backends/simai"]
+	path = frontier/cc_backend/backends/simai
+	url = https://github.com/fwyc0573/frontier-simai.git
+	branch = main

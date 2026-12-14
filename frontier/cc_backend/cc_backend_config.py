@@ -718,3 +718,16 @@ class MeasuredCCBackendConfig(BaseCCBackendConfig):
     @staticmethod
     def get_name() -> str:
         return "measured"
+
+
+@dataclass
+class SimAICCBackendConfig(BaseCCBackendConfig):
+    """Use the optional SimAI ns-3 simulator for tensor parallel collectives."""
+
+    @staticmethod
+    def get_type() -> CCBackendType:
+        return CCBackendType.SIMAI
+
+    @staticmethod
+    def get_name() -> str:
+        return "simai"
