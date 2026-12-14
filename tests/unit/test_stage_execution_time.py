@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 
 from frontier.entities import ExecutionTime, StageExecutionTime
+from frontier.scheduler.utils.dense_metrics import _merge_dense_ffn_metrics_layer
 from frontier.scheduler.utils.execution_time_metrics import (
     build_metrics_execution_time,
     build_single_layer_metrics_execution_time,
@@ -255,6 +256,22 @@ def test_fast_stage_expansion_publishes_isolated_finalized_layers() -> None:
     assert first.attention_operator_times.op_times["attn_prefill"] == pytest.approx(4.0)
     assert second.attention_operator_times.op_times["attn_prefill"] == pytest.approx(4.0)
     assert first is not second
+
+
+def test_dense_ffn_metrics_keep_kernel_gaps_local_to_the_merged_layer() -> None:
+    source = _layer(layer_id=0, tensor_parallel_communication_time=0.0)
+    source.add_kernel_gap(gap_ms=0.5, attention_kernel_count=2, kernel_counts={})
+    stage = StageExecutionTime.from_execution_time(source, num_layers=2, first_layer_id=0)
+    attention, routed = stage.layer_execution_times
+    dense = _layer(layer_id=0, tensor_parallel_communication_time=0.0)
+    dense.add_kernel_gap(
+        gap_ms=0.5, attention_kernel_count=2, kernel_counts={"mlp_up_proj": 3},
+    )
+
+    merged = _merge_dense_ffn_metrics_layer(attention, dense)
+
+    assert merged.kernel_gap_time == 2.5
+    assert attention.kernel_gap_time == routed.kernel_gap_time == source.kernel_gap_time == 1.0
 
 
 def test_single_layer_expansion_preserves_source_identity() -> None:

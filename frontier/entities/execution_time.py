@@ -1279,7 +1279,7 @@ class ExecutionTime(BaseEntity):
         return layer
 
     def _clone_mutable_components(self) -> None:
-        """Clone component objects and operator maps in place."""
+        """Clone component objects, operator maps, and kernel-gap maps in place."""
 
         for component_name in (
             "_attention_time",
@@ -1298,6 +1298,7 @@ class ExecutionTime(BaseEntity):
         self._residual_time = copy(self._residual_time)
         self._op_times = dict(self._op_times)
         self._op_time_attr_values = dict(self._op_time_attr_values)
+        self._kernel_gap_times = dict(self._kernel_gap_times)
 
     def _require_mutable(self) -> None:
         """Allow numerical edits only before publication into a stage."""
