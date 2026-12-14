@@ -15,7 +15,8 @@ from pydantic import BaseModel, Field
 from ui.studio.server.guards import validate_config
 from ui.studio.server.indexer import RunIndexer
 from ui.studio.server.presets import load_presets
-from ui.studio.server.runner import SimulationRunner
+from ui.studio.server.runner import SimulationRunner, prepare_dummy_check_params
+from ui.studio.server.runtime_timeline import read_run_runtime_timeline, read_runtime_timeline
 from ui.studio.server.schema import get_studio_schema
 
 
@@ -178,6 +179,23 @@ def create_app(
             filename=f"{run_id}_chrome_trace.json",
         )
 
+    @app.get("/api/runs/{run_id}/runtime")
+    def run_runtime(
+        run_id: str,
+        after_index: int = Query(default=0, ge=0),
+    ) -> dict[str, Any]:
+        try:
+            run_dir = indexer.resolve_run_dir(run_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        payload = read_run_runtime_timeline(run_dir, after_index=after_index)
+        return {
+            "source": "run",
+            "run_id": run_id,
+            "status": "completed",
+            **payload,
+        }
+
     @app.get("/api/series")
     def query_series(
         run_ids: str = Query(default=""),
@@ -238,6 +256,34 @@ def create_app(
                     "locks": validation["locks"],
                 },
             )
+        if payload.mode == "dummy_check":
+            try:
+                prepared = prepare_dummy_check_params(payload.params)
+            except ValueError as exc:
+                raise HTTPException(
+                    status_code=422,
+                    detail={
+                        "message": str(exc),
+                        "errors": [
+                            {
+                                "code": "DUMMY_CHECK_INCOMPATIBLE",
+                                "field": "request_generator_config_type",
+                                "message": str(exc),
+                            }
+                        ],
+                        "locks": validation["locks"],
+                    },
+                ) from exc
+            dummy_validation = validate_config(prepared, repo_path)
+            if not dummy_validation["valid"]:
+                raise HTTPException(
+                    status_code=422,
+                    detail={
+                        "message": "Dummy Check configuration violates Frontier guards.",
+                        "errors": dummy_validation["errors"],
+                        "locks": dummy_validation["locks"],
+                    },
+                )
         record = runner.submit(payload.params, mode=payload.mode)
         return record.to_dict()
 
@@ -253,6 +299,37 @@ def create_app(
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         return StreamingResponse(
             runner.stream_logs(job_id),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
+
+    @app.get("/api/jobs/{job_id}/runtime")
+    def job_runtime(
+        job_id: str,
+        after_index: int = Query(default=0, ge=0),
+    ) -> dict[str, Any]:
+        try:
+            record = runner.get_job(job_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        tl_path = runner.resolve_job_timeline_path(job_id)
+        payload = read_runtime_timeline(tl_path, after_index=after_index)
+        return {
+            "source": "job",
+            "job_id": job_id,
+            "run_id": record.run_id,
+            "status": record.status,
+            **payload,
+        }
+
+    @app.get("/api/jobs/{job_id}/runtime/stream")
+    async def job_runtime_stream(job_id: str) -> StreamingResponse:
+        try:
+            runner.get_job(job_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        return StreamingResponse(
+            runner.stream_runtime(job_id),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )

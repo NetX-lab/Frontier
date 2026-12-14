@@ -10,13 +10,22 @@ import { DiffView } from "../views/DiffView";
 import { OverviewView } from "../views/OverviewView";
 import { ModePoolsView } from "../views/ModePoolsView";
 import type { RawPublishedReadings, RawScenarioMatrix } from "../data/types";
+import { FIXED_PUBLISHED_READINGS, FIXED_SCENARIO_MATRIX } from "./fixtures";
 
 const CASES_DIR = path.resolve(
   __dirname,
   "../../../../tests/comparison/e2e_gate/cases",
 );
 
-function loadRealDataset() {
+function loadFixedDataset() {
+  return {
+    readings: FIXED_PUBLISHED_READINGS,
+    matrix: FIXED_SCENARIO_MATRIX,
+    dataset: parseCalibrationDataset(FIXED_PUBLISHED_READINGS, FIXED_SCENARIO_MATRIX),
+  };
+}
+
+function loadLiveDataset() {
   const readings = JSON.parse(
     fs.readFileSync(path.join(CASES_DIR, "published_readings.json"), "utf8"),
   ) as RawPublishedReadings;
@@ -27,8 +36,8 @@ function loadRealDataset() {
 }
 
 describe("Track A calibration views", () => {
-  it("renders OverviewView KPIs and priority failures", () => {
-    const { dataset } = loadRealDataset();
+  it("renders OverviewView exact KPIs and priority failures on fixed fixture", () => {
+    const { dataset } = loadFixedDataset();
     const onInspect = vi.fn();
     render(
       <OverviewView
@@ -38,13 +47,28 @@ describe("Track A calibration views", () => {
         resolvedTheme="light"
       />,
     );
-    expect(screen.getByText("81.8%")).toBeInTheDocument();
+    expect(screen.getByText("50.0%")).toBeInTheDocument();
     expect(screen.getAllByText("20.80%").length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText(/e2e_c4_moe_pdd\/qps75/).length).toBeGreaterThanOrEqual(1);
   });
 
-  it("renders MatrixView with 6 case groups, OUT! badges, and verdict filter", () => {
-    const { dataset } = loadRealDataset();
+  it("renders OverviewView KPIs matching live source JSON readings", () => {
+    const { readings, dataset } = loadLiveDataset();
+    const passCount = readings.cells.filter((c) => c.verdict === "PASS").length;
+    const expectedPassRate = `${((passCount / readings.cells.length) * 100).toFixed(1)}%`;
+    render(
+      <OverviewView
+        dataset={dataset}
+        history={[]}
+        onInspectCell={() => {}}
+        resolvedTheme="light"
+      />,
+    );
+    expect(screen.getByText(expectedPassRate)).toBeInTheDocument();
+  });
+
+  it("renders MatrixView with case groups, OUT! badges, and verdict filter", () => {
+    const { dataset } = loadFixedDataset();
     const onSelect = vi.fn();
     render(
       <MatrixView
@@ -57,14 +81,14 @@ describe("Track A calibration views", () => {
       />,
     );
 
-    expect(screen.getAllByText("OUT!").length).toBe(2);
+    expect(screen.getAllByText("OUT!").length).toBe(1);
     expect(screen.getByText("e2e_c4_moe_pdd")).toBeInTheDocument();
     fireEvent.click(screen.getByText("qps75"));
     expect(onSelect).toHaveBeenCalledWith("e2e_c4_moe_pdd/qps75");
   });
 
   it("recomputes group header pass counts when verdict filter is active", () => {
-    const { dataset } = loadRealDataset();
+    const { dataset } = loadFixedDataset();
     render(
       <MatrixView
         dataset={dataset}
@@ -76,12 +100,12 @@ describe("Track A calibration views", () => {
       />,
     );
 
-    expect(screen.queryByText("2/2 PASS")).not.toBeInTheDocument();
-    expect(screen.getAllByText("0/2 PASS").length).toBe(2);
+    expect(screen.queryByText("3/3 PASS")).not.toBeInTheDocument();
+    expect(screen.getByText("0/2 PASS")).toBeInTheDocument();
   });
 
-  it("renders CellInspector DPxPP Mode-Pool Inspector for c2p/qps17", () => {
-    const { dataset } = loadRealDataset();
+  it("renders CellInspector DPxPP Mode-Pool Inspector for fixed c2p/qps17", () => {
+    const { dataset } = loadFixedDataset();
     const c2p17 = dataset.cells.find(
       (c) => c.cellId === "e2e_c2p_moe_coloc_ep2_tp1_dp2_pp2/qps17",
     )!;
@@ -97,8 +121,9 @@ describe("Track A calibration views", () => {
     expect(screen.getByText("14.25%")).toBeInTheDocument();
   });
 
-  it("renders ModePoolsView aggregating all 7 dp_pp_pairs cells", () => {
-    const { dataset } = loadRealDataset();
+  it("renders ModePoolsView aggregating all dp_pp_pairs cells from live readings", () => {
+    const { readings, dataset } = loadLiveDataset();
+    const dpCount = readings.cells.filter((c) => c.gate === "dp_pp_pairs").length;
     render(
       <ModePoolsView
         dataset={dataset}
@@ -106,14 +131,14 @@ describe("Track A calibration views", () => {
         resolvedTheme="light"
       />,
     );
-    expect(screen.getByText(/7 DP×PP Cells/i)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`${dpCount} DP×PP Cells`, "i"))).toBeInTheDocument();
   });
 
-  it("renders DiffView sorting REGRESSION rows first", () => {
-    const { readings, matrix, dataset: base } = loadRealDataset();
+  it("renders DiffView flagging removed gated metrics and in_profile -> outside_profile changes", () => {
+    const { readings, matrix, dataset: base } = loadFixedDataset();
     const mutated: RawPublishedReadings = JSON.parse(JSON.stringify(readings));
-    mutated.cells[0].verdict = "FAIL";
-    mutated.cells[0].gated.ttft_ms = { relative_error: 0.145, status: "FAIL" };
+    delete mutated.cells[0].gated.tpot_ms;
+    mutated.cells[2].coverage = { class: "outside_profile", gaps: [], checked_runs: ["x4"] };
     const head = parseCalibrationDataset(mutated, matrix);
     const diff = diffDatasets(base, head);
 
@@ -131,12 +156,30 @@ describe("Track A calibration views", () => {
         uploadError={null}
       />,
     );
-    expect(screen.getByText("REGRESSION")).toBeInTheDocument();
-    expect(screen.getByText("e2e_c1_dense_coloc/qps2")).toBeInTheDocument();
+    expect(screen.getByText("removed metric: tpot_ms")).toBeInTheDocument();
+    expect(screen.getByText("in_profile → outside_profile")).toBeInTheDocument();
+    expect(screen.queryByText("No calibration differences detected")).not.toBeInTheDocument();
   });
 
-  it("renders the load error banner without the no-differences empty state", () => {
-    render(
+  it("marks comparison unavailable when base snapshot is missing or fails to load", () => {
+    const { rerender } = render(
+      <DiffView
+        baseLabel="main"
+        headLabel="pr-99"
+        diff={null}
+        snapshots={[]}
+        baseId="main"
+        headId="pr-99"
+        onChangeBase={() => {}}
+        onChangeHead={() => {}}
+        onUploadFile={() => {}}
+        uploadError={null}
+      />,
+    );
+    expect(screen.getByText("Comparison unavailable")).toBeInTheDocument();
+    expect(screen.queryByText("No calibration differences detected")).not.toBeInTheDocument();
+
+    rerender(
       <DiffView
         baseLabel="main"
         headLabel="uploaded.json"
@@ -148,20 +191,17 @@ describe("Track A calibration views", () => {
         onChangeHead={() => {}}
         onUploadFile={() => {}}
         uploadError={null}
-        loadError="Uploaded snapshot is not persisted across page reloads. Please re-upload your local published_readings.json file."
+        loadError="Unable to load base snapshot 'main': 404"
       />,
     );
-    expect(screen.getByText("Failed to load comparison snapshot")).toBeInTheDocument();
-    expect(
-      screen.getByText(/Uploaded snapshot is not persisted across page reloads/),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Comparison unavailable")).toBeInTheDocument();
+    expect(screen.getByText(/Unable to load base snapshot 'main'/)).toBeInTheDocument();
     expect(screen.queryByText("No calibration differences detected")).not.toBeInTheDocument();
   });
 
   it("sorts missing numeric metrics after present values even in ascending order", () => {
-    const { readings, matrix } = loadRealDataset();
+    const { readings, matrix } = loadFixedDataset();
     const mutated: RawPublishedReadings = JSON.parse(JSON.stringify(readings));
-    // Keep only one case with 3 cells where one cell lacks e2e metric
     const c1 = mutated.cells.filter((c) => c.cell_id.startsWith("e2e_c1_dense_coloc/")).slice(0, 3);
     c1[0].gated.request_e2e_time_ms = { relative_error: 0.08, status: "PASS" };
     delete c1[1].gated.request_e2e_time_ms;
@@ -181,9 +221,7 @@ describe("Track A calibration views", () => {
     );
 
     const e2eHeader = screen.getByText("E2E");
-    // 1st click: desc -> 8%, 2%, null
     fireEvent.click(e2eHeader);
-    // 2nd click: asc -> 2%, 8%, null (null stays last!)
     fireEvent.click(e2eHeader);
 
     const bodyRows = Array.from(container.querySelectorAll("tbody tr")).slice(1);

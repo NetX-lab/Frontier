@@ -74,10 +74,11 @@ describe("Track B ExplorerView", () => {
               cdfs: { ttft: [[100, 0], [120, 50], [210, 100]], tpot: [[15, 0], [18, 50], [24, 100]] },
               stats: {},
               breakdown: {
-                ttft: { ttft_prefill_only: 80, ttft_kv_transfer: 20, ttft_decode_first_token: 20 },
+                ttft: { request_first_scheduling_delay: 20, ttft_prefill_only: 100 },
+                client_ttft: { ttft: 120, ttft_kv_transfer: 15, client_ttft_decode_handoff: 10 },
                 tpot: { tpot_computation: 15, tpot_transfer: 3 },
               },
-              available_columns: ["ttft", "tpot"],
+              available_columns: ["ttft", "client_ttft", "tpot"],
             }),
             { status: 200 },
           );
@@ -493,5 +494,28 @@ describe("Track B ExplorerView", () => {
       expect(countMatching("/api/pareto")).toBe(2);
       expect(countMatching("/requests?")).toBe(2);
     });
+  });
+
+  it("renders prefill-bounded TTFT breakdown heading and separate Client TTFT CDF option", async () => {
+    render(
+      <ExplorerView
+        runs={MOCK_RUNS}
+        selectedRunIds={["moe_coloc_run"]}
+        onSelectRuns={() => {}}
+        onRefresh={() => {}}
+        onOpenStudio={() => {}}
+        resolvedTheme="light"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/TTFT Breakdown \(Arrival → Prefill Completion\) & Client TTFT/i),
+      ).toBeInTheDocument();
+    });
+    const cdfSelect = screen.getByLabelText("CDF metric") as HTMLSelectElement;
+    const optionValues = Array.from(cdfSelect.options).map((o) => o.value);
+    expect(optionValues).toContain("ttft");
+    expect(optionValues).toContain("client_ttft");
   });
 });

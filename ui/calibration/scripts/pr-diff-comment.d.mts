@@ -1,5 +1,5 @@
 export function generatePrDiffMarkdown(
-  baseReadings: unknown,
+  baseReadings: unknown | null | undefined,
   headReadings: unknown,
-  opts?: { prNumber?: string; sha?: string; previewUrl?: string },
+  opts?: { prNumber?: string; sha?: string; previewUrl?: string; baseRef?: string },
 ): string;

@@ -47,8 +47,29 @@ function fmtPct(v) {
 }
 
 export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
-  const { prNumber = "0", sha = "head", previewUrl = "" } = opts;
-  const baseMap = new Map((baseReadings?.cells ?? []).map((c) => [c.cell_id, c]));
+  const { prNumber = "0", sha = "head", previewUrl = "", baseRef = "main" } = opts;
+  const deepLink = previewUrl
+    ? `${previewUrl.replace(/\/+$/, "")}/?tab=diff&base=main&head=pr-${prNumber}&v=${sha}`
+    : `?tab=diff&base=main&head=pr-${prNumber}&v=${sha}`;
+
+  const headPass = (headReadings?.cells ?? []).filter((c) => c.verdict === "PASS").length;
+  const headTotal = (headReadings?.cells ?? []).length;
+
+  if (!baseReadings || !Array.isArray(baseReadings.cells)) {
+    const unavailableLines = [
+      "<!-- frontier-calibration-pr-preview -->",
+      `### Frontier E2E Calibration Accuracy Preview (\`${sha}\`)`,
+      "",
+      `- **Claimed Cells:** ${headPass}/${headTotal} PASS`,
+      `- **Comparison Status:** Unavailable — base calibration readings (\`${baseRef}\`) were not found.`,
+      `- **Interactive Dashboard:** [Open PR #${prNumber} Calibration Preview](${deepLink})`,
+      "",
+      `Base comparison is unavailable because \`published_readings.json\` could not be loaded from \`${baseRef}\`. No diff claims are made.`,
+    ];
+    return unavailableLines.join("\n") + "\n";
+  }
+
+  const baseMap = new Map((baseReadings.cells ?? []).map((c) => [c.cell_id, c]));
   const headMap = new Map((headReadings?.cells ?? []).map((c) => [c.cell_id, c]));
   const allIds = Array.from(new Set([...baseMap.keys(), ...headMap.keys()]));
 
@@ -71,6 +92,17 @@ export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
     const delta = bp !== null && hp !== null ? hp - bp : null;
     const { maxIncrease, maxDecrease } = metricDeltaExtremes(b, h);
 
+    const baseKeys = new Set(Object.keys(b?.gated ?? {}));
+    const headKeys = new Set(Object.keys(h?.gated ?? {}));
+    const removedMetrics = b && h ? Array.from(baseKeys).filter((k) => !headKeys.has(k)).sort() : [];
+    const addedMetrics = b && h ? Array.from(headKeys).filter((k) => !baseKeys.has(k)).sort() : [];
+    const baseCoverage = b?.coverage?.class ?? null;
+    const headCoverage = h?.coverage?.class ?? null;
+    const coverageChanged = Boolean(b && h && baseCoverage !== headCoverage);
+    const coverageRegressed = Boolean(
+      b && h && baseCoverage === "in_profile" && headCoverage === "outside_profile",
+    );
+
     let category = "UNCHANGED";
     if (!b && h) category = "CELL_ADDED";
     else if (b && !h) category = "CELL_REMOVED";
@@ -81,7 +113,9 @@ export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
       ((delta !== null && delta > 0.01) || (maxIncrease !== null && maxIncrease > 0.01))
     )
       category = "REGRESSION";
-    else if (b.verdict !== h.verdict) category = "STATUS_CHANGE";
+    else if (removedMetrics.length > 0 || coverageRegressed) category = "REGRESSION";
+    else if (b.verdict !== h.verdict || coverageChanged || addedMetrics.length > 0)
+      category = "STATUS_CHANGE";
     else if (
       (delta !== null && delta >= DRIFT_THRESHOLD) ||
       (maxIncrease !== null && maxIncrease >= DRIFT_THRESHOLD)
@@ -107,6 +141,17 @@ export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
               ? maxDecrease
               : delta;
 
+    const notes = [];
+    if (coverageChanged) {
+      notes.push(`coverage: ${baseCoverage ?? "∅"} → ${headCoverage ?? "∅"}`);
+    }
+    if (removedMetrics.length > 0) {
+      notes.push(`removed metrics: ${removedMetrics.join(", ")}`);
+    }
+    if (addedMetrics.length > 0) {
+      notes.push(`added metrics: ${addedMetrics.join(", ")}`);
+    }
+
     counts[category] += 1;
     if (category !== "UNCHANGED") {
       rows.push({
@@ -117,6 +162,7 @@ export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
         basePeak: bp,
         headPeak: hp,
         delta: sortDelta,
+        notes: notes.join("; "),
       });
     }
   }
@@ -126,13 +172,6 @@ export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
     if (c !== 0) return c;
     return Math.abs(b.delta ?? 0) - Math.abs(a.delta ?? 0);
   });
-
-  const deepLink = previewUrl
-    ? `${previewUrl.replace(/\/+$/, "")}/?tab=diff&base=main&head=pr-${prNumber}&v=${sha}`
-    : `?tab=diff&base=main&head=pr-${prNumber}&v=${sha}`;
-
-  const headPass = (headReadings?.cells ?? []).filter((c) => c.verdict === "PASS").length;
-  const headTotal = (headReadings?.cells ?? []).length;
 
   const lines = [
     "<!-- frontier-calibration-pr-preview -->",
@@ -145,15 +184,17 @@ export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
   ];
 
   if (rows.length === 0) {
-    lines.push("No calibration regressions or accuracy deltas (≥0.5%) detected relative to `main`.");
+    lines.push(
+      `No calibration regressions, coverage changes, removed metrics, or accuracy deltas (≥0.5%) detected relative to \`${baseRef}\`.`,
+    );
   } else {
-    lines.push("| Category | Cell ID | Verdict | Base Peak | Head Peak | Delta |");
-    lines.push("| :--- | :--- | :--- | ---: | ---: | ---: |");
+    lines.push("| Category | Cell ID | Verdict | Base Peak | Head Peak | Delta | Details |");
+    lines.push("| :--- | :--- | :--- | ---: | ---: | ---: | :--- |");
     for (const r of rows) {
       const deltaStr =
         r.delta === null ? "—" : `${r.delta >= 0 ? "+" : ""}${(r.delta * 100).toFixed(2)}%`;
       lines.push(
-        `| \`${r.category}\` | \`${r.cellId}\` | ${r.baseVerdict} → ${r.headVerdict} | ${fmtPct(r.basePeak)} | ${fmtPct(r.headPeak)} | ${deltaStr} |`,
+        `| \`${r.category}\` | \`${r.cellId}\` | ${r.baseVerdict} → ${r.headVerdict} | ${fmtPct(r.basePeak)} | ${fmtPct(r.headPeak)} | ${deltaStr} | ${r.notes || "—"} |`,
       );
     }
   }
@@ -175,12 +216,20 @@ const isMain =
 
 if (isMain) {
   const args = parseCliArgs(process.argv.slice(2));
-  const base = JSON.parse(fs.readFileSync(args.base, "utf8"));
+  let base = null;
+  if (args.base && fs.existsSync(args.base)) {
+    try {
+      base = JSON.parse(fs.readFileSync(args.base, "utf8"));
+    } catch {
+      base = null;
+    }
+  }
   const head = JSON.parse(fs.readFileSync(args.head, "utf8"));
   const md = generatePrDiffMarkdown(base, head, {
     prNumber: args.pr ?? "0",
     sha: args.sha ?? "head",
     previewUrl: args["preview-url"] ?? "",
+    baseRef: args["base-ref"] ?? "main",
   });
   if (args.output) {
     fs.writeFileSync(args.output, md);

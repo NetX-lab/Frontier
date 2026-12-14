@@ -23,10 +23,8 @@ _BATCH_CSV_RE = re.compile(r"^(?P<role>[a-z0-9_]+)_batch_metrics\.csv$")
 _SLUG_RE = re.compile(r"[^a-zA-Z0-9._-]+")
 
 _TTFT_BREAKDOWN_COLS = (
-    "ttft_prefill_only",
-    "ttft_kv_transfer",
-    "ttft_decode_first_token",
     "request_first_scheduling_delay",
+    "ttft_prefill_only",
 )
 _TPOT_BREAKDOWN_COLS = (
     "tpot_computation",
@@ -221,6 +219,7 @@ class RunIndexer:
             "memory_utilization_percent": sys_metrics.get("memory_utilization_percent") or {},
             "has_request_metrics": (run_dir / "request_metrics.csv").is_file(),
             "has_chrome_trace": (run_dir / "chrome_trace.json").is_file(),
+            "has_runtime_timeline": (run_dir / "runtime_timeline.jsonl").is_file(),
             "available_series": available_series,
         }
         return _IndexedRun(
@@ -310,7 +309,7 @@ class RunIndexer:
         except (pd.errors.EmptyDataError, pd.errors.ParserError, OSError, ValueError):
             return {"run_id": run_id, "cdfs": {}, "stats": {}, "breakdown": {}, "available_columns": []}
         numeric_cols = [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c])]
-        target_metrics = metrics or ["ttft", "tpot", "request_e2e_time"]
+        target_metrics = metrics or ["ttft", "client_ttft", "tpot", "request_e2e_time"]
 
         cdfs: dict[str, list[list[float]]] = {}
         stats: dict[str, dict[str, float | None]] = {}
@@ -344,20 +343,74 @@ class RunIndexer:
                         res[c] = round(float(vals.mean()), 4)
             return res
 
-        ttft_breakdown = mean_of(_TTFT_BREAKDOWN_COLS)
-        # In Frontier metrics_store.py, ttft_decode_first_token is defined as the
-        # residual (ttft - ttft_prefill_only - ttft_kv_transfer), which ALREADY
-        # includes request_first_scheduling_delay. Compute non-overlapping residual
-        # so stacked attribution sums cleanly to mean TTFT without double-counting.
-        if "ttft_decode_first_token" in df.columns:
-            dec_s = pd.to_numeric(df["ttft_decode_first_token"], errors="coerce").fillna(0.0)
-            if "request_first_scheduling_delay" in df.columns:
-                sched_s = pd.to_numeric(df["request_first_scheduling_delay"], errors="coerce").fillna(0.0)
-                residual_s = (dec_s - sched_s).clip(lower=0.0)
-            else:
-                residual_s = dec_s.clip(lower=0.0)
-            if len(residual_s) > 0:
-                ttft_breakdown["ttft_decode_residual"] = round(float(residual_s.mean()), 4)
+        # Frontier defines `ttft` as arrival -> prefill completion:
+        #   ttft == request_first_scheduling_delay + ttft_prefill_only (+ any residual).
+        # KV cache transfer occurs AFTER prefill completion and belongs to `client_ttft`
+        # (arrival -> first emitted decode token), never stacked into `ttft`.
+        ttft_breakdown: dict[str, float] = {}
+        if "ttft" in df.columns:
+            ttft_s = pd.to_numeric(df["ttft"], errors="coerce")
+            valid_ttft = ttft_s.notna()
+            if valid_ttft.any():
+                total_ttft = ttft_s[valid_ttft].clip(lower=0.0)
+                if "request_first_scheduling_delay" in df.columns:
+                    sched_raw = pd.to_numeric(
+                        df.loc[valid_ttft, "request_first_scheduling_delay"],
+                        errors="coerce",
+                    ).fillna(0.0).clip(lower=0.0)
+                else:
+                    sched_raw = pd.Series(0.0, index=total_ttft.index)
+                if "ttft_prefill_only" in df.columns:
+                    prefill_raw = pd.to_numeric(
+                        df.loc[valid_ttft, "ttft_prefill_only"],
+                        errors="coerce",
+                    ).fillna(0.0).clip(lower=0.0)
+                else:
+                    prefill_raw = pd.Series(0.0, index=total_ttft.index)
+
+                sched_part = np.minimum(sched_raw, total_ttft)
+                prefill_part = np.minimum(prefill_raw, (total_ttft - sched_part).clip(lower=0.0))
+                other_part = (total_ttft - sched_part - prefill_part).clip(lower=0.0)
+
+                ttft_breakdown = {
+                    "request_first_scheduling_delay": round(float(sched_part.mean()), 4),
+                    "ttft_prefill_only": round(float(prefill_part.mean()), 4),
+                }
+                other_mean = round(float(other_part.mean()), 4)
+                if other_mean > 0.0:
+                    ttft_breakdown["ttft_other"] = other_mean
+        else:
+            ttft_breakdown = mean_of(_TTFT_BREAKDOWN_COLS)
+
+        # Separate non-overlapping breakdown for `client_ttft` (PD arrival -> 1st decode token)
+        client_ttft_breakdown: dict[str, float] = {}
+        if "client_ttft" in df.columns:
+            client_s = pd.to_numeric(df["client_ttft"], errors="coerce")
+            valid_client = client_s.notna()
+            if valid_client.any():
+                total_client = client_s[valid_client].clip(lower=0.0)
+                if "ttft" in df.columns:
+                    ttft_raw = pd.to_numeric(
+                        df.loc[valid_client, "ttft"], errors="coerce"
+                    ).fillna(0.0).clip(lower=0.0)
+                else:
+                    ttft_raw = pd.Series(0.0, index=total_client.index)
+                if "ttft_kv_transfer" in df.columns:
+                    kv_raw = pd.to_numeric(
+                        df.loc[valid_client, "ttft_kv_transfer"], errors="coerce"
+                    ).fillna(0.0).clip(lower=0.0)
+                else:
+                    kv_raw = pd.Series(0.0, index=total_client.index)
+
+                ttft_part = np.minimum(ttft_raw, total_client)
+                kv_part = np.minimum(kv_raw, (total_client - ttft_part).clip(lower=0.0))
+                decode_handoff = (total_client - ttft_part - kv_part).clip(lower=0.0)
+
+                client_ttft_breakdown = {
+                    "ttft": round(float(ttft_part.mean()), 4),
+                    "ttft_kv_transfer": round(float(kv_part.mean()), 4),
+                    "client_ttft_decode_handoff": round(float(decode_handoff.mean()), 4),
+                }
 
         return {
             "run_id": run_id,
@@ -365,6 +418,7 @@ class RunIndexer:
             "stats": stats,
             "breakdown": {
                 "ttft": ttft_breakdown,
+                "client_ttft": client_ttft_breakdown,
                 "tpot": mean_of(_TPOT_BREAKDOWN_COLS),
             },
             "available_columns": numeric_cols,
@@ -750,3 +804,9 @@ class RunIndexer:
         except ValueError:
             return None
         return csv_path
+
+    def resolve_run_dir(self, run_id: str) -> Path:
+        run = self._get(run_id)
+        resolved = run.path.resolve()
+        resolved.relative_to(self.outputs_dir)
+        return resolved

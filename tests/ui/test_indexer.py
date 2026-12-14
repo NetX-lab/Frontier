@@ -22,6 +22,7 @@ def _write_synthetic_run(
     with_batch_csv: bool = False,
     with_util_csv: bool = False,
     with_trace: bool = False,
+    include_client_ttft: bool = False,
 ) -> None:
     run_dir.mkdir(parents=True, exist_ok=True)
     sys_metrics = {
@@ -71,16 +72,25 @@ def _write_synthetic_run(
         json.dumps({"sys_arch": sys_arch, "simulation_mode": "online", "seed": 42})
     )
 
+    # Mirror Frontier's canonical request_metrics.csv semantics:
+    # ttft = request_first_scheduling_delay + ttft_prefill_only (ends at prefill completion).
+    # ttft_kv_transfer occurs AFTER prefill completion (belongs to client_ttft in PDD).
+    client_col = ",client_ttft" if include_client_ttft else ""
     header = (
-        "Request Id,ttft,ttft_prefill_only,ttft_kv_transfer,ttft_decode_first_token,"
+        f"Request Id,ttft{client_col},ttft_prefill_only,ttft_kv_transfer,ttft_decode_first_token,"
         "request_first_scheduling_delay,tpot,tpot_computation,tpot_transfer,"
         "request_e2e_time,request_num_prefill_tokens,request_num_decode_tokens\n"
     )
     rows = []
     for idx, (ttft, tpot) in enumerate(zip(ttft_values, tpot_values)):
+        sched = round(min(5.0, ttft * 0.2), 4)
+        prefill = round(ttft - sched, 4)
+        kv_tx = 12.0 if sys_arch != "co-location" else 0.0
+        legacy_dec = max(0.0, ttft - prefill - kv_tx)
+        client_val = f",{round(ttft + kv_tx + 8.0, 4)}" if include_client_ttft else ""
         rows.append(
-            f"{idx},{ttft},{ttft * 0.6},{ttft * 0.25},{ttft * 0.15},"
-            f"5.0,{tpot},{tpot * 0.8},{tpot * 0.2},{ttft + tpot * 16},256,16\n"
+            f"{idx},{ttft}{client_val},{prefill},{kv_tx},{legacy_dec},"
+            f"{sched},{tpot},{tpot * 0.8},{tpot * 0.2},{ttft + tpot * 16},256,16\n"
         )
     (run_dir / "request_metrics.csv").write_text(header + "".join(rows))
 
@@ -123,25 +133,95 @@ def _write_synthetic_run(
         (run_dir / "chrome_trace.json").write_text(json.dumps({"traceEvents": []}))
 
 
-def test_indexer_scans_real_frontier_outputs():
-    if not REAL_OUTPUTS.exists():
-        pytest.skip("outputs/ directory not present")
-    indexer = RunIndexer(REAL_OUTPUTS)
+def test_indexer_scans_generated_runs_across_all_three_architectures(tmp_path: Path):
+    """Generate temporary runs across all 3 architectures (never assuming local outputs/)
+    and assert non-overlapping TTFT and client_ttft breakdowns sum exactly to reported means."""
+    _write_synthetic_run(
+        tmp_path / "coloc_2req",
+        sys_arch="co-location",
+        model_name="llama2_7b_dense_example",
+        cluster_configs=_monolithic_cluster(),
+        ttft_values=[100.0, 140.0],
+        tpot_values=[10.0, 14.0],
+    )
+    _write_synthetic_run(
+        tmp_path / "pdd_2req",
+        sys_arch="pd-disaggregation",
+        model_name="llama2_7b_dense_example",
+        cluster_configs={
+            "PREFILL": {
+                "num_replicas": 1,
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 1, "MOE_TP": 1, "MOE_EP": 1},
+                "model_name": "llama2_7b_dense_example",
+                "device_type": "H200",
+            },
+            "DECODE": {
+                "num_replicas": 1,
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 1, "MOE_TP": 1, "MOE_EP": 1},
+                "model_name": "llama2_7b_dense_example",
+                "device_type": "H200",
+            },
+        },
+        ttft_values=[1.10, 1.374],
+        tpot_values=[2.0, 2.5],
+        include_client_ttft=True,
+    )
+    _write_synthetic_run(
+        tmp_path / "pdaf_2req",
+        sys_arch="pd-af-disaggregation",
+        model_name="Qwen3-30B-A3B",
+        cluster_configs={
+            "PREFILL": {
+                "num_replicas": 1,
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "MOE_TP": 1, "MOE_EP": 2},
+                "model_name": "Qwen3-30B-A3B",
+                "device_type": "H200",
+            },
+            "DECODE_ATTN": {
+                "num_replicas": 1,
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "MOE_TP": 1, "MOE_EP": 1},
+                "model_name": "Qwen3-30B-A3B",
+                "device_type": "H200",
+            },
+            "DECODE_FFN": {
+                "num_replicas": 1,
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 1, "MOE_TP": 2, "MOE_EP": 2},
+                "model_name": "Qwen3-30B-A3B",
+                "device_type": "H200",
+            },
+        },
+        ttft_values=[320.0, 396.0],
+        tpot_values=[11.0, 13.0],
+    )
+
+    indexer = RunIndexer(tmp_path)
     runs = indexer.list_runs()
-    assert len(runs) >= 1
-    coloc = [r for r in runs if r["sys_arch"] == "co-location" and r["has_request_metrics"]]
-    assert coloc, "expected a co-location run with request metrics"
-    first = coloc[0]
-    assert "/" not in first["run_id"]
-    assert first["sys_arch"] == "co-location"
+    assert len(runs) == 3
 
-    summary = indexer.get_run_summary(first["run_id"])
-    assert summary["system_metrics"]["ttft_statistics"]["count"] == 2
-    assert "batch_tokens" in summary["available_series"]
+    for rid in ("coloc_2req", "pdd_2req", "pdaf_2req"):
+        summary = indexer.get_run_summary(rid)
+        assert summary["system_metrics"]["ttft_statistics"]["count"] == 2
+        assert "batch_tokens" in summary["available_series"]
 
-    series = indexer.query_series(run_ids=[first["run_id"]], metric="batch_tokens")
-    assert len(series["series"]) >= 1
-    assert len(series["series"][0]["points"]) > 0
+        series = indexer.query_series(run_ids=[rid], metric="batch_tokens")
+        assert len(series["series"]) >= 1
+        assert len(series["series"][0]["points"]) > 0
+
+        cdf = indexer.get_cdf(rid)
+        ttft_mean = cdf["stats"]["ttft"]["mean"]
+        ttft_b = cdf["breakdown"]["ttft"]
+        # KV transfer must NEVER be stacked inside ttft (ttft ends at prefill completion)
+        assert "ttft_kv_transfer" not in ttft_b
+        assert "ttft_decode_first_token" not in ttft_b
+        assert pytest.approx(sum(ttft_b.values()), abs=1e-3) == ttft_mean
+
+        if rid == "pdd_2req":
+            client_mean = cdf["stats"]["client_ttft"]["mean"]
+            client_b = cdf["breakdown"]["client_ttft"]
+            assert client_b["ttft_kv_transfer"] > 0
+            assert pytest.approx(sum(client_b.values()), abs=1e-3) == client_mean
+        else:
+            assert cdf["breakdown"]["client_ttft"] == {}
 
 
 def test_indexer_multi_arch_cdf_pareto_and_utilization(tmp_path: Path):
@@ -207,9 +287,10 @@ def test_indexer_multi_arch_cdf_pareto_and_utilization(tmp_path: Path):
     assert pdd_runs[0]["total_gpus"] == 6  # 1*2 + 2*2
     assert pdd_runs[0]["has_chrome_trace"] is True
 
-    cdf = indexer.get_cdf(pdd_id, ["ttft", "tpot"])
+    cdf = indexer.get_cdf(pdd_id, ["ttft", "client_ttft", "tpot"])
     assert len(cdf["cdfs"]["ttft"]) == 101
-    assert cdf["breakdown"]["ttft"]["ttft_kv_transfer"] > 0
+    assert "ttft_kv_transfer" not in cdf["breakdown"]["ttft"]
+    assert pytest.approx(sum(cdf["breakdown"]["ttft"].values()), abs=1e-3) == cdf["stats"]["ttft"]["mean"]
 
     reqs = indexer.get_requests(pdd_id, page=1, page_size=2, sort_by="ttft", order="desc")
     assert reqs["total"] == 4
@@ -252,12 +333,13 @@ def test_indexer_non_overlapping_ttft_breakdown_and_distinct_lanes(tmp_path: Pat
         with_util_csv=True,
     )
     # Write a request_metrics.csv mirroring real Frontier semantics where
-    # ttft_decode_first_token == ttft - prefill - kv_transfer (includes scheduling delay)
+    # ttft == request_first_scheduling_delay + ttft_prefill_only (ends at prefill completion)
+    # and client_ttft adds post-prefill KV transfer + decode handoff.
     (run_dir / "request_metrics.csv").write_text(
-        "Request Id,ttft,ttft_prefill_only,ttft_kv_transfer,ttft_decode_first_token,"
+        "Request Id,ttft,client_ttft,ttft_prefill_only,ttft_kv_transfer,ttft_decode_first_token,"
         "request_first_scheduling_delay,tpot,tpot_computation,tpot_transfer,request_e2e_time\n"
-        "0,100.0,60.0,10.0,30.0,20.0,15.0,12.0,3.0,340.0\n"
-        "1,200.0,100.0,20.0,80.0,80.0,20.0,16.0,4.0,520.0\n"
+        "0,100.0,125.0,80.0,15.0,5.0,20.0,15.0,12.0,3.0,340.0\n"
+        "1,200.0,245.0,120.0,25.0,55.0,80.0,20.0,16.0,4.0,520.0\n"
     )
     # Add second utilization CSV (full_stage_world) + multi-lane ledger
     plot_dir = run_dir / "plots" / "monolithic"
@@ -287,16 +369,20 @@ def test_indexer_non_overlapping_ttft_breakdown_and_distinct_lanes(tmp_path: Pat
     runs = indexer.list_runs()
     assert runs[0]["total_gpus"] == 8  # PP=2 * max(2*2, 1*4)
 
-    cdf = indexer.get_cdf("dp2_run", ["ttft"])
+    cdf = indexer.get_cdf("dp2_run", ["ttft", "client_ttft"])
     b = cdf["breakdown"]["ttft"]
-    # Mean TTFT = 150.0; prefill=80, kv=15, sched=50, residual=(10+0)/2=5 -> sum == 150.0
-    assert pytest.approx(
-        b["ttft_prefill_only"]
-        + b["ttft_kv_transfer"]
-        + b["request_first_scheduling_delay"]
-        + b["ttft_decode_residual"],
-        abs=1e-3,
-    ) == 150.0
+    # Mean TTFT = 150.0; sched=50, prefill=100 -> sum == 150.0 (no KV transfer stacked in TTFT)
+    assert "ttft_kv_transfer" not in b
+    assert pytest.approx(sum(b.values()), abs=1e-3) == 150.0
+    assert pytest.approx(b["request_first_scheduling_delay"], abs=1e-3) == 50.0
+    assert pytest.approx(b["ttft_prefill_only"], abs=1e-3) == 100.0
+
+    # Separate client_ttft breakdown: mean=185.0 == ttft(150) + kv(20) + decode_handoff(15)
+    cb = cdf["breakdown"]["client_ttft"]
+    assert pytest.approx(sum(cb.values()), abs=1e-3) == 185.0
+    assert pytest.approx(cb["ttft"], abs=1e-3) == 150.0
+    assert pytest.approx(cb["ttft_kv_transfer"], abs=1e-3) == 20.0
+    assert pytest.approx(cb["client_ttft_decode_handoff"], abs=1e-3) == 15.0
 
     # Utilization CSVs must have distinct lane labels (local_0 vs full_stage_world)
     mem_series = indexer.query_series(run_ids=["dp2_run"], metric="memory_usage_percent")

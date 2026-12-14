@@ -16,10 +16,11 @@ import type {
   StudioSchemaResponse,
 } from "./api/client";
 import { ExplorerView } from "./views/ExplorerView";
+import { LiveRuntimeView } from "./views/LiveRuntimeView";
 import { ConfigStudioView } from "./views/ConfigStudioView";
 import { RunMonitorView } from "./views/RunMonitorView";
 
-type StudioTab = "explorer" | "studio" | "monitor";
+type StudioTab = "explorer" | "runtime" | "studio" | "monitor";
 
 export const App: React.FC = () => {
   const { mode, resolvedTheme, setMode } = useThemeMode();
@@ -71,7 +72,10 @@ export const App: React.FC = () => {
   }, [jobs, loadRunsAndJobs]);
 
   const activeTab: StudioTab =
-    query.tab === "explorer" || query.tab === "studio" || query.tab === "monitor"
+    query.tab === "explorer" ||
+    query.tab === "runtime" ||
+    query.tab === "studio" ||
+    query.tab === "monitor"
       ? query.tab
       : "explorer";
 
@@ -104,6 +108,10 @@ export const App: React.FC = () => {
     updateQuery({ tab: "explorer", runs: matched ? matched.run_id : runId });
   };
 
+  const handleOpenLiveRuntime = (jobId: string) => {
+    updateQuery({ tab: "runtime", job: jobId });
+  };
+
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <TopBar
@@ -133,13 +141,23 @@ export const App: React.FC = () => {
             badge: String(runs.length),
           },
           {
+            id: "runtime",
+            label: "2. Live Runtime",
+            badge:
+              health && health.active_jobs > 0
+                ? `${health.active_jobs} LIVE`
+                : runs.filter((r) => r.has_runtime_timeline).length > 0
+                  ? String(runs.filter((r) => r.has_runtime_timeline).length)
+                  : undefined,
+          },
+          {
             id: "studio",
-            label: "2. Preset & Config Studio",
+            label: "3. Preset & Config Studio",
             badge: presets.length > 0 ? String(presets.length) : undefined,
           },
           {
             id: "monitor",
-            label: "3. Run Monitor & History",
+            label: "4. Run Monitor & History",
             badge: jobs.length > 0 ? String(jobs.length) : undefined,
           },
         ]}
@@ -185,6 +203,19 @@ export const App: React.FC = () => {
               />
             )}
 
+            {activeTab === "runtime" && (
+              <LiveRuntimeView
+                jobs={jobs}
+                runs={runs}
+                selectedJobId={query.job || null}
+                selectedRunId={selectedRunIds[0] || null}
+                onSelectJob={(job) => updateQuery({ job, runs: "" })}
+                onSelectRun={(runId) => updateQuery({ runs: runId, job: "" })}
+                onOpenStudio={() => updateQuery({ tab: "studio" })}
+                resolvedTheme={resolvedTheme}
+              />
+            )}
+
             {activeTab === "studio" && (
               <ConfigStudioView
                 schema={schema}
@@ -201,6 +232,7 @@ export const App: React.FC = () => {
                 onSelectJob={(job) => updateQuery({ job })}
                 onCancelJob={handleCancelJob}
                 onInspectRun={handleInspectRun}
+                onOpenLiveRuntime={handleOpenLiveRuntime}
               />
             )}
           </>

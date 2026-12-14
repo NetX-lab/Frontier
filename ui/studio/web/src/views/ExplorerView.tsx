@@ -79,7 +79,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
   const [primaryMetric, setPrimaryMetric] = useState("batch_tokens");
   const [secondaryMetric, setSecondaryMetric] = useState("stage_execution_time_ms");
   const [maxPoints, setMaxPoints] = useState(500);
-  const [cdfMetric, setCdfMetric] = useState<"ttft" | "tpot" | "request_e2e_time">("ttft");
+  const [cdfMetric, setCdfMetric] = useState<"ttft" | "client_ttft" | "tpot" | "request_e2e_time">("ttft");
 
   const [paretoX, setParetoX] = useState("tokens_per_second_per_gpu");
   const [paretoY, setParetoY] = useState("ttft_p50");
@@ -349,22 +349,58 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
 
   const breakdownOption = useMemo(() => {
     const runIds = Object.keys(cdfsByRun);
-    const getVal = (rid: string, key: string): number => {
+    const getTtftVal = (rid: string, key: string): number => {
       const b = cdfsByRun[rid]?.breakdown.ttft ?? {};
-      if (key === "ttft_decode_residual") {
-        if (typeof b.ttft_decode_residual === "number") return b.ttft_decode_residual;
-        const legacy = b.ttft_decode_first_token ?? 0;
-        const sched = b.request_first_scheduling_delay ?? 0;
-        return Math.max(0, legacy - sched);
-      }
       return b[key] ?? 0;
     };
-    const parts = [
-      { key: "ttft_prefill_only", label: "TTFT Prefill", color: "#2563eb" },
-      { key: "ttft_kv_transfer", label: "TTFT KV Transfer", color: "#d97706" },
-      { key: "request_first_scheduling_delay", label: "Scheduling Delay", color: "#dc2626" },
-      { key: "ttft_decode_residual", label: "TTFT Residual / 1st Decode", color: "#7c3aed" },
+    const getClientVal = (rid: string, key: string): number => {
+      const b = cdfsByRun[rid]?.breakdown.client_ttft ?? {};
+      return b[key] ?? 0;
+    };
+
+    const hasOther = runIds.some((rid) => getTtftVal(rid, "ttft_other") > 0);
+    const hasClientTtft = runIds.some((rid) => {
+      const c = cdfsByRun[rid]?.breakdown.client_ttft;
+      return Boolean(c && Object.keys(c).length > 0);
+    });
+
+    const ttftParts = [
+      { key: "request_first_scheduling_delay", label: "TTFT · Scheduling Delay", color: "#dc2626" },
+      { key: "ttft_prefill_only", label: "TTFT · Prefill Execution", color: "#2563eb" },
+      ...(hasOther
+        ? [{ key: "ttft_other", label: "TTFT · Prefill Residual", color: "#94a3b8" }]
+        : []),
     ];
+
+    const series: Array<Record<string, unknown>> = ttftParts.map((p) => ({
+      name: p.label,
+      type: "bar",
+      stack: "ttft",
+      itemStyle: { color: p.color },
+      data: runIds.map((rid) => Number(getTtftVal(rid, p.key).toFixed(2))),
+    }));
+
+    if (hasClientTtft) {
+      const clientParts = [
+        { key: "ttft", label: "Client TTFT · Prefill (TTFT)", color: "#0284c7" },
+        { key: "ttft_kv_transfer", label: "Client TTFT · KV Transfer", color: "#d97706" },
+        { key: "client_ttft_decode_handoff", label: "Client TTFT · Decode Handoff", color: "#7c3aed" },
+      ];
+      for (const cp of clientParts) {
+        series.push({
+          name: cp.label,
+          type: "bar",
+          stack: "client_ttft",
+          itemStyle: { color: cp.color },
+          data: runIds.map((rid) => {
+            const c = cdfsByRun[rid]?.breakdown.client_ttft;
+            if (!c || Object.keys(c).length === 0) return null;
+            return Number(getClientVal(rid, cp.key).toFixed(2));
+          }),
+        });
+      }
+    }
+
     return {
       tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
       legend: { bottom: 2, type: "scroll", textStyle: { fontSize: 11 } },
@@ -375,13 +411,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
         axisLabel: { fontSize: 10.5, interval: 0, rotate: runIds.length > 3 ? 14 : 0 },
       },
       yAxis: { type: "value", name: "Mean ms", nameGap: 14 },
-      series: parts.map((p) => ({
-        name: p.label,
-        type: "bar",
-        stack: "ttft",
-        itemStyle: { color: p.color },
-        data: runIds.map((rid) => Number(getVal(rid, p.key).toFixed(2))),
-      })),
+      series,
     };
   }, [cdfsByRun]);
 
@@ -685,7 +715,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(440px, 1fr))", gap: 16 }}>
         <section className="fr-card" style={{ padding: "14px 16px" }}>
           <h3 style={{ margin: "0 0 8px", fontSize: 13.5, fontWeight: 700 }}>
-            Decomposed TTFT Bottleneck Attribution (Prefill vs KV Transfer vs Wait)
+            TTFT Breakdown (Arrival → Prefill Completion) &amp; Client TTFT
           </h3>
           <EChartPanel option={breakdownOption} height={280} resolvedTheme={resolvedTheme} />
         </section>
@@ -697,9 +727,12 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
               aria-label="CDF metric"
               className="fr-select"
               value={cdfMetric}
-              onChange={(e) => setCdfMetric(e.target.value as "ttft" | "tpot" | "request_e2e_time")}
+              onChange={(e) =>
+                setCdfMetric(e.target.value as "ttft" | "client_ttft" | "tpot" | "request_e2e_time")
+              }
             >
               <option value="ttft">TTFT (ms)</option>
+              <option value="client_ttft">Client TTFT (ms)</option>
               <option value="tpot">TPOT (ms)</option>
               <option value="request_e2e_time">E2E Latency (ms)</option>
             </select>
@@ -812,7 +845,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
                   setReqPage(1);
                 }}
               >
-                {["Request Id", "ttft", "tpot", "request_e2e_time", "ttft_kv_transfer"]
+                {["Request Id", "ttft", "client_ttft", "tpot", "request_e2e_time", "ttft_kv_transfer"]
                   .filter((c) => requestsData.columns.includes(c))
                   .map((c) => (
                     <option key={c} value={c}>
@@ -848,6 +881,8 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
                   {[
                     "Request Id",
                     "ttft",
+                    "client_ttft",
+                    "request_first_scheduling_delay",
                     "ttft_prefill_only",
                     "ttft_kv_transfer",
                     "tpot",
@@ -869,6 +904,8 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
                     {[
                       "Request Id",
                       "ttft",
+                      "client_ttft",
+                      "request_first_scheduling_delay",
                       "ttft_prefill_only",
                       "ttft_kv_transfer",
                       "tpot",

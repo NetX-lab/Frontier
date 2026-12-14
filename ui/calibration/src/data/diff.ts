@@ -45,6 +45,10 @@ function classifyCellDiff(
   head: NormalizedCell | undefined,
   peakDelta: number | null,
   metricDeltas: Array<{ metric: string; base: number | null; head: number | null; delta: number | null }>,
+  removedMetrics: string[],
+  addedMetrics: string[],
+  coverageChanged: boolean,
+  coverageRegressed: boolean,
 ): DiffCategory {
   if (!base && head) return "CELL_ADDED";
   if (base && !head) return "CELL_REMOVED";
@@ -69,7 +73,10 @@ function classifyCellDiff(
   ) {
     return "REGRESSION";
   }
-  if (base.verdict !== head.verdict) {
+  if (removedMetrics.length > 0 || coverageRegressed) {
+    return "REGRESSION";
+  }
+  if (base.verdict !== head.verdict || coverageChanged || addedMetrics.length > 0) {
     return "STATUS_CHANGE";
   }
   if (
@@ -113,7 +120,26 @@ export function diffDatasets(
     const peakDelta =
       basePeak !== null && headPeak !== null ? headPeak - basePeak : null;
     const metricDeltas = computeMetricDeltas(b, h);
-    const category = classifyCellDiff(b, h, peakDelta, metricDeltas);
+    const baseKeys = new Set(Object.keys(b?.gated ?? {}));
+    const headKeys = new Set(Object.keys(h?.gated ?? {}));
+    const removedMetrics = b && h ? Array.from(baseKeys).filter((k) => !headKeys.has(k)).sort() : [];
+    const addedMetrics = b && h ? Array.from(headKeys).filter((k) => !baseKeys.has(k)).sort() : [];
+    const baseCoverage = b?.coverageClass ?? null;
+    const headCoverage = h?.coverageClass ?? null;
+    const coverageChanged = Boolean(b && h && baseCoverage !== headCoverage);
+    const coverageRegressed = Boolean(
+      b && h && baseCoverage === "in_profile" && headCoverage === "outside_profile",
+    );
+    const category = classifyCellDiff(
+      b,
+      h,
+      peakDelta,
+      metricDeltas,
+      removedMetrics,
+      addedMetrics,
+      coverageChanged,
+      coverageRegressed,
+    );
     counts[category] += 1;
 
     return {
@@ -122,6 +148,12 @@ export function diffDatasets(
       category,
       baseVerdict: b?.verdict ?? null,
       headVerdict: h?.verdict ?? null,
+      baseCoverage,
+      headCoverage,
+      coverageChanged,
+      coverageRegressed,
+      removedMetrics,
+      addedMetrics,
       basePeakError: basePeak,
       headPeakError: headPeak,
       peakDelta,

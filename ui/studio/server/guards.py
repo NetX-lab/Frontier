@@ -6,6 +6,7 @@ import shlex
 from pathlib import Path
 from typing import Any
 
+from frontier.config.execution_time_predictor_config import TrainedPredictorConfig
 from frontier.config.release_guards import (
     AICONFIGURATOR_BACKEND_RELEASE_ERROR,
     PD_AF_DISAGGREGATION_PARALLEL_CLUSTER_RELEASE_ERROR,
@@ -13,6 +14,14 @@ from frontier.config.release_guards import (
     PD_AF_TRACE_REPLAY_DEFERRED_ERROR,
     PD_DISAGGREGATION_PARALLEL_CLUSTER_RELEASE_ERROR,
 )
+from frontier.config.vllm_versions import (
+    DEFAULT_VLLM_VERSION,
+    get_vllm_simulator_spec,
+)
+from frontier.execution_time_predictor.measurement_input_paths import (
+    resolve_measurement_input_paths,
+)
+from frontier.types import MeasurementType
 from frontier.utils.output_paths import validate_run_id
 from ui.studio.server.presets import build_cli_args
 from ui.studio.server.schema import get_studio_schema
@@ -57,6 +66,24 @@ _PROFILING_DEVICE_KEYS = (
     "cluster_config_decode_attn_replica_config_device",
     "cluster_config_decode_ffn_replica_config_device",
 )
+_PROFILING_NETWORK_DEVICE_KEYS = (
+    "replica_config_network_device",
+    "cluster_config_prefill_replica_config_network_device",
+    "cluster_config_decode_replica_config_network_device",
+    "cluster_config_decode_attn_replica_config_network_device",
+    "cluster_config_decode_ffn_replica_config_network_device",
+)
+_PREDICTOR_PATH_ATTRS = (
+    "linear_op_input_file",
+    "mlp_input_file",
+    "atten_input_file",
+    "moe_input_file",
+    "linear_op_kernel_only_input_file",
+    "atten_kernel_only_input_file",
+    "moe_kernel_only_input_file",
+    "all_reduce_input_file",
+    "send_recv_input_file",
+)
 
 
 def _as_bool(val: Any, default: bool = False) -> bool:
@@ -89,91 +116,160 @@ def _first_nonempty(params: dict[str, Any], keys: tuple[str, ...]) -> str:
     return ""
 
 
-def _check_profiling_files(params: dict[str, Any], repo_root: Path) -> list[dict[str, Any]]:
-    dummy_mode = _as_bool(
-        params.get("random_forrest_execution_time_predictor_config_enable_dummy_mode"),
-        default=False,
+def _resolve_repo_path(raw_path: str, repo_root: Path) -> tuple[Path, str]:
+    p = Path(raw_path)
+    resolved = p if p.is_absolute() else (repo_root / p).resolve()
+    try:
+        display = str(resolved.relative_to(repo_root.resolve()))
+    except ValueError:
+        display = str(p)
+    return resolved, display
+
+
+def _is_moe_model(params: dict[str, Any], model_name: str) -> bool:
+    for key in (
+        "replica_config_total_expert_num",
+        "cluster_config_prefill_replica_config_total_expert_num",
+        "cluster_config_decode_replica_config_total_expert_num",
+        "cluster_config_decode_ffn_replica_config_total_expert_num",
+    ):
+        if _as_int(params.get(key), 1) > 1:
+            return True
+    if model_name:
+        try:
+            from frontier.config.model_config import BaseModelConfig
+
+            cfg = BaseModelConfig.create_from_name(model_name)
+            return bool(getattr(cfg, "is_moe", False))
+        except Exception:
+            pass
+    return False
+
+
+def _check_profiling_files(
+    params: dict[str, Any],
+    repo_root: Path,
+    *,
+    vllm_spec: Any = None,
+) -> list[dict[str, Any]]:
+    predictor_type = str(
+        params.get("execution_time_predictor_config_type") or "random_forrest"
+    ).strip().lower()
+
+    if predictor_type == "roofline":
+        return [
+            {
+                "kind": "roofline",
+                "path": "device peak rates (roofline)",
+                "exists": True,
+                "note": "Roofline predictor uses device peak rates; compute profiling tables are not required.",
+            }
+        ]
+
+    dummy_key = (
+        "linear_regression_execution_time_predictor_config_enable_dummy_mode"
+        if predictor_type == "linear_regression"
+        else "random_forrest_execution_time_predictor_config_enable_dummy_mode"
     )
-    device = (_first_nonempty(params, _PROFILING_DEVICE_KEYS) or "a100").lower()
-    model_raw = _first_nonempty(params, _PROFILING_MODEL_KEYS)
-    model_slug = model_raw.split("/")[-1] if model_raw else ""
-
-    profiling_root = repo_root / "data" / "profiling"
-    compute_dir = profiling_root / "compute" / device
-    checks: list[dict[str, Any]] = []
-
+    dummy_mode = _as_bool(params.get(dummy_key), default=False)
     if dummy_mode:
-        checks.append(
+        return [
             {
                 "kind": "dummy_mode",
-                "path": "analytical / dummy predictor",
+                "path": "dummy execution-time predictor",
                 "exists": True,
                 "note": "Dummy execution-time mode active; measured profiling CSVs are not required.",
             }
-        )
-        return checks
+        ]
 
-    # Check compute profiling directory for device/model (supports both flat and org/model nesting)
-    matched_model_dir: Path | None = None
-    if compute_dir.is_dir() and model_raw:
-        direct_candidate = compute_dir / model_raw
-        if direct_candidate.is_dir():
-            matched_model_dir = direct_candidate
-        else:
-            model_raw_low = model_raw.lower()
-            model_slug_low = model_slug.lower()
-            # Scan depth-1 and depth-2 directories (e.g. a100/meta-llama/Llama-2-7b-hf)
-            candidates: list[Path] = []
-            for d1 in sorted(compute_dir.iterdir()):
-                if not d1.is_dir():
-                    continue
-                candidates.append(d1)
-                for d2 in sorted(d1.iterdir()):
-                    if d2.is_dir():
-                        candidates.append(d2)
-            for candidate in candidates:
-                rel_low = str(candidate.relative_to(compute_dir)).replace("\\", "/").lower()
-                if (
-                    rel_low == model_raw_low
-                    or candidate.name.lower() == model_slug_low
-                    or model_slug_low in candidate.name.lower()
-                ):
-                    matched_model_dir = candidate
-                    break
+    if vllm_spec is None:
+        return []
 
-    for fname in ("mlp.csv", "attention.csv", "linear_op.csv", "moe.csv"):
-        if matched_model_dir is not None:
-            fp = matched_model_dir / fname
-            if fp.is_file():
-                checks.append(
-                    {
-                        "kind": "compute",
-                        "path": str(fp.relative_to(repo_root)),
-                        "exists": True,
-                        "note": "Found measured profiling CSV",
-                    }
-                )
+    device = (_first_nonempty(params, _PROFILING_DEVICE_KEYS) or "a100").lower()
+    model_raw = _first_nonempty(params, _PROFILING_MODEL_KEYS) or "meta-llama/Llama-2-7b-hf"
+    network_device = (
+        _first_nonempty(params, _PROFILING_NETWORK_DEVICE_KEYS) or "a100_pairwise_nvlink"
+    ).lower()
 
-    if not checks:
-        expected_rel = f"data/profiling/compute/{device}/{model_slug or '<model>'}/"
+    prefix = (
+        "linear_regression_execution_time_predictor_config_"
+        if predictor_type == "linear_regression"
+        else "random_forrest_execution_time_predictor_config_"
+    )
+    pred_kwargs: dict[str, Any] = {}
+    for attr in _PREDICTOR_PATH_ATTRS:
+        val = params.get(f"{prefix}{attr}")
+        if val is not None and str(val).strip():
+            pred_kwargs[attr] = str(val).strip()
+    pred_cfg = TrainedPredictorConfig(**pred_kwargs)
+
+    use_kernel_only = (
+        _as_bool(params.get("use_cuda_graph"), default=False)
+        or str(params.get("decode_cuda_graph_mode") or "none").strip().lower() != "none"
+    )
+    measurement_types = (
+        (MeasurementType.CUDA_EVENT, MeasurementType.KERNEL_ONLY)
+        if use_kernel_only
+        else (MeasurementType.CUDA_EVENT,)
+    )
+    is_moe = _is_moe_model(params, model_raw)
+
+    checks: list[dict[str, Any]] = []
+    seen_paths: set[str] = set()
+
+    def _add_check(kind: str, raw_path: str, label: str) -> None:
+        if not raw_path:
+            return
+        resolved, display = _resolve_repo_path(raw_path, repo_root)
+        if display in seen_paths:
+            return
+        seen_paths.add(display)
+        exists = resolved.is_file()
         checks.append(
             {
-                "kind": "compute",
-                "path": expected_rel,
-                "exists": False,
-                "note": "No matching compute profiling CSVs found; enable Dummy Mode or collect profiles.",
+                "kind": kind,
+                "path": display,
+                "exists": exists,
+                "note": f"Found {label} ({vllm_spec.label})" if exists else f"Missing {label} ({vllm_spec.label})",
             }
         )
 
-    net_dir = profiling_root / "network" / device
-    checks.append(
-        {
-            "kind": "network",
-            "path": f"data/profiling/network/{device}",
-            "exists": net_dir.is_dir(),
-            "note": "Network profiling directory present" if net_dir.is_dir() else "Using analytical fallback",
-        }
-    )
+    for mt in measurement_types:
+        paths = resolve_measurement_input_paths(
+            pred_cfg,
+            mt,
+            device=device,
+            model=model_raw,
+            network_device=network_device,
+            vllm_spec=vllm_spec,
+        )
+        suffix_label = mt.value.lower()
+        _add_check("compute", paths.compute, f"compute linear_op table [{suffix_label}]")
+        _add_check("compute", paths.attention, f"compute attention table [{suffix_label}]")
+        if is_moe:
+            _add_check("compute", paths.moe, f"compute MoE table [{suffix_label}]")
+
+    # Only check measured network tables when a table-backed CC backend is selected
+    active_cc_backends = {
+        str(params.get(k) or "").strip().lower()
+        for k in _CC_BACKEND_KEYS
+        if params.get(k) is not None and str(params.get(k)).strip() != ""
+    }
+    if "vidur" in active_cc_backends:
+        net_paths = resolve_measurement_input_paths(
+            pred_cfg,
+            MeasurementType.CUDA_EVENT,
+            device=device,
+            model=model_raw,
+            network_device=network_device,
+            vllm_spec=vllm_spec,
+        )
+        _add_check("network", net_paths.all_reduce, "network all_reduce table")
+        _add_check("network", net_paths.send_recv, "network send_recv table")
+    elif "measured" in active_cc_backends:
+        summary_rel = f"{vllm_spec.profiling_data_root}/network/{network_device}/summary.csv"
+        _add_check("network", summary_rel, "measured collective summary table")
+
     return checks
 
 
@@ -476,13 +572,27 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
                 }
             )
 
-    profiling_files = _check_profiling_files(params, repo_root)
+    # 10. Validate vllm_version and check versioned profiling files
+    raw_vllm_version = str(params.get("vllm_version") or DEFAULT_VLLM_VERSION).strip()
+    vllm_spec = None
+    try:
+        vllm_spec = get_vllm_simulator_spec(raw_vllm_version)
+    except ValueError as exc:
+        errors.append(
+            {
+                "code": "INVALID_VLLM_VERSION",
+                "field": "vllm_version",
+                "message": str(exc),
+            }
+        )
+
+    profiling_files = _check_profiling_files(params, repo_root, vllm_spec=vllm_spec)
     if any(not f["exists"] and f["kind"] == "compute" for f in profiling_files):
         warnings.append(
             {
                 "code": "MISSING_COMPUTE_PROFILES",
                 "field": "random_forrest_execution_time_predictor_config_enable_dummy_mode",
-                "message": "Matching compute profiling CSVs were not found locally; enable Dummy Mode for quick smoke runs.",
+                "message": "Matching compute profiling CSVs were not found locally; enable Dummy Mode, switch to Roofline, or collect profiles.",
             }
         )
 

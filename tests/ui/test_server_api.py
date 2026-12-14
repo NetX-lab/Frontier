@@ -1,4 +1,5 @@
 import asyncio
+import json
 import sys
 import time
 from pathlib import Path
@@ -17,22 +18,80 @@ from ui.studio.server.runner import (
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
+def _write_temp_coloc_run(run_dir: Path) -> None:
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "system_metrics.json").write_text(
+        json.dumps(
+            {
+                "simulation_metadata": {
+                    "total_requests": 2,
+                    "completed_requests": 2,
+                    "system_architecture": "co-location",
+                },
+                "ttft_statistics": {"count": 2, "mean": 120.0, "p50": 120.0, "p95": 140.0, "p99": 140.0, "unit": "ms"},
+                "tpot_statistics": {"count": 2, "mean": 14.0, "p50": 14.0, "p95": 16.0, "p99": 16.0, "unit": "ms"},
+                "request_e2e_time_statistics": {"count": 2, "mean": 400.0, "p50": 400.0, "p95": 450.0, "p99": 450.0, "unit": "ms"},
+                "throughput_metrics": {
+                    "total_duration_seconds": 5.0,
+                    "requests_per_second": 0.4,
+                    "tokens_per_second": 200.0,
+                    "decode_tokens_per_second": 80.0,
+                },
+                "memory_utilization_percent": {"MONOLITHIC": 30.0},
+                "system_architecture_info": {
+                    "system_architecture": "co-location",
+                    "cluster_configurations": {
+                        "MONOLITHIC": {
+                            "num_replicas": 1,
+                            "parallel_parameters": {"PP": 1, "ATTN_TP": 1, "MOE_TP": 1, "MOE_EP": 1},
+                            "model_name": "llama2_7b_dense_example",
+                            "device_type": "H200",
+                        }
+                    },
+                },
+            }
+        )
+    )
+    (run_dir / "config.json").write_text(
+        json.dumps({"sys_arch": "co-location", "simulation_mode": "online", "seed": 42})
+    )
+    (run_dir / "request_metrics.csv").write_text(
+        "Request Id,ttft,ttft_prefill_only,ttft_kv_transfer,request_first_scheduling_delay,tpot,request_e2e_time\n"
+        "0,100.0,95.0,0.0,5.0,12.0,300.0\n"
+        "1,140.0,130.0,0.0,10.0,16.0,450.0\n"
+    )
+    (run_dir / "frontier_stage_batch_ledger.jsonl").write_text(
+        json.dumps(
+            {
+                "cluster_type": "MONOLITHIC",
+                "replica_id": 0,
+                "stage_id": 0,
+                "stage_start_ts": 0.0,
+                "stage_end_ts": 0.1,
+                "request_ids": ["0", "1"],
+                "request_num_tokens": [32, 32],
+                "request_num_prefill_tokens": [32, 32],
+                "execution_time": {"total_time_ms": 15.0, "model_time_ms": 14.0},
+            }
+        )
+        + "\n"
+    )
+
+
 def test_api_endpoints_and_guard_rejection(tmp_path: Path):
-    app = create_app(outputs_dir=REPO_ROOT / "outputs", repo_root=REPO_ROOT)
+    _write_temp_coloc_run(tmp_path / "temp_coloc_run")
+    app = create_app(outputs_dir=tmp_path, repo_root=REPO_ROOT)
     with TestClient(app) as client:
         r = client.get("/api/health")
         assert r.status_code == 200
         health = r.json()
         assert health["status"] == "ok"
-        assert health["indexed_runs"] >= 1
+        assert health["indexed_runs"] == 1
 
         runs = client.get("/api/runs").json()["runs"]
-        assert len(runs) >= 1
-        rid = next(
-            r["run_id"]
-            for r in runs
-            if r["sys_arch"] == "co-location" and r["has_request_metrics"]
-        )
+        assert len(runs) == 1
+        rid = runs[0]["run_id"]
+        assert rid == "temp_coloc_run"
 
         summary = client.get(f"/api/runs/{rid}/summary")
         assert summary.status_code == 200
@@ -44,7 +103,7 @@ def test_api_endpoints_and_guard_rejection(tmp_path: Path):
 
         reqs = client.get(f"/api/runs/{rid}/requests?page=1&page_size=10")
         assert reqs.status_code == 200
-        assert reqs.json()["total"] >= 1
+        assert reqs.json()["total"] == 2
 
         reqs_csv = client.get(f"/api/runs/{rid}/requests.csv")
         assert reqs_csv.status_code == 200
@@ -81,6 +140,78 @@ def test_api_endpoints_and_guard_rejection(tmp_path: Path):
 
         launch = client.post("/api/runs", json=bad_payload)
         assert launch.status_code == 422
+
+
+def test_dummy_check_clears_duration_and_blocks_roofline_full_run(tmp_path: Path):
+    """A duration-based Roofline preset launched via Dummy Check must clear duration,
+    select a dummy-compatible predictor, and never launch a full duration Roofline run."""
+    from ui.studio.server.runner import prepare_dummy_check_params
+
+    roofline_duration_params = {
+        "sys_arch": "co-location",
+        "execution_time_predictor_config_type": "roofline",
+        "roofline_execution_time_predictor_config_compute_efficiency": 0.85,
+        "roofline_execution_time_predictor_config_memory_efficiency": 0.9,
+        "request_generator_config_type": "synthetic",
+        "synthetic_request_generator_config_duration": 120.0,
+        "synthetic_request_generator_config_num_requests": 500,
+        "metrics_config_run_id": "roofline_dur_test",
+    }
+
+    prepared = prepare_dummy_check_params(roofline_duration_params)
+    assert "synthetic_request_generator_config_duration" not in prepared
+    assert prepared["synthetic_request_generator_config_num_requests"] == 2
+    assert prepared["execution_time_predictor_config_type"] == "random_forrest"
+    assert prepared["random_forrest_execution_time_predictor_config_enable_dummy_mode"] is True
+    assert not any(k.startswith("roofline_execution_time_predictor_config_") for k in prepared)
+
+    # Also verify via POST /api/runs with a mocked _execute so we inspect the exact CLI command
+    app = create_app(outputs_dir=tmp_path, repo_root=REPO_ROOT)
+    with TestClient(app) as client:
+        # Reject trace_replay presets under dummy_check with HTTP 422
+        trace_resp = client.post(
+            "/api/runs",
+            json={
+                "params": {
+                    "sys_arch": "co-location",
+                    "request_generator_config_type": "trace_replay",
+                },
+                "mode": "dummy_check",
+            },
+        )
+        assert trace_resp.status_code == 422
+
+        # Duration-based Roofline preset launched via dummy_check runs as a fast 2-req dummy check
+        presets = client.get("/api/presets").json()["presets"]
+        base_preset = next(p for p in presets if p["id"] == "co-location/offline/dense_model_basic")
+        roofline_preset = dict(base_preset["params"])
+        roofline_preset["execution_time_predictor_config_type"] = "roofline"
+        roofline_preset["roofline_execution_time_predictor_config_compute_efficiency"] = 0.85
+        roofline_preset["synthetic_request_generator_config_duration"] = 180.0
+        roofline_preset["synthetic_request_generator_config_num_requests"] = 1000
+        roofline_preset["metrics_config_run_id"] = "roofline_dur_dummy_check"
+
+        resp = client.post("/api/runs", json={"params": roofline_preset, "mode": "dummy_check"})
+        assert resp.status_code == 202, resp.text
+        job = resp.json()
+        cli = job["cli_command"]
+        assert "--synthetic_request_generator_config_duration" not in cli
+        assert "--roofline_execution_time_predictor_config_" not in cli
+        assert "--execution_time_predictor_config_type random_forrest" in cli
+        assert "--random_forrest_execution_time_predictor_config_enable_dummy_mode" in cli
+        assert "--synthetic_request_generator_config_num_requests 2" in cli
+
+        # Wait for the 2-request dummy run to finish cleanly
+        deadline = time.time() + 45.0
+        final_job = None
+        while time.time() < deadline:
+            jobs = client.get("/api/jobs").json()["jobs"]
+            cur = next(j for j in jobs if j["job_id"] == job["job_id"])
+            if cur["status"] in {"completed", "failed", "cancelled"}:
+                final_job = cur
+                break
+            time.sleep(0.25)
+        assert final_job is not None and final_job["status"] == "completed", final_job
 
 
 def test_live_dummy_check_end_to_end(tmp_path: Path):

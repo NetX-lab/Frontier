@@ -227,6 +227,12 @@ export interface CellDiffRow {
   category: DiffCategory;
   baseVerdict: Verdict | null;
   headVerdict: Verdict | null;
+  baseCoverage: CoverageClass | null;
+  headCoverage: CoverageClass | null;
+  coverageChanged: boolean;
+  coverageRegressed: boolean;
+  removedMetrics: string[];
+  addedMetrics: string[];
   basePeakError: number | null;
   headPeakError: number | null;
   peakDelta: number | null;

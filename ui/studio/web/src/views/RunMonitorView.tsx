@@ -11,6 +11,7 @@ export interface RunMonitorViewProps {
   onSelectJob: (jobId: string) => void;
   onCancelJob: (jobId: string) => void;
   onInspectRun: (runId: string) => void;
+  onOpenLiveRuntime?: (jobId: string) => void;
 }
 
 function statusTone(status: JobRecord["status"]): "info" | "success" | "danger" | "warning" | "neutral" {
@@ -35,6 +36,7 @@ export const RunMonitorView: React.FC<RunMonitorViewProps> = ({
   onSelectJob,
   onCancelJob,
   onInspectRun,
+  onOpenLiveRuntime,
 }) => {
   const [logLines, setLogLines] = useState<string[]>([]);
   const [baseRunId, setBaseRunId] = useState<string>("");
@@ -171,26 +173,38 @@ export const RunMonitorView: React.FC<RunMonitorViewProps> = ({
                         style={{ padding: "7px 8px", textAlign: "right" }}
                         onClick={(e) => e.stopPropagation()}
                       >
-                        {(job.status === "running" || job.status === "queued") && (
-                          <button
-                            type="button"
-                            className="fr-btn fr-btn-danger"
-                            style={{ padding: "3px 8px", fontSize: 11.5 }}
-                            onClick={() => onCancelJob(job.job_id)}
-                          >
-                            <Square size={11} /> Cancel
-                          </button>
-                        )}
-                        {job.status === "completed" && (
-                          <button
-                            type="button"
-                            className="fr-btn"
-                            style={{ padding: "3px 8px", fontSize: 11.5 }}
-                            onClick={() => onInspectRun(job.run_id)}
-                          >
-                            Inspect Results <ArrowUpRight size={12} />
-                          </button>
-                        )}
+                        <div style={{ display: "inline-flex", gap: 6, justifyContent: "flex-end" }}>
+                          {onOpenLiveRuntime && (
+                            <button
+                              type="button"
+                              className="fr-btn"
+                              style={{ padding: "3px 8px", fontSize: 11.5 }}
+                              onClick={() => onOpenLiveRuntime(job.job_id)}
+                            >
+                              Live Runtime
+                            </button>
+                          )}
+                          {(job.status === "running" || job.status === "queued") && (
+                            <button
+                              type="button"
+                              className="fr-btn fr-btn-danger"
+                              style={{ padding: "3px 8px", fontSize: 11.5 }}
+                              onClick={() => onCancelJob(job.job_id)}
+                            >
+                              <Square size={11} /> Cancel
+                            </button>
+                          )}
+                          {job.status === "completed" && (
+                            <button
+                              type="button"
+                              className="fr-btn"
+                              style={{ padding: "3px 8px", fontSize: 11.5 }}
+                              onClick={() => onInspectRun(job.run_id)}
+                            >
+                              Inspect Results <ArrowUpRight size={12} />
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );

@@ -31,6 +31,7 @@ export interface RunSummary {
   memory_utilization_percent: Record<string, number>;
   has_request_metrics: boolean;
   has_chrome_trace: boolean;
+  has_runtime_timeline?: boolean;
   available_series: string[];
 }
 
@@ -55,6 +56,7 @@ export interface CdfResponse {
   stats: Record<string, Record<string, number>>;
   breakdown: {
     ttft: Record<string, number>;
+    client_ttft?: Record<string, number>;
     tpot: Record<string, number>;
   };
   available_columns: string[];
@@ -156,6 +158,73 @@ export interface JobRecord {
   exit_code: number | null;
   cli_command: string;
   log_lines: number;
+  has_runtime_timeline?: boolean;
+}
+
+export interface RuntimeReplicaSample {
+  cluster_role: string;
+  replica_id: number;
+  waiting_requests: number;
+  running_requests: number;
+  prefix_cache_query_blocks: number;
+  prefix_cache_hit_blocks: number;
+  prefix_cache_hit_rate: number | null;
+  completed_rps: number;
+  output_tokens_per_s: number;
+  total_tokens_per_s: number;
+  ttft_p50_ms: number | null;
+  ttft_p95_ms: number | null;
+  tpot_p50_ms: number | null;
+  tpot_p95_ms: number | null;
+}
+
+export interface RuntimeTimelineSample {
+  type?: string;
+  index: number;
+  sim_time_s: number;
+  window_start_s: number;
+  window_end_s: number;
+  window_duration_s: number;
+  wall_time_s?: number;
+  final?: boolean;
+  arrival_rate_rps: number;
+  arrivals_count: number;
+  waiting_requests: number;
+  running_requests: number;
+  prefix_cache_enabled: boolean;
+  prefix_cache_query_blocks: number;
+  prefix_cache_hit_blocks: number;
+  prefix_cache_hit_rate: number | null;
+  ttft_p50_ms: number | null;
+  ttft_p95_ms: number | null;
+  tpot_p50_ms: number | null;
+  tpot_p95_ms: number | null;
+  completed_rps: number;
+  completed_count: number;
+  output_tokens_per_s: number;
+  total_tokens_per_s: number;
+  by_replica: RuntimeReplicaSample[];
+}
+
+export interface RuntimeTimelineMeta {
+  schema_version?: number;
+  sys_arch?: string;
+  window_s?: number;
+  prefix_cache_enabled?: boolean;
+  roles?: string[];
+  replicas?: Array<{ cluster_role: string; replica_id: number }>;
+}
+
+export interface RuntimeTimelineResponse {
+  source: "job" | "run";
+  job_id?: string;
+  run_id: string;
+  status: string;
+  available: boolean;
+  has_scheduler_state: boolean;
+  meta: RuntimeTimelineMeta | null;
+  samples: RuntimeTimelineSample[];
+  next_index: number;
 }
 
 export interface RunDiffResponse {
@@ -187,7 +256,7 @@ export const api = {
   },
   refreshRuns: () =>
     fetchJson<{ runs: RunSummary[]; count: number }>("/api/runs/refresh", { method: "POST" }),
-  getCdf: (runId: string, metrics = ["ttft", "tpot", "request_e2e_time"]) =>
+  getCdf: (runId: string, metrics = ["ttft", "client_ttft", "tpot", "request_e2e_time"]) =>
     fetchJson<CdfResponse>(`/api/runs/${encodeURIComponent(runId)}/cdf?metrics=${metrics.join(",")}`),
   getRequests: (runId: string, page = 1, pageSize = 25, sortBy = "Request Id", order = "asc") =>
     fetchJson<RequestsPageResponse>(
@@ -247,4 +316,14 @@ export const api = {
   traceUrl: (runId: string) => `/api/runs/${encodeURIComponent(runId)}/trace`,
   requestsCsvUrl: (runId: string) => `/api/runs/${encodeURIComponent(runId)}/requests.csv`,
   logsUrl: (jobId: string) => `/api/jobs/${encodeURIComponent(jobId)}/logs`,
+  getJobRuntime: (jobId: string, afterIndex = 0) =>
+    fetchJson<RuntimeTimelineResponse>(
+      `/api/jobs/${encodeURIComponent(jobId)}/runtime?after_index=${afterIndex}`,
+    ),
+  getRunRuntime: (runId: string, afterIndex = 0) =>
+    fetchJson<RuntimeTimelineResponse>(
+      `/api/runs/${encodeURIComponent(runId)}/runtime?after_index=${afterIndex}`,
+    ),
+  jobRuntimeStreamUrl: (jobId: string) =>
+    `/api/jobs/${encodeURIComponent(jobId)}/runtime/stream`,
 };

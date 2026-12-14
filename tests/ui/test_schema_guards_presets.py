@@ -223,17 +223,43 @@ def test_guards_allow_attn_dp_moe_and_catch_pd_af_trace_and_nested_profiles():
     assert not da_aiconf["valid"]
     assert any(AICONFIGURATOR_BACKEND_RELEASE_ERROR in e["message"] for e in da_aiconf["errors"])
 
-    # Two-level profiling directory (a100/meta-llama/Llama-2-7b-hf) must resolve
+    # Versioned profiling lookup (data/profiling/vllm/v0.10.2/compute/h200/llama2_7b_dense_example/)
     prof_res = validate_config(
         {
             "sys_arch": "co-location",
-            "replica_config_device": "a100",
-            "replica_config_model_name": "meta-llama/Llama-2-7b-hf",
+            "vllm_version": "v0.10.2",
+            "replica_config_device": "h200",
+            "replica_config_model_name": "llama2_7b_dense_example",
             "random_forrest_execution_time_predictor_config_enable_dummy_mode": False,
         },
         REPO_ROOT,
     )
-    assert any(f["kind"] == "compute" and f["exists"] for f in prof_res["profiling_files"])
+    assert any(
+        f["kind"] == "compute"
+        and f["exists"]
+        and "data/profiling/vllm/v0.10.2/compute/h200/llama2_7b_dense_example/linear_op.csv"
+        in f["path"].replace("\\", "/")
+        for f in prof_res["profiling_files"]
+    )
+    # Unsupported fallback wording must never appear in profiling notes or warnings
+    assert not any("fallback" in f["note"].lower() for f in prof_res["profiling_files"])
+    assert not any("fallback" in w["message"].lower() for w in prof_res["warnings"])
+
+    # Roofline predictor skips compute-table checks and emits no missing-compute warning
+    roofline_res = validate_config(
+        {
+            "sys_arch": "co-location",
+            "vllm_version": "v0.10.2",
+            "execution_time_predictor_config_type": "roofline",
+            "replica_config_device": "h200",
+            "replica_config_model_name": "nonexistent_roofline_model",
+        },
+        REPO_ROOT,
+    )
+    assert roofline_res["valid"], roofline_res["errors"]
+    assert not any(f["kind"] == "compute" for f in roofline_res["profiling_files"])
+    assert any(f["kind"] == "roofline" and f["exists"] for f in roofline_res["profiling_files"])
+    assert not any(w["code"] == "MISSING_COMPUTE_PROFILES" for w in roofline_res["warnings"])
 
 
 def _pd_af_base() -> dict:

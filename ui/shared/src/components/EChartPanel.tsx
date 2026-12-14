@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import * as echarts from "echarts/core";
 import { LineChart, BarChart, ScatterChart, HeatmapChart } from "echarts/charts";
 import {
+  AxisPointerComponent,
   GridComponent,
   TooltipComponent,
   LegendComponent,
@@ -17,6 +18,7 @@ echarts.use([
   BarChart,
   ScatterChart,
   HeatmapChart,
+  AxisPointerComponent,
   GridComponent,
   TooltipComponent,
   LegendComponent,
@@ -32,6 +34,7 @@ export interface EChartPanelProps {
   className?: string;
   group?: string;
   resolvedTheme?: "light" | "dark";
+  onDataZoom?: (range: { start: number; end: number }) => void;
 }
 
 function supportsCanvas2d(): boolean {
@@ -50,9 +53,12 @@ export const EChartPanel: React.FC<EChartPanelProps> = ({
   className = "",
   group,
   resolvedTheme = "light",
+  onDataZoom,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
+  const onDataZoomRef = useRef(onDataZoom);
+  onDataZoomRef.current = onDataZoom;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -64,6 +70,20 @@ export const EChartPanel: React.FC<EChartPanelProps> = ({
       instance.group = group;
       echarts.connect(group);
     }
+    const handleZoom = (params: unknown) => {
+      const cb = onDataZoomRef.current;
+      if (!cb || !params || typeof params !== "object") return;
+      const p = params as {
+        start?: number;
+        end?: number;
+        batch?: Array<{ start?: number; end?: number }>;
+      };
+      const item = Array.isArray(p.batch) && p.batch.length > 0 ? p.batch[0] : p;
+      if (typeof item.start === "number" && typeof item.end === "number") {
+        cb({ start: item.start, end: item.end });
+      }
+    };
+    instance.on("datazoom", handleZoom);
     chartRef.current = instance;
 
     const ro = new ResizeObserver(() => {
@@ -72,6 +92,7 @@ export const EChartPanel: React.FC<EChartPanelProps> = ({
     ro.observe(el);
 
     return () => {
+      instance.off("datazoom", handleZoom);
       ro.disconnect();
       instance.dispose();
       chartRef.current = null;

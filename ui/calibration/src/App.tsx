@@ -74,8 +74,12 @@ export const App: React.FC = () => {
         if (!active) return;
         setDataset(ds);
         setRawMatrix(mat);
-        setBaseDataset((prev) => prev ?? ds);
-        if (query.head !== "uploaded") setHeadDataset((prev) => prev ?? ds);
+        if (!query.base || query.base === query.branch) {
+          setBaseDataset((prev) => prev ?? ds);
+        }
+        if (query.head !== "uploaded" && (!query.head || query.head === query.branch)) {
+          setHeadDataset((prev) => prev ?? ds);
+        }
       })
       .catch((err) => {
         if (!active) return;

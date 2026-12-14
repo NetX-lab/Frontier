@@ -140,7 +140,15 @@ export const DiffView: React.FC<DiffViewProps> = ({
       )}
 
       {loadError && (
-        <EmptyState title="Failed to load comparison snapshot" description={loadError} tone="error" />
+        <EmptyState title="Comparison unavailable" description={loadError} tone="error" />
+      )}
+
+      {!loadError && !diff && (
+        <EmptyState
+          title="Comparison unavailable"
+          description={`Base (${baseLabel}) or Head (${headLabel}) snapshot is missing. Select an available snapshot or upload a local published_readings.json file.`}
+          tone="error"
+        />
       )}
 
       {diff && (
@@ -165,10 +173,10 @@ export const DiffView: React.FC<DiffViewProps> = ({
         </div>
       )}
 
-      {!loadError && (!diff || changedRows.length === 0) ? (
+      {!loadError && diff && changedRows.length === 0 ? (
         <EmptyState
           title="No calibration differences detected"
-          description={`Base (${baseLabel}) and Head (${headLabel}) have identical verdicts and gated relative errors (within ±0.5%). Drop a local published_readings.json file anywhere here to compare an experimental run.`}
+          description={`Base (${baseLabel}) and Head (${headLabel}) have identical verdicts, profile coverage, gated metric sets, and gated relative errors (within ±0.5%). Drop a local published_readings.json file anywhere here to compare an experimental run.`}
         />
       ) : diff && changedRows.length > 0 ? (
         <div className="fr-card" style={{ overflowX: "auto" }}>
@@ -183,8 +191,9 @@ export const DiffView: React.FC<DiffViewProps> = ({
                 }}
               >
                 <th style={{ padding: "8px 12px" }}>Category</th>
-                <th style={{ padding: "8px 12px" }}>Cell ID</th>
+                <th style={{ padding: "8px 12px" }}>Cell ID &amp; Gate Changes</th>
                 <th style={{ padding: "8px 12px" }}>Verdict ({baseLabel} → {headLabel})</th>
+                <th style={{ padding: "8px 12px" }}>Coverage</th>
                 <th style={{ padding: "8px 12px", textAlign: "right" }}>Base Peak</th>
                 <th style={{ padding: "8px 12px", textAlign: "right" }}>Head Peak</th>
                 <th style={{ padding: "8px 12px", textAlign: "right" }}>Delta</th>
@@ -214,17 +223,34 @@ export const DiffView: React.FC<DiffViewProps> = ({
                     </td>
                     <td className="fr-mono" style={{ padding: "8px 12px" }}>
                       <div style={{ fontWeight: 600 }}>{row.cellId}</div>
-                      {notableMetrics.length > 0 && (
+                      {(notableMetrics.length > 0 ||
+                        row.removedMetrics.length > 0 ||
+                        row.addedMetrics.length > 0) && (
                         <div
                           style={{
-                            marginTop: 3,
+                            marginTop: 4,
                             fontSize: "11px",
                             color: "var(--fr-text-muted)",
                             display: "flex",
-                            gap: 8,
+                            gap: 6,
                             flexWrap: "wrap",
+                            alignItems: "center",
                           }}
                         >
+                          {row.removedMetrics.map((m) => (
+                            <StatusBadge
+                              key={`rm-${m}`}
+                              label={`removed metric: ${m}`}
+                              tone="danger"
+                            />
+                          ))}
+                          {row.addedMetrics.map((m) => (
+                            <StatusBadge
+                              key={`add-${m}`}
+                              label={`added metric: ${m}`}
+                              tone="info"
+                            />
+                          ))}
                           {notableMetrics.map((m) => (
                             <span key={m.metric}>
                               {m.metric}: {m.delta! >= 0 ? "+" : ""}
@@ -236,6 +262,18 @@ export const DiffView: React.FC<DiffViewProps> = ({
                     </td>
                     <td className="fr-mono" style={{ padding: "8px 12px" }}>
                       {row.baseVerdict ?? "∅"} → {row.headVerdict ?? "∅"}
+                    </td>
+                    <td className="fr-mono" style={{ padding: "8px 12px" }}>
+                      {row.coverageChanged ? (
+                        <StatusBadge
+                          label={`${row.baseCoverage ?? "∅"} → ${row.headCoverage ?? "∅"}`}
+                          tone={row.coverageRegressed ? "danger" : "info"}
+                        />
+                      ) : (
+                        <span style={{ fontSize: 12, color: "var(--fr-text-muted)" }}>
+                          {row.headCoverage ?? row.baseCoverage ?? "—"}
+                        </span>
+                      )}
                     </td>
                     <td className="fr-mono" style={{ padding: "8px 12px", textAlign: "right" }}>
                       {formatPct(row.basePeakError)}

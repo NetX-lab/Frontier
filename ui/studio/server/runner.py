@@ -100,6 +100,8 @@ class JobRecord:
     cli_command: str = ""
     params: dict[str, Any] = field(default_factory=dict)
     logs: list[str] = field(default_factory=list)
+    timeline_pointer_path: Path | None = field(default=None, repr=False)
+    timeline_path: Path | None = field(default=None, repr=False)
     _process: asyncio.subprocess.Process | None = field(default=None, repr=False)
     _subscribers: list[asyncio.Queue[str | None]] = field(default_factory=list, repr=False)
     _cancel_requested: bool = field(default=False, repr=False)
@@ -121,6 +123,7 @@ class JobRecord:
             "exit_code": self.exit_code,
             "cli_command": self.cli_command,
             "log_lines": len(self.logs),
+            "has_runtime_timeline": bool(self.timeline_path and self.timeline_path.is_file()),
         }
 
     def append_log(self, line: str) -> None:
@@ -144,6 +147,70 @@ class JobRecord:
                         q.get_nowait()
                     except asyncio.QueueEmpty:
                         continue
+
+
+_DUMMY_COMPATIBLE_PREDICTORS = frozenset({"random_forrest", "linear_regression"})
+
+
+def prepare_dummy_check_params(params: dict[str, Any]) -> dict[str, Any]:
+    """Return a bounded, dummy-compatible parameter copy for Dummy Check runs.
+
+    Clears duration (which otherwise overrides ``num_requests`` in
+    ``SyntheticRequestGenerator``), forces a dummy-compatible predictor (replacing
+    Roofline and dropping incompatible predictor-specific flags), caps
+    ``num_requests`` to <= 4, and rejects non-synthetic request generators.
+    """
+    effective = dict(params)
+    req_gen = str(effective.get("request_generator_config_type") or "synthetic").strip().lower()
+    if req_gen != "synthetic":
+        raise ValueError(
+            f"Dummy Check requires request_generator_config_type='synthetic' "
+            f"(got {req_gen!r}); trace replay workloads cannot be bounded to a 2-request dummy check."
+        )
+
+    # Clear duration so SyntheticRequestGenerator cannot launch a full duration-based run.
+    effective.pop("synthetic_request_generator_config_duration", None)
+
+    num_reqs = effective.get("synthetic_request_generator_config_num_requests")
+    try:
+        parsed_reqs = int(num_reqs) if num_reqs not in (None, "") else None
+    except (TypeError, ValueError):
+        parsed_reqs = None
+    if parsed_reqs is None or parsed_reqs <= 0 or parsed_reqs > 4:
+        effective["synthetic_request_generator_config_num_requests"] = 2
+
+    predictor = str(
+        effective.get("execution_time_predictor_config_type") or "random_forrest"
+    ).strip().lower()
+    if predictor not in _DUMMY_COMPATIBLE_PREDICTORS:
+        predictor = "random_forrest"
+        effective["execution_time_predictor_config_type"] = predictor
+
+    # Remove predictor-specific keys that belong to inactive predictors (e.g. roofline_*).
+    for key in list(effective.keys()):
+        if key.startswith("roofline_execution_time_predictor_config_"):
+            effective.pop(key, None)
+        elif predictor == "random_forrest" and key.startswith(
+            "linear_regression_execution_time_predictor_config_"
+        ):
+            effective.pop(key, None)
+        elif predictor == "linear_regression" and key.startswith(
+            "random_forrest_execution_time_predictor_config_"
+        ):
+            effective.pop(key, None)
+
+    if predictor == "linear_regression":
+        effective["linear_regression_execution_time_predictor_config_enable_dummy_mode"] = True
+        effective.setdefault(
+            "linear_regression_execution_time_predictor_config_dummy_execution_time_ms", 1.0
+        )
+    else:
+        effective["random_forrest_execution_time_predictor_config_enable_dummy_mode"] = True
+        effective.setdefault(
+            "random_forrest_execution_time_predictor_config_dummy_execution_time_ms", 1.0
+        )
+
+    return effective
 
 
 class SimulationRunner:
@@ -188,17 +255,7 @@ class SimulationRunner:
         raw_run_id = str(effective.get("metrics_config_run_id") or f"studio_{job_id}").strip()
         base_run_id = validate_run_id(raw_run_id)
         if mode == "dummy_check":
-            effective["random_forrest_execution_time_predictor_config_enable_dummy_mode"] = True
-            effective.setdefault(
-                "random_forrest_execution_time_predictor_config_dummy_execution_time_ms", 1.0
-            )
-            num_reqs = effective.get("synthetic_request_generator_config_num_requests")
-            try:
-                parsed_reqs = int(num_reqs) if num_reqs not in (None, "") else None
-            except (TypeError, ValueError):
-                parsed_reqs = None
-            if parsed_reqs is None or parsed_reqs > 4:
-                effective["synthetic_request_generator_config_num_requests"] = 2
+            effective = prepare_dummy_check_params(effective)
             if not base_run_id.endswith("_dummy"):
                 base_run_id = f"{base_run_id}_dummy"
             effective["metrics_config_run_id"] = base_run_id
@@ -251,6 +308,13 @@ class SimulationRunner:
             env = os.environ.copy()
             env["WANDB_DISABLED"] = "true"
             env["VIDUR_DISABLE_WANDB"] = "1"
+            env["FRONTIER_RUNTIME_TIMELINE"] = "1"
+            env.setdefault("FRONTIER_RUNTIME_TIMELINE_WINDOW_S", "0.5")
+            live_dir = self.outputs_dir / ".live_runtime"
+            live_dir.mkdir(parents=True, exist_ok=True)
+            pointer_path = live_dir / f"{record.job_id}.path"
+            record.timeline_pointer_path = pointer_path
+            env["FRONTIER_RUNTIME_TIMELINE_POINTER_PATH"] = str(pointer_path)
             existing_pp = env.get("PYTHONPATH", "")
             env["PYTHONPATH"] = (
                 f"{self.repo_root}{os.pathsep}{existing_pp}" if existing_pp else str(self.repo_root)
@@ -300,6 +364,12 @@ class SimulationRunner:
                 record.finished_at = time.time()
                 record.append_log(f"[frontier-ui] Runner error: {exc}")
             finally:
+                self._resolve_record_timeline_path(record)
+                if record.timeline_pointer_path is not None:
+                    try:
+                        record.timeline_pointer_path.unlink(missing_ok=True)
+                    except OSError:
+                        pass
                 record._process = None
                 record.close_subscribers()
 
@@ -321,6 +391,73 @@ class SimulationRunner:
             lines, buf = _take_log_segments(buf, limit=_LOG_SEGMENT_LIMIT, final=False)
             for line in lines:
                 record.append_log(line)
+
+    def _resolve_record_timeline_path(self, record: JobRecord) -> Path | None:
+        if record.timeline_path is not None and record.timeline_path.is_file():
+            return record.timeline_path
+        if record.timeline_pointer_path is not None and record.timeline_pointer_path.is_file():
+            try:
+                raw = record.timeline_pointer_path.read_text(encoding="utf-8").strip()
+                if raw:
+                    cand = Path(raw)
+                    if cand.is_file():
+                        record.timeline_path = cand
+                        return cand
+            except OSError:
+                pass
+        if self.outputs_dir.is_dir():
+            for cand in self.outputs_dir.rglob("runtime_timeline.jsonl"):
+                if cand.parent.name == record.run_id and cand.is_file():
+                    record.timeline_path = cand
+                    return cand
+        return None
+
+    def resolve_job_timeline_path(self, job_id: str) -> Path | None:
+        return self._resolve_record_timeline_path(self.get_job(job_id))
+
+    async def stream_runtime(
+        self, job_id: str, *, poll_interval_s: float = 0.15
+    ) -> AsyncIterator[str]:
+        """Stream incremental runtime timeline samples as SSE while a job runs."""
+        from ui.studio.server.runtime_timeline import read_runtime_timeline
+
+        record = self.get_job(job_id)
+        sent_meta = False
+        next_index = 0
+        last_status = ""
+
+        while True:
+            if record.status != last_status:
+                last_status = record.status
+                yield f"event: status\ndata: {json.dumps({'status': record.status, 'run_id': record.run_id})}\n\n"
+
+            tl_path = self.resolve_job_timeline_path(job_id)
+            if tl_path is not None:
+                data = read_runtime_timeline(tl_path, after_index=next_index)
+                if not sent_meta and data["meta"] is not None:
+                    sent_meta = True
+                    yield f"event: meta\ndata: {json.dumps(data['meta'])}\n\n"
+                for sample in data["samples"]:
+                    yield f"event: sample\ndata: {json.dumps(sample)}\n\n"
+                next_index = max(next_index, int(data["next_index"]))
+
+            if record.status in {"completed", "failed", "cancelled"}:
+                # Final drain to ensure the terminal flush sample is emitted
+                tl_path = self.resolve_job_timeline_path(job_id)
+                if tl_path is not None:
+                    data = read_runtime_timeline(tl_path, after_index=next_index)
+                    if not sent_meta and data["meta"] is not None:
+                        sent_meta = True
+                        yield f"event: meta\ndata: {json.dumps(data['meta'])}\n\n"
+                    for sample in data["samples"]:
+                        yield f"event: sample\ndata: {json.dumps(sample)}\n\n"
+                yield (
+                    "event: done\n"
+                    f"data: {json.dumps({'status': record.status, 'exit_code': record.exit_code, 'run_id': record.run_id})}\n\n"
+                )
+                return
+
+            await asyncio.sleep(poll_interval_s)
 
     async def cancel(self, job_id: str) -> JobRecord:
         record = self.get_job(job_id)

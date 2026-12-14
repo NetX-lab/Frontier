@@ -311,6 +311,7 @@ class MetricsStore:
         self._simulation_config = simulation_config
         self._config = self._simulation_config.metrics_config
         self._trace_store = trace_store
+        self._runtime_timeline = None
         self._last_request_arrived_at = None
 
         # Completion tracking for termination logic
@@ -3037,6 +3038,10 @@ class MetricsStore:
             "unit": unit,
         }
 
+    def set_runtime_timeline(self, recorder: Any) -> None:
+        """Attach an optional incremental runtime timeline recorder."""
+        self._runtime_timeline = recorder
+
     @if_write_metrics
     def on_request_arrival(
         self, time: float, request: Request, cluster_type: ClusterType
@@ -3052,6 +3057,8 @@ class MetricsStore:
 
         # Mark as recorded to prevent duplicate recording in subsequent cluster arrivals
         request._metrics_recorded = True
+        if self._runtime_timeline is not None:
+            self._runtime_timeline.on_request_arrival(time, request, cluster_type)
 
         self._request_completion_metrics_time_series[
             RequestCompletionMetricsTimeSeries.REQUEST_ARRIVAL
@@ -3862,6 +3869,9 @@ class MetricsStore:
 
         for request in batch.completed_requests:
             self._on_request_end(time, request)
+
+        if self._runtime_timeline is not None:
+            self._runtime_timeline.on_batch_end(time, batch, replica_id, cluster_type)
 
         if self._config.store_utilization_metrics:
             replica_index = self._get_cluster_replica_index(cluster_type, replica_id)
