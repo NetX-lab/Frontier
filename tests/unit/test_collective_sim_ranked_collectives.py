@@ -111,6 +111,8 @@ def test_measured_uniform_dp_uses_graph_curve_and_never_runs_unequal_or_uncovere
     ambiguous = (lcm(8256, 4288),)
     with pytest.raises(MeasuredCCOutOfRangeError, match="ambiguous.*4288.*8256"):
         backend.predict_ranked_collective("allgather", (ambiguous, ambiguous), 2, comm_domain=domain)
+    with pytest.raises(MeasuredCCOutOfRangeError, match="zero"):
+        backend.predict_ranked_collective("allgather", ((16512, 0),) * 2, 2, comm_domain=domain, cuda_graph=True)
     with pytest.raises(NotImplementedError, match="Unequal measured"):
         backend.predict_ranked_collective("allgather", (one, two), 2, comm_domain=domain)
     assert backend.ranked_collective_diagnostics("allgather", (two, two), 2, comm_domain=domain) == {}
@@ -184,6 +186,18 @@ def test_measured_uniform_non_dp_keeps_curve_lookup_and_zero_size_behavior(tmp_p
     assert oob_err.value.requested_bytes == 1024 and oob_err.value.covered_range == (8256, 8256)
     with pytest.raises(NotImplementedError, match="Unequal measured"):
         backend.predict_ranked_collective("allgather", ((8256,),) * 7 + ((4096,),), 8, comm_domain="EP")
+    runner.assert_not_called()
+
+
+@needs_collective_sim
+def test_one_server_htsim_ranked_dp_rejected_by_pricing_and_diagnostics(tmp_path, monkeypatch):
+    backend = _htsim(
+        tmp_path, servers=1, attn_dp=2, attn_tp=4, table=TP_TABLE, single_server_price_source="htsim",
+    )
+    runner = record(backend, monkeypatch)
+    for method in (backend.predict_ranked_collective, backend.ranked_collective_diagnostics):
+        with pytest.raises(NotImplementedError, match="complete cross-server"):
+            method("reduce_scatter", ((4096,),) * 2, 2, comm_domain="DP")
     runner.assert_not_called()
 
 

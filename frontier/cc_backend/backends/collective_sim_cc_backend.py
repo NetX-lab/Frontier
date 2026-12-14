@@ -972,8 +972,13 @@ class CollectiveSimCCBackend(BaseCCBackend):
         per_rank = sum(sizes)
         size = per_rank if operation == "allgather" else per_rank * num_devices
         if comm_domain == "ATTN_DP" and per_rank:
-            # Every tensor must divide into the same integral number of rows.
             op = "all_gatherv" if operation == "allgather" else "reduce_scatterv"
+            if 0 in sizes:
+                raise MeasuredCCOutOfRangeError(
+                    (op, "dp", num_devices, cuda_graph), size, None,
+                    reason=f"zero tensor component in measured DP per-rank tensor bytes {sizes}",
+                )
+            # Every tensor must divide into the same integral number of rows.
             widths = {key[3] for key in measured._dp_curves if key[:3] == (op, "dp", num_devices)
                       and key[4:6] == (cuda_graph, False) and per_rank % key[3] == 0
                       and all(b % (per_rank // key[3]) == 0 for b in sizes)}
@@ -1008,6 +1013,14 @@ class CollectiveSimCCBackend(BaseCCBackend):
             and all(row == rows[0] for row in rows)
         )
 
+    def _ranked_participants(
+        self, comm_domain: Optional[str], num_devices: int,
+    ) -> Tuple[str, Dict[str, int], Tuple[int, ...]]:
+        participants = self._resolve_participants(comm_domain, num_devices)
+        if participants[0] == "DP" and not self.supports_cross_server_dp_collectives(num_devices):
+            raise NotImplementedError("Ranked DP requires a complete cross-server DP group and nccl_ring")
+        return participants
+
     def _predict_ranked_collective(self, operation, rank_tensor_bytes, num_devices, *, comm_domain, cuda_graph):
         kind, rows = self._ranked_operand(operation, rank_tensor_bytes, num_devices)
         if num_devices == 1:
@@ -1017,9 +1030,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
             if any(row != rows[0] for row in rows):
                 raise NotImplementedError("Unequal measured collectives need the original ordered token rows")
             return self._measured_uniform_rank_ms(measured, operation, rows[0], num_devices, comm_domain, cuda_graph)
-        participants = self._resolve_participants(comm_domain, num_devices)
-        if participants[0] == "DP" and not self.supports_cross_server_dp_collectives(num_devices):
-            raise NotImplementedError("Ranked DP requires a complete cross-server DP group and nccl_ring")
+        participants = self._ranked_participants(comm_domain, num_devices)
         if self._uses_scalar_ep_reducescatter(kind, participants[0], rows):
             return self._predict_for_participants(kind, rows[0][0], participants, cuda_graph)
 
@@ -1036,7 +1047,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
         kind, rows = self._ranked_operand(operation, rank_tensor_bytes, num_devices)
         if num_devices == 1 or self.measured_backend_for(comm_domain, num_devices) is not None:
             return {}
-        domain, dims, ranks = self._resolve_participants(comm_domain, num_devices)
+        domain, dims, ranks = self._ranked_participants(comm_domain, num_devices)
         if self._uses_scalar_ep_reducescatter(kind, domain, rows):
             return {}
         scenario = self._collective_sim.Scenario.from_dict(self._build_scenario(
