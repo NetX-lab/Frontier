@@ -998,6 +998,18 @@ class CollectiveSimCCBackend(BaseCCBackend):
         return self._scaled(operation, comm_domain, self._predict_ranked_collective(
             operation, rank_tensor_bytes, num_devices, comm_domain=comm_domain, cuda_graph=cuda_graph))
 
+    def _uses_scalar_ep_reducescatter(
+        self, kind: str, mapped_domain: str, rows: tuple[tuple[int, ...], ...],
+    ) -> bool:
+        return (
+            kind == "reducescatter"
+            and mapped_domain == "EP"
+            and self._config.reducescatter_model != "nccl_ring"
+            and len(rows[0]) == 1
+            and rows[0][0] > 0
+            and all(row == rows[0] for row in rows)
+        )
+
     def _predict_ranked_collective(self, operation, rank_tensor_bytes, num_devices, *, comm_domain, cuda_graph):
         kind, rows = self._ranked_operand(operation, rank_tensor_bytes, num_devices)
         if num_devices == 1:
@@ -1010,6 +1022,8 @@ class CollectiveSimCCBackend(BaseCCBackend):
         participants = self._resolve_participants(comm_domain, num_devices)
         if participants[0] == "DP" and not self.supports_cross_server_dp_collectives(num_devices):
             raise NotImplementedError("Ranked DP requires a complete cross-server DP group and nccl_ring")
+        if self._uses_scalar_ep_reducescatter(kind, participants[0], rows):
+            return self._predict_for_participants(kind, rows[0][0], participants, cuda_graph)
 
         from collective_sim_core.schema import validate_rank_tensor_bytes
 
@@ -1025,6 +1039,8 @@ class CollectiveSimCCBackend(BaseCCBackend):
         if num_devices == 1 or self.measured_backend_for(comm_domain, num_devices) is not None:
             return {}
         domain, dims, ranks = self._resolve_participants(comm_domain, num_devices)
+        if self._uses_scalar_ep_reducescatter(kind, domain, rows):
+            return {}
         scenario = self._collective_sim.Scenario.from_dict(self._build_scenario(
             kind=kind, tensor_bytes=rows, mapped_domain=domain, participant_ranks=ranks, parallel_dim_sizes=dims))
         mode = ranked_ring_mode(kind, rows)

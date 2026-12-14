@@ -227,7 +227,8 @@ def test_step_predictor_keeps_native_tensor_layout(tmp_path, monkeypatch, layer,
 
 @needs_collective_sim
 @pytest.mark.parametrize("name,graph,lanes", [(DISPATCH, False, [65, 8, 1, 16]),
-    ("expert_parallel_alltoall_combine", False, [65, 8, 1, 16]), (DISPATCH, True, [8]*4)])
+    ("expert_parallel_alltoall_combine", False, [65, 8, 1, 16]), (DISPATCH, True, [8]*4),
+    ("expert_parallel_alltoall_combine", True, [8]*4)])
 def test_ep_predictor_expands_dp_then_tp(tmp_path, monkeypatch, name, graph, lanes):
     ctx = context(lanes[0], lanes=lanes)
     predictor = _predictor()
@@ -239,6 +240,31 @@ def test_ep_predictor_expands_dp_then_tp(tmp_path, monkeypatch, name, graph, lan
     widths = SIZES if name == DISPATCH else SIZES[:1]
     assert spec["rank_tensor_bytes"] == tuple(tuple(((n+7)//8)*w for w in widths) for n in lanes for _ in range(8))
     assert spec["participant_ranks"] == list(range(32)) and next(iter(backend._prediction_cache))[2] == graph
+
+
+@needs_collective_sim
+@pytest.mark.parametrize("model", ["ring_steps", "hierarchical"])
+def test_ep_combine_uniform_replay_keeps_graph_key_and_scalar_shard(tmp_path, monkeypatch, model):
+    predictor = _predictor()
+    backend = predictor._cc_backend = _htsim(
+        tmp_path, servers=4, attn_dp=4, attn_tp=8, table=TP_TABLE,
+        reducescatter_model=model, factors={"decode_ep_reduce_scatter": 2},
+    )
+    run = record(backend, monkeypatch)
+    combine = get_comm_operator("expert_parallel_alltoall_combine")
+    for graph in (False, True, True):
+        monkeypatch.setattr(predictor, "_replays_cuda_graph", lambda batch: graph)
+        assert predictor._predict_comm_operator_with_context(combine, context(8, lanes=[8] * 4)) == 5
+    assert run.call_count == 2
+    assert {key[:3] for key in backend._prediction_cache} == {
+        ("reducescatter", SIZES[0], False), ("reducescatter", SIZES[0], True)}
+    assert backend.ranked_collective_diagnostics(
+        "reduce_scatter", ((SIZES[0],),) * 32, 32, comm_domain="EP", cuda_graph=True) == {}
+
+    for shards in (((1,),) * 31 + ((2,),), ((1, 1),) * 32, ((0,),) * 32):
+        with pytest.raises(ValueError, match="rank_tensor_bytes requires nccl_ring"):
+            backend.predict_ranked_collective("reduce_scatter", shards, 32, comm_domain="EP", cuda_graph=True)
+    assert run.call_count == 2
 
 
 @needs_collective_sim
