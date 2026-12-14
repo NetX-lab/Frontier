@@ -532,3 +532,17 @@ Against trunk (`44f29391`), one module above the limit changes.
 | `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 6,701 | 6,742 | Propagates `_has_explicit_admission_policy`, `_uniformity_report`, and `_uniformity_digest` from the shared manager, adds a minimal `_get_provenance_cache_identity` delegate to `cache_io.resolve_provenance_cache_identity_for_inputs`, and threads optional `provenance_cache_identity` into `_get_model_hash` and `_train_model`. |
 
 All provenance canonicalization, cache-identity hashing, and uniformity checks stay in `frontier/provenance/uniformity.py` and `frontier/execution_time_predictor/cache_io.py`. The planned splits above remain unchanged.
+
+## Homogeneous stage-ledger projection reuse (PR #87, 2026-12-14)
+
+Against `main` (`6bf5e3412`), one module above the limit changes.
+
+| Module | Before (`6bf5e3412`) | After | Change |
+| --- | ---: | ---: | --- |
+| `frontier/metrics/metrics_store.py` | 5,895 | 5,910 | `_build_frontier_stage_batch_component_ledger` reuses the first projected layer ledger when `StageExecutionTime.is_homogeneous_layer_expansion` is true (`c14292d90`), preserving the per-layer addition and `_round_ledger_ms` rounding order, stage-owned terms, per-layer records, and checks while keeping heterogeneous layers independent. |
+
+Keep component accounting in the existing ledger builder so both paths use
+the same stage ownership and reconciliation checks. For the planned split,
+move component projection, rounding and their tests to
+`frontier/metrics/stage_batch_ledger.py` first. Move row serialization and
+summary functions next. Leave event hooks and mutable state in `MetricsStore`.

@@ -88,3 +88,11 @@ _Avoid_: TTFT (unqualified) in PD scenarios
 **Client TTFT**:
 Time from client submission to the first token visible to the client, measured on one client clock.
 _Avoid_: first-token latency
+
+**Simulator wall time**:
+Real-world host time spent executing the simulation event loop and writing its configured outputs, reported separately from initialization and full command time.
+_Avoid_: simulated time, simulation latency, request latency
+
+**Simulated time**:
+Virtual clock time inside the modeled serving deployment, from which predicted request latency and throughput are computed.
+_Avoid_: wall time, host time, runtime (unqualified)

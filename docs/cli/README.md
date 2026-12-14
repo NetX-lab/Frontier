@@ -549,6 +549,8 @@ Common files include:
 - `<cluster>_batch_metrics.csv` when batch metrics are enabled
 - utilization CSVs when utilization metrics are enabled
 
+Writing these files contributes to wall time inside `Simulator.run()`. The latency in `request_metrics.csv` follows the simulated clock. Keep the same output flags for both revisions and use fresh output directories. See [comparing simulator speed](../../tests/performance/README.md).
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
