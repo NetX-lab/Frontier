@@ -7,6 +7,7 @@ Pure Python stdlib module: never imports ``frontier.config``,
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 import json
 import os
 from pathlib import Path
@@ -520,6 +521,17 @@ def _reject_non_finite_json(token: str) -> Any:
     )
 
 
+@lru_cache(maxsize=1)
+def _parse_historical_allowlist_text(raw_text: str) -> HistoricalAllowlist:
+    """Parse and validate allowlist JSON text into an immutable ``HistoricalAllowlist``."""
+    payload = json.loads(
+        raw_text,
+        object_pairs_hook=_reject_duplicate_json_keys,
+        parse_constant=_reject_non_finite_json,
+    )
+    return HistoricalAllowlist.from_dict(payload)
+
+
 def load_historical_allowlist(path: str | os.PathLike[str]) -> HistoricalAllowlist:
     """Load and strictly validate ``historical_allowlist.json``."""
     allowlist_path = Path(path)
@@ -538,16 +550,11 @@ def load_historical_allowlist(path: str | os.PathLike[str]) -> HistoricalAllowli
             f"Unable to read historical allowlist {allowlist_path}: {exc}"
         ) from exc
     try:
-        payload = json.loads(
-            raw_text,
-            object_pairs_hook=_reject_duplicate_json_keys,
-            parse_constant=_reject_non_finite_json,
-        )
+        return _parse_historical_allowlist_text(raw_text)
     except json.JSONDecodeError as exc:
         raise HistoricalAllowlistError(
             f"Malformed JSON in historical allowlist {allowlist_path}: {exc}"
         ) from exc
-    return HistoricalAllowlist.from_dict(payload)
 
 
 def verify_historical_file(
