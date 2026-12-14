@@ -104,6 +104,7 @@ def test_measured_uniform_dp_uses_graph_curve_and_never_runs_unequal_or_uncovere
     two = tuple(2*v for v in one)
     for graph, expected in ((True, .060), (False, .020)):
         assert backend.predict_ranked_collective("allgather", (two, two), 2, comm_domain=domain, cuda_graph=graph) == expected
+        assert backend.predict_dp_rows("allgather", (2, 2), 8256, graph, domain) == expected
     with pytest.raises(MeasuredCCOutOfRangeError):
         backend.predict_ranked_collective("allgather", (one, one), 2, comm_domain=domain)
     # A scalar divisible by both recorded DP row widths cannot identify the measured tensor layout.

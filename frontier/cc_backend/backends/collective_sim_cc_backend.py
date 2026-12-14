@@ -240,7 +240,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
                 f"Supported domains: {sorted(self._KNOWN_DOMAINS)}"
             )
 
-        return domain
+        return "ATTN_DP" if domain == "DP" else domain
 
     def _get_static_parallel_dim_sizes(self) -> Dict[str, int]:
         cfg = self._config
@@ -993,8 +993,6 @@ class CollectiveSimCCBackend(BaseCCBackend):
         """Price ordered per-rank gather contributions or reduced output shards, in ms."""
         if comm_domain is not None:
             comm_domain = self._normalize_comm_domain(comm_domain)
-            if comm_domain == "DP":
-                comm_domain = "ATTN_DP"
         return self._scaled(operation, comm_domain, self._predict_ranked_collective(
             operation, rank_tensor_bytes, num_devices, comm_domain=comm_domain, cuda_graph=cuda_graph))
 
@@ -1051,6 +1049,11 @@ class CollectiveSimCCBackend(BaseCCBackend):
                         overridden_hardware_fields=list(scenario.overridden_hardware_fields))
         return dict(mode=mode, cuda_graph=bool(cuda_graph), participant_ranks=ranks,
                     concurrent_groups=dims["TP"] if domain == "DP" else 1, **plan)
+
+    def predict_dp_rows(self, operation, rows, row_bytes, cuda_graph, comm_domain):
+        if comm_domain is not None:
+            comm_domain = self._normalize_comm_domain(comm_domain)
+        return super().predict_dp_rows(operation, rows, row_bytes, cuda_graph, comm_domain)
 
     def _predict_dp_rows(self, operation, rows, row_bytes, cuda_graph, comm_domain):
         measured = self.measured_backend_for(comm_domain, len(rows))
