@@ -719,7 +719,7 @@ Latency fields such as TTFT, TPOT, and request E2E time are reported in millisec
 
 Note: Metrics plotting imports `plotly` unconditionally, so `plotly` must be installed to run the main simulator. The example scripts disable plot and trace outputs by default while still writing CSV/JSON metrics.
 
-To measure host execution speed, time `Simulator.run()` with configured outputs enabled. Report initialization and full command time separately. Check simulated latency, throughput and scheduling against the same inputs using the [paired timing guide](tests/performance/README.md).
+Time `Simulator.run()` with configured outputs enabled. Report initialization and full command time separately. Compare simulated latencies, throughput, placement and event order at the same log level. The [paired timing guide](tests/performance/README.md) includes a measured online MoE PDD example. See [stage accounting and MFU](frontier/metrics/README.md) and [predictor cache management](docs/training/README.md#cache-management) for the reuse rules.
 
 ### Canonical TTFT Contract for Frontier vs vLLM V1 Online Alignment
 

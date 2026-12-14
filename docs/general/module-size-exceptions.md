@@ -546,3 +546,17 @@ the same stage ownership and reconciliation checks. For the planned split,
 move component projection, rounding and their tests to
 `frontier/metrics/stage_batch_ledger.py` first. Move row serialization and
 summary functions next. Leave event hooks and mutable state in `MetricsStore`.
+
+## Online MoE PDD pricing (PR #87, 2026-12-15)
+
+| Module | Before (`574dfcc84`) | After (`88525424c`) | Change |
+| --- | ---: | ---: | --- |
+| `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 6,814 | 6,827 | Resolve dense attention roles once per predictor and avoid building disabled log records. |
+| `frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py` | 3,068 | 3,105 | Price repeated attention work in the existing layer loop, keeping first-layer charges separate. |
+
+Role lookup and layer eligibility belong with the code that consumes them.
+Both paths still use the existing operator registry and stage assembly.
+The shared forest query lives in `random_forest_prediction.py`. For a later
+split, extract the trace formatting and its tests first, then separate stage
+composition from the model-specific pricing functions. Keep measurement
+selection and kernel-gap accounting with the predictors.
