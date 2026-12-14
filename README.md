@@ -7,13 +7,14 @@
 <h4>A Discrete-Event Simulator for Modern LLM Serving</h4>
 
 [![docs](https://img.shields.io/badge/docs-latest-brightgreen.svg?style=flat)](./docs)
-[![version](https://img.shields.io/badge/release-pre--v0.4-green)](#latest-news-)
+[![version](https://img.shields.io/badge/release-v1.0-green)](https://github.com/NetX-lab/Frontier/releases/tag/v1.0)
 [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 [![arxiv](https://img.shields.io/badge/arXiv-2605.21312-b31b1b.svg)](https://arxiv.org/abs/2605.21312)
 
-<div align="left">
+</div>
 
 ## Latest News 🎯
+📍[2026/12] We released [Frontier v1.0](https://github.com/NetX-lab/Frontier/releases/tag/v1.0) with support for DeepSeek-V4-Flash and Step-5-Preview ([PR#58](https://github.com/NetX-lab/Frontier/pull/58)). Frontier now supports multiple vLLM versions, including v0.28.0, with version-specific scheduling, operator profiling, and measurement tables ([PR#57](https://github.com/NetX-lab/Frontier/pull/57), [PR#72](https://github.com/NetX-lab/Frontier/pull/72), [PR#73](https://github.com/NetX-lab/Frontier/pull/73)). We also added a Roofline predictor and improved latency prediction for dense attention and MoE grouped GEMM ([PR#59](https://github.com/NetX-lab/Frontier/pull/59)).<br />
 📍[2026/10] We released calibration skills for agents ([PR#48](https://github.com/NetX-lab/Frontier/pull/48)), an H200 profiling dataset ([PR#46](https://github.com/NetX-lab/Frontier/pull/46)), and end-to-end accuracy tests against vLLM ([PR#44](https://github.com/NetX-lab/Frontier/pull/44)). We also fixed simulation bugs in request preemption ([PR#38](https://github.com/NetX-lab/Frontier/pull/38)), the DP dummy run under PP+DP ([PR#44](https://github.com/NetX-lab/Frontier/pull/44)), and vLLM's DP load balancing ([PR#35](https://github.com/NetX-lab/Frontier/pull/35)).<br />
 📍[2026/09] We've added basic support for AMD accelerators, GDN, and SGLang, see [PR#33](https://github.com/NetX-lab/Frontier/pull/33) and [PR#31](https://github.com/NetX-lab/Frontier/pull/31). Frontier now does a better job expressing complex model structures.<br />
 📍[2026/08] Prefill-Decode Disaggregation (PDD) and Attention-FFN Disaggregation (AFD) support is available in the new release.<br />
@@ -22,9 +23,7 @@
 
 ## Frontier Overview
 
-Frontier is a discrete-event simulator for modern LLM serving. It is built for serving systems that combine complex parallelism, runtime optimizations, sparse model architectures (MoE), and stateful workloads (reasoning agents, RL rollouts). It currently simulates vLLM-logic serving behavior, and we plan to include other serving engines soon.
-
-Frontier helps researchers and engineers better understand serving system designs and tradeoffs without the time and financial costs of repeatedly deploying on GPU clusters.
+Frontier is a discrete-event simulator for LLM serving. It tracks requests from arrival through scheduling, GPU execution, KV cache transfers, and token delivery. You can compare latency, throughput, and memory use across serving architectures and parallelism settings on a CPU before deploying to a GPU cluster.
 
 <div align="left">
   <img src="figs/arch.png" alt="Frontier system architecture" width="760" />
@@ -32,18 +31,20 @@ Frontier helps researchers and engineers better understand serving system design
 
 ### Key Features
 
-- **Co-located & Disaggregated Serving**: This branch supports monolithic co-location, PDD serving, and AFD serving with separate prefill, decode-attention, and decode-FFN roles.
-- **Modern Runtime Optimizations**: Frontier captures production techniques such as CUDA Graph, speculative decoding / MTP, prefix caching, quantization, chunked prefill, and hierarchical caching as part of the scheduler-batch-engine loop. These optimizations change batch shape, memory state, and per-request progress, so Frontier models them as runtime behavior rather than simple speedup factors.
-- **Fidelity**: Frontier combines calibrated operator, communication, transfer, and KV-cache memory models to make simulation results useful for deployment decisions. This helps users compare configurations under SLA constraints, explore large GPU-scale design spaces ex-situ, and avoid conclusions that would be distorted by coarse average-case models.
+- **Serving architectures.** Co-located serving runs prefill and decode on the same workers. PDD serving separates prefill from decode. PD-AF further splits decode into attention and FFN workers. Both disaggregated modes use sequential cluster processing.
+- **Engine behavior.** Select a vLLM version to model its scheduling, CUDA Graph capture sizes, and KV transfer behavior. Frontier also supports SGLang-style scheduling for co-located serving.
+- **Model architectures.** Simulate dense and mixture-of-experts (MoE) models, including the compressed attention in DeepSeek-V4-Flash and the sliding-window and sparse grouped-query attention in Step-5-Preview.
+- **Runtime optimizations.** Study how chunked prefill, prefix caching, speculative decoding, and CUDA Graphs affect batch composition and request latency. The [CLI guide](docs/cli/README.md) lists supported combinations.
+- **Performance prediction.** Use the [Roofline predictor](docs/cli/README.md#roofline-predictor-type) to estimate operator time from device peak rates, or [train predictors](docs/training/README.md) on measured profiles. Dense attention models account for query and context lengths. MoE grouped GEMM models can account for padding and active experts on each rank.
 
 ## Minimum Hardware Requirements
 
-- **Simulation:** Frontier supports E2E execution entirely on CPU-only machines, leveraging pre-compiled profiling databases.
-- **Profiling:** At least **1 GPU** is required exclusively for running the Frontier profiling module to collect operator-level performance metrics on new hardware or software stacks.
+- **Simulation** runs on a CPU with Python 3.10 or later. The Roofline examples need no GPU, profiling tables, or trained predictors.
+- **Profiling** requires access to the target GPUs. For distributed measurements, match the GPU count and topology to the parallel configuration being profiled.
 
 ## Use Cases
 
-Frontier is designed for what-if studies that would be expensive or slow to run directly on large GPU clusters. The current paper draft demonstrates four use cases.
+Our [paper](https://arxiv.org/abs/2605.21312) demonstrates four ways to use Frontier to explore serving designs.
 
 <table align="center">
   <tr>
@@ -78,14 +79,32 @@ Frontier has also been used in the following projects:
 
 <table align="center"> <tr> <th align="left">Work</th> <th align="left">Venue</th> <th align="left">Institutions</th> </tr> <tr> <td><a href="https://dl.acm.org/doi/abs/10.1145/3789240.3829124">Dynamic Compute and Network Orchestration for Disaggregated RL</a></td> <td>SIGCOMM&nbsp;'26</td> <td>CUHK, StepFun</td> </tr> <tr> <td><a href="https://arxiv.org/pdf/2611.12304v1">Evolving Infra: Agent-Adaptive LLM Serving at Scale</a></td> <td>arXiv</td> <td>Georgia Tech, UIUC, UC Berkeley, NVIDIA, OpenAI, MIT</td> </tr> </table>
 
-
-
 ## Quick Start and Examples
 
-Install the release package and test extras from the repository root.
+From the repository root, install Frontier in a Python 3.10+ environment and run two online simulations on CPU.
 
+```bash
+python -m pip install -e ".[test]"
+CASE_FILTER=co-location/online bash examples/architecture/run_roofline_matrix.sh -- --vllm_version v0.28.0
+```
 
-Current release-facing co-location, PDD, and AFD (i.e., pd-af) examples are split by simulation mode and default to the formula-based `analytical` backend for one-click smoke runs:
+The script runs one dense model and one MoE model. Look for `Completed 2 roofline cases.` and check `request_metrics.csv` and `system_metrics.json` under `outputs/examples/roofline-matrix/`. Omit `CASE_FILTER` to run all 12 offline and online cases across the three architectures.
+
+### Engine versions and measurements
+
+`--vllm_version` selects the simulated engine behavior and the matching profiles under `data/profiling/vllm/<version>/`. The version guides list the hardware, models, and parallel configurations covered by each dataset.
+
+| Version | Selected measurements included in v1.0 |
+| --- | --- |
+| [`v0.10.2`](docs/general/vllm-v0.10.2.md) (default) | Dense and MoE operator profiles across devices including H800 and H200. |
+| [`v0.28.0`](docs/general/vllm-v0.28.0.md) | DeepSeek-V4-Flash attention, linear, MoE, and runtime overhead on H200, plus collective timings on H800 and H200. |
+| [`step-5-preview`](docs/general/vllm-step-5-preview.md) | H800 and H200 collective timings and H200 NIXL reads. Compute profiles must be collected separately for trained prediction. |
+
+For measured runs, choose profiles that match your engine, hardware, and workload. See the [profiling guide](docs/profiling/README.md) to collect new measurements, the [historical inventory](data/profiling/vllm/historical_allowlist.json) to check existing files, and [ADR 0003](docs/adr/0003-vllm-version-is-a-simulator-input.md) for how version selection works.
+
+### Architecture examples
+
+Current release-facing co-location, PDD, and AFD (i.e., pd-af) examples cover both offline and online workloads.
 
 - `examples/architecture/co-location/online/moe_model_basic_online.sh`
 - `examples/architecture/co-location/online/thinking_mode_basic_online.sh`
@@ -94,25 +113,21 @@ Current release-facing co-location, PDD, and AFD (i.e., pd-af) examples are spli
 - `examples/architecture/pd-af-disagg/offline/moe_model_ep.sh`
 - `examples/architecture/pd-af-disagg/online/moe_cuda_graph_online.sh`
 
-Dummy analytical smoke runs validate runtime plumbing.
-
-> Currently, only the `h800` and `rtx_pro_6000` datasets contain full-feature format profiles; we highly recommend re-collecting profiling data locally for your specific hardware.
-
-For simulated engine versions (`--vllm_version`) and profiling provenance (Route 1 staged `provenance.v2` generations vs. the closed Route 2 historical inventory frozen in [`data/profiling/vllm/historical_allowlist.json`](data/profiling/vllm/historical_allowlist.json)), see [ADR 0003](docs/adr/0003-vllm-version-is-a-simulator-input.md), the version guides ([`v0.10.2`](docs/general/vllm-v0.10.2.md), [`v0.28.0`](docs/general/vllm-v0.28.0.md), [`step-5-preview`](docs/general/vllm-step-5-preview.md)), and the [Profiling User Guide](docs/profiling/README.md).
-
-Example fixtures live under:
+Dummy analytical smoke runs validate runtime plumbing. Use the [architecture examples](examples/architecture/README.md) to choose a workload and configure metrics.
 
 ```text
 examples/
 ├── architecture/
+│   ├── run_dummy_smoke_matrix.sh
+│   ├── run_roofline_matrix.sh
 │   ├── pdd/
 │   │   ├── run_all.sh
 │   │   ├── offline/
 │   │   └── online/
 │   ├── co-location/
-│       ├── run_all.sh
-│       ├── offline/
-│       └── online/
+│   │   ├── run_all.sh
+│   │   ├── offline/
+│   │   └── online/
 │   └── pd-af-disagg/
 │       ├── run_all.sh
 │       ├── offline/
@@ -123,21 +138,9 @@ examples/
 
 ## Communication Backend
 
-The release example suites default to the lightweight formula-based backend for one-click smoke runs:
+The architecture examples use `--cc_backend_config_type analytical`. Direct CLI runs default to `astra_sim_analytical`, a topology model inspired by ASTRA-Sim. For supported hardware and collective operations, select `--cc_backend_config_type measured` to use [measured communication times](docs/general/measured-communication.md).
 
-```bash
---cc_backend_config_type analytical
-```
-
-The ASTRA-Sim-inspired topology model remains available for direct CLI experiments:
-
-```bash
---cc_backend_config_type astra_sim_analytical
-```
-
-`collective_sim` (i.e., htsim) is optional and is used only when you explicitly select `--cc_backend_config_type collective_sim`.
-
-To enable the optional target-runtime backend:
+To use the optional htsim backend (`--cc_backend_config_type collective_sim`), build the submodule first.
 
 ```bash
 git submodule update --init --recursive frontier/cc_backend/backends/collective-sim
@@ -155,16 +158,18 @@ make -B -j"$(nproc)"
 
 ## Environment and Docker
 
-For the standard simulator environment, install from `environment.yml` or use editable `pip` installation. Profiling wrappers use a dedicated environment because vllm and flashinfer can be sensitive to CUDA and Python versions:
+For CPU simulation, use the editable install above or create the `frontier` Conda environment from [environment.yml](environment.yml).
+
+For GPU profiling, use a separate environment with the vLLM build required by the selected version. The supplied [profiling environment](environment_profiling.yml) targets the vLLM 0.10 series.
 
 ```bash
 conda env create -f environment_profiling.yml
 conda activate frontier-profiling
 ```
 
-Do not blindly install profiling dependencies into an existing environment unless you have confirmed version compatibility.
+Pass `--vllm_version` when calling a profiler directly. The [profiling examples](examples/profiling/README.md) accept `VLLM_VERSION` and default to `v0.10.2`.
 
-Production Docker users can start from the public image:
+To open a GPU-enabled shell with the repository mounted, use the public Docker image.
 
 ```bash
 docker pull fengyicheng/frontier-env
@@ -176,14 +181,9 @@ docker run --rm --gpus all --shm-size 16g \
   fengyicheng/frontier-env bash
 ```
 
-## Plan
+## Roadmap
 
-We will continuously release Frontier's core components to the community. We are actively developing new features and plan to support:
-
-- **Serving Engines Integration**: Support for SGLang and TensorRT-LLM frameworks.
-- **Advanced Caching**: Support for `tair-kvcache` as an advanced runtime backend for the Hierarchical Caching feature.
-- **Advanced Model Support**: Expanded support for state-of-the-art models such as DeepSeek-V4, Kimi 2.5, and more.
-- **Simulation Acceleration**: Introduce more simulation acceleration mechanisms.
+Future work includes broader engine support (including TensorRT-LLM), more model families such as Kimi, and additional hierarchical KV cache backends. We also plan to expand profiling coverage across GPUs and speed up simulations of disaggregated serving.
 
 ## Acknowledgments
 
