@@ -10,6 +10,7 @@ from typing import Callable, Mapping, Optional, Sequence
 import numpy as np
 from sklearn.base import BaseEstimator
 
+from frontier.execution_time_predictor.random_forest_prediction import predict_regressor
 from frontier.logger import init_logger
 
 logger = init_logger(__name__)
@@ -315,4 +316,4 @@ class PerUnitTimeRegressor(BaseEstimator):
         times = self._fitted_time(self.per_unit_times, features)
         if not allow_undetermined and np.isnan(times).any():
             raise PredictionUndefined(f"{self.model_name}: the trained rows do not determine the time of the query")
-        return times * self.ratio.predict(features)
+        return times * predict_regressor(self.ratio, features)

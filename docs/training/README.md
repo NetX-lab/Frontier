@@ -78,7 +78,7 @@ so it cannot run a training job; use `linear_op`.
 
 Training uses the same profiling taxonomy as the simulator. The standalone
 CLI reads the operator tables and `gdn.csv`; the other files are read only by
-E2E simulation (see [Inputs read only by E2E simulation](#inputs-read-only-by-e2e-simulation)).
+E2E simulation (see [Inputs selected by E2E simulation](#inputs-selected-by-e2e-simulation)).
 
 ```text
 data/profiling/vllm/<version>/compute/<device>/<model>/
@@ -467,6 +467,14 @@ python -m frontier.main \
 
 The profiling smoke scripts in `examples/profiling/` use this path for downstream CSV validation.
 
+### Historical allowlist admission
+
+For historical profiling files, [allowlist.py](../../frontier/provenance/allowlist.py)
+checks the manifest path and reads `data/profiling/vllm/historical_allowlist.json`
+on every load. The process reuses the last parsed inventory only when the entire
+text matches. A change triggers parsing and validation even if the size and
+modification time stay the same. Profiling file size and SHA-256 checks still apply.
+
 ## Cache Management
 
 | Setting                               | Default | Use                                      |
@@ -477,6 +485,19 @@ The profiling smoke scripts in `examples/profiling/` use this path for downstrea
 Use the same cache directory when you want standalone training and E2E simulation to share artifacts.
 
 Do not copy cached model files between incompatible CSVs or predictor settings. Cache filenames include a hash, but the safest workflow is to regenerate cache files from the CSVs used by the target run.
+
+### Single-row prediction
+
+On a cache miss, direct cost and per-unit ratio queries can evaluate a sequential,
+single-output random forest one tree at a time. The [prediction code](../../frontier/execution_time_predictor/random_forest_prediction.py)
+uses scikit-learn's forest input validation and native tree predictions, with
+the same tree order and one final division. Training and the model files stay
+unchanged. Other estimators and multi-row queries use their normal `predict`.
+
+When upgrading scikit-learn, check the internal `_validate_X_predict` and
+`tree_.predict` calls against native forest prediction. Run
+`python -m pytest tests/unit/test_operator_cost_source.py tests/unit/test_per_unit_times.py -k single_row_forest`
+and compare the [online PDD example](../../tests/performance/README.md) with the previous revision.
 
 ## Troubleshooting
 

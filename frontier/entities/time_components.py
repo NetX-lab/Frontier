@@ -8,7 +8,7 @@ to form complete ExecutionTime objects for different cluster types.
 from dataclasses import dataclass, field
 from functools import cache
 from types import MappingProxyType
-from typing import Mapping
+from typing import Container, Mapping
 
 from frontier.types import MeasurementType
 
@@ -35,13 +35,29 @@ def _attention_operator_execution_time_attrs() -> Mapping[str, str]:
 
 
 @cache
-def _canonical_operator_names() -> tuple[str, ...]:
-    """Registered physical keys are independent of runtime admission and scalars."""
-    return tuple(dict.fromkeys(
+def _attention_operator_names() -> frozenset[str]:
+    """Registered physical attention operator names across all attention families."""
+    return frozenset(
+        operator.name
+        for family in iter_attention_families()
+        for operator in family.operators
+    )
+
+
+@cache
+def _canonical_operator_ranks() -> Mapping[str, int]:
+    """Map registered physical operator names to their canonical order rank.
+
+    Registered physical keys are independent of runtime admission and scalars.
+    """
+    canonical_names = dict.fromkeys(
         operator.name
         for family in (*iter_operator_families(), *iter_attention_families())
         for operator in family.operators
-    ))
+    )
+    return MappingProxyType({
+        op_name: rank for rank, op_name in enumerate(canonical_names)
+    })
 
 
 @cache
@@ -122,13 +138,19 @@ def canonical_operator_execution_time_attrs() -> dict[str, str]:
 def normalize_execution_op_times(op_times: Mapping[str, float]) -> dict[str, float]:
     """Validate and return op timings in canonical operator order."""
 
-    operator_names = _canonical_operator_names()
+    items = op_times.items()
+    if not items:
+        return {}
+    operator_ranks = _canonical_operator_ranks()
     normalized_by_name: dict[str, float] = {}
-    for op_name, time_ms in op_times.items():
+    previous_rank = -1
+    in_canonical_order = True
+    for op_name, time_ms in items:
         normalized_op_name = str(op_name)
         if not normalized_op_name:
             raise ValueError("Execution operator name must be non-empty")
-        if normalized_op_name not in operator_names:
+        rank = operator_ranks.get(normalized_op_name)
+        if rank is None:
             raise ValueError(
                 f"Unsupported ExecutionTime operator timing: {normalized_op_name}"
             )
@@ -138,36 +160,41 @@ def normalize_execution_op_times(op_times: Mapping[str, float]) -> dict[str, flo
                 "Negative ExecutionTime operator timing is invalid: "
                 f"{normalized_op_name}={normalized_time_ms}"
             )
+        if rank <= previous_rank:
+            in_canonical_order = False
+        previous_rank = rank
         normalized_by_name[normalized_op_name] = normalized_time_ms
+    if in_canonical_order:
+        return normalized_by_name
     return {
         op_name: normalized_by_name[op_name]
-        for op_name in operator_names
-        if op_name in normalized_by_name
+        for op_name in sorted(normalized_by_name, key=operator_ranks.__getitem__)
     }
 
 
 def execution_op_time_values_by_attr(op_times: Mapping[str, float]) -> dict[str, float]:
     """Aggregate canonical op timings by the legacy ExecutionTime attribute they replace."""
 
+    normalized_op_times = normalize_execution_op_times(op_times)
     operator_attrs = _canonical_operator_execution_time_attrs()
     attr_values: dict[str, float] = {}
-    for op_name, time_ms in normalize_execution_op_times(op_times).items():
+    for op_name, time_ms in normalized_op_times.items():
         attr_name = operator_attrs.get(op_name)
         if attr_name is None:
             continue
-        attr_values[attr_name] = attr_values.get(attr_name, 0.0) + float(time_ms)
+        attr_values[attr_name] = attr_values.get(attr_name, 0.0) + time_ms
     return attr_values
 
 
 def _build_operator_times_subset(
     op_times: Mapping[str, float],
-    allowed_attrs: Mapping[str, str],
+    allowed_op_names: Container[str],
 ) -> dict[str, float]:
     normalized_op_times = normalize_execution_op_times(op_times)
     return {
-        op_name: normalized_op_times[op_name]
-        for op_name in normalized_op_times
-        if op_name in allowed_attrs
+        op_name: time_ms
+        for op_name, time_ms in normalized_op_times.items()
+        if op_name in allowed_op_names
     }
 
 
@@ -176,8 +203,7 @@ def build_attention_operator_times_from_op_times(
 ) -> "AttentionOperatorTimes | None":
     subset = _build_operator_times_subset(
         op_times,
-        {operator.name: operator.execution_time_attr
-         for family in iter_attention_families() for operator in family.operators},
+        _attention_operator_names(),
     )
     return AttentionOperatorTimes(subset) if subset else None
 

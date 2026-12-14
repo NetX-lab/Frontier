@@ -1,11 +1,30 @@
 """Batch builders used by EP workload prediction paths."""
 
 import copy
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import Any, Callable
 
 from frontier.entities import Batch, EPBatchGroup, Request
 from frontier.entities.batch import DecodeCudaGraphMetadata
+
+
+@dataclass(frozen=True, slots=True)
+class _LogicalExpertRequest:
+    """Initial Request fields read by predictor-only EP batches and their traces."""
+
+    id: int
+    num_decode_tokens: int
+
+    # Each expert starts with no history, just like Request(0.0, 0, count).
+    num_prefill_tokens = 0
+    num_processed_tokens = 0
+    num_context_tokens = 0
+    is_decoding = False
+    runtime_epoch = 0
+    execution_signature = (0, 0, 0)
+    current_decode_token_index = 1
+    completed_layer_count = 0
+    is_thinking_mode_enabled = False
 
 
 def create_ep_batch_group(
@@ -47,7 +66,11 @@ def build_ep_lane_batch(
 
     lane_workload = layer_workload.lane(ep_id)
     logic_num_tokens = list(lane_workload.local_token_counts)
-    logic_requests = [Request(0.0, 0, num_tokens) for num_tokens in logic_num_tokens]
+    generate_request_id = Request.generate_id
+    logic_requests = [
+        _LogicalExpertRequest(generate_request_id(), num_tokens)
+        for num_tokens in logic_num_tokens
+    ]
     lane_batch = create_batch_group(
         logic_requests,
         logic_num_tokens,

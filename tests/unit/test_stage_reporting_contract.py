@@ -248,15 +248,19 @@ def test_ep_wave_predicts_lanes_with_equal_inputs_once():
             "expert_parallel_alltoall_combine": 4.0,
         }),))
 
+    phase_getter = Mock(wraps=get_ep_phase_times_ms)
+    workload_logger = Mock()
     phases = predict_ep_wave_phase_times(
         layer_workload=SimpleNamespace(participant_ep_ids=tuple(batches)), source_batch=object(),
         stage_id=2, layer_id=7, cluster_type=ClusterType.PREFILL,
         predictor=predictor, lane_builder=lambda **kwargs: batches[kwargs["ep_id"]],
-        phase_getter=get_ep_phase_times_ms, workload_logger=Mock(),
+        phase_getter=phase_getter, workload_logger=workload_logger,
         trace_identity={}, batch_id=73, capture_lane_timings=True,
     )
 
     assert [call.args[0].ep_id for call in predictor.predict_stage_execution_time.call_args_list] == [0, 2, 3, 4]
+    assert [call.kwargs["ep_id"] for call in phase_getter.call_args_list] == [0, 2, 3, 4]
+    assert workload_logger.call_count == len(batches)
     assert phases.routed_compute_times_ms == (5.0, 5.0, 7.0, 8.0, 9.0)
     assert [record.batch for record in phases.lane_records] == list(batches.values())
 

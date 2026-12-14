@@ -1551,3 +1551,48 @@ def test_elementwise_kernels_are_memory_bound_on_every_device_with_published_val
                 ), (device.get_type().name, precision.name, name)
                 checked += 1
     assert checked > 0
+
+
+def test_local_ffn_width_reuses_resolution_per_dimensions_instance_without_sharing(monkeypatch):
+    from frontier.model_architectures import ModelArchitectureProfile
+
+    calls: list[tuple[int, str, int | None]] = []
+    original_resolve = ModelArchitectureProfile.resolve_layer_contract
+
+    def tracked_resolve(self, config, *args, **kwargs):
+        calls.append((id(config), kwargs.get("operator_name"), kwargs.get("tensor_parallel_size")))
+        return original_resolve(self, config, *args, **kwargs)
+
+    monkeypatch.setattr(ModelArchitectureProfile, "resolve_layer_contract", tracked_resolve)
+
+    step5_tp1 = dimensions(STEP5, tensor_parallel_size=1)
+    step5_tp1_unprimed = OperatorDimensions(
+        step5_tp1.model, step5_tp1.tensor_parallel_size, step5_tp1.precision
+    )
+    routed_width = step5_tp1.local_ffn_width("moe_grouped_gemm")
+    assert step5_tp1.local_ffn_width("moe_grouped_gemm") == routed_width
+    assert len(calls) == 1
+    assert step5_tp1 == step5_tp1_unprimed
+    assert repr(step5_tp1) == repr(step5_tp1_unprimed)
+
+    # Distinct operators on the same dimensions resolve independently.
+    dense_width = step5_tp1.local_ffn_width("mlp_up_proj")
+    shared_width = step5_tp1.local_ffn_width("share_expert_up_proj")
+    assert dense_width != routed_width
+    assert step5_tp1.local_ffn_width("mlp_up_proj") == dense_width
+    assert step5_tp1.local_ffn_width("share_expert_up_proj") == shared_width
+    assert len(calls) == 3
+
+    # dataclasses.replace and distinct TP/models never share cached widths.
+    replaced_same = dataclasses.replace(step5_tp1)
+    assert replaced_same.local_ffn_width("moe_grouped_gemm") == routed_width
+    assert len(calls) == 4
+
+    replaced_tp2 = dataclasses.replace(step5_tp1, tensor_parallel_size=2)
+    assert replaced_tp2.local_ffn_width("moe_grouped_gemm") == routed_width // 2
+    assert len(calls) == 5
+
+    llama_model = BaseModelConfig.create_from_name(LLAMA)
+    replaced_model = dataclasses.replace(step5_tp1, model=llama_model)
+    assert replaced_model.local_ffn_width("mlp_up_proj") == LLAMA_FFN
+    assert len(calls) == 6

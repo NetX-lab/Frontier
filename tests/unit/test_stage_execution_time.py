@@ -5,6 +5,7 @@ from typing import Any
 import pytest
 
 from frontier.entities import ExecutionTime, StageExecutionTime
+from frontier.scheduler.utils.dense_metrics import _merge_dense_ffn_metrics_layer
 from frontier.scheduler.utils.execution_time_metrics import (
     build_metrics_execution_time,
     build_single_layer_metrics_execution_time,
@@ -257,6 +258,22 @@ def test_fast_stage_expansion_publishes_isolated_finalized_layers() -> None:
     assert first is not second
 
 
+def test_dense_ffn_metrics_keep_kernel_gaps_local_to_the_merged_layer() -> None:
+    source = _layer(layer_id=0, tensor_parallel_communication_time=0.0)
+    source.add_kernel_gap(gap_ms=0.5, attention_kernel_count=2, kernel_counts={})
+    stage = StageExecutionTime.from_execution_time(source, num_layers=2, first_layer_id=0)
+    attention, routed = stage.layer_execution_times
+    dense = _layer(layer_id=0, tensor_parallel_communication_time=0.0)
+    dense.add_kernel_gap(
+        gap_ms=0.5, attention_kernel_count=2, kernel_counts={"mlp_up_proj": 3},
+    )
+
+    merged = _merge_dense_ffn_metrics_layer(attention, dense)
+
+    assert merged.kernel_gap_time == 2.5
+    assert attention.kernel_gap_time == routed.kernel_gap_time == source.kernel_gap_time == 1.0
+
+
 def test_single_layer_expansion_preserves_source_identity() -> None:
     source = _layer(layer_id=3)
 
@@ -372,3 +389,27 @@ def test_metrics_adapter_preserves_explicit_stage_or_layer_scope() -> None:
     assert metrics_execution_time.pipeline_parallel_communication_time == pytest.approx(
         11.0
     )
+
+
+def test_homogeneous_expansion_provenance_is_explicit_and_never_inferred() -> None:
+    source = _layer(layer_id=0)
+    expanded = StageExecutionTime.from_execution_time(
+        source, num_layers=3, first_layer_id=4, layer_id_step=2,
+    )
+    direct_from_expanded = StageExecutionTime(
+        expanded.layer_execution_times,
+        stage_execution_time=expanded.stage_execution_time,
+    )
+    direct_same_family = StageExecutionTime(
+        (_layer(layer_id=4), _layer(layer_id=6)),
+    )
+
+    # Populating _model_time_ms_cache must not mark direct stages homogeneous.
+    _ = direct_from_expanded.model_time_ms
+    _ = direct_same_family.model_time_ms
+
+    assert expanded.is_homogeneous_layer_expansion is True
+    assert build_metrics_execution_time(expanded).is_homogeneous_layer_expansion is True
+    assert expanded.global_layer_ids == (4, 6, 8)
+    assert direct_from_expanded.is_homogeneous_layer_expansion is False
+    assert direct_same_family.is_homogeneous_layer_expansion is False
