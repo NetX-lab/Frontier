@@ -372,3 +372,27 @@ def test_metrics_adapter_preserves_explicit_stage_or_layer_scope() -> None:
     assert metrics_execution_time.pipeline_parallel_communication_time == pytest.approx(
         11.0
     )
+
+
+def test_homogeneous_expansion_provenance_is_explicit_and_never_inferred() -> None:
+    source = _layer(layer_id=0)
+    expanded = StageExecutionTime.from_execution_time(
+        source, num_layers=3, first_layer_id=4, layer_id_step=2,
+    )
+    direct_from_expanded = StageExecutionTime(
+        expanded.layer_execution_times,
+        stage_execution_time=expanded.stage_execution_time,
+    )
+    direct_same_family = StageExecutionTime(
+        (_layer(layer_id=4), _layer(layer_id=6)),
+    )
+
+    # Populating _model_time_ms_cache must not mark direct stages homogeneous.
+    _ = direct_from_expanded.model_time_ms
+    _ = direct_same_family.model_time_ms
+
+    assert expanded.is_homogeneous_layer_expansion is True
+    assert build_metrics_execution_time(expanded).is_homogeneous_layer_expansion is True
+    assert expanded.global_layer_ids == (4, 6, 8)
+    assert direct_from_expanded.is_homogeneous_layer_expansion is False
+    assert direct_same_family.is_homogeneous_layer_expansion is False

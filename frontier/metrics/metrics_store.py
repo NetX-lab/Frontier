@@ -4467,12 +4467,27 @@ class MetricsStore:
                 if attribute in execution_time.stage_owned_fields
             }
             component_ledger: dict[str, float] = dict(stage_components)
-            for layer in execution_time.layer_execution_times:
-                layer_ledger = self._build_frontier_stage_batch_component_ledger(layer)
-                for name, value in layer_ledger.items():
+            if execution_time.is_homogeneous_layer_expansion:
+                first_layer_ledger = self._build_frontier_stage_batch_component_ledger(
+                    execution_time.layer_execution_times[0]
+                )
+                # Repeat the additions to preserve per-component rounding order.
+                num_layers = execution_time.num_layers
+                for name, value in first_layer_ledger.items():
                     if name in owner_only_names:
                         continue
-                    component_ledger[name] = component_ledger.get(name, 0.0) + float(value)
+                    layer_value = float(value)
+                    total = component_ledger.get(name, 0.0)
+                    for _ in range(num_layers):
+                        total += layer_value
+                    component_ledger[name] = total
+            else:
+                for layer in execution_time.layer_execution_times:
+                    layer_ledger = self._build_frontier_stage_batch_component_ledger(layer)
+                    for name, value in layer_ledger.items():
+                        if name in owner_only_names:
+                            continue
+                        component_ledger[name] = component_ledger.get(name, 0.0) + float(value)
 
             return {
                 name: _round_ledger_ms(value)

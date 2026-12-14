@@ -30,6 +30,7 @@ def _layer(
     op_times: dict[str, float],
     pipeline_parallel_communication_time: float = 0.0,
     mlp_up_proj_time: float = 0.0,
+    schedule_time: float = 0.0,
     **residual_times: float,
 ) -> ExecutionTime:
     return ExecutionTime(
@@ -48,7 +49,7 @@ def _layer(
         expert_parallel_communication_time=0.0,
         moe_gating_time=0.0,
         moe_shuffling_time=0.0,
-        schedule_time=0.0,
+        schedule_time=schedule_time,
         sampler_e2e_time=0.0,
         prepare_inputs_e2e_time=0.0,
         process_model_outputs_time=0.0,
@@ -447,6 +448,88 @@ def test_stage_component_ledger_preserves_family_names_and_owner_once() -> None:
     assert ledger["attention_prefill_execution_time"] == 3.0
     assert ledger["pipeline_parallel_communication_time"] == 23.0
     assert sum(ledger.values()) == stage.total_time * 1e3
+
+
+@pytest.mark.parametrize("connector", ["none", "mooncake"])
+def test_homogeneous_stage_projects_one_layer(monkeypatch, connector) -> None:
+    from unittest.mock import Mock
+
+    from frontier.config import global_vars
+
+    monkeypatch.setattr(global_vars, "get_kv_connector", lambda: connector)
+    source = _layer(
+        0,
+        "dense_attention",
+        {
+            "attn_kv_cache_save": 0.1,
+            "attn_prefill": 0.3333333333,
+            "attn_decode": 0.000000105,
+            "emb": 1.25,
+            "input_cast": 0.75,
+            "final_residual": 0.5,
+        },
+        pipeline_parallel_communication_time=2.5,
+        mlp_up_proj_time=0.1428571428,
+        schedule_time=0.4,
+        decode_draft_proposer_time=0.6,
+        mtp_terminal_overshoot_time=0.8,
+        attention_kv_cache_extract_execution_time=0.125 if connector == "mooncake" else 0.0,
+    )
+    source.add_kernel_gap(
+        0.003,
+        5.0,
+        {"mlp_up_proj": 2.0, "input_cast": 2.0, "final_residual": 3.0},
+    )
+    homogeneous = StageExecutionTime.from_execution_time(
+        source, num_layers=32, first_layer_id=4, layer_id_step=2,
+    )
+    unoptimized = StageExecutionTime(
+        homogeneous.layer_execution_times,
+        stage_execution_time=homogeneous.stage_execution_time,
+    )
+    store = MetricsStore.__new__(MetricsStore)
+    project = Mock(wraps=store._build_frontier_stage_batch_component_ledger)
+    monkeypatch.setattr(store, "_build_frontier_stage_batch_component_ledger", project)
+    homogeneous_ledger = project(homogeneous)
+    assert project.call_count == 2  # Stage and one layer.
+    project.reset_mock()
+    unoptimized_ledger = project(unoptimized)
+    assert project.call_count == 1 + homogeneous.num_layers
+
+    assert list(homogeneous_ledger.items()) == list(unoptimized_ledger.items())
+    assert homogeneous_ledger["pipeline_parallel_communication_time"] == 2.5
+    assert homogeneous_ledger["schedule_time"] == 0.4
+    assert homogeneous_ledger["decode_draft_proposer_time"] == 0.6
+    assert homogeneous_ledger["mtp_terminal_overshoot_time"] == 0.8
+    assert homogeneous_ledger["emb"] == 1.25
+    assert homogeneous_ledger["input_cast"] == 0.75
+    assert homogeneous_ledger["final_residual"] == 0.5
+    assert homogeneous_ledger["input_cast_kernel_gap_time"] == 0.006
+    assert homogeneous_ledger["final_residual_kernel_gap_time"] == 0.009
+    assert homogeneous_ledger["kernel_gap_time"] == round(0.021 * 32, 9)
+    assert homogeneous.global_layer_ids == tuple(range(4, 68, 2))
+    if connector == "mooncake":
+        assert homogeneous_ledger["attention_kv_cache_extract_execution_time"] == 4.0
+    else:
+        assert "attention_kv_cache_extract_execution_time" not in homogeneous_ledger
+    assert abs(round(sum(homogeneous_ledger.values()), 9) - round(homogeneous.total_time * 1e3, 9)) <= 1e-6
+
+
+def test_same_family_layers_can_have_different_costs() -> None:
+    layers = tuple(
+        _layer(
+            index, "dense_attention",
+            {"attn_kv_cache_save": 1.0, "attn_prefill": cost, "attn_decode": 0.5},
+            pipeline_parallel_communication_time=9.0,
+        )
+        for index, cost in enumerate((2.0, 5.0, 11.0))
+    )
+    stage = StageExecutionTime(layers)
+    store = MetricsStore.__new__(MetricsStore)
+    ledger = store._build_frontier_stage_batch_component_ledger(stage)
+    assert ledger["attention_prefill_execution_time"] == 18.0
+    assert ledger["pipeline_parallel_communication_time"] == 9.0
+    assert sum(ledger.values()) == pytest.approx(stage.total_time * 1e3)
 
 
 @pytest.mark.parametrize(("model_name", "tp", "ep", "expected"), [

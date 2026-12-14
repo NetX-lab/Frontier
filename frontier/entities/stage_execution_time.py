@@ -141,6 +141,9 @@ class StageExecutionTime:
         # the aggregate model time after its first computation so repeated
         # event-path reads do not rescan every layer.
         self._model_time_ms_cache: float | None = None
+        # Explicit provenance set only by from_execution_time when every layer
+        # is expanded from one finalized source with identical numerical timing.
+        self._is_homogeneous_layer_expansion = False
 
         layer_ids = self.global_layer_ids
         if any(layer_id is None for layer_id in layer_ids):
@@ -173,6 +176,7 @@ class StageExecutionTime:
             for offset in range(num_layers)
         )
         stage = cls(layers, stage_execution_time=source)
+        stage._is_homogeneous_layer_expansion = True
         stage._model_time_ms_cache = (
             source.get_single_layer_block_time() * num_layers
             + stage._model_stage_time_ms()
@@ -197,6 +201,12 @@ class StageExecutionTime:
     @property
     def num_layers(self) -> int:
         return len(self._layer_execution_times)
+
+    @property
+    def is_homogeneous_layer_expansion(self) -> bool:
+        """Whether all layers were expanded from one finalized layer by ``from_execution_time``."""
+
+        return self._is_homogeneous_layer_expansion
 
     @property
     def global_layer_ids(self) -> tuple[int | None, ...]:
