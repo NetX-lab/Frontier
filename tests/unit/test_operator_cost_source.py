@@ -356,3 +356,37 @@ def test_only_the_trained_cost_source_reads_its_records_tables_and_raw_lookups()
             if name in raw_methods or (name in table_names and not independent) or (name.startswith('_') and is_source(receiver)):
                 violations.append(f'{path.relative_to(root)}:{node.lineno}: {name}')
     assert not violations, '\n'.join(violations)
+
+
+def test_single_row_forest_preserves_thresholds_and_feature_order(monkeypatch):
+    import numpy as np
+    import pandas as pd
+    from sklearn.ensemble import RandomForestRegressor
+
+    from frontier.execution_time_predictor.random_forest_prediction import predict_regressor
+
+    features = pd.DataFrame({"tokens": range(16), "load_cv": [0.5] * 16})
+    model = RandomForestRegressor(n_estimators=17, random_state=0).fit(
+        features, np.linspace(0.1, 0.9, len(features))
+    )
+    threshold = np.float32(model.estimators_[0].tree_.threshold[0])
+    queries = [
+        pd.DataFrame([[value, 0.5]], columns=features.columns)
+        for value in (np.nextafter(threshold, np.float32(0)), threshold,
+                      np.nextafter(threshold, np.float32(np.inf)), 4.375)
+    ]
+    reference = [model.predict(row) for row in queries]
+    native = Mock(wraps=model.predict)
+    monkeypatch.setattr(model, "predict", native)
+    for row, expected in zip(queries, reference):
+        actual = predict_regressor(model, row)
+        assert actual.shape == expected.shape and actual.tobytes() == expected.tobytes()
+    native.assert_not_called()
+    invalid = queries[0][["tokens"]]
+    with pytest.raises(ValueError) as reference_error:
+        RandomForestRegressor.predict(model, invalid)
+    with pytest.raises(ValueError) as actual_error:
+        predict_regressor(model, invalid)
+    assert str(actual_error.value) == str(reference_error.value)
+    predict_regressor(model, features)
+    native.assert_called_once_with(features)

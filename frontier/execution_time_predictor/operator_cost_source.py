@@ -10,6 +10,7 @@ from typing import Any, Dict, Mapping, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from frontier.execution_time_predictor.random_forest_prediction import predict_regressor
 from frontier.moe_ep_workload import EPLaneWorkload, resolve_ep_lane_workload
 from frontier.moe_load_imbalance import (
     MOE_LOAD_IMBALANCE_FEATURES, MOE_SHUFFLING_WORK_COUNT, MoELoadImbalanceInput,
@@ -482,7 +483,7 @@ class TrainedOperatorCosts(OperatorCostSource):
             predicted = self._cached_answers(f"{model_name}_kernel_count")
             if feature_key not in predicted:
                 features = pd.DataFrame([feature_key], columns=list(feature_names))
-                predicted[feature_key] = float(count_model.predict(features)[0])
+                predicted[feature_key] = float(predict_regressor(count_model, features)[0])
             count = predicted[feature_key]
         return float(count)
 
@@ -765,7 +766,7 @@ class TrainedOperatorCosts(OperatorCostSource):
             columns=normalized_feature_names,
         )
         try:
-            raw_prediction = model.predict(feature_vector)
+            raw_prediction = predict_regressor(model, feature_vector)
         except Exception as exc:
             raise ValueError(f"Prediction failed for {model_name}: {exc}") from exc
         try:
@@ -1018,7 +1019,7 @@ class TrainedOperatorCosts(OperatorCostSource):
         )
 
         try:
-            raw_prediction = model.predict(feature_vector)
+            raw_prediction = predict_regressor(model, feature_vector)
             if len(raw_prediction) != 1:
                 raise ValueError(
                     f"model returned {len(raw_prediction)} values; expected exactly one"
