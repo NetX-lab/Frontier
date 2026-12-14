@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 from frontier.attention.model_binding import resolve_attention_head_partition
@@ -33,6 +33,9 @@ class OperatorDimensions:
     tensor_parallel_size: int
     precision: PrecisionType
     output_precision: PrecisionType | None = None
+    _local_ffn_widths: dict[str, int] = field(
+        default_factory=dict, init=False, repr=False, compare=False,
+    )
 
     @property
     def hidden_size(self) -> int:
@@ -77,9 +80,16 @@ class OperatorDimensions:
 
     def local_ffn_width(self, operator_name: str) -> int:
         """Intermediate width on this rank of the FFN layer kind that ``operator_name`` belongs to."""
+        if type(operator_name) is str:
+            cached_width = self._local_ffn_widths.get(operator_name)
+            if cached_width is not None:
+                return cached_width
         contract = self.model.get_model_architecture_profile().resolve_layer_contract(
             self.model,
             operator_name=operator_name,
             tensor_parallel_size=self.tensor_parallel_size,
         )
-        return contract.effective_ffn_width // self.tensor_parallel_size
+        local_width = contract.effective_ffn_width // self.tensor_parallel_size
+        if type(operator_name) is str:
+            self._local_ffn_widths[operator_name] = local_width
+        return local_width

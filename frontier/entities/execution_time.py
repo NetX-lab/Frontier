@@ -177,7 +177,7 @@ class ExecutionTime(BaseEntity):
             raise ValueError("moe_operator_times are only valid for MoE components")
 
         merged_op_times = self._merge_operator_time_sources(
-            normalize_execution_op_times(op_times or {}),
+            op_times or {},
             attention_operator_times,
             mlp_operator_times,
             moe_operator_times,
@@ -505,8 +505,8 @@ class ExecutionTime(BaseEntity):
         self._share_expert_act_time = share_expert_act_time
         self._decode_draft_proposer_time = decode_draft_proposer_time
         self._mtp_terminal_overshoot_time = mtp_terminal_overshoot_time
-        self._op_times = normalize_execution_op_times(merged_op_times)
-        self._refresh_op_time_attr_values()
+        self._op_times = merged_op_times
+        self._op_time_attr_values = op_time_attr_values
         self._kernel_gap_times: Mapping[str, float] = {}
         self._input_cast_kernel_gap_time = 0.0
         self._final_residual_kernel_gap_time = 0.0
