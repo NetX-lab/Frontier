@@ -17,7 +17,7 @@ from tests.unit.test_collective_sim_single_server_route import TP_TABLE, _htsim,
 from tests.unit.test_comm_operator_families import _predictor
 from tests.unit.test_dsv4_source_execution import RecordingCCBackend
 from tests.unit.test_ep_dispatch_group import BINARY, DISPATCH, SIZES
-from tests.unit.test_measured_cc_backend_step5 import _dp_row
+from tests.unit.test_measured_cc_backend_step5 import _dp_row, _row as _measured_row
 from tests.unit.test_moe_all2all_backend import _pricer
 from tests.unit.test_sequence_parallel_moe_comm import context
 
@@ -90,7 +90,8 @@ def test_singleton_and_invalid_ranked_operands_leave_all_stats_unchanged(tmp_pat
 
 
 @needs_collective_sim
-def test_measured_uniform_dp_uses_graph_curve_and_never_runs_unequal_or_uncovered(tmp_path, monkeypatch):
+@pytest.mark.parametrize("domain", ["ATTN_DP", "DP", " dp "])
+def test_measured_uniform_dp_uses_graph_curve_and_never_runs_unequal_or_uncovered(tmp_path, monkeypatch, domain):
     groups = json.dumps([[0, 4], [1, 5], [2, 6], [3, 7]])
     table = _write_table(tmp_path / "measured.csv", [
         dict(_dp_row("all_gatherv", [2, 2], width, us, graph, rails=4), group_ranks=groups)
@@ -102,16 +103,86 @@ def test_measured_uniform_dp_uses_graph_curve_and_never_runs_unequal_or_uncovere
     one = (8192, 32, 32)
     two = tuple(2*v for v in one)
     for graph, expected in ((True, .060), (False, .020)):
-        assert backend.predict_ranked_collective("allgather", (two, two), 2, comm_domain="ATTN_DP", cuda_graph=graph) == expected
+        assert backend.predict_ranked_collective("allgather", (two, two), 2, comm_domain=domain, cuda_graph=graph) == expected
     with pytest.raises(MeasuredCCOutOfRangeError):
-        backend.predict_ranked_collective("allgather", (one, one), 2, comm_domain="ATTN_DP")
+        backend.predict_ranked_collective("allgather", (one, one), 2, comm_domain=domain)
     # A scalar divisible by both recorded DP row widths cannot identify the measured tensor layout.
     ambiguous = (lcm(8256, 4288),)
-    with pytest.raises(MeasuredCCOutOfRangeError):
-        backend.predict_ranked_collective("allgather", (ambiguous, ambiguous), 2, comm_domain="ATTN_DP")
+    with pytest.raises(MeasuredCCOutOfRangeError, match="ambiguous.*4288.*8256"):
+        backend.predict_ranked_collective("allgather", (ambiguous, ambiguous), 2, comm_domain=domain)
     with pytest.raises(NotImplementedError, match="Unequal measured"):
-        backend.predict_ranked_collective("allgather", (one, two), 2, comm_domain="ATTN_DP")
-    assert backend.ranked_collective_diagnostics("allgather", (two, two), 2, comm_domain="ATTN_DP") == {}
+        backend.predict_ranked_collective("allgather", (one, two), 2, comm_domain=domain)
+    assert backend.ranked_collective_diagnostics("allgather", (two, two), 2, comm_domain=domain) == {}
+    runner.assert_not_called()
+
+
+@needs_collective_sim
+def test_measured_uniform_dp_reduce_scatter_aliases_graph_and_ambiguous_widths(tmp_path, monkeypatch):
+    groups = json.dumps([[0, 4], [1, 5], [2, 6], [3, 7]])
+    table = _write_table(tmp_path / "measured_rs.csv", [
+        dict(_dp_row("reduce_scatterv", tokens, width, us, graph, rails=4), group_ranks=groups)
+        for tokens, width, graph, us in (
+            ([3, 3], 4096, True, 12),
+            ([4, 4], 4096, True, 18),
+            ([2, 2], 8192, True, 30),
+            ([2, 2], 8192, False, 10),
+            ([4, 4], 8192, False, 20),
+        )
+    ])
+    backend = _htsim(
+        tmp_path, servers=1, attn_dp=2, attn_tp=4, table=table, single_server_price_source="measured",
+        reducescatter_model="hierarchical", factors={"decode_dp_reduce_scatter": 2},
+    )
+    runner = record(backend, monkeypatch)
+    for domain in ("ATTN_DP", "DP"):
+        for size, graph, expected in [(16384, False, .020), (32768, False, .040), (12288, True, .024)]:
+            assert backend.predict_ranked_collective(
+                "reduce_scatter", ((size,),) * 2, 2, comm_domain=domain, cuda_graph=graph) == pytest.approx(expected)
+        with pytest.raises(MeasuredCCOutOfRangeError, match="ambiguous.*4096.*8192") as error:
+            backend.predict_ranked_collective("reduce_scatter", ((16384,),) * 2, 2, comm_domain=domain, cuda_graph=True)
+        assert error.value.requested_bytes == 32768
+        with pytest.raises(MeasuredCCOutOfRangeError, match="no measured coverage"):
+            backend.predict_ranked_collective("reduce_scatter", ((0,),) * 2, 2, comm_domain=domain, cuda_graph=True)
+    runner.assert_not_called()
+
+
+@needs_collective_sim
+def test_measured_uniform_non_dp_keeps_curve_lookup_and_zero_size_behavior(tmp_path, monkeypatch):
+    ep_groups = json.dumps([list(range(8))])
+    tp_groups = json.dumps([[0, 1, 2, 3], [4, 5, 6, 7]])
+    table = _write_table(tmp_path / "measured_non_dp.csv", [
+        dict(_measured_row(8256, 40.0), call="ep_all_gatherv", op="all_gatherv", group="ep",
+             group_size=8, group_ranks=ep_groups),
+        dict(_measured_row(8192, 25.0), call="ep_reduce_scatterv", op="reduce_scatterv", group="ep",
+             group_size=8, group_ranks=ep_groups),
+        dict(_measured_row(4096, 15.0), call="tp_all_gather", op="all_gather", group="tp",
+             group_size=4, group_ranks=tp_groups),
+        dict(_measured_row(4096, 12.0), call="tp_reduce_scatter", op="reduce_scatter", group="tp",
+             group_size=4, group_ranks=tp_groups),
+    ])
+    backend = _htsim(
+        tmp_path, servers=1, attn_dp=2, attn_tp=4, table=table, single_server_price_source="measured",
+        factors={},
+    )
+    runner = record(backend, monkeypatch)
+    for graph in (False, True):
+        for domain in ("EP", "MOE_EP", " ep "):
+            assert backend.predict_ranked_collective(
+                "allgather", ((8192, 32, 32),) * 8, 8, comm_domain=domain, cuda_graph=graph) == pytest.approx(.040)
+            assert backend.predict_ranked_collective(
+                "reduce_scatter", ((1024,),) * 8, 8, comm_domain=domain, cuda_graph=graph) == pytest.approx(.025)
+        assert backend.predict_ranked_collective(
+            "allgather", ((4096,),) * 4, 4, comm_domain="ATTN_TP", cuda_graph=graph) == pytest.approx(.015)
+        assert backend.predict_ranked_collective(
+            "reduce_scatter", ((1024,),) * 4, 4, comm_domain="ATTN_TP", cuda_graph=graph) == pytest.approx(.012)
+    with pytest.raises(MeasuredCCOutOfRangeError, match="no measured coverage") as zero_err:
+        backend.predict_ranked_collective("allgather", ((0,),) * 8, 8, comm_domain="EP")
+    assert zero_err.value.requested_bytes == 0 and zero_err.value.covered_range == (8256, 8256)
+    with pytest.raises(MeasuredCCOutOfRangeError, match="no measured coverage") as oob_err:
+        backend.predict_ranked_collective("allgather", ((1024,),) * 8, 8, comm_domain="EP")
+    assert oob_err.value.requested_bytes == 1024 and oob_err.value.covered_range == (8256, 8256)
+    with pytest.raises(NotImplementedError, match="Unequal measured"):
+        backend.predict_ranked_collective("allgather", ((8256,),) * 7 + ((4096,),), 8, comm_domain="EP")
     runner.assert_not_called()
 
 

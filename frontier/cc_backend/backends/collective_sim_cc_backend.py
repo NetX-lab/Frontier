@@ -10,7 +10,10 @@ from collections import Counter, OrderedDict
 from pathlib import Path
 from typing import Any, Dict, Optional, Sequence, Tuple
 
-from frontier.cc_backend.backends.measured_cc_backend import MeasuredCCBackend
+from frontier.cc_backend.backends.measured_cc_backend import (
+    MeasuredCCBackend,
+    MeasuredCCOutOfRangeError,
+)
 from frontier.cc_backend.base_cc_backend import BaseCCBackend
 from frontier.cc_backend.cc_backend_config import (
     COLLECTIVE_SIM_HARDWARE_FIELDS,
@@ -969,13 +972,17 @@ class CollectiveSimCCBackend(BaseCCBackend):
         per_rank = sum(sizes)
         size = per_rank if operation == "allgather" else per_rank * num_devices
         if comm_domain == "ATTN_DP" and per_rank:
-            # Byte operands have no token count. A measured row width is compatible
-            # only if *every* tensor can be split into that many integral rows.
+            # Every tensor must divide into the same integral number of rows.
             op = "all_gatherv" if operation == "allgather" else "reduce_scatterv"
             widths = {key[3] for key in measured._dp_curves if key[:3] == (op, "dp", num_devices)
                       and key[4:6] == (cuda_graph, False) and per_rank % key[3] == 0
                       and all(b % (per_rank // key[3]) == 0 for b in sizes)}
-            if len(widths) == 1:
+            if len(widths) > 1:
+                raise MeasuredCCOutOfRangeError(
+                    (op, "dp", num_devices, cuda_graph), size, None,
+                    reason=f"ambiguous measured DP row widths {sorted(widths)} for per-rank tensor bytes {sizes}",
+                )
+            if widths:
                 width, = widths
                 return measured._predict_dp_rows(operation, (per_rank // width,) * num_devices, width,
                                                  cuda_graph, comm_domain)
@@ -984,6 +991,10 @@ class CollectiveSimCCBackend(BaseCCBackend):
     def predict_ranked_collective(self, operation, rank_tensor_bytes, num_devices, *, cluster_type=None,
                                   comm_domain=None, cuda_graph=False) -> float:
         """Price ordered per-rank gather contributions or reduced output shards, in ms."""
+        if comm_domain is not None:
+            comm_domain = self._normalize_comm_domain(comm_domain)
+            if comm_domain == "DP":
+                comm_domain = "ATTN_DP"
         return self._scaled(operation, comm_domain, self._predict_ranked_collective(
             operation, rank_tensor_bytes, num_devices, comm_domain=comm_domain, cuda_graph=cuda_graph))
 
