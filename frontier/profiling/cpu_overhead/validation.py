@@ -18,11 +18,13 @@ from frontier.profiling.cpu_overhead.schema import (
     CPU_OVERHEAD_PIPELINE_STAGE_COLUMN,
     CPU_OVERHEAD_REQUIRED_COLUMNS,
     CPU_OVERHEAD_STEP_FEATURE_COLUMNS,
+    CPU_OVERHEAD_SYS_ARCH_COLUMN,
     CPU_OVERHEAD_TERMS,
     DEFAULT_NUM_DECODE_TOKENS_AMPLIFICATION_FACTOR,
     DEFAULT_NUM_PREFILL_TOKENS,
     DEFAULT_SCHEDULING_MODE,
     VALID_SCHEDULING_MODES,
+    SYS_ARCH_CHOICES,
 )
 
 logger = init_logger(__name__)
@@ -245,7 +247,9 @@ def validate_cpu_overhead_dataframe(
         )
     validated["profiling_precision"] = actual_precision
 
-    identity_columns = [*CPU_OVERHEAD_IDENTITY_COLUMNS, *key_columns]
+    _validate_sys_arch_values(validated)
+    layout_columns = [CPU_OVERHEAD_SYS_ARCH_COLUMN] if CPU_OVERHEAD_SYS_ARCH_COLUMN in validated else []
+    identity_columns = [*CPU_OVERHEAD_IDENTITY_COLUMNS, *key_columns, *layout_columns]
     duplicate_rows = validated.duplicated(subset=identity_columns, keep=False)
     if duplicate_rows.any():
         duplicated_entries = validated.loc[duplicate_rows, identity_columns].to_dict("records")
@@ -255,3 +259,40 @@ def validate_cpu_overhead_dataframe(
         )
 
     return validated
+
+
+def _validate_sys_arch_values(df: pd.DataFrame) -> None:
+    if CPU_OVERHEAD_SYS_ARCH_COLUMN in df:
+        invalid = ~df[CPU_OVERHEAD_SYS_ARCH_COLUMN].isin(SYS_ARCH_CHOICES)
+        if invalid.any():
+            raise ValueError(
+                f"{CPU_OVERHEAD_SYS_ARCH_COLUMN} must be one of {SYS_ARCH_CHOICES} for every "
+                f"CPU overhead row, got {df.loc[invalid, CPU_OVERHEAD_SYS_ARCH_COLUMN].tolist()}."
+            )
+
+
+def select_cpu_overhead_rows(
+    df: pd.DataFrame, *, model_name: str, tensor_parallel_degree: int,
+    sys_arch: str, file_path: str,
+) -> pd.DataFrame:
+    """Select a run's rows in source order, without the layout key or source index."""
+    _validate_sys_arch_values(df)
+    selected = (df["model_name"] == model_name) & (df["tensor_parallel_degree"] == tensor_parallel_degree)
+    keyed = CPU_OVERHEAD_SYS_ARCH_COLUMN in df
+    if keyed:
+        selected &= df[CPU_OVERHEAD_SYS_ARCH_COLUMN] == sys_arch
+    if not selected.any():
+        keys = ["model_name", "tensor_parallel_degree"]
+        if keyed:
+            keys.append(CPU_OVERHEAD_SYS_ARCH_COLUMN)
+        groups = df[keys].drop_duplicates().to_dict("records")
+        if not keyed:
+            groups = [dict(group, sys_arch="<unkeyed>") for group in groups]
+        raise ValueError(
+            f"CPU overhead table '{file_path}' has no rows for model_name={model_name!r}, "
+            f"tensor_parallel_degree={tensor_parallel_degree}, sys_arch={sys_arch!r}. "
+            f"Available (model_name, tensor_parallel_degree, sys_arch) groups: {groups}. "
+            "Profile that layout, or pass "
+            "--random_forrest_execution_time_predictor_config_skip_cpu_overhead_modeling."
+        )
+    return df.loc[selected].drop(columns=[CPU_OVERHEAD_SYS_ARCH_COLUMN], errors="ignore").reset_index(drop=True)

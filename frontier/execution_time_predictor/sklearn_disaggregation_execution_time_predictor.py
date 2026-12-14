@@ -1,7 +1,8 @@
 from typing import Any, Dict, List, Optional, Union, TYPE_CHECKING
-from enum import Enum
-from dataclasses import dataclass
+from frontier.moe_routing_policy import WorkloadDistributionType, resolve_routing_count_policy, validate_position_routing_geometry
+from dataclasses import dataclass, field
 from frontier.logger import init_logger
+from frontier.attention.families import STEP5_ATTENTION_FAMILY
 from frontier.model_architectures import (
     ModelArchitectureProfile,
     ResidualAddPolicy,
@@ -31,6 +32,7 @@ from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor impo
 )
 from frontier.operators.families import get_comm_operator
 from frontier.operators.spec import CommPayloadContext
+from frontier.operators.sequence_parallel_moe import source_tp_operator_times
 from frontier.types import ClusterType
 from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
@@ -53,15 +55,7 @@ class CommunicationTime:
 
     tensor_parallel_time: float = 0.0
     pipeline_parallel_time: float = 0.0
-
-
-class WorkloadDistributionType(Enum):
-    """Enum for different workload distribution types."""
-
-    BALANCED = "balanced"
-    RANDOM = "random"
-    SKEWED = "skewed"
-    ZIPF = "zipf"
+    source_operator_times: dict[str, float] = field(default_factory=dict)
 
 
 class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredictor):
@@ -79,14 +73,8 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
         distribution_type: str,
     ) -> WorkloadDistributionType:
         normalized_type = str(distribution_type).strip().lower()
-        try:
-            return WorkloadDistributionType(normalized_type)
-        except ValueError as exc:
-            valid_values = [item.value for item in WorkloadDistributionType]
-            raise ValueError(
-                "moe_routing_distribution_type must be one of "
-                f"{valid_values}, got {distribution_type!r}"
-            ) from exc
+        resolve_routing_count_policy(normalized_type)
+        return WorkloadDistributionType(normalized_type)
 
     def __init__(
         self,
@@ -101,6 +89,11 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
         actual_replica_ids: Optional[list] = None,
         cc_backend: Optional["BaseCCBackend"] = None,
     ) -> None:
+        self._cluster_config = cluster_config
+        role_attribute = dict(self._ROUTED_ROLE_CONFIG_ATTRIBUTES).get(cluster_type, "replica_config")
+        role_config = getattr(cluster_config, role_attribute, replica_config)
+        if role_config is not None and resolve_routing_count_policy(role_config.moe_routing_distribution_type).requires_source:
+            replica_config = role_config
         # We still call super() with one of the configs to set up the basic models.
         # The prefill config is a good representative as it's a full model.
         super().__init__(
@@ -117,7 +110,6 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
         assert (
             cluster_config is not None
         ), "cluster_config cannot be None for SklearnDisaggregationExecutionTimePredictor"
-        self._cluster_config = cluster_config
 
         # Store actual replica ids if provided (to align routing_details keys with cluster replica IDs)
         self._actual_replica_ids = actual_replica_ids
@@ -358,6 +350,9 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
                 start_id = 0
                 replica_ids = list(range(num_replicas))
 
+            if resolve_routing_count_policy(self._workload_distribution_type.value).requires_source:
+                validate_position_routing_geometry(cluster_replica_config, cluster_type)
+                return {replica_id: {} for replica_id in replica_ids}
             num_layers = cluster_replica_config.model_config.num_layers
             total_expert_num = max(1, cluster_replica_config.total_expert_num)
             uniform_ratio = 1.0 / float(total_expert_num)
@@ -459,6 +454,9 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
         else:
             actual_replica_ids = list(range(num_replicas))
 
+        if resolve_routing_count_policy(self._workload_distribution_type.value).requires_source:
+            validate_position_routing_geometry(cluster_replica_config, cluster_type)
+            return {replica_id: {} for replica_id in actual_replica_ids}
         for replica_id in actual_replica_ids:
             routing_details[replica_id] = {}
 
@@ -583,6 +581,7 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
         include_moe: Optional[bool] = None,
         include_ffn: bool = True,
         include_stage_owned: bool = True,
+        layer_id: int = 0,
     ) -> ExecutionTime:
         """Return cluster-specific dummy ExecutionTime object."""
         if cluster_type is None:
@@ -606,9 +605,8 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
         routed_token_count = self._get_ep_lane_routed_token_count(batch)
 
         cluster_replica_config = self._get_cluster_replica_config(cluster_type)
-        # A direct helper caller has no layer identity, so preserve the historic
-        # model-level default. Public single-layer calls pass the resolved
-        # concrete classification explicitly.
+        # Direct callers without an FFN selector retain the historic model-level
+        # default. Public single-layer calls pass the concrete classification.
         model_config = cluster_replica_config.model_config
         model_is_moe = bool(
             model_config is not None and getattr(model_config, "is_moe", False)
@@ -654,6 +652,16 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
             else None
         )
         architecture_profile = self._get_cluster_model_architecture_profile(cluster_type)
+        source_operator_times = (
+            source_tp_operator_times(self, batch, model_config, cluster_replica_config,
+                                     cluster_type, layer_id)
+            if include_attention else {}
+        )
+        if source_operator_times:
+            ep_operator_times = CommunicationOperatorTimes({
+                **({} if ep_operator_times is None else ep_operator_times.op_times),
+                **source_operator_times,
+            })
         share_expert_enabled = (
             is_moe_model
             and cluster_replica_config.model_config is not None
@@ -672,7 +680,10 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
             else 0.0
         )
         # COMM_SKIP: TP all-reduce not needed when tp_size <= 1 (no tensor sharding)
-        attn_tp_comm_time = base_time if attn_tp_size > 1 else 0.0
+        attn_tp_comm_time = (
+            base_time if attn_tp_size > 1
+            and "sp_moe_attention_reduce_scatter" not in source_operator_times else 0.0
+        )
         # DECODE_FFN owns the FFN tensor-parallel domain for every FFN layer,
         # including dense boundary layers in a mixed model.  The legacy
         # ``moe_tensor_parallel_allreduce_time`` field is the shared
@@ -856,6 +867,7 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
                 mlp_layer_down_proj_execution_time=0.0,
                 mlp_layer_act_execution_time=0.0,
                 moe_grouped_gemm_time=0.0,  # No MoE in attention cluster
+                communication_operator_times=ep_operator_times,
             )
         elif cluster_type == ClusterType.DECODE_FFN:
             # DECODE_FFN cluster only handles FFN/MoE operations
@@ -1022,6 +1034,7 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
         *,
         include_attention: bool = True,
         include_stage_owned: bool = True,
+        layer_id: int = 0,
     ) -> CommunicationTime:
         """
         Get communication times for a batch at a given stage.
@@ -1040,23 +1053,31 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
         """
         tensor_parallel_time = 0.0
         pipeline_parallel_time = 0.0
+        replica_config = self._get_cluster_replica_config(cluster_type)
+        source_operator_times = (
+            source_tp_operator_times(self, batch, replica_config.model_config,
+                                     replica_config, cluster_type, layer_id)
+            if include_attention else {}
+        )
 
         # Tensor parallel communication (all-reduce)
         if (
             include_attention
+            and "sp_moe_attention_reduce_scatter" not in source_operator_times
             and self._supports_operation("tensor_parallel_communication")
         ):
             tensor_parallel_time = self._get_tensor_parallel_communication_time(batch)
 
         # Pipeline parallel communication (send/recv)
-        if include_stage_owned and self._supports_operation("pipeline_parallel_communication"):
+        if include_stage_owned and stage_id < replica_config.num_pipeline_stages - 1:
             pipeline_parallel_time = self._get_pipeline_parallel_communication_time(
-                batch
+                batch, stage_id
             )
 
         return CommunicationTime(
             tensor_parallel_time=tensor_parallel_time,
             pipeline_parallel_time=pipeline_parallel_time,
+            source_operator_times=source_operator_times,
         )
 
     def _get_overhead_time(
@@ -1241,7 +1262,8 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
             batch, layer_id=layer_id, cluster_type=cluster_type
         )
         communication_time = self._get_communication_time(
-            batch, stage_id, cluster_type, include_stage_owned=include_stage_owned
+            batch, stage_id, cluster_type, include_stage_owned=include_stage_owned,
+            layer_id=layer_id,
         )
         overhead_time = (
             self._get_overhead_time(batch, cluster_type, stage_id)
@@ -1355,6 +1377,10 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
             mlp_layer_down_proj_execution_time=0.0,
             mlp_layer_act_execution_time=0.0,
             attention_operator_times=attention_time.operator_times,
+            communication_operator_times=(
+                CommunicationOperatorTimes(communication_time.source_operator_times)
+                if communication_time.source_operator_times else None
+            ),
             **self._get_zero_moe_params(),
         )
 
@@ -1373,6 +1399,28 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
 
         if type(num_layers) is not int or num_layers < 1:
             raise ValueError("num_layers must be a positive int")
+        if (
+            cluster_type in (ClusterType.PREFILL, ClusterType.DECODE)
+            and self._model_config.get_model_architecture_profile().profile_id == "deepseek_v4"
+        ):
+            # V4 PREFILL and unified DECODE lanes take the co-location V4 layer path.
+            return super().predict_stage_execution_time(
+                batch, stage_id, cluster_type, num_layers=num_layers, layer_id=layer_id,
+                include_moe=include_moe, include_ffn=include_ffn,
+                include_attention=include_attention,
+            )
+        if (
+            self._model_config.get_layer_attention_spec(layer_id).family_id
+            == STEP5_ATTENTION_FAMILY.family_id
+        ):
+            # PREFILL and unified DECODE run complete Step layers, so they keep
+            # the co-location structural pricing. The Step role guard rejects
+            # every other role at construction.
+            return super().predict_stage_execution_time(
+                batch, stage_id, cluster_type, num_layers=num_layers,
+                layer_id=layer_id, include_moe=include_moe,
+                include_ffn=include_ffn, include_attention=include_attention,
+            )
         if (
             not self._model_config.is_moe
             and include_moe is not True
@@ -1522,6 +1570,7 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
                 include_moe=(execution_include_moe if include_ffn else None),
                 include_ffn=include_ffn,
                 include_stage_owned=include_stage_owned,
+                layer_id=layer_id,
             )
 
             return dummy_exec_time
@@ -1573,6 +1622,7 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
             cluster_type,
             include_attention=include_attention,
             include_stage_owned=include_stage_owned,
+            layer_id=layer_id,
         )
         overhead_time = (
             self._get_overhead_time(batch, cluster_type, stage_id)
@@ -1596,6 +1646,10 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
             # Attention-only cluster
             return ExecutionTime(
                 num_layers_per_pipeline_stage=1,
+                communication_operator_times=(
+                    CommunicationOperatorTimes(communication_time.source_operator_times)
+                    if communication_time.source_operator_times else None
+                ),
                 attention_rope_execution_time=self._predict_one_op_time(
                     "attention_rope_execution_time",
                     attention_time.attention_rope_execution_time,
@@ -1892,7 +1946,7 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
                         num_layers,
                     ),
                     communication_operator_times=CommunicationOperatorTimes(
-                        ep_operator_times
+                        {**ep_operator_times, **communication_time.source_operator_times}
                     ),
                     moe_gating_time=self._predict_one_op_time(
                         "moe_gating_time",
@@ -2269,7 +2323,7 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
                         num_layers,
                     ),
                     communication_operator_times=CommunicationOperatorTimes(
-                        ep_operator_times
+                        {**ep_operator_times, **communication_time.source_operator_times}
                     ),
                     moe_gating_time=self._predict_one_op_time(
                         "moe_gating_time",
@@ -2381,6 +2435,10 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
                 return ExecutionTime(
                     num_layers_per_pipeline_stage=1,
                     **attention_execution_params,
+                    communication_operator_times=(
+                        CommunicationOperatorTimes(communication_time.source_operator_times)
+                        if communication_time.source_operator_times else None
+                    ),
                     mlp_norm_time=self._predict_one_op_time(
                         "mlp_norm_time",
                         mlp_time.mlp_norm_time,
@@ -2698,7 +2756,7 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
                         num_layers,
                     ),
                     communication_operator_times=CommunicationOperatorTimes(
-                        ep_operator_times
+                        {**ep_operator_times, **communication_time.source_operator_times}
                     ),
                     moe_gating_time=self._predict_one_op_time(
                         "moe_gating_time",
@@ -2835,6 +2893,10 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
                 # Build ExecutionTime object for dense model
                 exec_time = ExecutionTime(
                     num_layers_per_pipeline_stage=1,
+                    communication_operator_times=(
+                        CommunicationOperatorTimes(communication_time.source_operator_times)
+                        if communication_time.source_operator_times else None
+                    ),
                     attention_rope_execution_time=self._predict_one_op_time(
                         "attention_rope_execution_time",
                         attention_time.attention_rope_execution_time,

@@ -6,10 +6,15 @@ needs and the model selection that decides which trained estimator answers.
 """
 
 from frontier.config import get_quantization_manager
-from frontier.entities import Batch, ExecutionTime
+from frontier.config.precision_type import PrecisionType
+from frontier.entities import Batch, EPBatchGroup, ExecutionTime
 from frontier.entities.time_components import MoEOperatorTimes, MoETime
+from frontier.execution_time_predictor.prediction_model_registry import PredictionModelRegistry
+from frontier.execution_time_predictor.step5 import step5_grouped_gemm_includes_shuffling
 from frontier.logger import init_logger
+from frontier.model_architectures import MoEDispatch
 from frontier.moe_ep_workload import EPLaneWorkload, resolve_ep_lane_workload
+from frontier.operator_work.grouped_gemm import RoutedExpertWork
 from frontier.moe_gating_runtime import (
     DEFAULT_MOE_GATING_RUNTIME_CONTEXT,
     PREFILL_HOT_MOE_GATING_RUNTIME_CONTEXT,
@@ -21,6 +26,12 @@ from frontier.operators.families import (
     get_comm_operator,
     is_moe_operator_ep_agnostic,
     resolve_moe_operator_tp_key,
+)
+from frontier.operators.sequence_parallel_moe import moe_dispatch
+from frontier.measurement_contracts.step5_collectives import (
+    DTYPE_BYTES,
+    bytes_per_row,
+    step5_dispatch_row,
 )
 from frontier.types import ClusterType
 from typing import Dict, Mapping, Optional
@@ -34,6 +45,82 @@ _MOE_GATING_OPERATOR_NAMES = frozenset(
     for operator in MOE_FAMILY.profiling_ops()
     if operator.precision_name() == "moe_gating"
 )
+
+
+def _effective_moe_tokens(batch: Batch, cluster_type) -> int:
+    effective_tokens = int(
+        batch.get_effective_total_tokens_rounded(cluster_type)
+    )
+    if effective_tokens < 0:
+        raise ValueError(
+            f"effective MoE tokens must be non-negative, got {effective_tokens}"
+        )
+    return effective_tokens
+
+
+def _pre_routing_tokens(batch: Optional[Batch], cluster_type, replica, model) -> int:
+    """Return the source-batch width used by pre-routing MoE models.
+
+    A physical EP lane carries only an assignment subset, so its routed
+    count cannot identify the source width.  Callers that need the
+    one-feature profiling domain must provide the source batch explicitly.
+    """
+
+    if batch is None:
+        raise ValueError(
+            "MoE pre-routing token lookup requires the source batch; "
+            "an EPLaneWorkload cannot supply that width"
+        )
+    if isinstance(batch, EPBatchGroup):
+        if model.get_model_architecture_profile().uses_sequence_parallel_moe(
+            replica.attn_tensor_parallel_size, replica.attn_dp,
+            replica.num_pipeline_stages, replica.moe_expert_parallel_size,
+            replica.moe_all2all_backend,
+        ):
+            lane = resolve_ep_lane_workload(batch, required=True)
+            return sum(lane.global_token_counts) // lane.router_topk
+    return _effective_moe_tokens(batch, cluster_type)
+
+
+class _LaneStepWork(RoutedExpertWork):
+    """Only a launched kernel needs the width of its source batch."""
+
+    def __init__(self, batch, lane, predictor, reads_loads):
+        self._reads_loads = reads_loads
+        self._batch = batch
+        self._lane = lane
+        self._cluster_type = predictor._cluster_type
+        self._replica = predictor._replica_config if isinstance(batch, EPBatchGroup) else None
+        self._model = predictor._model_config if isinstance(batch, EPBatchGroup) else None
+
+    @property
+    def step_tokens(self):
+        return _pre_routing_tokens(self._batch, self._cluster_type, self._replica, self._model)
+
+    @property
+    def lane(self):
+        return self._lane if self._reads_loads else None
+
+    def active_step_tokens(self):
+        return self.step_tokens if self._lane.routed_token_count else None
+
+
+class _ShuffleWork(_LaneStepWork):
+    @property
+    def lane(self):
+        if self._reads_loads:
+            return resolve_ep_lane_workload(self._batch if self._lane is None else self._lane)
+        return None
+
+    def active_step_tokens(self):
+        # A scalar table uses the source width on a physical lane, and the
+        # batch width otherwise. A fused permutation never asks for either.
+        lane = resolve_ep_lane_workload(self._batch, required=False)
+        if self._lane is not None:
+            lane = self._lane
+        if lane is None:
+            return self._batch.get_effective_total_tokens_rounded(self._cluster_type)
+        return self.step_tokens if lane.routed_token_count else None
 
 
 def _build_moe_operator_times(
@@ -228,7 +315,7 @@ class MoeOperatorTimes:
             base_model_name,
             requested_context=requested_context,
         )
-        if candidate_model_name in self._predictions:
+        if self._operator_costs.has_operator(candidate_model_name):
             return candidate_model_name
         return base_model_name
 
@@ -254,6 +341,10 @@ class MoeOperatorTimes:
                 "expert_parallel_alltoall_dispatch": 0.0,
                 "expert_parallel_alltoall_combine": 0.0,
             }
+        # Sequence-parallel MoE keeps the named dispatch and combine operators,
+        # whose payloads follow the sequence-parallel widths.
+        if moe_dispatch(self._model_config, self._replica_config) is MoEDispatch.DP_GROUP:
+            return self._predict_dp_dispatch_combine_times(batch)
         if not self._use_expert_parallel_alltoall_path(batch):
             raise ValueError(
                 "Canonical MoE EP execution requires named all-to-all dispatch "
@@ -271,30 +362,50 @@ class MoeOperatorTimes:
             )
         }
 
-    def _get_effective_moe_total_tokens(self, batch: Batch) -> int:
-        effective_tokens = int(
-            batch.get_effective_total_tokens_rounded(self._cluster_type)
-        )
-        if effective_tokens < 0:
-            raise ValueError(
-                f"effective MoE tokens must be non-negative, got {effective_tokens}"
-            )
-        return effective_tokens
+    def _predict_dp_dispatch_combine_times(self, batch: Batch) -> dict[str, float]:
+        """Price vLLM's AllGatherV dispatch and ReduceScatterV combine over attention DP.
 
-    def _get_moe_pre_routing_token_count(self, batch: Optional[Batch]) -> int:
-        """Return the source-batch width used by pre-routing MoE models.
-
-        A physical EP lane carries only an assignment subset, so its routed
-        count cannot identify the source width.  Callers that need the
-        one-feature profiling domain must provide the source batch explicitly.
+        Each DP rank gathers every rank's rows (activations with top-k weights
+        and ids) and scatters back the BF16 sums of its own rows. With one DP
+        rank there is nothing to exchange.
         """
 
-        if batch is None:
+        if self._replica_config.attn_dp == 1:
+            return {
+                "expert_parallel_alltoall_dispatch": 0.0,
+                "expert_parallel_alltoall_combine": 0.0,
+            }
+        shape = getattr(batch, "dp_forward_shape", None)
+        metadata = self._step5_measured_layer_metadata
+        if shape is None or metadata is None:
             raise ValueError(
-                "MoE pre-routing token lookup requires the source batch; "
-                "an EPLaneWorkload cannot supply that width"
+                "moe_all2all_backend='allgather_reducescatter' prices Step5 EP lanes "
+                "with a DP forward shape and native layer metadata (non-dummy mode)"
             )
-        return self._get_effective_moe_total_tokens(batch)
+        routed = next(p for p in metadata.projections if p.operator_name == "moe_grouped_gemm")
+        group_size = (
+            self._model_config.quantization_config.weight_block_size[1]
+            if routed.weight_precision is PrecisionType.FP8 else None
+        )
+        hidden = self._model_config.embedding_dim
+        activation_dtype = self._model_config.torch_dtype
+        dispatch_row_bytes = bytes_per_row(*step5_dispatch_row(
+            hidden,
+            self._replica_config.router_topk,
+            activation_dtype,
+            group_size,
+            self._model_config.get_model_architecture_profile(),
+        ))
+        rows = shape.num_tokens_across_dp
+        return {
+            "expert_parallel_alltoall_dispatch": self._cc_backend.predict_dp_rows(
+                "allgather", rows, dispatch_row_bytes, shape.cuda_graph, "ATTN_DP",
+            ),
+            "expert_parallel_alltoall_combine": self._cc_backend.predict_dp_rows(
+                "reduce_scatter", rows, hidden * DTYPE_BYTES[activation_dtype],
+                shape.cuda_graph, "ATTN_DP",
+            ),
+        }
 
     def _get_local_ep_routed_tokens(
         self,
@@ -337,15 +448,11 @@ class MoeOperatorTimes:
                 )
             return lane_workload
 
-        load_aware = any(
-            isinstance(prediction, dict)
-            and prediction.get("_on_demand_prediction", False)
-            for prediction in (
-                getattr(self, "_predictions", {}).get("moe_shuffling"),
-                getattr(self, "_predictions", {}).get("moe_grouped_gemm"),
-            )
+        load_aware = (
+            self._operator_costs.reads_lane_loads("moe_shuffling")
+            or self._operator_costs.reads_lane_loads("moe_grouped_gemm")
         )
-        if load_aware:
+        if load_aware or getattr(getattr(self, "_replica_config", None), "moe_skip_padding", False):
             cluster_type = getattr(self, "_cluster_type", None)
             if not isinstance(cluster_type, ClusterType):
                 raise ValueError(
@@ -368,7 +475,7 @@ class MoeOperatorTimes:
                     "physical EP lane for EP>1"
                 )
             return workload.lane(0)
-        return self._get_effective_moe_total_tokens(batch)
+        return _effective_moe_tokens(batch, self._cluster_type)
 
     def _get_gating_time(self, batch: Batch) -> float:
         """
@@ -398,16 +505,12 @@ class MoeOperatorTimes:
             "moe_gating_linear",
             batch,
         )
-        if model_name not in self._predictions:
+        if not self._operator_costs.has_operator(model_name):
             raise NotImplementedError(
                 "MoE gating linear is not supported for cluster type"
             )
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        return self._get_prediction_for_features(
-            model_name,
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        return self._operator_costs.time_ms(model_name, effective_tokens)
 
     def _get_gating_routing_topk_time(self, batch: Batch) -> float:
         """
@@ -423,26 +526,18 @@ class MoeOperatorTimes:
             "moe_gating_routing_topk",
             batch,
         )
-        if model_name not in self._predictions:
+        if not self._operator_costs.has_operator(model_name):
             raise NotImplementedError(
                 "MoE gating routing topk is not supported for cluster type"
             )
         effective_tokens = batch.get_effective_total_tokens_rounded(self._cluster_type)
-        return self._get_prediction_for_features(
-            model_name,
-            {"num_tokens": effective_tokens},
-            feature_names=("num_tokens",),
-        )
+        return self._operator_costs.time_ms(model_name, effective_tokens)
 
-    def _resolve_shuffling_per_expert_tokens(
-        self,
-        batch: Batch,
-        moe_tokens_input: Optional[EPLaneWorkload] = None,
-    ) -> EPLaneWorkload:
-        source = batch if moe_tokens_input is None else moe_tokens_input
-        lane_workload = resolve_ep_lane_workload(source, required=True)
-        assert lane_workload is not None
-        return lane_workload
+    def _step5_grouped_gemm_includes_shuffling(self) -> bool:
+        model, _ = self._step5_ffn_model("moe_grouped_gemm")
+        return step5_grouped_gemm_includes_shuffling(
+            PredictionModelRegistry._measurement_identity(model)
+        )
 
     def _get_moe_shuffling_time(
         self,
@@ -454,11 +549,10 @@ class MoeOperatorTimes:
 
         Shuffling involves dispatching tokens to assigned experts. When the model is
         trained with load-imbalance features, use on-demand prediction driven by
-        per-expert allocation; otherwise use the legacy num_tokens lookup table.
+        the routed rows of the EP domain and the lane's per-expert allocation;
+        otherwise use the legacy num_tokens lookup table.
         """
         if not self._supports_operation("moe_shuffling"):
-            raise NotImplementedError("MoE shuffling is not supported for cluster type")
-        if "moe_shuffling" not in self._predictions:
             raise NotImplementedError("MoE shuffling is not supported for cluster type")
         if moe_tokens_input is not None and not isinstance(
             moe_tokens_input, EPLaneWorkload
@@ -468,46 +562,15 @@ class MoeOperatorTimes:
                 "explicit workload is supplied"
             )
 
-        prediction_cache = self._predictions["moe_shuffling"]
-        if isinstance(prediction_cache, dict) and prediction_cache.get(
-            "_on_demand_prediction", False
+        if (
+            getattr(self, "_step5_measured_layer_metadata", None) is not None
+            and self._step5_grouped_gemm_includes_shuffling()
         ):
-            lane_workload = self._resolve_shuffling_per_expert_tokens(
-                batch,
-                moe_tokens_input=moe_tokens_input,
-            )
-            if lane_workload.routed_token_count == 0:
-                raw_time = 0.0
-            else:
-                features = self._build_moe_load_imbalance_features(
-                    lane_workload,
-                    batch=batch,
-                )
-                raw_time = self._get_on_demand_prediction(
-                    "moe_shuffling", features
-                )
-        else:
-            lane_workload = resolve_ep_lane_workload(batch, required=False)
-            if moe_tokens_input is not None:
-                lane_workload = resolve_ep_lane_workload(
-                    moe_tokens_input,
-                    required=True,
-                )
-            if lane_workload is not None:
-                if lane_workload.routed_token_count == 0:
-                    return 0.0
-                effective_tokens = self._get_moe_pre_routing_token_count(batch)
-            else:
-                effective_tokens = batch.get_effective_total_tokens_rounded(
-                    self._cluster_type
-                )
-            raw_time = self._get_prediction_for_features(
-                "moe_shuffling",
-                {"num_tokens": effective_tokens},
-                feature_names=("num_tokens",),
-            )
-
-        return raw_time
+            return 0.0
+        if not self._operator_costs.has_operator("moe_shuffling"):
+            raise NotImplementedError("MoE shuffling is not supported for cluster type")
+        work = _ShuffleWork(batch, moe_tokens_input, self, self._operator_costs.reads_lane_loads("moe_shuffling"))
+        return self._operator_costs.time_ms("moe_shuffling", work)
 
     def _get_expert_parallel_communication_time(
         self,
@@ -570,6 +633,7 @@ class MoeOperatorTimes:
                 num_devices=self._moe_ep_size,
                 cluster_type=self._cluster_type,
                 comm_domain="EP",
+                cuda_graph=self._replays_cuda_graph(batch),
             )
             result = self._strip_collective_sim_allreduce_launch_overhead_if_needed(
                 batch=batch,
@@ -620,69 +684,34 @@ class MoeOperatorTimes:
                 "MoE grouped_gemm is not supported for cluster type"
             )
 
-        if "moe_grouped_gemm" not in self._predictions:
+        if not self._operator_costs.has_operator("moe_grouped_gemm"):
             raise NotImplementedError(
                 "MoE grouped_gemm is not supported for cluster type"
             )
-
-        prediction_cache = self._predictions["moe_grouped_gemm"]
 
         if isinstance(num_tokens_or_allocation, Mapping):
             raise TypeError(
                 "MoE grouped_gemm requires an EPLaneWorkload descriptor; raw "
                 "expert-token maps are not a predictor workload contract"
             )
-        lane_workload = (
-            resolve_ep_lane_workload(num_tokens_or_allocation, required=True)
-            if isinstance(num_tokens_or_allocation, EPLaneWorkload)
-            else None
-        )
-
-        # Check if this model uses on-demand prediction (trained with load imbalance features)
-        if isinstance(prediction_cache, dict) and prediction_cache.get(
-            "_on_demand_prediction"
-        ):
-            # On-demand prediction mode: the model was trained on features of the
-            # per-expert token distribution.
-            if lane_workload is None:
-                raise ValueError(
-                    "moe_grouped_gemm is in load-imbalance (on-demand) mode and "
-                    "requires an EPLaneWorkload descriptor"
-                )
-
-            if lane_workload.routed_token_count == 0:
-                return 0.0
-
-            features = self._build_grouped_gemm_features(lane_workload, batch=batch)
-            return self._get_on_demand_prediction("moe_grouped_gemm", features)
-
-        # Standard cache lookup mode (trained with num_tokens only)
-        if lane_workload is not None:
-            if lane_workload.routed_token_count == 0:
-                return 0.0
-            source_num_tokens = self._get_moe_pre_routing_token_count(batch)
-            raw_time = self._get_prediction_for_features(
-                "moe_grouped_gemm",
-                {"num_tokens": source_num_tokens},
-                feature_names=("num_tokens",),
-            )
-            return raw_time
-
-        # Backward compatibility: single number of tokens
-        num_tokens = num_tokens_or_allocation
-        if isinstance(num_tokens, bool) or not isinstance(num_tokens, (int, float)):
-            raise TypeError(
-                "MoE grouped_gemm requires an EPLaneWorkload descriptor or a "
-                "numeric token count"
-            )
-        if num_tokens <= 0:
-            return 0.0
-        raw_time = self._get_prediction_for_features(
-            "moe_grouped_gemm",
-            {"num_tokens": num_tokens},
-            feature_names=("num_tokens",),
-        )
-        return raw_time
+        if (isinstance(num_tokens_or_allocation, EPLaneWorkload)
+                and getattr(getattr(self, "_replica_config", None), "moe_skip_padding", False)
+                and not any(num_tokens_or_allocation.global_token_counts)):
+            from frontier.execution_time_predictor.moe_empty_launch import empty_grouped_gemm_time
+            return empty_grouped_gemm_time(self, num_tokens_or_allocation, batch)
+        reads_loads = self._operator_costs.reads_lane_loads("moe_grouped_gemm")
+        if isinstance(num_tokens_or_allocation, EPLaneWorkload):
+            work = _LaneStepWork(batch, num_tokens_or_allocation, self, reads_loads)
+        else:
+            tokens = num_tokens_or_allocation
+            if not reads_loads:
+                if isinstance(tokens, bool) or not isinstance(tokens, (int, float)):
+                    raise TypeError("MoE grouped_gemm requires an EPLaneWorkload descriptor or a "
+                                    "numeric token count")
+                if tokens <= 0:
+                    return 0.0
+            work = RoutedExpertWork(tokens, None)
+        return self._operator_costs.time_ms("moe_grouped_gemm", work)
 
     @staticmethod
 

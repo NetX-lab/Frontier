@@ -406,7 +406,7 @@ def _parse_args() -> argparse.Namespace:
         "--canonical-root",
         type=Path,
         required=True,
-        help="Canonical device profiling root, e.g. data/profiling/compute/h800.",
+        help="Canonical device profiling root, e.g. data/profiling/vllm/v0.10.2/compute/h800.",
     )
     parser.add_argument(
         "--supplement-root",

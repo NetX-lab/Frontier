@@ -27,11 +27,18 @@ import sys
 
 import pytest
 
+from frontier.config.vllm_versions import DEFAULT_VLLM_VERSION
 
-def _run_child(tmp_path: Path, case: str) -> dict:
+
+def _run_child(tmp_path: Path, case: str, *, trace: str | None = None) -> dict:
     repo_root = Path(__file__).resolve().parents[2]
+    command = [sys.executable, str(Path(__file__).resolve()), str(tmp_path), case]
+    if trace is not None:
+        trace_path = tmp_path / f"{case}_arrivals.csv"
+        trace_path.write_text(trace)
+        command.append(str(trace_path))
     result = subprocess.run(
-        [sys.executable, str(Path(__file__).resolve()), str(tmp_path), case],
+        command,
         env={
             **os.environ,
             "OMP_NUM_THREADS": "1",
@@ -477,12 +484,19 @@ def test_a_request_reaching_a_lane_during_its_dummy_forward_starts_the_next_forw
         first_starts = {}
         for record in stage0:
             first_starts.setdefault(record["lane"], (record["group"], record["dummy"]))
+        # The first stage rendezvous wakes idle lanes before input preparation.
+        # Lane 1's later arrival, like lane 2's, therefore joins the next forward.
         assert first_starts == {
             0: (0, False),
-            1: (0, False),
+            1: (0, True),
             2: (0, True),
             3: (0, True),
         }
+        dummy_start = next(record["time"] for record in run["engine_loop"]
+                           if record["kind"] == "dummy_pass" and record["lane"] == 2)
+        dummy_end = next(record["time"] for record in run["engine_loop"]
+                         if record["kind"] == "dummy_end" and record["lane"] == 2)
+        assert dummy_start < run["request_arrivals"][2] < dummy_end
         lane_two_groups = [
             record["group"]
             for record in stage0
@@ -536,6 +550,25 @@ def test_a_deferred_terminal_release_is_reported(tmp_path):
         _assert_run_conserves_work(run)
 
 
+@pytest.mark.parametrize(
+    "case", ["v028_moe_dp2_online", "v028_moe_dp2_pp4_kv_pressure", "v028_moe_dp2_pp4_release"]
+)
+def test_v028_request_ownership_follows_terminal_output_in_the_event_loop(tmp_path, case):
+    run = _run_child(tmp_path, case)["vllm_load_balancing"]
+    _assert_run_conserves_work(run)
+    assert run["routing_times"] == run["cluster_schedule_times"]
+    assert run["final_request_owners"] == {}
+    assert run["final_engine_inflight"] == [0, 0]
+    released = [request_id for row in run["ownership"] for request_id in row["released_ids"]]
+    assert sorted(released) == sorted(run["placement_request_ids"])
+    assert len(released) == len(set(released))
+    assert all(row["source"] == "completion" for row in run["ownership"] if row["released_ids"])
+    if "kv_pressure" in case:
+        assert run["num_preemptions"] > 0
+    if "release" in case:
+        assert any(row["source"] == "terminal_release" for row in run["ownership"])
+
+
 # ---------------------------------------------------------------------------
 # Child process
 # ---------------------------------------------------------------------------
@@ -585,6 +618,7 @@ def _config(
     dummy_execution_time_ms: float | None = None,
     num_blocks: int = 128,
     thinking_depth: int = 1,
+    vllm_version: str = DEFAULT_VLLM_VERSION,
 ):
     from frontier.cc_backend.cc_backend_config import AnalyticalCCBackendConfig
     from frontier.config import (
@@ -671,6 +705,7 @@ def _config(
         )
     )
     return SimulationConfig(
+        vllm_version=vllm_version,
         simulation_mode="online" if trace is not None else "offline",
         sys_arch="co-location",
         enable_parallel_clusters=False,
@@ -699,6 +734,7 @@ def run_case(
     root: Path,
     *,
     policy_name: str,
+    vllm_version: str = DEFAULT_VLLM_VERSION,
     completion_reporting_control: bool = False,
     build_config=None,
     **shape,
@@ -730,7 +766,6 @@ def run_case(
         VllmLoadBalancingClusterScheduler,
     )
     from frontier.scheduler.replica_scheduler.vllm_v1_engine_replica_scheduler import (  # noqa: E501
-        VLLM_DP_SYNC_INTERVAL,
         VLLMv1EngineReplicaScheduler,
     )
     from frontier.scheduler.replica_stage_scheduler.replica_stage_schduler import (
@@ -772,6 +807,7 @@ def run_case(
     iteration_schedules: list[dict] = []
     schedule_time: list[float] = []
     stale_drops: list[dict] = []
+    ownership: list[dict] = []
 
     original_cluster_schedule = ClusterScheduleEvent.handle_event
     original_report = VllmDPLoadBalancer.report
@@ -820,12 +856,12 @@ def run_case(
         reports.append([step, list(load)])
         return original_report(self, time, engine, step, load)
 
-    def observed_select(self, time):
+    def observed_select(self, time, request_id=None):
         # Applying the passed deadlines first changes nothing: `select` does
         # the same before choosing. It exposes the snapshot the choice reads.
         self._advance(time)
         snapshot = [list(load) for load in self.frontend_counts]
-        engine = original_select(self, time)
+        engine = original_select(self, time, request_id=request_id)
         selections.append({"time": float(time), "snapshot": snapshot, "engine": engine})
         return engine
 
@@ -865,6 +901,7 @@ def run_case(
             engine_loop.append(
                 {
                     "kind": "dummy_pass",
+                    "time": float(time),
                     "lane": self._replica_local_id,
                     "after_empty_pass": after_empty_pass,
                     "lane_has_requests": lane_has_requests,
@@ -877,6 +914,7 @@ def run_case(
         engine_loop.append(
             {
                 "kind": "dummy_end",
+                "time": float(time),
                 "lane": self._replica_local_id,
                 "pass_ended": pass_ended,
             }
@@ -887,7 +925,7 @@ def run_case(
         waits = original_end_iteration(self)
         # The sync released its lanes when this lane, the last to join, does
         # not wait. A wave the sync ended restarts its count at zero.
-        if not waits and self._dp_wave_steps % VLLM_DP_SYNC_INTERVAL == 0:
+        if not waits and self._dp_wave_steps % self._dp_sync_interval == 0:
             dp_sync_releases.append(
                 {
                     "time": schedule_time[0],
@@ -935,12 +973,13 @@ def run_case(
         return events
 
     def observed_apply_output(
-        self, time, *, cluster_scheduler, replica_scheduler, metrics_store
+        self, time, *, scheduler, cluster_scheduler, replica_scheduler, metrics_store
     ):
         before = row_states(replica_scheduler, self._batch, metrics_store)
         events = original_apply_output(
             self,
             time,
+            scheduler=scheduler,
             cluster_scheduler=cluster_scheduler,
             replica_scheduler=replica_scheduler,
             metrics_store=metrics_store,
@@ -992,6 +1031,7 @@ def run_case(
     def observing_seam(kind, original):
         def observed(self, time, replica_id, replica_local_id, batch):
             before = len(reports)
+            owners_before = set(self._load_balancer.request_owners)
             result = original(self, time, replica_id, replica_local_id, batch)
             made = reports[before:]
             assert len(made) <= 1, made
@@ -1005,6 +1045,11 @@ def run_case(
                 source = "completion"
             else:
                 source = "stale_drop"
+            if vllm_version == "v0.28.0":
+                ownership.append({
+                    "source": source,
+                    "released_ids": sorted(owners_before - set(self._load_balancer.request_owners)),
+                })
             records.append(
                 {
                     "kind": kind,
@@ -1039,10 +1084,13 @@ def run_case(
 
     with pytest.MonkeyPatch.context() as patch:
         config = (
-            _config(root, patch, policy=policy, **shape)
+            _config(root, patch, policy=policy, vllm_version=vllm_version, **shape)
             if build_config is None
             else build_config(policy)
         )
+        # A caller's configuration selects the version itself; the placement
+        # behavior this case observes has to be the one it asked for.
+        assert config.vllm_version == vllm_version
         patch.setattr(ClusterScheduleEvent, "handle_event", observed_cluster_schedule)
         patch.setattr(
             VLLMv1EngineReplicaScheduler,
@@ -1118,6 +1166,7 @@ def run_case(
     return {
         "num_lanes": shape["attn_dp"],
         "num_requests": len(requests),
+        "request_arrivals": [request.arrived_at for request in requests],
         "completed_requests": sum(1 for request in requests if request.completed),
         "tokens_conserved": all(
             request.num_processed_tokens
@@ -1157,6 +1206,15 @@ def run_case(
         "lane_forward_counts": [lane._batch_creation_counter for lane in lanes],
         "dummy_forwards_in_flight": [lane._dummy_forwards_in_flight for lane in lanes],
         "stale_drops": stale_drops,
+        "ownership": ownership,
+        "final_request_owners": (
+            None if policy_name == "round_robin"
+            else dict(cluster_scheduler._load_balancer.request_owners)
+        ),
+        "final_engine_inflight": (
+            None if policy_name == "round_robin"
+            else list(cluster_scheduler._load_balancer.engine_inflight)
+        ),
         "num_preemptions": sum(
             request.get_total_preemption_count() for request in requests
         ),
@@ -1196,12 +1254,14 @@ DISCRIMINATING_TRACE = """arrived_at,num_prefill_tokens,num_decode_tokens
 """
 
 # Issue W9-04. Four MoE lanes; requests 0 and 1 start lanes 0 and 1 two
-# milliseconds apart, and request 2 arrives while lane 0 already waits in the
-# first MoE room of that forward and lane 1 has not reached it yet.
+# milliseconds apart. Lane 0 reaches the first MoE room of that forward at
+# 9 ms, after its host preparation, and wakes lanes 2 and 3 into it with
+# dummy forwards that last until the forward ends at 65 ms. Request 2 arrives
+# at 20 ms, inside lane 2's dummy forward.
 LATE_JOIN_TRACE = """arrived_at,num_prefill_tokens,num_decode_tokens
 0.0,8,2
 0.002,24,2
-0.008,48,2
+0.020,48,2
 """
 
 # Short prompts arriving half a millisecond apart, so a lane often schedules
@@ -1321,6 +1381,9 @@ CASES = {
     ),
 }
 
+for _case in ("moe_dp2_online", "moe_dp2_pp4_kv_pressure", "moe_dp2_pp4_release"):
+    CASES[f"v028_{_case}"] = {**CASES[_case], "vllm_version": "v0.28.0"}
+
 # The policy run's comparison run: a load-blind baseline, or for the
 # discriminating case the completion-reporting control.
 COMPARISONS = {"moe_dp2_pp2_discriminating": "completion_reporting_control"}
@@ -1330,6 +1393,7 @@ if __name__ == "__main__":
     root = Path(sys.argv[1])
     case = sys.argv[2]
     shape = CASES[case]
+    trace_override = Path(sys.argv[3]).read_text() if len(sys.argv) > 3 else None
     comparison = COMPARISONS.get(case, "round_robin")
     evidence = {}
     for run_name in ("vllm_load_balancing", comparison):
@@ -1338,7 +1402,9 @@ if __name__ == "__main__":
         arguments = dict(shape)
         if "trace" in arguments:
             trace_path = case_root / f"{arguments['trace']}_arrivals.csv"
-            trace_path.write_text(TRACES[arguments["trace"]])
+            trace_path.write_text(
+                TRACES[arguments["trace"]] if trace_override is None else trace_override
+            )
             arguments["trace"] = str(trace_path)
         evidence[run_name] = run_case(
             case_root,

@@ -1,5 +1,5 @@
 {
- "description": "Harness readings of the 22 claimed cells at Frontier 222e4e2 on the X3 CPU-overhead tables (decision KV-SEND-CORRECTION: the X3 inputs with the measured per-layer correction for the PD prefill KV send in the C3 and C4 settings), with C4 against its round-robin ground truth (decision C4-ROUTING) and each PDD and co-location single cell against all its admissible reference runs (decisions PD-POOL, POOL-COLOC); gate replay of a cell's normalized rows reproduces its entry.",
+ "description": "Harness readings of the 22 claimed cells at Frontier 076dadb (branch operator-cost-models: the attention kernels, the grouped GEMM and the expert shuffling are priced from work counts) with the commands, inputs and settings recorded for the publication at 222e4e2: the X3 CPU-overhead tables with the measured per-layer correction for the PD prefill KV send in the C3 and C4 settings (decision KV-SEND-CORRECTION), C4 against its round-robin ground truth (decision C4-ROUTING) and each PDD and co-location single cell against all its admissible reference runs (decisions PD-POOL, POOL-COLOC); each cell's coverage record is carried over from the publication at 222e4e2 and was not determined again, because the coverage check maps batches to the features of the attention models of that tree; gate replay of a cell's normalized rows reproduces its entry.",
  "cells": [
   {
    "cell_id": "e2e_c1_dense_coloc/qps2",
@@ -18,23 +18,23 @@
    "token_count_mismatches": {},
    "gated": {
     "ttft_ms": {
-     "relative_error": 0.009634330481453141,
+     "relative_error": 0.010172761719502384,
      "status": "PASS"
     },
     "tpot_ms": {
-     "relative_error": 0.015529026212424869,
+     "relative_error": 0.012574594136384754,
      "status": "PASS"
     },
     "request_e2e_time_ms": {
-     "relative_error": 0.014833276074061453,
+     "relative_error": 0.011945243053205308,
      "status": "PASS"
     },
     "request_throughput_rps": {
-     "relative_error": 0.0006855647608319368,
+     "relative_error": 0.0007062607894617058,
      "status": "PASS"
     },
     "token_throughput_tps": {
-     "relative_error": 0.000685564760832013,
+     "relative_error": 0.0007062607894617058,
      "status": "PASS"
     }
    }
@@ -56,23 +56,23 @@
    "token_count_mismatches": {},
    "gated": {
     "ttft_ms": {
-     "relative_error": 0.00686895734740225,
+     "relative_error": 0.015407291270388273,
      "status": "PASS"
     },
     "tpot_ms": {
-     "relative_error": 0.009107468662302125,
+     "relative_error": 0.0021505672189583687,
      "status": "PASS"
     },
     "request_e2e_time_ms": {
-     "relative_error": 0.009148361359825996,
+     "relative_error": 0.0021623831846706984,
      "status": "PASS"
     },
     "request_throughput_rps": {
-     "relative_error": 0.0015575463310520544,
+     "relative_error": 0.0011671114276135053,
      "status": "PASS"
     },
     "token_throughput_tps": {
-     "relative_error": 0.0015575463310518725,
+     "relative_error": 0.001167111427613465,
      "status": "PASS"
     }
    }
@@ -94,23 +94,23 @@
    "token_count_mismatches": {},
    "gated": {
     "ttft_ms": {
-     "relative_error": 0.05386708881216464,
+     "relative_error": 0.0446291217803554,
      "status": "PASS"
     },
     "tpot_ms": {
-     "relative_error": 0.014794575587727392,
+     "relative_error": 0.010597572535349051,
      "status": "PASS"
     },
     "request_e2e_time_ms": {
-     "relative_error": 0.018133200757446608,
+     "relative_error": 0.013512687177202025,
      "status": "PASS"
     },
     "request_throughput_rps": {
-     "relative_error": 0.011790558201832451,
+     "relative_error": 0.008473108154517888,
      "status": "PASS"
     },
     "token_throughput_tps": {
-     "relative_error": 0.011790558201832557,
+     "relative_error": 0.008473108154518039,
      "status": "PASS"
     }
    }
@@ -144,23 +144,23 @@
    "token_count_mismatches": {},
    "gated": {
     "ttft_ms": {
-     "relative_error": 0.0026255617906526998,
+     "relative_error": 0.002831734105100911,
      "status": "PASS"
     },
     "tpot_ms": {
-     "relative_error": 0.018611525867534045,
+     "relative_error": 0.02584752677264246,
      "status": "PASS"
     },
     "request_e2e_time_ms": {
-     "relative_error": 0.017769949848982593,
+     "relative_error": 0.024564320739973708,
      "status": "PASS"
     },
     "request_throughput_rps": {
-     "relative_error": 0.005007565071927271,
+     "relative_error": 0.006510564728082718,
      "status": "PASS"
     },
     "token_throughput_tps": {
-     "relative_error": 0.005007565071927132,
+     "relative_error": 0.006510564728082772,
      "status": "PASS"
     }
    }
@@ -182,23 +182,23 @@
    "token_count_mismatches": {},
    "gated": {
     "ttft_ms": {
-     "relative_error": 0.012137772610497177,
+     "relative_error": 0.012293687194048412,
      "status": "PASS"
     },
     "tpot_ms": {
-     "relative_error": 0.008428748422989482,
+     "relative_error": 0.006496532673230797,
      "status": "PASS"
     },
     "request_e2e_time_ms": {
-     "relative_error": 0.006317477975981987,
+     "relative_error": 0.0044809142103711345,
      "status": "PASS"
     },
     "request_throughput_rps": {
-     "relative_error": 0.0005245198606841238,
+     "relative_error": 0.00044059282880143423,
      "status": "PASS"
     },
     "token_throughput_tps": {
-     "relative_error": 0.0005245198606842306,
+     "relative_error": 0.0004405928288013885,
      "status": "PASS"
     }
    },
@@ -235,23 +235,23 @@
    "token_count_mismatches": {},
    "gated": {
     "ttft_ms": {
-     "relative_error": 0.026023882573277438,
+     "relative_error": 0.025946544143944657,
      "status": "PASS"
     },
     "tpot_ms": {
-     "relative_error": 0.03246829149355945,
+     "relative_error": 0.04282987296854498,
      "status": "PASS"
     },
     "request_e2e_time_ms": {
-     "relative_error": 0.03304487752294295,
+     "relative_error": 0.04312755585973496,
      "status": "PASS"
     },
     "request_throughput_rps": {
-     "relative_error": 0.0005375506289189015,
+     "relative_error": 0.00024055163039958733,
      "status": "PASS"
     },
     "token_throughput_tps": {
-     "relative_error": 0.0005375506289189015,
+     "relative_error": 0.00024055163039957047,
      "status": "PASS"
     }
    },
@@ -287,19 +287,19 @@
      "status": "PASS"
     },
     "tpot_ms": {
-     "relative_error": 0.006801951803703632,
+     "relative_error": 0.023656810240850423,
      "status": "PASS"
     },
     "request_e2e_time_ms": {
-     "relative_error": 0.021327593779397344,
+     "relative_error": 0.04237876923244181,
      "status": "PASS"
     },
     "request_throughput_rps": {
-     "relative_error": 0.002112011285565393,
+     "relative_error": 0.016480369931017563,
      "status": "PASS"
     },
     "token_throughput_tps": {
-     "relative_error": 0.0021120112855652754,
+     "relative_error": 0.016480369931017525,
      "status": "PASS"
     }
    },
@@ -351,23 +351,23 @@
    "token_count_mismatches": {},
    "gated": {
     "ttft_ms": {
-     "relative_error": 0.11017152720395074,
+     "relative_error": 0.11014922795595015,
      "status": "FAIL"
     },
     "tpot_ms": {
-     "relative_error": 0.011922289083751383,
+     "relative_error": 0.012716748562732161,
      "status": "PASS"
     },
     "request_e2e_time_ms": {
-     "relative_error": 0.024787247528159955,
+     "relative_error": 0.025499598944008193,
      "status": "PASS"
     },
     "request_throughput_rps": {
-     "relative_error": 0.000276857769914843,
+     "relative_error": 0.0002544823668034297,
      "status": "PASS"
     },
     "token_throughput_tps": {
-     "relative_error": 0.0002768577699148131,
+     "relative_error": 0.00025448236680336984,
      "status": "PASS"
     }
    },
@@ -409,23 +409,23 @@
    "token_count_mismatches": {},
    "gated": {
     "ttft_ms": {
-     "relative_error": 0.06843144401722076,
+     "relative_error": 0.06806456300925824,
      "status": "PASS"
     },
     "tpot_ms": {
-     "relative_error": 0.07104001305515194,
+     "relative_error": 0.07088027864910765,
      "status": "PASS"
     },
     "request_e2e_time_ms": {
-     "relative_error": 0.0813282530420993,
+     "relative_error": 0.08105066195187559,
      "status": "PASS"
     },
     "request_throughput_rps": {
-     "relative_error": 0.004438606447462967,
+     "relative_error": 0.004341220863868672,
      "status": "PASS"
     },
     "token_throughput_tps": {
-     "relative_error": 0.004438606447462892,
+     "relative_error": 0.004341220863868641,
      "status": "PASS"
     }
    },
@@ -467,23 +467,23 @@
    "token_count_mismatches": {},
    "gated": {
     "ttft_ms": {
-     "relative_error": 0.20801383106918098,
+     "relative_error": 0.20677610209317723,
      "status": "FAIL"
     },
     "tpot_ms": {
-     "relative_error": 0.11204419654768188,
+     "relative_error": 0.11559586431188075,
      "status": "FAIL"
     },
     "request_e2e_time_ms": {
-     "relative_error": 0.12659402877454268,
+     "relative_error": 0.13012629660516367,
      "status": "FAIL"
     },
     "request_throughput_rps": {
-     "relative_error": 0.022658511125828534,
+     "relative_error": 0.0232087365486102,
      "status": "PASS"
     },
     "token_throughput_tps": {
-     "relative_error": 0.022658511125828666,
+     "relative_error": 0.023208736548610186,
      "status": "PASS"
     }
    },
@@ -529,19 +529,19 @@
      "status": "PASS"
     },
     "tpot_ms": {
-     "relative_error": 0.0599174675548544,
+     "relative_error": 0.0606701642488816,
      "status": "PASS"
     },
     "request_e2e_time_ms": {
-     "relative_error": 0.06495192795909331,
+     "relative_error": 0.06593684245445784,
      "status": "PASS"
     },
     "request_throughput_rps": {
-     "relative_error": 0.005598602355021855,
+     "relative_error": 0.006192610030892401,
      "status": "PASS"
     },
     "token_throughput_tps": {
-     "relative_error": 0.005598602355021965,
+     "relative_error": 0.006192610030892328,
      "status": "PASS"
     }
    },
@@ -583,23 +583,23 @@
    "token_count_mismatches": {},
    "gated": {
     "ttft_ms": {
-     "relative_error": 0.008272154874818537,
+     "relative_error": 0.012017836339863254,
      "status": "PASS"
     },
     "tpot_ms": {
-     "relative_error": 0.0553346578372994,
+     "relative_error": 0.05546677571489437,
      "status": "PASS"
     },
     "request_e2e_time_ms": {
-     "relative_error": 0.05454722448046979,
+     "relative_error": 0.05473981714569186,
      "status": "PASS"
     },
     "request_throughput_rps": {
-     "relative_error": 0.005530382918923445,
+     "relative_error": 0.005529536325918015,
      "status": "PASS"
     },
     "token_throughput_tps": {
-     "relative_error": 0.00553038291892335,
+     "relative_error": 0.005529536325918078,
      "status": "PASS"
     }
    }
@@ -621,23 +621,23 @@
    "token_count_mismatches": {},
    "gated": {
     "ttft_ms": {
-     "relative_error": 0.002708083544626027,
+     "relative_error": 0.0057382056519879035,
      "status": "PASS"
     },
     "tpot_ms": {
-     "relative_error": 0.09574084064664061,
+     "relative_error": 0.09422107542816659,
      "status": "PASS"
     },
     "request_e2e_time_ms": {
-     "relative_error": 0.09333614027840516,
+     "relative_error": 0.09163706681913569,
      "status": "PASS"
     },
     "request_throughput_rps": {
-     "relative_error": 0.0023189178330158475,
+     "relative_error": 0.0021838927160120272,
      "status": "PASS"
     },
     "token_throughput_tps": {
-     "relative_error": 0.0023189178330158323,
+     "relative_error": 0.002183892716011997,
      "status": "PASS"
     }
    }
@@ -659,23 +659,23 @@
    "token_count_mismatches": {},
    "gated": {
     "ttft_ms": {
-     "relative_error": 0.034525332186139596,
+     "relative_error": 0.012050527436539442,
      "status": "PASS"
     },
     "tpot_ms": {
-     "relative_error": 0.004737368388166422,
+     "relative_error": 0.006133158799393828,
      "status": "PASS"
     },
     "request_e2e_time_ms": {
-     "relative_error": 0.005135263279077526,
+     "relative_error": 0.0062073210519586865,
      "status": "PASS"
     },
     "request_throughput_rps": {
-     "relative_error": 0.005432910802502883,
+     "relative_error": 0.004851463272294785,
      "status": "PASS"
     },
     "token_throughput_tps": {
-     "relative_error": 0.005432910802502868,
+     "relative_error": 0.004851463272294874,
      "status": "PASS"
     }
    }
@@ -709,23 +709,23 @@
    "token_count_mismatches": {},
    "gated": {
     "ttft_ms": {
-     "relative_error": 0.008266739132398327,
+     "relative_error": 0.003324003997027973,
      "status": "PASS"
     },
     "tpot_ms": {
-     "relative_error": 0.05815096427776096,
+     "relative_error": 0.05774263972531516,
      "status": "PASS"
     },
     "request_e2e_time_ms": {
-     "relative_error": 0.05654550967847494,
+     "relative_error": 0.055936311140744155,
      "status": "PASS"
     },
     "request_throughput_rps": {
-     "relative_error": 0.010522813722014393,
+     "relative_error": 0.01038129669254092,
      "status": "PASS"
     },
     "token_throughput_tps": {
-     "relative_error": 0.01052281372201422,
+     "relative_error": 0.010381296692540853,
      "status": "PASS"
     }
    }
@@ -750,17 +750,17 @@
    "request_id_gaps": {},
    "token_count_mismatches": {},
    "gated": {
-    "in_phase.tpot_ms": {
-     "relative_error": 0.04602796867094884,
+    "split.tpot_ms": {
+     "relative_error": 0.02960269002446405,
      "status": "PASS",
-     "pairs_n": 500,
-     "requests_n": 100
+     "pairs_n": 315,
+     "requests_n": 63
     },
-    "in_phase.ttft_ms": {
-     "relative_error": 0.032808294652261635,
+    "split.ttft_ms": {
+     "relative_error": 0.03001619263071103,
      "status": "PASS",
-     "pairs_n": 500,
-     "requests_n": 100
+     "pairs_n": 245,
+     "requests_n": 49
     }
    },
    "mode_outcome": "paired",
@@ -776,19 +776,29 @@
      "anti_phase": 45
     },
     "frontier/x4_s1": {
-     "in_phase": 41
+     "anti_phase": 4,
+     "in_phase": 2,
+     "split": 38
     },
     "frontier/x4_s2": {
-     "in_phase": 41
+     "anti_phase": 4,
+     "in_phase": 2,
+     "split": 38
     },
     "frontier/x4_s3": {
-     "in_phase": 41
+     "anti_phase": 4,
+     "in_phase": 2,
+     "split": 38
     },
     "frontier/x4_s4": {
-     "in_phase": 41
+     "anti_phase": 4,
+     "in_phase": 2,
+     "split": 38
     },
     "frontier/x4_s5": {
-     "in_phase": 41
+     "anti_phase": 4,
+     "in_phase": 2,
+     "split": 38
     }
    },
    "vllm_window_share": {
@@ -803,14 +813,14 @@
    ],
    "reference_modes_without_gated_pairs": [
     "anti_phase",
-    "split"
+    "in_phase"
    ],
    "cell_metrics_reported": {
-    "ttft_ms": 0.08179654976837918,
-    "tpot_ms": 0.20985307480223822,
-    "request_e2e_time_ms": 0.2091784084601143,
-    "request_throughput_rps": 0.06450081962716318,
-    "token_throughput_tps": 0.06450081962716335
+    "ttft_ms": 0.09434784841868181,
+    "tpot_ms": 0.06728348417067732,
+    "request_e2e_time_ms": 0.067425184837769,
+    "request_throughput_rps": 0.0036962942985838618,
+    "token_throughput_tps": 0.00369629429858374
    }
   },
   {
@@ -834,13 +844,13 @@
    "token_count_mismatches": {},
    "gated": {
     "in_phase.tpot_ms": {
-     "relative_error": 0.021480686565033873,
+     "relative_error": 0.014903049132306318,
      "status": "PASS",
      "pairs_n": 500,
      "requests_n": 100
     },
     "in_phase.ttft_ms": {
-     "relative_error": 0.022716704541792136,
+     "relative_error": 0.017627453929241116,
      "status": "PASS",
      "pairs_n": 500,
      "requests_n": 100
@@ -889,11 +899,11 @@
     "split"
    ],
    "cell_metrics_reported": {
-    "ttft_ms": 0.10060750370774087,
-    "tpot_ms": 0.18889864283992983,
-    "request_e2e_time_ms": 0.1884209765824034,
-    "request_throughput_rps": 0.10809101253475169,
-    "token_throughput_tps": 0.1080910125347517
+    "ttft_ms": 0.06347882918040203,
+    "tpot_ms": 0.18344639414607045,
+    "request_e2e_time_ms": 0.18279722934902423,
+    "request_throughput_rps": 0.10454895994650347,
+    "token_throughput_tps": 0.10454895994650355
    }
   },
   {
@@ -916,17 +926,23 @@
    "request_id_gaps": {},
    "token_count_mismatches": {},
    "gated": {
+    "anti_phase.ttft_ms": {
+     "relative_error": 0.033147470855231856,
+     "status": "PASS",
+     "pairs_n": 375,
+     "requests_n": 46
+    },
     "split.tpot_ms": {
-     "relative_error": 0.013345986411257203,
+     "relative_error": 0.0007216965680601691,
      "status": "PASS",
      "pairs_n": 1000,
      "requests_n": 100
     },
     "split.ttft_ms": {
-     "relative_error": 0.035768234783804816,
+     "relative_error": 0.08356858915423543,
      "status": "PASS",
-     "pairs_n": 625,
-     "requests_n": 71
+     "pairs_n": 540,
+     "requests_n": 54
     }
    },
    "mode_outcome": "paired",
@@ -944,24 +960,29 @@
      "in_phase": 18
     },
     "frontier/x4_s1": {
-     "anti_phase": 2,
-     "split": 18
+     "anti_phase": 3,
+     "in_phase": 1,
+     "split": 16
     },
     "frontier/x4_s2": {
-     "anti_phase": 2,
-     "split": 18
+     "anti_phase": 3,
+     "in_phase": 1,
+     "split": 16
     },
     "frontier/x4_s3": {
-     "anti_phase": 2,
-     "split": 18
+     "anti_phase": 3,
+     "in_phase": 1,
+     "split": 16
     },
     "frontier/x4_s4": {
-     "anti_phase": 2,
-     "split": 18
+     "anti_phase": 3,
+     "in_phase": 1,
+     "split": 16
     },
     "frontier/x4_s5": {
-     "anti_phase": 2,
-     "split": 18
+     "anti_phase": 3,
+     "in_phase": 1,
+     "split": 16
     }
    },
    "vllm_window_share": {
@@ -977,11 +998,11 @@
     "in_phase"
    ],
    "cell_metrics_reported": {
-    "ttft_ms": 0.04725781483746057,
-    "tpot_ms": 0.05666055914824367,
-    "request_e2e_time_ms": 0.05666230739701139,
-    "request_throughput_rps": 0.029921276149565596,
-    "token_throughput_tps": 0.029921276149565572
+    "ttft_ms": 0.05195235136282595,
+    "tpot_ms": 0.07172639332934484,
+    "request_e2e_time_ms": 0.0716647848031458,
+    "request_throughput_rps": 0.030956722774279154,
+    "token_throughput_tps": 0.03095672277427918
    }
   },
   {
@@ -1005,15 +1026,15 @@
    "token_count_mismatches": {},
    "gated": {
     "in_phase.tpot_ms": {
-     "relative_error": 0.018067748646907467,
+     "relative_error": 0.07948090400012892,
      "status": "PASS",
-     "pairs_n": 1036,
+     "pairs_n": 1120,
      "requests_n": 100
     },
     "in_phase.ttft_ms": {
-     "relative_error": 0.01764346102815541,
+     "relative_error": 0.039869126899858054,
      "status": "PASS",
-     "pairs_n": 1064,
+     "pairs_n": 1100,
      "requests_n": 100
     }
    },
@@ -1033,23 +1054,19 @@
      "split": 26
     },
     "frontier/x4_s1": {
-     "anti_phase": 9,
-     "in_phase": 57
+     "in_phase": 65
     },
     "frontier/x4_s2": {
-     "anti_phase": 9,
-     "in_phase": 57
+     "in_phase": 65
     },
     "frontier/x4_s3": {
-     "anti_phase": 6,
-     "in_phase": 60
+     "in_phase": 65
     },
     "frontier/x4_s4": {
      "in_phase": 65
     },
     "frontier/x4_s5": {
-     "anti_phase": 6,
-     "in_phase": 60
+     "in_phase": 65
     }
    },
    "vllm_window_share": {
@@ -1062,11 +1079,11 @@
    ],
    "reference_modes_without_gated_pairs": [],
    "cell_metrics_reported": {
-    "ttft_ms": 0.0306595829922935,
-    "tpot_ms": 0.05191401831089332,
-    "request_e2e_time_ms": 0.05180921913071621,
-    "request_throughput_rps": 0.019879558116989077,
-    "token_throughput_tps": 0.019879558116989094
+    "ttft_ms": 0.015222424722588218,
+    "tpot_ms": 0.009188536028227678,
+    "request_e2e_time_ms": 0.009226313161837515,
+    "request_throughput_rps": 0.005040555953445482,
+    "token_throughput_tps": 0.005040555953445562
    }
   },
   {
@@ -1089,17 +1106,29 @@
    "request_id_gaps": {},
    "token_count_mismatches": {},
    "gated": {
-    "split.tpot_ms": {
-     "relative_error": 0.12301494047737793,
+    "anti_phase.tpot_ms": {
+     "relative_error": 0.16785781459642787,
      "status": "FAIL",
-     "pairs_n": 500,
+     "pairs_n": 362,
      "requests_n": 100
     },
-    "split.ttft_ms": {
-     "relative_error": 0.16790222539829228,
+    "anti_phase.ttft_ms": {
+     "relative_error": 0.11896542404160465,
      "status": "FAIL",
-     "pairs_n": 450,
-     "requests_n": 90
+     "pairs_n": 842,
+     "requests_n": 100
+    },
+    "split.tpot_ms": {
+     "relative_error": 0.2747555104117039,
+     "status": "FAIL",
+     "pairs_n": 200,
+     "requests_n": 50
+    },
+    "split.ttft_ms": {
+     "relative_error": 0.534369231289145,
+     "status": "FAIL",
+     "pairs_n": 104,
+     "requests_n": 26
     }
    },
    "mode_outcome": "paired",
@@ -1115,25 +1144,23 @@
      "anti_phase": 22
     },
     "frontier/x4_s1": {
-     "anti_phase": 1,
-     "split": 21
+     "anti_phase": 11,
+     "split": 12
     },
     "frontier/x4_s2": {
-     "anti_phase": 1,
-     "in_phase": 1,
-     "split": 20
+     "anti_phase": 10,
+     "split": 13
     },
     "frontier/x4_s3": {
-     "anti_phase": 1,
-     "split": 21
+     "anti_phase": 10,
+     "split": 13
     },
     "frontier/x4_s4": {
-     "anti_phase": 1,
-     "split": 21
+     "anti_phase": 24
     },
     "frontier/x4_s5": {
-     "anti_phase": 1,
-     "split": 21
+     "anti_phase": 10,
+     "split": 13
     }
    },
    "vllm_window_share": {
@@ -1144,15 +1171,13 @@
     "anti_phase",
     "split"
    ],
-   "reference_modes_without_gated_pairs": [
-    "anti_phase"
-   ],
+   "reference_modes_without_gated_pairs": [],
    "cell_metrics_reported": {
-    "ttft_ms": 0.14808596027961057,
-    "tpot_ms": 0.04561693375477139,
-    "request_e2e_time_ms": 0.04607570528184888,
-    "request_throughput_rps": 0.0002853164235061594,
-    "token_throughput_tps": 0.0002853164235059653
+    "ttft_ms": 0.22465665468646856,
+    "tpot_ms": 0.20408874365572144,
+    "request_e2e_time_ms": 0.20417426316670648,
+    "request_throughput_rps": 0.04231719307453317,
+    "token_throughput_tps": 0.042317193074533216
    }
   },
   {
@@ -1176,34 +1201,22 @@
    "token_count_mismatches": {},
    "gated": {
     "anti_phase.ttft_ms": {
-     "relative_error": 0.052893759526311,
+     "relative_error": 0.07208875560359608,
      "status": "PASS",
-     "pairs_n": 29,
+     "pairs_n": 116,
      "requests_n": 29
     },
     "in_phase.tpot_ms": {
-     "relative_error": 0.09229571960170106,
-     "status": "PASS",
-     "pairs_n": 400,
+     "relative_error": 0.14164557514979062,
+     "status": "FAIL",
+     "pairs_n": 100,
      "requests_n": 100
     },
     "in_phase.ttft_ms": {
-     "relative_error": 0.006315083409028405,
+     "relative_error": 0.007305126585031286,
      "status": "PASS",
-     "pairs_n": 516,
+     "pairs_n": 129,
      "requests_n": 100
-    },
-    "split.tpot_ms": {
-     "relative_error": 0.14253634789918804,
-     "status": "FAIL",
-     "pairs_n": 200,
-     "requests_n": 100
-    },
-    "split.ttft_ms": {
-     "relative_error": 0.004902052886626908,
-     "status": "PASS",
-     "pairs_n": 142,
-     "requests_n": 71
     }
    },
    "mode_outcome": "paired",
@@ -1220,20 +1233,19 @@
      "split": 13
     },
     "frontier/x4_s1": {
-     "in_phase": 14
+     "anti_phase": 17
     },
     "frontier/x4_s2": {
-     "anti_phase": 2,
-     "split": 14
+     "in_phase": 14
     },
     "frontier/x4_s3": {
-     "in_phase": 14
+     "anti_phase": 17
     },
     "frontier/x4_s4": {
-     "in_phase": 14
+     "anti_phase": 17
     },
     "frontier/x4_s5": {
-     "in_phase": 14
+     "anti_phase": 17
     }
    },
    "vllm_window_share": {
@@ -1245,13 +1257,15 @@
     "in_phase",
     "split"
    ],
-   "reference_modes_without_gated_pairs": [],
+   "reference_modes_without_gated_pairs": [
+    "split"
+   ],
    "cell_metrics_reported": {
-    "ttft_ms": 0.04391059871400676,
-    "tpot_ms": 0.03173477929598711,
-    "request_e2e_time_ms": 0.03179116350507006,
-    "request_throughput_rps": 0.021529921562932826,
-    "token_throughput_tps": 0.02152992156293284
+    "ttft_ms": 0.0851037424554646,
+    "tpot_ms": 0.3292500474204986,
+    "request_e2e_time_ms": 0.3279937514341043,
+    "request_throughput_rps": 0.13827123488862694,
+    "token_throughput_tps": 0.1382712348886269
    }
   },
   {
@@ -1274,17 +1288,11 @@
    "request_id_gaps": {},
    "token_count_mismatches": {},
    "gated": {
-    "in_phase.tpot_ms": {
-     "relative_error": 0.04734136872445946,
+    "anti_phase.ttft_ms": {
+     "relative_error": 0.06960720769938498,
      "status": "PASS",
-     "pairs_n": 100,
-     "requests_n": 100
-    },
-    "in_phase.ttft_ms": {
-     "relative_error": 0.014570054487681249,
-     "status": "PASS",
-     "pairs_n": 161,
-     "requests_n": 100
+     "pairs_n": 333,
+     "requests_n": 89
     }
    },
    "mode_outcome": "paired",
@@ -1300,18 +1308,23 @@
      "in_phase": 3
     },
     "frontier/x4_s1": {
-     "in_phase": 10
+     "anti_phase": 2,
+     "split": 12
     },
     "frontier/x4_s2": {
+     "anti_phase": 2,
      "split": 12
     },
     "frontier/x4_s3": {
-     "split": 13
+     "anti_phase": 2,
+     "split": 12
     },
     "frontier/x4_s4": {
-     "split": 13
+     "anti_phase": 2,
+     "split": 12
     },
     "frontier/x4_s5": {
+     "anti_phase": 3,
      "split": 12
     }
    },
@@ -1325,14 +1338,14 @@
     "in_phase"
    ],
    "reference_modes_without_gated_pairs": [
-    "anti_phase"
+    "in_phase"
    ],
    "cell_metrics_reported": {
-    "ttft_ms": 0.03951092076292528,
-    "tpot_ms": 0.18329249112138427,
-    "request_e2e_time_ms": 0.18219936743311044,
-    "request_throughput_rps": 0.1385998919788455,
-    "token_throughput_tps": 0.13859989197884556
+    "ttft_ms": 0.04587426993477346,
+    "tpot_ms": 0.4318836313579287,
+    "request_e2e_time_ms": 0.4298371181128173,
+    "request_throughput_rps": 0.25408415071328383,
+    "token_throughput_tps": 0.25408415071328383
    }
   }
  ]

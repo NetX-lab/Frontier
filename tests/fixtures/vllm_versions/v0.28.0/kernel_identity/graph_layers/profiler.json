@@ -1,0 +1,137 @@
+{
+  "schema": "frontier.kernel_identity_observations.v1",
+  "vllm_version": "v0.28.0",
+  "collector": "profiler",
+  "metadata": {
+    "fixture": "graph_layers",
+    "trace_status": "synthetic"
+  },
+  "observations": [
+    {
+      "model": "llama3.1-8b",
+      "layout": {
+        "tp": 1,
+        "ep": 1
+      },
+      "rank": 0,
+      "execution_form": "FULL_GRAPH_DECODE",
+      "step_kind": "decode",
+      "shape": {
+        "bucket": "graph_layers_b1",
+        "tokens": 1
+      },
+      "family": "attention",
+      "operator": "attention",
+      "priced_scope": "attention_decode",
+      "layer": 0,
+      "kernel": {
+        "name": "native_attention",
+        "launch_count": 1,
+        "kind": "compute"
+      },
+      "ownership": {
+        "status": "proven",
+        "source": "capture_record",
+        "capture_record_id": "graph_layers-capture",
+        "clone_node_id": 2010
+      },
+      "evidence": {
+        "trace_file": {
+          "path": "graph_layers/profiler.trace.json.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "event_ids": [
+          "profiler-kernel-0"
+        ],
+        "capture_record": {
+          "path": "graph_layers/profiler.capture.json",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000065"
+        }
+      }
+    },
+    {
+      "model": "llama3.1-8b",
+      "layout": {
+        "tp": 1,
+        "ep": 1
+      },
+      "rank": 0,
+      "execution_form": "FULL_GRAPH_DECODE",
+      "step_kind": "decode",
+      "shape": {
+        "bucket": "graph_layers_b1",
+        "tokens": 1
+      },
+      "family": "attention",
+      "operator": "attention",
+      "priced_scope": "attention_decode",
+      "layer": 1,
+      "kernel": {
+        "name": "native_attention",
+        "launch_count": 1,
+        "kind": "compute"
+      },
+      "ownership": {
+        "status": "proven",
+        "source": "capture_record",
+        "capture_record_id": "graph_layers-capture",
+        "clone_node_id": 2011
+      },
+      "evidence": {
+        "trace_file": {
+          "path": "graph_layers/profiler.trace.json.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000002"
+        },
+        "event_ids": [
+          "profiler-kernel-1"
+        ],
+        "capture_record": {
+          "path": "graph_layers/profiler.capture.json",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000066"
+        }
+      }
+    },
+    {
+      "model": "llama3.1-8b",
+      "layout": {
+        "tp": 1,
+        "ep": 1
+      },
+      "rank": 0,
+      "execution_form": "FULL_GRAPH_DECODE",
+      "step_kind": "decode",
+      "shape": {
+        "bucket": "graph_layers_b1",
+        "tokens": 1
+      },
+      "family": "attention",
+      "operator": "attention",
+      "priced_scope": "attention_decode",
+      "layer": 2,
+      "kernel": {
+        "name": "native_attention",
+        "launch_count": 1,
+        "kind": "compute"
+      },
+      "ownership": {
+        "status": "proven",
+        "source": "capture_record",
+        "capture_record_id": "graph_layers-capture",
+        "clone_node_id": 2012
+      },
+      "evidence": {
+        "trace_file": {
+          "path": "graph_layers/profiler.trace.json.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000003"
+        },
+        "event_ids": [
+          "profiler-kernel-2"
+        ],
+        "capture_record": {
+          "path": "graph_layers/profiler.capture.json",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000067"
+        }
+      }
+    }
+  ]
+}

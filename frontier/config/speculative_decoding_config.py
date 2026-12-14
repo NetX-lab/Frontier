@@ -7,6 +7,7 @@ import json
 import os
 from typing import Dict, List, Optional
 
+from frontier.provenance.admission import AdmissionPolicy
 from frontier.spec_decode.proposer_profile import (
     load_decode_draft_proposer_latency_profile,
 )
@@ -618,5 +619,8 @@ class SpeculativeDecodingConfig:
             load_decode_draft_proposer_latency_profile(
                 profile_file=self.decode_draft_proposer_latency_profile_file,
                 supported_methods=supported_methods,
+                admission_policy=getattr(self, "_admission_policy", None)
+                or AdmissionPolicy.strict(),
+                admission_snapshot=getattr(self, "_admission_snapshot", None),
             )
         )

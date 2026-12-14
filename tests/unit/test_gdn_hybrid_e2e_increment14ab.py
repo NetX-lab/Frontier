@@ -14,6 +14,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.helpers.provenance_fixtures import stage_existing_test_files
+
 from frontier.attention import bind_layer_attention
 from frontier.attention.gdn.features import GDNBatchFeatures
 from frontier.config import (
@@ -37,7 +39,7 @@ from frontier.entities.time_components import (
     MoEOperatorTimes,
 )
 from frontier.execution_time_predictor.gdn_predictor import GDNPredictor
-from frontier.execution_time_predictor import ExecutionTimePredictorRegistry
+from frontier.execution_time_predictor.execution_time_predictor_registry import ExecutionTimePredictorRegistry
 from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
 )
@@ -103,6 +105,7 @@ def _train_gdn(
     *,
     device: str = "cpu",
     measurement_type: str = "DEVICE_EVENT",
+    device_sku: str | None = None,
 ) -> Path:
     dataset_path = tmp_path / "gdn.csv"
     dataset_path.parent.mkdir(parents=True, exist_ok=True)
@@ -110,6 +113,12 @@ def _train_gdn(
         GDN_FIXTURE.read_text(encoding="utf-8")
         .replace("DEVICE_EVENT,qwen3_5_moe,none,cpu,", f"{measurement_type},qwen3_5_moe,none,{device},"),
         encoding="utf-8",
+    )
+    stage_existing_test_files(
+        [dataset_path],
+        producer_family="gdn_attention",
+        device_sku=device_sku or ("mi355x" if device == "cpu" else device),
+        measurement_family=measurement_type,
     )
     output = tmp_path / "gdn_models"
     GDNTrainer(
@@ -132,7 +141,7 @@ def _train_gdn(
 def _write_production_profile_fixture(
     root: Path,
     *,
-    device: str = "a100",
+    device: str = "mi355x",
     measurement_type: str = "CUDA_EVENT",
 ) -> tuple[Path, Path, Path]:
     """Write a minimal standard profile set for the real manager constructor."""
@@ -171,12 +180,21 @@ def _write_production_profile_fixture(
         }.items():
             row[f"time_stats.{op_name}.median"] = value
         linear_rows.append(row)
-    linear_path = root / "linear_op.csv"
+    suffix = "_device_event" if measurement_type == "DEVICE_EVENT" else ""
+    linear_path = root / f"linear_op{suffix}.csv"
     linear_fields = sorted({key for row in linear_rows for key in row})
     with linear_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=linear_fields)
         writer.writeheader()
         writer.writerows(linear_rows)
+    stage_existing_test_files(
+        [linear_path],
+        producer_family="linear_op",
+        device_sku=device,
+        platform="rocm" if device == "mi355x" else None,
+        executed_provider="vllm_rocm_linear" if device == "mi355x" else None,
+        measurement_family=measurement_type,
+    )
 
     attention_rows = []
     for prefill_chunk_size, is_prefill, kv_cache_size in (
@@ -206,12 +224,20 @@ def _write_production_profile_fixture(
                 "time_stats.attn_kv_cache_save.median": 0.01,
             }
         )
-    attention_path = root / "attention.csv"
+    attention_path = root / f"attention{suffix}.csv"
     attention_fields = sorted({key for row in attention_rows for key in row})
     with attention_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=attention_fields)
         writer.writeheader()
         writer.writerows(attention_rows)
+    stage_existing_test_files(
+        [attention_path],
+        producer_family="attention",
+        device_sku=device,
+        platform="rocm" if device == "mi355x" else None,
+        executed_provider="standalone_vllm_rocm" if device == "mi355x" else None,
+        measurement_family=measurement_type,
+    )
 
     moe_rows = []
     for num_tokens in (1, 4, 16, 32):
@@ -244,20 +270,35 @@ def _write_production_profile_fixture(
                 "time_stats.moe_grouped_gemm.median": 0.12,
             }
         )
-    moe_path = root / "moe.csv"
+    moe_path = root / f"moe{suffix}.csv"
     moe_fields = sorted({key for row in moe_rows for key in row})
     with moe_path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=moe_fields)
         writer.writeheader()
         writer.writerows(moe_rows)
+    stage_existing_test_files(
+        [moe_path],
+        producer_family="moe",
+        device_sku=device,
+        platform="rocm" if device == "mi355x" else None,
+        executed_provider="vllm_fused" if device == "mi355x" else None,
+        measurement_family=measurement_type,
+    )
 
-    return linear_path, attention_path, moe_path
+    return (
+        root / "linear_op.csv",
+        root / "attention.csv",
+        root / "moe.csv",
+    )
 
 
 def _batch(*, phase: str) -> SimpleNamespace:
     if phase == "prefill":
         return SimpleNamespace(
             id=11,
+            spec_decode_metadata=None,
+            request_is_decoding=[False],
+            num_context_tokens=[0],
             size=1,
             num_tokens=[16],
             total_num_tokens=16,
@@ -274,6 +315,9 @@ def _batch(*, phase: str) -> SimpleNamespace:
         )
     return SimpleNamespace(
         id=12,
+        spec_decode_metadata=None,
+        request_is_decoding=[True],
+        num_context_tokens=[128],
         size=1,
         num_tokens=[1],
         total_num_tokens=1,
@@ -297,6 +341,7 @@ def _build_predictor(config: BaseModelConfig, gdn: GDNPredictor):
     predictor._enable_dummy_mode = False
     predictor._dummy_execution_time = 0.0
     predictor._cluster_type = ClusterType.MONOLITHIC
+    predictor._active_measurement_type = MeasurementType.CUDA_EVENT
     predictor._two_stream_eager_pricing = False
     predictor._replica_config = SimpleNamespace(
         num_pipeline_stages=1,
@@ -307,8 +352,6 @@ def _build_predictor(config: BaseModelConfig, gdn: GDNPredictor):
     )
     predictor._num_layers_per_pipeline_stage = config.num_layers
     predictor._moe_routing_distribution_type = "synthetic"
-    predictor._attention_decode_batching_overhead_fraction = 0.0
-    predictor._attention_prefill_batching_overhead_fraction = 0.0
     predictor._log_architecture_attention_shape = lambda _batch: None
     predictor._supports_operation = lambda _operation: True
     predictor._require_predictions_for_measurement_type = lambda *_args: None
@@ -328,7 +371,7 @@ def _build_predictor(config: BaseModelConfig, gdn: GDNPredictor):
         "_get_attention_layer_post_proj_execution_time",
         "_get_attention_rope_execution_time",
     ):
-        setattr(predictor, method_name, lambda _batch: 0.1)
+        setattr(predictor, method_name, lambda _batch, *work: 0.1)
     return predictor
 
 
@@ -449,7 +492,7 @@ def test_fresh_model_manager_loads_hybrid_gdn_artifact(tmp_path: Path) -> None:
         device="cpu",
         attn_tensor_parallel_size=1,
     )
-    predictor_config = SimpleNamespace(gdn_input_file=str(GDN_FIXTURE))
+    predictor_config = SimpleNamespace(gdn_input_file=str(tmp_path / "gdn.csv"))
 
     manager._load_gdn_predictor_for_cluster(
         ClusterType.MONOLITHIC,
@@ -519,10 +562,10 @@ def test_hybrid_gdn_real_simulator_cpu_e2e(tmp_path: Path, monkeypatch) -> None:
 
     model = _qwen35_fixture_config()
     model._model_name = "pr31_hybrid_fixture"
-    gdn_output = _train_gdn(tmp_path / "gdn")
+    gdn_output = _train_gdn(tmp_path / "gdn", device="mi355x")
     gdn = GDNPredictor.from_directory(
         gdn_output,
-        device="cpu",
+        device="mi355x",
         tensor_parallel_size=1,
         measurement_type="DEVICE_EVENT",
         model_architecture_profile="qwen3_5_moe",
@@ -544,8 +587,8 @@ def test_hybrid_gdn_real_simulator_cpu_e2e(tmp_path: Path, monkeypatch) -> None:
 
     replica = ReplicaConfig(
         model_name=model._model_name,
-        device="a100",
-        network_device="a100_pairwise_nvlink",
+        device="mi355x",
+        network_device="mi355x_ubb",
         attn_tensor_parallel_size=1,
         moe_tensor_parallel_size=1,
         moe_expert_parallel_size=1,
@@ -561,7 +604,7 @@ def test_hybrid_gdn_real_simulator_cpu_e2e(tmp_path: Path, monkeypatch) -> None:
     )
     predictor_config = RandomForrestExecutionTimePredictorConfig(
         enable_dummy_mode=False,
-        gdn_input_file=str(GDN_FIXTURE),
+        gdn_input_file=str(tmp_path / "gdn" / "gdn.csv"),
         linear_op_input_file="unused",
         atten_input_file="unused",
         moe_input_file="unused",
@@ -613,13 +656,6 @@ def test_hybrid_gdn_real_simulator_cpu_e2e(tmp_path: Path, monkeypatch) -> None:
     predictor._replica_config = replica
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._num_layers_per_pipeline_stage = model.num_layers
-    predictor._monolithic_routing_details = {
-        request_id: {
-            layer_id: {expert_id: 1.0 / 8.0 for expert_id in range(8)}
-            for layer_id in range(model.num_layers)
-        }
-        for request_id in range(32)
-    }
 
     def fake_internal(
         *args,
@@ -733,7 +769,15 @@ def test_hybrid_gdn_real_simulator_cpu_e2e(tmp_path: Path, monkeypatch) -> None:
         lambda *_args, **_kwargs: prepared_manager,
     )
 
-    Simulator(config).run()
+    simulator = Simulator(config)
+    predictor._monolithic_routing_details = {
+        replica_id: {
+            layer_id: {expert_id: 1.0 / 8.0 for expert_id in range(8)}
+            for layer_id in range(model.num_layers)
+        }
+        for replica_id in simulator._clusters[ClusterType.MONOLITHIC].replicas
+    }
+    simulator.run()
 
     final_dir = output_root / model._model_name / "offline_batch" / "hybrid_sim"
     request_metrics = final_dir / "request_metrics.csv"
@@ -780,11 +824,13 @@ def test_hybrid_gdn_production_constructor_cpu_e2e(
     gdn_root = tmp_path / "gdn"
     gdn_output = _train_gdn(
         gdn_root,
-        device="a100",
-        measurement_type="CUDA_EVENT",
+        device="mi355x",
+        measurement_type="DEVICE_EVENT",
     )
     linear_path, attention_path, moe_path = _write_production_profile_fixture(
-        tmp_path / "profiles"
+        tmp_path / "profiles",
+        device="mi355x",
+        measurement_type="DEVICE_EVENT",
     )
 
     original_create_from_name = BaseModelConfig.create_from_name
@@ -802,8 +848,8 @@ def test_hybrid_gdn_production_constructor_cpu_e2e(
 
     replica = ReplicaConfig(
         model_name=model._model_name,
-        device="a100",
-        network_device="a100_pairwise_nvlink",
+        device="mi355x",
+        network_device="mi355x_ubb",
         attn_tensor_parallel_size=1,
         moe_tensor_parallel_size=1,
         moe_expert_parallel_size=1,
@@ -886,8 +932,8 @@ def test_hybrid_gdn_production_constructor_cpu_e2e(
     assert manager is not None
     assert predictor._model_manager is manager
     assert predictor._gdn_predictor is not None
-    assert predictor._gdn_predictor.identity["measurement_type"] == "CUDA_EVENT"
-    assert predictor._models_eager
+    assert predictor._gdn_predictor.identity["measurement_type"] == "DEVICE_EVENT"
+    assert predictor._models_device_event
     assert set(predictor._monolithic_routing_details) == set(
         simulator._clusters[ClusterType.MONOLITHIC].replicas
     )

@@ -1,4 +1,4 @@
-"""Trace parsing of the kernel-gap profiler (frontier/profiling/kernel_gap)."""
+"""Trace parsing of the kernel-gap profiler (frontier/profiling/other_overhead/kernel_gap)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import sys
 
 import pytest
 
-from frontier.profiling.kernel_gap.main import (chain_gaps_us, chain_kernels, graph_launch_chains, main,
+from frontier.profiling.other_overhead.kernel_gap.main import (chain_gaps_us, chain_kernels, graph_launch_chains, main,
                                                 require_host_ahead, split_chains)
 
 ADD_KERNEL = "vectorized_elementwise_kernel<add>"
@@ -103,7 +103,7 @@ def test_host_ahead_rejects_a_launch_that_returns_after_its_chain_started() -> N
 def test_main_rejects_engine_args_of_another_tp_size(tmp_path, monkeypatch) -> None:
     engine_args = tmp_path / "engine_args.json"
     engine_args.write_text(json.dumps({"tensor_parallel_size": 8}))
-    monkeypatch.setattr(sys, "argv", ["main", "--device", "h200", "--model", "Qwen3-235B-A22B",
+    monkeypatch.setattr(sys, "argv", ["main", "--vllm_version", "v0.10.2", "--device", "h200", "--model", "Qwen3-235B-A22B",
                                       "--num_tensor_parallel_workers", "2", "--vllm_engine_args", str(engine_args)])
 
     with pytest.raises(ValueError, match="tensor_parallel_size=8, but --num_tensor_parallel_workers is 2"):

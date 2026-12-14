@@ -8,16 +8,30 @@ import pytest
 
 from frontier.attention.gdn import GatedDeltaNetConfig
 from frontier.attention.gdn.features import GDNBatchFeatures
-from frontier.config.config import BaseExecutionTimePredictorConfig
+from frontier.config.execution_time_predictor_config import TrainedPredictorConfig
 from frontier.execution_time_predictor.gdn_predictor import GDNPredictor
 from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
 )
 from frontier.training.gdn_trainer import GDN_TASKS, GDNTrainer
 from frontier.types import MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "pr31_hybrid" / "gdn.csv"
+
+
+def _staged_fixture(root: Path, *, measurement_type: str = "DEVICE_EVENT") -> Path:
+    dest_dir = root / "gdn_fixture"
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    staged = dest_dir / "gdn.csv"
+    shutil.copyfile(FIXTURE, staged)
+    stage_existing_test_files(
+        [staged],
+        producer_family="gdn_attention",
+        measurement_family=measurement_type,
+    )
+    return staged
 
 
 class _FixtureModelConfig:
@@ -44,9 +58,10 @@ class _FixtureModelConfig:
 
 
 def _train(tmp_path: Path, *, measurement_type: str = "DEVICE_EVENT") -> Path:
+    staged_fixture = _staged_fixture(tmp_path, measurement_type=measurement_type)
     output = tmp_path / "gdn_models"
     trainer = GDNTrainer(
-        str(FIXTURE),
+        str(staged_fixture),
         str(output),
         model_architecture_profile="qwen3_5_moe",
         quant_signature="none",
@@ -179,7 +194,7 @@ def test_gdn_extrapolation_uses_estimator_without_clipping(tmp_path: Path, caplo
 
 
 def test_gdn_input_path_is_public_but_kernel_only_path_is_absent() -> None:
-    config = BaseExecutionTimePredictorConfig()
+    config = TrainedPredictorConfig()
     assert config.gdn_input_file.endswith("/{DEVICE}/{MODEL}/gdn.csv")
     assert not hasattr(config, "gdn_kernel_only_input_file")
 
@@ -193,7 +208,7 @@ def test_model_manager_loads_gdn_artifacts_without_fitting(tmp_path: Path) -> No
         attn_tensor_parallel_size=1,
     )
     predictor_config = SimpleNamespace(
-        gdn_input_file=str(FIXTURE),
+        gdn_input_file=str(tmp_path / "gdn_fixture" / "gdn.csv"),
     )
     manager = object.__new__(ExecutionTimePredictionModelManager)
     manager._cache_dir = str(output)
@@ -212,6 +227,11 @@ def test_model_manager_rejects_artifacts_for_changed_gdn_csv(tmp_path: Path) -> 
     source = tmp_path / "gdn.csv"
     shutil.copyfile(FIXTURE, source)
     source.write_text(source.read_text() + "\n", encoding="utf-8")
+    stage_existing_test_files(
+        [source],
+        producer_family="gdn_attention",
+        measurement_family="DEVICE_EVENT",
+    )
 
     replica = SimpleNamespace(
         model_config=_FixtureModelConfig(),

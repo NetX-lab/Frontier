@@ -9,6 +9,7 @@ PROFILE_ENV_ROOT="${PROFILE_ENV_ROOT:-/data/ycfeng/frontier_profiling_envs/issue
 CUDA12="${CUDA12:-/data/ycfeng/cu128_build/cuda-12.8}"
 PYTHON_BIN="${PYTHON_BIN:-/usr/bin/python3}"
 DEVICE="${DEVICE:-h800}"
+VLLM_VERSION="${VLLM_VERSION-v0.10.2}"
 NUM_GPUS="${NUM_GPUS:-8}"
 CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}"
 STAGE_ROOT="${STAGE_ROOT:-/data/ycfeng/tmp/frontier_moe_ep_profile_backfill_20260817}"
@@ -62,7 +63,7 @@ MTP_ENRICH_COLUMNS=(
 RAW_ROOT="$STAGE_ROOT/raw"
 MERGED_ROOT="$STAGE_ROOT/merged"
 BASELINE_ROOT="$STAGE_ROOT/baseline"
-BASELINE_CANONICAL_ROOT="$BASELINE_ROOT/data/profiling/compute/$DEVICE"
+BASELINE_CANONICAL_ROOT="$BASELINE_ROOT/data/profiling/vllm/v0.10.2/compute/$DEVICE"
 LOG_ROOT="$STAGE_ROOT/logs"
 AUDIT_JSON="$STAGE_ROOT/profile_audit.json"
 MERGE_TOOL="$REPO_ROOT/tests/e2e/operator_parity/merge_profile_csv_contexts.py"
@@ -90,7 +91,7 @@ while [[ $# -gt 0 ]]; do
       RAW_ROOT="$STAGE_ROOT/raw"
       MERGED_ROOT="$STAGE_ROOT/merged"
       BASELINE_ROOT="$STAGE_ROOT/baseline"
-      BASELINE_CANONICAL_ROOT="$BASELINE_ROOT/data/profiling/compute/$DEVICE"
+      BASELINE_CANONICAL_ROOT="$BASELINE_ROOT/data/profiling/vllm/v0.10.2/compute/$DEVICE"
       LOG_ROOT="$STAGE_ROOT/logs"
       AUDIT_JSON="$STAGE_ROOT/profile_audit.json"
       shift 2
@@ -206,6 +207,7 @@ profile_moe() {
 
   run_logged "profile_${run_slug}" \
     "$PYTHON_BIN" -m frontier.profiling.moe.main \
+    --vllm_version "$VLLM_VERSION" \
     --disable_ray \
     --num_gpus "$NUM_GPUS" \
     --models "$model" \
@@ -235,6 +237,7 @@ profile_qwen_mtp() {
   local output_root="$RAW_ROOT/qwen3_next_mtp_linear"
   run_logged "profile_qwen3_next_mtp_linear" \
     "$PYTHON_BIN" -m frontier.profiling.linear_op.main \
+    --vllm_version "$VLLM_VERSION" \
     --disable_ray \
     --num_gpus "$NUM_GPUS" \
     --models "$model" \
@@ -263,14 +266,14 @@ snapshot_canonical_to_staging() {
   local -a models
   if [[ "$PROFILE_SCOPE" == "step-tp1-standard" ]]; then
     profile_paths=(
-      "data/profiling/compute/$DEVICE/step-moe-noquant-small"
+      "data/profiling/vllm/v0.10.2/compute/$DEVICE/step-moe-noquant-small"
     )
     models=(step-moe-noquant-small)
   else
     profile_paths=(
-      "data/profiling/compute/$DEVICE/Phi-tiny-MoE-instruct"
-      "data/profiling/compute/$DEVICE/step-moe-noquant-small"
-      "data/profiling/compute/$DEVICE/qwen3-next-80b-a3b-instruct-reduced-l2"
+      "data/profiling/vllm/v0.10.2/compute/$DEVICE/Phi-tiny-MoE-instruct"
+      "data/profiling/vllm/v0.10.2/compute/$DEVICE/step-moe-noquant-small"
+      "data/profiling/vllm/v0.10.2/compute/$DEVICE/qwen3-next-80b-a3b-instruct-reduced-l2"
     )
     models=(
       Phi-tiny-MoE-instruct

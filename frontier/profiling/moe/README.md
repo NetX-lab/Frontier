@@ -108,12 +108,12 @@ python -m frontier.profiling.moe.main \
     --device a100 \
     --disable_ray \
     --profile_method cuda_event \
-    --output_dir data/profiling
+    --output_dir data/profiling/vllm/v0.10.2
 ```
 
 **Expected output**:
 
-- CSV file you produce: `data/profiling/compute/a100/mixtral_8x7b_moe/moe.csv`
+- CSV file you produce: `data/profiling/vllm/v0.10.2/compute/a100/mixtral_8x7b_moe/moe.csv`
 - Rows: 105 (35 token points x 3 samples of the `uniform` distribution)
 
 **Note**: The `--device` parameter is **required**. It is the device label used
@@ -134,7 +134,7 @@ python -m frontier.profiling.moe.main \
     --device a100 \
     --disable_ray \
     --profile_method cuda_event \
-    --output_dir data/profiling
+    --output_dir data/profiling/vllm/v0.10.2
 ```
 
 **Expected output**:
@@ -157,7 +157,7 @@ python -m frontier.profiling.moe.main \
     --device a100 \
     --disable_ray \
     --profile_method cuda_event \
-    --output_dir data/profiling
+    --output_dir data/profiling/vllm/v0.10.2
 ```
 
 **Expected output**:
@@ -316,7 +316,7 @@ All flags are defined in `frontier/profiling/moe/main.py::parse_args`.
 | `--device` | str | required | Device label used in the output path (e.g., `a100`, `h100`, `a800`) |
 | `--models` | str (list) | `mixtral_8x7b_moe qwen2_moe_example` | MoE model names to profile |
 | `--max_tokens` | int | `4096` | Largest token count in the default token grid |
-| `--output_dir` | str | `data/profiling` | Root output directory; the CLI appends `compute/<device>/<model_name>/` |
+| `--output_dir` | str | `data/profiling/vllm/v0.10.2` | Root output directory; the CLI appends `compute/<device>/<model_name>/` |
 
 ### Execution Mode Parameters
 
@@ -406,13 +406,13 @@ python -m frontier.profiling.moe.main \
     --device a100 \
     --disable_ray \
     --profile_method cuda_event \
-    --output_dir data/profiling
+    --output_dir data/profiling/vllm/v0.10.2
 ```
 
 **Expected output**:
 
 - Rows: 105 (35 token points x 3 samples)
-- CSV file: `data/profiling/compute/a100/mixtral_8x7b_moe/moe.csv`
+- CSV file: `data/profiling/vllm/v0.10.2/compute/a100/mixtral_8x7b_moe/moe.csv`
 
 ### Example 2: Multi-EP Grid-Search (Recommended)
 
@@ -428,7 +428,7 @@ python -m frontier.profiling.moe.main \
     --device a100 \
     --disable_ray \
     --profile_method cuda_event \
-    --output_dir data/profiling
+    --output_dir data/profiling/vllm/v0.10.2
 ```
 
 **Expected output**:
@@ -454,7 +454,7 @@ python -m frontier.profiling.moe.main \
     --device a100 \
     --disable_ray \
     --profile_method cuda_event \
-    --output_dir data/profiling
+    --output_dir data/profiling/vllm/v0.10.2
 ```
 
 **Expected output**:
@@ -477,7 +477,7 @@ python -m frontier.profiling.moe.main \
     --device a100 \
     --disable_ray \
     --profile_method cuda_event \
-    --output_dir data/profiling
+    --output_dir data/profiling/vllm/v0.10.2
 ```
 
 **Expected output**:
@@ -499,7 +499,7 @@ python -m frontier.profiling.moe.main \
     --device a100 \
     --disable_ray \
     --profile_method cuda_event \
-    --output_dir data/profiling
+    --output_dir data/profiling/vllm/v0.10.2
 ```
 
 **Expected output**:
@@ -530,7 +530,7 @@ python -m frontier.profiling.moe.main \
     --disable_ray \
     --profile_method cuda_event \
     --device a100 \
-    --output_dir data/profiling
+    --output_dir data/profiling/vllm/v0.10.2
 ```
 
 Use an existing MoE config under `data/config/models/` as the template; the
@@ -543,7 +543,7 @@ loader fails fast when a required field is missing.
 ### Directory Structure
 
 ```
-data/profiling/
+data/profiling/vllm/<version>/
 └── compute/
     └── {device}/                      # Device SKU (e.g., a100, h100, rtx_pro_6000)
         ├── moe_config.yaml            # Arguments of the last run and resolved EP sizes
@@ -557,13 +557,13 @@ One run writes one CSV per model, selected by `--profile_method`. The profiler
 also creates `<output_dir>/profiler_traces/`.
 
 Canonical CSV path schema:
-`data/profiling/compute/<device>/<model_name>/<op_name>.csv`. Pass
-`--output_dir data/profiling`; the CLI appends `compute/<device>/<model_name>/`
+`data/profiling/vllm/<version>/compute/<device>/<model_name>/<op_name>.csv`. Pass
+`--output_dir data/profiling/vllm/v0.10.2`; the CLI appends `compute/<device>/<model_name>/`
 internally.
 
 **Example**:
 ```
-data/profiling/compute/a100/
+data/profiling/vllm/v0.10.2/compute/a100/
 ├── moe_config.yaml
 └── mixtral_8x7b_moe/
     ├── moe.csv
@@ -696,7 +696,7 @@ python -m frontier.profiling.moe.main \
     --models mixtral_8x7b_moe \
     --device a100 \
     --disable_ray \
-    --output_dir data/profiling
+    --output_dir data/profiling/vllm/v0.10.2
 ```
 
 **Note**: This is a known issue. Ray mode is not functional until Ray/grpcio compatibility is resolved.
@@ -741,7 +741,7 @@ dependency.
 
    ```python
    import pandas as pd
-   df = pd.read_csv("data/profiling/compute/<device>/<model_name>/moe.csv")
+   df = pd.read_csv("data/profiling/vllm/<version>/compute/<device>/<model_name>/moe.csv")
    print(df.groupby(['num_tensor_parallel_workers', 'expert_parallel_size']).size())
    ```
 
@@ -977,9 +977,9 @@ MoE model and the run is co-location (disaggregated runs use
 
 1. **Load Profiling Data**: The simulator reads
    `--random_forrest_execution_time_predictor_config_moe_input_file`
-   (default `./data/profiling/compute/{DEVICE}/{MODEL}/moe.csv`) or
+   (default `./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/moe.csv`) or
    `--random_forrest_execution_time_predictor_config_moe_kernel_only_input_file`
-   (default `./data/profiling/compute/{DEVICE}/{MODEL}/moe_kernel_only.csv`).
+   (default `./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/moe_kernel_only.csv`).
 2. **Filter by Configuration**: Rows are filtered by the model config
    (num_experts, router_topk, etc.) and the runtime routing and gating context.
 3. **Train ML Models**: sklearn models (RandomForest/LinearRegression) are trained on the data

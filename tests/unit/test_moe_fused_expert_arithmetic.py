@@ -10,13 +10,16 @@ This is boundary validation, not native numerical parity. Parity against vLLM's
 own kernels needs a GPU and is recorded separately.
 """
 
-from types import SimpleNamespace
+import sys
+from types import ModuleType, SimpleNamespace
 
 import pytest
 
 torch = pytest.importorskip("torch", reason="the fused-MoE profiler is built on PyTorch")
 
 from frontier.profiling.moe import moe_vllm_kernel as kernel  # noqa: E402
+from frontier.profiling.moe.runners import v0_10_2  # noqa: E402
+from frontier.profiling.vllm_adapters import vllm_op_adapter_context  # noqa: E402
 
 
 NUM_TOKENS = 5
@@ -118,15 +121,25 @@ def native_stubs(monkeypatch, expert_problem):
         calls.append(SimpleNamespace(name="moe_sum", inp=inp, out=out))
         out.copy_(inp.sum(dim=1))
 
-    monkeypatch.setattr(kernel, "_invoke_kernel", fake_invoke_kernel)
-    monkeypatch.setattr(
-        kernel,
+    monkeypatch.setattr(v0_10_2, "_invoke_kernel", fake_invoke_kernel)
+    monkeypatch.setitem(
+        sys.modules,
         "torch",
-        SimpleNamespace(ops=SimpleNamespace(_C=SimpleNamespace(silu_and_mul=fake_silu_and_mul))),
+        SimpleNamespace(
+            float8_e4m3fn=torch.float8_e4m3fn,
+            ops=SimpleNamespace(_C=SimpleNamespace(silu_and_mul=fake_silu_and_mul)),
+        ),
     )
-    monkeypatch.setattr(
-        kernel, "_vllm_custom_ops", SimpleNamespace(moe_sum=fake_moe_sum)
-    )
+    fake_fused_moe = ModuleType("vllm.model_executor.layers.fused_moe.fused_moe")
+    fake_fused_moe.invoke_fused_moe_kernel = lambda **kwargs: None
+    fake_fused_moe.moe_align_block_size = lambda *args, **kwargs: None
+    fake_fused_moe.try_get_optimal_moe_config = lambda **kwargs: {"BLOCK_SIZE_M": 16}
+    fake_fused_moe.get_config_dtype_str = lambda *args, **kwargs: "float16"
+    fake_vllm = ModuleType("vllm")
+    fake_vllm._custom_ops = SimpleNamespace(moe_sum=fake_moe_sum)
+    monkeypatch.setitem(sys.modules, "vllm", fake_vllm)
+    monkeypatch.setitem(sys.modules, "vllm._custom_ops", fake_vllm._custom_ops)
+    monkeypatch.setitem(sys.modules, fake_fused_moe.__name__, fake_fused_moe)
     return calls
 
 
@@ -151,7 +164,7 @@ def _run(problem, **overrides):
         config={"BLOCK_SIZE_M": 16},
     )
     arguments.update(overrides)
-    kernel._run_fused_moe_iteration(**arguments)
+    v0_10_2._run_fused_moe_iteration(**arguments)
     return SimpleNamespace(cache1=cache1, cache2=cache2, cache3=cache3, out=out)
 
 
@@ -255,19 +268,9 @@ def test_each_gemm_input_takes_the_scale_layout_of_its_fp8_mode(
         seen.append((a_scale, quant_dtype, per_act_token_quant, block_shape))
         return tensor, torch.ones(1)
 
-    # `native_stubs` replaces the module's torch with the activation stub.
-    monkeypatch.setattr(
-        kernel,
-        "torch",
-        SimpleNamespace(ops=kernel.torch.ops, float8_e4m3fn=torch.float8_e4m3fn),
-    )
-    monkeypatch.setattr(kernel, "FP8_QUANT_AVAILABLE", True)
-    monkeypatch.setattr(
-        kernel,
-        "_moe_kernel_quantize_input",
-        fake_moe_kernel_quantize_input,
-        raising=False,
-    )
+    utils_mod = ModuleType("vllm.model_executor.layers.fused_moe.utils")
+    utils_mod.moe_kernel_quantize_input = fake_moe_kernel_quantize_input
+    monkeypatch.setitem(sys.modules, utils_mod.__name__, utils_mod)
 
     _run(
         expert_problem,
@@ -289,11 +292,11 @@ def test_the_block_shape_reaches_both_expert_gemms(
     FP8 check depends on this boundary, so it is pinned here on CPU.
     """
 
-    monkeypatch.setattr(
-        kernel,
-        "quantize_activations_to_fp8",
-        lambda tensor, per_channel_quant, block_shape: (tensor, torch.ones(1)),
+    utils_mod = ModuleType("vllm.model_executor.layers.fused_moe.utils")
+    utils_mod.moe_kernel_quantize_input = (
+        lambda tensor, _scale, _dtype, per_channel_quant, block_shape: (tensor, torch.ones(1))
     )
+    monkeypatch.setitem(sys.modules, utils_mod.__name__, utils_mod)
 
     _run(expert_problem, use_fp8=True, block_shape=[128, 64])
 
@@ -322,7 +325,7 @@ def test_repeated_iterations_do_not_leak_a_previous_result(
     out = torch.empty(NUM_TOKENS, HIDDEN_DIM)
 
     def run_with(activations):
-        kernel._run_fused_moe_iteration(
+        v0_10_2._run_fused_moe_iteration(
             A=activations,
             w1=expert_problem.w1,
             w2=expert_problem.w2,
@@ -379,50 +382,44 @@ def _profile_on_cpu(monkeypatch, **arguments):
         float32=torch.float32,
         int32=torch.int32,
     )
-    monkeypatch.setattr(kernel, "torch", proxy)
-    monkeypatch.setattr(kernel, "VLLM_AVAILABLE", True)
-    monkeypatch.setattr(kernel, "VLLM_API_VERSION", "0.10.x")
+    monkeypatch.setitem(sys.modules, "torch", proxy)
+    monkeypatch.setattr(kernel, "l2_cache_eviction", lambda: Mock(), raising=False)
     native_calls = SimpleNamespace(config_dtype=[], config=[], alignment=[])
-    monkeypatch.setattr(
-        kernel,
-        "get_config_dtype_str",
-        lambda dtype, **flags: native_calls.config_dtype.append((dtype, flags)) or "float16",
-        raising=False,
+    fake_fused_moe = ModuleType("vllm.model_executor.layers.fused_moe.fused_moe")
+    fake_fused_moe.get_config_dtype_str = (
+        lambda dtype, **flags: native_calls.config_dtype.append((dtype, flags)) or "float16"
     )
-    monkeypatch.setattr(
-        kernel,
-        "try_get_optimal_moe_config",
-        lambda **kwargs: native_calls.config.append(kwargs) or {"BLOCK_SIZE_M": 16},
-        raising=False,
+    fake_fused_moe.try_get_optimal_moe_config = (
+        lambda **kwargs: native_calls.config.append(kwargs) or {"BLOCK_SIZE_M": 16}
     )
-    monkeypatch.setattr(
-        kernel,
-        "moe_align_block_size",
+    fake_fused_moe.moe_align_block_size = (
         lambda *args, **kwargs: native_calls.alignment.append((args, kwargs))
-        or (None, None, torch.tensor([16])),
-        raising=False,
+        or (None, None, torch.tensor([16]))
     )
-    monkeypatch.setattr(
-        "frontier.profiling.common.vllm_compat.vllm_config_context",
-        lambda **kwargs: nullcontext(),
-    )
+    fake_fused_moe.invoke_fused_moe_kernel = lambda **kwargs: None
+    fake_vllm = ModuleType("vllm")
+    fake_vllm._custom_ops = SimpleNamespace(moe_sum=lambda *a, **k: None)
+    monkeypatch.setitem(sys.modules, "vllm", fake_vllm)
+    monkeypatch.setitem(sys.modules, "vllm._custom_ops", fake_vllm._custom_ops)
+    monkeypatch.setitem(sys.modules, fake_fused_moe.__name__, fake_fused_moe)
 
     iterations = []
     monkeypatch.setattr(
-        kernel, "_run_fused_moe_iteration", lambda **kwargs: iterations.append(kwargs)
+        v0_10_2, "_run_fused_moe_iteration", lambda **kwargs: iterations.append(kwargs)
     )
 
     routing = Mock()
     routing.to.return_value = routing
     routing.contiguous.return_value = routing
-    kernel.profile_fused_moe_kernel(
-        topk_weights=routing,
-        topk_ids=routing,
-        warmup_steps=1,
-        active_steps=2,
-        profile_method="cuda_event",
-        **arguments,
-    )
+    with vllm_op_adapter_context("v0.10.2"):
+        kernel.profile_fused_moe_kernel(
+            topk_weights=routing,
+            topk_ids=routing,
+            warmup_steps=1,
+            active_steps=2,
+            profile_method="cuda_event",
+            **arguments,
+        )
     return iterations, native_calls
 
 
@@ -489,7 +486,7 @@ def test_the_kernel_config_is_looked_up_for_the_profiled_quantization(
         monkeypatch.setattr(
             kernel,
             "quantize_activations_to_fp8",
-            lambda tensor, per_channel_quant, block_shape: (tensor, torch.ones(1)),
+            lambda tensor, per_channel_quant, block_shape, **_: (tensor, torch.ones(1)),
         )
 
     _, native_calls = _profile_on_cpu(
@@ -569,14 +566,26 @@ def test_the_compute_type_follows_the_unquantized_dtype(
     """Under FP8 the kernel computes in the hidden-state dtype, as vLLM does."""
 
     seen = {}
-    monkeypatch.setattr(
-        kernel,
-        "invoke_fused_moe_kernel",
-        lambda **kwargs: seen.update(kwargs),
-        raising=False,
-    )
+    fake_tl = ModuleType("triton.language")
+    fake_tl.float16 = "tl.float16"
+    fake_tl.bfloat16 = "tl.bfloat16"
+    fake_tl.float32 = "tl.float32"
+    fake_triton = ModuleType("triton")
+    fake_triton.language = fake_tl
+    fake_fused_moe = ModuleType("vllm.model_executor.layers.fused_moe.fused_moe")
+    fake_fused_moe.invoke_fused_moe_kernel = lambda **kwargs: seen.update(kwargs)
+    fake_fused_moe.moe_align_block_size = lambda *a, **k: None
+    fake_fused_moe.try_get_optimal_moe_config = lambda *a, **k: None
+    fake_fused_moe.get_config_dtype_str = lambda *a, **k: None
+    fake_vllm = ModuleType("vllm")
+    fake_vllm._custom_ops = SimpleNamespace(moe_sum=lambda *a, **k: None)
+    monkeypatch.setitem(sys.modules, "triton", fake_triton)
+    monkeypatch.setitem(sys.modules, "triton.language", fake_tl)
+    monkeypatch.setitem(sys.modules, "vllm", fake_vllm)
+    monkeypatch.setitem(sys.modules, "vllm._custom_ops", fake_vllm._custom_ops)
+    monkeypatch.setitem(sys.modules, fake_fused_moe.__name__, fake_fused_moe)
 
-    kernel._invoke_kernel(
+    v0_10_2._invoke_kernel(
         A=torch.zeros(2, 4).to(operand_dtype),
         B=torch.zeros(1, 4, 4).to(operand_dtype),
         C=torch.zeros(2, 1, 4, dtype=output_dtype),
@@ -590,5 +599,5 @@ def test_the_compute_type_follows_the_unquantized_dtype(
         use_fp8=use_fp8,
     )
 
-    assert seen["compute_type"] == {"fp16": kernel.tl.float16, "bf16": kernel.tl.bfloat16}[expected]
+    assert seen["compute_type"] == {"fp16": fake_tl.float16, "bf16": fake_tl.bfloat16}[expected]
     assert seen["use_fp8_w8a8"] is use_fp8

@@ -111,12 +111,25 @@ import pandas as pd
 
 from frontier.config.precision_type import PrecisionType
 from frontier.logger import init_logger
+from frontier.profiling.common.offline_provenance import (
+    RawInputSpec,
+    add_parent_evidence_arguments,
+    extract_probe_log_metadata,
+    is_metadata_record,
+    quarantine_or_raise,
+    sidecar_path_for,
+    validate_offline_lineage,
+    write_offline_provenance_sidecar,
+)
+from frontier.profiling.common.version_args import add_vllm_version_argument
+from frontier.profiling.common.worker_attestation import ensure_unverified_runtime_output_allowed
 from frontier.profiling.cpu_overhead.schema import (
     CPU_OVERHEAD_ENGINE_IDLE_COLUMN,
     CPU_OVERHEAD_PIPELINE_STAGE_COLUMN,
     VALID_SCHEDULING_MODES,
 )
 from frontier.profiling.cpu_overhead.validation import validate_cpu_overhead_dataframe
+from frontier.provenance import StagedGenerationPublisher
 from frontier.types import MeasurementType
 
 logger = init_logger(__name__)
@@ -135,7 +148,8 @@ class StageStep(NamedTuple):
 
 
 def load_cpu_probe_log(path: Path) -> list[dict]:
-    return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+    records = [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+    return [record for record in records if not is_metadata_record(record)]
 
 
 def step_identities(engine_records: Sequence[Mapping]) -> list[StepIdentity]:
@@ -450,8 +464,9 @@ def cpu_overhead_tables(
     }
 
 
-def main(argv: Sequence[str] | None = None) -> None:
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    add_vllm_version_argument(parser)
     parser.add_argument("--cpu_probe_logs", type=Path, nargs="+", action="append", required=True,
                         help="the engine logs of one serving instance, one per DP engine in DP rank order; repeat "
                              "the flag for each instance of the engine configuration, e.g. a PD prefill and a PD "
@@ -467,29 +482,179 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--scheduling_mode", required=True, choices=VALID_SCHEDULING_MODES)
     parser.add_argument("--eager_output_file", type=Path, required=True)
     parser.add_argument("--kernel_only_output_file", type=Path, required=True)
+    add_parent_evidence_arguments(
+        parser,
+        include_expected_nodes=True,
+        include_expected_cells=True,
+    )
+    return parser
+
+
+def _collect_probe_inputs(
+    engine_groups: Sequence[Sequence[Path]],
+    num_pipeline_stages: int,
+    edges: Sequence[float] | None,
+) -> tuple[list[RawInputSpec], list[dict]]:
+    raw_specs: list[RawInputSpec] = []
+    inline_meta: list[dict] = []
+    for inst_idx, engine_logs in enumerate(engine_groups):
+        for dp_idx, engine_log in enumerate(engine_logs):
+            log_path = Path(engine_log)
+            raw_specs.append(
+                RawInputSpec(
+                    role="probe_engine_log",
+                    path=log_path,
+                    cell_id=f"inst{inst_idx}:dp{dp_idx}",
+                )
+            )
+            if log_path.is_file():
+                _, meta = extract_probe_log_metadata(log_path)
+                inline_meta.extend(meta)
+            for stage_id in range(num_pipeline_stages):
+                st_path = stage_log_path(log_path, stage_id)
+                raw_specs.append(
+                    RawInputSpec(
+                        role="probe_stage_log",
+                        path=st_path,
+                        cell_id=f"pp{stage_id}",
+                    )
+                )
+                if st_path.is_file():
+                    _, st_meta = extract_probe_log_metadata(st_path)
+                    inline_meta.extend(st_meta)
+        if edges is not None and len(engine_logs) > 1:
+            placement_dir = Path(engine_logs[0]).parent / "dp_placement"
+            if placement_dir.is_dir():
+                for dp_path in sorted(placement_dir.glob("*.jsonl")):
+                    raw_specs.append(RawInputSpec(role="dp_placement_log", path=dp_path))
+                    _, dp_meta = extract_probe_log_metadata(dp_path)
+                    inline_meta.extend(dp_meta)
+    return raw_specs, inline_meta
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    parser = build_parser()
     args = parser.parse_args(argv)
     edges = args.engine_idle_edges_ms
     if edges is not None and (edges[0] != 0 or any(b <= a for a, b in zip(edges, edges[1:]))):
         parser.error(f"--engine_idle_edges_ms must increase from 0, got {edges}")
 
-    stage_steps = [step for engine_logs in args.cpu_probe_logs
-                   for step in instance_stage_steps(engine_logs, args.num_pipeline_stages, edges)]
-    tables = cpu_overhead_tables(
-        stage_steps,
-        model_name=args.model_name,
-        tensor_parallel_degree=args.tensor_parallel_degree,
-        profiling_precision=args.profiling_precision,
-        scheduling_mode=args.scheduling_mode,
+    allow_unverified = bool(getattr(args, "allow_unverified_runtime", False))
+    suppressed = (
+        args.eager_output_file,
+        sidecar_path_for(args.eager_output_file),
+        args.kernel_only_output_file,
+        sidecar_path_for(args.kernel_only_output_file),
     )
+    ensure_unverified_runtime_output_allowed(suppressed, allow_unverified_runtime=allow_unverified)
+
+    raw_specs, inline_meta = _collect_probe_inputs(
+        args.cpu_probe_logs, args.num_pipeline_stages, edges
+    )
+    expected_default_cells = [
+        *(f"inst{i}:dp{d}" for i, grp in enumerate(args.cpu_probe_logs) for d in range(len(grp))),
+        *(f"pp{p}" for p in range(args.num_pipeline_stages)),
+    ]
+    explicit_cells = list(getattr(args, "expected_cells", None) or ())
+    expected_cells = tuple(dict.fromkeys([*expected_default_cells, *explicit_cells]))
+
+    try:
+        lineage = validate_offline_lineage(
+            vllm_version_label=args.vllm_version,
+            op_family="cpu_overhead",
+            producer_family="cpu_overhead",
+            executed_provider="vllm_cpu_probe",
+            raw_inputs=raw_specs,
+            explicit_parent_evidence=getattr(args, "parent_evidence", None),
+            inline_engine_records=inline_meta,
+            expected_nodes=getattr(args, "expected_nodes", None) or (),
+            expected_cells=expected_cells,
+            tp_size=args.tensor_parallel_degree,
+            dp_size=max(len(g) for g in args.cpu_probe_logs),
+            pp_size=args.num_pipeline_stages,
+            require_cpu_probe=True,
+        )
+        stage_steps = [
+            step
+            for engine_logs in args.cpu_probe_logs
+            for step in instance_stage_steps(engine_logs, args.num_pipeline_stages, edges)
+        ]
+        tables = cpu_overhead_tables(
+            stage_steps,
+            model_name=args.model_name,
+            tensor_parallel_degree=args.tensor_parallel_degree,
+            profiling_precision=args.profiling_precision,
+            scheduling_mode=args.scheduling_mode,
+        )
+    except (ValueError, FileNotFoundError) as exc:
+        quarantine_or_raise(
+            allow_unverified_runtime=allow_unverified,
+            error=exc,
+            target_path=args.eager_output_file,
+            default_stem="cpu_overheads",
+            vllm_version_label=args.vllm_version,
+            producer_family="cpu_overhead",
+            op_family="cpu_overhead",
+            executed_provider="vllm_cpu_probe",
+            suppressed_production_paths=suppressed,
+        )
+        return
+
     outputs = {MeasurementType.CUDA_EVENT: args.eager_output_file,
                MeasurementType.KERNEL_ONLY: args.kernel_only_output_file}
+    present = [(family, path) for family, path in outputs.items() if family in tables]
     for family, path in outputs.items():
         if family not in tables:
             logger.info("No %s tuples; %s is not written.", family.value, path)
-            continue
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tables[family].to_csv(path, index=False)
-        logger.info("Wrote %d %s rows to %s.", len(tables[family]), family.value, path)
+    if not present:
+        return
+    publisher = StagedGenerationPublisher(args.eager_output_file.parent, "cpu_overhead")
+    staged_entries: list[tuple[MeasurementType, Path, Path]] = []
+    seen_relpaths: set[str] = set()
+    for family, flat_path in present:
+        relpath = flat_path.name if flat_path.name not in seen_relpaths else f"{family.value}_{flat_path.name}"
+        seen_relpaths.add(relpath)
+        staged_csv = publisher.register_artifact(
+            relpath,
+            relpath,
+            family.value,
+            flat_path=flat_path,
+        )
+        tables[family].to_csv(staged_csv, index=False)
+        staged_entries.append((family, staged_csv, flat_path))
+    staged_paths = tuple(staged_csv for _, staged_csv, _ in staged_entries)
+    commit_provenance = None
+    for family, staged_csv, flat_path in staged_entries:
+        flat_sidecar = sidecar_path_for(flat_path)
+        staged_sidecar = publisher.staged_path(flat_sidecar.name)
+        provenance_env, written_sidecar = write_offline_provenance_sidecar(
+            primary_artifact_path=staged_csv,
+            artifact_paths=staged_paths,
+            lineage=lineage,
+            producer_family="cpu_overhead",
+            op_family="cpu_overhead",
+            executed_provider="vllm_cpu_probe",
+            measurement_family=family.value,
+            model_name=args.model_name,
+            v1_sidecar={
+                "model_name": args.model_name,
+                "tensor_parallel_degree": args.tensor_parallel_degree,
+                "profiling_precision": args.profiling_precision,
+                "scheduling_mode": args.scheduling_mode,
+                "measurement_type": family.value,
+                "engine_fingerprint": lineage.declared_instrumentation.engine_fingerprint,
+            },
+            sidecar_output_path=staged_sidecar,
+        )
+        publisher.register_mirror(written_sidecar.name, flat_sidecar)
+        if commit_provenance is None:
+            commit_provenance = provenance_env
+    publisher.commit(
+        provenance=commit_provenance,
+        expected_cases=tuple(f"{args.model_name}:{family.value}" for family, _, _ in staged_entries),
+    )
+    for family, _, flat_path in staged_entries:
+        logger.info("Wrote %d %s rows to %s.", len(tables[family]), family.value, flat_path)
 
 
 if __name__ == "__main__":

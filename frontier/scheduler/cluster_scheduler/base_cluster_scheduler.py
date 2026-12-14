@@ -11,9 +11,7 @@ from frontier.config import ClusterConfig, BaseRequestGeneratorConfig
 from frontier.entities import Batch, EPBatchGroup, ExecutionTime, Replica, Request, Cluster
 from frontier.config.config import DISAGGREGATED_ARCHITECTURE_RELEASE_ERROR
 # Phase 2.5: Removed deprecated MoECollectiveScheduleEvent import
-from frontier.execution_time_predictor import (
-    BaseExecutionTimePredictor,
-)
+from frontier.execution_time_predictor.base_execution_time_predictor import BaseExecutionTimePredictor
 from frontier.model_architectures import (
     ExpertParallelCollective,
     ModelArchitectureProfile,
@@ -315,9 +313,19 @@ class BaseClusterScheduler(SchedulerStateViews, ABC):
         kv_cache_transfer_predictor: Optional["BaseKVCacheTransferPredictor"] = None,
         m2n_transfer_predictor: Optional["BaseM2NTransferPredictor"] = None,
         available_clusters: Optional[set] = None,
+        vllm_spec=None,
     ):
         self._config = config
         self._cluster = cluster
+        self._vllm_spec = (
+            vllm_spec
+            if vllm_spec is not None
+            else getattr(config, "_vllm_spec", None)
+            or getattr(cluster, "_vllm_spec", None)
+            or getattr(getattr(config, "cluster_scheduler_config", None), "_vllm_spec", None)
+            or getattr(getattr(config, "replica_scheduler_config", None), "_vllm_spec", None)
+            or getattr(getattr(config, "execution_time_predictor_config", None), "_vllm_spec", None)
+        )
         self._cluster_type = cluster.cluster_type
         self._num_replicas = len(self._cluster.replicas)
         self._predictor = predictor
@@ -463,6 +471,53 @@ class BaseClusterScheduler(SchedulerStateViews, ABC):
         """
 
         return None
+
+    def validate_kv_transfer_target_scope(
+        self, source_capacity, source_attention_tp: int, request: Request,
+        *, num_computed_tokens: Optional[int] = None,
+    ) -> None:
+        """Validate every selectable NIXL lane before advancing placement.
+
+        The structural page payload is resolved with the source attention TP,
+        and each DECODE rank reads the pages of its PREFILL peer rank, so both
+        roles need the same attention TP. Equal capacity does not imply it:
+        Step holds one local KV head per rank at both TP4 and TP8.
+        """
+        if self._cluster_type != ClusterType.DECODE:
+            raise ValueError("NIXL transfer target validation requires DECODE")
+        replica_ids = list(self._cluster.replicas.keys())
+        if not replica_ids:
+            raise ValueError("DECODE cluster has no replicas")
+        for replica_id in replica_ids:
+            for replica_local_id in range(self._replica_dp_size):
+                lane = self.get_replica_scheduler(replica_id, replica_local_id)
+                if num_computed_tokens is None:
+                    lane.validate_kv_transfer_target_scope(request)
+                else:
+                    lane.validate_kv_transfer_target_scope(request, num_computed_tokens=num_computed_tokens)
+                target_attention_tp = lane._replica_config.attn_tensor_parallel_size
+                if target_attention_tp != source_attention_tp:
+                    raise NotImplementedError(
+                        "NIXL structural PD requires equal PREFILL and DECODE "
+                        f"attention TP; got PREFILL={source_attention_tp}, "
+                        f"DECODE={target_attention_tp}"
+                    )
+                if lane._kv_cache_capacity != source_capacity:
+                    raise ValueError(
+                        "PREFILL and DECODE cache capacities must match"
+                    )
+
+    def select_kv_transfer_target(self, time: float, request: Request) -> tuple[int, int]:
+        """Select the DECODE lane that reserves before a NIXL READ.
+
+        A NIXL request reaches its reserved lane directly, so this is the only
+        placement the DECODE policy makes for it.
+        """
+        raise ValueError(
+            "NIXL structural PD needs a DECODE cluster scheduler that selects "
+            f"transfer targets; {type(self).__name__} does not. "
+            "Use round_robin or vllm_load_balancing."
+        )
 
     def get_replica(self, replica_id: int) -> Replica:
         return self._cluster.replicas[replica_id]
@@ -621,7 +676,6 @@ class BaseClusterScheduler(SchedulerStateViews, ABC):
     def _validate_token_conservation(input_tokens: int, lane_workload: EPLaneWorkload, context: str) -> None:
         validate_token_conservation(input_tokens, lane_workload, context)
 
-
     def _materialize_ep_wave_workload(
         self,
         group: List[Tuple[Batch, Any]],
@@ -633,11 +687,7 @@ class BaseClusterScheduler(SchedulerStateViews, ABC):
         if replica_config is None:
             raise ValueError("DECODE_FFN requires replica_config for EP materialization")
         total_expert_num = getattr(replica_config, "total_expert_num", None)
-        moe_expert_parallel_size = getattr(
-            replica_config,
-            "moe_expert_parallel_size",
-            None,
-        )
+        moe_expert_parallel_size = getattr(replica_config, "moe_expert_parallel_size", None)
         router_topk = getattr(replica_config, "router_topk", None)
         return materialize_wave_workload(
             group,
@@ -645,6 +695,7 @@ class BaseClusterScheduler(SchedulerStateViews, ABC):
             layer_global_id,
             routing_details,
             total_expert_num=total_expert_num,
+            moe_skip_padding=getattr(replica_config, "moe_skip_padding", False),
             moe_expert_parallel_size=moe_expert_parallel_size,
             router_topk=router_topk,
             # Keep the module-level aliases so existing tests can monkeypatch
@@ -848,6 +899,8 @@ class BaseClusterScheduler(SchedulerStateViews, ABC):
         batch: Batch,
         target_replica_id: int,
         global_layer_id: int,
+        routing_token_count: int | None = None,
+        source_batches=None,
     ):
         """Materialize one canonical per-layer workload for a full-model MoE batch."""
 
@@ -856,6 +909,8 @@ class BaseClusterScheduler(SchedulerStateViews, ABC):
             batch=batch,
             target_replica_id=target_replica_id,
             global_layer_id=global_layer_id,
+            routing_token_count=routing_token_count,
+            source_batches=source_batches,
         )
 
     def _build_prefill_ep_lane_batch(

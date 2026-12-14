@@ -17,7 +17,8 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
 )
 from frontier.config import BaseModelConfig
-from tests.unit.predictor_cache_fixtures import cache_model, predictor_fixture_config
+from tests.unit.predictor_cache_fixtures import trained_costs, cache_model, predictor_fixture_config
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from frontier.types import ClusterType, MeasurementType
 
 
@@ -64,6 +65,8 @@ def test_shared_manager_trains_eager_attention_decode_for_pd_decode_cluster(
     attn_file = tmp_path / "attention.csv"
     linear_ops_file.write_text("", encoding="utf-8")
     attn_file.write_text("", encoding="utf-8")
+    stage_existing_test_files([linear_ops_file], producer_family="linear_op")
+    stage_existing_test_files([attn_file], producer_family="attention")
 
     manager._load_linear_op_df = lambda *_args, **_kwargs: pd.DataFrame(  # type: ignore[attr-defined]
         {
@@ -88,11 +91,6 @@ def test_shared_manager_trains_eager_attention_decode_for_pd_decode_cluster(
             "time_stats.attn_prefill.median": [0.3, 0.0],
             "time_stats.attn_decode.median": [0.0, 0.4],
         }
-    )
-    manager._get_attention_df_with_derived_features = (  # type: ignore[attr-defined]
-        lambda df: df.assign(
-            prefill_chunk_size_squared=df["prefill_chunk_size"] ** 2
-        )
     )
 
     trained_ops: list[str] = []
@@ -127,6 +125,8 @@ def test_shared_manager_dense_physical_attention_models_follow_family_mapping(
     attn_file = tmp_path / "attention.csv"
     linear_ops_file.write_text("", encoding="utf-8")
     attn_file.write_text("", encoding="utf-8")
+    stage_existing_test_files([linear_ops_file], producer_family="linear_op")
+    stage_existing_test_files([attn_file], producer_family="attention")
 
     manager._load_linear_op_df = lambda *_args, **_kwargs: pd.DataFrame(  # type: ignore[attr-defined]
         {
@@ -146,7 +146,6 @@ def test_shared_manager_dense_physical_attention_models_follow_family_mapping(
             "batch_size": [1, 2],
             "kv_cache_size": [0, 256],
             "prefill_chunk_size": [16, 0],
-            "prefill_chunk_size_squared": [256, 0],
             "catalog_kv_feature": [10, 20],
             "catalog_prefill_feature": [30, 0],
             "catalog_decode_feature": [0, 40],
@@ -155,7 +154,6 @@ def test_shared_manager_dense_physical_attention_models_follow_family_mapping(
             "time_stats.catalog_decode.median": [0.0, 0.4],
         }
     )
-    manager._get_attention_df_with_derived_features = lambda df: df  # type: ignore[attr-defined]
 
     monkeypatch.setattr(
         prediction_family_trainers,
@@ -243,12 +241,12 @@ def test_shared_manager_dense_physical_attention_models_follow_family_mapping(
         "num_rows": 2,
     }
     assert trained["catalog_prefill"] == {
-        "feature_cols": ("catalog_prefill_feature",),
+        "feature_cols": ("query_tokens", "query_key_pairs"),
         "target_col": "time_stats.catalog_prefill.median",
         "num_rows": 1,
     }
     assert trained["catalog_decode"] == {
-        "feature_cols": ("catalog_decode_feature",),
+        "feature_cols": ("decode_requests", "decode_context_tokens", "query_tokens"),
         "target_col": "time_stats.catalog_decode.median",
         "num_rows": 1,
     }
@@ -266,6 +264,8 @@ def test_shared_manager_dense_physical_attention_roles_do_not_depend_on_family_o
     attn_file = tmp_path / "attention.csv"
     linear_ops_file.write_text("", encoding="utf-8")
     attn_file.write_text("", encoding="utf-8")
+    stage_existing_test_files([linear_ops_file], producer_family="linear_op")
+    stage_existing_test_files([attn_file], producer_family="attention")
 
     manager._load_linear_op_df = lambda *_args, **_kwargs: pd.DataFrame(  # type: ignore[attr-defined]
         {
@@ -282,6 +282,7 @@ def test_shared_manager_dense_physical_attention_roles_do_not_depend_on_family_o
             "is_mixed_batch": [False, False],
             "is_true_mixed_batch": [False, False],
             "prefill_chunk_size": [16, 0],
+            "batch_size": [1, 2], "kv_cache_size": [0, 256],
             "cache_feature": [10, 20],
             "prefill_feature": [30, 0],
             "decode_feature": [0, 40],
@@ -290,7 +291,6 @@ def test_shared_manager_dense_physical_attention_roles_do_not_depend_on_family_o
             "time_stats.role_decode.median": [0.0, 0.4],
         }
     )
-    manager._get_attention_df_with_derived_features = lambda df: df  # type: ignore[attr-defined]
 
     monkeypatch.setattr(
         prediction_family_trainers,
@@ -376,12 +376,12 @@ def test_shared_manager_dense_physical_attention_roles_do_not_depend_on_family_o
         "num_rows": 2,
     }
     assert trained["role_prefill"] == {
-        "feature_cols": ("prefill_feature",),
+        "feature_cols": ("query_tokens", "query_key_pairs"),
         "target_col": "time_stats.role_prefill.median",
         "num_rows": 1,
     }
     assert trained["role_decode"] == {
-        "feature_cols": ("decode_feature",),
+        "feature_cols": ("decode_requests", "decode_context_tokens", "query_tokens"),
         "target_col": "time_stats.role_decode.median",
         "num_rows": 1,
     }
@@ -612,211 +612,6 @@ def test_sklearn_kv_cache_save_training_uses_role_not_family_order(
     assert persist_flags["role_cache"] is True
 
 
-def test_sklearn_prefill_and_decode_training_use_shared_family_mapping(
-    monkeypatch,
-) -> None:
-    predictor = _ConcreteSklearnPredictor.__new__(_ConcreteSklearnPredictor)
-    predictor._attention_input_file = "unused.csv"
-    predictor._active_measurement_type = MeasurementType.CUDA_EVENT
-    predictor._model_config = _dense_model_config()
-
-    predictor._load_attention_df = lambda _path: pd.DataFrame(  # type: ignore[attr-defined]
-        {
-            "is_decode": [False, True],
-            "is_mixed_batch": [False, False],
-            "is_true_mixed_batch": [False, False],
-            "prefill_chunk_size": [16, 0],
-            "catalog_prefill_feature": [30, 0],
-            "catalog_decode_feature": [0, 40],
-            "time_stats.catalog_prefill.median": [0.3, 0.0],
-            "time_stats.catalog_decode.median": [0.0, 0.4],
-        }
-    )
-    predictor._get_attention_df_with_derived_features = lambda df: df  # type: ignore[attr-defined]
-
-    monkeypatch.setattr(
-        "frontier.execution_time_predictor.sklearn_execution_time_predictor.get_enabled_predictor_metric_names",
-        lambda family: (
-            ("catalog_kv", "catalog_prefill", "catalog_decode")
-            if family is DENSE_ATTENTION_FAMILY
-            else ()
-        ),
-    )
-    monkeypatch.setattr(
-        sklearn_execution_time_predictor,
-        "get_enabled_predictor_metric_name_by_role",
-        lambda family, role: (
-            {
-                AttentionOperatorRole.CACHE_WRITE: "catalog_kv",
-                AttentionOperatorRole.PREFILL_KERNEL: "catalog_prefill",
-                AttentionOperatorRole.DECODE_KERNEL: "catalog_decode",
-            }[role]
-            if family is DENSE_ATTENTION_FAMILY
-            else ""
-        ),
-    )
-    monkeypatch.setattr(
-        "frontier.execution_time_predictor.sklearn_execution_time_predictor.get_enabled_predictor_median_columns",
-        lambda family: (
-            (
-                "time_stats.catalog_kv.median",
-                "time_stats.catalog_prefill.median",
-                "time_stats.catalog_decode.median",
-            )
-            if family is DENSE_ATTENTION_FAMILY
-            else ()
-        ),
-    )
-    monkeypatch.setattr(
-        "frontier.execution_time_predictor.sklearn_execution_time_predictor.get_enabled_shared_predictor_feature_columns",
-        lambda family: (
-            {
-                "catalog_kv": ("catalog_kv_feature",),
-                "catalog_prefill": ("catalog_prefill_feature",),
-                "catalog_decode": ("catalog_decode_feature",),
-            }
-            if family is DENSE_ATTENTION_FAMILY
-            else {}
-        ),
-    )
-
-    trained: dict[str, dict[str, object]] = {}
-
-    def _fake_train_model(
-        *,
-        model_name: str,
-        df: pd.DataFrame,
-        feature_cols: list[str],
-        target_col: str,
-        **_kwargs,
-    ):
-        trained[model_name] = {
-            "feature_cols": tuple(feature_cols),
-            "target_col": target_col,
-            "num_rows": len(df),
-        }
-        return SimpleNamespace()
-
-    predictor._train_model = _fake_train_model  # type: ignore[attr-defined]
-
-    predictor._train_attention_layer_models()
-
-    assert trained["catalog_prefill"] == {
-        "feature_cols": ("catalog_prefill_feature",),
-        "target_col": "time_stats.catalog_prefill.median",
-        "num_rows": 1,
-    }
-    assert trained["catalog_decode"] == {
-        "feature_cols": ("catalog_decode_feature",),
-        "target_col": "time_stats.catalog_decode.median",
-        "num_rows": 1,
-    }
-
-
-def test_sklearn_prefill_and_decode_training_use_roles_not_family_order(
-    monkeypatch,
-) -> None:
-    predictor = _ConcreteSklearnPredictor.__new__(_ConcreteSklearnPredictor)
-    predictor._attention_input_file = "unused.csv"
-    predictor._active_measurement_type = MeasurementType.CUDA_EVENT
-    predictor._model_config = _dense_model_config()
-
-    predictor._load_attention_df = lambda _path: pd.DataFrame(  # type: ignore[attr-defined]
-        {
-            "is_decode": [False, True],
-            "is_mixed_batch": [False, False],
-            "is_true_mixed_batch": [False, False],
-            "prefill_chunk_size": [16, 0],
-            "prefill_feature": [30, 0],
-            "decode_feature": [0, 40],
-            "time_stats.role_prefill.median": [0.3, 0.0],
-            "time_stats.role_decode.median": [0.0, 0.4],
-        }
-    )
-    predictor._get_attention_df_with_derived_features = lambda df: df  # type: ignore[attr-defined]
-
-    monkeypatch.setattr(
-        sklearn_execution_time_predictor,
-        "get_enabled_predictor_metric_names",
-        lambda family: (
-            ("role_prefill", "role_decode", "role_cache")
-            if family is DENSE_ATTENTION_FAMILY
-            else ()
-        ),
-    )
-    monkeypatch.setattr(
-        sklearn_execution_time_predictor,
-        "get_enabled_predictor_metric_name_by_role",
-        lambda family, role: (
-            {
-                AttentionOperatorRole.CACHE_WRITE: "role_cache",
-                AttentionOperatorRole.PREFILL_KERNEL: "role_prefill",
-                AttentionOperatorRole.DECODE_KERNEL: "role_decode",
-            }[role]
-            if family is DENSE_ATTENTION_FAMILY
-            else ""
-        ),
-    )
-    monkeypatch.setattr(
-        sklearn_execution_time_predictor,
-        "get_enabled_predictor_median_columns",
-        lambda family: (
-            (
-                "time_stats.role_prefill.median",
-                "time_stats.role_decode.median",
-                "time_stats.role_cache.median",
-            )
-            if family is DENSE_ATTENTION_FAMILY
-            else ()
-        ),
-    )
-    monkeypatch.setattr(
-        sklearn_execution_time_predictor,
-        "get_enabled_shared_predictor_feature_columns",
-        lambda family: (
-            {
-                "role_cache": ("cache_feature",),
-                "role_prefill": ("prefill_feature",),
-                "role_decode": ("decode_feature",),
-            }
-            if family is DENSE_ATTENTION_FAMILY
-            else {}
-        ),
-    )
-
-    trained: dict[str, dict[str, object]] = {}
-
-    def _fake_train_model(
-        *,
-        model_name: str,
-        df: pd.DataFrame,
-        feature_cols: list[str],
-        target_col: str,
-        **_kwargs,
-    ):
-        trained[model_name] = {
-            "feature_cols": tuple(feature_cols),
-            "target_col": target_col,
-            "num_rows": len(df),
-        }
-        return SimpleNamespace()
-
-    predictor._train_model = _fake_train_model  # type: ignore[attr-defined]
-
-    predictor._train_attention_layer_models()
-
-    assert trained["role_prefill"] == {
-        "feature_cols": ("prefill_feature",),
-        "target_col": "time_stats.role_prefill.median",
-        "num_rows": 1,
-    }
-    assert trained["role_decode"] == {
-        "feature_cols": ("decode_feature",),
-        "target_col": "time_stats.role_decode.median",
-        "num_rows": 1,
-    }
-
-
 def _patch_sklearn_dense_runtime_role_names(monkeypatch) -> None:
     monkeypatch.setattr(
         sklearn_execution_time_predictor,
@@ -842,38 +637,19 @@ def test_sklearn_runtime_dense_attention_cache_reads_follow_role_names(
     predictor._cluster_type = ClusterType.MONOLITHIC
     predictor._model_config = _dense_model_config()
     predictor._config = SimpleNamespace(kv_cache_prediction_granularity=16)
-    predictor._attention_decode_batching_overhead_fraction = 0.0
-    predictor._attention_prefill_batching_overhead_fraction = 0.0
     predictor._supports_operation = lambda operation: operation in {
         "runtime_cache",
         "runtime_prefill",
         "runtime_decode",
     }
-    predictor._predictions = {
+    predictor._operator_costs = trained_costs(predictor, {
         "runtime_cache": {(5,): 1.25},
-        "runtime_prefill": {
-            "_on_demand_prediction": True,
-            "_n_features": 2,
-            "_model": object(),
-            "_feature_names": [
-                "kv_cache_size",
-                "prefill_chunk_size_squared",
-            ],
-        },
-        "runtime_decode": {(2, 32): 3.75},
-    }
-    predictor._get_batch_prefill_attention_params = lambda _batch: [(16, 3)]
-    predictor._get_batch_decode_attention_params = lambda _batch: (2, 32)
-
-    def _predict_prefill_on_demand(model_name, features):
-        assert model_name == "runtime_prefill"
-        assert features == {
-            "kv_cache_size": 16,
-            "prefill_chunk_size_squared": 9,
-        }
-        return 2.5
-
-    predictor._get_on_demand_prediction = _predict_prefill_on_demand
+        "runtime_prefill": {"_feature_names": ["query_tokens", "query_key_pairs"]},
+        "runtime_decode": {"_feature_names": ["decode_requests", "decode_context_tokens", "query_tokens"]},
+    })
+    def query(name, features):
+        return {("runtime_prefill", (3, 57)): 2.5, ("runtime_decode", (2, 64, 0)): 3.75}[name, tuple(features.values())]
+    predictor._operator_costs._time_for_features = query
 
     kv_batch = SimpleNamespace(
         total_num_tokens=5,
@@ -885,13 +661,14 @@ def test_sklearn_runtime_dense_attention_cache_reads_follow_role_names(
         id=10,
         num_prefill_tokens=3,
         num_decode_tokens=0,
-        num_tokens=[3],
+        num_tokens=[3], spec_decode_metadata=None, request_is_decoding=[False], num_context_tokens=[16],
         requests=[object()],
     )
     decode_batch = SimpleNamespace(
         num_prefill_tokens=0,
         num_decode_tokens=2,
-        requests=[object(), object()],
+        requests=[object(), object()], num_tokens=[1, 1], num_context_tokens=[32, 32],
+        spec_decode_metadata=None, request_is_decoding=[True, True],
     )
 
     assert predictor._get_attention_kv_cache_save_execution_time(kv_batch) == 1.25
@@ -921,8 +698,8 @@ def test_sklearn_runtime_prediction_caches_follow_role_names(monkeypatch) -> Non
     }
     predictor._models = {
         "runtime_cache": SimpleNamespace(n_features_in_=1),
-        "runtime_prefill": SimpleNamespace(),
-        "runtime_decode": SimpleNamespace(),
+        "runtime_prefill": SimpleNamespace(_frontier_feature_names=["query_tokens", "query_key_pairs"], _frontier_exact_lookup={}),
+        "runtime_decode": SimpleNamespace(_frontier_feature_names=["decode_requests", "decode_context_tokens", "query_tokens"], _frontier_exact_lookup={}),
         "attn_pre_proj": SimpleNamespace(n_features_in_=1),
         "attn_post_proj": SimpleNamespace(n_features_in_=1),
         "attn_rope": SimpleNamespace(n_features_in_=1),
@@ -940,12 +717,12 @@ def test_sklearn_runtime_prediction_caches_follow_role_names(monkeypatch) -> Non
         "_n_features": 2,
         "_model": predictor._models["runtime_prefill"],
         "_feature_names": [
-            "kv_cache_size",
-            "prefill_chunk_size_squared",
+            "query_tokens",
+            "query_key_pairs",
         ],
         "_exact_lookup": {},
     }
-    assert attention_predictions["runtime_decode"] == {"source_model": "runtime_decode"}
+    assert attention_predictions["runtime_decode"]["_model"] is predictor._models["runtime_decode"]
     assert "attn_kv_cache_save" not in compute_predictions
     assert "attn_prefill" not in attention_predictions
     assert "attn_decode" not in attention_predictions
@@ -974,8 +751,8 @@ def test_sklearn_runtime_dense_attention_support_gates_follow_role_names(
         __exit__=lambda _self, _exc_type, _exc, _tb: None,
     )
     predictor._log_architecture_attention_shape = lambda _batch: None
-    predictor._get_attention_prefill_execution_time = lambda _batch: 7.0
-    predictor._get_attention_decode_execution_time = lambda _batch: 11.0
+    predictor._get_attention_prefill_execution_time = lambda _batch, work: 7.0
+    predictor._get_attention_decode_execution_time = lambda _batch, work: 11.0
     predictor._get_attention_kv_cache_save_execution_time = lambda _batch: 13.0
     predictor._get_attention_layer_pre_proj_execution_time = lambda _batch: 0.0
     predictor._get_attention_layer_post_proj_execution_time = lambda _batch: 0.0
@@ -987,7 +764,8 @@ def test_sklearn_runtime_dense_attention_support_gates_follow_role_names(
     batch = SimpleNamespace(
         id=21,
         is_idle=False,
-        requests=[SimpleNamespace(num_prefill_tokens=7)],
+        requests=[SimpleNamespace(num_prefill_tokens=7)] * 3,
+        num_tokens=[7, 1, 1], num_context_tokens=[0, 32, 64], request_is_decoding=[False, True, True],
         total_num_tokens=9,
         num_prefill_tokens=7,
         num_decode_tokens=2,

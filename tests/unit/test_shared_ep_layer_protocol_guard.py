@@ -28,6 +28,9 @@ class _MixedModelConfig:
     def is_moe_layer(self, layer_id: int) -> bool:
         return layer_id == 2
 
+    def get_model_architecture_profile(self):
+        return SimpleNamespace(profile_id="generic")
+
 
 class _ExecutionTime:
     def __init__(self, post_attention_ms: float) -> None:
@@ -122,11 +125,16 @@ def _schedule_stage_one(
     stage_scheduler = SimpleNamespace(
         is_busy=False,
         get_queue_batches=Mock(return_value=[batch]),
+        take_forward_start_batch=Mock(return_value=None),
         pop_batch_if_not_busy=Mock(return_value=batch),
         consume_last_stale_drops=Mock(return_value=[]),
         _execution_time_predictor=predictor,
     )
     cluster_scheduler = SimpleNamespace(
+        _replica_dp_size=1,
+        _config=SimpleNamespace(
+            replica_config=SimpleNamespace(model_config=_MixedModelConfig())
+        ),
         get_replica_stage_scheduler=Mock(return_value=stage_scheduler),
         get_replica=Mock(return_value=SimpleNamespace(is_moe=True)),
     )
@@ -178,8 +186,7 @@ def test_stage_forward_launches_after_its_preparation(
     num_decode_tokens: int,
     event_type,
 ) -> None:
-    # vLLM's model runner prepares the inputs before the forward's DP
-    # all-reduce and kernel launches.
+    # There are no DP peers to delay this stage's input preparation.
     events, batch = _schedule_stage_one(
         cluster_type,
         num_prefill_tokens,

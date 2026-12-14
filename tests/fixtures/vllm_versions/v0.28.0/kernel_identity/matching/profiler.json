@@ -1,0 +1,337 @@
+{
+  "schema": "frontier.kernel_identity_observations.v1",
+  "vllm_version": "v0.28.0",
+  "collector": "profiler",
+  "metadata": {
+    "fixture": "matching",
+    "trace_status": "synthetic"
+  },
+  "observations": [
+    {
+      "model": "llama3.1-8b",
+      "layout": {
+        "tp": 1,
+        "ep": 1
+      },
+      "rank": 0,
+      "execution_form": "FULL_GRAPH_DECODE",
+      "step_kind": "decode",
+      "shape": {
+        "bucket": "full_decode_b1",
+        "tokens": 1
+      },
+      "family": "linear_op",
+      "operator": "linear_projection",
+      "priced_scope": "linear_projection",
+      "layer": 0,
+      "kernel": {
+        "name": "linear_fma",
+        "launch_count": 1,
+        "kind": "compute"
+      },
+      "ownership": {
+        "status": "proven",
+        "source": "capture_record",
+        "capture_record_id": "matching-capture",
+        "clone_node_id": 1000
+      },
+      "evidence": {
+        "trace_file": {
+          "path": "matching/profiler.trace.json.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "event_ids": [
+          "profiler-kernel-0"
+        ],
+        "capture_record": {
+          "path": "matching/profiler.capture.json",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000065"
+        }
+      }
+    },
+    {
+      "model": "llama3.1-8b",
+      "layout": {
+        "tp": 1,
+        "ep": 1
+      },
+      "rank": 0,
+      "execution_form": "PIECEWISE_GRAPH_MIXED",
+      "step_kind": "mixed",
+      "shape": {
+        "bucket": "mixed_b1",
+        "tokens": 1
+      },
+      "family": "linear_op",
+      "operator": "linear_projection",
+      "priced_scope": "linear_projection",
+      "layer": 0,
+      "kernel": {
+        "name": "linear_fma",
+        "launch_count": 1,
+        "kind": "compute"
+      },
+      "ownership": {
+        "status": "proven",
+        "source": "capture_record",
+        "capture_record_id": "matching-capture",
+        "clone_node_id": 1001
+      },
+      "evidence": {
+        "trace_file": {
+          "path": "matching/profiler.trace.json.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000002"
+        },
+        "event_ids": [
+          "profiler-kernel-1"
+        ],
+        "capture_record": {
+          "path": "matching/profiler.capture.json",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000066"
+        }
+      }
+    },
+    {
+      "model": "llama3.1-8b",
+      "layout": {
+        "tp": 1,
+        "ep": 1
+      },
+      "rank": 0,
+      "execution_form": "PIECEWISE_GRAPH_PREFILL",
+      "step_kind": "prefill",
+      "shape": {
+        "bucket": "prefill_b1",
+        "tokens": 1
+      },
+      "family": "attention",
+      "operator": "attention",
+      "priced_scope": "attention_prefill",
+      "layer": 0,
+      "kernel": {
+        "name": "native_attention",
+        "launch_count": 1,
+        "kind": "compute"
+      },
+      "ownership": {
+        "status": "proven",
+        "source": "capture_record",
+        "capture_record_id": "matching-capture",
+        "clone_node_id": 1002
+      },
+      "evidence": {
+        "trace_file": {
+          "path": "matching/profiler.trace.json.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000003"
+        },
+        "event_ids": [
+          "profiler-kernel-2"
+        ],
+        "capture_record": {
+          "path": "matching/profiler.capture.json",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000067"
+        }
+      }
+    },
+    {
+      "model": "llama3.1-8b",
+      "layout": {
+        "tp": 1,
+        "ep": 1
+      },
+      "rank": 0,
+      "execution_form": "EAGER",
+      "step_kind": "decode",
+      "shape": {
+        "bucket": "eager_decode_b1",
+        "tokens": 1
+      },
+      "family": "attention",
+      "operator": "attention",
+      "priced_scope": "attention_decode",
+      "layer": 0,
+      "kernel": {
+        "name": "native_attention",
+        "launch_count": 1,
+        "kind": "compute"
+      },
+      "ownership": {
+        "status": "proven",
+        "source": "cpu_annotation",
+        "annotation_id": "matching-profiler-annotation-3"
+      },
+      "evidence": {
+        "trace_file": {
+          "path": "matching/profiler.trace.json.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000004"
+        },
+        "event_ids": [
+          "profiler-kernel-3"
+        ]
+      }
+    },
+    {
+      "model": "qwen3-a3b-30b-moe",
+      "layout": {
+        "tp": 2,
+        "ep": 2
+      },
+      "rank": 0,
+      "execution_form": "FULL_GRAPH_DECODE",
+      "step_kind": "decode",
+      "shape": {
+        "bucket": "moe_decode_b1",
+        "tokens": 1
+      },
+      "family": "moe",
+      "operator": "moe_grouped_gemm",
+      "priced_scope": "moe_grouped_gemm",
+      "layer": 0,
+      "kernel": {
+        "name": "grouped_gemm",
+        "launch_count": 1,
+        "kind": "compute"
+      },
+      "ownership": {
+        "status": "proven",
+        "source": "capture_record",
+        "capture_record_id": "matching-capture",
+        "clone_node_id": 1004
+      },
+      "evidence": {
+        "trace_file": {
+          "path": "matching/profiler.trace.json.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000005"
+        },
+        "event_ids": [
+          "profiler-kernel-4"
+        ],
+        "capture_record": {
+          "path": "matching/profiler.capture.json",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000069"
+        }
+      }
+    },
+    {
+      "model": "qwen3-a3b-30b-moe",
+      "layout": {
+        "tp": 2,
+        "ep": 2
+      },
+      "rank": 0,
+      "execution_form": "PIECEWISE_GRAPH_MIXED",
+      "step_kind": "mixed",
+      "shape": {
+        "bucket": "moe_mixed_b1",
+        "tokens": 1
+      },
+      "family": "moe",
+      "operator": "moe_grouped_gemm",
+      "priced_scope": "moe_grouped_gemm",
+      "layer": 0,
+      "kernel": {
+        "name": "grouped_gemm",
+        "launch_count": 1,
+        "kind": "compute"
+      },
+      "ownership": {
+        "status": "proven",
+        "source": "capture_record",
+        "capture_record_id": "matching-capture",
+        "clone_node_id": 1005
+      },
+      "evidence": {
+        "trace_file": {
+          "path": "matching/profiler.trace.json.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000006"
+        },
+        "event_ids": [
+          "profiler-kernel-5"
+        ],
+        "capture_record": {
+          "path": "matching/profiler.capture.json",
+          "sha256": "000000000000000000000000000000000000000000000000000000000000006a"
+        }
+      }
+    },
+    {
+      "model": "qwen3-a3b-30b-moe",
+      "layout": {
+        "tp": 2,
+        "ep": 2
+      },
+      "rank": 0,
+      "execution_form": "PIECEWISE_GRAPH_PREFILL",
+      "step_kind": "prefill",
+      "shape": {
+        "bucket": "moe_prefill_b1",
+        "tokens": 1
+      },
+      "family": "moe",
+      "operator": "moe_grouped_gemm",
+      "priced_scope": "moe_grouped_gemm",
+      "layer": 0,
+      "kernel": {
+        "name": "grouped_gemm",
+        "launch_count": 1,
+        "kind": "compute"
+      },
+      "ownership": {
+        "status": "proven",
+        "source": "capture_record",
+        "capture_record_id": "matching-capture",
+        "clone_node_id": 1006
+      },
+      "evidence": {
+        "trace_file": {
+          "path": "matching/profiler.trace.json.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000007"
+        },
+        "event_ids": [
+          "profiler-kernel-6"
+        ],
+        "capture_record": {
+          "path": "matching/profiler.capture.json",
+          "sha256": "000000000000000000000000000000000000000000000000000000000000006b"
+        }
+      }
+    },
+    {
+      "model": "qwen3-a3b-30b-moe",
+      "layout": {
+        "tp": 2,
+        "ep": 2
+      },
+      "rank": 0,
+      "execution_form": "EAGER",
+      "step_kind": "decode",
+      "shape": {
+        "bucket": "moe_eager_decode_b1",
+        "tokens": 1
+      },
+      "family": "moe",
+      "operator": "moe_grouped_gemm",
+      "priced_scope": "moe_grouped_gemm",
+      "layer": 0,
+      "kernel": {
+        "name": "grouped_gemm",
+        "launch_count": 1,
+        "kind": "compute"
+      },
+      "ownership": {
+        "status": "proven",
+        "source": "cpu_annotation",
+        "annotation_id": "matching-profiler-annotation-7"
+      },
+      "evidence": {
+        "trace_file": {
+          "path": "matching/profiler.trace.json.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000008"
+        },
+        "event_ids": [
+          "profiler-kernel-7"
+        ]
+      }
+    }
+  ]
+}

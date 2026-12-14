@@ -33,3 +33,14 @@ def resolve_single_node_tp_plan(
     measurable_tp = [tp for tp in normalized_tp_degrees if tp <= capacity]
     missing_tp = [tp for tp in normalized_tp_degrees if tp > capacity]
     return measurable_tp, missing_tp
+
+
+def get_cpu_overhead_batch_sizes_to_profile(max_batch_size: int):
+    BATCH_SIZE_SPACE = list(range(8, 64 + 1, 8)) + list(range(64, 256 + 1, 16))
+    batch_size_to_profile = []
+    for batch_size in BATCH_SIZE_SPACE:
+        if batch_size <= max_batch_size:
+            batch_size_to_profile.append(batch_size)
+        else:
+            break
+    return batch_size_to_profile

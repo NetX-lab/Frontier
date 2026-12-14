@@ -14,6 +14,7 @@ from frontier.execution_time_predictor.base_execution_time_predictor import Base
 from frontier.entities import EPBatchGroup, Request
 from frontier.entities.time_components import AttentionTime
 from frontier.execution_time_predictor.sklearn_disaggregation_execution_time_predictor import (
+    CommunicationTime,
     SklearnDisaggregationExecutionTimePredictor,
 )
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import (
@@ -23,7 +24,7 @@ from frontier.model_architectures import ModelArchitectureProfile
 from frontier.moe_ep_workload import EPLaneWorkload
 from frontier.operators.families import get_comm_operator
 from frontier.operators.spec import CommPayloadContext
-from frontier.types import ActivationType, ClusterType, NormType
+from frontier.types import ActivationType, ClusterType, MeasurementType, NormType
 
 
 class _DummyDisaggregationPredictor(SklearnDisaggregationExecutionTimePredictor):
@@ -74,6 +75,7 @@ class _LayerDisaggregationPredictor(_DummyDisaggregationPredictor):
             VllmV1SchedulerConfig(),
             MetricsConfig(),
         )
+        self._active_measurement_type = MeasurementType.CUDA_EVENT
         self._two_stream_eager_pricing = False
 
 
@@ -786,6 +788,7 @@ def test_common_dummy_moe_predictor_zero_lane_has_no_routed_compute() -> None:
         moe_expert_parallel_size=2,
         attn_dp=1,
         num_pipeline_stages=1,
+        moe_all2all_backend=None,
     )
 
     lane_workload = _lane_workload(
@@ -977,7 +980,7 @@ def test_disaggregation_moe_live_paths_use_registered_role_context(
     predictor._require_predictions_for_measurement_type = lambda *_args: None
     predictor._activate_measurement_type = lambda *_args: None
     predictor._emit_cuda_graph_activation_records = lambda *_args: None
-    predictor._get_communication_time = lambda *_args, **_kwargs: SimpleNamespace(
+    predictor._get_communication_time = lambda *_args, **_kwargs: CommunicationTime(
         tensor_parallel_time=3.0,
         pipeline_parallel_time=0.0,
     )
@@ -1113,7 +1116,7 @@ def test_pdd_attention_only_prediction_preserves_global_layer_id() -> None:
     predictor._require_predictions_for_measurement_type = lambda *_args: None
     predictor._activate_measurement_type = lambda *_args: None
     predictor._emit_cuda_graph_activation_records = lambda *_args: None
-    predictor._get_communication_time = lambda *_args, **_kwargs: SimpleNamespace(
+    predictor._get_communication_time = lambda *_args, **_kwargs: CommunicationTime(
         tensor_parallel_time=0.0,
         pipeline_parallel_time=0.0,
     )
@@ -1176,9 +1179,11 @@ def test_pdd_shared_domain_post_attention_prediction_skips_attention_lookup(
         *_args,
         include_attention: bool = True,
         include_stage_owned: bool = True,
-    ) -> SimpleNamespace:
+        layer_id: int = 0,
+    ) -> CommunicationTime:
+        assert layer_id == 2
         communication_attention_flags.append(include_attention)
-        return SimpleNamespace(
+        return CommunicationTime(
             tensor_parallel_time=4.0 if include_attention else 0.0,
             pipeline_parallel_time=0.0,
         )
@@ -1261,3 +1266,14 @@ def test_pdd_shared_domain_post_attention_prediction_skips_attention_lookup(
     assert sum(phases) == pytest.approx(
         result.get_single_layer_post_attention_time()
     )
+
+
+@pytest.mark.parametrize("stage_id, sends", [(0, True), (1, True), (2, False)])
+def test_the_last_pipeline_stage_sends_nothing(stage_id, sends):
+    predictor = _DummyDisaggregationPredictor.__new__(_DummyDisaggregationPredictor)
+    predictor._get_cluster_replica_config = lambda _cluster_type: SimpleNamespace(num_pipeline_stages=3)
+    stages = []
+    predictor._get_pipeline_parallel_communication_time = lambda _batch, stage: stages.append(stage) or 1.5
+    comm = predictor._get_communication_time(object(), stage_id, ClusterType.PREFILL, include_attention=False)
+    assert comm.pipeline_parallel_time == (1.5 if sends else 0.0)
+    assert stages == ([stage_id] if sends else [])

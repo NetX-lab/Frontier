@@ -16,7 +16,23 @@ from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor impo
 from frontier.execution_time_predictor.sklearn_disaggregation_execution_time_predictor import (
     SklearnDisaggregationExecutionTimePredictor,
 )
-from frontier.types import ActivationType, ClusterType, NormType
+from frontier.execution_time_predictor.operator_cost_source import TrainedOperatorCosts
+from frontier.types import ActivationType, ClusterType, MeasurementType, NormType
+
+
+def trained_costs(predictor, predictions):
+    """Build the active measured family for a predictor fixture."""
+    costs = TrainedOperatorCosts(
+        predictor._record_kernel_count,
+        replica_config=getattr(predictor, "_replica_config", None),
+        model_config=getattr(predictor, "_model_config", None),
+        block_size=getattr(predictor, "_block_size", None),
+        predictor_config=getattr(predictor, "_config", None),
+    )
+    method = getattr(predictor, "_active_measurement_type", None) or MeasurementType.CUDA_EVENT
+    costs.set_family(method, getattr(predictor, "_models", {}), predictions)
+    costs.use_measurement_type(method)
+    return costs
 
 
 def cache_model(*, hybrid: bool = False) -> BaseModelConfig:

@@ -1,0 +1,90 @@
+{
+  "schema": "frontier.kernel_identity_observations.v1",
+  "vllm_version": "v0.28.0",
+  "collector": "profiler",
+  "metadata": {
+    "fixture": "mixed_steps",
+    "trace_status": "synthetic"
+  },
+  "observations": [
+    {
+      "model": "llama3.1-8b",
+      "layout": {
+        "tp": 1,
+        "ep": 1
+      },
+      "rank": 0,
+      "execution_form": "PIECEWISE_GRAPH_MIXED",
+      "step_kind": "mixed",
+      "shape": {
+        "bucket": "mixed_run_0",
+        "tokens": 1
+      },
+      "family": "attention",
+      "operator": "attention",
+      "priced_scope": "attention_mixed",
+      "layer": 0,
+      "kernel": {
+        "name": "native_attention_mixed",
+        "launch_count": 1,
+        "kind": "compute"
+      },
+      "ownership": {
+        "status": "proven",
+        "source": "capture_record",
+        "capture_record_id": "mixed_steps-capture",
+        "clone_node_id": 1000
+      },
+      "evidence": {
+        "trace_file": {
+          "path": "mixed_steps/profiler.trace.json.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "event_ids": [
+          "profiler-kernel-0"
+        ],
+        "capture_record": {
+          "path": "mixed_steps/profiler.capture.json",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000065"
+        }
+      }
+    },
+    {
+      "model": "llama3.1-8b",
+      "layout": {
+        "tp": 1,
+        "ep": 1
+      },
+      "rank": 0,
+      "execution_form": "EAGER",
+      "step_kind": "prefill",
+      "shape": {
+        "bucket": "mixed_run_1",
+        "tokens": 1
+      },
+      "family": "attention",
+      "operator": "attention",
+      "priced_scope": "attention_prefill",
+      "layer": 0,
+      "kernel": {
+        "name": "native_attention_prefill",
+        "launch_count": 1,
+        "kind": "compute"
+      },
+      "ownership": {
+        "status": "proven",
+        "source": "cpu_annotation",
+        "annotation_id": "mixed_steps-profiler-annotation-1"
+      },
+      "evidence": {
+        "trace_file": {
+          "path": "mixed_steps/profiler.trace.json.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000002"
+        },
+        "event_ids": [
+          "profiler-kernel-1"
+        ]
+      }
+    }
+  ]
+}

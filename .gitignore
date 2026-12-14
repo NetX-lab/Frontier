@@ -187,9 +187,17 @@ tests/**/*.json
 tests/**/*.csv
 tests/**/*.png
 tests/**/*.txt
+!tests/integration/dsv4_operator_costs/all_to_allv/h200_ep*/run.json
 # The E2E gate harness ships its case matrix, artifact pins and fixtures.
 !tests/comparison/e2e_gate/**/*.json
 !tests/comparison/e2e_gate/**/*.csv
+# The refactor fidelity harness ships the flat config fields of its schema maps.
+!tests/e2e/refactor_fidelity/flat_fields/*.txt
+# Static regression fixture for the observed TP16 capacity census.
+!tests/fixtures/step5_environment/tp16_capacity03_uuid_census.json
+# The vLLM version reference cases and the request traces they replay.
+!tests/fixtures/vllm_versions/**/*.json
+!tests/fixtures/vllm_versions/**/*.csv
 
 
 tests/training/test_output/

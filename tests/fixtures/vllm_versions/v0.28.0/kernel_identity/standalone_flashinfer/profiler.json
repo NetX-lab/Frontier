@@ -1,0 +1,50 @@
+{
+  "schema": "frontier.kernel_identity_observations.v1",
+  "vllm_version": "v0.28.0",
+  "collector": "profiler",
+  "metadata": {
+    "fixture": "standalone_flashinfer",
+    "trace_status": "synthetic"
+  },
+  "observations": [
+    {
+      "model": "llama3.1-8b",
+      "layout": {
+        "tp": 1,
+        "ep": 1
+      },
+      "rank": 0,
+      "execution_form": "EAGER",
+      "step_kind": "decode",
+      "shape": {
+        "bucket": "flashinfer_b1",
+        "tokens": 1
+      },
+      "family": "attention",
+      "operator": "attention",
+      "priced_scope": "attention_decode",
+      "layer": 0,
+      "kernel": {
+        "name": "flashinfer_attention",
+        "launch_count": 1,
+        "kind": "compute"
+      },
+      "ownership": {
+        "status": "proven",
+        "source": "cpu_annotation",
+        "annotation_id": "standalone_flashinfer-profiler-annotation-0"
+      },
+      "evidence": {
+        "trace_file": {
+          "path": "standalone_flashinfer/profiler.trace.json.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "event_ids": [
+          "profiler-kernel-0"
+        ]
+      },
+      "runner": "standalone",
+      "backend": "FlashInfer"
+    }
+  ]
+}

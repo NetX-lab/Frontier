@@ -17,7 +17,7 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
     _build_exact_feature_lookup,
 )
-from frontier.profiling.attention.vllm_mla_profile_importer import (
+from frontier.profiling.attention.standalone.vllm_mla_profile_importer import (
     build_frontier_mla_profile_dataframe,
 )
 from frontier.types import ClusterType, MeasurementType
@@ -25,7 +25,7 @@ from tests.unit.mla_h800_fixture import (
     H800_MIXED_BATCH1_TIMES_MS,
     h800_mla_mixed_rows,
 )
-from tests.unit.predictor_cache_fixtures import cache_model, predictor_fixture_config
+from tests.unit.predictor_cache_fixtures import trained_costs, cache_model, predictor_fixture_config
 
 
 class _DummySklearnPredictor(SklearnExecutionTimePredictor):
@@ -168,7 +168,7 @@ def _build_imported_mla_profile_df(rows: list[dict[str, object]] | None = None):
     )
 
 
-def _build_mla_predictor(rows: list[dict[str, object]] | None = None):
+def _build_mla_predictor(rows: list[dict[str, object]] | None = None, *, predictions=None):
     model_config = replace(
         cache_model(),
         num_layers=6,
@@ -210,7 +210,7 @@ def _build_mla_predictor(rows: list[dict[str, object]] | None = None):
     predictor._get_prepare_inputs_e2e_time = lambda _batch, _stage_id: 0.0
     predictor._get_process_model_outputs_time = lambda _batch, _stage_id: 0.0
     predictor._get_ray_comm_time = lambda _batch, _stage_id: 0.0
-    predictor._get_pipeline_parallel_communication_time = lambda _batch: 0.0
+    predictor._get_pipeline_parallel_communication_time = lambda _batch, _stage_id: 0.0
     predictor._get_tensor_parallel_communication_time = lambda _batch: 0.0
     predictor._get_pp_producer_send_path_runtime_time = (
         lambda _batch, _stage_id: 0.0
@@ -249,7 +249,8 @@ def _build_mla_predictor(rows: list[dict[str, object]] | None = None):
             get_enabled_predictor_median_columns(LATENT_MLA_ATTENTION_FAMILY),
         )
     )
-    predictions = {}
+    if predictions is None:
+        predictions = {}
     for op_name, feature_columns in feature_columns_by_op.items():
         feature_columns = tuple(feature_columns)
         target_column = target_columns[op_name]
@@ -266,7 +267,7 @@ def _build_mla_predictor(rows: list[dict[str, object]] | None = None):
                 target_column,
             ),
         }
-    predictor._predictions = predictions
+    predictor._operator_costs = trained_costs(predictor, predictions)
     predictor._source_mla_profile_df = df
     return predictor
 
@@ -442,7 +443,8 @@ def test_mla_runtime_fails_fast_when_imported_feature_row_is_missing() -> None:
 
 
 def test_mla_runtime_exact_miss_rejects_model_without_frontier_model_hash() -> None:
-    predictor = _build_mla_predictor()
+    predictions = {}
+    predictor = _build_mla_predictor(predictions=predictions)
     missing_row_batch = _DummyBatch()
     missing_row_batch.requests = [
         SimpleNamespace(
@@ -457,7 +459,7 @@ def test_mla_runtime_exact_miss_rejects_model_without_frontier_model_hash() -> N
             num_context_tokens=65,
         )
     ]
-    for model_info in predictor._predictions.values():
+    for model_info in predictions.values():
         model_info["_model"] = _ConstantExactModel(
             0.123,
             tuple(model_info["_feature_names"]),
@@ -479,7 +481,8 @@ def test_mla_runtime_exact_miss_uses_trained_model_when_schema_matches(
         lambda: _IdentityQuantizationManager(),
     )
 
-    predictor = _build_mla_predictor()
+    predictions = {}
+    predictor = _build_mla_predictor(predictions=predictions)
     missing_row_batch = _DummyBatch()
     missing_row_batch.requests = [
         SimpleNamespace(
@@ -502,7 +505,7 @@ def test_mla_runtime_exact_miss_uses_trained_model_when_schema_matches(
             1,
         )
     }
-    for op_name, model_info in predictor._predictions.items():
+    for op_name, model_info in predictions.items():
         trained_model = _ConstantExactModel(
             learned_values[op_name],
             tuple(model_info["_feature_names"]),
@@ -668,8 +671,9 @@ def test_mla_exact_hit_uses_measured_row_even_when_trained_model_is_available(
         lambda: _IdentityQuantizationManager(),
     )
 
-    predictor = _build_mla_predictor(h800_mla_mixed_rows())
-    for op_name, model_info in predictor._predictions.items():
+    predictions = {}
+    predictor = _build_mla_predictor(h800_mla_mixed_rows(), predictions=predictions)
+    for op_name, model_info in predictions.items():
         trained_model = _ConstantExactModel(
             999.0,
             tuple(model_info["_feature_names"]),
@@ -691,9 +695,10 @@ def test_mla_exact_hit_uses_measured_row_even_when_trained_model_is_available(
 
 
 def test_mla_runtime_exact_miss_rejects_prediction_metadata_schema_mismatch() -> None:
-    predictor = _build_mla_predictor()
-    predictor._predictions["attn_mla_decode"]["_feature_names"] = [
-        *predictor._predictions["attn_mla_decode"]["_feature_names"],
+    predictions = {}
+    predictor = _build_mla_predictor(predictions=predictions)
+    predictions["attn_mla_decode"]["_feature_names"] = [
+        *predictions["attn_mla_decode"]["_feature_names"],
         "batch_request_num_tokens",
     ]
 

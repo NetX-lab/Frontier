@@ -26,8 +26,11 @@ from frontier.request_generator import RequestGeneratorRegistry
 from frontier.scheduler.global_scheduler.base_global_scheduler import (
     BaseGlobalScheduler,
 )
-from frontier.types import ClusterType
-from frontier.execution_time_predictor import ExecutionTimePredictorRegistry
+from frontier.types import ClusterType, ExecutionTimePredictorType
+from frontier.execution_time_predictor.execution_time_predictor_registry import ExecutionTimePredictorRegistry
+from frontier.execution_time_predictor.roofline_execution_time_predictor import (
+    roofline_metadata, validate_roofline_run,
+)
 from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
 )
@@ -63,6 +66,10 @@ class Simulator:
 
         self._clusters: Dict[ClusterType, Cluster] = {}
 
+        vllm_spec = self._config._get_vllm_spec()
+        self._config._propagate_vllm_spec(vllm_spec)
+        self._admission_snapshot = self._config.pin_admission_snapshot()
+        self._admission_policy = self._config._admission_policy
         cluster_configs = self._config.get_clusters()
         for cluster_config in cluster_configs.values():
             cluster_config.replica_config.cluster_num_replicas = int(
@@ -78,6 +85,13 @@ class Simulator:
                 f"Found: {sorted(model_configs.keys())}"
             )
         model_config = next(iter(model_configs.values()))
+
+        roofline_run = (
+            self._config.cluster_config.execution_time_predictor_config.get_type()
+            == ExecutionTimePredictorType.ROOFLINE
+        )
+        if roofline_run:
+            validate_roofline_run(self._config, cluster_configs)
 
         self._quantization_manager = get_quantization_manager()
         self._quantization_manager.configure_from_model_config(model_config)
@@ -112,6 +126,7 @@ class Simulator:
                 cluster_config,
                 self._config.metrics_config,
                 self._config.request_generator_config,
+                vllm_spec=vllm_spec,
             )
 
         # Initialize TraceStore if enabled
@@ -150,12 +165,19 @@ class Simulator:
         )
 
         # Disaggregated and hybrid models share trained artifacts. Ordinary
-        # monolithic models retain independent predictor training.
+        # monolithic models retain independent predictor training. A roofline
+        # run trains nothing.
         self._predictors = {}
-        if self._config.is_disaggregated_mode() or model_config.get_num_gdn_layers() > 0:
+        if not roofline_run and (
+            self._config.is_disaggregated_mode() or model_config.get_num_gdn_layers() > 0
+        ):
             self._execution_time_prediction_model_manager = (
                 ExecutionTimePredictionModelManager(
-                    cluster_configs, self._config.metrics_config
+                    cluster_configs,
+                    self._config.metrics_config,
+                    vllm_spec=vllm_spec,
+                    admission_policy=self._admission_policy,
+                    admission_snapshot=self._admission_snapshot,
                 )
             )
         else:
@@ -181,6 +203,11 @@ class Simulator:
                 cc_backend=cluster.cc_backend,
             )
 
+        if roofline_run:
+            self._metric_store.predictor_metadata = roofline_metadata(
+                self._config.cluster_config.execution_time_predictor_config, self._predictors,
+            )
+
         kv_cache_transfer_predictor = None
         if self._config.is_disaggregated_mode():
             from frontier.kv_cache_transfer import KVCacheTransferPredictorRegistry
@@ -188,6 +215,9 @@ class Simulator:
             kv_cache_transfer_predictor = KVCacheTransferPredictorRegistry.get(
                 self._config.kv_cache_transfer_config.get_type(),
                 config=self._config.kv_cache_transfer_config,
+                vllm_spec=vllm_spec,
+                admission_policy=self._admission_policy,
+                admission_snapshot=self._admission_snapshot,
             )
 
         m2n_transfer_predictor = None
@@ -216,6 +246,7 @@ class Simulator:
             m2n_transfer_predictor=m2n_transfer_predictor,
             enable_parallel_mode=enable_parallel,
             max_inter_cluster_queue_size=self._config.max_inter_cluster_queue_size,
+            vllm_spec=vllm_spec,
         )
         logger.info(
             f"Simulator: Finish basic initialization. Starting simulation with {len(self._clusters)} clusters"
@@ -409,9 +440,7 @@ class Simulator:
                     if self._config.is_disaggregated_mode()
                     else ClusterType.MONOLITHIC
                 )
-                arrival_event = RequestArrivalEvent(
-                    request.arrived_at, request, cluster_type
-                )
+                arrival_event = self._request_arrival_event(request, cluster_type)
 
                 if cluster_type in self._cluster_simulators:
                     self._cluster_simulators[cluster_type].add_event(arrival_event)
@@ -419,6 +448,13 @@ class Simulator:
                     logger.warning(
                         f"Cluster {cluster_type} not found for request arrival event"
                     )
+
+    def _request_arrival_event(self, request, cluster_type) -> RequestArrivalEvent:
+        """Keep client arrival intact while delaying first-role queue entry."""
+        return RequestArrivalEvent(
+            request.arrived_at + self._config.request_ingress_delay_ms / 1000,
+            request, cluster_type,
+        )
 
     def run(self) -> None:
         """Run the simulation in either parallel or sequential mode."""
@@ -783,7 +819,7 @@ class Simulator:
                 layer_id = getattr(event, "_layer_id", None)
             if layer_id is None and transfer_info is not None:
                 layer_id = getattr(transfer_info, "layer_id", None)
-            if layer_id is None:
+            if layer_id is None and getattr(batch, "requests", None):
                 layer_id = getattr(batch, "af_inflight_layer_count", None)
             if layer_id is None:
                 try:
@@ -847,7 +883,9 @@ class Simulator:
                 details["kv_cache_size_bytes"] = int(transfer_info.kv_cache_size_bytes)
 
         if hasattr(event, "_kv_cache_size_bytes"):
-            details["kv_cache_size_bytes"] = int(getattr(event, "_kv_cache_size_bytes"))
+            kv_cache_size_bytes = getattr(event, "_kv_cache_size_bytes")
+            if kv_cache_size_bytes is not None:
+                details["kv_cache_size_bytes"] = int(kv_cache_size_bytes)
         if hasattr(event, "_activation_size_bytes"):
             details["activation_size_bytes"] = int(getattr(event, "_activation_size_bytes"))
 
@@ -1339,7 +1377,7 @@ class Simulator:
                     else ClusterType.MONOLITHIC
                 )
                 self._add_event(
-                    RequestArrivalEvent(request.arrived_at, request, cluster_type)
+                    self._request_arrival_event(request, cluster_type)
                 )
 
     def _set_time(self, time: float) -> None:

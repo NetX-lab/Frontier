@@ -1,0 +1,7 @@
+{
+  "source": "Sanitized excerpts of T01 qwen3_tp2_ep2_skip_tokenizer_init_off.log, 2026-12-05.",
+  "lines": [
+    "(EngineCore pid=748) INFO 12-05 09:26:21 [core.py:122] Initializing a V1 LLM engine (v0.28.0) with config: tensor_parallel_size=2, pipeline_parallel_size=1, data_parallel_size=1, compilation_config={'mode': <CompilationMode.VLLM_COMPILE: 3>, 'cudagraph_mode': <CUDAGraphMode.FULL_AND_PIECEWISE: (2, 1)>}",
+    "(Worker_TP0_EP0 pid=795) INFO 12-05 09:26:45 [expert_map_manager.py:245] [EP Rank 0/2] Expert parallelism is enabled."
+  ]
+}

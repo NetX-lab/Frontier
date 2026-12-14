@@ -70,6 +70,8 @@ def build_ep_lane_batch(
     if effective_tokens <= 0:
         raise ValueError("Prefill EP lane requires positive pre-routing effective tokens")
     lane_batch.moe_pre_routing_effective_total_tokens = effective_tokens
+    if lane_workload.routing_source is not None:
+        lane_batch.moe_pre_routing_effective_total_tokens = lane_workload.routing_source_lane.physical_rows
     return lane_batch
 
 

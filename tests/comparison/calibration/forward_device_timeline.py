@@ -34,6 +34,10 @@ kernels carry that call's correlation id):
 Timestamps are microseconds on the host's real-time clock: kineto writes each
 ``ts`` relative to the header's ``baseTimeNanoseconds``. All ranks of one run
 share the host clock. Runs on the standard library only, inside the vLLM image.
+
+Traces without ``Forward`` annotations, such as Step-5's, are reduced per
+host-step probe step instead: ``step_forwards`` finds each step's forward by
+its CUDA graph launch between the step's probe stamps.
 """
 
 from __future__ import annotations
@@ -50,6 +54,10 @@ GRAPH_LAUNCHES = ("cudaGraphLaunch", "cuGraphLaunch")
 # Name substrings of vLLM's TP all-reduce kernels: pynccl and the custom all-reduce
 # (cuda_communicator.py all_reduce), whose kernels are named "void vllm::cross_device_reduce_1stage<...>(...)".
 ALL_REDUCE_KERNELS = ("ncclDevKernel_AllReduce", "vllm::cross_device_reduce_")
+# Name substrings of the NCCL kernels of vLLM's all_gatherv and reduce_scatterv: the MoE token dispatch
+# and combine of the all-gather/reduce-scatter all-to-all backend.
+ALL_GATHER_KERNELS = ("ncclDevKernel_AllGather",)
+REDUCE_SCATTER_KERNELS = ("ncclDevKernel_ReduceScatter",)
 
 
 def trace_header(path: Path) -> dict:
@@ -81,12 +89,8 @@ def load_trace(path: Path) -> dict:
         return json.load(trace_file)
 
 
-def device_timeline(trace: dict) -> dict:
-    base_us = trace["baseTimeNanoseconds"] / 1000.0
-    events = [event for event in trace["traceEvents"] if event.get("ph") == "X"]
-    forwards = sorted((event for event in events
-                       if event.get("cat") == "user_annotation" and event["name"] == "Forward"),
-                      key=lambda event: event["ts"])
+def launch_index(events: list[dict]) -> tuple[dict, dict, dict]:
+    """Device work by correlation id, and each thread's launch calls with their start times in order."""
     device_by_correlation: dict[int, list[dict]] = {}
     for event in events:
         if event.get("cat") in DEVICE_CATEGORIES:
@@ -99,6 +103,157 @@ def device_timeline(trace: dict) -> dict:
         launches.sort(key=lambda event: event["ts"])
     starts_by_thread = {thread: [event["ts"] for event in launches]
                         for thread, launches in launches_by_thread.items()}
+    return device_by_correlation, launches_by_thread, starts_by_thread
+
+
+def device_work(launches: list[dict], device_by_correlation: dict) -> list[tuple[dict, float]]:
+    """The device activities the calls launched, in device order, each with its call's return time."""
+    return sorted(((activity, launch["ts"] + launch["dur"]) for launch in launches
+                   for activity in device_by_correlation.get(launch["args"]["correlation"], [])),
+                  key=lambda pair: pair[0]["ts"])
+
+
+def device_summary(work: list[tuple[dict, float]], base_us: float) -> dict:
+    """Span, busy and idle time, time by name and TP all-reduce durations of non-empty device work."""
+    first = work[0][0]
+    covered_end = first["ts"] + first["dur"]
+    busy, host_wait, other = first["dur"], 0.0, 0.0
+    for activity, launch_end in work:
+        activity_end = activity["ts"] + activity["dur"]
+        if activity is first:
+            continue
+        if activity["ts"] > covered_end:
+            gap = activity["ts"] - covered_end
+            waited = min(gap, max(0.0, launch_end - covered_end))
+            host_wait += waited
+            other += gap - waited
+            busy += activity["dur"]
+        else:
+            busy += max(0.0, activity_end - covered_end)
+        covered_end = max(covered_end, activity_end)
+    span = covered_end - first["ts"]
+    return {
+        "device_activities": len(work),
+        "device_start_us": base_us + first["ts"],
+        "device_end_us": base_us + covered_end,
+        "device_span_ms": span / 1000.0,
+        "device_sum_ms": sum(activity["dur"] for activity, _ in work) / 1000.0,
+        "busy_ms": busy / 1000.0,
+        "idle_ms": (span - busy) / 1000.0,
+        "idle_host_wait_ms": host_wait / 1000.0,
+        "idle_other_ms": other / 1000.0,
+        "device_ms_by_name": ms_by_name(activity for activity, _ in work),
+        "all_reduce_us": kernel_durations(work, ALL_REDUCE_KERNELS),
+    }
+
+
+def ms_by_name(activities) -> dict[str, float]:
+    """Device milliseconds by activity name, longest first."""
+    by_name: dict[str, float] = {}
+    for activity in activities:
+        by_name[activity["name"]] = by_name.get(activity["name"], 0.0) + activity["dur"]
+    return {name: duration / 1000.0 for name, duration in sorted(by_name.items(), key=lambda item: -item[1])}
+
+
+def kernel_durations(work: list[tuple[dict, float]], names: tuple[str, ...]) -> list[float]:
+    return [activity["dur"] for activity, _ in work if any(name in activity["name"] for name in names)]
+
+
+def routed_segments(work: list[tuple[dict, float]]) -> list[dict]:
+    """The device work from the end of each all-gather kernel to the start of the next reduce-scatter.
+
+    Segments are grouped by the set of kernel names they hold, so the layers of one expert
+    implementation fall into one group; each group sums its segments' spans and device times.
+    """
+    groups: dict[tuple[str, ...], dict] = {}
+    opened, inside = None, []
+    for activity, _ in work:
+        if any(kernel in activity["name"] for kernel in ALL_GATHER_KERNELS):
+            opened, inside = activity["ts"] + activity["dur"], []
+        elif any(kernel in activity["name"] for kernel in REDUCE_SCATTER_KERNELS):
+            if opened is not None:
+                kernels = tuple(sorted({entry["name"] for entry in inside}))
+                group = groups.setdefault(kernels, {"kernels": list(kernels), "segments": 0, "span_ms": 0.0,
+                                                    "device_ms_by_name": {}})
+                group["segments"] += 1
+                group["span_ms"] += (activity["ts"] - opened) / 1000.0
+                for name, duration in ms_by_name(inside).items():
+                    group["device_ms_by_name"][name] = group["device_ms_by_name"].get(name, 0.0) + duration
+            opened = None
+        elif opened is not None:
+            inside.append(activity)
+    return list(groups.values())
+
+
+def step_forwards(trace: dict, steps: list[tuple[float, float, float]]) -> list[dict | None]:
+    """One record per probe step of the trace's worker; None for a step that launched no CUDA graph.
+
+    Each step is given in wall-clock microseconds: its forward launch stamp, its exit from
+    ``execute_model`` and the next step's entry. The thread that launched the step's CUDA graphs
+    owns the step. Its calls from the launch stamp to the exit form the forward; its calls after
+    the exit and before the next entry form the tail, the work ``_dummy_run`` queues after the
+    model call. Besides the ``device_timeline`` device fields, a record holds:
+
+    - ``graph_launches``, ``launch_calls`` and ``gap_per_kernel_ms``, the forward's idle time per
+      gap between consecutive device activities;
+    - ``all_gather_us`` and ``reduce_scatter_us``, the MoE dispatch and combine kernel durations
+      in device order;
+    - ``routed_segments`` (see ``routed_segments``);
+    - ``tail``: the tail's calls and device work, and ``span_with_tail_ms``, from the forward's
+      first device start to the last device end of the forward or the tail, the interval the
+      probe's CUDA-event span measures.
+    """
+    base_us = trace["baseTimeNanoseconds"] / 1000.0
+    events = [event for event in trace["traceEvents"] if event.get("ph") == "X"]
+    device_by_correlation, launches_by_thread, starts_by_thread = launch_index(events)
+    graphs = sorted((event["ts"], (event["pid"], event["tid"])) for event in events
+                    if event.get("cat") in LAUNCH_CATEGORIES and event["name"].startswith(GRAPH_LAUNCHES))
+    graph_starts = [ts for ts, _ in graphs]
+    records: list[dict | None] = []
+    for launch_us, exit_us, next_us in steps:
+        start, end, stop = launch_us - base_us, exit_us - base_us, next_us - base_us
+        inside = graphs[bisect.bisect_left(graph_starts, start):bisect.bisect_right(graph_starts, end)]
+        threads = {thread for _, thread in inside}
+        if not threads:
+            records.append(None)
+            continue
+        if len(threads) != 1:
+            raise ValueError(f"The step launched at {launch_us} us has CUDA graph launches on threads {sorted(threads)}")
+        [thread] = threads
+        launches, starts = launches_by_thread[thread], starts_by_thread[thread]
+        split = bisect.bisect_right(starts, end)
+        forward = launches[bisect.bisect_left(starts, start):split]
+        tail = launches[split:bisect.bisect_left(starts, stop)]
+        work = device_work(forward, device_by_correlation)
+        if not work:
+            raise ValueError(f"The step launched at {launch_us} us launched CUDA graphs without device work")
+        tail_work = device_work(tail, device_by_correlation)
+        summary = device_summary(work, base_us)
+        end_us = max([summary["device_end_us"]] + [base_us + activity["ts"] + activity["dur"]
+                                                   for activity, _ in tail_work])
+        records.append({
+            "graph_launches": len(inside),
+            "launch_calls": len(forward),
+            **summary,
+            "gap_per_kernel_ms": summary["idle_ms"] / (len(work) - 1) if len(work) > 1 else None,
+            "all_gather_us": kernel_durations(work, ALL_GATHER_KERNELS),
+            "reduce_scatter_us": kernel_durations(work, REDUCE_SCATTER_KERNELS),
+            "routed_segments": routed_segments(work),
+            "tail": {"launch_calls": len(tail), "device_activities": len(tail_work),
+                     "device_sum_ms": sum(activity["dur"] for activity, _ in tail_work) / 1000.0,
+                     "device_ms_by_name": ms_by_name(activity for activity, _ in tail_work)},
+            "span_with_tail_ms": (end_us - summary["device_start_us"]) / 1000.0,
+        })
+    return records
+
+
+def device_timeline(trace: dict) -> dict:
+    base_us = trace["baseTimeNanoseconds"] / 1000.0
+    events = [event for event in trace["traceEvents"] if event.get("ph") == "X"]
+    forwards = sorted((event for event in events
+                       if event.get("cat") == "user_annotation" and event["name"] == "Forward"),
+                      key=lambda event: event["ts"])
+    device_by_correlation, launches_by_thread, starts_by_thread = launch_index(events)
 
     records = {"forwards": [], "graph_forwards": []}
     for forward in forwards:
@@ -108,48 +263,15 @@ def device_timeline(trace: dict) -> dict:
         end = forward["ts"] + forward["dur"]
         inside = launches[bisect.bisect_left(starts, forward["ts"]):bisect.bisect_right(starts, end)]
         graph = any(launch["name"].startswith(GRAPH_LAUNCHES) for launch in inside)
-        work = sorted(((activity, launch["ts"] + launch["dur"]) for launch in inside
-                       for activity in device_by_correlation.get(launch["args"]["correlation"], [])),
-                      key=lambda pair: pair[0]["ts"])
+        work = device_work(inside, device_by_correlation)
         if not work:
             raise ValueError(f"Forward at ts {forward['ts']} launched no device work")
-        first = work[0][0]
-        covered_end = first["ts"] + first["dur"]
-        busy, host_wait, other = first["dur"], 0.0, 0.0
-        by_name: dict[str, float] = {}
-        for activity, launch_end in work:
-            by_name[activity["name"]] = by_name.get(activity["name"], 0.0) + activity["dur"]
-            activity_end = activity["ts"] + activity["dur"]
-            if activity is first:
-                continue
-            if activity["ts"] > covered_end:
-                gap = activity["ts"] - covered_end
-                waited = min(gap, max(0.0, launch_end - covered_end))
-                host_wait += waited
-                other += gap - waited
-                busy += activity["dur"]
-            else:
-                busy += max(0.0, activity_end - covered_end)
-            covered_end = max(covered_end, activity_end)
-        span = covered_end - first["ts"]
         records["graph_forwards" if graph else "forwards"].append({
             "host_start_us": base_us + forward["ts"],
             "host_end_us": base_us + end,
             "host_ms": forward["dur"] / 1000.0,
             "launch_calls": len(inside),
-            "device_activities": len(work),
-            "device_start_us": base_us + first["ts"],
-            "device_end_us": base_us + covered_end,
-            "device_span_ms": span / 1000.0,
-            "device_sum_ms": sum(activity["dur"] for activity, _ in work) / 1000.0,
-            "busy_ms": busy / 1000.0,
-            "idle_ms": (span - busy) / 1000.0,
-            "idle_host_wait_ms": host_wait / 1000.0,
-            "idle_other_ms": other / 1000.0,
-            "device_ms_by_name": {name: duration / 1000.0 for name, duration in
-                                  sorted(by_name.items(), key=lambda item: -item[1])},
-            "all_reduce_us": [activity["dur"] for activity, _ in work
-                              if any(kernel in activity["name"] for kernel in ALL_REDUCE_KERNELS)],
+            **device_summary(work, base_us),
         })
     return {"base_time_ns": trace["baseTimeNanoseconds"], **records}
 

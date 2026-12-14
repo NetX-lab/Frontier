@@ -53,6 +53,16 @@ class SarathiCpuOverheadProfilerBackend(BaseCpuOverheadProfilerBackend):
     def get_local_gpu_capacity(self) -> int | None:
         return self._local_gpu_capacity
 
+    def attest_runner(self, runner: Any, *, vllm_version: str) -> dict:
+        try:
+            import ray  # pylint: disable=import-outside-toplevel
+        except ModuleNotFoundError as exc:
+            raise RuntimeError(
+                "CPU overhead profiling backend 'sarathi' requires 'ray'. "
+                "Install ray before running this profiler."
+            ) from exc
+        return ray.get(runner.attest_runtime.remote(vllm_version=vllm_version))
+
     def run_runner(self, runner: Any) -> dict:
         try:
             import ray  # pylint: disable=import-outside-toplevel

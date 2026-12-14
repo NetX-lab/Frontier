@@ -13,6 +13,7 @@ from frontier.attention.ops import (
 
 from frontier.operators.spec import ResourceClass
 from frontier.config.quantization_manager import QuantizationManager
+from tests.unit.structural_pd_harness import DSA_FIXTURE_NAME, bind_dsa_model_fixture
 
 
 def _dense_operator(
@@ -83,7 +84,7 @@ def test_default_quantization_registry_derives_dense_attention_ops_from_family(
 
 
 def test_default_quantization_registry_derives_all_enabled_attention_family_ops() -> None:
-    from frontier.attention.families import iter_attention_families
+    from frontier.attention.families import iter_execution_enabled_families
 
     QuantizationManager.reset()
     try:
@@ -91,8 +92,7 @@ def test_default_quantization_registry_derives_all_enabled_attention_family_ops(
         compute_ops = set(manager.get_supported_operations()["compute_operations"])
         expected_attention_ops = {
             operator.name
-            for family in iter_attention_families()
-            if not family.dsa_frozen
+            for family in iter_execution_enabled_families()
             for operator in family.profiling_ops()
         }
 
@@ -170,6 +170,33 @@ def test_optional_quantized_operations_none_preserves_config_hash_identity() -> 
         QuantizationManager.reset()
 
 
+@pytest.mark.parametrize(
+    ("model_name", "shared_expert_precision"),
+    [
+        # vLLM passes the model quant_config to these models' shared experts
+        # and their checkpoints do not exclude them.
+        ("deepseek-v3", "FP8"),
+        ("step-moe", "FP8"),
+        # An explicit operation list keeps shared experts at the model dtype.
+        ("Qwen3.8-2.4T-A95B-Quark-MXFP4", "BF16"),
+    ],
+)
+def test_shared_expert_projections_follow_model_quantization(
+    model_name: str, shared_expert_precision: str
+) -> None:
+    from frontier.config import BaseModelConfig
+
+    QuantizationManager.reset()
+    try:
+        manager = QuantizationManager()
+        manager.configure_from_model_config(BaseModelConfig.create_from_name(model_name))
+        for operation in ("share_expert_up_proj", "share_expert_down_proj"):
+            assert manager.get_precision(operation).name == shared_expert_precision
+        assert manager.get_precision("share_expert_act").name == "BF16"
+    finally:
+        QuantizationManager.reset()
+
+
 def test_attention_package_keeps_trace_mapper_lazy_export_after_config_import() -> None:
     from frontier.attention import get_attention_trace_op_times
 
@@ -177,3 +204,35 @@ def test_attention_package_keeps_trace_mapper_lazy_export_after_config_import() 
         "get_attention_trace_op_times"
     )
     assert get_attention_trace_op_times.__name__ == "get_attention_trace_op_times"
+
+
+@pytest.mark.parametrize(
+    "model_name",
+    ["meta-llama/Llama-2-7b-hf", "deepseek-v3", DSA_FIXTURE_NAME, "stepfun-ai/Step-5-Preview"],
+)
+def test_selected_family_precision_metadata_follows_the_configured_attention_family(
+    model_name: str, monkeypatch: pytest.MonkeyPatch
+):
+    from pathlib import Path
+    from frontier.config import BaseModelConfig
+
+    if model_name == DSA_FIXTURE_NAME:
+        bind_dsa_model_fixture(monkeypatch)
+        monkeypatch.chdir(Path(__file__).resolve().parents[2])
+
+    QuantizationManager.reset()
+    try:
+        manager = QuantizationManager()
+        model = BaseModelConfig.create_from_name(model_name)
+        manager.configure_from_model_config(model)
+        selected = model.get_attention_family().family_id
+        names = {row["operation"] for row in manager.get_operation_precision_metadata()}
+        for family_id, family_ops in QuantizationManager._SELECTED_FAMILY_OPERATION_NAMES.items():
+            assert family_ops & names == (family_ops if family_id == selected else set())
+        # Reconfiguring the singleton must not leak the previous family's operations.
+        manager.configure_from_model_config(BaseModelConfig.create_from_name("meta-llama/Llama-2-7b-hf"))
+        names = {row["operation"] for row in manager.get_operation_precision_metadata()}
+        for family_ops in QuantizationManager._SELECTED_FAMILY_OPERATION_NAMES.values():
+            assert not family_ops & names
+    finally:
+        QuantizationManager.reset()

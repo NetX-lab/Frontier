@@ -8,7 +8,7 @@ import inspect
 from unittest.mock import MagicMock
 
 import pytest
-from predictor_cache_fixtures import CacheFixturePredictor
+from predictor_cache_fixtures import trained_costs, CacheFixturePredictor
 
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import (
     SklearnMoEExecutionTimePredictor,
@@ -49,17 +49,19 @@ class _CountingPredictor(_Predictor):
             mlp_hidden_dim=11008,
         )
         self._supports_operation = lambda _operation: True
-        self._predictions = {
+        self._operator_costs = trained_costs(self, {
             "moe_shuffling": {"_on_demand_prediction": True},
             "moe_grouped_gemm": {
                 "_on_demand_prediction": True,
                 "_feature_names": list(MOE_LOAD_IMBALANCE_FEATURES),
             },
-        }
+        })
         self._model_calls: list[tuple[str, dict[str, float]]] = []
         self._model_result = model_result
 
-    def _get_on_demand_prediction(
+        self._operator_costs._time_for_features = self._query
+
+    def _query(
         self,
         model_name: str,
         features: dict[str, float],
@@ -512,10 +514,10 @@ def test_ep1_non_dummy_layer_api_preserves_scalar_source_width_lookup() -> None:
     predictor = _CountingPredictor()
     predictor._moe_ep_size = 1
     predictor._moe_tp_size = 1
-    predictor._predictions = {
+    predictor._operator_costs = trained_costs(predictor, {
         "moe_grouped_gemm": {},
         "moe_shuffling": {},
-    }
+    })
     predictor._model_config.post_attn_norm = False
     predictor._model_config.supports_share_expert = lambda: False
     predictor._get_gating_linear_time = lambda _batch: 1.0
@@ -532,7 +534,7 @@ def test_ep1_non_dummy_layer_api_preserves_scalar_source_width_lookup() -> None:
         lookups.append((model_name, float(features["num_tokens"])))
         return 3.0
 
-    predictor._get_prediction_for_features = _capture_lookup
+    predictor._operator_costs._get_prediction_for_features = _capture_lookup
     batch = _layer_batch(
         total_num_tokens=5,
         effective_tokens=8,
@@ -560,10 +562,10 @@ def test_one_feature_lane_lookups_use_source_width_for_non_divisible_assignments
     """A lane's assignment subset must not be divided by router top-k."""
 
     predictor = _CountingPredictor()
-    predictor._predictions = {
+    predictor._operator_costs = trained_costs(predictor, {
         "moe_grouped_gemm": {},
         "moe_shuffling": {},
-    }
+    })
     lane = _lane(ep_id=0, ep_size=2, total_experts=8, counts=(3, 0, 0, 0))
     batch = SimpleNamespace(
         get_effective_total_tokens_rounded=lambda _cluster_type: 5,
@@ -579,7 +581,7 @@ def test_one_feature_lane_lookups_use_source_width_for_non_divisible_assignments
         lookups.append((model_name, float(features["num_tokens"])))
         return 2.0
 
-    predictor._get_prediction_for_features = _capture_lookup
+    predictor._operator_costs._get_prediction_for_features = _capture_lookup
 
     assert predictor._get_grouped_gemm_time(lane, batch=batch) == pytest.approx(2.0)
     assert (
@@ -597,9 +599,9 @@ def test_one_feature_lane_lookup_requires_source_batch() -> None:
     """A physical lane alone cannot identify the pre-routing profile key."""
 
     predictor = _CountingPredictor()
-    predictor._predictions = {"moe_grouped_gemm": {}}
+    predictor._operator_costs = trained_costs(predictor, {"moe_grouped_gemm": {}})
     lane = _lane(ep_id=0, ep_size=2, total_experts=8, counts=(3, 0, 0, 0))
-    predictor._get_prediction_for_features = lambda *_args, **_kwargs: (
+    predictor._operator_costs._get_prediction_for_features = lambda *_args, **_kwargs: (
         pytest.fail("source-width lookup must fail before model access")
     )
 

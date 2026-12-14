@@ -1,0 +1,55 @@
+{
+ "table": "summary.csv",
+ "rows": 971,
+ "columns": 22,
+ "rule": "byte copy of the run's summary.csv without data row 538 (pass 1 eager_uniform_t256_r1 logits_all_gather), which failed the queue_held criterion; last_entry_median_us appended to every line",
+ "previous": {
+  "revision": "00d7e15a",
+  "path": "data/profiling/network/h800_dgx/summary.csv",
+  "columns": 21,
+  "sha256": "3c0b5de1c853da75ff17548c160ebf42ddefe8174bbfeb4275b5a5c074fc3461"
+ },
+ "omission_record": {
+  "path": "task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/w5_glm_comm_20261020/report.md",
+  "line": 328,
+  "worktree_file": "/data/ycfeng/Frontier/.worktrees/glm53-dsv4-vllm028/task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/w5_glm_comm_20261020/report.md",
+  "sha256": "a1a7be48a5b8cf5526ecdfe1b72ff83109f17eaae97d1ce1f9d02216dc3dd95e",
+  "tracked": false
+ },
+ "sources": [
+  {
+   "run": "K5 TP8 DP4 EP32 _01",
+   "stage": "k5_tp8_dp4_ep32",
+   "rjob": "exp-1020-134023-656882",
+   "local": "/data/ycfeng/tmp/glm53_w5_k5/k5_tp8_dp4_ep32_01",
+   "cloud": "/mnt/codesign-exp/ycfeng/glm53_dsv4/comm/k5_tp8_dp4_ep32_01",
+   "topology": "TP8 DP4 EP32",
+   "omitted_rows": [
+    538
+   ],
+   "output_rows": [
+    0,
+    971
+   ],
+   "raw_files_sha256": {
+    "summary.csv": "fab04f7012b5b5e48c8ed7c1be50305293979a62247896c615aabfe3fabb542c",
+    "measurements.jsonl": "fb7643fd9f134158ec7937d2ce509a1caa460d9c162ff145472e86e713961d0e",
+    "kernels.jsonl": "773fbbe28ab11202a27b4a8fe7a7056cce0af2d4069348a930717b79cbc517af",
+    "plan.json": "452291690e16625d77f355ceb501feafb3434b1cb24d63dc93779e253f7ee1ad"
+   }
+  }
+ ],
+ "sha256": "367ca93c4bec19b003c6ea3555ad47ab524807abc6a53a46b0cbca84fea5301e",
+ "dispatch_call": {
+  "call": "moe_dispatch_all_gatherv",
+  "columns": "6144/8/8",
+  "dtypes": "bfloat16;float32;int32",
+  "model_family": "glm_moe_dsa",
+  "source_plan_sha256": {
+   "K5 TP8 DP4 EP32 _01": "452291690e16625d77f355ceb501feafb3434b1cb24d63dc93779e253f7ee1ad"
+  },
+  "model_config_path": "/data/ycfeng/Frontier/.worktrees/glm53-dsv4-vllm028/task_memory/task_2026-10-15_glm53_dsv4_vllm028_h800/runtime_lock/model_metadata/zai-org__GLM-5.3/082a2aa294ad5f4056895c42b297b4af24703384/model/config.json",
+  "model_config_sha256": "3ac72612095574542f7fff847ada8e59d9199dd8af44bdf625d7e02615572e69",
+  "model_config_evidence": "The historical source plans name this model config path. The SHA-256 is of the file currently checked at that path; the plans do not attest a historical config digest."
+ }
+}

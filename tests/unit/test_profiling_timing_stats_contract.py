@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from frontier.profiling.utils import record_function_tracer as tracer_module
+from frontier.profiling.common.trace import record_function_tracer as tracer_module
 from frontier.profiling.common.timer_stats_store import TimerStatsStore
-from frontier.profiling.utils.record_function_tracer import RecordFunctionTracer
-from frontier.profiling.utils.singleton import Singleton
+from frontier.profiling.common.trace.record_function_tracer import RecordFunctionTracer
+from frontier.profiling.common.singleton import Singleton
 
 
 def _reset_timer_stats_singleton() -> None:

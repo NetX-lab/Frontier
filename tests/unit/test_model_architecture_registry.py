@@ -525,6 +525,12 @@ def test_raw_model_profile_resolution_callsites_are_allowlisted() -> None:
             "SklearnDisaggregationExecutionTimePredictor._resolve_model_architecture_profile_for_config",
             "helper",
         ): 1,
+        # Measured NIXL coverage checks the architecture of both replica configs.
+        (
+            "frontier/kv_cache_transfer/nixl_read_cost.py",
+            "NixlReadCost.get_coverage",
+            "helper",
+        ): 1,
         # Metrics accepts both runtime and structural/profiling config-like objects.
         (
             "frontier/metrics/capability_context.py",
@@ -543,6 +549,13 @@ def test_raw_model_profile_resolution_callsites_are_allowlisted() -> None:
             "_get_model_architecture_profile",
             "helper",
         ): 1,
+        # Operator families resolve the profile while they register, before any
+        # runtime snapshot exists.
+        (
+            "frontier/operators/families.py",
+            "_step5_fp32_residual_stream",
+            "helper",
+        ): 1,
         # Profiling configs intentionally resolve their current declarative state.
         (
             "frontier/profiling/common/model_config.py",
@@ -559,8 +572,15 @@ def test_raw_model_profile_resolution_callsites_are_allowlisted() -> None:
             "build_profiling_plan",
             "helper",
         ): 1,
+        # The sweep-exclusion probe runs before the plan is built, so it
+        # resolves the profile the same way the plan does.
         (
-            "frontier/profiling/utils/confirmation.py",
+            "frontier/profiling/linear_op/profiling_plan.py",
+            "tensor_parallel_sweep_exclusion",
+            "helper",
+        ): 1,
+        (
+            "frontier/profiling/common/confirmation.py",
             "build_linear_op_config_sections",
             "helper",
         ): 1,
@@ -568,6 +588,25 @@ def test_raw_model_profile_resolution_callsites_are_allowlisted() -> None:
         (
             "frontier/spec_decode/mtp_runtime.py",
             "StructuralModelConfigAdapter.get_model_architecture_profile",
+            "helper",
+        ): 1,
+        # Dispatch rows take the gathered top-k ids dtype from the profile of
+        # the model they plan.
+        (
+            "frontier/profiling/collectives/vllm_forward_collectives.py",
+            "forward_collectives",
+            "helper",
+        ): 1,
+        (
+            "frontier/profiling/collectives/vllm_forward_collectives.py",
+            "_step5_collectives",
+            "helper",
+        ): 1,
+        # The standalone trainer has no runtime snapshot: it resolves the
+        # profile of the named model, or the one its table records.
+        (
+            "frontier/training/moe_trainer.py",
+            "MoETrainer._grouped_gemm_contract",
             "helper",
         ): 1,
     }
@@ -738,6 +777,15 @@ def test_explicit_unknown_profile_fails_fast_without_generic_downgrade() -> None
 
     with pytest.raises(ValueError, match="Unknown model architecture profile"):
         get_model_architecture_profile(cfg)
+
+
+def test_registry_resolve_rejects_mapping_inputs() -> None:
+    from types import MappingProxyType
+
+    with pytest.raises(TypeError, match="Mapping"):
+        MODEL_ARCHITECTURE_REGISTRY.resolve({"model_type": "deepseek_v4"})
+    with pytest.raises(TypeError, match="Mapping"):
+        MODEL_ARCHITECTURE_REGISTRY.resolve(MappingProxyType({"model_type": "step5"}))
 
 
 def test_profiles_no_longer_expose_model_identity_booleans() -> None:
@@ -1401,7 +1449,7 @@ def test_phase2_predictor_consumers_do_not_use_step2_step3_identity_wrappers() -
     consumer_paths = (
         *sorted((repo_root / "frontier/execution_time_predictor").glob("*.py")),
         repo_root / "frontier/utils/param_counter.py",
-        repo_root / "frontier/profiling/utils/confirmation.py",
+        repo_root / "frontier/profiling/common/confirmation.py",
     )
     forbidden_snippets = (
         "is_step2_mini()",

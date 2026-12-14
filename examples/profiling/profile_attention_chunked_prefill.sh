@@ -3,7 +3,7 @@
 # Profiling Example - Attention Chunked Prefill
 # =============================================================================
 # Profiles attention prefill under a chunked prefill runtime state and writes:
-#   data/profiling/compute/<device>/<model>/attention.csv
+#   data/profiling/vllm/<version>/compute/<device>/<model>/attention.csv
 #
 # Use --dry-run to validate the command without requiring a GPU profiling stack.
 # =============================================================================
@@ -20,14 +20,15 @@ MAX_SEQ_LEN="${MAX_SEQ_LEN:-128}"
 MAX_MODEL_LEN="${MAX_MODEL_LEN:-}"
 TP_SIZES="${TP_SIZES:-1}"
 PP_SIZES="${PP_SIZES:-1}"
-ATTENTION_BACKEND="${ATTENTION_BACKEND:-NO_OP}"
+ATTENTION_BACKEND="${ATTENTION_BACKEND:-FLASHINFER}"
 PROFILE_METHOD="${PROFILE_METHOD:-cuda_event}"
 BLOCK_SIZE="${BLOCK_SIZE:-16}"
 MIN_BATCH_SIZE="${MIN_BATCH_SIZE:-1}"
 MAX_BATCH_SIZE="${MAX_BATCH_SIZE:-2}"
 FIXED_CHUNKED_PREFILL_SIZE="${FIXED_CHUNKED_PREFILL_SIZE:-64}"
 ENABLE_CHUNKED_PREFILL_GRID_SEARCH="${ENABLE_CHUNKED_PREFILL_GRID_SEARCH:-true}"
-DATA_DIR_BASE="${DATA_DIR_BASE:-$REPO_ROOT/data/profiling}"
+VLLM_VERSION="${VLLM_VERSION-v0.10.2}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-}"
 DRY_RUN="${DRY_RUN:-false}"
 
 require_cli_value() {
@@ -70,6 +71,7 @@ parse_positive_integer_list() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --vllm-version|--vllm_version) require_cli_value "$1" "${2-}"; VLLM_VERSION="$2"; shift 2 ;;
     --model) require_cli_value "$1" "${2-}"; MODEL="$2"; shift 2 ;;
     --device) require_cli_value "$1" "${2-}"; DEVICE="$2"; shift 2 ;;
     --num-gpus) require_cli_value "$1" "${2-}"; NUM_GPUS="$2"; shift 2 ;;
@@ -109,8 +111,17 @@ if [ "$FIXED_CHUNKED_PREFILL_SIZE" -le 0 ]; then
   exit 2
 fi
 
+readarray -t VERSION_PATHS < <("$PYTHON_BIN" -m frontier.profiling.common.version_args "$VLLM_VERSION" "$REPO_ROOT")
+if [ "${#VERSION_PATHS[@]}" -ne 2 ]; then
+  echo "ERROR: could not resolve vLLM version and profiling directory" >&2
+  exit 2
+fi
+VLLM_VERSION="${VERSION_PATHS[0]}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-${VERSION_PATHS[1]}}"
+
 CMD=(
   "$PYTHON_BIN" -m frontier.profiling.attention.main
+  --vllm_version "$VLLM_VERSION"
   --disable_ray
   --models "$MODEL"
   --num_gpus "$NUM_GPUS"
@@ -139,7 +150,7 @@ fi
 
 OUTPUT_CSV="$("$PYTHON_BIN" -c '
 import sys
-from frontier.profiling.utils import build_profile_method_output_path
+from frontier.profiling.common.output_paths import build_profile_method_output_path
 print(build_profile_method_output_path(
     output_root=sys.argv[1], profiling_type="compute", hardware=sys.argv[2],
     model_name=sys.argv[3], op_name=sys.argv[4], profile_method=sys.argv[5],
@@ -149,7 +160,7 @@ cat <<EOF
 ============================================
   Profiling Example - Attention Chunked Prefill
 ============================================
-Output taxonomy: data/profiling/compute/<device>/<model>/attention[<measurement suffix>].csv
+Output taxonomy: data/profiling/vllm/<version>/compute/<device>/<model>/attention[<measurement suffix>].csv
 Resolved output: $OUTPUT_CSV
 Model: $MODEL
 Device: $DEVICE

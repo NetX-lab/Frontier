@@ -83,7 +83,7 @@ if [ "$status" -ne 0 ]; then
   echo "WORKER_STATUS=$status overlay rejected"
   exit "$status"
 fi
-export PYTHONPATH="$WORK/overlay"
+export PYTHONPATH="$WORK/overlay:$FRONTIER_TREE"
 "$PY" -c 'import aiohttp, vllm, vllm.v1.frontier_trace as t
 import vllm.distributed.kv_transfer.kv_connector.v1.p2p.frontier_kv_transfer_logger as k
 print("VLLM_IMPORT", vllm.__version__, vllm.__file__, t.__file__, k.__file__, "aiohttp", aiohttp.__version__)' \

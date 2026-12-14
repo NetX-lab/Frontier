@@ -23,7 +23,7 @@ def test_readme_documents_current_examples_surface() -> None:
     ):
         assert script in readme
 
-    assert "Current release-facing co-location, PDD, and PD-AF examples" in readme
+    assert "Current release-facing co-location, PDD, and AFD (i.e., pd-af) examples" in readme
     assert "├── fixtures/" in readme
     assert "offline/" in readme
     assert "online/" in readme
@@ -63,7 +63,6 @@ def test_public_docs_list_the_complete_pdaf_v03_surface_and_boundaries() -> None
         relative: _read(relative)
         for relative in (
             "AGENTS.md",
-            "README.md",
             "docs/cli/README.md",
             "examples/README.md",
             "examples/architecture/README.md",

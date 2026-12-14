@@ -24,9 +24,16 @@ class Cluster(BaseEntity):
         cluster_config: ClusterConfig,
         metrics_config: MetricsConfig,
         generator_config: BaseRequestGeneratorConfig,
+        *,
+        vllm_spec=None,
     ) -> None:
         self._id = Cluster.generate_id()
         self._config = cluster_config
+        self._vllm_spec = (
+            vllm_spec
+            if vllm_spec is not None
+            else getattr(cluster_config, "_vllm_spec", None)
+        )
         self._cluster_type = self._config.cluster_type
         self.metrics_config = metrics_config
 
@@ -97,36 +104,20 @@ class Cluster(BaseEntity):
         """
         from frontier.cc_backend import CCBackendFactory
         from frontier.cc_backend.cc_backend_config import (
-            VidurCCBackendConfig,
-            AnalyticalCCBackendConfig,
             CollectiveSimCCBackendConfig,
             AiconfiguratorCCBackendConfig,
             AstraSimAnalyticalCCBackendConfig,
         )
-        from frontier.types import CCBackendType
 
         # Get CC backend config from cluster config
         cc_config = self._config.cc_backend_config
+        vllm_spec = (
+            getattr(cc_config, "_vllm_spec", None)
+            or getattr(self, "_vllm_spec", None)
+            or getattr(self._config, "_vllm_spec", None)
+        )
 
-        # Determine backend type from config
-        if isinstance(cc_config, VidurCCBackendConfig):
-            backend_type = CCBackendType.VIDUR
-        elif isinstance(cc_config, AnalyticalCCBackendConfig):
-            backend_type = CCBackendType.ANALYTICAL
-        elif isinstance(cc_config, CollectiveSimCCBackendConfig):
-            backend_type = CCBackendType.COLLECTIVE_SIM
-        elif isinstance(cc_config, AiconfiguratorCCBackendConfig):
-            backend_type = CCBackendType.AICONFIGURATOR
-        elif isinstance(cc_config, AstraSimAnalyticalCCBackendConfig):
-            backend_type = CCBackendType.ASTRA_SIM_ANALYTICAL
-        else:
-            raise ValueError(
-                "Unknown CC backend config type: "
-                f"{type(cc_config).__name__}. "
-                "Supported: VidurCCBackendConfig, AnalyticalCCBackendConfig, "
-                "CollectiveSimCCBackendConfig, AiconfiguratorCCBackendConfig, "
-                "AstraSimAnalyticalCCBackendConfig"
-            )
+        backend_type = cc_config.get_type()
 
         # Get replica config for device information
         replica_config = self._config.replica_config
@@ -156,6 +147,13 @@ class Cluster(BaseEntity):
                 num_devices=num_devices,
             )
 
+        if vllm_spec is not None:
+            cc_config._vllm_spec = vllm_spec
+        for attr in ("_admission_policy", "_admission_snapshot"):
+            value = getattr(self, attr, None) or getattr(self._config, attr, None)
+            if value is not None:
+                setattr(cc_config, attr, value)
+
         # Create and return the backend
         return CCBackendFactory.create(
             backend_type=backend_type,
@@ -168,6 +166,7 @@ class Cluster(BaseEntity):
                 else "a100_pairwise_nvlink"
             ),
             num_devices=num_devices,
+            vllm_spec=vllm_spec,
         )
 
     def _materialize_collective_sim_cc_config(

@@ -19,6 +19,14 @@
 | 2026-10-10 | Linked the module size exception record for the modules above 2,000 lines that the calibration changes touch. |
 | 2026-10-14 | Updated the docs against the code: parallel-cluster context, the Docker smoke test, the examples tree and PDD table, the full profiling input taxonomy and H200 data, the test layout and starting checks, and the documentation links. |
 | 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
+| 2026-11-07 | Moved the profiling data under `data/profiling/vllm/<version>/` and added `--vllm_version`, which selects that directory. |
+| 2026-11-14 | Recorded that CPU-overhead tables are used when present and are read by model, attention TP and `sys_arch`. |
+| 2026-11-14 | Linked the coverage pages of the three simulated vLLM versions, and recorded the profilers' `--vllm_version` and the startup check for missing compute tables. |
+| 2026-11-25 | Added the rule that key modules are organized and corrected by the `frontier-calibration` skill, and pointed the split of a large module at its placement rules. |
+| 2026-11-25 | Corrected the vLLM DP placement scope for P/D roles and Step NIXL endpoints. |
+| 2026-11-26 | Described the host and device timeline of a DP lane that runs dummy forwards, and the collective scaling factors keyed by role, domain and operation, whose default table belongs to the simulated vLLM version. |
+| 2026-11-28 | Added the `roofline` execution-time predictor type and its example matrix. |
+| 2026-11-30 | Removed the developer-host paths from the scratch-root and pinned-Reference sections. |
 
 - Current public branch supports `co-location`, sequential PDD / `pd-disaggregation`, and sequential PD-AF / `pd-af-disaggregation`.
 - The public co-location, PDD, and PD-AF examples explicitly select `--cc_backend_config_type analytical` for one-click smoke runs using the built-in analytical model.
@@ -71,7 +79,7 @@ Frontier models an LLM serving system as a set of clusters and replicas processi
 
 - **Request arrival** and workload generation (synthetic or trace-based)
 - **Hierarchical scheduling** (global → cluster → replica → pipeline stage)
-- **Execution time prediction** for model operations (ML-driven or “dummy mode”)
+- **Execution time prediction** for model operations (ML-driven, roofline, or “dummy mode”)
 - **MoE execution modeling**, including Expert Parallelism (EP) synchronization and token imbalance
 - **Speculative decoding / MTP runtime modeling** for supported `spec_decode` methods
 - **Prefix caching** with block-hash-based KV reuse on supported schedulers
@@ -89,6 +97,7 @@ Frontier models an LLM serving system as a set of clusters and replicas processi
   - ASTRA-Sim-inspired analytical backend (direct CLI/config default)
   - Collective-sim topology-aware backend (optional; requires explicit `--cc_backend_config_type collective_sim`)
   - Vidur (sklearn-based) backend trained on profiling data
+- Roofline predictor type (`--execution_time_predictor_config_type roofline`): operator times from device peak rates, without profiling tables, training or a predictor cache
 - Detailed metrics collection + optional plots
 - Optional per-cluster **event logging** for debugging
 
@@ -161,6 +170,7 @@ Use this guide for the project overview and installation path. Use the focused g
 | `docs/training/README.md`  | Standalone predictor training, typed E2E admission, cache management, and on-demand predictor training behavior.                       |
 | `docs/roadmap/README.md`   | Current release-hardening priorities and longer-term modeling work.                                                                    |
 | `docs/profiling/ROCM_MI355X.md` | ROCm / MI355X profiling runbook, including standard GDN profiling.                                                               |
+| `docs/general/vllm-<version>.md` | Behavior, setting defaults, checked-in measured data and limits of each `--vllm_version`: `v0.10.2`, `v0.28.0` and `step-5-preview`. |
 
 The release examples remain under `examples/`. The `docs/` guides explain how to adapt those examples into custom commands without starting from the full dataclass-generated CLI surface.
 
@@ -375,6 +385,7 @@ examples/
 ├── architecture/
 │   ├── README.md
 │   ├── run_dummy_smoke_matrix.sh
+│   ├── run_roofline_matrix.sh
 │   ├── pdd/
 │   │   ├── run_all.sh
 │   │   ├── dense_model_basic.sh
@@ -444,7 +455,7 @@ PDD recipes:
 | `examples/architecture/pdd/online/moe_spec_dec_online.sh`     | Online MoE PDD Speculative Decoding/MTP  | Mirrors the speculative decoding offline case with `--simulation_mode online`                                  |
 | `examples/architecture/pdd/online/moe_prefix_caching_online.sh` | Online MoE PDD Prefix Caching recipe   | Replays the same prefix-cache fixture with `--simulation_mode online`                                          |
 
-`examples/architecture/pdd/dense_model_basic.sh` is a top-level shortcut to the offline dense PDD case. `examples/architecture/run_dummy_smoke_matrix.sh` runs the smallest dense and MoE cases of all three architectures, offline and online, in dummy predictor mode; `CASE_FILTER=co-location/online` selects a subset.
+`examples/architecture/pdd/dense_model_basic.sh` is a top-level shortcut to the offline dense PDD case. `examples/architecture/run_dummy_smoke_matrix.sh` runs the smallest dense and MoE cases of all three architectures, offline and online, in dummy predictor mode; `CASE_FILTER=co-location/online` selects a subset. `examples/architecture/run_roofline_matrix.sh` runs the same 12 cases with the roofline predictor type and takes the same `CASE_FILTER`.
 
 Co-location recipes:
 
@@ -500,7 +511,9 @@ bash examples/architecture/co-location/offline/moe_prefix_caching.sh
 
 All public architecture examples default to `--cc_backend_config_type analytical` and pass the selected backend explicitly. Thinking Mode, Speculative Decoding / MTP, and Prefix Caching examples are limited to the supported co-location/PDD paths described above. `collective_sim` is optional: build `frontier/cc_backend/backends/collective-sim/sim/datacenter/htsim_ndp` only when you explicitly select `--cc_backend_config_type collective_sim`.
 
-Dummy mode (`--random_forrest_execution_time_predictor_config_enable_dummy_mode`) skips ML predictor training and profiling metadata loading; it is suitable for structural smoke tests, not realistic latency prediction. In particular, dummy-mode evidence is not trained numerical parity. For production simulations, disable dummy mode and provide matching CSV datasets under `data/profiling/compute/<device>/<model>/`.
+Dummy mode (`--random_forrest_execution_time_predictor_config_enable_dummy_mode`) skips ML predictor training and profiling metadata loading; it is suitable for structural smoke tests, not realistic latency prediction. In particular, dummy-mode evidence is not trained numerical parity. For production simulations, disable dummy mode and provide matching CSV datasets under `data/profiling/vllm/<version>/compute/<device>/<model>/`.
+
+The roofline predictor type (`--execution_time_predictor_config_type roofline`) is the third way to run without trained predictors: it estimates each operator's time from the device's peak arithmetic rate and memory bandwidth and reads no profiling table. Its result is an idealized estimate, not a guaranteed bound and not calibration evidence. `docs/cli/README.md` ("Roofline predictor type") lists its three settings, the configurations it rejects at start-up, and how to read its output.
 
 Profiling examples cover three operator classes and write to the canonical compute taxonomy:
 
@@ -524,8 +537,10 @@ Practical implications:
 
 - Many flags look like `--cluster_config_<subconfig>_<field>` for co-location settings.
 - Polymorphic configs use an explicit `*_type` field (e.g., request generator type).
+- `--vllm_version` selects the simulated vLLM version: `v0.10.2` (default), `v0.28.0` or `step-5-preview`. Default profiling inputs are read from `data/profiling/vllm/<version>/`, and `docs/general/vllm-<version>.md` describes each version.
 - Defaults exist for many fields, but some options may be required depending on which config objects are instantiated.
 - Backend-specific CC subconfigs use backend-prefixed flat flags such as `--analytical_cc_backend_config_*`, `--collective_sim_cc_backend_config_*`, and `--astra_sim_analytical_cc_backend_config_*`.
+- Every CC backend multiplies a predicted collective time by the factor declared under its `<role>_<domain>_<operation>` key in `collective_scaling_factors`, for rare long stalls and queue waits that measurements show. The default table belongs to the simulated vLLM version: `step-5-preview` declares `decode_dp_allgather` = `1.05`, and `v0.10.2` and `v0.28.0` declare no factor. Undeclared collectives keep their price. A table passed with `--<backend>_cc_backend_config_collective_scaling_factors '<json>'` replaces the default (see `docs/cli/README.md`).
 - PDD cluster-specific parser fields such as `--cluster_config_prefill_*` and `--cluster_config_decode_*` are release-supported for `pd-disaggregation`.
 - PD-AF parser fields such as `--cluster_config_decode_attn_*`, `--cluster_config_decode_ffn_*`, and M2N transfer fields are release-supported for `pd-af-disaggregation`.
 - KV-cache transfer parser fields such as `--kv_cache_transfer_config_type` and `--analytical_kv_cache_transfer_config_*` are release-supported for the public PDD path.
@@ -588,6 +603,15 @@ not as a request to create one simulator scheduler per physical rank.
   contract. Utilization meters use `attn_dp` local scopes for DP-lane roles,
   `moe_expert_parallel_size` local scopes for `DECODE_FFN` EP lanes, and
   full-stage meters for `replica_local_id=None` events.
+- A vLLM V1 lane of a MoE model with `attn_dp > 1` in the co-location, PDD
+  `PREFILL` or unified PDD `DECODE` role runs vLLM's DP dummy forwards while
+  its DP wave runs. Each lane keeps a host timeline separate from its device
+  queue. Only a step in which every lane issues a dummy forward with an empty
+  batch queue, no lane has an unfinished request, and the agreed CUDA graph
+  mode is FULL releases the hosts: they continue at the latest issue time while
+  the dummy forwards queue on the device. Any other dummy forward holds its
+  host until it ends on the device. The host cost of a dummy step is zero until
+  a measured price exists.
 - When validating or repairing a mapping, first identify the vLLM request
   owner, then the Frontier lane, then the collective participant cardinality.
   A validator-only relaxation is incomplete when scheduler ownership or
@@ -633,7 +657,7 @@ The scheduling logic is split across four distinct layers to mirror real-world s
       - `RandomClusterScheduler`: Random replica assignment; inside each replica, requests rotate over attention-DP lanes across scheduling calls.
       - `StickyRoundRobinClusterScheduler`: Round-robin over targets, pinned per session so a session's later requests return to the same target.
       - `StickyLORClusterScheduler`: Least Outstanding Requests with the same per-session pinning.
-      - `VllmLoadBalancingClusterScheduler`: Models vLLM V1's internal DP selection, choosing the lane with the lowest `waiting * 4 + running` score from a load snapshot the frontend observes with a delay. Opt-in and deliberately narrow: one `co-location` replica, the `vllm_v1` replica scheduler, and either a MoE model or `attn_dp=1`, at any pipeline depth. As in vLLM, a lane publishes its load when it admits a batch while its pipeline still has room, and otherwise with its next completion, the stale drop of one of its batches, or the release of finished requests in an iteration that schedules nothing. The constructor rejects everything else. No placement or timing equivalence with a real vLLM deployment is claimed.
+      - `VllmLoadBalancingClusterScheduler`: Models one frontend choosing a lane from delayed load reports with the selected version's DP placement rule (`weighted_waiting`, which scores `waiting * 4 + running`, under `v0.10.2`). It requires `vllm_v1` and exactly one replica per cluster: co-location (`MONOLITHIC`) at any otherwise valid pipeline depth, or `PREFILL` or unified `DECODE` at PP1. In every role, a dense model requires `attn_dp=1`; MoE may use multiple lanes. For a P/D role whose layers all use `step5_attention`, the architecture must be `pd-disaggregation` with exactly the `PREFILL` and `DECODE` roles, the `inflight_floor` DP placement rule, MoE TP1 and EP equal to attention TP × DP, and a KV transfer predictor configured with the `nixl` connector. As in vLLM, a lane publishes its load when it admits a batch while its pipeline still has room, and otherwise with its next completion, the stale drop of one of its batches, or the release of finished requests in an iteration that schedules nothing. No placement or timing equivalence with a real vLLM deployment is claimed.
 
 3.  **Replica Scheduler** (`ReplicaSchedulerRegistry`):
     - **Role**: Operates at the level of a single `Replica` (GPU node/instance).
@@ -660,7 +684,7 @@ The scheduling logic is split across four distinct layers to mirror real-world s
 
 ### 3. Execution Time Prediction & Events
 
-- **Predictors**: `SklearnExecutionTimePredictor` uses ML models (Random Forest/Linear Regression) trained on profiling data to predict granular operation latencies (Found in `frontier/execution_time_predictor/`).
+- **Predictors**: `SklearnExecutionTimePredictor` uses ML models (Random Forest/Linear Regression) trained on profiling data to predict granular operation latencies (Found in `frontier/execution_time_predictor/`). `RooflineExecutionTimePredictor` uses the same batch and stage composition with operator times from `frontier/operator_work/roofline/` and the device peak rates instead of trained models.
 - **CC Backend**: Predicts collective communication costs (AllReduce, AllGather). Release-supported implementations include `CollectiveSimCCBackend`, `AstraSimAnalyticalCCBackend`, `VidurCCBackend`, and `AnalyticalCCBackend`.
 - **Event Logic**: The simulation is driven by specific event types:
   - `ClusterBatchEndEvent`: Handles cluster-local completion for monolithic batches.
@@ -724,9 +748,9 @@ python -m frontier.training -h
 python -m frontier.training.cli -h
 ```
 
-Typical workflows train models from CSV profiling datasets under `data/profiling/` and save artifacts into `cache/`.
+Typical workflows train models from CSV profiling datasets under `data/profiling/vllm/<version>/` and save artifacts into `cache/`.
 
-Standalone training is optional for normal E2E simulation. When dummy predictor mode is disabled, Frontier checks the predictor cache through `metrics_config.cache_dir`. If a required predictor is missing, the simulator trains it during initialization from the configured profiling CSVs and writes the trained model to cache. Run the training CLI separately when you want to pre-warm cache files, debug a profiling CSV schema issue, or compare predictor artifacts without launching a full simulation.
+Standalone training is optional for normal E2E simulation. When dummy predictor mode is disabled, Frontier checks the predictor cache through `metrics_config.cache_dir`. If a required predictor is missing, the simulator trains it during initialization from the configured profiling CSVs and writes the trained model to cache. If a compute table that the run reads is missing, startup stops before any training and lists each missing table with the profiler command that writes it; it never reads another version's table instead. Run the training CLI separately when you want to pre-warm cache files, debug a profiling CSV schema issue, or compare predictor artifacts without launching a full simulation.
 
 See `docs/training/README.md` for the command-level training guide.
 
@@ -738,15 +762,14 @@ The top-level examples cover `linear_op`, `attention`, and `moe` operator classe
 
 The linear-op and MoE profilers resolve operator ownership and TP domains from the model architecture profile. Their outputs preserve the file-level profile identity and per-operator typed contracts. The E2E predictor manager validates those identities before training or lookup, keeping replicated, attention, dense/shared FFN, and routed MoE semantics distinct even when they use the same numeric TP column.
 
-All release-facing profiling examples use the canonical taxonomy. The simulator's default predictor inputs follow the full layout below; `<device>` and `<network_device>` come from `--replica_config_device` and `--replica_config_network_device`:
+All release-facing profiling examples use the canonical taxonomy. The simulator's default predictor inputs follow the full layout below; `<version>` comes from `--vllm_version` (default `v0.10.2`), and `<device>` and `<network_device>` come from `--replica_config_device` and `--replica_config_network_device`:
 
 ```text
-data/profiling/
+data/profiling/vllm/<version>/
 ├── compute/<device>/<model>/
 │   ├── linear_op.csv, attention.csv, moe.csv    # CUDA_EVENT
 │   ├── linear_op_kernel_only.csv, attention_kernel_only.csv, moe_kernel_only.csv
-│   ├── gdn.csv
-│   └── kernel_gap.csv
+│   └── gdn.csv
 ├── cpu_overhead/<network_device>/<model>/
 │   ├── cpu_overheads.csv
 │   └── cpu_overheads_kernel_only.csv
@@ -754,12 +777,17 @@ data/profiling/
 │   ├── all_reduce.csv
 │   └── send_recv.csv
 └── other_overhead/<device>/<model>/
+    ├── kernel_gap.csv
+    ├── kv_cache_blocks_kernel_only.csv
+    ├── input_preparation_kernel_only.csv
+    └── sampling_kernel_only.csv
 ```
 
 - `record_function` profiling writes the `*_kernel_only.csv` tables, which price CUDA Graph decode steps and the PD-AF decode roles. ROCm profiling writes `*_device_event.csv` tables instead.
-- `frontier.profiling.kernel_gap.main` writes `kernel_gap.csv`, the mean device idle time between kernels. While the file exists, kernel-only steps pay it once per kernel, and PD-AF, GDN, and speculative-decoding runs stop with an error.
-- `frontier.profiling.cpu_overhead.vllm_cpu_probe` builds the CPU-overhead tables from the CPU-probe logs of an instrumented vLLM run. CPU-overhead modeling is off by default (`skip_cpu_overhead_modeling=True`).
-- Checked-in H200 tables cover `llama2_7b_dense_example`, `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B` under `data/profiling/compute/h200/` and `data/profiling/cpu_overhead/h200_dgx/`. `tests/comparison/e2e_gate/` compares Frontier with vLLM on these models.
+- `frontier.profiling.other_overhead.kernel_gap.main` writes `other_overhead/<device>/<model>/kernel_gap.csv`, the mean device idle time between kernels. While the file exists, kernel-only steps pay it once per kernel, and PD-AF, GDN, and speculative-decoding runs stop with an error. Without the file, a cluster gives one warning when it prices its first kernel-only step, and the gap is not modeled.
+- `frontier.profiling.cpu_overhead.vllm_cpu_probe` builds the CPU-overhead tables from the CPU-probe logs of an instrumented vLLM run. CPU-overhead tables are used when present (`skip_cpu_overhead_modeling=False`): rows are selected by model, attention TP and, when the table has a `sys_arch` column, the run's `sys_arch`. An absent file gives one warning, and a present table without rows for the run stops it.
+- The profilers take `--vllm_version` (default `v0.10.2`; the DSA, DeepSeek-V4 and Step-5 profilers require it) and write their default output under `data/profiling/vllm/<version>/`. A profiler that starts vLLM stops before it measures when the installed `vllm.__version__` is not the selected version's build.
+- Checked-in H200 tables cover `llama2_7b_dense_example`, `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B` under `data/profiling/vllm/v0.10.2/compute/h200/`, `data/profiling/vllm/v0.10.2/other_overhead/h200/`, and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`. `tests/comparison/e2e_gate/` compares Frontier with vLLM on these models.
 
 Lightweight profiling planning, schema, metadata, migration, and validation modules can be imported from the minimal environment. Real GPU profiling entry points require additional packages such as `torch`, and explicit `collective_sim` runs may require optional backend build dependencies.
 
@@ -786,8 +814,9 @@ Practical implication: Frontier intentionally uses a split interface (`param_mem
 - Apply this gate to every critical module under `frontier/`, including scripts that coordinate scheduling, simulation, prediction, transfer, or metrics behavior.
 - When a critical module exceeds 2,000 lines, first inspect the codebase and remove redundant, low-value, dead, or overly defensive code and functions.
 - When the module still exceeds 2,000 lines after that cleanup, document the concrete technical reason, affected behavior, and why the current boundary preserves correctness.
-- For any remaining module above 2,000 lines, perform a design analysis for a functional split into child modules under the appropriate package or `utils/`, then record the proposed boundaries and sequencing before implementation.
+- For any remaining module above 2,000 lines, perform a design analysis for a functional split into child modules under the appropriate package (keeping shared pure-CPU contracts in `frontier/measurement_contracts/` rather than `frontier/profiling/`, and following `docs/general/module-size-exceptions.md` and the local `frontier-calibration` skill), then record the proposed boundaries and sequencing before implementation.
 - `docs/general/module-size-exceptions.md` records the cleanup, boundary reasons, and planned splits for the modules above 2,000 lines that the calibration changes touch.
+- Organize and correct key modules under `frontier/` using the local `frontier-calibration` skill (keeping runtime-shared pure-CPU contracts in `frontier/measurement_contracts/` separate from `frontier/profiling/` implementations, and recording size/boundary rationales in `docs/general/module-size-exceptions.md`).
 - Use solid, plain names that describe the component's ML-system responsibility directly.
 - Prefer established component terms such as `scheduler`, `replica`, `stage`, `expert_parallel`, `transfer`, `attention`, `diagnostics`, and `planner`.
 - Keep module and function names consistent with neighboring code and avoid obscure domain labels or names that imply a broader contract than the implementation provides.
@@ -820,7 +849,7 @@ Start with:
 
 ### Scratch root for heavyweight harnesses
 
-The wall-time scaling sweep (`tests/performance/sim_walltime_scaling/sweep.py`), the MoE-EP baseline replay (`tests/e2e/moe_ep_baseline_replay.py`), and the MoE-EP non-dummy matrix (`tests/e2e/moe_ep_non_dummy_matrix.py`) write large intermediate outputs under one shared scratch root, resolved by `tests/scratch_root.py`. The historical default is `/data/ycfeng/tmp`. On any other machine, set `FRONTIER_TMP_ROOT` to an absolute, writable directory before running those harnesses or their unit tests:
+The wall-time scaling sweep (`tests/performance/sim_walltime_scaling/sweep.py`), the MoE-EP baseline replay (`tests/e2e/moe_ep_baseline_replay.py`), and the MoE-EP non-dummy matrix (`tests/e2e/moe_ep_non_dummy_matrix.py`) write large intermediate outputs under one shared scratch root, resolved by `tests/scratch_root.py`. Its built-in default is a path of the original development host. On any other machine, set `FRONTIER_TMP_ROOT` to an absolute, writable directory before running those harnesses or their unit tests:
 
 ```bash
 export FRONTIER_TMP_ROOT=/path/to/large/scratch
@@ -830,7 +859,7 @@ export FRONTIER_TMP_ROOT=/path/to/large/scratch
 
 ### Pinned Reference checkout for PD-AF parity
 
-The PD-AF parity harness (`tests/e2e/pd_af_parity/`) and `tests/integration/test_pdaf_reference_lifecycle_observer.py` compare the current branch against a pinned, read-only Reference checkout whose git HEAD and source hashes are asserted at runtime. Its location is resolved by `tests/e2e/pd_af_parity/reference_repo_root.py`, with the historical default `/data/ycfeng/stepfun-performance-optimization/Frontier/worktrees/ref-afd-readonly`. If your checkout lives elsewhere, point `FRONTIER_PDAF_REFERENCE_REPO_ROOT` at it (absolute path). The value is canonicalized (symlinks and `..` resolved) so the sidecar, the integration driver, and the harness compare the same string. Only the location is configurable; the pinned identity checks are unchanged, so the tests still require a checkout at the pinned commit. `reference_observer_bootstrap.py` carries its own copy of the resolver because it runs under a Reference-only `PYTHONPATH`.
+The PD-AF parity harness (`tests/e2e/pd_af_parity/`) and `tests/integration/test_pdaf_reference_lifecycle_observer.py` compare the current branch against a pinned, read-only Reference checkout whose git HEAD and source hashes are asserted at runtime. Its location is resolved by `tests/e2e/pd_af_parity/reference_repo_root.py`, whose built-in default is a path of the original development host. If your checkout lives elsewhere, point `FRONTIER_PDAF_REFERENCE_REPO_ROOT` at it (absolute path). The value is canonicalized (symlinks and `..` resolved) so the sidecar, the integration driver, and the harness compare the same string. Only the location is configurable; the pinned identity checks are unchanged, so the tests still require a checkout at the pinned commit. `reference_observer_bootstrap.py` carries its own copy of the resolver because it runs under a Reference-only `PYTHONPATH`.
 
 ## Contributing
 
@@ -853,5 +882,6 @@ These checked-in docs are useful follow-up references:
 - `examples/README.md` - runnable example catalog
 - `frontier/profiling/README.md` - profiling workflow details
 - `docs/profiling/ROCM_MI355X.md` - ROCm / MI355X profiling runbook
+- `docs/general/vllm-v0.10.2.md`, `docs/general/vllm-v0.28.0.md`, `docs/general/vllm-step-5-preview.md` - behavior, measured data and limits of each simulated vLLM version
 - `docs/general/module-size-exceptions.md` - modules above 2,000 lines, their boundary reasons, and planned splits
 - `tests/comparison/e2e_gate/README.md` - Frontier vs vLLM accuracy gate

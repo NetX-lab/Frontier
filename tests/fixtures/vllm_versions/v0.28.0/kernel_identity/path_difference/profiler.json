@@ -1,0 +1,53 @@
+{
+  "schema": "frontier.kernel_identity_observations.v1",
+  "vllm_version": "v0.28.0",
+  "collector": "profiler",
+  "metadata": {
+    "fixture": "path_difference",
+    "trace_status": "synthetic"
+  },
+  "observations": [
+    {
+      "model": "llama3.1-8b",
+      "layout": {
+        "tp": 1,
+        "ep": 1
+      },
+      "rank": 0,
+      "execution_form": "FULL_GRAPH_DECODE",
+      "step_kind": "decode",
+      "shape": {
+        "bucket": "path_b1",
+        "tokens": 1
+      },
+      "family": "linear_op",
+      "operator": "linear_projection",
+      "priced_scope": "linear_projection",
+      "layer": 0,
+      "kernel": {
+        "name": "compiled_linear",
+        "launch_count": 1,
+        "kind": "compute"
+      },
+      "ownership": {
+        "status": "proven",
+        "source": "capture_record",
+        "capture_record_id": "path_difference-capture",
+        "clone_node_id": 1000
+      },
+      "evidence": {
+        "trace_file": {
+          "path": "path_difference/profiler.trace.json.gz",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000001"
+        },
+        "event_ids": [
+          "profiler-kernel-0"
+        ],
+        "capture_record": {
+          "path": "path_difference/profiler.capture.json",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000065"
+        }
+      }
+    }
+  ]
+}

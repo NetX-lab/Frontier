@@ -24,7 +24,7 @@ deployment (`--prefill-device`, `--decode-attn-device`, `--decode-ffn-device`,
 `--attn-tp-sizes`, `--moe-tp-sizes`, `--moe-ep-sizes`). It sources the same
 missing helper.
 
-The scripts profile model architecture components rather than deployment topology. Each run records data for one hardware label and writes canonical CSV files under `data/profiling/compute/<device>/<model>/`.
+The scripts profile model architecture components rather than deployment topology. Each run records data for one hardware label and writes canonical CSV files under `data/profiling/vllm/<version>/compute/<device>/<model>/`.
 
 ## Important: Single-Device-Type Profiling
 
@@ -129,7 +129,7 @@ CUDA_VISIBLE_DEVICES=0 bash frontier/profiling/example/test_profiling_moe.sh \
 All release-facing profiling scripts write CSV files under one canonical compute schema:
 
 ```text
-data/profiling/compute/<device>/<model>/
+data/profiling/vllm/<version>/compute/<device>/<model>/
 ├── attention.csv
 ├── attention_kernel_only.csv
 ├── attention_mixed.csv
@@ -143,9 +143,9 @@ data/profiling/compute/<device>/<model>/
 
 The exact file set depends on the selected operator and profiling mode. For example:
 
-- `data/profiling/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv`
-- `data/profiling/compute/rtx_pro_6000/qwen2_dense_test/attention_true_mixed.csv`
-- `data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv`
+- `data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/linear_op.csv`
+- `data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/qwen2_dense_test/attention_true_mixed.csv`
+- `data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv`
 
 ## Dense Model Workflow
 
@@ -237,11 +237,11 @@ Use the training scripts in `frontier/training/example/` (for example `train_moe
 
 ### Qwen3 MoE uniform top-k training example
 
-When MoE rows were profiled with `--routing-runtime-path uniform_topk`, train with the same routing path; prefill-hot rows require `gating_runtime_context=prefill_hot` during training. The checked-in `data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv` holds such rows:
+When MoE rows were profiled with `--routing-runtime-path uniform_topk`, train with the same routing path; prefill-hot rows require `gating_runtime_context=prefill_hot` during training. The checked-in `data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv` holds such rows:
 
 ```bash
 bash frontier/training/example/train_moe_models.sh \
-  --dataset_path data/profiling/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv \
+  --dataset_path data/profiling/vllm/v0.10.2/compute/rtx_pro_6000/Qwen3-30B-A3B-tiny/moe.csv \
   --model_name Qwen3-30B-A3B-tiny \
   --device rtx_pro_6000 \
   --moe_tensor_parallel_size 1 \
