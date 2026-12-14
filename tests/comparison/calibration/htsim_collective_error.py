@@ -405,7 +405,7 @@ def summarize(results, error_target: float):
             zip(OPERATION_KEY, key), rows=len(rows), priced=len(signed), unpriced=len(rows)-len(signed),
             median_relative_error=median(signed) if signed else "", median_abs_relative_error=median(errors) if errors else "",
             max_abs_relative_error=max(errors, default=""), rows_within_target=within, share_within_target=within / len(rows),
-            median_within_target=bool(errors) and median(errors) <= error_target,
+            median_within_target=len(errors) == len(rows) and median(errors) <= error_target,
             every_row_within_target=within == len(rows),
         ))
     return operations

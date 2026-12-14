@@ -125,6 +125,30 @@ def test_refused_cross_server_row_stays_in_the_gate():
     assert (op["rows"], op["unpriced"], op["rows_within_target"], op["share_within_target"], op["every_row_within_target"]) == (2, 1, 1, .5, False)
 
 
+def test_summarize_operations_median_count_excludes_partial_and_unpriced_groups():
+    base = dict(version="v0.28.0", network_device="h800_dgx", gate_slice="t27", split="held-out",
+                group="ep", group_size=16, cuda_graph=True, lanes="equal", method="predict_ranked_collective")
+    results = [
+        dict(base, op="cpu_all_reduce", method="", priced=False, gate_relative_error=""),
+        dict(base, op="all_gatherv", priced=True, gate_relative_error=0.02),
+        *[dict(base, op="all_gatherv", priced=False, gate_relative_error="") for _ in range(9)],
+        *[dict(base, op="all_reduce", priced=False, gate_relative_error="") for _ in range(2)],
+        dict(base, op="reduce_scatterv", priced=True, gate_relative_error=0.02),
+        dict(base, op="reduce_scatterv", priced=True, gate_relative_error=0.06),
+    ]
+    operations = summarize(results, 0.10)
+    by_op = {op["op"]: op for op in operations}
+    assert set(by_op) == {"all_gatherv", "all_reduce", "reduce_scatterv"}
+    assert by_op["all_gatherv"]["share_within_target"] == 0.1
+    assert by_op["all_gatherv"]["median_abs_relative_error"] == 0.02
+    assert by_op["all_gatherv"]["median_within_target"] is False
+    assert by_op["all_reduce"]["median_abs_relative_error"] == ""
+    assert by_op["all_reduce"]["median_within_target"] is False
+    assert by_op["reduce_scatterv"]["median_abs_relative_error"] == pytest.approx(0.04)
+    assert by_op["reduce_scatterv"]["median_within_target"] is True
+    assert sum(op["median_within_target"] for op in operations) == 1
+
+
 def test_pod_layout_comes_from_the_cluster_materializer(tmp_path):
     config = pod_config(CollectiveSimCCBackendConfig(runner_out_dir=str(tmp_path)), (8, 4), "h200_dgx")
     assert (config.cluster_servers, config.cluster_gpus_per_server, config.parallel_tp,
