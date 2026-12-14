@@ -1,6 +1,8 @@
 import copy
 import hashlib
 import json
+import logging
+from functools import cached_property
 import os
 import pickle
 from contextlib import contextmanager, nullcontext
@@ -232,22 +234,22 @@ def _get_operator_spec_by_name(family, op_name: str) -> OperatorSpec:
 class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseExecutionTimePredictor):
     _llama_none_boundaries = False
 
-    @staticmethod
-    def _dense_attention_cache_write_op_name() -> str:
+    @cached_property
+    def _dense_attention_cache_write_op_name(self) -> str:
         return get_enabled_predictor_metric_name_by_role(
             DENSE_ATTENTION_FAMILY,
             AttentionOperatorRole.CACHE_WRITE,
         )
 
-    @staticmethod
-    def _dense_attention_prefill_op_name() -> str:
+    @cached_property
+    def _dense_attention_prefill_op_name(self) -> str:
         return get_enabled_predictor_metric_name_by_role(
             DENSE_ATTENTION_FAMILY,
             AttentionOperatorRole.PREFILL_KERNEL,
         )
 
-    @staticmethod
-    def _dense_attention_decode_op_name() -> str:
+    @cached_property
+    def _dense_attention_decode_op_name(self) -> str:
         return get_enabled_predictor_metric_name_by_role(
             DENSE_ATTENTION_FAMILY,
             AttentionOperatorRole.DECODE_KERNEL,
@@ -3306,7 +3308,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                     "attn_pre_proj",
                     "attn_post_proj",
                     "attn_rope",
-                    self._dense_attention_cache_write_op_name(),
+                    self._dense_attention_cache_write_op_name,
                 ]
             )
 
@@ -3569,8 +3571,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             )
         )
 
-        for needed, name in ((need_prefill, self._dense_attention_prefill_op_name()),
-                             (need_decode, self._dense_attention_decode_op_name())):
+        for needed, name in ((need_prefill, self._dense_attention_prefill_op_name),
+                             (need_decode, self._dense_attention_decode_op_name)):
             if needed and name in self._models:
                 model = self._models[name]
                 features = model._frontier_feature_names
@@ -3712,7 +3714,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             "attn_pre_proj",
             "attn_post_proj",
             "attn_rope",
-            self._dense_attention_cache_write_op_name(),
+            self._dense_attention_cache_write_op_name,
         ]:
             return self._cluster_type in [
                 ClusterType.PREFILL,
@@ -3729,7 +3731,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 ClusterType.MONOLITHIC,
             ]
 
-        if operation == self._dense_attention_prefill_op_name():
+        if operation == self._dense_attention_prefill_op_name:
             # PDD DECODE executes speculative verify with the same measured
             # prefill-style attention kernel. PD-AF DECODE_ATTN remains
             # unsupported because speculative decoding is not a PD-AF release path.
@@ -3739,7 +3741,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 ClusterType.MONOLITHIC,
             ]
 
-        if operation == self._dense_attention_decode_op_name():
+        if operation == self._dense_attention_decode_op_name:
             return self._cluster_type in [
                 ClusterType.DECODE_ATTN,
                 ClusterType.DECODE,
@@ -4682,10 +4684,14 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             raise ValueError(error_msg)
 
         # Log the valid prediction for debugging
-        logger.debug(
-            f"[EXEC_TIME_VALID] {operation_name}: {value:.6f}ms "
-            f"(batch_id={batch.id}, tokens={batch.num_tokens})"
-        )
+        if logger.isEnabledFor(logging.DEBUG):
+            logger.debug(
+                "[EXEC_TIME_VALID] %s: %.6fms (batch_id=%s, tokens=%s)",
+                operation_name,
+                value,
+                batch.id,
+                batch.num_tokens,
+            )
 
         return value
 
@@ -4943,7 +4949,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         return self._operator_costs.time_ms("attn_rope", effective_tokens)
 
     def _get_attention_kv_cache_save_execution_time(self, batch: Batch) -> float:
-        cache_write_op_name = self._dense_attention_cache_write_op_name()
+        cache_write_op_name = self._dense_attention_cache_write_op_name
         if not self._supports_operation(cache_write_op_name):
             raise ValueError(
                 f"attention kv cache save operation not supported for cluster {self._cluster_type}"
@@ -5018,7 +5024,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         if work.query_tokens and self._cluster_type != ClusterType.MONOLITHIC:
             # Outside co-location, normal decode beside speculative verify is priced as decode alone.
             work = replace(work, query_tokens=0)
-        name = self._dense_attention_decode_op_name()
+        name = self._dense_attention_decode_op_name
         if work.query_tokens and not self._operator_costs.has_operator(name):
             raise ValueError("Profile mixed prefill+decode rows and provide the merged attention profiling data via atten_input_file.")
         try:
@@ -5040,7 +5046,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         work = work if work is not None else attention_work_of_batch(batch)
         if not work.prefill_requests:
             return 0.0
-        return self._dense_attention_kernel_time(self._dense_attention_prefill_op_name(), work)
+        return self._dense_attention_kernel_time(self._dense_attention_prefill_op_name, work)
 
     def _get_spec_decode_method_proposer_overhead_ms(self, method_name: str) -> float:
         replica_config = getattr(self, "_replica_config", None)
@@ -5877,9 +5883,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         )
 
         # Get individual operation times for detailed tracing
-        prefill_op_name = self._dense_attention_prefill_op_name()
-        decode_op_name = self._dense_attention_decode_op_name()
-        cache_write_op_name = self._dense_attention_cache_write_op_name()
+        prefill_op_name = self._dense_attention_prefill_op_name
+        decode_op_name = self._dense_attention_decode_op_name
         work = attention_work_of_batch(batch)
         hybrid = self._should_use_hybrid_attention_measurement_for_spec_piecewise(batch)
         # In piecewise mode only a prefill kernel containing speculative verify work uses event time.
@@ -5912,13 +5917,33 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         # Architecture-profile attention extras are 0.0 when not declared by the profile.
         attn_inter_norm_time = 0.0
         attn_wq_proj_time = 0.0
-        if "attn_inter_norm" in self._get_predictor_attention_extra_ops():
+        has_attn_inter_norm = (
+            "attn_inter_norm" in self._get_predictor_attention_extra_ops()
+        )
+        if has_attn_inter_norm:
             attn_inter_norm_time = self._get_attn_inter_norm_execution_time(batch)
             attn_wq_proj_time = self._get_attn_wq_proj_execution_time(batch)
+
+        attention_time = AttentionTime(
+            attention_prefill_execution_time=attn_prefill_time,
+            attention_decode_execution_time=attn_decode_time,
+            attention_layer_pre_proj_execution_time=attn_pre_proj_time,
+            attention_layer_post_proj_execution_time=attn_post_proj_time,
+            attention_rope_execution_time=attn_rope_time,
+            attention_kv_cache_save_execution_time=attn_kv_cache_save_time,
+            attention_kv_cache_extract_execution_time=attn_kv_cache_extract_time + kv_send_slowdown_time,
+            attn_norm_time=attn_norm_time,
+            # Architecture-profile attention extras are 0.0 when absent.
+            attn_inter_norm_time=attn_inter_norm_time,
+            attn_wq_proj_time=attn_wq_proj_time,
+        )
+        if not logger.isEnabledFor(logging.INFO):
+            return attention_time
 
         # Operation-level tracing for attention operations
         # This enables comparison with real vLLM operation-level GPU execution traces
         # Refactored to use dynamic cluster_type.name instead of if/elif branching
+        cache_write_op_name = self._dense_attention_cache_write_op_name
         cluster_name = cluster_type.name
         batch_input_lens = [req.num_prefill_tokens for req in batch.requests]
 
@@ -5976,7 +6001,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         )
 
         # Architecture-profile attention extra operation tracing.
-        if "attn_inter_norm" in self._get_predictor_attention_extra_ops():
+        if has_attn_inter_norm:
             logger.info(
                 f"[OP-TRACE][{cluster_name}][ATTENTION][attn_inter_norm] batch_id={batch.id}, layer_id={layer_id}, "
                 f"predicted_time_ms={attn_inter_norm_time:.6f}"
@@ -6005,19 +6030,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             f"total_attention_time_ms={total_attention_time:.6f}"
         )
 
-        return AttentionTime(
-            attention_prefill_execution_time=attn_prefill_time,
-            attention_decode_execution_time=attn_decode_time,
-            attention_layer_pre_proj_execution_time=attn_pre_proj_time,
-            attention_layer_post_proj_execution_time=attn_post_proj_time,
-            attention_rope_execution_time=attn_rope_time,
-            attention_kv_cache_save_execution_time=attn_kv_cache_save_time,
-            attention_kv_cache_extract_execution_time=attn_kv_cache_extract_time + kv_send_slowdown_time,
-            attn_norm_time=attn_norm_time,
-            # Architecture-profile attention extras are 0.0 when absent.
-            attn_inter_norm_time=attn_inter_norm_time,
-            attn_wq_proj_time=attn_wq_proj_time,
-        )
+        return attention_time
 
     def predict_mlp_layer_time(
         self, batch: Batch, layer_id: int, cluster_type: ClusterType
@@ -6707,17 +6720,17 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             "attn_rope", attn_rope_time, self._cluster_type
         )
         attn_kv_save_time = adjust_compute_time(
-            self._dense_attention_cache_write_op_name(),
+            self._dense_attention_cache_write_op_name,
             attn_kv_save_time,
             self._cluster_type,
         )
         attn_decode_time = adjust_compute_time(
-            self._dense_attention_decode_op_name(),
+            self._dense_attention_decode_op_name,
             attn_decode_time,
             self._cluster_type,
         )
         attn_prefill_time = adjust_compute_time(
-            self._dense_attention_prefill_op_name(),
+            self._dense_attention_prefill_op_name,
             attn_prefill_time,
             self._cluster_type,
         )
