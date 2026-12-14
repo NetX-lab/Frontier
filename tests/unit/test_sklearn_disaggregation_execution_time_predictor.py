@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -1277,3 +1278,36 @@ def test_the_last_pipeline_stage_sends_nothing(stage_id, sends):
     comm = predictor._get_communication_time(object(), stage_id, ClusterType.PREFILL, include_attention=False)
     assert comm.pipeline_parallel_time == (1.5 if sends else 0.0)
     assert stages == ([stage_id] if sends else [])
+
+
+@pytest.mark.parametrize("role", [ClusterType.PREFILL, ClusterType.DECODE])
+def test_pdd_attention_only_stage_keeps_owner_and_layer_ids(role, caplog):
+    predictor = _dummy_predictor(BaseModelConfig.create_from_name("Qwen3-30B-A3B-tiny"))
+    predictor._cluster_type = role
+    predictor._enable_dummy_mode = False
+    calls = []
+
+    def price(_predict, _batch, _stage, _role, layer_id, *args, include_stage_owned):
+        calls.append((layer_id, include_stage_owned))
+        timing = predictor._get_zero_decode_ffn_ep_barrier_execution_time(1)
+        timing._overhead_time.schedule_time = 1.0 if include_stage_owned else 0.0
+        timing._attention_time.attention_rope_execution_time = 0.25
+        return timing
+
+    predictor._predict_layer_with_kernel_gap = price
+
+    def stage(level):
+        for module in ("sklearn_execution_time_predictor", "sklearn_disaggregation_execution_time_predictor"):
+            caplog.set_level(level, logger=f"frontier.execution_time_predictor.{module}")
+        return predictor.predict_stage_execution_time(
+            MagicMock(), 0, role, layer_id=1, num_layers=4, include_ffn=False,
+        )
+
+    expected = stage(logging.INFO)
+    assert calls == [(1, True), (2, False), (3, False), (4, False)]
+    calls.clear()
+    actual = stage(logging.WARNING)
+    assert calls == [(1, True), (2, False)]
+    assert actual.global_layer_ids == expected.global_layer_ids == (1, 2, 3, 4)
+    assert actual.model_time_ms == expected.model_time_ms
+    assert [layer.schedule_time for layer in actual.layer_execution_times] == [1.0, 0.0, 0.0, 0.0]

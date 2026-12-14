@@ -1,8 +1,9 @@
+import logging
 from typing import Any, Dict, List, Optional, Union, TYPE_CHECKING
 from frontier.moe_routing_policy import WorkloadDistributionType, resolve_routing_count_policy, validate_position_routing_geometry
 from dataclasses import dataclass, field
 from frontier.logger import init_logger
-from frontier.attention.families import STEP5_ATTENTION_FAMILY
+from frontier.attention.families import DENSE_ATTENTION_FAMILY, STEP5_ATTENTION_FAMILY
 from frontier.model_architectures import (
     ModelArchitectureProfile,
     ResidualAddPolicy,
@@ -30,6 +31,7 @@ from frontier.entities.time_components import (
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import (
     SklearnMoEExecutionTimePredictor,
 )
+from frontier.execution_time_predictor.sklearn_execution_time_predictor import logger as attention_logger
 from frontier.operators.families import get_comm_operator
 from frontier.operators.spec import CommPayloadContext
 from frontier.operators.sequence_parallel_moe import source_tp_operator_times
@@ -1434,6 +1436,22 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
                 include_moe, include_ffn, include_attention,
             ).finalized_copy()
             return self._assemble_stage([timing] * num_layers, first_layer_id=layer_id)
+        # An attention-only PDD stage owns its overhead on the first layer.
+        # Price a separate non-owner once when all later layers have the same work.
+        predictions = num_layers
+        if (
+            num_layers > 2
+            and include_ffn is False
+            and include_attention is True
+            and include_moe is None
+            and cluster_type in (ClusterType.PREFILL, ClusterType.DECODE)
+            and self._model_config.is_moe
+            and not self._enable_dummy_mode
+            and not logger.isEnabledFor(logging.DEBUG)
+            and not attention_logger.isEnabledFor(logging.INFO)
+            and self._can_reuse_attention_only_layers(cluster_type, layer_id, num_layers)
+        ):
+            predictions = 2
         layers = [
             self._predict_layer_with_kernel_gap(
                 self._predict_disaggregated_layer_execution_time,
@@ -1441,9 +1459,28 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
                 include_moe, include_ffn, include_attention,
                 include_stage_owned=offset == 0,
             )
-            for offset in range(num_layers)
+            for offset in range(predictions)
         ]
+        if predictions < num_layers:
+            layers[1:] = [layers[1].finalized_copy()] * (num_layers - 1)
         return self._assemble_stage(layers, first_layer_id=layer_id)
+
+    def _can_reuse_attention_only_layers(
+        self, cluster_type: ClusterType, first: int, count: int,
+    ) -> bool:
+        if self._cluster_type != cluster_type or self._llama_none_boundaries:
+            return False
+        replica = self._get_cluster_replica_config(cluster_type)
+        if replica.model_config is not self._model_config:
+            return False
+        # Sequence-parallel collectives can depend on the layer's expert layout.
+        if self._get_model_architecture_profile().replicate_shared_expert_in_sequence_parallel:
+            return False
+        spec = self._model_config.get_layer_attention_spec(first)
+        return spec.family_id == DENSE_ATTENTION_FAMILY.family_id and all(
+            other.family_id == spec.family_id and other.variant_id == spec.variant_id
+            for other in self._model_config.get_layer_attention_specs()[first + 1:first + count]
+        )
 
     def _predict_disaggregated_layer_execution_time(
         self,
