@@ -7,11 +7,11 @@ from frontier.cc_backend.backends import simai_cc_backend as simai
 from frontier.types import CCBackendType, ClusterType
 
 
-def create():
+def create(devices=8):
     return CCBackendFactory.create(
         backend_type=CCBackendType.SIMAI, config=SimAICCBackendConfig(),
         cluster_type=ClusterType.MONOLITHIC, device_type="h800",
-        network_device="h800_dgx", num_devices=8,
+        network_device="h800_dgx", num_devices=devices,
     )
 
 
@@ -31,10 +31,10 @@ def test_simai_payloads_and_scope(monkeypatch):
     monkeypatch.setattr(simai, "_BINARY", simai.Path(simai.sys.executable))
     monkeypatch.setattr(simai, "_simulate", simulate)
     backend = create()
-    assert backend.predict_allreduce(64, 2, cuda_graph=False) == 0.25
-    assert backend.predict_allreduce(64, 2, cuda_graph=True) == 0.25
-    assert backend.predict_allgather(64, 4) == 0.25
-    assert backend.predict_reduce_scatter(64, 8) == 0.25
+    assert backend.predict_allreduce(8192, 2, cuda_graph=False) == 0.25
+    assert backend.predict_allreduce(8192, 2, cuda_graph=True) == 0.25
+    assert backend.predict_allgather(2048, 4) == 0.25
+    assert backend.predict_reduce_scatter(8192, 8) == 0.25
     assert backend.predict_allgather(64, 1) == 0
     assert backend.predict_allgather(0, 2) == 0
     with pytest.raises(NotImplementedError):
@@ -45,7 +45,17 @@ def test_simai_payloads_and_scope(monkeypatch):
         backend.predict_reduce_scatter(65, 8)
     with pytest.raises(ValueError):
         backend.predict_allgather(4, 16)
-    assert calls == [("ALLREDUCE", 2, 64), ("ALLGATHER", 4, 256), ("REDUCESCATTER", 8, 64)]
+    for domain in ("ATTN_DP", "MLP_TP"):
+        with pytest.raises(NotImplementedError):
+            backend.predict_allgather(0, 2, comm_domain=domain)
+    with pytest.raises(NotImplementedError):
+        create(16)
+    with pytest.raises(NotImplementedError):
+        backend.predict_allgather(0, 6)
+    for size in (8, 4095, 4097, 4104):
+        with pytest.raises(ValueError, match="ring stripes"):
+            backend.predict_allreduce(size, 8, cuda_graph=False)
+    assert calls == [("ALLREDUCE", 2, 8192), ("ALLGATHER", 4, 8192), ("REDUCESCATTER", 8, 8192)]
 
 
 @pytest.mark.parametrize("value", ["nan", "0", "-1", "inf", "12.5"])

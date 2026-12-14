@@ -10,12 +10,15 @@ from tempfile import TemporaryDirectory
 
 from frontier.cc_backend.base_cc_backend import BaseCCBackend
 from frontier.cc_backend.cc_backend_factory import CCBackendFactory
+from frontier.cc_backend.cc_backend_config import COLLECTIVE_DOMAIN_LABELS
 from frontier.logger import init_logger
 from frontier.types import CCBackendType
 
 logger = init_logger(__name__)
 _ROOT = Path(__file__).resolve().with_name("simai")
 _INPUTS = _ROOT / "astra-sim-alibabacloud" / "inputs"
+# Workload.cc rounds every positive forward message below 4 KiB up to 4 KiB.
+_MIN_FORWARD_BYTES = 4096
 _BINARY = _ROOT / "bin" / "SimAI_simulator"
 # SimAI topology generator arguments for an H800 DGX rail.
 _H800_LINKS = ("-gt", "H800", "-bw", "200Gbps", "-nvbw", "1600Gbps")
@@ -81,6 +84,8 @@ class SimAICCBackend(BaseCCBackend):
         super().__init__(**kwargs)
         if self.device_type != "h800" or self.network_device != "h800_dgx":
             raise ValueError("SimAI requires device h800 and network_device h800_dgx")
+        if self.num_devices > 8:
+            raise NotImplementedError("SimAI requires one H800 node per replica")
         if not _BINARY.is_file() or not os.access(_BINARY, os.X_OK):
             raise FileNotFoundError(
                 "SimAI binary missing. Initialize the simai submodule with SimCCL "
@@ -95,13 +100,21 @@ class SimAICCBackend(BaseCCBackend):
         if ranks > self.num_devices:
             raise ValueError("SimAI group exceeds the configured number of devices")
         self._validate_data_size(size)
+        if domain is not None and COLLECTIVE_DOMAIN_LABELS.get(domain) != "tp":
+            raise NotImplementedError(f"SimAI does not support communication domain {domain!r}")
+        if ranks not in (1, 2, 4, 8):
+            raise NotImplementedError("SimAI supports only single-node TP2, TP4 and TP8")
         if ranks == 1 or size == 0:
             return 0.0
-        if domain not in (None, "ATTN_TP", "MLP_TP", "MOE_TP", "TP") or ranks not in (2, 4, 8):
-            raise NotImplementedError("SimAI supports only single-node TP2, TP4 and TP8")
         if operation == "REDUCESCATTER" and size % ranks:
             raise ValueError("SimAI ReduceScatter requires equal output shards")
         total = size * ranks if operation == "ALLGATHER" else size
+        # The pinned SimCCL local ring divides by both ranks and channels.
+        if total < _MIN_FORWARD_BYTES or total % (ranks * ranks):
+            raise ValueError(
+                f"SimAI requires at least {_MIN_FORWARD_BYTES} total bytes and "
+                f"equal ring stripes (a multiple of {ranks * ranks} bytes)"
+            )
         key = operation, ranks, total
         if key not in self._durations:
             duration = _simulate(*key)
