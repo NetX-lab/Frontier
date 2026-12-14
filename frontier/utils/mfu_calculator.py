@@ -1,3 +1,5 @@
+from functools import cached_property
+
 from frontier.config import ReplicaConfig
 from frontier.config.device_sku_config import OPERATIONS_PER_SECOND_PER_TFLOPS
 from frontier.entities import BatchStage
@@ -19,14 +21,16 @@ class MFUCalculator:
             self._replica_config.device_config.fp16_tflops * OPERATIONS_PER_SECOND_PER_TFLOPS
         )
 
+    @cached_property
+    def _num_mlp_params_per_device(self) -> int:
+        counter = ParamCounter(self._replica_config, self._cluster_type)
+        return counter.get_num_mlp_parameters_per_device()
+
     def _get_mlp_flops(self, batch_stage: BatchStage) -> float:
-        param_counter = ParamCounter(self._replica_config, self._cluster_type)
-        num_mlp_params_per_device = param_counter.get_num_mlp_parameters_per_device()
         num_tokens = sum(batch_stage.num_tokens)
-        return 2 * num_tokens * num_mlp_params_per_device
+        return 2 * num_tokens * self._num_mlp_params_per_device
 
     def _get_attention_flops(self, batch_stage: BatchStage) -> float:
-        param_counter = ParamCounter(self._replica_config, self._cluster_type)
         model_config = self._replica_config.model_config
 
         num_heads_per_device = (
@@ -34,14 +38,17 @@ class MFUCalculator:
         )
         # Use model_config.get_head_dim() to prioritize explicit head_dim from JSON config
         head_dimension = model_config.get_head_dim()
+        attention_flops_per_token_pair = (
+            4  # for number of ops in attention
+            * self._num_layers_per_device
+            * num_heads_per_device
+            * head_dimension
+        )
 
         total_flops = 0
         for request, num_tokens in zip(batch_stage.requests, batch_stage.num_tokens):
             total_flops += (
-                4  # for number of ops in attention
-                * self._num_layers_per_device
-                * num_heads_per_device
-                * head_dimension
+                attention_flops_per_token_pair
                 * num_tokens  # q length
                 * (num_tokens + request.num_processed_tokens)  # kv length
             )
