@@ -12,3 +12,4 @@ class CCBackendType(BaseIntEnum):
     AICONFIGURATOR = 4  # Internal-only backend excluded from the public release surface
     ASTRA_SIM_ANALYTICAL = 5  # Lightweight ASTRA-Sim analytical backend
     MEASURED = 6  # Interpolated device-time collective measurements
+    SIMAI = 7  # SimAI ns-3 network simulator

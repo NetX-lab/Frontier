@@ -68,6 +68,41 @@ make -j"$(nproc)"
 
 With `collective_sim` selected, all-reduce, all-gather and reduce-scatter use the `nccl_ring` model and all-to-all uses `nccl_pairwise`, each with 8 channels. A prediction ends when the simulated collective has finished. `--collective_sim_cc_backend_config_allreduce_model`, `_allgather_model`, `_reducescatter_model` and `_alltoall_model` select another model, and `--no-collective_sim_cc_backend_config_runner_stop_on_finished` simulates the whole `runner_end_us` window.
 
+For calibrated cross-server H800 collective timings, explicitly select
+`--cc_backend_config_type collective_sim --collective_sim_cc_backend_config_scenario_profile h800_rail --collective_sim_cc_backend_config_nchannels 16`.
+The default 8-channel run has no fitted service term. The 16-channel profile
+covers TP8 with DP2 or DP4 and full-world EP32. It adds the fitted service
+time for positive three-tensor AllGather (also four tensors on DP) and
+single-tensor ReduceScatter. The two-rank grouped planner uses two effective
+channels. Other shapes and empty ranks lack calibration evidence. Check
+`breakdown.service_ms` in the submodule result before interpreting a time
+as calibrated. This profile still exceeds 20% error on some H800 measurements.
+
+The optional `--cc_backend_config_type simai` runs SimAI-Simulation (ns-3) on CPU.
+It supports uniform AllReduce, AllGather and ReduceScatter on a single H800 DGX node
+with TP 2, 4 or 8. It does not simulate grouped or uneven transfers, cross-node
+traffic or CUDA Graph launch savings. Use the sklearn predictor shown below.
+For a nonzero transfer, SimAI needs at least 4096 total bytes and a total
+divisible by the square of the TP size. AllGather takes per-rank input bytes,
+which Frontier multiplies by TP size. Other operations take total input bytes.
+Build with Git, Python 3, CMake and a C++ compiler as a non-root user.
+
+```bash
+module=frontier/cc_backend/backends/simai
+git submodule update --init "$module"
+(cd "$module" && git submodule update --init SimCCL ns-3-alibabacloud && scripts/build_frontier.sh)
+CC_BACKEND=simai DEVICE=h800 ATTN_TP=2 ENABLE_DUMMY_MODE=false \
+MODEL_NAME=llama2_7b_dense_example NUM_REQUESTS=2 PREFILL_TOKENS=32 DECODE_TOKENS=3 \
+DECODE_CUDA_GRAPH_MODE=none bash examples/architecture/co-location/offline/dense_model_basic.sh \
+  --replica_config_network_device h800_dgx --vllm_version v0.10.2 \
+  --random_forrest_execution_time_predictor_config_num_training_job_threads 2
+```
+
+Check for `SimAI ns-3 ALLREDUCE` in the log. Each backend instance reuses the
+first forward communication time for identical operation, rank count and total
+bytes. The pinned simulator runs with PAT disabled. An invalid result stops
+the run. These timings have not been validated for inference accuracy.
+
 htsim also prices a collective whose ranks all sit in one server unless you pass `--collective_sim_cc_backend_config_single_server_price_source measured`. Such a collective then takes its price from the measured tables at `--collective_sim_cc_backend_config_summary_csv_path`, whose default is the `measured` backend's `{profiling_data_dir}/{NETWORK_DEVICE}/summary.csv`. Every collective that crosses servers stays on htsim. Only table rows measured inside one server set these prices. A server here is a node of the role's network device, which also names the default table directory: `--cluster_config_<role>_replica_config_network_device` when the role sets one, otherwise `--replica_config_network_device`; so the table must come from a profiling job that used every GPU of each node: every group in the row's recorded `group_ranks` must sit in one such node, and a row without recorded ranks counts only when it is a TP group that divides a node. A one-server collective that those rows do not cover, such as an all-to-all or a pipeline send, stops the run with an error instead of falling back to htsim.
 
 Use `--cc_backend_config_type analytical` to match the release examples. Use `--cc_backend_config_type astra_sim_analytical` when you intentionally want the ASTRA-Sim-inspired lightweight topology model.
