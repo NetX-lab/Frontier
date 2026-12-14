@@ -1,18 +1,18 @@
 import pytest
 
-from frontier.profiling.attention.attention_input import AttentionInput
-from frontier.profiling.attention.mixed_attention_input import MixedAttentionInput
-from frontier.profiling.attention.true_mixed_batch_input import TrueMixedBatchInput
-from frontier.profiling.utils import (
+from frontier.profiling.attention.standalone.attention_input import AttentionInput
+from frontier.profiling.attention.standalone.mixed_attention_input import MixedAttentionInput
+from frontier.profiling.attention.standalone.true_mixed_batch_input import TrueMixedBatchInput
+from frontier.profiling.attention.standalone.input_grids import (
     get_attention_batch_sizes_to_profile,
     get_attention_input_combinations,
     get_attention_prefill_chunk_sizes_to_profile,
-    get_num_tokens_to_profile,
     get_mixed_prefill_input_combinations,
     get_online_grid_mixed_prefill_input_combinations,
     get_seq_lengths_to_profile,
     get_true_mixed_attention_input_combinations,
 )
+from frontier.profiling.common.token_grids import get_num_tokens_to_profile
 from frontier.profiling.moe.moe_input import get_default_moe_profiling_config
 
 

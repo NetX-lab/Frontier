@@ -72,6 +72,7 @@ def _metadata_predictor(
 ) -> SklearnExecutionTimePredictor:
     predictor = object.__new__(_ConcreteSklearnExecutionTimePredictor)
     predictor._cluster_type = cluster_type
+    predictor._model_config = _model_config()
     predictor._compute_input_file = "compute.csv"
     predictor._attention_input_file = "attention.csv"
     predictor._get_compute_model_names = lambda: ["compute_op"]

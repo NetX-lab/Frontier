@@ -8,6 +8,7 @@ TASK_DIR="${TASK_DIR:-/data/ycfeng/Frontier/task_memory/task_2026-07-01_op_wide_
 STAGE_ROOT="${STAGE_ROOT:-$TASK_DIR/b0_h800_standalone_gating_stage_$(date +%Y%m%d_%H%M%S)}"
 OUTPUT_ROOT="${OUTPUT_ROOT:-$STAGE_ROOT/profiling}"
 DEVICE="${DEVICE:-h800}"
+VLLM_VERSION="${VLLM_VERSION-v0.10.2}"
 NUM_GPUS="${NUM_GPUS:-8}"
 CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
@@ -98,6 +99,7 @@ for method in "${METHOD_ARGS[@]}"; do
     model_slug="${model//[^A-Za-z0-9_]/_}"
     run_logged "moe_${method_slug}_${MOE_GATING_CONTEXT}_${model_slug}" \
       "$PYTHON_BIN" -m frontier.profiling.moe.main \
+        --vllm_version "$VLLM_VERSION" \
         --disable_ray \
         --num_gpus "$NUM_GPUS" \
         --models "$model" \

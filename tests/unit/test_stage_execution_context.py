@@ -603,6 +603,9 @@ def test_normal_stage_end_releases_the_active_parent_ticket() -> None:
         on_stage_end=lambda: stage_end_calls.append(True),
         is_empty=lambda: True,
     )
+    # A PREFILL full-stage lane is not a vLLM DP busy loop, so it owns no
+    # device-forward release hook.
+    cluster_scheduler.get_replica_scheduler = lambda *_args: SimpleNamespace()
 
     batch = Batch(
         0,

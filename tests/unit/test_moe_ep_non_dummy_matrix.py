@@ -2906,7 +2906,7 @@ def test_preflight_classifies_each_case_without_launching(
     def fake_validate_profile_inputs(case, root):
         if case.case_id == blocked_case.case_id:
             raise ValueError("missing required routing profile")
-        return [root / "data/profiling/compute/ready.csv"]
+        return [root / "data/profiling/vllm/v0.10.2/compute/ready.csv"]
 
     monkeypatch.setattr(
         "tests.e2e.moe_ep_non_dummy_matrix.validate_profile_inputs",
@@ -2925,7 +2925,7 @@ def test_preflight_classifies_each_case_without_launching(
     ]
     assert rows[0]["status"] == "READY"
     assert rows[0]["required_profile_paths"] == [
-        str(REPO_ROOT / "data/profiling/compute/ready.csv")
+        str(REPO_ROOT / "data/profiling/vllm/v0.10.2/compute/ready.csv")
     ]
     assert rows[0]["command"].startswith("bash ")
     assert rows[1]["status"] == "BLOCKED"

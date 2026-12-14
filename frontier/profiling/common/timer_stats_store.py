@@ -1,7 +1,7 @@
 import numpy as np
 
-from frontier.profiling.utils import ProfileMethod, normalize_profile_method
-from frontier.profiling.utils.singleton import Singleton
+from frontier.profiling.common.profile_method import ProfileMethod, normalize_profile_method
+from frontier.profiling.common.singleton import Singleton
 
 
 class TimerStatsStore(metaclass=Singleton):

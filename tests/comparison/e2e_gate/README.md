@@ -60,7 +60,7 @@ Each ground-truth run in `artifacts.json` records the following:
 | `artifacts.json` | Frontier and vLLM-BS identities, instrumentation diffs and overlay patches, ground-truth runs, profiling tables (current and k1d/k1e), CPU-overhead tables with their producer recipes, predictor-cache identities |
 | `cases/published_readings.json` | the published reading of every claimed cell: verdict, each gated metric or mode pool with its relative error and status (a pool also with its request count), routing, coverage, and for DP x PP cells each run's mode windows, the mode outcome, reference modes and whole-cell errors |
 | `fixtures/c1_qps2`, `fixtures/c3_qps2` | normalized rows of a co-location cell and of a PDD cell, each with two pooled vLLM runs |
-| `fixtures/c6_qps0.75_drain` | normalized rows of a DP x PP cell: three vLLM runs, five ensemble members, a gated in_phase pool and two reference modes without pairs |
+| `fixtures/c6_qps0.75_drain` | normalized rows of a DP x PP cell: three vLLM runs, five ensemble members, a gated split pool and two reference modes without pairs |
 | `fixtures/cpu_probe_c1` | a 100-step slice of a C1 CPU-probe run's engine and stage logs and the producer's CSVs for it |
 
 ## Metric contract

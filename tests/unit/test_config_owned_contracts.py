@@ -1,5 +1,7 @@
 """Constructor-owned configuration fields and registry metadata contracts."""
 
+from copy import deepcopy
+import sys
 from unittest.mock import Mock, call
 
 import pytest
@@ -16,6 +18,8 @@ from frontier.config.config import (
     VllmV1SchedulerConfig,
 )
 from frontier.config.model_config import BaseModelConfig
+from frontier.config.flat_dataclass import create_flat_dataclass
+from frontier.config.utils import dataclass_to_dict
 from frontier.operators.typed_contracts import validate_typed_operator_metadata
 
 
@@ -135,3 +139,27 @@ def test_typed_metadata_retains_external_profile_validation():
             expected_metadata=metadata,
             architecture_profile=object(),
         )
+
+
+@pytest.mark.parametrize("flag,expected", [
+    (None, False),
+    ("--vllm_v1_scheduler_config_async_scheduling", True),
+    ("--no-vllm_v1_scheduler_config_async_scheduling", False),
+])
+def test_async_scheduling_round_trips_through_the_cli(flag, expected, monkeypatch):
+    flat = create_flat_dataclass(SimulationConfig)
+    argv = ["frontier.main", "--replica_scheduler_config_type", "vllm_v1"]
+    if flag is not None:
+        argv.append(flag)
+    monkeypatch.setattr(sys, "argv", argv)
+    simulation = flat.create_from_cli_args().reconstruct_original_dataclass()
+    config = simulation.cluster_config.replica_scheduler_config
+    assert config.async_scheduling is expected
+    assert deepcopy(config) == config
+    assert dataclass_to_dict(config)["async_scheduling"] is expected
+
+
+@pytest.mark.parametrize("value", [None, 0, 1, 2, "true"])
+def test_async_scheduling_rejects_non_boolean_values(value):
+    with pytest.raises(ValueError, match="async_scheduling must be a boolean"):
+        VllmV1SchedulerConfig(async_scheduling=value)

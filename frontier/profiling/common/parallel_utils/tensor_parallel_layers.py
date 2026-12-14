@@ -6,7 +6,6 @@
 # repo: https://github.com/pytorch/pytorch
 """Tensor parallel layers for profiling."""
 
-import os
 from typing import Optional, Tuple
 
 import torch
@@ -16,6 +15,15 @@ from torch.nn.parameter import Parameter
 
 from frontier.config import PrecisionType, get_quantization_manager
 from frontier.profiling.common.cuda_timer import CudaTimer
+from frontier.profiling.common.fp8_execution_mode import (
+    get_fp8_gemm_executed_provider,
+    is_memory_estimation_surrogate_active,
+)
+from frontier.profiling.common.parallel_utils.fp8_block_linear import (
+    Fp8LinearMethodKernel,
+)
+
+LEGACY_BLOCK_FP8_OP_NAME = "apply_w8a8_block_fp8_linear"
 from frontier.profiling.common.parallel_utils.parallel_state import (
     get_tensor_model_parallel_rank,
     get_tensor_model_parallel_world_size,
@@ -33,7 +41,6 @@ from frontier.profiling.common.parallel_utils.tensor_parallel_utils import (
 
 HAS_VLLM_GEMM = False
 dispatch_unquantized_gemm = None
-_VLLM_GEMM_IMPORT_ERROR = None
 
 HAS_VLLM_FP8 = False
 vllm_ops = None
@@ -43,7 +50,6 @@ Fp8LinearOp = None
 cutlass_block_fp8_supported = None
 should_use_deepgemm_for_fp8_linear = None
 current_platform = None
-_VLLM_FP8_IMPORT_ERROR = None
 
 
 _MODEL_PARALLEL_ATTRIBUTE_DEFAULTS = {
@@ -54,24 +60,29 @@ _MODEL_PARALLEL_ATTRIBUTE_DEFAULTS = {
 
 
 def _load_dispatch_unquantized_gemm():
-    """Lazily import vLLM GEMM dispatch for non-CUDA compatibility paths."""
+    """Lazily import vLLM GEMM dispatch and fail closed when absent."""
     global HAS_VLLM_GEMM
     global dispatch_unquantized_gemm
-    global _VLLM_GEMM_IMPORT_ERROR
 
     if dispatch_unquantized_gemm is not None:
         return dispatch_unquantized_gemm
-    if _VLLM_GEMM_IMPORT_ERROR is not None:
-        return None
 
     try:
         from vllm.model_executor.layers.utils import (
             dispatch_unquantized_gemm as loaded_dispatch_unquantized_gemm,
         )
-    except Exception as exc:
+    except ImportError as exc:
         HAS_VLLM_GEMM = False
-        _VLLM_GEMM_IMPORT_ERROR = exc
-        return None
+        raise ImportError(
+            "vLLM is required for TP linear profiling. "
+            "Install vllm or set PYTHONPATH to the vllm source tree."
+        ) from exc
+
+    if not callable(loaded_dispatch_unquantized_gemm):
+        HAS_VLLM_GEMM = False
+        raise ImportError(
+            "vLLM dispatch_unquantized_gemm symbol is unavailable or not callable."
+        )
 
     dispatch_unquantized_gemm = loaded_dispatch_unquantized_gemm
     HAS_VLLM_GEMM = True
@@ -79,7 +90,7 @@ def _load_dispatch_unquantized_gemm():
 
 
 def _load_vllm_fp8_symbols():
-    """Lazily import vLLM FP8 symbols only when FP8 kernels are required."""
+    """Lazily import vLLM FP8 symbols and fail closed when absent."""
     global HAS_VLLM_FP8
     global vllm_ops
     global GroupShape
@@ -88,7 +99,6 @@ def _load_vllm_fp8_symbols():
     global cutlass_block_fp8_supported
     global should_use_deepgemm_for_fp8_linear
     global current_platform
-    global _VLLM_FP8_IMPORT_ERROR
 
     if HAS_VLLM_FP8 and (
         GroupShape is not None
@@ -106,8 +116,6 @@ def _load_vllm_fp8_symbols():
             "should_use_deepgemm_for_fp8_linear": should_use_deepgemm_for_fp8_linear,
             "current_platform": current_platform,
         }
-    if _VLLM_FP8_IMPORT_ERROR is not None:
-        return None
 
     try:
         import vllm._custom_ops as loaded_vllm_ops
@@ -124,10 +132,12 @@ def _load_vllm_fp8_symbols():
         from vllm.utils.deep_gemm import (
             should_use_deepgemm_for_fp8_linear as loaded_should_use_deepgemm,
         )
-    except Exception as exc:
+    except ImportError as exc:
         HAS_VLLM_FP8 = False
-        _VLLM_FP8_IMPORT_ERROR = exc
-        return None
+        raise ImportError(
+            "vLLM FP8 utilities are required for FP8 profiling. "
+            "Install vllm or set PYTHONPATH to the vllm source tree."
+        ) from exc
 
     HAS_VLLM_FP8 = True
     vllm_ops = loaded_vllm_ops
@@ -154,17 +164,8 @@ def _require_vllm_fp8_symbols():
         raise ImportError(
             "vLLM FP8 utilities are required for FP8 profiling. "
             "Install vllm or set PYTHONPATH to the vllm source tree."
-        ) from _VLLM_FP8_IMPORT_ERROR
+        )
     return symbols
-
-
-def _use_fp8_gemm_surrogate() -> bool:
-    return os.environ.get("FRONTIER_FP8_GEMM_SURROGATE", "").strip().lower() in {
-        "1",
-        "true",
-        "yes",
-        "on",
-    }
 
 
 def param_is_not_tensor_parallel_duplicate(param):
@@ -208,19 +209,12 @@ def _run_unquantized_gemm(
     bias: Optional[torch.Tensor],
 ) -> torch.Tensor:
     """Run unquantized GEMM without forcing vLLM imports in memory probes."""
+    if is_memory_estimation_surrogate_active():
+        return torch.nn.functional.linear(x, weight, bias)
     if x.is_cuda and torch.version.hip is None:
         return torch.nn.functional.linear(x, weight, bias)
 
-    dispatch_factory = _load_dispatch_unquantized_gemm()
-    if dispatch_factory is None:
-        if _use_fp8_gemm_surrogate():
-            return torch.nn.functional.linear(x, weight, bias)
-        raise ImportError(
-            "vLLM is required for TP linear profiling. "
-            "Install vllm or set PYTHONPATH to the vllm source tree."
-        ) from _VLLM_GEMM_IMPORT_ERROR
-
-    gemm = dispatch_factory()
+    gemm = _load_dispatch_unquantized_gemm()()
     if gemm is torch.nn.functional.linear:
         return gemm(x, weight, bias)
     return gemm(layer, x, weight, bias)
@@ -244,20 +238,37 @@ def _maybe_adjust_fp8_weight_scale_layout(
             float16 models always take the CUTLASS path and need the
             transposed scale layout.
     """
-    symbols = _load_vllm_fp8_symbols()
-    if symbols is None:
-        return weight_scale_inv
-    loaded_current_platform = symbols["current_platform"]
-    loaded_cutlass_supported = symbols["cutlass_block_fp8_supported"]
-    loaded_should_use_deepgemm = symbols["should_use_deepgemm_for_fp8_linear"]
+    symbols = _require_vllm_fp8_symbols()
+    loaded_current_platform = symbols.get("current_platform")
+    loaded_cutlass_supported = symbols.get("cutlass_block_fp8_supported")
+    loaded_should_use_deepgemm = symbols.get("should_use_deepgemm_for_fp8_linear")
 
-    if loaded_current_platform is None:
-        return weight_scale_inv
+    try:
+        is_device_capability = loaded_current_platform.is_device_capability
+    except AttributeError as exc:
+        raise ImportError(
+            "vLLM FP8 platform symbol 'current_platform.is_device_capability' "
+            "is required for FP8 weight scale layout adjustment."
+        ) from exc
+    if not callable(is_device_capability):
+        raise ImportError(
+            "vLLM FP8 platform symbol 'current_platform.is_device_capability' "
+            "is required for FP8 weight scale layout adjustment."
+        )
+    if not callable(loaded_cutlass_supported):
+        raise ImportError(
+            "vLLM FP8 symbol 'cutlass_block_fp8_supported' is required for "
+            "FP8 weight scale layout adjustment."
+        )
+    if not callable(loaded_should_use_deepgemm):
+        raise ImportError(
+            "vLLM FP8 symbol 'should_use_deepgemm_for_fp8_linear' is required "
+            "for FP8 weight scale layout adjustment."
+        )
+
     if not loaded_current_platform.is_device_capability(90):
         return weight_scale_inv
-    if loaded_cutlass_supported is None or not loaded_cutlass_supported():
-        return weight_scale_inv
-    if loaded_should_use_deepgemm is None:
+    if not loaded_cutlass_supported():
         return weight_scale_inv
     if loaded_should_use_deepgemm(output_dtype, fp8_weight):
         return weight_scale_inv
@@ -299,9 +310,13 @@ def _quantize_fp8_weight(
         )
         return fp8_weight.T, weight_scale
 
-    if not hasattr(torch.ops, "vllm") or not hasattr(
-        torch.ops.vllm, "apply_w8a8_block_fp8_linear"
-    ):
+    try:
+        apply_block_fp8 = torch.ops.vllm.apply_w8a8_block_fp8_linear
+    except AttributeError as exc:
+        raise ImportError(
+            "vLLM FP8 kernel apply_w8a8_block_fp8_linear is unavailable."
+        ) from exc
+    if not callable(apply_block_fp8):
         raise ImportError(
             "vLLM FP8 kernel apply_w8a8_block_fp8_linear is unavailable."
         )
@@ -351,11 +366,13 @@ def _apply_fp8_linear(
     tensorwise_fp8_linear_op: Optional["Fp8LinearOp"],
 ) -> torch.Tensor:
     if fp8_weight_block_size is not None:
-        return torch.ops.vllm.apply_w8a8_block_fp8_linear(
-            input=input_tensor,
-            weight=fp8_weight,
-            block_size=fp8_weight_block_size,
-            weight_scale=weight_scale,
+        from frontier.profiling.vllm_adapters import get_active_vllm_op_adapter
+
+        return get_active_vllm_op_adapter().apply_block_fp8_linear(
+            input_tensor,
+            fp8_weight,
+            fp8_weight_block_size,
+            weight_scale,
             input_scale=None,
             bias=bias,
         )
@@ -371,6 +388,144 @@ def _apply_fp8_linear(
         input_scale=None,
         bias=bias,
     )
+
+
+def _require_fp8_linear_method_kernel(layer: torch.nn.Module) -> Fp8LinearMethodKernel:
+    kernel = getattr(layer, "_fp8_linear_method_kernel", None)
+    if kernel is None:
+        raise RuntimeError(
+            "This vLLM release has no block-FP8 custom op; call "
+            "build_fp8_linear_method_kernels(model, ...) before profiling."
+        )
+    return kernel
+
+
+def build_fp8_linear_method_kernels(
+    model: torch.nn.Module,
+    *,
+    model_config,
+    vllm_version: Optional[str] = None,
+) -> None:
+    """Bind a vLLM ``Fp8LinearMethod`` to every block-FP8 profiling linear layer.
+
+    Only vLLM releases without the 0.10 block-FP8 custom op need this. Kernel
+    selection reads the model dtype and type from the active vLLM config, and
+    the vLLM weight parameters read vLLM's tensor-parallel group.
+    """
+
+    layers = [
+        module
+        for module in model.modules()
+        if isinstance(module, (ReplicatedLinear, ColumnParallelLinear, RowParallelLinear))
+        and module._fp8_block_size_list is not None
+        and module._get_precision() == PrecisionType.FP8
+    ]
+    if not layers or is_memory_estimation_surrogate_active():
+        return
+    from frontier.profiling.vllm_adapters import get_active_vllm_op_adapter
+
+    adapter = get_active_vllm_op_adapter(vllm_version)
+    adapter.build_fp8_linear_method_kernels(
+        model,
+        model_config=model_config,
+        layers=layers,
+    )
+
+
+def _linear_fp8_backend_name(layer: torch.nn.Module) -> Optional[str]:
+    executed_provider = getattr(layer, "_fp8_executed_provider", None)
+    if executed_provider is not None:
+        return executed_provider
+    kernel = getattr(layer, "_fp8_linear_method_kernel", None)
+    if kernel is not None:
+        return kernel.backend_name
+    if layer._fp8_weight is None:
+        return None
+    if layer._fp8_block_size_list is not None:
+        return LEGACY_BLOCK_FP8_OP_NAME
+    return type(layer._tensorwise_fp8_linear_op).__name__
+
+
+def _apply_linear_layer_weights(
+    layer: torch.nn.Module,
+    x: torch.Tensor,
+    bias: Optional[torch.Tensor],
+) -> torch.Tensor:
+    precision = layer._get_precision()
+    if precision == PrecisionType.FP8:
+        if is_memory_estimation_surrogate_active():
+            layer._fp8_executed_provider = get_fp8_gemm_executed_provider()
+            with layer._linear_timer:
+                return _run_unquantized_gemm(layer, x, layer.weight, bias)
+        layer._fp8_executed_provider = None
+        from frontier.profiling.vllm_adapters import get_active_vllm_op_adapter
+
+        adapter = get_active_vllm_op_adapter()
+        if layer._fp8_block_size_list is not None and not adapter.uses_legacy_block_fp8_op:
+            kernel = _require_fp8_linear_method_kernel(layer)
+            with layer._linear_timer:
+                return adapter.apply_block_fp8_linear(
+                    x,
+                    layer.weight,
+                    layer._fp8_block_size_list,
+                    None,
+                    bias=bias,
+                    kernel=kernel,
+                )
+        fp8_weight, weight_scale = layer._get_fp8_weights()
+        with layer._linear_timer:
+            return _apply_fp8_linear(
+                input_tensor=x,
+                fp8_weight=fp8_weight,
+                weight_scale=weight_scale,
+                fp8_weight_block_size=layer._fp8_block_size_list,
+                output_dtype=layer.weight.dtype,
+                bias=bias,
+                tensorwise_fp8_linear_op=layer._tensorwise_fp8_linear_op,
+            )
+    layer._fp8_executed_provider = None
+    with layer._linear_timer:
+        return _run_unquantized_gemm(layer, x, layer.weight, bias)
+
+
+def linear_fp8_backends_by_operator(model: torch.nn.Module) -> dict[str, list[str]]:
+    """Map each profiled operator to the FP8 GEMM kernels its linear layers ran.
+
+    Call after a forward pass: the 0.10 path quantizes weights lazily on first
+    use. Layers that ran no FP8 GEMM are omitted.
+    """
+
+    backends: dict[str, set[str]] = {}
+    for module in model.modules():
+        if not isinstance(module, (ReplicatedLinear, ColumnParallelLinear, RowParallelLinear)):
+            continue
+        backend = _linear_fp8_backend_name(module)
+        if backend is None:
+            continue
+        if module._precision_op_name is None:
+            raise ValueError("an FP8 profiling linear layer has no operator name")
+        backends.setdefault(module._precision_op_name, set()).add(backend)
+    return {operator: sorted(names) for operator, names in sorted(backends.items())}
+
+
+def linear_fp8_bindings_by_operator(model: torch.nn.Module) -> dict[str, list[dict]]:
+    """Retain the resolved config and scale dtypes beside each backend identity."""
+
+    bindings: dict[str, list[dict]] = {}
+    for module in model.modules():
+        kernel = getattr(module, "_fp8_linear_method_kernel", None)
+        if kernel is None:
+            continue
+        identity = {
+            "backend_name": kernel.backend_name,
+            "quantization_method": kernel.quantization_method,
+            "weight_scale_dtype": kernel.weight_scale_dtype,
+            "processed_weight_scale_dtype": kernel.processed_weight_scale_dtype,
+        }
+        entries = bindings.setdefault(module._precision_op_name, [])
+        if identity not in entries:
+            entries.append(identity)
+    return bindings
 
 
 class VocabParallelEmbedding(torch.nn.Module):
@@ -560,6 +715,7 @@ class ReplicatedLinear(torch.nn.Module):
         self._fp8_weight: Optional[torch.Tensor] = None
         self._fp8_weight_scale: Optional[torch.Tensor] = None
         self._tensorwise_fp8_linear_op: Optional["Fp8LinearOp"] = None
+        self._fp8_executed_provider: Optional[str] = None
 
     def _get_precision(self) -> Optional[PrecisionType]:
         if self._precision_op_name is None:
@@ -592,24 +748,7 @@ class ReplicatedLinear(torch.nn.Module):
         x: torch.Tensor,
         bias: Optional[torch.Tensor],
     ) -> torch.Tensor:
-        precision = self._get_precision()
-        if precision == PrecisionType.FP8:
-            if _use_fp8_gemm_surrogate():
-                with self._linear_timer:
-                    return _run_unquantized_gemm(self, x, self.weight, bias)
-            fp8_weight, weight_scale = self._get_fp8_weights()
-            with self._linear_timer:
-                return _apply_fp8_linear(
-                    input_tensor=x,
-                    fp8_weight=fp8_weight,
-                    weight_scale=weight_scale,
-                    fp8_weight_block_size=self._fp8_block_size_list,
-                    output_dtype=self.weight.dtype,
-                    bias=bias,
-                    tensorwise_fp8_linear_op=self._tensorwise_fp8_linear_op,
-                )
-        with self._linear_timer:
-            return _run_unquantized_gemm(self, x, self.weight, bias)
+        return _apply_linear_layer_weights(self, x, bias)
 
     def forward(self, input_):
         bias = self.bias if not self.skip_bias_add else None
@@ -718,6 +857,7 @@ class ColumnParallelLinear(torch.nn.Module):
         self._fp8_weight: Optional[torch.Tensor] = None
         self._fp8_weight_scale: Optional[torch.Tensor] = None
         self._tensorwise_fp8_linear_op: Optional["Fp8LinearOp"] = None
+        self._fp8_executed_provider: Optional[str] = None
 
     def create_weights(self, dtype: torch.dtype) -> None:
         self.weight = Parameter(
@@ -760,24 +900,7 @@ class ColumnParallelLinear(torch.nn.Module):
         x: torch.Tensor,
         bias: Optional[torch.Tensor],
     ) -> torch.Tensor:
-        precision = self._get_precision()
-        if precision == PrecisionType.FP8:
-            if _use_fp8_gemm_surrogate():
-                with self._linear_timer:
-                    return _run_unquantized_gemm(self, x, self.weight, bias)
-            fp8_weight, weight_scale = self._get_fp8_weights()
-            with self._linear_timer:
-                return _apply_fp8_linear(
-                    input_tensor=x,
-                    fp8_weight=fp8_weight,
-                    weight_scale=weight_scale,
-                    fp8_weight_block_size=self._fp8_block_size_list,
-                    output_dtype=self.weight.dtype,
-                    bias=bias,
-                    tensorwise_fp8_linear_op=self._tensorwise_fp8_linear_op,
-                )
-        with self._linear_timer:
-            return _run_unquantized_gemm(self, x, self.weight, bias)
+        return _apply_linear_layer_weights(self, x, bias)
 
     def forward(self, input_):
         """Forward of ColumnParallelLinear
@@ -911,6 +1034,7 @@ class RowParallelLinear(torch.nn.Module):
         self._fp8_weight: Optional[torch.Tensor] = None
         self._fp8_weight_scale: Optional[torch.Tensor] = None
         self._tensorwise_fp8_linear_op: Optional["Fp8LinearOp"] = None
+        self._fp8_executed_provider: Optional[str] = None
 
     def create_weights(self, dtype: torch.dtype) -> None:
         self.weight = Parameter(
@@ -949,24 +1073,7 @@ class RowParallelLinear(torch.nn.Module):
         return fp8_weight, weight_scale
 
     def apply_weights(self, x: torch.Tensor) -> torch.Tensor:
-        precision = self._get_precision()
-        if precision == PrecisionType.FP8:
-            if _use_fp8_gemm_surrogate():
-                with self._linear_timer:
-                    return _run_unquantized_gemm(self, x, self.weight, None)
-            fp8_weight, weight_scale = self._get_fp8_weights()
-            with self._linear_timer:
-                return _apply_fp8_linear(
-                    input_tensor=x,
-                    fp8_weight=fp8_weight,
-                    weight_scale=weight_scale,
-                    fp8_weight_block_size=self._fp8_block_size_list,
-                    output_dtype=self.weight.dtype,
-                    bias=None,
-                    tensorwise_fp8_linear_op=self._tensorwise_fp8_linear_op,
-                )
-        with self._linear_timer:
-            return _run_unquantized_gemm(self, x, self.weight, None)
+        return _apply_linear_layer_weights(self, x, None)
 
     def forward(self, input_):
         """Forward of RowParallelLinear

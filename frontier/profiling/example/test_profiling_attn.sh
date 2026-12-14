@@ -94,7 +94,8 @@ profiled_csv_name() {
 }
 
 # Output directory root passed to profiling CLIs.
-DATA_DIR_BASE="${DATA_DIR_BASE:-$PROJECT_ROOT/data/profiling}"
+VLLM_VERSION="${VLLM_VERSION-v0.10.2}"
+DATA_DIR_BASE="${DATA_DIR_BASE:-$PROJECT_ROOT/data/profiling/vllm/$VLLM_VERSION}"
 
 # Attention-specific parameters
 ATTENTION_BACKEND="FLASHINFER"
@@ -393,6 +394,7 @@ mkdir -p "$FLASHINFER_CACHE_DIR/.cache/flashinfer"
 # Note: Using --disable_ray for multiprocessing mode (more stable than Ray)
 # Set FLASHINFER_WORKSPACE_BASE to redirect FlashInfer JIT cache
 CMD="cd \"$PROJECT_ROOT\" && FLASHINFER_WORKSPACE_BASE=\"$FLASHINFER_CACHE_DIR\" PYTHONPATH=\"$PROJECT_ROOT:\$PYTHONPATH\" "$PYTHON_BIN" -m frontier.profiling.attention.main \
+    --vllm_version $VLLM_VERSION \
     --disable_ray \
     --models $MODEL \
     --num_gpus $NUM_GPUS \

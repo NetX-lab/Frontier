@@ -5,7 +5,7 @@
   "attention_bias": false,
   "attention_dropout": 0.0,
   "bos_token_id": 128000,
-  "eos_token_id": [128256, 128001, 128008, 128009],
+  "eos_token_id": [128001, 128008, 128009],
   "head_dim": 128,
   "hidden_act": "silu",
   "hidden_size": 4096,
@@ -31,5 +31,5 @@
   "torch_dtype": "bfloat16",
   "transformers_version": "4.47.1",
   "use_cache": false,
-  "vocab_size": 128258
+  "vocab_size": 128256
 }

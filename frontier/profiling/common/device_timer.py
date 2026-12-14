@@ -6,7 +6,7 @@ import time
 from typing import Any
 
 from frontier.profiling.common.timer_stats_store import TimerStatsStore
-from frontier.profiling.utils import ProfileMethod
+from frontier.profiling.common.profile_method import ProfileMethod
 
 
 class DeviceTimer:

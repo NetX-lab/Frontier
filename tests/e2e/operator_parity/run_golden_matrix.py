@@ -170,6 +170,7 @@ def parameter_memory_per_device_bytes(
     device: str,
     parallelism: GoldenParallelism,
     cluster_type: ClusterType = ClusterType.MONOLITHIC,
+    moe_all2all_backend: str | None = None,
 ) -> int:
     replica_config = ReplicaConfig(
         model_name=model_name,
@@ -179,11 +180,12 @@ def parameter_memory_per_device_bytes(
         moe_tensor_parallel_size=parallelism.moe_tensor_parallel_size,
         moe_expert_parallel_size=parallelism.moe_expert_parallel_size,
         num_pipeline_stages=parallelism.num_pipeline_stages,
+        moe_all2all_backend=moe_all2all_backend,
     )
-    return 2 * ParamCounter(
+    return ParamCounter(
         replica_config=replica_config,
         cluster_type=cluster_type,
-    ).get_num_parameters_per_device()
+    ).get_parameter_memory_per_device_bytes()
 
 
 def _assert_pinned_parallelism_memory_feasible(model_name: str, parallelism: GoldenParallelism) -> None:
@@ -607,7 +609,7 @@ def _parse_csv_list(raw: str) -> tuple[str, ...]:
 def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config-root", type=Path, default=Path("data/config/models"))
-    parser.add_argument("--profile-root", type=Path, default=Path("data/profiling/compute/h800"))
+    parser.add_argument("--profile-root", type=Path, default=Path("data/profiling/vllm/v0.10.2/compute/h800"))
     parser.add_argument("--reference-root", required=True, type=Path)
     parser.add_argument("--candidate-root", required=True, type=Path)
     parser.add_argument("--output-matrix-yaml", required=True, type=Path)

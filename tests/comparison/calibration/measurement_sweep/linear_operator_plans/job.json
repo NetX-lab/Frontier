@@ -1,0 +1,45 @@
+{
+ "environment": {
+  "libcuda_dirs": ["/usr/local/nvidia/lib64", "/usr/local/nvidia/lib", "/usr/lib/x86_64-linux-gnu"],
+  "pip_install_args": [
+   "--index-url", "http://mirrors.i.basemind.com/pypi/simple/",
+   "--extra-index-url", "http://pypi.i.basemind.com/brain/dev/+simple",
+   "--trusted-host", "mirrors.i.basemind.com",
+   "--trusted-host", "pypi.i.basemind.com"
+  ],
+  "pip_packages": ["pandas==2.3.3", "pyyaml", "tqdm"],
+  "pip_timeout_s": 300,
+  "required_imports": ["torch", "vllm", "flashinfer", "triton", "pandas", "yaml", "tqdm"],
+  "devices": ["NVIDIA H200"]
+ },
+ "archive_traces_only": true,
+ "common_args": ["--vllm_version", "v0.10.2", "--disable_ray", "--num_gpus", "1", "--device", "h200", "--yes"],
+ "invocations": [
+  {
+   "name": "Step2Mini-tiny-linear_op_kernel_only",
+   "module": "frontier.profiling.linear_op.main",
+   "args": [
+    "--models", "Step2Mini-tiny",
+    "--num_tensor_parallel_workers", "1", "2", "4", "8",
+    "--num_tokens_list", "1", "2", "4", "8", "16", "24", "32", "48", "64", "96", "128", "192", "256", "384", "512", "768", "1024", "1536", "2048", "3072", "4096",
+    "--is_moe", "--include_target_embedded_mtp",
+    "--profile_method", "record_function"
+   ],
+   "expected_rows": 84,
+   "timeout_s": 2400
+  },
+  {
+   "name": "Phi-tiny-MoE-instruct-linear_op_kernel_only",
+   "module": "frontier.profiling.linear_op.main",
+   "args": [
+    "--models", "Phi-tiny-MoE-instruct",
+    "--num_tensor_parallel_workers", "1", "2", "4", "8",
+    "--num_tokens_list", "1", "2", "4", "8", "16", "24", "32", "48", "64", "96", "128", "192", "256", "384", "512", "768", "1024", "1536", "2048", "3072", "4096",
+    "--is_moe",
+    "--profile_method", "record_function"
+   ],
+   "expected_rows": 84,
+   "timeout_s": 2400
+  }
+ ]
+}

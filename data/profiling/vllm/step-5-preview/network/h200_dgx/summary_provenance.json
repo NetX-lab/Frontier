@@ -1,0 +1,33 @@
+{
+ "table": "summary.csv",
+ "rows": 3804,
+ "columns": 33,
+ "sha256": "e303a67423acd0449d25e9d32c511fd04d40bf9949191dd8acb2b97b19af0c25",
+ "rule": "D28: one summary per network device; the column job first, then the source lines byte for byte, the DP2 job's rows before the DP4 job's rows; TP rows of both jobs pool by payload size, DP and EP rows keep their group size",
+ "sources": [
+  {
+   "path": "data/profiling/network/h200_dgx/step5_tp8_dp2/summary.csv",
+   "sha256": "a26b27439865790c2ea50482816ad4f1edd1723fe9d65109a751387564f7552e",
+   "rows": 1707,
+   "job": "exp-1027-004502-180474",
+   "topology": "TP8 DP2 EP16",
+   "job_record": "feat/step5-preview efaa67f0 task_memory/task_2026-10-15_step5_preview_h800/progress.md:1670",
+   "output_rows": [
+    0,
+    1707
+   ]
+  },
+  {
+   "path": "data/profiling/network/h200_dgx/step5_tp8_dp4/summary.csv",
+   "sha256": "89eaf12eb443ac26ccf4f822e1d9886d2bd869bd677163864d071f0a76f7bf62",
+   "rows": 2097,
+   "job": "exp-1027-004515-758552",
+   "topology": "TP8 DP4 EP32",
+   "job_record": "feat/step5-preview efaa67f0 task_memory/task_2026-10-15_step5_preview_h800/progress.md:1671",
+   "output_rows": [
+    1707,
+    3804
+   ]
+  }
+ ]
+}

@@ -6,13 +6,14 @@ invocation writes under its own output root, so two runs of the same profiler
 (for example two MoE gating contexts) do not overwrite each other's CSVs.
 
 An invocation names a `module`, run with `python -m`, or a `script` path in the
-Frontier tree. A tool under `tests/` needs `script`: `tests` has no
-`__init__.py`, so an image that installs its own `tests` package shadows it for
-`-m`.
+Frontier tree. It may name the `torchrun` launcher and its process count. A tool
+under `tests/` needs `script`: `tests` has no `__init__.py`, so an image that
+installs its own `tests` package shadows it for `-m`.
 
 The run is published twice, to the cloud-volume archive and to the evidence
 directory on the mounted workspace. Each copy is assembled beside its target
-and renamed into place, and `COMPLETE` is written last. Neither target may
+and renamed into place, and `COMPLETE` is written last. With `archive_traces_only`,
+raw profiler traces stay on the cloud volume; both copies contain the tables and logs. Neither target may
 exist before the run.
 
 Exit status: 0 every invocation passed, 2 an output already exists, 3 the
@@ -100,9 +101,29 @@ def csv_summary(path: Path, run_dir: Path) -> dict:
     }
 
 
-def publish(source: Path, target: Path, status: int) -> None:
+def invocation_command(invocation: dict, common_args: list[str], output_root: Path,
+                       frontier_tree: Path) -> list[str]:
+    entry = (["-m", invocation["module"]] if "module" in invocation
+             else [str(frontier_tree / invocation["script"])])
+    launcher = invocation.get("launcher")
+    if launcher is None:
+        if "process_count" in invocation:
+            raise ValueError("process_count requires launcher='torchrun'")
+        command = [sys.executable]
+    elif launcher == "torchrun":
+        process_count = invocation.get("process_count")
+        if type(process_count) is not int or process_count < 1:
+            raise ValueError("torchrun invocation requires a positive integer process_count")
+        command = ["torchrun", "--nproc-per-node", str(process_count)]
+    else:
+        raise ValueError(f"unsupported profiling invocation launcher {launcher!r}")
+    return [*command, *entry, *common_args, *invocation["args"],
+            "--output_dir", str(output_root)]
+
+
+def publish(source: Path, target: Path, status: int, *, include_traces: bool = True) -> None:
     staging = target.with_name(target.name + ".partial")
-    shutil.copytree(source, staging)
+    shutil.copytree(source, staging, ignore=None if include_traces else shutil.ignore_patterns("profiler_traces"))
     staging.rename(target)
     (target / "COMPLETE").write_text(f"status={status}\n")
 
@@ -146,6 +167,7 @@ def main() -> int:
             manifest["pip"]["returncode"] != 0
             or report is None
             or report.get("import_errors")
+            or ("devices" in environment and environment["devices"] != report["devices"])
             or not report["cuda_available"]
         ):
             status = 3
@@ -160,11 +182,9 @@ def main() -> int:
         manifest["invocations"] = []
         for invocation in plan["invocations"]:
             output_root = run_dir / "out" / invocation["name"]
-            entry = (["-m", invocation["module"]] if "module" in invocation
-                     else [str(args.frontier_tree / invocation["script"])])
             result = run_logged(
-                [sys.executable, *entry, *plan["common_args"],
-                 *invocation["args"], "--output_dir", str(output_root)],
+                invocation_command(invocation, plan["common_args"], output_root,
+                                    args.frontier_tree),
                 logs / f"{invocation['name']}.log", invocation["timeout_s"],
                 cwd=args.frontier_tree, env=env,
             )
@@ -173,15 +193,19 @@ def main() -> int:
                 csv_summary(p, run_dir) for p in sorted(output_root.rglob("*.csv"))
             ]
             manifest["invocations"].append(result)
+            if "expected_rows" in invocation and [c["rows"] for c in result["csvs"]] != [invocation["expected_rows"]]:
+                result["output_error"] = f"Expected one CSV with {invocation['expected_rows']} rows"
             print(f"INVOCATION {json.dumps(result)}", flush=True)
-            if result["returncode"] != 0:
+            if result["returncode"] != 0 or "output_error" in result:
                 status = 4
+                if invocation.get("stop_on_failure"):
+                    break
 
     manifest["status"] = status
     (run_dir / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n")
     args.archive_dir.parent.mkdir(parents=True, exist_ok=True)
     publish(run_dir, args.archive_dir, status)
-    publish(run_dir, args.evidence_dir, status)
+    publish(run_dir, args.evidence_dir, status, include_traces=not plan.get("archive_traces_only", False))
     # The worker writes the mounted workspace as root; hand the evidence back to
     # the owner of the directory that holds it.
     owner = args.evidence_dir.parent.stat()

@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from typing import Final
 
+from frontier.types.cluster_type import SYS_ARCH_CHOICES
+
 # Schema-v2 defaults for legacy (schema-v1) compatibility.
 DEFAULT_NUM_PREFILL_TOKENS: Final[int] = 256
 DEFAULT_NUM_DECODE_TOKENS_AMPLIFICATION_FACTOR: Final[int] = 3
 DEFAULT_SCHEDULING_MODE: Final[str] = "sync"
 VALID_SCHEDULING_MODES: Final[tuple[str, ...]] = ("sync", "async")
+
+CPU_OVERHEAD_SYS_ARCH_COLUMN: Final[str] = "sys_arch"
 
 # Identity fields for one profiling sample.
 CPU_OVERHEAD_IDENTITY_COLUMNS: Final[tuple[str, ...]] = (

@@ -38,6 +38,7 @@ _OVERRIDE_FIELDS = (
     "num_blocks",
     "block_size",
     "watermark_blocks_fraction",
+    "async_scheduling",
 )
 
 
@@ -49,9 +50,13 @@ def resolve_replica_scheduler_config(config: Any, cluster_type: ClusterType) -> 
     """
 
     base_config = config.replica_scheduler_config
+    vllm_spec = getattr(base_config, "_vllm_spec", None) or getattr(config, "_vllm_spec", None)
     prefix = _CLUSTER_PREFIX.get(cluster_type)
     if prefix is None:
-        return copy.deepcopy(base_config)
+        resolved = copy.deepcopy(base_config)
+        if vllm_spec is not None:
+            resolved._vllm_spec = vllm_spec
+        return resolved
 
     type_field = f"{prefix}_replica_scheduler_config_type"
     override_type_name = (
@@ -87,6 +92,8 @@ def resolve_replica_scheduler_config(config: Any, cluster_type: ClusterType) -> 
             if value is not None and hasattr(cluster_config, field_name):
                 role_values[field_name] = value
     cluster_config = replace(cluster_config, **role_values)
+    if vllm_spec is not None:
+        cluster_config._vllm_spec = vllm_spec
     if cluster_type == ClusterType.PREFILL and isinstance(
         cluster_config, VllmV1SchedulerConfig
     ):

@@ -125,7 +125,7 @@ PyTorch 内部使用的 CUDA kernel launch 方式可能取决于：
 
 ### 3.1 代码修改
 
-**文件**: `frontier/profiling/utils/record_function_tracer.py`
+**文件**: `frontier/profiling/common/trace/record_function_tracer.py`
 
 **修改位置**: `get_operation_time_stats()` 方法，第 70-72 行
 
@@ -274,7 +274,7 @@ for event in op_events:
 | **问题类型** | Profiler 数据收集不完整 |
 | **根本原因** | 只检查 `cuda_runtime` 类别，遗漏了 `cuda_driver` 类别的 kernel launch 事件 |
 | **影响** | 部分操作的 CUDA 时间为 0，导致训练数据包含 NaN |
-| **修复文件** | `frontier/profiling/utils/record_function_tracer.py` |
+| **修复文件** | `frontier/profiling/common/trace/record_function_tracer.py` |
 | **修复行数** | 1 行代码修改 |
 | **验证状态** | ✓ 已验证，所有操作均正确捕获 |
 

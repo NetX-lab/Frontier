@@ -6,7 +6,7 @@ import pytest
 
 from frontier.profiling.common.device_timer import DeviceTimer
 from frontier.profiling.common.timer_stats_store import TimerStatsStore
-from frontier.profiling.utils.singleton import Singleton
+from frontier.profiling.common.singleton import Singleton
 
 
 @pytest.fixture

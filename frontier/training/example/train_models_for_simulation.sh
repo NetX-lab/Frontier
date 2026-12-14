@@ -57,11 +57,11 @@ echo "=========================================="
 echo ""
 
 REQUIRED_DATA=(
-    "data/profiling/compute/a100/qwen2_moe_example/linear_op.csv"
-    "data/profiling/compute/a100/qwen2_moe_example/attention.csv"
-    "data/profiling/compute/h100/qwen2_moe_example/linear_op.csv"
-    "data/profiling/compute/h100/qwen2_moe_example/attention.csv"
-    "data/profiling/compute/a100/qwen2_moe_example/moe.csv"
+    "data/profiling/vllm/v0.10.2/compute/a100/qwen2_moe_example/linear_op.csv"
+    "data/profiling/vllm/v0.10.2/compute/a100/qwen2_moe_example/attention.csv"
+    "data/profiling/vllm/v0.10.2/compute/h100/qwen2_moe_example/linear_op.csv"
+    "data/profiling/vllm/v0.10.2/compute/h100/qwen2_moe_example/attention.csv"
+    "data/profiling/vllm/v0.10.2/compute/a100/qwen2_moe_example/moe.csv"
 )
 
 MISSING_DATA=()
@@ -101,8 +101,8 @@ echo ""
 
 echo "Training Attention models..."
 bash "$SCRIPT_DIR/train_attention_models.sh" \
-    --compute_dataset_path "data/profiling/compute/a100/$MODEL_NAME/linear_op.csv" \
-    --layer_dataset_path "data/profiling/compute/a100/$MODEL_NAME/attention.csv" \
+    --compute_dataset_path "data/profiling/vllm/v0.10.2/compute/a100/$MODEL_NAME/linear_op.csv" \
+    --layer_dataset_path "data/profiling/vllm/v0.10.2/compute/a100/$MODEL_NAME/attention.csv" \
     --output_dir "$CACHE_DIR" \
     --model_name "$MODEL_NAME" \
     --device "a100" \
@@ -120,7 +120,7 @@ bash "$SCRIPT_DIR/train_linear_op_models.sh" \
 echo ""
 echo "Training MoE models..."
 bash "$SCRIPT_DIR/train_moe_models.sh" \
-    --dataset_path "data/profiling/compute/a100/$MODEL_NAME/moe.csv" \
+    --dataset_path "data/profiling/vllm/v0.10.2/compute/a100/$MODEL_NAME/moe.csv" \
     --output_dir "$CACHE_DIR" \
     --model_name "$MODEL_NAME" \
     --device "a100" \
@@ -141,8 +141,8 @@ echo ""
 
 echo "Training Attention models..."
 bash "$SCRIPT_DIR/train_attention_models.sh" \
-    --compute_dataset_path "data/profiling/compute/h100/$MODEL_NAME/linear_op.csv" \
-    --layer_dataset_path "data/profiling/compute/h100/$MODEL_NAME/attention.csv" \
+    --compute_dataset_path "data/profiling/vllm/v0.10.2/compute/h100/$MODEL_NAME/linear_op.csv" \
+    --layer_dataset_path "data/profiling/vllm/v0.10.2/compute/h100/$MODEL_NAME/attention.csv" \
     --output_dir "$CACHE_DIR" \
     --model_name "$MODEL_NAME" \
     --device "h100" \

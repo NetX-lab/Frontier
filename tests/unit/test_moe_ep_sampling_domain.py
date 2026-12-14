@@ -14,7 +14,7 @@ from frontier.profiling.moe.moe_input import (
     get_runtime_legal_expert_parallel_sizes,
     resolve_moe_expert_parallel_sizes,
 )
-from frontier.profiling.utils import get_num_tokens_to_profile
+from frontier.profiling.common.token_grids import get_num_tokens_to_profile
 
 
 def test_runtime_legal_ep_sizes_include_every_positive_divisor() -> None:
@@ -70,7 +70,7 @@ def test_ep_domain_rejects_non_positive_expert_count(num_experts: int) -> None:
 
 
 def test_moe_cli_uses_model_derived_ep_domain_when_unspecified(monkeypatch) -> None:
-    monkeypatch.setattr(sys, "argv", ["frontier.profiling.moe.main", "--device", "a100"])
+    monkeypatch.setattr(sys, "argv", ["frontier.profiling.moe.main", "--vllm_version", "v0.10.2", "--device", "a100"])
 
     args, _ = parse_args()
 
@@ -80,7 +80,7 @@ def test_moe_cli_uses_model_derived_ep_domain_when_unspecified(monkeypatch) -> N
 def test_moe_confirmation_reports_all_model_domains_and_aggregate_total(
     monkeypatch,
 ) -> None:
-    monkeypatch.setattr(sys, "argv", ["frontier.profiling.moe.main", "--device", "a100"])
+    monkeypatch.setattr(sys, "argv", ["frontier.profiling.moe.main", "--vllm_version", "v0.10.2", "--device", "a100"])
     args, _ = parse_args()
     num_tokens_to_profile = get_num_tokens_to_profile(args.max_tokens)
     model_configs = {
@@ -120,11 +120,13 @@ def test_moe_configuration_count_includes_load_distribution_samples() -> None:
         num_tokens_count=3,
         tensor_parallel_count=3,
         expert_parallel_count=4,
+        routed_layer_group_count=1,
         cases_per_parallel_point=cases_per_parallel_point,
     ) == 216
     assert moe_main._count_moe_configurations(
         num_tokens_count=3,
         tensor_parallel_count=1,
         expert_parallel_count=4,
+        routed_layer_group_count=1,
         cases_per_parallel_point=cases_per_parallel_point,
     ) == 72

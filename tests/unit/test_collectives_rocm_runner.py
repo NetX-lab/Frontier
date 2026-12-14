@@ -1,6 +1,6 @@
 from frontier.profiling.collectives.collectives_input import CollectivesInput
 from frontier.profiling.collectives.main import SUPPORTED_COLLECTIVE_PRECISIONS
-from frontier.profiling.utils import get_collectives_inputs
+from frontier.profiling.collectives.collectives_input import get_collectives_inputs
 
 
 def test_single_node_collective_grid_uses_exact_worker_counts() -> None:

@@ -11,8 +11,15 @@ from frontier.types import ExecutionTimePredictorType
 
 @dataclass
 class BaseExecutionTimePredictorConfig(BasePolyConfig):
+    """The selectable execution-time predictor types; each type adds its own settings."""
+
+
+@dataclass
+class TrainedPredictorConfig:
+    """Settings of a predictor trained from profiling tables."""
+
     linear_op_input_file: str = field(
-        default="./data/profiling/compute/{DEVICE}/{MODEL}/linear_op.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/linear_op.csv",
         metadata={"help": "Path to the linear operation profiling input file."},
     )
     # Backward compatibility alias
@@ -21,65 +28,77 @@ class BaseExecutionTimePredictorConfig(BasePolyConfig):
         metadata={"help": "[DEPRECATED] Use linear_op_input_file instead."},
     )
     atten_input_file: str = field(
-        default="./data/profiling/compute/{DEVICE}/{MODEL}/attention.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/attention.csv",
         metadata={"help": "Path to the attention input file."},
     )
     gdn_input_file: str = field(
-        default="./data/profiling/compute/{DEVICE}/{MODEL}/gdn.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/gdn.csv",
         metadata={"help": "Path to the standard GDN profiling input file."},
     )
     all_reduce_input_file: str = field(
-        default="./data/profiling/network/{NETWORK_DEVICE}/all_reduce.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/network/{NETWORK_DEVICE}/all_reduce.csv",
         metadata={"help": "Path to the all reduce input file."},
     )
     send_recv_input_file: str = field(
-        default="./data/profiling/network/{NETWORK_DEVICE}/send_recv.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/network/{NETWORK_DEVICE}/send_recv.csv",
         metadata={"help": "Path to the send recv input file."},
     )
     cpu_overhead_input_file: str = field(
-        default="./data/profiling/cpu_overhead/{NETWORK_DEVICE}/{MODEL}/cpu_overheads.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/cpu_overhead/{NETWORK_DEVICE}/{MODEL}/cpu_overheads.csv",
         metadata={"help": "Path to the cpu overhead input file."},
     )
     cpu_overhead_kernel_only_input_file: str = field(
-        default="./data/profiling/cpu_overhead/{NETWORK_DEVICE}/{MODEL}/cpu_overheads_kernel_only.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/cpu_overhead/{NETWORK_DEVICE}/{MODEL}/cpu_overheads_kernel_only.csv",
         metadata={"help": "Path to the kernel-only cpu overhead input file."},
     )
     pp_stage_boundary_input_file: str = field(
-        default="./data/profiling/other_overhead/{DEVICE}/{MODEL}/pp_stage_boundary.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/pp_stage_boundary.csv",
         metadata={"help": "Path to the pipeline stage-boundary overhead input file."},
     )
     pp_receiver_head_input_file: str = field(
-        default="./data/profiling/other_overhead/{DEVICE}/{MODEL}/pp_receiver_head.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/pp_receiver_head.csv",
         metadata={"help": "Path to the PP receiver-head overhead input file."},
     )
     pp_producer_send_path_input_file: str = field(
-        default="./data/profiling/other_overhead/{DEVICE}/{MODEL}/pp_producer_send_path.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/pp_producer_send_path.csv",
         metadata={"help": "Path to the PP producer send-path overhead input file."},
     )
     pp_prefill_consumer_active_input_file: str = field(
-        default="./data/profiling/other_overhead/{DEVICE}/{MODEL}/pp_prefill_consumer_active.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/pp_prefill_consumer_active.csv",
         metadata={
             "help": "Path to the PP prefill consumer-active overhead input file."
         },
     )
     moe_input_file: str = field(
-        default="./data/profiling/compute/{DEVICE}/{MODEL}/moe.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/moe.csv",
         metadata={"help": "Path to the MoE profiling input file."},
     )
     linear_op_kernel_only_input_file: str = field(
-        default="./data/profiling/compute/{DEVICE}/{MODEL}/linear_op_kernel_only.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/linear_op_kernel_only.csv",
         metadata={"help": "Path to the kernel-only linear operation profiling input file."},
     )
     atten_kernel_only_input_file: str = field(
-        default="./data/profiling/compute/{DEVICE}/{MODEL}/attention_kernel_only.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/attention_kernel_only.csv",
         metadata={"help": "Path to the kernel-only attention input file."},
     )
     moe_kernel_only_input_file: str = field(
-        default="./data/profiling/compute/{DEVICE}/{MODEL}/moe_kernel_only.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/compute/{DEVICE}/{MODEL}/moe_kernel_only.csv",
         metadata={"help": "Path to the kernel-only MoE profiling input file."},
     )
+    kv_cache_blocks_kernel_only_input_file: str = field(
+        default="./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/kv_cache_blocks_kernel_only.csv",
+        metadata={"help": "Path to the kernel-only KV cache block operations table."},
+    )
+    input_preparation_kernel_only_input_file: str = field(
+        default="./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/input_preparation_kernel_only.csv",
+        metadata={"help": "Path to the kernel-only input preparation table."},
+    )
+    sampling_kernel_only_input_file: str = field(
+        default="./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/sampling_kernel_only.csv",
+        metadata={"help": "Path to the kernel-only sampling table."},
+    )
     kernel_gap_input_file: str = field(
-        default="./data/profiling/compute/{DEVICE}/{MODEL}/kernel_gap.csv",
+        default="./data/profiling/vllm/{VLLM_VERSION}/other_overhead/{DEVICE}/{MODEL}/kernel_gap.csv",
         metadata={
             "help": "Path to the mean device gap between kernels, per execution mode. "
             "When the file exists, kernel-only steps pay it once per launched kernel."
@@ -108,14 +127,6 @@ class BaseExecutionTimePredictorConfig(BasePolyConfig):
     prediction_max_tokens_per_request: int = field(
         default=4096,
         metadata={"help": "Max tokens per request for prediction."},
-    )
-    attention_decode_batching_overhead_fraction: float = field(
-        default=0.1,
-        metadata={"help": "Attention decode batching overhead fraction."},
-    )
-    attention_prefill_batching_overhead_fraction: float = field(
-        default=0.1,
-        metadata={"help": "Attention prefill batching overhead fraction."},
     )
     attn_pre_proj_calibration_scale: float = field(
         default=1.0,
@@ -151,16 +162,6 @@ class BaseExecutionTimePredictorConfig(BasePolyConfig):
         default=1.0,
         metadata={
             "help": "Multiplicative calibration scale for attn_decode prediction. Must be > 0."
-        },
-    )
-    attn_decode_in_mixed_calibration_scale: Optional[float] = field(
-        default=None,
-        metadata={
-            "help": (
-                "Optional multiplicative calibration scale for attn_decode_in_mixed "
-                "prediction when a co-location batch contains both prefill and decode "
-                "tokens. Must be > 0."
-            )
         },
     )
     late_decode_attn_decode_calibration_scale: Optional[float] = field(
@@ -232,8 +233,9 @@ class BaseExecutionTimePredictorConfig(BasePolyConfig):
         metadata={"help": "Number of training job threads."},
     )
     skip_cpu_overhead_modeling: bool = field(
-        default=True,
-        metadata={"help": "Whether to skip CPU overhead modeling."},
+        default=False,
+        metadata={"help": "Skip CPU overhead modeling. By default, measured tables are used when present; "
+                  "an absent file warns and a table without rows for the run stops."},
     )
 
     # Dummy mode configuration for fast testing and development
@@ -257,7 +259,6 @@ class BaseExecutionTimePredictorConfig(BasePolyConfig):
             "attn_post_proj_calibration_scale",
             "prefill_phase_attn_post_proj_calibration_scale",
             "attn_decode_calibration_scale",
-            "attn_decode_in_mixed_calibration_scale",
             "late_decode_attn_decode_calibration_scale",
             "attn_kv_cache_save_calibration_scale",
             "prefill_phase_attn_kv_cache_save_calibration_scale",
@@ -278,7 +279,9 @@ class BaseExecutionTimePredictorConfig(BasePolyConfig):
 
 
 @dataclass
-class LinearRegressionExecutionTimePredictorConfig(BaseExecutionTimePredictorConfig):
+class LinearRegressionExecutionTimePredictorConfig(
+    TrainedPredictorConfig, BaseExecutionTimePredictorConfig
+):
     polynomial_degree: List[int] = field(
         default_factory=lambda: list(range(1, 6)),
         metadata={"help": "Polynomial degree for linear regression."},
@@ -302,7 +305,9 @@ class LinearRegressionExecutionTimePredictorConfig(BaseExecutionTimePredictorCon
 
 
 @dataclass
-class RandomForrestExecutionTimePredictorConfig(BaseExecutionTimePredictorConfig):
+class RandomForrestExecutionTimePredictorConfig(
+    TrainedPredictorConfig, BaseExecutionTimePredictorConfig
+):
     num_estimators: List[int] = field(
         default_factory=lambda: [250, 500, 750],
         metadata={"help": "Number of estimators for random forest."},
@@ -319,3 +324,34 @@ class RandomForrestExecutionTimePredictorConfig(BaseExecutionTimePredictorConfig
     @staticmethod
     def get_type():
         return ExecutionTimePredictorType.RANDOM_FORREST
+
+
+@dataclass
+class RooflineExecutionTimePredictorConfig(BaseExecutionTimePredictorConfig):
+    """Settings of the roofline predictor, which reads no profiling table."""
+
+    # The roofline has no fixed-time mode and no measured CPU-overhead table.
+    enable_dummy_mode = False
+    dummy_execution_time_ms = None
+    skip_cpu_overhead_modeling = True
+
+    kernel_launch_time_ms: float = field(
+        default=0.0,
+        metadata={"help": "Fixed time in milliseconds added per launched kernel."},
+    )
+    compute_efficiency: float = field(
+        default=1.0,
+        metadata={
+            "help": "Fraction of the device's peak arithmetic rate an operator reaches, in (0, 1]."
+        },
+    )
+    memory_efficiency: float = field(
+        default=1.0,
+        metadata={
+            "help": "Fraction of the device's memory bandwidth an operator reaches, in (0, 1]."
+        },
+    )
+
+    @staticmethod
+    def get_type():
+        return ExecutionTimePredictorType.ROOFLINE

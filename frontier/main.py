@@ -71,6 +71,7 @@ def main() -> None:
             # Reapply the environment override so long-running probes can stay quiet.
             set_log_level(log_level)
         set_seeds(config.seed)
+        config.pin_admission_snapshot()
 
         from frontier.simulator import Simulator
 

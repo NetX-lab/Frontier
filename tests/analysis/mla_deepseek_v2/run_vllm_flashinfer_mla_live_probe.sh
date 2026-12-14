@@ -39,6 +39,7 @@ RESULT_JSON="$OUTPUT_DIR/ttft.json"
 RUN_LOG="$OUTPUT_DIR/run.log"
 VALIDATION_LOG="$OUTPUT_DIR/validation.log"
 RUN_FRONTIER_IMPORT_VALIDATION="${RUN_FRONTIER_IMPORT_VALIDATION:-1}"
+VLLM_VERSION="${VLLM_VERSION-v0.10.2}"
 FRONTIER_IMPORT_OUTPUT_DIR="${FRONTIER_IMPORT_OUTPUT_DIR:-$OUTPUT_DIR/frontier_import}"
 FRONTIER_IMPORT_PROFILE_METHOD="${FRONTIER_IMPORT_PROFILE_METHOD:-${VLLM_FRONTIER_OP_TIMING_MODE:-record_function}}"
 FRONTIER_IMPORT_MODEL_DIR="$FRONTIER_IMPORT_OUTPUT_DIR/compute/h100/deepseek-ai/DeepSeek-V2-Lite"
@@ -236,6 +237,7 @@ cd "$VLLM_ROOT"
 
 if [[ "$RUN_FRONTIER_IMPORT_VALIDATION" == "1" ]]; then
   "$PYTHON_BIN" -m frontier.profiling.attention.main \
+    --vllm_version "$VLLM_VERSION" \
     --models deepseek-ai/DeepSeek-V2-Lite \
     --precision BF16 \
     --output_dir "$FRONTIER_IMPORT_OUTPUT_DIR" \

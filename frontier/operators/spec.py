@@ -20,6 +20,8 @@ class OperatorRole(Enum):
     CACHE_EXTRACT = "cache_extract"
     PREFILL_KERNEL = "prefill_kernel"
     DECODE_KERNEL = "decode_kernel"
+    INDEXING = "indexing"
+    ATTENTION = "attention"
     PROJECTION = "projection"
     ACTIVATION = "activation"
     NORMALIZATION = "normalization"
@@ -62,6 +64,14 @@ class TensorParallelMode(Enum):
     MOE_TP = "moe_tp"
 
 
+class CollectiveImplementation(Enum):
+    """Native implementation, independent of collective alias and domain."""
+
+    GROUP_COORDINATOR_DIM0 = "group_coordinator_dim0"
+    VLLM_SEQUENCE_PARALLEL = "vllm_sequence_parallel"
+    GROUP_COORDINATOR_LAST_DIM = "group_coordinator_last_dim"
+
+
 class ZeroPayloadPolicy(Enum):
     """How a communication operator handles an exact zero-byte payload."""
 
@@ -88,6 +98,7 @@ class OperatorSpec:
     tp_mode: TensorParallelMode | None = None
     ep_agnostic: bool = False
     projection_ownership: ProjectionOwnership = ProjectionOwnership.NOT_PROJECTION
+    applicability: Callable[[Any], bool] | None = None
 
     _operator_label: ClassVar[str] = "Operator"
 
@@ -127,6 +138,9 @@ class OperatorSpec:
 
         return self.profiling_key or self.name
 
+    def is_applicable(self, context: Any = None) -> bool:
+        return self.applicability is None or self.applicability(context)
+
     def precision_name(self) -> str:
         """Return the quantization/precision-facing key for this physical operator."""
 
@@ -160,6 +174,11 @@ class CommPayloadContext:
     # Physical EP-lane workload, when the collective is evaluated for one
     # materialized lane rather than the source batch.
     lane_workload: Any | None = None
+    # V4 keeps its source batch intact; other SP MoE carriers track widths on the EP lane batch.
+    sp_token_widths: Any | None = None
+    selected_logits_rows: int | None = None
+    # The pipeline stage the batch runs on; a pipeline send leaves from it.
+    pipeline_stage: int | None = None
 
 
 CommPayloadBuilder = Callable[[CommPayloadContext], int]
@@ -167,11 +186,30 @@ CommNumDevicesBuilder = Callable[[CommPayloadContext], int]
 CommStringBuilder = Callable[[CommPayloadContext], str]
 
 
+def _validate_comm_kernel_count(name: str, kernel_count: int) -> None:
+    if type(kernel_count) is not int or kernel_count < 1:
+        raise ValueError(f"CommOperator {name} kernel_count must be a positive int, got {kernel_count!r}")
+
+
+@dataclass(frozen=True)
+class DPDispatchCombineOperatorSpec(OperatorSpec):
+    """A dispatch or combine that the CC backend prices from per-rank DP rows."""
+
+    kernel_count: int = 1
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        _validate_comm_kernel_count(self.name, self.kernel_count)
+
+
 @dataclass(frozen=True)
 class CommOperatorSpec(OperatorSpec):
     """Declarative contract for one collective communication operator."""
 
+    collective_implementation: CollectiveImplementation = CollectiveImplementation.GROUP_COORDINATOR_DIM0
+    sp_rows_builder: Callable[[CommPayloadContext], tuple[int, ...] | None] | None = None
     collective_alias: str = ""
+    collective_alias_builder: CommStringBuilder | None = None
     comm_group: str = ""
     comm_group_builder: CommStringBuilder | None = None
     payload_builder: CommPayloadBuilder | None = None
@@ -184,14 +222,18 @@ class CommOperatorSpec(OperatorSpec):
     kernel_count: int = 1
 
     _operator_label: ClassVar[str] = "CommOperator"
+    _valid_collectives: ClassVar[frozenset[str]] = frozenset({
+        "allreduce", "allgather", "reduce_scatter", "alltoall", "send_recv",
+    })
 
     def __post_init__(self) -> None:
         super().__post_init__()
-        valid_collectives = {"allreduce", "allgather", "alltoall", "send_recv"}
-        if self.collective_alias not in valid_collectives:
+        if not isinstance(self.collective_implementation, CollectiveImplementation):
+            raise ValueError(f"CommOperator {self.name} requires a CollectiveImplementation")
+        if self.collective_alias not in self._valid_collectives:
             raise ValueError(
                 f"CommOperator {self.name} collective_alias must be one of "
-                f"{sorted(valid_collectives)}, got {self.collective_alias!r}"
+                f"{sorted(self._valid_collectives)}, got {self.collective_alias!r}"
             )
         if not self.comm_group:
             raise ValueError(f"CommOperator {self.name} comm_group must be non-empty")
@@ -206,15 +248,9 @@ class CommOperatorSpec(OperatorSpec):
                 f"CommOperator {self.name} zero_payload_policy must be "
                 f"ZeroPayloadPolicy, got {self.zero_payload_policy!r}"
             )
-        if type(self.kernel_count) is not int or self.kernel_count < 1:
-            raise ValueError(
-                f"CommOperator {self.name} kernel_count must be a positive int, "
-                f"got {self.kernel_count!r}"
-            )
+        _validate_comm_kernel_count(self.name, self.kernel_count)
 
     def build_payload_bytes(self, ctx: CommPayloadContext) -> int:
-        if self.payload_builder is None:
-            raise ValueError(f"CommOperator {self.name} has no payload_builder")
         payload_bytes = int(self.payload_builder(ctx))
         if payload_bytes < 0:
             raise ValueError(
@@ -242,6 +278,13 @@ class CommOperatorSpec(OperatorSpec):
             raise ValueError(
                 f"CommOperator {self.name} produced an invalid comm_group: {value!r}"
             )
+        return value
+
+    def resolve_collective_alias(self, ctx: CommPayloadContext) -> str:
+        value = (self.collective_alias_builder(ctx)
+                 if self.collective_alias_builder is not None else self.collective_alias)
+        if value not in self._valid_collectives:
+            raise ValueError(f"CommOperator {self.name} produced invalid collective alias: {value!r}")
         return value
 
     def resolve_comm_domain(self, ctx: CommPayloadContext) -> str | None:
@@ -341,14 +384,15 @@ class OperatorFamilySpec:
                 f"{self.disabled_reason}"
             )
 
-    def profiling_ops(self) -> tuple[OperatorSpec, ...]:
-        operators = tuple(operator for operator in self.operators if operator.profiling_target)
+    def profiling_ops(self, context: Any = None) -> tuple[OperatorSpec, ...]:
+        operators = tuple(operator for operator in self.operators
+                          if operator.profiling_target and operator.is_applicable(context))
         if not self.profiling_order:
             return operators
 
         by_name = {operator.name: operator for operator in operators}
         ordered_names = set(self.profiling_order)
-        ordered = tuple(by_name[name] for name in self.profiling_order)
+        ordered = tuple(by_name[name] for name in self.profiling_order if name in by_name)
         remaining = tuple(operator for operator in operators if operator.name not in ordered_names)
         return ordered + remaining
 

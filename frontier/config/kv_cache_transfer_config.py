@@ -1,11 +1,12 @@
 from dataclasses import dataclass, field
+import math
 from typing import Optional
 
 from frontier.config.base_poly_config import BasePolyConfig
 from frontier.types import KVCacheTransferType
 
 # vLLM KV connectors of a PDD prefill instance whose device work Frontier prices.
-KV_CONNECTORS = ("none", "p2p_nccl")
+KV_CONNECTORS = ("none", "p2p_nccl", "nixl")
 
 
 def _require_positive(value: float | int, field_name: str) -> None:
@@ -16,6 +17,12 @@ def _require_positive(value: float | int, field_name: str) -> None:
 def _require_non_negative(value: float | int, field_name: str) -> None:
     if value < 0:
         raise ValueError(f"{field_name} must be >= 0, got {value}")
+
+
+def _require_finite_non_negative(value: float, field_name: str) -> None:
+    if not math.isfinite(value):
+        raise ValueError(f"{field_name} must be finite and >= 0, got {value}")
+    _require_non_negative(value, field_name)
 
 
 def _require_optional_positive(value: Optional[int], field_name: str) -> None:
@@ -37,6 +44,15 @@ class BaseKVCacheTransferConfig(BasePolyConfig):
         metadata={"help": "Network latency in milliseconds for KV cache transfer."},
     )
     
+    request_handoff_delay_ms: float = field(
+        default=0.0,
+        metadata={
+            "help": "Serving path delay in milliseconds from prefill engine output, "
+            "through the prefill API server response and proxy, to the decode API "
+            "server enqueue for the decode engine."
+        },
+    )
+
     # Transfer optimization configuration
     enable_compression: bool = field(
         default=False,
@@ -63,8 +79,10 @@ class BaseKVCacheTransferConfig(BasePolyConfig):
     kv_connector: str = field(
         default="none",
         metadata={
-            "help": "vLLM KV connector of the PDD prefill instance: none, or p2p_nccl "
-            "(P2pNcclConnector), whose per-layer KV extract each prefill step pays."
+            "help": "vLLM KV connector of the PDD prefill instance: none, p2p_nccl "
+            "(P2pNcclConnector), or nixl. NIXL is currently admitted only by the "
+            "reservation-backed structural payload path of attention families with "
+            "a transfer payload (DSA, DeepSeek-V4 and Step)."
         },
     )
     kv_send_slowdown_per_layer_ms: float = field(
@@ -77,6 +95,7 @@ class BaseKVCacheTransferConfig(BasePolyConfig):
     )
 
     def __post_init__(self) -> None:
+        _require_finite_non_negative(self.request_handoff_delay_ms, "request_handoff_delay_ms")
         _require_positive(self.network_bandwidth_gbps, "network_bandwidth_gbps")
         _require_non_negative(self.network_latency_ms, "network_latency_ms")
         _require_positive(self.compression_ratio, "compression_ratio")
@@ -85,6 +104,16 @@ class BaseKVCacheTransferConfig(BasePolyConfig):
             raise ValueError(f"kv_connector must be one of {list(KV_CONNECTORS)}, got {self.kv_connector!r}")
         if self.kv_send_slowdown_per_layer_ms > 0 and self.kv_connector == "none":
             raise ValueError("kv_send_slowdown_per_layer_ms corrects the KV send of a kv_connector; kv_connector is 'none'.")
+        if self.kv_connector == "nixl" and self.kv_send_slowdown_per_layer_ms > 0:
+            raise ValueError(
+                "kv_send_slowdown_per_layer_ms is a P2P per-layer correction and "
+                "must be zero for the NIXL structural path."
+            )
+        if self.kv_connector == "nixl" and self.enable_latency_hiding:
+            raise ValueError(
+                "NIXL structural PD models one whole-request handoff and does not "
+                "support latency hiding."
+            )
 
 
 @dataclass
@@ -133,3 +162,40 @@ class AnalyticalKVCacheTransferConfig(BaseKVCacheTransferConfig):
     @classmethod
     def get_name(cls) -> str:
         return "analytical"
+
+
+@dataclass
+class MeasuredKVCacheTransferConfig(BaseKVCacheTransferConfig):
+    """NIXL READ time looked up in a measured per-prompt-length table.
+
+    The payload comes from the attention family; the table gives the time from
+    the READ start to the destination's GPU-ready point for each measured prompt
+    length, source and target topology. Missing coverage stops the run.
+    """
+
+    kv_connector: str = field(
+        default="nixl",
+        metadata={"help": "vLLM KV connector of the PDD prefill instance; the measured table describes NIXL READs only."},
+    )
+    nixl_read_profile: str = field(
+        default="./data/profiling/vllm/{VLLM_VERSION}/network/{NETWORK_DEVICE}/{MODEL}/nixl_read_cost.json",
+        metadata={
+            "help": "Measured NIXL READ table (schema nixl_read_cost.v2). {VLLM_VERSION}, "
+            "{NETWORK_DEVICE} and {MODEL} resolve from the PREFILL replica."
+        },
+    )
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if self.kv_connector != "nixl":
+            raise ValueError(
+                f"The measured KV cache transfer reads a NIXL table and requires kv_connector='nixl', got {self.kv_connector!r}"
+            )
+
+    @classmethod
+    def get_type(cls) -> KVCacheTransferType:
+        return KVCacheTransferType.MEASURED
+
+    @classmethod
+    def get_name(cls) -> str:
+        return "measured"

@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "model": {
+    "stem": "qwen3-a3b-30b-moe",
+    "frontier_config": "data/config/models/qwen3-a3b-30b-moe.json"
+  },
+  "node_gpu_count": 8,
+  "layouts": [
+    {
+      "name": "tp2_ep2",
+      "tensor_parallel_size": 2,
+      "expert_parallel_size": 2,
+      "data_parallel_size": 1,
+      "gpu_ids": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "tp4_ep4",
+      "tensor_parallel_size": 4,
+      "expert_parallel_size": 4,
+      "data_parallel_size": 1,
+      "gpu_ids": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "tp8_ep8",
+      "tensor_parallel_size": 8,
+      "expert_parallel_size": 8,
+      "data_parallel_size": 1,
+      "gpu_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    }
+  ],
+  "server": {
+    "max_model_len": 8192,
+    "max_num_seqs": 4,
+    "max_num_batched_tokens": 4096,
+    "enable_prefix_caching": false,
+    "load_format": "dummy",
+    "profiler_config": {
+      "profiler": "torch",
+      "torch_profiler_use_gzip": true,
+      "torch_profiler_record_shapes": true,
+      "torch_profiler_with_stack": true,
+      "torch_profiler_dump_cuda_time_total": false,
+      "delay_iterations": 0,
+      "max_iterations": 0,
+      "warmup_iterations": 0,
+      "wait_iterations": 0,
+      "ignore_frontend": true
+    }
+  },
+  "requests": {
+    "warmup": {
+      "prompt_tokens": 64,
+      "max_tokens": 2
+    },
+    "prefill": {
+      "prompt_tokens": 512,
+      "max_tokens": 1
+    },
+    "background_decode": {
+      "prompt_tokens": 64,
+      "max_tokens": 256
+    },
+    "mixed_arrival": {
+      "prompt_tokens": 512,
+      "max_tokens": 4
+    }
+  },
+  "routing_comparison": {
+    "seed": 0,
+    "max_total_variation_distance": 0.1
+  },
+  "runtime": {
+    "vllm_version": "0.28.0"
+  }
+}

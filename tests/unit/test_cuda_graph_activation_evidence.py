@@ -14,7 +14,6 @@ def test_decode_cuda_graph_activation_record_uses_runtime_metadata() -> None:
         decode_cuda_graph_metadata=DecodeCudaGraphMetadata(
             config_mode="piecewise",
             runtime_mode="PIECEWISE",
-            capture_hit=True,
             is_mixed_batch=True,
             original_total_tokens=5,
             padded_total_tokens=8,

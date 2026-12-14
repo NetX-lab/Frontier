@@ -12,12 +12,19 @@ import pytest
 from frontier.attention.gdn.features import GDNBatchFeatures
 from frontier.execution_time_predictor.gdn_predictor import GDNPredictor
 from frontier.training.gdn_trainer import GDNTrainer
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 FIXTURE = Path(__file__).parents[1] / "fixtures" / "pr31_hybrid" / "gdn.csv"
 
 
 def _trainer(source: Path, output: Path, **selectors) -> GDNTrainer:
+    if source.parent != FIXTURE.parent and not (source.parent / "current.gdn_attention").exists():
+        stage_existing_test_files(
+            [source],
+            producer_family="gdn_attention",
+            measurement_family=str(selectors.get("measurement_type", "DEVICE_EVENT")),
+        )
     return GDNTrainer(
         str(source),
         str(output),
@@ -246,23 +253,28 @@ def test_interrupted_artifact_publication_preserves_existing_artifact(
 def test_one_row_single_configuration_fits_and_reuses_cache(tmp_path, monkeypatch):
     from sklearn.ensemble import RandomForestRegressor
 
+    source = tmp_path / "gdn.csv"
+    shutil.copyfile(FIXTURE, source)
     output = tmp_path / "models"
-    assert len(_trainer(FIXTURE, output).train()) == 6
+    assert len(_trainer(source, output).train()) == 6
 
     def unexpected_fit(*args, **kwargs):
         raise AssertionError("One-row training must reuse a valid estimator cache")
 
     monkeypatch.setattr(RandomForestRegressor, "fit", unexpected_fit)
-    assert len(_trainer(FIXTURE, output).train()) == 6
+    assert len(_trainer(source, output).train()) == 6
     assert GDNPredictor.from_directory(output).predict_operator_times(
         GDNBatchFeatures(1, 16, 16, 0.0, 0, "prefill")
     )["gdn_core_prefill"] == pytest.approx(0.22)
 
 
 def test_one_row_rejects_multiple_parameter_configurations(tmp_path):
+    source = tmp_path / "gdn.csv"
+    shutil.copyfile(FIXTURE, source)
+    stage_existing_test_files([source], producer_family="gdn_attention", measurement_family="DEVICE_EVENT")
     output = tmp_path / "models"
     trainer = GDNTrainer(
-        str(FIXTURE), str(output), num_estimators=[2, 3], max_depth=[2],
+        str(source), str(output), num_estimators=[2, 3], max_depth=[2],
         min_samples_split=[2], num_training_job_threads=1,
     )
     with pytest.raises(ValueError, match="exactly one parameter configuration"):

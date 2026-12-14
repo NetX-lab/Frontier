@@ -13,7 +13,7 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
 )
 from frontier.operators.binding import build_operator_manifest
-from frontier.operators.families import FFN_FAMILY, MEMORY_FAMILY
+from frontier.operators.families import FFN_FAMILY, LLAMA_BOUNDARY_NORMS, MEMORY_FAMILY
 from frontier.operators.spec import OperatorPhase, OperatorRole, ResourceClass, TraceKind
 from frontier.types import ClusterType
 from frontier.types import ActivationType, NormType
@@ -89,13 +89,21 @@ def test_memory_family_declares_compute_folded_memory_ops() -> None:
         "add_attn_residual",
         "add_ffn_residual",
         "emb",
+        *LLAMA_BOUNDARY_NORMS,
+        "input_cast",
+        "final_residual",
     ]
     assert [operator.execution_time_attr for operator in MEMORY_FAMILY.operators] == [
         "attn_norm_time",
         "mlp_norm_time",
         "add_attn_residual_time",
         "add_ffn_residual_time",
-        None,
+        "embedding_time",
+        "attn_norm_time",
+        "attn_norm_time",
+        "final_residual_time",
+        "input_cast_time",
+        "final_residual_time",
     ]
     assert [operator.precision_name() for operator in MEMORY_FAMILY.operators] == [
         "input_layernorm",
@@ -103,14 +111,11 @@ def test_memory_family_declares_compute_folded_memory_ops() -> None:
         "add",
         "add",
         "emb",
+        *LLAMA_BOUNDARY_NORMS,
+        "input_cast",
+        "final_residual",
     ]
-    assert [operator.e2e_trace_target for operator in MEMORY_FAMILY.operators] == [
-        True,
-        True,
-        True,
-        True,
-        False,
-    ]
+    assert all(operator.e2e_trace_target for operator in MEMORY_FAMILY.operators)
     assert all(operator.trace_kind is TraceKind.COMPUTE for operator in MEMORY_FAMILY.operators)
     assert [operator.role for operator in MEMORY_FAMILY.operators] == [
         OperatorRole.NORMALIZATION,
@@ -118,6 +123,9 @@ def test_memory_family_declares_compute_folded_memory_ops() -> None:
         OperatorRole.RESIDUAL,
         OperatorRole.RESIDUAL,
         OperatorRole.EMBEDDING,
+        *([OperatorRole.NORMALIZATION] * 3),
+        OperatorRole.RESHAPE,
+        OperatorRole.RESIDUAL,
     ]
 
 
@@ -139,6 +147,9 @@ def test_dense_manifest_appends_memory_and_ffn_after_attention() -> None:
         "add_attn_residual",
         "add_ffn_residual",
         "emb",
+        *LLAMA_BOUNDARY_NORMS,
+        "input_cast",
+        "final_residual",
         "mlp_up_proj",
         "mlp_act",
         "mlp_down_proj",
@@ -199,7 +210,6 @@ def test_linear_profiling_plan_uses_family_derived_ffn_memory_lists() -> None:
     assert plan["enabled_ops"] == [
         "input_layernorm",
         "post_attention_layernorm",
-        "add",
         "emb",
         "attn_pre_proj",
         "attn_rope",
@@ -211,7 +221,6 @@ def test_linear_profiling_plan_uses_family_derived_ffn_memory_lists() -> None:
     assert plan["replicated_ops"] == [
         "input_layernorm",
         "post_attention_layernorm",
-        "add",
         "emb",
     ]
 
@@ -243,6 +252,8 @@ def test_predictor_linear_tp_mapping_uses_declared_ffn_family_membership() -> No
     predictor._replica_config = SimpleNamespace(
         attn_tensor_parallel_size=2,
         moe_tensor_parallel_size=4,
+        attn_dp=1,
+        num_pipeline_stages=1,
     )
 
     assert predictor._get_linear_op_tp_key("mlp_up_proj") == 2

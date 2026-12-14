@@ -1,0 +1,23 @@
+{
+ "table": "cpu_overheads_kernel_only.csv",
+ "rows": 65,
+ "columns": 22,
+ "sha256": "2a0eb08370a4b30a93f252cc747d724baf8b8d15bb06571e478f9e8c2fe20c82",
+ "previous_sha256": "d082bdb8d2908b483c453f8b4f215b1fed0271c7e38abe5ce2dfdf9d93f47433",
+ "rule": "the listed gate bundle tables one after the other in source order, the header once; ',sys_arch' appended to the header and ',<sys_arch of the source>' to every row as text; every other byte of every line is unchanged",
+ "sources_root": "the calibration bundle of the accuracy gate; tests/comparison/e2e_gate/artifacts.json pins each source under cases[<case>].cpu_overhead.current.files[<table_kind>]",
+ "sources": [
+  {
+   "case": "e2e_c4_moe_pdd",
+   "table_kind": "kernel_only",
+   "path": "e2e_c4_moe_pdd/inputs/cpu_overhead_h200_x3/cpu_overheads_kernel_only.csv",
+   "sha256": "d082bdb8d2908b483c453f8b4f215b1fed0271c7e38abe5ce2dfdf9d93f47433",
+   "sys_arch": "pd-disaggregation",
+   "rows": 65,
+   "output_rows": [
+    0,
+    65
+   ]
+  }
+ ]
+}

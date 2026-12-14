@@ -2,16 +2,8 @@
 
 from __future__ import annotations
 
-import csv
-import importlib
-import importlib.util
 import math
-import re
-import sys
-import types
-from collections import defaultdict
-from pathlib import Path
-from typing import Dict, Optional
+from typing import Optional
 
 from frontier.cc_backend.base_cc_backend import BaseCCBackend
 from frontier.cc_backend.cc_backend_config import AiconfiguratorCCBackendConfig
@@ -58,178 +50,12 @@ class AiconfiguratorCCBackend(BaseCCBackend):
         device_type: str,
         network_device: str,
         num_devices: int,
+        *,
+        vllm_spec=None,
+        admission_policy=None,
+        admission_snapshot=None,
     ) -> None:
         raise ValueError(AICONFIGURATOR_BACKEND_RELEASE_ERROR)
-
-        super().__init__(config, cluster_type, device_type, network_device, num_devices)
-
-        self._config: AiconfiguratorCCBackendConfig = config
-        self._repo_root = self._resolve_repo_root(config.repo_root)
-        self._source_root = self._repo_root / "src"
-        self._package_root = self._source_root / "aiconfigurator"
-        self._systems_dir = self._package_root / "systems"
-        self._pyproject_path = self._repo_root / "pyproject.toml"
-        self._validate_repo_layout()
-
-        self._bootstrap_source_tree_package()
-        self._common_module = importlib.import_module("aiconfigurator.sdk.common")
-        self._perf_database_module = importlib.import_module(
-            "aiconfigurator.sdk.perf_database"
-        )
-
-        self._database_mode = self._resolve_database_mode(config.database_mode)
-        self._validate_source_tuple(
-            system=config.system,
-            source_backend=config.source_backend,
-            source_version=config.source_version,
-        )
-        self._database = self._perf_database_module.PerfDatabase(
-            system=config.system,
-            backend=config.source_backend,
-            version=config.source_version,
-            systems_dir=str(self._systems_dir),
-        )
-        self._custom_allreduce_table = self._load_custom_allreduce_table()
-
-    def _resolve_repo_root(self, repo_root: str) -> Path:
-        path = Path(str(repo_root)).expanduser()
-        if not path.is_absolute():
-            path = (Path.cwd() / path).resolve()
-        return path
-
-    def _validate_repo_layout(self) -> None:
-        required_paths = (
-            self._repo_root,
-            self._pyproject_path,
-            self._package_root,
-            self._systems_dir,
-        )
-        missing = [str(path) for path in required_paths if not path.exists()]
-        if missing:
-            raise FileNotFoundError(
-                "Local aiconfigurator repository layout is incomplete. Missing paths: "
-                f"{missing}"
-            )
-
-    def _bootstrap_source_tree_package(self) -> None:
-        source_root_str = str(self._source_root)
-        if source_root_str not in sys.path:
-            sys.path.insert(0, source_root_str)
-
-        package = types.ModuleType("aiconfigurator")
-        package.__file__ = str(self._package_root / "__init__.py")
-        package.__path__ = [str(self._package_root)]
-        package.__package__ = "aiconfigurator"
-        package.__spec__ = importlib.util.spec_from_file_location(
-            "aiconfigurator",
-            self._package_root / "__init__.py",
-            submodule_search_locations=[str(self._package_root)],
-        )
-        package.__version__ = self._read_source_tree_version()
-        sys.modules["aiconfigurator"] = package
-
-    def _read_source_tree_version(self) -> str:
-        content = self._pyproject_path.read_text(encoding="utf-8")
-        match = re.search(r'^\s*version\s*=\s*"([^"]+)"', content, re.MULTILINE)
-        if match is None:
-            raise ValueError(
-                f"Unable to parse aiconfigurator version from {self._pyproject_path}"
-            )
-        return match.group(1)
-
-    def _resolve_database_mode(self, database_mode: str):
-        normalized_mode = str(database_mode).strip().lower()
-        if normalized_mode not in self._DATABASE_MODE_NAMES:
-            raise ValueError(
-                f"Unsupported aiconfigurator database_mode={database_mode!r}. "
-                f"Supported modes: {sorted(self._DATABASE_MODE_NAMES)}"
-            )
-        mode_name = self._DATABASE_MODE_NAMES[normalized_mode]
-        return getattr(self._common_module.DatabaseMode, mode_name)
-
-    def _validate_source_tuple(
-        self,
-        *,
-        system: str,
-        source_backend: str,
-        source_version: str,
-    ) -> None:
-        if not str(source_version).strip():
-            raise ValueError("aiconfigurator source_version must be non-empty")
-
-        supported = self._perf_database_module.get_supported_databases(
-            systems_dir=str(self._systems_dir)
-        )
-        available_versions = supported.get(system, {}).get(source_backend, [])
-        if source_version not in available_versions:
-            raise ValueError(
-                "Unsupported aiconfigurator database tuple: "
-                f"system={system!r}, source_backend={source_backend!r}, "
-                f"source_version={source_version!r}. "
-                f"Available versions: {available_versions}"
-            )
-
-    def _load_custom_allreduce_table(self):
-        custom_allreduce_path = (
-            self._systems_dir
-            / self._database.system_spec["data_dir"]
-            / self._config.source_backend
-            / self._config.source_version
-            / self._common_module.PerfDataFilename.custom_allreduce.value
-        )
-        if not custom_allreduce_path.exists():
-            raise FileNotFoundError(
-                f"Custom allreduce data file not found: {custom_allreduce_path}"
-            )
-
-        rows = []
-        with custom_allreduce_path.open(encoding="utf-8") as handle:
-            reader = csv.DictReader(handle)
-            for row in reader:
-                label = (
-                    row.get("backend")
-                    or row.get("implementation")
-                    or row.get("kernel_source")
-                    or ""
-                ).strip()
-                rows.append((label, row))
-
-        labels = sorted({label for label, _ in rows if label})
-        if len(labels) > 1 and not self._config.custom_allreduce_variant:
-            raise ValueError(
-                "custom_allreduce_variant must be set explicitly because the raw "
-                f"custom allreduce file contains multiple variants: {labels}"
-            )
-        if self._config.custom_allreduce_variant is not None:
-            if self._config.custom_allreduce_variant not in labels:
-                raise ValueError(
-                    "Requested custom_allreduce_variant was not found in raw data: "
-                    f"{self._config.custom_allreduce_variant!r}. Available variants: {labels}"
-                )
-            selected_label = self._config.custom_allreduce_variant
-        elif len(labels) == 1:
-            selected_label = labels[0]
-        else:
-            selected_label = ""
-
-        filtered_rows = [
-            row for label, row in rows if not selected_label or label == selected_label
-        ]
-        if not filtered_rows:
-            raise ValueError(
-                "No custom allreduce rows matched the selected runtime label "
-                f"{selected_label!r} in {custom_allreduce_path}"
-            )
-
-        table = defaultdict(lambda: defaultdict(dict))
-        for row in filtered_rows:
-            quant_mode = self._parse_comm_quant_mode(row["allreduce_dtype"])
-            tp_size = int(row["num_gpus"])
-            message_size = int(row["message_size"])
-            latency = float(row["latency"])
-            table[quant_mode][tp_size][message_size] = latency
-
-        return table
 
     def _parse_comm_quant_mode(self, raw_value: str):
         normalized = str(raw_value).strip().lower()
@@ -341,12 +167,14 @@ class AiconfiguratorCCBackend(BaseCCBackend):
             latency *= scale_factor
         return latency
 
-    def predict_allreduce(
+    def _predict_allreduce(
         self,
         data_size_bytes: int,
         num_devices: int,
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
+        *,
+        cuda_graph: bool,
     ) -> float:
         self._validate_data_size(data_size_bytes)
         self._validate_num_devices(num_devices, "allreduce")
@@ -385,7 +213,7 @@ class AiconfiguratorCCBackend(BaseCCBackend):
         )
         return float(result)
 
-    def predict_allgather(
+    def _predict_allgather(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -417,7 +245,7 @@ class AiconfiguratorCCBackend(BaseCCBackend):
         )
         return float(result)
 
-    def predict_broadcast(
+    def _predict_broadcast(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -428,11 +256,13 @@ class AiconfiguratorCCBackend(BaseCCBackend):
             "aiconfigurator backend does not support broadcast prediction"
         )
 
-    def predict_send_recv(
+    def _predict_send_recv(
         self,
         data_size_bytes: int,
         cluster_type: Optional[ClusterType] = None,
         comm_domain: Optional[str] = None,
+        *,
+        source_stage: Optional[int],
     ) -> float:
         self._validate_data_size(data_size_bytes)
         self._normalize_comm_domain(
@@ -446,7 +276,7 @@ class AiconfiguratorCCBackend(BaseCCBackend):
         )
         return float(result)
 
-    def predict_reduce_scatter(
+    def _predict_reduce_scatter(
         self,
         data_size_bytes: int,
         num_devices: int,
@@ -478,7 +308,7 @@ class AiconfiguratorCCBackend(BaseCCBackend):
         )
         return float(result)
 
-    def predict_all_to_all(
+    def _predict_all_to_all(
         self,
         data_size_bytes: int,
         num_devices: int,

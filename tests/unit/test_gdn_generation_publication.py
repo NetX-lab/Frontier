@@ -11,6 +11,7 @@ from frontier.attention.gdn.features import GDNBatchFeatures
 from frontier.execution_time_predictor.gdn_predictor import GDNPredictor
 from frontier.training.gdn_trainer import GDNTrainer
 import frontier.training.gdn_trainer as publication
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 
 
 QUERY = GDNBatchFeatures(1, 24, 24, 0, 0, "prefill")
@@ -44,15 +45,21 @@ def replacement(tmp_path, request):
                     row[column] *= 1 + (count % 3) ** 2 + count * .1
             rows.append(row)
     frame = pd.DataFrame(rows)
-    source_a = tmp_path / "a.csv"
+    dir_a = tmp_path / "src_a"
+    dir_a.mkdir(parents=True, exist_ok=True)
+    source_a = dir_a / "a.csv"
     frame.to_csv(source_a, index=False)
+    stage_existing_test_files([source_a], producer_family="gdn_attention", measurement_family="DEVICE_EVENT")
     source_b = source_a
     if request.param == "changed_dataset":
-        source_b = tmp_path / "b.csv"
+        dir_b = tmp_path / "src_b"
+        dir_b.mkdir(parents=True, exist_ok=True)
+        source_b = dir_b / "b.csv"
         for column in frame.columns:
             if column.startswith("time_stats.") and column.endswith(".median"):
                 frame[column] *= 10
         frame.to_csv(source_b, index=False)
+        stage_existing_test_files([source_b], producer_family="gdn_attention", measurement_family="DEVICE_EVENT")
     output = tmp_path / "published"
     train(source_a, output, 1)
     before = prediction(output)

@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
 from dataclasses import replace
 from types import SimpleNamespace
 
 import pandas as pd
 import pytest
 
+from tests.unit.predictor_cache_fixtures import trained_costs
+
 import frontier.config  # noqa: F401  (imports the operator registry in dependency order)
+from frontier.config import global_vars
 from frontier.attention.families import get_attention_family
 from frontier.entities import StageExecutionTime
 from frontier.entities.time_components import AttentionTime
@@ -27,6 +29,7 @@ from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
 from frontier.operators.families import COMM_FAMILY
 from frontier.scheduler.utils.expert_parallel import get_ep_phase_times_ms
 from frontier.types import ClusterType, MeasurementType
+from tests.helpers.provenance_fixtures import stage_existing_test_files
 from tests.unit.test_stage_finalized_contract import _layer
 from tests.unit.test_stage_reporting_contract import _isolated_simulation_globals, _schedule, _store  # noqa: F401
 
@@ -37,12 +40,14 @@ def _write_gap_table(path, rows, tensor_parallel_size=1):
     table = pd.DataFrame(rows, columns=["execution_mode", "kernel_gap_us"])
     table.insert(1, "num_tensor_parallel_workers", tensor_parallel_size)
     table.to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="kernel_gap", measurement_family="KERNEL_ONLY")
     return str(path)
 
 
 def _replica(gdn_layers=0, spec_decode=False, tensor_parallel_size=1):
     return SimpleNamespace(
-        model_config=SimpleNamespace(get_num_gdn_layers=lambda: gdn_layers),
+        model_config=SimpleNamespace(num_q_heads=8, num_kv_heads=8,
+                                     get_num_gdn_layers=lambda: gdn_layers),
         speculative_decoding_config=SimpleNamespace(enabled=spec_decode),
         attn_tensor_parallel_size=tensor_parallel_size,
     )
@@ -69,12 +74,18 @@ def test_gap_table_of_one_model_holds_each_tp_size_rows(tmp_path):
     tp2 = pd.read_csv(_write_gap_table(tmp_path / "tp2.csv", [("eager", 1.5), ("cuda_graph", 0.3)], 2))
     path = tmp_path / "kernel_gap.csv"
     pd.concat([tp8, tp2]).to_csv(path, index=False)
+    stage_existing_test_files([path], producer_family="kernel_gap", measurement_family="KERNEL_ONLY")
 
     assert read_kernel_gap_ms(str(path), 8) == pytest.approx({"eager": 0.0012, "cuda_graph": 0.0004})
     assert read_kernel_gap_ms(str(path), 2) == pytest.approx({"eager": 0.0015, "cuda_graph": 0.0003})
     with pytest.raises(ValueError, match="execution_mode=eager and num_tensor_parallel_workers=4"):
         read_kernel_gap_ms(str(path), 4)
     tp8.drop(columns=["num_tensor_parallel_workers"]).to_csv(tmp_path / "untyped.csv", index=False)
+    stage_existing_test_files(
+        [tmp_path / "untyped.csv"],
+        producer_family="kernel_gap",
+        measurement_family="KERNEL_ONLY",
+    )
     with pytest.raises(ValueError, match="has no num_tensor_parallel_workers column"):
         read_kernel_gap_ms(str(tmp_path / "untyped.csv"), 8)
 
@@ -112,12 +123,16 @@ class _Pricing(KernelCountTraining, KernelGapPricing):
     _measurement_family_name = staticmethod(SklearnExecutionTimePredictor._measurement_family_name)
     _is_event_measurement_type = staticmethod(SklearnExecutionTimePredictor._is_event_measurement_type)
 
-    def __init__(self, gap_ms=GAP_MS, active=MeasurementType.KERNEL_ONLY, step=MeasurementType.CUDA_EVENT):
+    def __init__(self, gap_ms=GAP_MS, active=MeasurementType.KERNEL_ONLY, step=MeasurementType.CUDA_EVENT,
+                 replica=None, dummy_mode=False):
         self._kernel_gap_ms = gap_ms
         self._kernel_gap_input_file = "kernel_gap.csv"
+        self._replica_config = replica or _replica()
+        self._cluster_type = ClusterType.MONOLITHIC
+        self._enable_dummy_mode = dummy_mode
         self._active_measurement_type = active
         self._step_measurement_type = step
-        self._runtime_cache = defaultdict(lambda: defaultdict(dict))
+        self._operator_costs = trained_costs(self, {})
 
 
 def _operator_rows(**columns):
@@ -211,7 +226,7 @@ def test_counts_come_from_measured_rows_then_from_cached_predictions():
         assert counts.operators == {"mlp_up_proj": 4.6}
         pricing._record_kernel_count("linear_attn_rope", SimpleNamespace(), (8.0,), ["num_tokens"])
     assert count_model.calls == 1
-    assert pricing._runtime_cache["kernel_only"]["linear_mlp_up_proj_kernel_count"] == {(12.0,): 4.6}
+    assert pricing._operator_costs._runtime_cache["kernel_only"]["linear_mlp_up_proj_kernel_count"] == {(12.0,): 4.6}
     assert counts.operators == {"mlp_up_proj": 4.6}
     assert pricing._kernel_count_scopes == ()
 
@@ -264,6 +279,42 @@ def test_layers_without_a_kernel_only_gap_keep_their_time(pricing):
 
     assert not layer.has_kernel_gap
     assert layer.model_time_ms == before
+
+
+def test_first_kernel_only_layer_without_the_table_warns_once(absent_kernel_gap_warnings):
+    pricing = _LayerPricing(gap_ms=None)
+
+    for _ in range(3):
+        layer = _layer(7, op_times={"attn_prefill": 2.0, "mlp_up_proj": 3.0})
+        before = layer.model_time_ms
+        pricing._predict_layer_with_kernel_gap(pricing.predict_layer, layer)
+        assert not layer.has_kernel_gap
+        assert layer.model_time_ms == before
+
+    (message,) = absent_kernel_gap_warnings()
+    assert "kernel_gap.csv" in message and str(ClusterType.MONOLITHIC) in message
+
+
+@pytest.mark.parametrize("sys_arch,pricing", [
+    ("co-location", dict(gap_ms=GAP_MS)),
+    ("co-location", dict(active=MeasurementType.CUDA_EVENT)),
+    ("co-location", dict(dummy_mode=True)),
+    # Routes that stop when the table is present: they cannot use it.
+    ("pd-af-disaggregation", {}),
+    ("co-location", dict(replica=_replica(gdn_layers=2))),
+    ("pd-disaggregation", dict(replica=_replica(spec_decode=True))),
+], ids=["table_present", "event_typed_step", "dummy_mode", "pd_af", "gdn_layers", "speculative_decoding"])
+def test_no_absent_table_warning_where_the_table_would_not_price_the_step(
+    monkeypatch, absent_kernel_gap_warnings, sys_arch, pricing,
+):
+    monkeypatch.setattr(global_vars, "SYS_ARCH", sys_arch)
+    pricing = _LayerPricing(**{"gap_ms": None, **pricing})
+
+    pricing._predict_layer_with_kernel_gap(
+        pricing.predict_layer, _layer(7, op_times={"attn_prefill": 2.0, "mlp_up_proj": 3.0}),
+    )
+
+    assert absent_kernel_gap_warnings() == []
 
 
 def test_dense_layer_gap_counts_each_priced_tensor_parallel_allreduce():
@@ -334,3 +385,39 @@ def test_every_collective_launches_one_kernel_by_default():
     for kernel_count in (0, 1.0, True):
         with pytest.raises(ValueError, match="kernel_count must be a positive int"):
             replace(COMM_FAMILY.operators[0], kernel_count=kernel_count)
+
+
+def test_boundary_gaps_are_owned_once_without_copied_layer_gaps(tmp_path):
+    store, _ = _store(tmp_path, enable_op_level_tracing=False)
+    layer = _layer(7, op_times={
+        **{op.name: 0.0 for op in get_attention_family("dense_attention").e2e_trace_ops()},
+        "attn_prefill": 2.0, "mlp_up_proj": 3.0,
+    })
+    owner = _layer(7, op_times={
+        "attn_prefill": 40.0, "mlp_up_proj": 50.0,
+        "attn_tensor_parallel_allreduce": 6.0,
+        "mlp_tensor_parallel_allreduce": 7.0,
+        "input_cast": 5.0, "final_residual": 7.0,
+    })
+    before = owner.model_time_ms
+    owner.add_kernel_gap(.01, 100.0, {
+        "mlp_up_proj": 200.0, "input_cast": 2.0, "final_residual": 3.0,
+    })
+    assert owner.kernel_gap_time == pytest.approx(3.02)
+    assert owner.model_time_ms - before == pytest.approx(3.07)
+    assert owner.input_cast_time == 5.0 and owner.final_residual_time == 7.0
+    stage = StageExecutionTime((layer,), stage_execution_time=owner)
+    assert stage.model_time_ms == pytest.approx(17.05)
+    assert stage.get_single_layer_attention_scope_time() == pytest.approx(7.02)
+    ledger = store._build_frontier_stage_batch_component_ledger(stage)
+    assert ledger["input_cast_kernel_gap_time"] == pytest.approx(.02)
+    assert ledger["final_residual_kernel_gap_time"] == pytest.approx(.03)
+    assert "kernel_gap_time" not in ledger
+    assert sum(ledger.values()) == pytest.approx(stage.model_time_ms)
+    plain = store._build_frontier_stage_batch_component_ledger(layer)
+    assert "input_cast_kernel_gap_time" not in plain
+    assert "final_residual_kernel_gap_time" not in plain
+    repeated = StageExecutionTime.from_execution_time(owner, num_layers=2, first_layer_id=7)
+    assert repeated.model_time_ms == pytest.approx(
+        2 * owner.get_single_layer_block_time() + 12.05
+    )

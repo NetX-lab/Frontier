@@ -1,10 +1,13 @@
 from __future__ import annotations
 
-import json
-import os
 from dataclasses import dataclass
 from typing import Dict, Optional, Tuple
 
+from frontier.provenance.admission import (
+    AdmissionPolicy,
+    RunAdmissionSnapshot,
+    read_admitted_json,
+)
 from frontier.spec_decode.model_identity import resolve_canonical_model_key
 from frontier.spec_decode.mtp_registry import get_mtp_model_alias_map
 
@@ -30,22 +33,26 @@ def load_decode_draft_proposer_latency_profile(
     *,
     profile_file: str,
     supported_methods: set[str],
+    admission_policy: Optional[AdmissionPolicy] = None,
+    admission_snapshot: Optional[RunAdmissionSnapshot] = None,
 ) -> Dict[Tuple[str, str, int, int, int], float]:
     if not profile_file:
         return {}
-    if not os.path.isfile(profile_file):
-        raise ValueError(
-            "SpeculativeDecodingConfig.decode_draft_proposer_latency_profile_file "
-            f"does not exist: {profile_file!r}"
+    policy = (
+        admission_policy
+        if admission_policy is not None
+        else (
+            admission_snapshot.policy
+            if admission_snapshot is not None
+            else AdmissionPolicy.strict()
         )
-    try:
-        with open(profile_file, "r", encoding="utf-8") as f:
-            payload = json.load(f)
-    except json.JSONDecodeError as exc:
-        raise ValueError(
-            "SpeculativeDecodingConfig.decode_draft_proposer_latency_profile_file "
-            f"must be valid JSON: {profile_file!r}"
-        ) from exc
+    )
+    payload, _ = read_admitted_json(
+        profile_file,
+        policy=policy,
+        snapshot=admission_snapshot,
+        expected_artifact_kind="proposer_profile",
+    )
 
     if not isinstance(payload, dict):
         raise ValueError(

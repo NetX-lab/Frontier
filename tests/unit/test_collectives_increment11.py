@@ -16,7 +16,7 @@ def test_collective_input_preserves_precision_and_rejects_bad_dtype() -> None:
 
 
 def test_collective_grid_propagates_precision() -> None:
-    from frontier.profiling.utils import get_collectives_inputs
+    from frontier.profiling.collectives.collectives_input import get_collectives_inputs
 
     inputs = get_collectives_inputs(
         num_nodes=1,

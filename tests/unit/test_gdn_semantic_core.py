@@ -24,7 +24,7 @@ from frontier.attention.profiling_mapping import (
 )
 from frontier.config.model_config import BaseModelConfig
 from frontier.profiling.common.model_config import ModelConfig as ProfilingModelConfig
-from frontier.profiling.gdn.inputs import GDNProfileInput
+from frontier.profiling.attention.gdn.inputs import GDNProfileInput
 from frontier.types import ActivationType, MeasurementType, NormType
 
 
@@ -270,4 +270,4 @@ def test_qwen35_profiling_config_preserves_hybrid_schedule() -> None:
 def test_gdn_import_path_is_cpu_safe() -> None:
     # Importing semantic contracts must not initialize optional GPU stacks.
     import frontier.attention.gdn  # noqa: F401
-    import frontier.profiling.gdn.inputs  # noqa: F401
+    import frontier.profiling.attention.gdn.inputs  # noqa: F401

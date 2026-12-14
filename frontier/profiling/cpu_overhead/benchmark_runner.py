@@ -111,6 +111,24 @@ class BenchmarkRunner:
 
         self._llm_engine.reset_metrics()
 
+    def attest_runtime(self, *, vllm_version: str) -> dict:
+        """Run Q1=B CPU-mode runtime attestation once per Ray Sarathi runner."""
+        from frontier.profiling.common.worker_attestation import attest_worker_runtime
+        from frontier.provenance.contract import DeclaredInstrumentation
+
+        receipt = attest_worker_runtime(
+            vllm_version_label=vllm_version,
+            op_family="cpu_overhead",
+            mode="native",
+            executed_provider="sarathi",
+            declared_instrumentation=DeclaredInstrumentation(kind="none"),
+            worker_kind="ray_actor",
+            global_rank=0,
+            local_rank=0,
+            platform="cpu",
+        )
+        return receipt.to_dict()
+
     def run(self):
         self._warmup()
 

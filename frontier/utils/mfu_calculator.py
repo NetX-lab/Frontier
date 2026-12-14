@@ -1,4 +1,5 @@
 from frontier.config import ReplicaConfig
+from frontier.config.device_sku_config import OPERATIONS_PER_SECOND_PER_TFLOPS
 from frontier.entities import BatchStage
 from frontier.utils.param_counter import ParamCounter
 from frontier.types import ClusterType
@@ -14,7 +15,9 @@ class MFUCalculator:
         self._num_layers_per_device = (
             model_config.num_layers // self._replica_config.num_pipeline_stages
         )
-        self._device_flops = self._replica_config.device_config.fp16_tflops * 2**40
+        self._device_flops = (
+            self._replica_config.device_config.fp16_tflops * OPERATIONS_PER_SECOND_PER_TFLOPS
+        )
 
     def _get_mlp_flops(self, batch_stage: BatchStage) -> float:
         param_counter = ParamCounter(self._replica_config, self._cluster_type)

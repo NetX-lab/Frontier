@@ -98,6 +98,8 @@ Dummy analytical smoke runs validate runtime plumbing.
 
 > Currently, only the `h800` and `rtx_pro_6000` datasets contain full-feature format profiles; we highly recommend re-collecting profiling data locally for your specific hardware.
 
+For simulated engine versions (`--vllm_version`) and profiling provenance (Route 1 staged `provenance.v2` generations vs. the closed Route 2 historical inventory frozen in [`data/profiling/vllm/historical_allowlist.json`](data/profiling/vllm/historical_allowlist.json)), see [ADR 0003](docs/adr/0003-vllm-version-is-a-simulator-input.md), the version guides ([`v0.10.2`](docs/general/vllm-v0.10.2.md), [`v0.28.0`](docs/general/vllm-v0.28.0.md), [`step-5-preview`](docs/general/vllm-step-5-preview.md)), and the [Profiling User Guide](docs/profiling/README.md).
+
 Example fixtures live under:
 
 ```text

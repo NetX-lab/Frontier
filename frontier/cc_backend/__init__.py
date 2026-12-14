@@ -32,10 +32,12 @@ Usage:
     ... )
     >>>
     >>> # Predict all-reduce time
-    >>> time_ms = backend.predict_allreduce(data_size_bytes=1024*1024, num_devices=8)
+    >>> time_ms = backend.predict_allreduce(data_size_bytes=1024*1024, num_devices=8, cuda_graph=False)
     >>>
     >>> # Or use unified API
-    >>> time_ms = backend.predict_comm_cost("allreduce", data_size_bytes=1024*1024, num_devices=8)
+    >>> time_ms = backend.predict_comm_cost(
+    ...     "allreduce", data_size_bytes=1024*1024, num_devices=8, cuda_graph=False
+    ... )
 
 Note: Imports are structured to avoid circular dependencies with frontier.config.config.
 The config classes are imported first, then the backend implementations.
@@ -49,6 +51,7 @@ from frontier.cc_backend.cc_backend_config import (
     AnalyticalCCBackendConfig,
     CollectiveSimCCBackendConfig,
     AstraSimAnalyticalCCBackendConfig,
+    MeasuredCCBackendConfig,
 )
 
 # Import base class (no dependencies on config.config)
@@ -64,6 +67,10 @@ from frontier.cc_backend.backends.collective_sim_cc_backend import CollectiveSim
 from frontier.cc_backend.backends.astra_sim_analytical_cc_backend import (
     AstraSimAnalyticalCCBackend,
 )
+from frontier.cc_backend.backends.measured_cc_backend import (
+    MeasuredCCBackend,
+    MeasuredCCOutOfRangeError,
+)
 
 __all__ = [
     "BaseCCBackend",
@@ -73,8 +80,11 @@ __all__ = [
     "AnalyticalCCBackendConfig",
     "CollectiveSimCCBackendConfig",
     "AstraSimAnalyticalCCBackendConfig",
+    "MeasuredCCBackendConfig",
     "VidurCCBackend",
     "AnalyticalCCBackend",
     "CollectiveSimCCBackend",
     "AstraSimAnalyticalCCBackend",
+    "MeasuredCCBackend",
+    "MeasuredCCOutOfRangeError",
 ]

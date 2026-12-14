@@ -1,6 +1,7 @@
 from math import ceil
 
 from frontier.config import BaseRequestGeneratorConfig, ReplicaConfig
+from frontier.config.device_sku_config import OPERATIONS_PER_SECOND_PER_TFLOPS
 from frontier.entities.base_entity import BaseEntity
 from frontier.logger import init_logger
 from frontier.types import ClusterType
@@ -140,7 +141,7 @@ class Replica(BaseEntity):
 
     @property
     def per_device_flops(self) -> float:
-        return self._device_config.fp16_tflops * 2**40
+        return self._device_config.fp16_tflops * OPERATIONS_PER_SECOND_PER_TFLOPS
 
     # New prop. for MoE
     @property

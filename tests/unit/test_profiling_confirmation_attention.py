@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
 from frontier.profiling.common.model_config import ModelConfig
-from frontier.profiling.utils.confirmation import build_attention_config_sections
+from frontier.profiling.common.confirmation import build_attention_config_sections
 from frontier.types import ActivationType, NormType
 
 

@@ -9,11 +9,24 @@ from collections.abc import Mapping
 
 import pandas as pd
 
+from frontier.config import global_vars
 from frontier.profiling.cpu_overhead.schema import (
     CPU_OVERHEAD_FORWARD_LAUNCH_COLUMNS,
     CPU_OVERHEAD_PIPELINE_STAGE_COLUMN,
 )
-from frontier.types import MeasurementType
+from frontier.profiling.cpu_overhead.validation import select_cpu_overhead_rows
+from frontier.provenance.admission import (
+    AdmissionPolicy,
+    RunAdmissionSnapshot,
+    has_admitted_or_present_input,
+)
+from frontier.types import ClusterType, MeasurementType
+from frontier.utils.admitted_io import read_admitted_csv
+
+
+ENGINE_STEP_TABLE_STEMS = (
+    "kv_cache_blocks_kernel_only", "input_preparation_kernel_only", "sampling_kernel_only",
+)
 
 
 @dataclass(frozen=True)
@@ -38,16 +51,65 @@ def _derive_device_event_path(config: Any, field_name: str, fallback: str) -> st
     return f"{root}_device_event{extension}"
 
 
+def _resolve_vllm_version(
+    *,
+    vllm_version: str | None = None,
+    vllm_spec: Any = None,
+    config: Any = None,
+) -> str:
+    if vllm_version is not None and vllm_spec is not None and str(vllm_version) != vllm_spec.label:
+        raise ValueError(
+            f"Conflicting vLLM version arguments: vllm_version={vllm_version!r} vs vllm_spec={vllm_spec.label!r}"
+        )
+    if vllm_version is not None:
+        return str(vllm_version)
+    if vllm_spec is not None:
+        return vllm_spec.label
+    config_spec = getattr(config, "_vllm_spec", None)
+    if config_spec is not None:
+        return config_spec.label
+    return global_vars.get_vllm_version()
+
+
 def substitute_input_path(
     path: str, *, device: str, model: str, network_device: str | None = None,
+    cluster_type: ClusterType | None = None,
+    vllm_version: str | None = None,
+    vllm_spec: Any = None,
 ) -> str:
-    """Bind compute placeholders and, when supplied, the network placeholder."""
+    """Bind the version and device/model placeholders and explicitly supplied network/role values."""
     if not path:
         return ""
-    resolved = str(path).replace("{DEVICE}", str(device)).replace("{MODEL}", str(model))
+    resolved_version = _resolve_vllm_version(vllm_version=vllm_version, vllm_spec=vllm_spec)
+    resolved = (
+        str(path)
+        .replace("{VLLM_VERSION}", resolved_version)
+        .replace("{DEVICE}", str(device))
+        .replace("{MODEL}", str(model))
+    )
     if network_device is not None:
         resolved = resolved.replace("{NETWORK_DEVICE}", str(network_device))
+    if "{CLUSTER_TYPE}" in resolved:
+        if cluster_type is None:
+            raise ValueError("Profiling path contains {CLUSTER_TYPE} but no cluster_type was supplied")
+        resolved = resolved.replace("{CLUSTER_TYPE}", str(cluster_type))
     return resolved
+
+
+def resolve_common_input_path(
+    config, name, *, device, model, network_device, cluster_type=None, overrides=None,
+    vllm_version: str | None = None, vllm_spec: Any = None,
+):
+    """Resolve a configured table whose name does not vary by measurement family."""
+    resolved_version = _resolve_vllm_version(
+        vllm_version=vllm_version, vllm_spec=vllm_spec, config=config,
+    )
+    key = f"{name}_input_file"
+    value = (overrides or {}).get(key, getattr(config, key, ""))
+    return substitute_input_path(
+        value, device=device, model=model, network_device=network_device,
+        cluster_type=cluster_type, vllm_version=resolved_version,
+    )
 
 
 def resolve_measurement_input_paths(
@@ -57,7 +119,10 @@ def resolve_measurement_input_paths(
     device: str,
     model: str,
     network_device: str,
+    cluster_type: ClusterType | None = None,
     overrides: Mapping[str, str] | None = None,
+    vllm_version: str | None = None,
+    vllm_spec: Any = None,
 ) -> MeasurementInputPaths:
     """Resolve one canonical set of profiling paths.
 
@@ -97,6 +162,9 @@ def resolve_measurement_input_paths(
         MeasurementType.KERNEL_ONLY: "_kernel_only",
     }[measurement_type]
     explicit = overrides if overrides is not None else {}
+    resolved_version = _resolve_vllm_version(
+        vllm_version=vllm_version, vllm_spec=vllm_spec, config=config,
+    )
 
     def selected(name: str, configured: str) -> str:
         key = f"{name}{suffix}_input_file"
@@ -107,13 +175,13 @@ def resolve_measurement_input_paths(
             configured = explicit[alias]
         return substitute_input_path(
             configured, device=device, model=model, network_device=network_device,
+            cluster_type=cluster_type, vllm_version=resolved_version,
         )
 
     def common(name: str) -> str:
-        key = f"{name}_input_file"
-        return substitute_input_path(
-            explicit.get(key, getattr(config, key, "")),
-            device=device, model=model, network_device=network_device,
+        return resolve_common_input_path(
+            config, name, device=device, model=model, network_device=network_device,
+            cluster_type=cluster_type, overrides=explicit, vllm_version=resolved_version,
         )
 
     return MeasurementInputPaths(
@@ -128,9 +196,15 @@ def resolve_measurement_input_paths(
 
 def resolve_training_file_paths(
     config: Any, *, device: str, model: str, network_device: str,
+    cluster_type: ClusterType | None = None,
     overrides: Mapping[str, str] | None = None,
+    vllm_version: str | None = None,
+    vllm_spec: Any = None,
 ) -> dict[str, str]:
     """Project canonical family paths into the established public dictionary."""
+    resolved_version = _resolve_vllm_version(
+        vllm_version=vllm_version, vllm_spec=vllm_spec, config=config,
+    )
     resolved = {}
     for measurement_type, suffix in (
         (MeasurementType.CUDA_EVENT, ""),
@@ -140,6 +214,7 @@ def resolve_training_file_paths(
         paths = resolve_measurement_input_paths(
             config, measurement_type, device=device, model=model,
             network_device=network_device, overrides=overrides,
+            cluster_type=cluster_type, vllm_version=resolved_version,
         )
         for name in ("compute", "attention", "moe"):
             resolved[f"{name}{suffix}_input_file"] = getattr(paths, name)
@@ -150,15 +225,22 @@ def resolve_training_file_paths(
         elif measurement_type == MeasurementType.KERNEL_ONLY:
             resolved["cpu_overhead_kernel_only_input_file"] = paths.cpu_overhead
     for name in ("pp_stage_boundary", "pp_receiver_head", "pp_producer_send_path", "pp_prefill_consumer_active",
-                 "kernel_gap"):
-        key = f"{name}_input_file"
-        value = (overrides or {}).get(key, getattr(config, key, ""))
-        resolved[key] = substitute_input_path(value, device=device, model=model, network_device=network_device)
+                 "kernel_gap", *ENGINE_STEP_TABLE_STEMS):
+        resolved[f"{name}_input_file"] = resolve_common_input_path(
+            config, name, device=device, model=model, network_device=network_device,
+            cluster_type=cluster_type, overrides=overrides, vllm_version=resolved_version,
+        )
     return resolved
 
 
 def uses_two_stream_eager_pricing(
-    config: Any, cpu_overhead_input_file: str, *, sys_arch: str, replica_config: Any,
+    config: Any,
+    cpu_overhead_input_file: str,
+    *,
+    sys_arch: str,
+    replica_config: Any,
+    admission_policy: AdmissionPolicy | None = None,
+    admission_snapshot: RunAdmissionSnapshot | None = None,
 ) -> bool:
     """Whether eager forward steps are priced as the slower of two streams.
 
@@ -172,11 +254,53 @@ def uses_two_stream_eager_pricing(
     """
     if config.enable_dummy_mode or config.skip_cpu_overhead_modeling:
         return False
-    if not os.path.exists(cpu_overhead_input_file):
+    snapshot = (
+        admission_snapshot
+        if admission_snapshot is not None
+        else getattr(config, "_admission_snapshot", None)
+        or getattr(replica_config, "_admission_snapshot", None)
+    )
+    config_spec = getattr(config, "_vllm_spec", None) or getattr(
+        replica_config, "_vllm_spec", None
+    )
+    policy = (
+        admission_policy
+        if admission_policy is not None
+        else getattr(config, "_admission_policy", None)
+        or getattr(replica_config, "_admission_policy", None)
+        or (
+            snapshot.policy
+            if snapshot is not None
+            else AdmissionPolicy.strict(
+                expected_vllm_version=(config_spec.label if config_spec is not None else None)
+            )
+        )
+    )
+    present, _ = has_admitted_or_present_input(
+        cpu_overhead_input_file,
+        policy=policy,
+        snapshot=snapshot,
+        producer_family="cpu_overhead",
+    )
+    if not present:
         return False
-    columns = pd.read_csv(cpu_overhead_input_file, nrows=0).columns
+    cpu_df = read_admitted_csv(
+        cpu_overhead_input_file,
+        policy=policy,
+        snapshot=snapshot,
+        producer_family="cpu_overhead",
+    )
+    columns = cpu_df.columns
     if not any(column in columns for column in CPU_OVERHEAD_FORWARD_LAUNCH_COLUMNS):
         return False
+    model_name = replica_config.model_config.get_name()
+    tensor_parallel_degree = replica_config.attn_tensor_parallel_size
+    num_pipeline_stages = replica_config.num_pipeline_stages
+    rows = select_cpu_overhead_rows(
+        cpu_df, model_name=model_name,
+        tensor_parallel_degree=tensor_parallel_degree, sys_arch=sys_arch,
+        file_path=cpu_overhead_input_file,
+    )
     if sys_arch == "pd-af-disaggregation":
         raise ValueError(
             f"{cpu_overhead_input_file} carries forward_launch, but PD-AF does not "
@@ -187,14 +311,6 @@ def uses_two_stream_eager_pricing(
             f"{cpu_overhead_input_file} carries forward_launch without {CPU_OVERHEAD_PIPELINE_STAGE_COLUMN}; "
             "republish it from the CPU-probe logs with frontier.profiling.cpu_overhead.vllm_cpu_probe."
         )
-    model_name = replica_config.model_config.get_name()
-    tensor_parallel_degree = replica_config.attn_tensor_parallel_size
-    num_pipeline_stages = replica_config.num_pipeline_stages
-    rows = pd.read_csv(
-        cpu_overhead_input_file,
-        usecols=["model_name", "tensor_parallel_degree", CPU_OVERHEAD_PIPELINE_STAGE_COLUMN],
-    )
-    rows = rows[(rows["model_name"] == model_name) & (rows["tensor_parallel_degree"] == tensor_parallel_degree)]
     stages = set(rows[CPU_OVERHEAD_PIPELINE_STAGE_COLUMN])
     if stages != set(range(num_pipeline_stages)):
         raise ValueError(

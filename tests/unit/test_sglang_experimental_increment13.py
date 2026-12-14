@@ -10,6 +10,8 @@ from __future__ import annotations
 import gzip
 import importlib
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -21,9 +23,17 @@ MODEL_NAME = "Qwen3.8-2.4T-A95B-Quark-MXFP4"
 
 
 def test_package_is_lightweight_and_runtime_dependencies_are_lazy():
-    package = importlib.import_module("frontier.profiling.experimental.sglang")
-    assert package.__all__ == ()
-    assert not any(name.startswith(("torch", "sglang", "aiter")) for name in package.__dict__)
+    # A fresh interpreter, so modules imported by other tests do not hide an eager import.
+    probe = (
+        "import sys, frontier.profiling.experimental.sglang as package; "
+        "print(sorted(name for name in vars(package) if not name.startswith('__'))); "
+        "print(sorted(name for name in sys.modules if name.split('.')[0] in ('torch', 'sglang', 'aiter')))"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", probe], capture_output=True, text=True, check=True,
+        cwd=Path(__file__).resolve().parents[2],
+    )
+    assert result.stdout == "[]\n[]\n"
 
 
 def test_selected_shape_contracts_are_cpu_safe():

@@ -8,11 +8,12 @@ not depend on waiting rooms or scheduler state.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from numbers import Real
 from typing import Any, Callable, NamedTuple, Optional
 
 from frontier.entities import Batch, Request, StageExecutionTime
+from frontier.config.parallel_semantics import SequenceParallelMoETokenWidths
 from frontier.moe_ep_workload import (
     EPLaneWorkload,
     LayerEPWorkload,
@@ -87,6 +88,29 @@ class EPWaveTiming(NamedTuple):
     wave_end_time_s: float
 
 
+_V4_EP_LANE_KEY_FIELDS = (
+    "moe_expert_parallel_size", "total_expert_num", "local_token_counts",
+    "global_token_counts", "routed_token_count", "router_topk", "routing_source",
+)
+
+
+def _v4_ep_lane_prediction_key(source_dp_index: int, lane_workload: EPLaneWorkload) -> tuple:
+    """Cover every workload input except rank and contiguous expert identities.
+
+    Source TP rank affects only reporting metadata on the V4 FFN path. The
+    balanced grouped-GEMM rank class is determined by the local/global counts.
+    Check the dataclass schema so a new prediction input requires an audit.
+    """
+    expected = set(_V4_EP_LANE_KEY_FIELDS) | {"ep_id", "owned_expert_ids"}
+    actual = {field.name for field in fields(lane_workload)}
+    if actual != expected:
+        raise ValueError(
+            "V4 EP lane prediction key does not cover the workload dataclass: "
+            f"uncovered={sorted(actual - expected)}, missing={sorted(expected - actual)}"
+        )
+    return (source_dp_index, *(getattr(lane_workload, name) for name in _V4_EP_LANE_KEY_FIELDS))
+
+
 def predict_ep_wave_phase_times(
     *,
     layer_workload: Any,
@@ -101,10 +125,27 @@ def predict_ep_wave_phase_times(
     trace_identity: Any,
     batch_id: int,
     capture_lane_timings: bool = False,
+    source_batches: dict[int, Batch] | None = None,
+    sp_token_widths: SequenceParallelMoETokenWidths | None = None,
+    dp_forward_shape: Any = None,
 ) -> EPWavePhaseTimes:
-    """Predict each EP lane and emit workload traces in participant order."""
+    """Predict each EP lane and emit workload traces in participant order.
+
+    With a DP forward shape, each lane runs its pre-routing work and TP
+    reductions on its own DP rank's tokens, as vLLM's AllGatherV dispatch
+    gathers rows only for the routed experts.
+
+    Lanes of one wave share the source batch and layer, so two lanes with the
+    same local expert loads and pre-routing tokens have the same prediction,
+    which is computed once. Lanes with a native routing source read their own
+    source rows and are always predicted. On the V4 operator path without
+    lane records, lanes with the same prediction key share the first lane's
+    phases.
+    """
     values = [[] for _ in range(6)]
     lane_records = [] if capture_lane_timings else None
+    lane_predictions = {}
+    phase_memo = {} if source_batches is not None and not capture_lane_timings else None
     for ep_id in layer_workload.participant_ep_ids:
         lane_batch = lane_builder(
             source_batch=source_batch,
@@ -112,14 +153,52 @@ def predict_ep_wave_phase_times(
             ep_id=ep_id,
             layer_workload=layer_workload,
         )
-        execution_time = predictor.predict_stage_execution_time(
-            lane_batch, stage_id, cluster_type=cluster_type, num_layers=1,
-            layer_id=layer_id, include_attention=False,
-        )
-        phases = phase_getter(
-            execution_time, cluster_type=cluster_type, batch_id=int(batch_id),
-            layer_id=layer_id, ep_id=int(ep_id),
-        )
+        if sp_token_widths is not None:
+            replica = predictor._get_cluster_replica_config(cluster_type)
+            lane_batch.moe_sequence_parallel_token_widths = sp_token_widths
+            lane_batch.moe_pre_routing_effective_total_tokens = sp_token_widths.local_tokens[
+                ep_id // replica.attn_tensor_parallel_size
+            ]
+        if dp_forward_shape is not None:
+            # vLLM EP rank = dp_rank * attn_tp + tp_rank.
+            dp_rank = ep_id // predictor._replica_config.attn_tensor_parallel_size
+            lane_batch.dp_forward_shape = dp_forward_shape
+            lane_batch.moe_pre_routing_effective_total_tokens = dp_forward_shape.num_tokens_across_dp[dp_rank]
+        phases = None
+        if source_batches is None:
+            lane = lane_batch.lane_workload
+            key = (lane.local_token_counts, lane_batch.moe_pre_routing_effective_total_tokens)
+            if lane.routing_source is not None or key not in lane_predictions:
+                lane_predictions[key] = predictor.predict_stage_execution_time(
+                    lane_batch, stage_id, cluster_type=cluster_type, num_layers=1,
+                    layer_id=layer_id, include_attention=False,
+                )
+            execution_time = lane_predictions[key]
+        else:
+            from frontier.execution_time_predictor.deepseek_v4 import serving_context
+
+            tp = predictor._replica_config.attn_tensor_parallel_size
+            source_dp_index = ep_id // tp
+            if phase_memo is not None:
+                key = _v4_ep_lane_prediction_key(source_dp_index, lane_batch.lane_workload)
+                phases = phase_memo.get(key)
+            if phases is None:
+                source = source_batches[source_dp_index]
+                layer = predictor._predict_layer_with_kernel_gap(
+                    predictor._predict_dsv4_structural_execution,
+                    source, layer_id, ep_id % tp, lane_workload=lane_batch.lane_workload,
+                    sp_token_widths=lane_batch.moe_sequence_parallel_token_widths,
+                    include_attention=False, include_ffn=True,
+                    **serving_context(predictor, source, layer_id),
+                )
+                execution_time = predictor._assemble_stage([layer], first_layer_id=layer_id)
+        if phases is None:
+            phases = phase_getter(
+                execution_time, cluster_type=cluster_type, batch_id=int(batch_id),
+                layer_id=layer_id, ep_id=int(ep_id),
+            )
+            if phase_memo is not None:
+                phase_memo[key] = phases
         if lane_records is not None:
             if not isinstance(execution_time, StageExecutionTime) or execution_time.num_layers != 1:
                 raise ValueError("EP lane reporting requires one finalized stage layer")
@@ -360,6 +439,7 @@ def materialize_wave_workload(
     routing_resolver: Callable[..., Any] = resolve_routing_details,
     workload_materializer: Callable[..., LayerEPWorkload] = materialize_layer_ep_workload,
     ownership_builder: Callable[..., Any] = build_contiguous_expert_ownership,
+    moe_skip_padding: bool = False,
 ) -> LayerEPWorkload:
     """Materialize one aggregate workload shared by all EP lanes in a wave."""
 
@@ -388,6 +468,8 @@ def materialize_wave_workload(
                 f"DECODE_FFN {name} must be an exact positive int for EP materialization"
             )
     expert_to_ep = ownership_builder(total_expert_num, moe_expert_parallel_size)
+    live_inputs = {} if not moe_skip_padding else dict(moe_skip_padding=True,
+        live_routing_token_count=sum(batch.request_owned_token_count for batch, _ in group))
     return workload_materializer(
         routing_ratios=routing_resolver(
             routing_details,
@@ -401,6 +483,7 @@ def materialize_wave_workload(
         total_expert_num=total_expert_num,
         moe_expert_parallel_size=moe_expert_parallel_size,
         expert_to_ep=expert_to_ep,
+        **live_inputs,
     )
 
 
@@ -552,6 +635,10 @@ def materialize_batch_group(
     result.router_topk = lane.router_topk
     result.total_routed_assignments = routing_token_count * lane.router_topk
     result.moe_pre_routing_effective_total_tokens = plan.pre_routing_effective_total_tokens
+    if lane.routing_source is not None:
+        result.moe_pre_routing_effective_total_tokens = lane.routing_source_lane.physical_rows
+        result.routing_token_count = lane.routing_source.gathered_physical_rows
+        result.total_routed_assignments = lane.routing_source.live_rows * lane.router_topk
     result.source_batches = list(plan.source_batches)
     return result
 

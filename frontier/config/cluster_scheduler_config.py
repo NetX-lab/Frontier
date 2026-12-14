@@ -50,7 +50,7 @@ class StickyLORClusterSchedulerConfig(BaseClusterSchedulerConfig):
 
 @dataclass
 class VllmLoadBalancingClusterSchedulerConfig(BaseClusterSchedulerConfig):
-    """Select vLLM V1's internal DP placement. Selecting it is the only knob."""
+    """Route through vLLM's internal DP placement of the simulated version."""
 
     @staticmethod
     def get_type():

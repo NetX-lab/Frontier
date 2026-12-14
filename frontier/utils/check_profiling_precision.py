@@ -2,7 +2,7 @@
 
 Example:
     $ python -m frontier.utils.check_profiling_precision \\
-        --data_path data/profiling/compute/a800
+        --data_path data/profiling/vllm/v0.10.2/compute/a800
 """
 
 import argparse
