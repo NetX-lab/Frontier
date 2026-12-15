@@ -7,6 +7,7 @@ export interface HealthResponse {
 }
 
 export interface RunSummary {
+  compute_predictor?: string | null;
   run_id: string;
   relative_path: string;
   mtime: number;
@@ -147,6 +148,7 @@ export interface ValidationResponse {
 }
 
 export interface JobRecord {
+  compute_predictor?: string | null;
   job_id: string;
   mode: "run" | "dummy_check";
   run_id: string;

@@ -142,6 +142,7 @@ const SAMPLE_2_DRAIN: RuntimeTimelineSample = {
 };
 
 const RUNNING_JOB: JobRecord = {
+  compute_predictor: "roofline",
   job_id: "job_live_1",
   mode: "run",
   run_id: "changing_load_run",
@@ -157,6 +158,7 @@ const RUNNING_JOB: JobRecord = {
 };
 
 const SAVED_RUN: RunSummary = {
+  compute_predictor: "random_forrest",
   run_id: "changing_load_run",
   relative_path: "changing_load_run",
   mtime: 1700000010,
@@ -252,6 +254,7 @@ describe("LiveRuntimeView", () => {
     });
 
     // All 4 chart groups and separate TTFT / TPOT panels exist
+    expect(screen.getByText("Compute · Roofline")).toBeInTheDocument();
     expect(screen.getByText(/Demand & Scheduler/i)).toBeInTheDocument();
     expect(screen.getByText(/Arrival Rate \(req\/s\) · Global Demand/i)).toBeInTheDocument();
     expect(screen.getByText(/Waiting & Running Requests/i)).toBeInTheDocument();
@@ -424,6 +427,7 @@ describe("LiveRuntimeView", () => {
     );
 
     await waitFor(() => {
+      expect(screen.getByText("Compute · Learned · Random Forest")).toBeInTheDocument();
       expect(screen.getByText(/PERSISTED · completed \(1 windows\)/i)).toBeInTheDocument();
     });
 

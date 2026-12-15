@@ -10,7 +10,8 @@ import type {
 } from "../api/client";
 import { TopologyPreview } from "../components/TopologyPreview";
 import { GuardBanner } from "../components/GuardBanner";
-import { AdvancedDrawer } from "../components/AdvancedDrawer";
+import { AdvancedDrawer, advancedFields } from "../components/AdvancedDrawer";
+import { algorithms, predictorOwner, selectPredictor } from "../computePredictor";
 
 export interface ConfigStudioViewProps {
   schema: StudioSchemaResponse | null;
@@ -91,8 +92,8 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
   }, [params]);
 
   const advancedCount = useMemo(
-    () => (schema ? Object.values(schema.fields).filter((f) => !f.is_core).length : 0),
-    [schema],
+    () => (schema ? advancedFields(schema.fields, params).length : 0),
+    [schema, params],
   );
 
   const groupedPresets = useMemo(() => {
@@ -179,10 +180,53 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
     return <EmptyState title="Loading Frontier flat_dataclass schema..." />;
   }
 
+  const predictorKey = "execution_time_predictor_config_type";
+  const predictor = String(params[predictorKey] ?? schema.fields[predictorKey]?.default);
+  const dummy = params[`${predictor}_execution_time_predictor_config_enable_dummy_mode`] === true;
+  const mode = predictor === "roofline" ? "roofline" : dummy ? "dummy" : "learned";
+
   const renderFieldInput = (meta: SchemaFieldMeta) => {
     const lock = validation?.locks[meta.name];
     const value = meta.name in params ? params[meta.name] : meta.default;
     const isLocked = Boolean(lock);
+
+    if (meta.name === predictorKey) {
+      return (
+        <>
+          <select
+            className="fr-select"
+            aria-label="Compute Predictor"
+            value={mode}
+            onChange={(e) => {
+              const next = e.target.value;
+              const trained = predictor === "roofline" ? String(meta.default) : predictor;
+              setParams(selectPredictor(params, next === "roofline" ? next : trained, next === "dummy"));
+            }}
+          >
+            <option value="roofline">Roofline</option>
+            <option value="learned">Learned</option>
+            <option value="dummy">Dummy</option>
+          </select>
+          {mode === "learned" && (
+            <select
+              className="fr-select"
+              aria-label="Regression model"
+              value={predictor}
+              onChange={(e) => setParams(selectPredictor(params, e.target.value, false))}
+            >
+              {Object.entries(algorithms).map(([key, label]) => (
+                <option key={key} value={key}>{label}</option>
+              ))}
+            </select>
+          )}
+          <small style={{ color: "var(--fr-text-muted)" }}>
+            {mode === "roofline" && "Uses peak compute rates and memory bandwidth."}
+            {mode === "learned" && "Predicts operator time from measured profiles."}
+            {mode === "dummy" && "Uses fixed timing for smoke tests."}
+          </small>
+        </>
+      );
+    }
 
     if (meta.type === "boolean") {
       return (
@@ -292,7 +336,7 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
               type="button"
               className="fr-btn fr-btn-warning"
               disabled={submitting || validation?.valid === false || Boolean(dummyCheckDisabledReason)}
-              title={dummyCheckDisabledReason ?? undefined}
+              title={dummyCheckDisabledReason ?? "Runs a short check with fixed timing, regardless of the selected predictor."}
               onClick={() => handleLaunch("dummy_check")}
             >
               <FlaskConical size={14} />
@@ -406,6 +450,10 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
                 {group.fields.map((fname) => {
                   const meta = schema.fields[fname];
                   if (!meta) return null;
+                  const owner = predictorOwner(fname);
+                  if (owner && (mode !== "dummy" || owner !== predictor || fname.endsWith("_enable_dummy_mode"))) {
+                    return null;
+                  }
                   const hasErr = validation?.errors.some((e) => e.field === fname);
                   return (
                     <div key={fname} style={{ display: "flex", flexDirection: "column", gap: 4 }}>

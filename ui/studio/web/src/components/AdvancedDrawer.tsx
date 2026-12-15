@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { predictorOwner } from "../computePredictor";
 import { ProvenanceDrawer } from "@frontier/ui-shared";
 import type { SchemaFieldMeta } from "../api/client";
 
@@ -34,6 +35,19 @@ function parseArrayInput(raw: string): unknown[] {
     });
 }
 
+export function advancedFields(
+  fields: Record<string, SchemaFieldMeta>,
+  params: Record<string, unknown>,
+) {
+  const type = "execution_time_predictor_config_type";
+  const active = params[type] ?? fields[type]?.default;
+  return Object.values(fields).filter((field) => {
+    if (field.is_core) return false;
+    const owner = predictorOwner(field.name);
+    return !owner || owner === active;
+  });
+}
+
 export const AdvancedDrawer: React.FC<AdvancedDrawerProps> = ({
   open,
   fields,
@@ -44,8 +58,8 @@ export const AdvancedDrawer: React.FC<AdvancedDrawerProps> = ({
   const [query, setQuery] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const allAdvanced = useMemo(
-    () => Object.values(fields).filter((f) => !f.is_core),
-    [fields],
+    () => advancedFields(fields, params),
+    [fields, params],
   );
 
   const filtered = useMemo(() => {

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Square, Terminal } from "lucide-react";
 import { EmptyState, StatusBadge } from "@frontier/ui-shared";
 import { api } from "../api/client";
+import { predictorLabel } from "../computePredictor";
 import type { JobRecord, RunDiffResponse, RunSummary } from "../api/client";
 
 export interface RunMonitorViewProps {
@@ -139,6 +140,7 @@ export const RunMonitorView: React.FC<RunMonitorViewProps> = ({
                 <tr style={{ borderBottom: "1px solid var(--fr-border)", textAlign: "left" }}>
                   <th style={{ padding: "6px 8px" }}>Run ID</th>
                   <th style={{ padding: "6px 8px" }}>Mode</th>
+                  <th style={{ padding: "6px 8px" }}>Compute Predictor</th>
                   <th style={{ padding: "6px 8px" }}>Status</th>
                   <th style={{ padding: "6px 8px", textAlign: "right" }}>Duration</th>
                   <th style={{ padding: "6px 8px", textAlign: "right" }}>Actions</th>
@@ -163,6 +165,7 @@ export const RunMonitorView: React.FC<RunMonitorViewProps> = ({
                       <td className="fr-mono" style={{ padding: "7px 8px", fontSize: 11.5 }}>
                         {job.mode}
                       </td>
+                      <td style={{ padding: "7px 8px" }}>{predictorLabel(job.compute_predictor)}</td>
                       <td style={{ padding: "7px 8px" }}>
                         <StatusBadge label={job.status} tone={statusTone(job.status)} />
                       </td>
@@ -281,7 +284,7 @@ export const RunMonitorView: React.FC<RunMonitorViewProps> = ({
               >
                 {runs.map((r) => (
                   <option key={r.run_id} value={r.run_id}>
-                    Base: {r.run_id}
+                    Base: {r.run_id} · {predictorLabel(r.compute_predictor)}
                   </option>
                 ))}
               </select>
@@ -294,7 +297,7 @@ export const RunMonitorView: React.FC<RunMonitorViewProps> = ({
               >
                 {runs.map((r) => (
                   <option key={r.run_id} value={r.run_id}>
-                    Head: {r.run_id}
+                    Head: {r.run_id} · {predictorLabel(r.compute_predictor)}
                   </option>
                 ))}
               </select>

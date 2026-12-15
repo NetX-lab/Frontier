@@ -194,12 +194,15 @@ class RunIndexer:
         )
 
         available_series = self._discover_series_names(run_dir)
+        # Saved configs contain the concrete predictor name, independent of Studio presets.
+        predictor = (config.get("cluster_config") or {}).get("execution_time_predictor_config") or {}
         summary = {
             "run_id": run_id,
             "relative_path": rel_path,
             "mtime": mtime,
             "sys_arch": sys_arch,
             "simulation_mode": str(config.get("simulation_mode") or "online"),
+            "compute_predictor": "dummy" if predictor.get("enable_dummy_mode") else predictor.get("name"),
             "model": model_name,
             "device": device_type,
             "cluster_roles": cluster_roles,

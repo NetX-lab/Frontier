@@ -7,6 +7,7 @@ import {
   StatusBadge,
 } from "@frontier/ui-shared";
 import { api } from "../api/client";
+import { predictorLabel } from "../computePredictor";
 import type {
   CdfResponse,
   ParetoResponse,
@@ -626,6 +627,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
               >
                 <span>{run.run_id}</span>
                 <span style={{ opacity: 0.7 }}>{run.sys_arch}</span>
+                <span>{predictorLabel(run.compute_predictor)}</span>
               </button>
             );
           })}

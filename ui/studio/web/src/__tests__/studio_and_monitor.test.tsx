@@ -98,6 +98,60 @@ describe("Track B Studio components & RunMonitorView", () => {
     expect(screen.getByText(/Sequential PDD requires/i)).toBeInTheDocument();
   });
 
+  it("submits only the selected compute predictor and restores the preset", async () => {
+    const key = "execution_time_predictor_config_type";
+    const rf = "random_forrest_execution_time_predictor_config_";
+    const linear = "linear_regression_execution_time_predictor_config_";
+    const field = (name: string, value: unknown): SchemaFieldMeta => ({
+      name, label: name, cli_flag: "--" + name, type: "string", default: value,
+      choices: null, group: "architecture", is_core: true,
+    });
+    const schema = {
+      total_fields: 1,
+      groups: [{ id: "architecture", title: "Architecture", description: "", fields: [key] }],
+      fields: { [key]: field(key, "random_forrest") },
+    };
+    const preset = {
+      id: "dense", title: "Dense", category: "co-location", mode: "offline",
+      script_path: "dense.sh", description: "",
+      params: { cc_backend_config_type: "analytical", [rf + "enable_dummy_mode"]: true,
+        [rf + "dummy_execution_time_ms"]: 2, [rf + "max_depth"]: [8] },
+    };
+    const submissions: Record<string, unknown>[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+      if (url === "/api/runs") submissions.push(JSON.parse(String(init.body)).params);
+      return Response.json({ job_id: "id", valid: true, errors: [], warnings: [], locks: {}, profiling_files: [] });
+    }));
+    render(<ConfigStudioView schema={schema} presets={[preset]} onJobLaunched={() => {}} />);
+    const mode = screen.getByLabelText("Compute Predictor");
+    const submit = async () => {
+      const launch = screen.getByRole("button", { name: /Run Sim/ });
+      fireEvent.click(launch);
+      await waitFor(() => expect(launch).toBeEnabled());
+      return submissions.at(-1);
+    };
+    expect(mode).toHaveValue("dummy");
+    fireEvent.change(mode, { target: { value: "learned" } });
+    expect(screen.getByLabelText("Regression model")).toHaveValue("random_forrest");
+    expect(await submit()).toEqual({
+      cc_backend_config_type: "analytical", [key]: "random_forrest",
+      [rf + "enable_dummy_mode"]: false, [rf + "max_depth"]: [8],
+    });
+    fireEvent.change(screen.getByLabelText("Regression model"), { target: { value: "linear_regression" } });
+    expect(await submit()).toEqual({
+      cc_backend_config_type: "analytical", [key]: "linear_regression", [linear + "enable_dummy_mode"]: false,
+    });
+    fireEvent.change(mode, { target: { value: "roofline" } });
+    expect(screen.queryByLabelText("Regression model")).toBeNull();
+    expect(await submit()).toEqual({ cc_backend_config_type: "analytical", [key]: "roofline" });
+    fireEvent.change(mode, { target: { value: "dummy" } });
+    expect(await submit()).toEqual({
+      cc_backend_config_type: "analytical", [key]: "random_forrest", [rf + "enable_dummy_mode"]: true,
+    });
+    fireEvent.click(screen.getByText("Dense"));
+    expect(await submit()).toEqual(preset.params);
+  });
+
   it("filters ~600+ fields inside AdvancedDrawer", () => {
     const fields: Record<string, SchemaFieldMeta> = {
       foo_alpha: {

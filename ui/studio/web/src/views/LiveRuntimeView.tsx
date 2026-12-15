@@ -3,6 +3,7 @@ import { Activity, RotateCcw } from "lucide-react";
 import { EChartPanel, EmptyState, KpiStrip, StatusBadge } from "@frontier/ui-shared";
 import type { EChartsCoreOption } from "echarts/core";
 import { api } from "../api/client";
+import { predictorLabel } from "../computePredictor";
 import type {
   JobRecord,
   RunSummary,
@@ -236,6 +237,10 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
     () => (source?.kind === "job" ? jobs.find((j) => j.job_id === source.id) ?? null : null),
     [jobs, source],
   );
+
+  const predictor = source?.kind === "run"
+    ? runs.find((run) => run.run_id === source.id)?.compute_predictor
+    : activeJob?.compute_predictor;
 
   // Fetch initial timeline and subscribe to live SSE + incremental polling for active jobs
   useEffect(() => {
@@ -773,6 +778,7 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
             tone={isLive ? "info" : streamStatus === "failed" ? "danger" : "success"}
           />
           {meta?.sys_arch && <StatusBadge label={meta.sys_arch} tone="neutral" />}
+          {source && <StatusBadge label={`Compute · ${predictorLabel(predictor)}`} tone="info" />}
           {activeJob?.mode && <StatusBadge label={activeJob.mode} tone="neutral" />}
         </div>
 

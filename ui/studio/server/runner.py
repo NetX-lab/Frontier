@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, AsyncIterator, Callable
 
 from frontier.utils.output_paths import validate_run_id
+from ui.studio.server.guards import effective_predictor
 from ui.studio.server.presets import build_cli_args
 from ui.studio.server.runtime_timeline import (
     RuntimeTimelineReader,
@@ -120,6 +121,7 @@ class JobRecord:
         return {
             "job_id": self.job_id,
             "mode": self.mode,
+            "compute_predictor": effective_predictor(self.params),
             "run_id": self.run_id,
             "status": self.status,
             "created_at": self.created_at,

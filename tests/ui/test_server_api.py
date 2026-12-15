@@ -194,6 +194,7 @@ def test_dummy_check_clears_duration_and_blocks_roofline_full_run(tmp_path: Path
         resp = client.post("/api/runs", json={"params": roofline_preset, "mode": "dummy_check"})
         assert resp.status_code == 202, resp.text
         job = resp.json()
+        assert job["compute_predictor"] == "dummy"
         cli = job["cli_command"]
         assert "--synthetic_request_generator_config_duration" not in cli
         assert "--roofline_execution_time_predictor_config_" not in cli

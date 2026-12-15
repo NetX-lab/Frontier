@@ -133,6 +133,26 @@ def _write_synthetic_run(
         (run_dir / "chrome_trace.json").write_text(json.dumps({"traceEvents": []}))
 
 
+@pytest.mark.parametrize(
+    "predictor, expected",
+    [
+        ({"name": "roofline"}, "roofline"),
+        ({"name": "random_forrest", "enable_dummy_mode": False}, "random_forrest"),
+        ({"name": "linear_regression"}, "linear_regression"),
+        ({"name": "linear_regression", "enable_dummy_mode": True}, "dummy"),
+        ({}, None),
+    ],
+)
+def test_saved_predictor_uses_recorded_config(tmp_path, predictor, expected):
+    run = tmp_path / "saved"
+    run.mkdir()
+    config = {"cluster_config": {"execution_time_predictor_config": predictor}}
+    (run / "config.json").write_text(json.dumps(config))
+    index = RunIndexer(tmp_path)
+    index.refresh()
+    assert index.list_runs()[0]["compute_predictor"] == expected
+
+
 def test_indexer_scans_generated_runs_across_all_three_architectures(tmp_path: Path):
     """Generate temporary runs across all 3 architectures (never assuming local outputs/)
     and assert non-overlapping TTFT and client_ttft breakdowns sum exactly to reported means."""

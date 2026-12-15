@@ -26,6 +26,23 @@ def test_schema_reflects_flat_dataclass_and_validates_ui_hints():
             assert fname in all_field_names, f"ui_hints field '{fname}' missing in flat_dataclass"
 
 
+def test_roofline_reports_unavailable_device_peaks_for_active_roles():
+    result = validate_config(
+        {
+            "sys_arch": "pd-disaggregation",
+            "execution_time_predictor_config_type": "roofline",
+            "cluster_config_prefill_replica_config_device": "h800",
+            "cluster_config_decode_replica_config_device": "h200",
+        },
+        REPO_ROOT,
+    )
+    assert [f["exists"] for f in result["profiling_files"]] == [True, False]
+    assert any(
+        w["code"] == "MISSING_ROOFLINE_RATES" and "h800" in w["message"]
+        for w in result["warnings"]
+    )
+
+
 def test_release_guards_negative_suite_100_percent_interception():
     # 1. PDD parallel clusters blocked
     res = validate_config(

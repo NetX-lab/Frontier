@@ -6,6 +6,7 @@ import shlex
 from pathlib import Path
 from typing import Any
 
+from frontier.config.device_sku_config import BaseDeviceSKUConfig
 from frontier.config.execution_time_predictor_config import TrainedPredictorConfig
 from frontier.config.release_guards import (
     AICONFIGURATOR_BACKEND_RELEASE_ERROR,
@@ -134,33 +135,55 @@ def _is_moe_model(experts: str, model_name: str) -> bool:
     return False
 
 
+def effective_predictor(params: dict[str, Any]) -> str:
+    """Resolve the actual predictor after applying the selected algorithm's dummy flag."""
+    key = "execution_time_predictor_config_type"
+    name = str(params.get(key) or get_studio_schema()["fields"][key]["default"]).strip().lower()
+    dummy_key = f"{name}_execution_time_predictor_config_enable_dummy_mode"
+    if name != "roofline" and _as_bool(params.get(dummy_key)):
+        return "dummy"
+    return name
+
+
 def _check_profiling_files(
     params: dict[str, Any],
     repo_root: Path,
     *,
     vllm_spec: Any = None,
 ) -> list[dict[str, Any]]:
-    predictor_type = str(
-        params.get("execution_time_predictor_config_type") or "random_forrest"
-    ).strip().lower()
+    predictor_type = effective_predictor(params)
+
+    sys_arch = str(params.get("sys_arch") or "co-location").strip().lower()
+    roles = _ACTIVE_ROLES_BY_ARCH.get(sys_arch, _ACTIVE_ROLES_BY_ARCH["co-location"])
+
+    def replica_field(role: str | None, name: str, default: str = "") -> str:
+        prefixes = (
+            _PD_AF_REPLICA_PREFIXES if role is None
+            else (f"cluster_config_{role}_replica_config_", "replica_config_")
+        )
+        return _first_nonempty(params, tuple(p + name for p in prefixes)) or default
 
     if predictor_type == "roofline":
-        return [
-            {
+        checks = []
+        devices = {replica_field(role, "device", _DEFAULT_DEVICE).lower() for role, _ in roles}
+        for device in sorted(devices):
+            try:
+                sku = BaseDeviceSKUConfig.create_from_type_string(device)
+                available = bool(sku.peak_arithmetic_tflops and sku.memory_bandwidth_gb_per_s)
+            except ValueError:
+                available = False
+            checks.append({
                 "kind": "roofline",
-                "path": "device peak rates (roofline)",
-                "exists": True,
-                "note": "Roofline predictor uses device peak rates; compute profiling tables are not required.",
-            }
-        ]
+                "path": f"{device} device peak rates",
+                "exists": available,
+                "note": (
+                    "Roofline uses device peak rates without compute profiling tables."
+                    if available else f"Roofline needs peak compute rates and memory bandwidth for {device}."
+                ),
+            })
+        return checks
 
-    dummy_key = (
-        "linear_regression_execution_time_predictor_config_enable_dummy_mode"
-        if predictor_type == "linear_regression"
-        else "random_forrest_execution_time_predictor_config_enable_dummy_mode"
-    )
-    dummy_mode = _as_bool(params.get(dummy_key), default=False)
-    if dummy_mode:
+    if predictor_type == "dummy":
         return [
             {
                 "kind": "dummy_mode",
@@ -173,11 +196,7 @@ def _check_profiling_files(
     if vllm_spec is None:
         return []
 
-    prefix = (
-        "linear_regression_execution_time_predictor_config_"
-        if predictor_type == "linear_regression"
-        else "random_forrest_execution_time_predictor_config_"
-    )
+    prefix = f"{predictor_type}_execution_time_predictor_config_"
     pred_kwargs: dict[str, Any] = {}
     for attr in _PREDICTOR_PATH_ATTRS:
         val = params.get(f"{prefix}{attr}")
@@ -195,7 +214,6 @@ def _check_profiling_files(
         else (MeasurementType.CUDA_EVENT,)
     )
 
-    sys_arch = str(params.get("sys_arch") or "co-location").strip().lower()
     default_network_dir = f"{vllm_spec.profiling_data_root}/network"
     vidur_dir = _first_nonempty(params, ("vidur_cc_backend_config_profiling_data_dir",))
     vidur_all_reduce = _first_nonempty(params, ("vidur_cc_backend_config_all_reduce_input_file",))
@@ -230,32 +248,26 @@ def _check_profiling_files(
             }
         )
 
-    roles = _ACTIVE_ROLES_BY_ARCH.get(sys_arch, _ACTIVE_ROLES_BY_ARCH["co-location"])
     for role, cluster_type in roles:
         if role is None:
-            prefixes = _PD_AF_REPLICA_PREFIXES
             cc_keys = ("cc_backend_config_type", "cluster_config_cc_backend_config_type")
         else:
-            prefixes = (f"cluster_config_{role}_replica_config_", "replica_config_")
             cc_keys = (
                 f"cluster_config_{role}_cc_backend_config_type",
                 "cc_backend_config_type",
                 "cluster_config_cc_backend_config_type",
             )
 
-        def replica_field(name: str, default: str = "") -> str:
-            return _first_nonempty(params, tuple(p + name for p in prefixes)) or default
-
-        model = replica_field("model_name", _DEFAULT_MODEL_NAME)
+        model = replica_field(role, "model_name", _DEFAULT_MODEL_NAME)
         role_args = dict(
-            device=replica_field("device", _DEFAULT_DEVICE).lower(),
+            device=replica_field(role, "device", _DEFAULT_DEVICE).lower(),
             model=model,
-            network_device=replica_field("network_device", _DEFAULT_NETWORK_DEVICE).lower(),
+            network_device=replica_field(role, "network_device", _DEFAULT_NETWORK_DEVICE).lower(),
             cluster_type=cluster_type,
             vllm_spec=vllm_spec,
         )
         is_moe = cluster_type != ClusterType.DECODE_ATTN and _is_moe_model(
-            replica_field("total_expert_num"), model
+            replica_field(role, "total_expert_num"), model
         )
         for mt in measurement_types:
             paths = resolve_measurement_input_paths(pred_cfg, mt, **role_args)
@@ -605,12 +617,19 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
         )
 
     profiling_files = _check_profiling_files(params, repo_root, vllm_spec=vllm_spec)
+    for check in profiling_files:
+        if check["kind"] == "roofline" and not check["exists"]:
+            warnings.append({
+                "code": "MISSING_ROOFLINE_RATES",
+                "field": "execution_time_predictor_config_type",
+                "message": check["note"] + " Choose a supported device or a different predictor.",
+            })
     if any(not f["exists"] and f["kind"] == "compute" for f in profiling_files):
         warnings.append(
             {
                 "code": "MISSING_COMPUTE_PROFILES",
-                "field": "random_forrest_execution_time_predictor_config_enable_dummy_mode",
-                "message": "Matching compute profiling CSVs were not found locally; enable Dummy Mode, switch to Roofline, or collect profiles.",
+                "field": "execution_time_predictor_config_type",
+                "message": "Learned prediction needs matching compute profiles. Collect them or select Roofline or Dummy.",
             }
         )
 
