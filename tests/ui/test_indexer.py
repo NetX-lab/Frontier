@@ -334,6 +334,17 @@ def test_indexer_multi_arch_cdf_pareto_and_utilization(tmp_path: Path):
         indexer.get_run_summary("../etc/passwd")
 
 
+def test_saved_topology_uses_shared_dp_when_metrics_omit_it(tmp_path):
+    run = tmp_path / "dp"
+    run.mkdir()
+    cluster = {"num_replicas": 3, "parallel_parameters": {"ATTN_TP": 2, "PP": 2}}
+    metrics = {"system_architecture_info": {"cluster_configurations": {"MONOLITHIC": cluster}}}
+    (run / "system_metrics.json").write_text(json.dumps(metrics))
+    config = {"cluster_config": {"replica_config": {"attn_dp": 2}}}
+    (run / "config.json").write_text(json.dumps(config))
+    assert RunIndexer(tmp_path).list_runs()[0]["total_gpus"] == 24
+
+
 def test_indexer_non_overlapping_ttft_breakdown_and_distinct_lanes(tmp_path: Path):
     run_dir = tmp_path / "dp2_run"
     _write_synthetic_run(
@@ -387,7 +398,7 @@ def test_indexer_non_overlapping_ttft_breakdown_and_distinct_lanes(tmp_path: Pat
 
     indexer = RunIndexer(tmp_path)
     runs = indexer.list_runs()
-    assert runs[0]["total_gpus"] == 8  # PP=2 * max(2*2, 1*4)
+    assert runs[0]["total_gpus"] == 8  # PP=2, Attention TP=2, DP=2
 
     cdf = indexer.get_cdf("dp2_run", ["ttft", "client_ttft"])
     b = cdf["breakdown"]["ttft"]

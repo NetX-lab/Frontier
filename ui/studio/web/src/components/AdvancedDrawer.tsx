@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from "react";
+import { visibleField } from "../topology";
 import { predictorOwner } from "../computePredictor";
 import { ProvenanceDrawer } from "@frontier/ui-shared";
 import type { SchemaFieldMeta } from "../api/client";
 
 export interface AdvancedDrawerProps {
   open: boolean;
+  moe?: boolean;
   fields: Record<string, SchemaFieldMeta>;
   params: Record<string, unknown>;
   onChange: (name: string, value: unknown) => void;
@@ -38,11 +40,14 @@ function parseArrayInput(raw: string): unknown[] {
 export function advancedFields(
   fields: Record<string, SchemaFieldMeta>,
   params: Record<string, unknown>,
+  moe = true,
 ) {
   const type = "execution_time_predictor_config_type";
   const active = params[type] ?? fields[type]?.default;
   return Object.values(fields).filter((field) => {
-    if (field.is_core) return false;
+    if (field.is_core || !visibleField(field.name, params.sys_arch, moe)) return false;
+    if (field.name.startsWith("collective_sim_cc_backend_config_parallel_") &&
+        params.cc_backend_config_type !== "collective_sim") return false;
     const owner = predictorOwner(field.name);
     return !owner || owner === active;
   });
@@ -50,6 +55,7 @@ export function advancedFields(
 
 export const AdvancedDrawer: React.FC<AdvancedDrawerProps> = ({
   open,
+  moe,
   fields,
   params,
   onChange,
@@ -58,8 +64,8 @@ export const AdvancedDrawer: React.FC<AdvancedDrawerProps> = ({
   const [query, setQuery] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const allAdvanced = useMemo(
-    () => advancedFields(fields, params),
-    [fields, params],
+    () => advancedFields(fields, params, moe),
+    [fields, params, moe],
   );
 
   const filtered = useMemo(() => {

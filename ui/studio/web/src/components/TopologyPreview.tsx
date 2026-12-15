@@ -1,4 +1,5 @@
 import React from "react";
+import { activeRoles, replicasKey, roleValue } from "../topology";
 import { ArrowRight, Cpu } from "lucide-react";
 import { StatusBadge } from "@frontier/ui-shared";
 
@@ -23,140 +24,33 @@ export function computeTopologySummary(params: Record<string, unknown>): {
   linkLabel: string | null;
 } {
   const sysArch = String(params.sys_arch || "co-location");
-  const attnTp = asInt(params.replica_config_attn_tensor_parallel_size, 1);
-  const attnDp = asInt(params.replica_config_attn_dp, 1);
-  const moeTp = asInt(params.replica_config_moe_tensor_parallel_size, 1);
-  const moeEp = asInt(params.replica_config_moe_expert_parallel_size, 1);
-  const pp = asInt(params.replica_config_num_pipeline_stages, 1);
-  const device = String(params.replica_config_device || "a100").toUpperCase();
-  const basePerRep = pp * Math.max(attnTp * attnDp, moeTp * moeEp, 1);
-
-  if (sysArch === "pd-disaggregation") {
-    const pRep = asInt(params.cluster_config_prefill_cluster_num_replicas, 1);
-    const dRep = asInt(params.cluster_config_decode_cluster_num_replicas, 1);
-    const pDev = String(
-      params.cluster_config_prefill_replica_config_device || params.replica_config_device || "a100",
-    ).toUpperCase();
-    const dDev = String(
-      params.cluster_config_decode_replica_config_device || params.replica_config_device || "a100",
-    ).toUpperCase();
-    const pAttnTp = asInt(params.cluster_config_prefill_replica_config_attn_tensor_parallel_size, attnTp);
-    const pAttnDp = asInt(params.cluster_config_prefill_replica_config_attn_dp, attnDp);
-    const pMoeTp = asInt(params.cluster_config_prefill_replica_config_moe_tensor_parallel_size, moeTp);
-    const pMoeEp = asInt(params.cluster_config_prefill_replica_config_moe_expert_parallel_size, moeEp);
-    const pPp = asInt(params.cluster_config_prefill_replica_config_num_pipeline_stages, pp);
-    const dAttnTp = asInt(params.cluster_config_decode_replica_config_attn_tensor_parallel_size, attnTp);
-    const dAttnDp = asInt(params.cluster_config_decode_replica_config_attn_dp, attnDp);
-    const dMoeTp = asInt(params.cluster_config_decode_replica_config_moe_tensor_parallel_size, moeTp);
-    const dMoeEp = asInt(params.cluster_config_decode_replica_config_moe_expert_parallel_size, moeEp);
-    const dPp = asInt(params.cluster_config_decode_replica_config_num_pipeline_stages, pp);
-    const pGpus = pPp * Math.max(pAttnTp * pAttnDp, pMoeTp * pMoeEp, 1);
-    const dGpus = dPp * Math.max(dAttnTp * dAttnDp, dMoeTp * dMoeEp, 1);
-    const roles: RoleNode[] = [
-      {
-        role: "PREFILL",
-        replicas: pRep,
-        gpusPerReplica: Math.max(pGpus, 1),
-        totalGpus: pRep * Math.max(pGpus, 1),
-        detail: `${pRep} rep · TP${pAttnTp} EP${pMoeEp} · ${pDev}`,
-        tone: "info",
-      },
-      {
-        role: "DECODE",
-        replicas: dRep,
-        gpusPerReplica: Math.max(dGpus, 1),
-        totalGpus: dRep * Math.max(dGpus, 1),
-        detail: `${dRep} rep · TP${dAttnTp} EP${dMoeEp} · ${dDev}`,
-        tone: "success",
-      },
-    ];
+  const dp = asInt(params.replica_config_attn_dp, 1);
+  const roles = activeRoles(sysArch).map((role, index): RoleNode => {
+    const replicas = asInt(params[replicasKey(role)], 1);
+    const read = (field: string) => roleValue(params, role, field);
+    const device = String(read("device") || "a100").toUpperCase();
+    const pp = asInt(read("num_pipeline_stages"), 1);
+    const ep = asInt(read("moe_expert_parallel_size"), 1);
+    const ffn = role === "decode_ffn";
+    const tp = asInt(read(ffn ? "moe_tensor_parallel_size" : "attn_tensor_parallel_size"), 1);
+    const gpusPerReplica = pp * tp * (ffn ? ep : dp);
+    const parallelism = [`TP${tp}`, `PP${pp}`];
+    if (!ffn && dp > 1) parallelism.push(`DP${dp}`);
+    if (role !== "decode_attn" && ep > 1) parallelism.push(`EP${ep}`);
     return {
-      sysArch,
-      roles,
-      totalGpus: roles.reduce((acc, r) => acc + r.totalGpus, 0),
-      linkLabel: "KV Transfer",
+      role: role.toUpperCase(),
+      replicas,
+      gpusPerReplica,
+      totalGpus: replicas * gpusPerReplica,
+      detail: `${replicas} rep · ${parallelism.join(" ")} · ${device}`,
+      tone: index === 0 ? "info" : index === 1 ? "success" : "warning",
     };
-  }
-
-  if (sysArch === "pd-af-disaggregation") {
-    const pRep = asInt(params.cluster_config_prefill_cluster_num_replicas, 1);
-    const daRep = asInt(params.cluster_config_decode_attn_cluster_num_replicas, 1);
-    const dfRep = asInt(params.cluster_config_decode_ffn_cluster_num_replicas, 1);
-    const pDev = String(
-      params.cluster_config_prefill_replica_config_device || params.replica_config_device || "a100",
-    ).toUpperCase();
-    const daDev = String(
-      params.cluster_config_decode_attn_replica_config_device || params.replica_config_device || "a100",
-    ).toUpperCase();
-    const dfDev = String(
-      params.cluster_config_decode_ffn_replica_config_device || params.replica_config_device || "a100",
-    ).toUpperCase();
-    const pAttnTp = asInt(params.cluster_config_prefill_replica_config_attn_tensor_parallel_size, attnTp);
-    const pAttnDp = asInt(params.cluster_config_prefill_replica_config_attn_dp, attnDp);
-    const pMoeTp = asInt(params.cluster_config_prefill_replica_config_moe_tensor_parallel_size, moeTp);
-    const pMoeEp = asInt(params.cluster_config_prefill_replica_config_moe_expert_parallel_size, moeEp);
-    const pPp = asInt(params.cluster_config_prefill_replica_config_num_pipeline_stages, pp);
-    const pPerRep = pPp * Math.max(pAttnTp * pAttnDp, pMoeTp * pMoeEp, 1);
-
-    const daAttnTp = asInt(params.cluster_config_decode_attn_replica_config_attn_tensor_parallel_size, attnTp);
-    const daAttnDp = asInt(params.cluster_config_decode_attn_replica_config_attn_dp, attnDp);
-    const daPp = asInt(params.cluster_config_decode_attn_replica_config_num_pipeline_stages, pp);
-    const daPerRep = daPp * daAttnTp * daAttnDp;
-
-    const dfMoeTp = asInt(params.cluster_config_decode_ffn_replica_config_moe_tensor_parallel_size, moeTp);
-    const dfMoeEp = asInt(params.cluster_config_decode_ffn_replica_config_moe_expert_parallel_size, moeEp);
-    const dfPp = asInt(params.cluster_config_decode_ffn_replica_config_num_pipeline_stages, pp);
-    const dfPerRep = dfPp * Math.max(dfMoeTp * dfMoeEp, 1);
-    const roles: RoleNode[] = [
-      {
-        role: "PREFILL",
-        replicas: pRep,
-        gpusPerReplica: pPerRep,
-        totalGpus: pRep * pPerRep,
-        detail: `${pRep} rep · TP${pAttnTp} EP${pMoeEp} · ${pDev}`,
-        tone: "info",
-      },
-      {
-        role: "DECODE_ATTN",
-        replicas: daRep,
-        gpusPerReplica: daPerRep,
-        totalGpus: daRep * daPerRep,
-        detail: `${daRep} rep · TP${daAttnTp}${daAttnDp > 1 ? ` DP${daAttnDp}` : ""} · ${daDev}`,
-        tone: "success",
-      },
-      {
-        role: "DECODE_FFN",
-        replicas: dfRep,
-        gpusPerReplica: dfPerRep,
-        totalGpus: dfRep * dfPerRep,
-        detail: `${dfRep} rep · EP${dfMoeEp} · ${dfDev}`,
-        tone: "warning",
-      },
-    ];
-    return {
-      sysArch,
-      roles,
-      totalGpus: roles.reduce((acc, r) => acc + r.totalGpus, 0),
-      linkLabel: "KV / M2N",
-    };
-  }
-
-  const monoRep = asInt(params.cluster_config_num_replicas, 1);
-  const roles: RoleNode[] = [
-    {
-      role: "MONOLITHIC",
-      replicas: monoRep,
-      gpusPerReplica: basePerRep,
-      totalGpus: monoRep * basePerRep,
-      detail: `${monoRep} rep · TP${attnTp} PP${pp} EP${moeEp} · ${device}`,
-      tone: "info",
-    },
-  ];
+  });
   return {
     sysArch,
     roles,
-    totalGpus: roles[0].totalGpus,
-    linkLabel: null,
+    totalGpus: roles.reduce((sum, node) => sum + node.totalGpus, 0),
+    linkLabel: roles.length > 1 ? "KV Transfer" : null,
   };
 }
 
@@ -243,7 +137,7 @@ export const TopologyPreview: React.FC<{ params: Record<string, unknown> }> = ({
                   fontWeight: 600,
                 }}
               >
-                <span>{topo.linkLabel}</span>
+                <span>{idx === 0 ? topo.linkLabel : "M2N"}</span>
                 <ArrowRight size={15} />
               </div>
             )}

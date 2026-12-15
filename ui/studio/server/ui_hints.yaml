@@ -1,5 +1,5 @@
 # Progressive disclosure metadata for Frontier's flat_dataclass (~760 fields).
-# Surfaces ~35 core knobs across 5 groups; remaining fields stay searchable in Advanced Overrides.
+# Surfaces architecture-specific controls across 5 groups; remaining fields stay searchable in Advanced Overrides.
 
 groups:
   - id: architecture
@@ -30,16 +30,44 @@ groups:
       - replica_config_num_pipeline_stages
       - replica_config_total_expert_num
       - replica_config_router_topk
+      - replica_config_attn_dp
+      - cluster_config_decode_attn_af_pipeline_num_micro_batch
+      - cluster_config_decode_attn_micro_batch_size
       - cluster_config_prefill_cluster_num_replicas
+      - cluster_config_prefill_replica_config_device
+      - cluster_config_prefill_replica_config_attn_tensor_parallel_size
+      - cluster_config_prefill_replica_config_moe_tensor_parallel_size
+      - cluster_config_prefill_replica_config_moe_expert_parallel_size
+      - cluster_config_prefill_replica_config_num_pipeline_stages
+      - cluster_config_prefill_replica_config_total_expert_num
+      - cluster_config_prefill_replica_config_router_topk
       - cluster_config_decode_cluster_num_replicas
+      - cluster_config_decode_replica_config_device
+      - cluster_config_decode_replica_config_attn_tensor_parallel_size
+      - cluster_config_decode_replica_config_moe_tensor_parallel_size
+      - cluster_config_decode_replica_config_moe_expert_parallel_size
+      - cluster_config_decode_replica_config_num_pipeline_stages
+      - cluster_config_decode_replica_config_total_expert_num
+      - cluster_config_decode_replica_config_router_topk
       - cluster_config_decode_attn_cluster_num_replicas
+      - cluster_config_decode_attn_replica_config_device
+      - cluster_config_decode_attn_replica_config_attn_tensor_parallel_size
+      - cluster_config_decode_attn_replica_config_num_pipeline_stages
       - cluster_config_decode_ffn_cluster_num_replicas
+      - cluster_config_decode_ffn_replica_config_device
+      - cluster_config_decode_ffn_replica_config_moe_tensor_parallel_size
+      - cluster_config_decode_ffn_replica_config_moe_expert_parallel_size
+      - cluster_config_decode_ffn_replica_config_num_pipeline_stages
+      - cluster_config_decode_ffn_replica_config_total_expert_num
+      - cluster_config_decode_ffn_replica_config_router_topk
 
   - id: runtime
     title: "3. Runtime Optimizations"
     description: "Scheduler engine, CUDA Graph capture mode, chunked prefill, prefix caching, and speculative decoding."
     fields:
       - replica_scheduler_config_type
+      - cluster_scheduler_config_type
+      - use_cuda_graph
       - decode_cuda_graph_mode
       - vllm_v1_scheduler_config_enable_chunked_prefill
       - vllm_v1_scheduler_config_max_tokens_in_batch
@@ -95,6 +123,16 @@ field_overrides:
     choices: ["synthetic", "trace_replay"]
   enable_parallel_clusters:
     label: "Parallel Clusters"
+  cluster_scheduler_config_type:
+    label: "Cluster Scheduler"
+  replica_config_attn_dp:
+    label: "Attention DP (shared)"
+  cluster_config_decode_attn_micro_batch_size:
+    label: "Decode-Attn Microbatch Size"
+  cluster_config_decode_attn_af_pipeline_num_micro_batch:
+    label: "AF Microbatches (shared)"
+  use_cuda_graph:
+    label: "CUDA Graph"
   replica_config_model_name:
     label: "Model Name"
   cluster_config_num_replicas:

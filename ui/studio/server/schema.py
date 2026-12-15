@@ -69,6 +69,7 @@ def _humanize(name: str) -> str:
 def get_studio_schema() -> dict[str, Any]:
     """Reflect all flat_dataclass fields from SimulationConfig and attach ui_hints groups."""
     from frontier.config import SimulationConfig
+    from frontier.types import ClusterSchedulerType
     from frontier.config.flat_dataclass import create_flat_dataclass
 
     hints = yaml.safe_load(_HINTS_PATH.read_text(encoding="utf-8")) or {}
@@ -104,6 +105,16 @@ def get_studio_schema() -> dict[str, Any]:
             json_type = "number"
 
         ov = overrides.get(f.name) or {}
+        if core_field_to_group.get(f.name) == "topology" and "_replica_config_" in f.name:
+            role, suffix = f.name.removeprefix("cluster_config_").split("_replica_config_", 1)
+            base = overrides[f"replica_config_{suffix}"]
+            label = base["label"]
+            if role == "decode_ffn" and suffix == "moe_tensor_parallel_size":
+                label = "TP"
+            role_label = overrides[f"cluster_config_{role}_cluster_num_replicas"]["label"].removesuffix(" Replicas")
+            ov = {**base, "label": f"{role_label} {label}"}
+        if f.name == "cluster_scheduler_config_type":
+            choices = [scheduler.name.lower() for scheduler in ClusterSchedulerType]
         if ov.get("choices"):
             choices = list(ov["choices"])
 

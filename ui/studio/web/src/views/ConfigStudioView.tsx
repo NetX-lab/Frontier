@@ -11,6 +11,7 @@ import type {
 import { TopologyPreview } from "../components/TopologyPreview";
 import { GuardBanner } from "../components/GuardBanner";
 import { AdvancedDrawer, advancedFields } from "../components/AdvancedDrawer";
+import { af, changeTopology, fixedFields, visibleField } from "../topology";
 import { algorithms, predictorOwner, selectPredictor } from "../computePredictor";
 
 export interface ConfigStudioViewProps {
@@ -91,9 +92,12 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
     };
   }, [params]);
 
+  const moe = validation?.model_is_moe ??
+    Number(params.cluster_config_prefill_replica_config_total_expert_num ?? params.replica_config_total_expert_num ?? 1) > 1;
+  const fixed = fixedFields(params.sys_arch, moe);
   const advancedCount = useMemo(
-    () => (schema ? advancedFields(schema.fields, params).length : 0),
-    [schema, params],
+    () => (schema ? advancedFields(schema.fields, params, moe).length : 0),
+    [schema, params, moe],
   );
 
   const groupedPresets = useMemo(() => {
@@ -106,35 +110,19 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
   }, [presets]);
 
   const handleSelectPreset = (preset: PresetEntry) => {
+    setValidation(null);
     setSelectedPresetId(preset.id);
     setParams({ ...preset.params });
     setLaunchError(null);
   };
 
   const handleFieldChange = (name: string, value: unknown) => {
-    setParams((prev) => {
-      const next = { ...prev, [name]: value };
-      // Auto-apply sequential lock and required AF micro-batch defaults when switching architectures
-      if (name === "sys_arch" && (value === "pd-disaggregation" || value === "pd-af-disaggregation")) {
-        next.enable_parallel_clusters = false;
-        if (value === "pd-af-disaggregation") {
-          next.vllm_v1_scheduler_config_enable_prefix_caching = false;
-          if (!next.cluster_config_decode_attn_af_pipeline_num_micro_batch) {
-            next.cluster_config_decode_attn_af_pipeline_num_micro_batch = 1;
-          }
-          if (!next.cluster_config_decode_ffn_af_pipeline_num_micro_batch) {
-            next.cluster_config_decode_ffn_af_pipeline_num_micro_batch = 1;
-          }
-          next.decode_cuda_graph_mode = "none";
-        }
-      }
-      if (name === "sys_arch" && (value === "co-location" || value === "pd-disaggregation")) {
-        if (next.use_cuda_graph) {
-          next.use_cuda_graph = false;
-        }
-      }
-      return next;
-    });
+    if (name === "sys_arch" || name === "replica_config_model_name") setValidation(null);
+    const afDefaults = name === "sys_arch" && value === af ? presets.find((p) =>
+      p.params.sys_arch === af && p.mode === params.simulation_mode && !p.params.use_cuda_graph &&
+      (Number(p.params.cluster_config_prefill_replica_config_total_expert_num) > 1) === moe
+    )?.params : undefined;
+    setParams((prev) => changeTopology(prev, name, value, moe, afDefaults));
   };
 
   const handleCopyCli = async () => {
@@ -187,8 +175,10 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
 
   const renderFieldInput = (meta: SchemaFieldMeta) => {
     const lock = validation?.locks[meta.name];
-    const value = meta.name in params ? params[meta.name] : meta.default;
-    const isLocked = Boolean(lock);
+    const shared = meta.name.replace(/^cluster_config_.*?_replica_config_/, "replica_config_");
+    const value = fixed[meta.name] ?? lock?.value ?? params[meta.name] ?? meta.default ??
+      params[shared] ?? schema.fields[shared]?.default;
+    const isLocked = meta.name in fixed || Boolean(lock);
 
     if (meta.name === predictorKey) {
       return (
@@ -240,12 +230,13 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
           }}
         >
           <input
+            aria-label={meta.label}
             type="checkbox"
             checked={Boolean(value)}
             disabled={isLocked}
             onChange={(e) => handleFieldChange(meta.name, e.target.checked)}
           />
-          <span>{isLocked ? `Locked (${String(lock?.value)})` : Boolean(value) ? "Enabled" : "Disabled"}</span>
+          <span>{isLocked ? `Locked (${String(value)})` : Boolean(value) ? "Enabled" : "Disabled"}</span>
         </label>
       );
     }
@@ -256,6 +247,7 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
       return (
         <select
           className="fr-select"
+          aria-label={meta.label}
           value={strVal}
           disabled={isLocked}
           onChange={(e) => handleFieldChange(meta.name, e.target.value)}
@@ -275,6 +267,7 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
 
     return (
       <input
+        aria-label={meta.label}
         type={meta.type === "integer" || meta.type === "number" ? "number" : "text"}
         className="fr-input"
         style={{ width: "100%" }}
@@ -433,12 +426,6 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
               <h3 style={{ margin: "0 0 2px", fontSize: 13.5, fontWeight: 700 }}>{group.title}</h3>
               <p style={{ margin: "0 0 12px", fontSize: 12, color: "var(--fr-text-muted)" }}>
                 {group.description}
-                {group.id === "topology" && params.sys_arch !== "co-location" && (
-                  <span>
-                    {" "}
-                    (Per-cluster TP/PP/EP/device overrides in disaggregated presets are reflected in the Topology Preview &amp; Advanced Overrides.)
-                  </span>
-                )}
               </p>
               <div
                 style={{
@@ -449,14 +436,18 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
               >
                 {group.fields.map((fname) => {
                   const meta = schema.fields[fname];
-                  if (!meta) return null;
+                  if (!meta || !visibleField(fname, params.sys_arch, moe)) return null;
+                  const roleStart = fname.endsWith("_cluster_num_replicas");
                   const owner = predictorOwner(fname);
                   if (owner && (mode !== "dummy" || owner !== predictor || fname.endsWith("_enable_dummy_mode"))) {
                     return null;
                   }
                   const hasErr = validation?.errors.some((e) => e.field === fname);
                   return (
-                    <div key={fname} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                    <div key={fname} style={{
+                      display: "flex", flexDirection: "column", gap: 4,
+                      gridColumnStart: roleStart ? 1 : undefined,
+                    }}>
                       <label
                         style={{
                           fontSize: 12,
@@ -466,6 +457,9 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
                         title={meta.cli_flag}
                       >
                         {meta.label}
+                        {fname in fixed && meta.type !== "boolean" && (
+                          <small title={validation?.locks[fname]?.reason}> · Locked</small>
+                        )}
                       </label>
                       {renderFieldInput(meta)}
                     </div>
@@ -544,6 +538,7 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
         >
           <AdvancedDrawer
             open
+            moe={moe}
             fields={schema.fields}
             params={params}
             onChange={handleFieldChange}

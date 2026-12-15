@@ -47,19 +47,19 @@ def _slugify(raw: str) -> str:
     return cleaned or "run"
 
 
-def _compute_total_gpus(cluster_configs: dict[str, Any]) -> int:
+def _compute_total_gpus(cluster_configs: dict[str, Any], shared_dp: int) -> int:
     total = 0
-    for cfg in cluster_configs.values():
+    for role, cfg in cluster_configs.items():
         if not isinstance(cfg, dict):
             continue
         replicas = int(cfg.get("num_replicas") or 1)
         pp_params = cfg.get("parallel_parameters") or {}
         pp = int(pp_params.get("PP") or 1)
         attn_tp = int(pp_params.get("ATTN_TP") or 1)
-        attn_dp = int(pp_params.get("ATTN_DP") or 1)
+        attn_dp = int(pp_params.get("ATTN_DP") or shared_dp)
         moe_tp = int(pp_params.get("MOE_TP") or 1)
         moe_ep = int(pp_params.get("MOE_EP") or 1)
-        per_replica = pp * max(attn_tp * attn_dp, moe_tp * moe_ep, 1)
+        per_replica = pp * (moe_tp * moe_ep if role == "DECODE_FFN" else attn_tp * attn_dp)
         total += replicas * per_replica
     return max(total, 1) if cluster_configs else 1
 
@@ -185,7 +185,9 @@ class RunIndexer:
         e2e = sys_metrics.get("request_e2e_time_statistics") or {}
         tput = sys_metrics.get("throughput_metrics") or {}
         meta = sys_metrics.get("simulation_metadata") or {}
-        total_gpus = _compute_total_gpus(cluster_cfgs)
+        # The metrics writer may omit ATTN_DP from the per-role parameters.
+        replica = (config.get("cluster_config") or {}).get("replica_config") or {}
+        total_gpus = _compute_total_gpus(cluster_cfgs, int(replica.get("attn_dp") or 1))
         tok_s = _safe_float(tput.get("tokens_per_second"))
         req_s = _safe_float(tput.get("requests_per_second"))
         mtime = max(

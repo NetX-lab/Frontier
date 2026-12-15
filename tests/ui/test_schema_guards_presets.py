@@ -290,6 +290,33 @@ def _pd_af_base() -> dict:
     }
 
 
+def test_role_layout_locks_and_replica_ownership():
+    af = _pd_af_base()
+    expected = {
+        "cluster_config_decode_attn_replica_config_num_pipeline_stages": 1,
+        "cluster_config_decode_ffn_replica_config_num_pipeline_stages": 1,
+        "replica_config_attn_dp": 1,
+        "cluster_scheduler_config_type": "round_robin",
+    }
+    validation = validate_config(af, REPO_ROOT)
+    for key, value in expected.items():
+        assert validation["locks"][key]["value"] == value
+    invalid = {**af, **dict.fromkeys(expected, 2),
+               "cluster_config_decode_ffn_af_pipeline_num_micro_batch": 2,
+               "cluster_config_decode_cluster_num_replicas": 1,
+               "cluster_config_prefill_cluster_num_replicas": 0,
+               "replica_scheduler_config_type": "vllm_v1"}
+    errors = validate_config(invalid, REPO_ROOT)["errors"]
+    assert {e["field"] for e in errors if e["code"] == "FIXED_TOPOLOGY"} == set(expected)
+    assert {"AF_MICRO_BATCH_MISMATCH", "REPLICA_COUNT", "INACTIVE_ROLE",
+            "DECODE_ATTN_MICRO_BATCH_SIZE"} <= {e["code"] for e in errors}
+    pdd = {"sys_arch": "pd-disaggregation", "replica_config_attn_dp": 2}
+    assert validate_config(pdd, REPO_ROOT)["locks"]["replica_config_attn_dp"]["value"] == 1
+    pdd["replica_config_model_name"] = "Phi-tiny-MoE-instruct"
+    result = validate_config(pdd, REPO_ROOT)
+    assert result["model_is_moe"] and "replica_config_attn_dp" not in result["locks"]
+
+
 def test_cuda_graph_flag_split_guards_and_pd_af_lock():
     # PD-AF + use_cuda_graph is the supported path and locks decode mode to none.
     ok = validate_config(

@@ -121,7 +121,7 @@ def _resolve_repo_path(raw_path: str, repo_root: Path) -> tuple[Path, str]:
     return resolved, display
 
 
-def _is_moe_model(experts: str, model_name: str) -> bool:
+def _is_moe_model(model_name: str, experts: str = "") -> bool:
     if _as_int(experts, 1) > 1:
         return True
     if model_name:
@@ -267,7 +267,7 @@ def _check_profiling_files(
             vllm_spec=vllm_spec,
         )
         is_moe = cluster_type != ClusterType.DECODE_ATTN and _is_moe_model(
-            replica_field(role, "total_expert_num"), model
+            model, replica_field(role, "total_expert_num")
         )
         for mt in measurement_types:
             paths = resolve_measurement_input_paths(pred_cfg, mt, **role_args)
@@ -327,6 +327,31 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
         params.get("allow_spec_decode_cuda_graph_diagnostic"), default=False
     )
 
+    model_is_moe = _is_moe_model(
+        str(params.get("replica_config_model_name") or _DEFAULT_MODEL_NAME)
+    )
+    active_roles = {role for role, _ in _ACTIVE_ROLES_BY_ARCH.get(sys_arch, ())}
+    replica_roles = dict.fromkeys(role for roles in _ACTIVE_ROLES_BY_ARCH.values() for role, _ in roles)
+    for role in replica_roles:
+        key = f"cluster_config_{role}_cluster_num_replicas" if role else "cluster_config_num_replicas"
+        if params.get(key) is None:
+            continue
+        if role not in active_roles:
+            if role is not None:
+                errors.append({"code": "INACTIVE_ROLE", "field": key,
+                               "message": f"{key} cannot be set for {sys_arch}."})
+        elif _as_int(params[key], 0) < 1:
+            errors.append({"code": "REPLICA_COUNT", "field": key,
+                           "message": f"{key} must be a positive integer."})
+
+    def lock_field(key: str, required: int | str, reason: str) -> None:
+        locks[key] = {"value": required, "reason": reason}
+        if params.get(key) is not None and str(params[key]) != str(required):
+            errors.append({"code": "FIXED_TOPOLOGY", "field": key, "message": reason})
+
+    if sys_arch == "pd-disaggregation" and not model_is_moe:
+        lock_field("replica_config_attn_dp", 1, "Dense PDD requires Attention DP = 1.")
+
     # 1. Sequential PDD lock
     if sys_arch == "pd-disaggregation":
         locks["enable_parallel_clusters"] = {
@@ -381,6 +406,23 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
         ffn_mb = _as_int(
             params.get("cluster_config_decode_ffn_af_pipeline_num_micro_batch"), 0
         )
+        for role in ("decode_attn", "decode_ffn"):
+            lock_field(f"cluster_config_{role}_replica_config_num_pipeline_stages", 1,
+                       f"PD-AF requires PP = 1 for {role.upper()}.")
+        lock_field("replica_config_attn_dp", 1, "PD-AF requires Attention DP = 1.")
+        lock_field("cluster_scheduler_config_type", "round_robin",
+                   "PD-AF requires the round_robin cluster scheduler.")
+        size_key = "cluster_config_decode_attn_micro_batch_size"
+        size = params.get(size_key, params.get("cluster_config_decode_attn_replica_scheduler_config_batch_size_cap"))
+        scheduler = params.get("cluster_config_decode_attn_replica_scheduler_config_type",
+                               params.get("replica_scheduler_config_type"))
+        if (scheduler == "vllm_v1" or size is not None) and _as_int(size, 0) < 1:
+            errors.append({"code": "DECODE_ATTN_MICRO_BATCH_SIZE", "field": size_key,
+                           "message": "Set a positive Decode-Attn microbatch size."})
+        if attn_mb != ffn_mb:
+            errors.append({"code": "AF_MICRO_BATCH_MISMATCH",
+                           "field": "cluster_config_decode_attn_af_pipeline_num_micro_batch",
+                           "message": "Decode-Attn and Decode-FFN require equal microbatch counts."})
         if attn_mb <= 0 or ffn_mb <= 0:
             errors.append(
                 {
@@ -445,7 +487,7 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
             else params.get("replica_config_total_expert_num"),
             1,
         )
-        if total_experts <= 1:
+        if total_experts <= 1 and not model_is_moe:
             return
         attn_tp = _as_int(
             params.get(f"{prefix}attn_tensor_parallel_size")
@@ -652,6 +694,7 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
         "valid": len(errors) == 0,
         "errors": errors,
         "warnings": warnings,
+        "model_is_moe": model_is_moe,
         "locks": locks,
         "profiling_files": profiling_files,
         "cli_args": cli_args,

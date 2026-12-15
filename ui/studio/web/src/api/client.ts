@@ -138,6 +138,7 @@ export interface ProfilingCheck {
 }
 
 export interface ValidationResponse {
+  model_is_moe?: boolean;
   valid: boolean;
   errors: GuardIssue[];
   warnings: GuardIssue[];

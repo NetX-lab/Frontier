@@ -1,14 +1,13 @@
 import React from "react";
-import { AlertTriangle, CheckCircle2, Lock, ShieldAlert } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ShieldAlert } from "lucide-react";
 import type { ValidationResponse } from "../api/client";
 
 export const GuardBanner: React.FC<{ validation: ValidationResponse | null }> = ({
   validation,
 }) => {
   if (!validation) return null;
-  const lockEntries = Object.entries(validation.locks);
 
-  if (validation.errors.length === 0 && validation.warnings.length === 0 && lockEntries.length === 0) {
+  if (validation.errors.length === 0 && validation.warnings.length === 0) {
     return (
       <div
         style={{
@@ -24,7 +23,7 @@ export const GuardBanner: React.FC<{ validation: ValidationResponse | null }> = 
         }}
       >
         <CheckCircle2 size={15} />
-        <span>All Frontier v0.4 release_guards.py checks passed.</span>
+        <span>Configuration checks passed.</span>
       </div>
     );
   }
@@ -53,28 +52,6 @@ export const GuardBanner: React.FC<{ validation: ValidationResponse | null }> = 
               </li>
             ))}
           </ul>
-        </div>
-      )}
-
-      {lockEntries.length > 0 && (
-        <div
-          style={{
-            padding: "8px 12px",
-            borderRadius: 8,
-            backgroundColor: "var(--fr-warning-bg)",
-            border: "1px solid var(--fr-warning-border)",
-            color: "var(--fr-warning)",
-            fontSize: 12,
-          }}
-        >
-          <div style={{ fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
-            <Lock size={14} /> Active release_guards.py Locks:
-          </div>
-          {lockEntries.map(([field, info]) => (
-            <div key={field} style={{ marginTop: 2 }}>
-              <span className="fr-mono">{field}={String(info.value)}</span> — {info.reason}
-            </div>
-          ))}
         </div>
       )}
 

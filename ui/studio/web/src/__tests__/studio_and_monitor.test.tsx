@@ -2,12 +2,26 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { TopologyPreview, computeTopologySummary } from "../components/TopologyPreview";
 import { GuardBanner } from "../components/GuardBanner";
-import { AdvancedDrawer } from "../components/AdvancedDrawer";
+import { AdvancedDrawer, advancedFields } from "../components/AdvancedDrawer";
 import { ConfigStudioView } from "../views/ConfigStudioView";
 import { RunMonitorView } from "../views/RunMonitorView";
 import type { JobRecord, RunSummary, SchemaFieldMeta, StudioSchemaResponse } from "../api/client";
 
 describe("Track B Studio components & RunMonitorView", () => {
+  it("filters inactive roles and derived parallelism from Advanced Overrides", () => {
+    const names = ["cluster_config_prefill_replica_config_network_device",
+      "cluster_config_decode_replica_config_network_device",
+      "cluster_config_decode_attn_replica_config_network_device",
+      "cluster_config_decode_ffn_replica_config_network_device",
+      "collective_sim_cc_backend_config_runtime_num_replicas",
+      "cluster_config_decode_ffn_af_pipeline_num_micro_batch"];
+    const fields = Object.fromEntries(names.map(name => [name, { name, is_core: false }])) as Record<string, SchemaFieldMeta>;
+    const visible = (sys_arch: string) => advancedFields(fields, { sys_arch }).map(f => f.name);
+    expect(visible("co-location")).toEqual([]);
+    expect(visible("pd-disaggregation")).toEqual(names.slice(0, 2));
+    expect(visible("pd-af-disaggregation")).toEqual([names[0], names[2], names[3]]);
+  });
+
   it("computes GPU counts across co-location, PDD, and PD-AF topologies", () => {
     const coloc = computeTopologySummary({
       sys_arch: "co-location",
@@ -284,7 +298,7 @@ describe("Track B Studio components & RunMonitorView", () => {
     expect(onChange).not.toHaveBeenCalledWith("int_budget", Number.NaN);
   });
 
-  it("counts DECODE_ATTN attn_dp and shows PD-AF CUDA graph from use_cuda_graph", () => {
+  it("ignores unregistered role DP keys and shows PD-AF CUDA graph from use_cuda_graph", () => {
     const pdaf = computeTopologySummary({
       sys_arch: "pd-af-disaggregation",
       cluster_config_prefill_cluster_num_replicas: 1,
@@ -304,10 +318,10 @@ describe("Track B Studio components & RunMonitorView", () => {
       use_cuda_graph: true,
     });
     expect(pdaf.roles.map((r) => r.role)).toEqual(["PREFILL", "DECODE_ATTN", "DECODE_FFN"]);
-    expect(pdaf.roles[1].gpusPerReplica).toBe(8);
-    expect(pdaf.roles[1].totalGpus).toBe(16);
-    expect(pdaf.roles[1].detail).toContain("TP4 DP2");
-    expect(pdaf.totalGpus).toBe(20);
+    expect(pdaf.roles[1].gpusPerReplica).toBe(4);
+    expect(pdaf.roles[1].totalGpus).toBe(8);
+    expect(pdaf.roles[1].detail).not.toContain("DP2");
+    expect(pdaf.totalGpus).toBe(12);
 
     const { unmount } = render(
       <TopologyPreview
@@ -319,7 +333,7 @@ describe("Track B Studio components & RunMonitorView", () => {
         }}
       />,
     );
-    expect(screen.getByText(/TP4 DP2/)).toBeInTheDocument();
+    expect(screen.getByText(/TP4 PP1/)).toBeInTheDocument();
     expect(screen.getAllByText(/CG=af/).length).toBeGreaterThan(0);
     unmount();
 
@@ -336,7 +350,7 @@ describe("Track B Studio components & RunMonitorView", () => {
     expect(screen.queryByText(/CG=af/)).not.toBeInTheDocument();
   });
 
-  it("clears incompatible CUDA graph flags when ConfigStudioView switches sys_arch", async () => {
+  it("shows only active roles, applies locks immediately and clears stale parameters", async () => {
     const schema: StudioSchemaResponse = {
       total_fields: 3,
       groups: [
@@ -400,13 +414,46 @@ describe("Track B Studio components & RunMonitorView", () => {
       }),
     );
 
+    const topology = {
+      cluster_config_num_replicas: "Monolithic Replicas",
+      cluster_config_prefill_cluster_num_replicas: "Prefill Replicas",
+      cluster_config_decode_cluster_num_replicas: "Decode Replicas",
+      cluster_config_decode_attn_cluster_num_replicas: "Decode-Attn Replicas",
+      cluster_config_decode_ffn_cluster_num_replicas: "Decode-FFN Replicas",
+      cluster_config_prefill_replica_config_num_pipeline_stages: "Prefill PP",
+      cluster_config_decode_attn_replica_config_num_pipeline_stages: "Decode-Attn PP",
+      cluster_config_decode_ffn_replica_config_num_pipeline_stages: "Decode-FFN PP",
+      replica_config_attn_dp: "Attention DP",
+      cluster_config_decode_attn_af_pipeline_num_micro_batch: "AF Microbatches",
+    };
+    for (const [name, label] of Object.entries(topology)) {
+      schema.groups[0].fields.push(name);
+      schema.fields[name] = { name, label, cli_flag: "--" + name, group: "topology",
+        type: "integer", default: 1, choices: null, is_core: true };
+    }
     render(<ConfigStudioView schema={schema} presets={[]} onJobLaunched={() => {}} />);
 
+    expect(screen.getByLabelText("Monolithic Replicas")).toBeEnabled();
+    expect(screen.queryByLabelText("Decode Replicas")).toBeNull();
+    expect(screen.queryByLabelText("Prefill Replicas")).toBeNull();
     fireEvent.change(screen.getByDisplayValue("co-location"), {
       target: { value: "pd-af-disaggregation" },
     });
+    expect(screen.queryByLabelText("Monolithic Replicas")).toBeNull();
+    expect(screen.queryByLabelText("Decode Replicas")).toBeNull();
+    expect(screen.getByLabelText("Prefill PP")).toBeEnabled();
+    for (const label of ["Decode-Attn PP", "Decode-FFN PP", "Attention DP"]) {
+      expect(screen.getByLabelText(label)).toBeDisabled();
+      expect(screen.getByLabelText(label)).toHaveValue(1);
+    }
+    fireEvent.change(screen.getByLabelText("AF Microbatches"), { target: { value: "2" } });
+    fireEvent.change(screen.getByLabelText("Decode-FFN Replicas"), { target: { value: "3" } });
     await waitFor(() => {
       const latest = seen.at(-1);
+      expect(latest?.cluster_config_decode_attn_af_pipeline_num_micro_batch).toBe(2);
+      expect(latest?.cluster_config_decode_ffn_af_pipeline_num_micro_batch).toBe(2);
+      expect(latest?.cluster_config_decode_ffn_cluster_num_replicas).toBe(3);
+      expect(latest?.cluster_config_num_replicas).toBeUndefined();
       expect(latest?.sys_arch).toBe("pd-af-disaggregation");
       expect(latest?.decode_cuda_graph_mode).toBe("none");
     });
@@ -420,18 +467,25 @@ describe("Track B Studio components & RunMonitorView", () => {
     await waitFor(() => {
       const latest = seen.at(-1);
       expect(latest?.sys_arch).toBe("co-location");
-      expect(latest?.use_cuda_graph).toBe(false);
+      expect(latest?.use_cuda_graph).toBeUndefined();
+      expect(Object.keys(latest ?? {}).some(k => k.startsWith("cluster_config_decode"))).toBe(false);
     });
 
-    fireEvent.click(screen.getByRole("checkbox"));
-    await waitFor(() => expect(seen.at(-1)?.use_cuda_graph).toBe(true));
+    expect(screen.queryByRole("checkbox")).toBeNull();
     fireEvent.change(screen.getByDisplayValue("co-location"), {
       target: { value: "pd-disaggregation" },
     });
+    expect(screen.getByLabelText("Attention DP")).toBeEnabled();
+    expect(screen.queryByLabelText("Monolithic Replicas")).toBeNull();
+    expect(screen.queryByLabelText("Decode-Attn Replicas")).toBeNull();
+    expect(screen.getByLabelText("Prefill Replicas")).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("Decode Replicas"), { target: { value: "4" } });
     await waitFor(() => {
       const latest = seen.at(-1);
       expect(latest?.sys_arch).toBe("pd-disaggregation");
-      expect(latest?.use_cuda_graph).toBe(false);
+      expect(latest?.cluster_config_decode_cluster_num_replicas).toBe(4);
+      expect(latest?.replica_config_attn_tensor_parallel_size).toBeUndefined();
+      expect(latest?.cluster_config_decode_replica_config_attn_tensor_parallel_size).toBe(4);
     });
 
     const limit = screen.getByDisplayValue("1.5") as HTMLInputElement;
