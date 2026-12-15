@@ -308,7 +308,7 @@ def test_role_aggregates_pool_observations_and_cache_blocks(tmp_path):
         recorder.before_event(0.5)
         req = SimpleNamespace(
             id=i, is_final_thinking_round=True, user_facing_num_prefill_tokens=10,
-            is_prefill_complete=True, ttft=0.01 if i < 99 else 1.0,
+            is_prefill_complete=True, num_processed_tokens=11, ttft=0.01 if i < 99 else 1.0,
             num_emitted_decode_tokens=1, completed=True, user_facing_num_decode_tokens=1,
         )
         recorder.on_batch_end(SimpleNamespace(requests=[req]), 4 if i < 99 else 5, role)
@@ -353,3 +353,54 @@ def test_runtime_reader_replays_cursors_and_waits_for_complete_records(tmp_path,
     assert reader.read(after_index=2)["samples"] == []
     assert len(parsed) == 1
     assert reader.read()["samples"] == first["samples"] + second["samples"]
+
+
+def test_runtime_preserves_arrivals_and_fixed_rates_across_gaps(tmp_path):
+    from frontier.metrics.metrics_store import MetricsStore
+
+    recorder = RuntimeTimelineRecorder(
+        output_dir=tmp_path, sys_arch="co-location", window_s=0.5,
+        global_scheduler=SimpleNamespace(_cluster_schedulers={}),
+    )
+    store = object.__new__(MetricsStore)
+    store._config = SimpleNamespace(write_metrics=True, store_request_metrics=False)
+    store.set_runtime_timeline(recorder)
+    request = SimpleNamespace()
+    for role in (ClusterType.PREFILL, ClusterType.DECODE):
+        store.on_request_arrival(0, request, role)
+    recorder.before_event(2.5002)
+    for _ in range(4):
+        recorder.on_request_arrival()
+    recorder.finalize(2.5002)
+    _, *samples = map(json.loads, recorder.timeline_path.read_text().splitlines())
+    assert [s["sim_time_s"] for s in samples] == [0.5, 1.0, 2.5, 2.5002]
+    assert [s["arrival_rate_rps"] for s in samples] == [2, 0, 0, 8]
+    assert samples[-1]["window_end_s"] == 3
+    assert samples[-1]["window_duration_s"] == 0.5
+
+
+def test_ffn_counts_unique_waiting_sources_without_inflating_global_load(tmp_path):
+    role = ClusterType.DECODE_FFN
+    transfer = SimpleNamespace(target_ffn_replica_id=4)
+    raw = SimpleNamespace(request_ids=[1, 2], is_idle=False)
+    queued = SimpleNamespace(source_batches=[raw, SimpleNamespace(request_ids=[3])])
+    stage = SimpleNamespace(get_queue_batches=lambda: [queued])
+    lane = SimpleNamespace(
+        _config=SimpleNamespace(enable_prefix_caching=False),
+        _m2n_immediate_batch_queue=[queued],
+        _replica_stage_schedulers={0: stage},
+    )
+    cluster = SimpleNamespace(
+        _request_queue=[], _replica_schedulers={}, _full_stage_replica_schedulers={4: lane},
+        _m2n_waiting_by_layer={0: {"per_lane_queues": {0: [(raw, transfer)]}}},
+        _m2n_ready_groups=[[(SimpleNamespace(is_idle=False, request_ids=[4]), transfer)]],
+    )
+    recorder = RuntimeTimelineRecorder(
+        output_dir=tmp_path, sys_arch="pd-af-disaggregation",
+        global_scheduler=SimpleNamespace(_cluster_schedulers={role: cluster}),
+    )
+    recorder.finalize(0.25)
+    _, sample = map(json.loads, recorder.timeline_path.read_text().splitlines())
+    assert sample["by_replica"][0]["waiting_requests"] == 4
+    assert sample["by_role"][0]["waiting_requests"] == 4
+    assert sample["waiting_requests"] == 0

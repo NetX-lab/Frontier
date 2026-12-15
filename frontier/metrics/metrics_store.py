@@ -3047,9 +3047,6 @@ class MetricsStore:
     def on_request_arrival(
         self, time: float, request: Request, cluster_type: ClusterType
     ) -> None:
-        if not self._config.store_request_metrics:
-            return
-
         # The following metrics are global and should only be recorded once per request
         # In disaggregated mode, requests arrive at multiple clusters (e.g., PREFILL → DECODE)
         # Use a flag to prevent duplicate recording
@@ -3060,6 +3057,8 @@ class MetricsStore:
         request._metrics_recorded = True
         if self._runtime_timeline is not None:
             self._runtime_timeline.on_request_arrival()
+        if not self._config.store_request_metrics:
+            return
 
         self._request_completion_metrics_time_series[
             RequestCompletionMetricsTimeSeries.REQUEST_ARRIVAL

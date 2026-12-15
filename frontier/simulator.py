@@ -250,7 +250,7 @@ class Simulator:
             max_inter_cluster_queue_size=self._config.max_inter_cluster_queue_size,
             vllm_spec=vllm_spec,
         )
-        if self._config.metrics_config.write_metrics:
+        if self._config.metrics_config.write_metrics and not enable_parallel:
             from frontier.metrics.runtime_timeline import (
                 RuntimeTimelineRecorder,
                 runtime_timeline_enabled,
@@ -476,7 +476,11 @@ class Simulator:
         if self._parallel_mode:
             self._run_parallel()
         else:
-            self._run_sequential()
+            try:
+                self._run_sequential()
+            finally:
+                if self._runtime_timeline is not None:
+                    self._runtime_timeline.close()
 
     def _run_parallel(self) -> None:
         """Run simulation in parallel mode with multiple cluster threads."""

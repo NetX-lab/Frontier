@@ -8,6 +8,7 @@ import os
 import time
 from collections import defaultdict
 from dataclasses import dataclass, field
+from itertools import chain
 from pathlib import Path
 
 from frontier.types import ClusterType
@@ -82,9 +83,9 @@ class RuntimeTimelineRecorder:
         self.timeline_path.parent.mkdir(parents=True, exist_ok=True)
         if window_s is None:
             window_s = os.environ.get("FRONTIER_RUNTIME_TIMELINE_WINDOW_S", "0.5")
-        self.window_s = float(window_s)
-        if not math.isfinite(self.window_s) or self.window_s < 0.05:
-            raise ValueError("Runtime timeline window must be finite and at least 0.05 seconds")
+        self.window_s = max(0.05, float(window_s))
+        if not math.isfinite(self.window_s):
+            raise ValueError("Runtime timeline window must be finite")
 
         self._wall_start = time.monotonic()
         self._sample_count = 0
@@ -148,10 +149,10 @@ class RuntimeTimelineRecorder:
             # Track user-visible progress across chunks, retries and role handoff.
             # Scheduled decode rows may include rejected drafts or omit the first output.
             old_prompt, old_output = self._progress.get(rid, (0, 0))
-            prompt = request.user_facing_num_prefill_tokens
-            if not request.is_prefill_complete:
-                prompt = min(prompt, request.num_processed_tokens)
-            elif rid not in self._prefilled:
+            # A NIXL source may finish at a block boundary. Attribute the
+            # remaining prompt progress to decode, preserving Request.ttft.
+            prompt = min(request.user_facing_num_prefill_tokens, request.num_processed_tokens)
+            if request.is_prefill_complete and rid not in self._prefilled:
                 self._prefilled.add(rid)
                 window.ttft_ms.append(request.ttft * 1000)
             output = request.num_emitted_decode_tokens
@@ -185,7 +186,10 @@ class RuntimeTimelineRecorder:
             window.waiting += len(lane._request_queue) + sum(
                 req.id not in allocated for req in getattr(lane, "_preempted_requests", ())
             )
-            window.running += len(allocated) - len(getattr(lane, "_pending_kv_transfer_requests", ()))
+            pending = getattr(lane, "_pending_kv_transfer_requests", ())
+            window.running += sum(
+                rid not in self._completed and rid not in pending for rid in allocated
+            )
         else:
             window.waiting += load.waiting
             window.running += load.running
@@ -203,7 +207,38 @@ class RuntimeTimelineRecorder:
         window.hits += stats.hits - hits
         self._cache_counts[lane] = stats, stats.queries, stats.hits
 
-    def _emit_window(self, end: float, *, final: bool = False) -> None:
+    def _snapshot_ffn(self, cluster, lanes) -> None:
+        # Requests at the M2N barrier or in an EP group can occur in several
+        # queues. Attribute each source request once to its destination replica.
+        queued = defaultdict(set)
+        rooms = cluster._m2n_waiting_by_layer.values()
+        transfers = (
+            queue for room in rooms for queue in room["per_lane_queues"].values()
+        )
+        for group in chain(transfers, cluster._m2n_ready_groups):
+            for batch, transfer in group:
+                if not batch.is_idle:
+                    queued[transfer.target_ffn_replica_id].update(map(str, batch.request_ids))
+
+        for (rid, _), lane in lanes.items():
+            stage_queues = (
+                stage.get_queue_batches() for stage in lane._replica_stage_schedulers.values()
+            )
+            for batch in chain(lane._m2n_immediate_batch_queue, *stage_queues):
+                for source in getattr(batch, "source_batches", None) or (batch,):
+                    queued[rid].update(map(str, source.request_ids))
+
+        for rid in {rid for rid, _ in lanes}:
+            running = {
+                str(request_id)
+                for stage, ids in self._ffn_stages[rid].items() if stage.is_busy
+                for request_id in ids
+            }
+            window = self._windows[ClusterType.DECODE_FFN, rid]
+            window.running = len(running)
+            window.waiting = len(queued[rid] - running)
+
+    def _emit_window(self, end: float, *, final_time: float | None = None) -> None:
         start = self._window_index * self.window_s
         duration = end - start
         total = _Window()
@@ -215,16 +250,13 @@ class RuntimeTimelineRecorder:
                 + len(getattr(cluster, "_initial_allocation_buffer", ()))
             )
             lanes = self._lanes[role]
-            for (rid, _), lane in lanes.items():
-                self._snapshot_lane(lane, self._windows[role, rid])
+            if role == ClusterType.DECODE_FFN:
+                self._snapshot_ffn(cluster, lanes)
+            else:
+                for (rid, _), lane in lanes.items():
+                    self._snapshot_lane(lane, self._windows[role, rid])
             for rid in sorted({rid for rid, _ in lanes}):
                 window = self._windows[role, rid]
-                if role == ClusterType.DECODE_FFN:
-                    window.running = len({
-                        request_id
-                        for stage, ids in self._ffn_stages[rid].items() if stage.is_busy
-                        for request_id in ids
-                    })
                 aggregate.include(window)
                 by_replica.append({
                     "cluster_role": role.name, "replica_id": rid, **window.metrics(duration)
@@ -237,12 +269,12 @@ class RuntimeTimelineRecorder:
         self._write_line({
             "type": "sample",
             "index": self._sample_count,
-            "sim_time_s": end,
+            "sim_time_s": end if final_time is None else final_time,
             "window_start_s": start,
             "window_end_s": end,
             "window_duration_s": duration,
             "wall_time_s": round(time.monotonic() - self._wall_start, 4),
-            "final": final,
+            "final": final_time is not None,
             "arrival_rate_rps": round(self._arrivals / duration, 4),
             "arrivals_count": self._arrivals,
             "prefix_cache_enabled": self._prefix_cache_enabled,
@@ -264,14 +296,23 @@ class RuntimeTimelineRecorder:
         self._emit_window(end)
         self._window_index += 1
 
-        # A trace can have long gaps or absolute timestamps. No scheduler
-        # state changes between events, so represent the idle span once.
+        # Emit the first zero-rate point promptly. Collapse any remaining
+        # event-free interval without changing the scheduler snapshot.
         last_boundary = math.ceil((sim_time_s - 1e-9) / self.window_s) - 1
+        if last_boundary > self._window_index + 1:
+            self._emit_window((self._window_index + 1) * self.window_s)
+            self._window_index += 1
         if last_boundary > self._window_index:
             self._emit_window(last_boundary * self.window_s)
             self._window_index = last_boundary
 
     def finalize(self, sim_time_s: float) -> None:
-        if sim_time_s > self._window_index * self.window_s:
-            self._emit_window(sim_time_s, final=True)
+        # Charge the last observations to a whole sampling interval even
+        # when the run stops just after a boundary. Keep the actual stop time.
+        if sim_time_s > self._window_index * self.window_s or self._arrivals or self._windows:
+            end = (self._window_index + 1) * self.window_s
+            self._emit_window(end, final_time=sim_time_s)
+        self.close()
+
+    def close(self) -> None:
         self._fh.close()
