@@ -16,10 +16,15 @@ from typing import Any, AsyncIterator, Callable
 
 from frontier.utils.output_paths import validate_run_id
 from ui.studio.server.presets import build_cli_args
+from ui.studio.server.runtime_timeline import (
+    RuntimeTimelineReader,
+    empty_runtime_timeline,
+)
 from ui.studio.server.schema import get_studio_schema
 
 _LOG_READ_BYTES = 4096
 _LOG_SEGMENT_LIMIT = 16 * 1024
+_SSE_TIMELINE_BATCH_SIZE = 256
 
 
 def _take_log_segments(buf: str, *, limit: int, final: bool) -> tuple[list[str], str]:
@@ -102,6 +107,7 @@ class JobRecord:
     logs: list[str] = field(default_factory=list)
     timeline_pointer_path: Path | None = field(default=None, repr=False)
     timeline_path: Path | None = field(default=None, repr=False)
+    _timeline_reader: RuntimeTimelineReader | None = field(default=None, repr=False)
     _process: asyncio.subprocess.Process | None = field(default=None, repr=False)
     _subscribers: list[asyncio.Queue[str | None]] = field(default_factory=list, repr=False)
     _cancel_requested: bool = field(default=False, repr=False)
@@ -123,7 +129,9 @@ class JobRecord:
             "exit_code": self.exit_code,
             "cli_command": self.cli_command,
             "log_lines": len(self.logs),
-            "has_runtime_timeline": bool(self.timeline_path and self.timeline_path.is_file()),
+            "has_runtime_timeline": bool(
+                self.status != "queued" and self.timeline_path and self.timeline_path.is_file()
+            ),
         }
 
     def append_log(self, line: str) -> None:
@@ -237,11 +245,23 @@ class SimulationRunner:
             self._semaphore = asyncio.Semaphore(self._max_concurrent)
         return self._semaphore
 
+    def _allocate_unique_run_id(self, base_run_id: str) -> str:
+        # submit() registers the job before yielding to the event loop. A
+        # previous server instance may also have persisted this run ID.
+        taken = {job.run_id for job in self._jobs.values()}
+        candidate = base_run_id
+        suffix = 2
+        while candidate in taken or any(self.outputs_dir.glob(f"*/*/{candidate}")):
+            candidate = f"{base_run_id}_{suffix}"
+            suffix += 1
+        return candidate
+
     def list_jobs(self) -> list[dict[str, Any]]:
-        return [
-            j.to_dict()
-            for j in sorted(self._jobs.values(), key=lambda x: x.created_at, reverse=True)
-        ]
+        jobs = sorted(self._jobs.values(), key=lambda x: x.created_at, reverse=True)
+        for job in jobs:
+            if job.status != "queued" and job.timeline_path is None:
+                self._resolve_record_timeline_path(job)
+        return [j.to_dict() for j in jobs]
 
     def get_job(self, job_id: str) -> JobRecord:
         if job_id not in self._jobs:
@@ -252,15 +272,17 @@ class SimulationRunner:
         job_id = uuid.uuid4().hex[:10]
         effective = dict(params)
 
-        raw_run_id = str(effective.get("metrics_config_run_id") or f"studio_{job_id}").strip()
+        raw_value = effective.get("metrics_config_run_id")
+        raw_run_id = str(raw_value).strip() if raw_value is not None else ""
+        if not raw_run_id:
+            raw_run_id = f"studio_{job_id}"
         base_run_id = validate_run_id(raw_run_id)
         if mode == "dummy_check":
             effective = prepare_dummy_check_params(effective)
             if not base_run_id.endswith("_dummy"):
                 base_run_id = f"{base_run_id}_dummy"
-            effective["metrics_config_run_id"] = base_run_id
-        else:
-            effective["metrics_config_run_id"] = base_run_id
+        run_id = self._allocate_unique_run_id(base_run_id)
+        effective["metrics_config_run_id"] = run_id
 
         # Ensure outputs land inside the indexed outputs_dir
         effective["metrics_config_output_dir"] = str(self.outputs_dir)
@@ -277,7 +299,7 @@ class SimulationRunner:
         record = JobRecord(
             job_id=job_id,
             mode=mode,
-            run_id=base_run_id,
+            run_id=run_id,
             status="queued",
             created_at=time.time(),
             cli_command=cli_str,
@@ -313,6 +335,12 @@ class SimulationRunner:
             live_dir = self.outputs_dir / ".live_runtime"
             live_dir.mkdir(parents=True, exist_ok=True)
             pointer_path = live_dir / f"{record.job_id}.path"
+            try:
+                pointer_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+            record.timeline_path = None
+            record._timeline_reader = None
             record.timeline_pointer_path = pointer_path
             env["FRONTIER_RUNTIME_TIMELINE_POINTER_PATH"] = str(pointer_path)
             existing_pp = env.get("PYTHONPATH", "")
@@ -344,16 +372,20 @@ class SimulationRunner:
                 await self._stream_stdout(proc.stdout, record)
 
                 rc = await proc.wait()
+                self._resolve_record_timeline_path(record)
                 record.exit_code = rc
                 record.finished_at = time.time()
                 if record._cancel_requested:
                     record.status = "cancelled"
                     record.append_log("[frontier-ui] Job cancelled.")
                 elif rc == 0:
+                    if self.on_job_complete is not None:
+                        try:
+                            await asyncio.to_thread(self.on_job_complete)
+                        except Exception as exc:
+                            record.append_log(f"[frontier-ui] Index refresh error: {exc}")
                     record.status = "completed"
                     record.append_log("[frontier-ui] Simulation completed successfully.")
-                    if self.on_job_complete is not None:
-                        await asyncio.to_thread(self.on_job_complete)
                 else:
                     record.status = "failed"
                     record.append_log(f"[frontier-ui] Simulation failed with exit code {rc}.")
@@ -370,6 +402,7 @@ class SimulationRunner:
                         record.timeline_pointer_path.unlink(missing_ok=True)
                     except OSError:
                         pass
+                    record.timeline_pointer_path = None
                 record._process = None
                 record.close_subscribers()
 
@@ -393,6 +426,8 @@ class SimulationRunner:
                 record.append_log(line)
 
     def _resolve_record_timeline_path(self, record: JobRecord) -> Path | None:
+        if record.status == "queued":
+            return None
         if record.timeline_path is not None and record.timeline_path.is_file():
             return record.timeline_path
         if record.timeline_pointer_path is not None and record.timeline_pointer_path.is_file():
@@ -405,58 +440,63 @@ class SimulationRunner:
                         return cand
             except OSError:
                 pass
-        if self.outputs_dir.is_dir():
-            for cand in self.outputs_dir.rglob("runtime_timeline.jsonl"):
-                if cand.parent.name == record.run_id and cand.is_file():
-                    record.timeline_path = cand
-                    return cand
         return None
 
     def resolve_job_timeline_path(self, job_id: str) -> Path | None:
         return self._resolve_record_timeline_path(self.get_job(job_id))
 
+    def _get_timeline_reader(self, record: JobRecord) -> RuntimeTimelineReader | None:
+        tl_path = self._resolve_record_timeline_path(record)
+        if tl_path is None:
+            return None
+        reader = record._timeline_reader
+        if reader is None or reader.path != tl_path:
+            reader = RuntimeTimelineReader(tl_path)
+            record._timeline_reader = reader
+        return reader
+
+    def read_job_runtime(self, job_id: str, *, after_index: int = 0) -> dict[str, Any]:
+        record = self.get_job(job_id)
+        reader = self._get_timeline_reader(record)
+        if reader is None:
+            return empty_runtime_timeline(after_index=after_index)
+        return reader.read(after_index=after_index)
+
     async def stream_runtime(
         self, job_id: str, *, poll_interval_s: float = 0.15
     ) -> AsyncIterator[str]:
         """Stream incremental runtime timeline samples as SSE while a job runs."""
-        from ui.studio.server.runtime_timeline import read_runtime_timeline
-
         record = self.get_job(job_id)
         sent_meta = False
         next_index = 0
         last_status = ""
 
         while True:
-            if record.status != last_status:
-                last_status = record.status
-                yield f"event: status\ndata: {json.dumps({'status': record.status, 'run_id': record.run_id})}\n\n"
+            # Read the status first. If it changes during a read, the next
+            # pass will drain the writer's final flush before sending done.
+            status = record.status
+            if status != last_status:
+                last_status = status
+                yield f"event: status\ndata: {json.dumps({'status': status, 'run_id': record.run_id})}\n\n"
 
-            tl_path = self.resolve_job_timeline_path(job_id)
-            if tl_path is not None:
-                data = read_runtime_timeline(tl_path, after_index=next_index)
+            reader = self._get_timeline_reader(record)
+            if reader is not None:
+                data = reader.read(after_index=next_index, limit=_SSE_TIMELINE_BATCH_SIZE)
                 if not sent_meta and data["meta"] is not None:
                     sent_meta = True
                     yield f"event: meta\ndata: {json.dumps(data['meta'])}\n\n"
                 for sample in data["samples"]:
                     yield f"event: sample\ndata: {json.dumps(sample)}\n\n"
-                next_index = max(next_index, int(data["next_index"]))
+                next_index = data["next_index"]
+                if len(data["samples"]) == _SSE_TIMELINE_BATCH_SIZE:
+                    continue
 
-            if record.status in {"completed", "failed", "cancelled"}:
-                # Final drain to ensure the terminal flush sample is emitted
-                tl_path = self.resolve_job_timeline_path(job_id)
-                if tl_path is not None:
-                    data = read_runtime_timeline(tl_path, after_index=next_index)
-                    if not sent_meta and data["meta"] is not None:
-                        sent_meta = True
-                        yield f"event: meta\ndata: {json.dumps(data['meta'])}\n\n"
-                    for sample in data["samples"]:
-                        yield f"event: sample\ndata: {json.dumps(sample)}\n\n"
+            if status in {"completed", "failed", "cancelled"}:
                 yield (
                     "event: done\n"
-                    f"data: {json.dumps({'status': record.status, 'exit_code': record.exit_code, 'run_id': record.run_id})}\n\n"
+                    f"data: {json.dumps({'status': status, 'exit_code': record.exit_code, 'run_id': record.run_id})}\n\n"
                 )
                 return
-
             await asyncio.sleep(poll_interval_s)
 
     async def cancel(self, job_id: str) -> JobRecord:

@@ -42,6 +42,8 @@ logger = init_logger(__name__)
 
 
 class Simulator:
+    _runtime_timeline = None
+
     def __init__(self, config: SimulationConfig) -> None:
         self._config: SimulationConfig = config
 
@@ -152,20 +154,6 @@ class Simulator:
             cluster_configs=cluster_configs,
             trace_store=self._trace_store,
         )
-        self._runtime_timeline = None
-        if self._config.metrics_config.write_metrics:
-            from frontier.metrics.runtime_timeline import (
-                RuntimeTimelineRecorder,
-                runtime_timeline_enabled,
-            )
-
-            if runtime_timeline_enabled():
-                self._runtime_timeline = RuntimeTimelineRecorder(
-                    output_dir=self._config.metrics_config.output_dir,
-                    sys_arch=self._config.sys_arch,
-                    cluster_configs=cluster_configs,
-                )
-                self._metric_store.set_runtime_timeline(self._runtime_timeline)
         self._request_generator = RequestGeneratorRegistry.get(
             self._config.request_generator_config.get_type(),
             self._config.request_generator_config,
@@ -262,6 +250,19 @@ class Simulator:
             max_inter_cluster_queue_size=self._config.max_inter_cluster_queue_size,
             vllm_spec=vllm_spec,
         )
+        if self._config.metrics_config.write_metrics:
+            from frontier.metrics.runtime_timeline import (
+                RuntimeTimelineRecorder,
+                runtime_timeline_enabled,
+            )
+
+            if runtime_timeline_enabled():
+                self._runtime_timeline = RuntimeTimelineRecorder(
+                    output_dir=self._config.metrics_config.output_dir,
+                    sys_arch=self._config.sys_arch,
+                    global_scheduler=self._global_scheduler,
+                )
+                self._metric_store.set_runtime_timeline(self._runtime_timeline)
         logger.info(
             f"Simulator: Finish basic initialization. Starting simulation with {len(self._clusters)} clusters"
         )
@@ -651,6 +652,8 @@ class Simulator:
         while not self._terminate:
             while self._event_queue and not self._terminate:
                 _, event = heapq.heappop(self._event_queue)
+                if self._runtime_timeline is not None:
+                    self._runtime_timeline.before_event(event._time)
                 self._set_time(event._time)
 
                 # Profile event handling
@@ -723,10 +726,6 @@ class Simulator:
                     )
 
                 self._add_events(new_events)
-                if self._runtime_timeline is not None:
-                    self._runtime_timeline.maybe_sample(
-                        self._time, self._global_scheduler
-                    )
 
                 if self._config.metrics_config.write_json_trace:
                     self._event_trace.append(event.to_dict())
@@ -748,7 +747,7 @@ class Simulator:
         event_processing_duration = time_module.perf_counter() - event_processing_start
         self._profiler.record_phase("event_processing_loop", event_processing_duration)
         if self._runtime_timeline is not None:
-            self._runtime_timeline.finalize(self._time, self._global_scheduler)
+            self._runtime_timeline.finalize(self._time)
 
         if (
             self._is_sequential_checkpoint_observer_enabled()

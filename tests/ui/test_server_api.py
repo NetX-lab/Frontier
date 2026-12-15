@@ -500,3 +500,28 @@ def test_runner_normalizes_run_id_to_match_frontier_output_paths(
 
     asyncio.run(scenario())
 
+
+
+def test_runner_reserves_distinct_ids_and_never_serves_an_earlier_job(tmp_path, monkeypatch):
+    async def noop_execute(_self, _record, _cmd):
+        return None
+
+    monkeypatch.setattr(SimulationRunner, "_execute", noop_execute)
+
+    async def scenario():
+        runner = SimulationRunner(REPO_ROOT, tmp_path)
+        params = {"sys_arch": "co-location", "metrics_config_run_id": "same"}
+        for mode in ("run", "dummy_check"):
+            first = runner.submit(params, mode=mode)
+            queued = runner.submit(params, mode=mode)
+            assert queued.run_id != first.run_id
+            old = tmp_path / "model" / "offline_batch" / first.run_id
+            old.mkdir(parents=True)
+            (old / "runtime_timeline.jsonl").write_text('{"type":"sample","index":0}\n')
+            restarted = SimulationRunner(REPO_ROOT, tmp_path)
+            latest = restarted.submit(params, mode=mode)
+            assert latest.run_id != first.run_id
+            assert latest.run_id == latest.params["metrics_config_run_id"]
+            assert restarted.resolve_job_timeline_path(latest.job_id) is None
+
+    asyncio.run(scenario())

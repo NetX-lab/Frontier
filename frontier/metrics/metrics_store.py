@@ -301,6 +301,8 @@ class _EPLaneLedger:
 
 
 class MetricsStore:
+    _runtime_timeline = None
+
     def __init__(
         self,
         simulation_config: SimulationConfig,
@@ -311,7 +313,6 @@ class MetricsStore:
         self._simulation_config = simulation_config
         self._config = self._simulation_config.metrics_config
         self._trace_store = trace_store
-        self._runtime_timeline = None
         self._last_request_arrived_at = None
 
         # Completion tracking for termination logic
@@ -3058,7 +3059,7 @@ class MetricsStore:
         # Mark as recorded to prevent duplicate recording in subsequent cluster arrivals
         request._metrics_recorded = True
         if self._runtime_timeline is not None:
-            self._runtime_timeline.on_request_arrival(time, request, cluster_type)
+            self._runtime_timeline.on_request_arrival()
 
         self._request_completion_metrics_time_series[
             RequestCompletionMetricsTimeSeries.REQUEST_ARRIVAL
@@ -3862,6 +3863,9 @@ class MetricsStore:
         cluster_type: ClusterType,
         replica_local_id: int | None = None,
     ) -> None:
+        if self._runtime_timeline is not None:
+            self._runtime_timeline.on_batch_end(batch, replica_id, cluster_type)
+
         if (
             self._config.min_batch_index and batch.id < self._config.min_batch_index
         ) or (self._config.max_batch_index and batch.id > self._config.max_batch_index):
@@ -3869,9 +3873,6 @@ class MetricsStore:
 
         for request in batch.completed_requests:
             self._on_request_end(time, request)
-
-        if self._runtime_timeline is not None:
-            self._runtime_timeline.on_batch_end(time, batch, replica_id, cluster_type)
 
         if self._config.store_utilization_metrics:
             replica_index = self._get_cluster_replica_index(cluster_type, replica_id)
@@ -4110,6 +4111,14 @@ class MetricsStore:
         cluster_type: ClusterType,
         replica_local_id: int | None = None,
     ) -> None:
+        if (
+            cluster_type == ClusterType.DECODE_FFN
+            and self._runtime_timeline is not None
+            and batch_stage is not None
+        ):
+            self._runtime_timeline.on_ffn_stage_start(
+                replica_id, replica_local_id, stage_id, batch_stage
+            )
         if (
             self._config.write_metrics
             and batch_stage is not None

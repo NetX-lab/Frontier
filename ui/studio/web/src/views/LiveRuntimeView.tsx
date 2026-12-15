@@ -513,7 +513,7 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
           {
             name: "Arrival Rate — Global Demand (req/s)",
             type: "line",
-            showSymbol: false,
+            showSymbol: projected.length === 1,
             smooth: false,
             lineStyle: { width: 2, color: "#2563eb" },
             itemStyle: { color: "#2563eb" },
@@ -533,7 +533,7 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
           {
             name: "Waiting Requests",
             type: "line",
-            showSymbol: false,
+            showSymbol: projected.length === 1,
             smooth: false,
             lineStyle: { width: 2, color: "#dc2626" },
             itemStyle: { color: "#dc2626" },
@@ -543,7 +543,7 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
           {
             name: "Running Requests",
             type: "line",
-            showSymbol: false,
+            showSymbol: projected.length === 1,
             smooth: false,
             lineStyle: { width: 2, color: "#059669" },
             itemStyle: { color: "#059669" },
@@ -556,7 +556,7 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
     [buildBaseOption, projected],
   );
 
-  // Group 2: Prefix cache hit rate per window
+  // Keep markers visible for isolated cache and latency observations between empty windows.
   const prefixCacheOption = useMemo(
     () =>
       buildBaseOption(
@@ -565,7 +565,8 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
           {
             name: "Prefix Cache Hit Rate (%)",
             type: "line",
-            showSymbol: projected.length <= 60,
+            showSymbol: true,
+            symbolSize: 4,
             connectNulls: false,
             lineStyle: { width: 2, color: "#7c3aed" },
             itemStyle: { color: "#7c3aed" },
@@ -584,7 +585,8 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
         {
           name: "TTFT p50 (ms)",
           type: "line",
-          showSymbol: projected.length <= 60,
+          showSymbol: true,
+          symbolSize: 4,
           connectNulls: false,
           lineStyle: { width: 2, color: "#0284c7" },
           itemStyle: { color: "#0284c7" },
@@ -593,7 +595,8 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
         {
           name: "TTFT p95 (ms)",
           type: "line",
-          showSymbol: projected.length <= 60,
+          showSymbol: true,
+          symbolSize: 4,
           connectNulls: false,
           lineStyle: { width: 2, type: "dashed", color: "#d97706" },
           itemStyle: { color: "#d97706" },
@@ -609,7 +612,8 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
         {
           name: "TPOT p50 (ms)",
           type: "line",
-          showSymbol: projected.length <= 60,
+          showSymbol: true,
+          symbolSize: 4,
           connectNulls: false,
           lineStyle: { width: 2, color: "#0891b2" },
           itemStyle: { color: "#0891b2" },
@@ -618,7 +622,8 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
         {
           name: "TPOT p95 (ms)",
           type: "line",
-          showSymbol: projected.length <= 60,
+          showSymbol: true,
+          symbolSize: 4,
           connectNulls: false,
           lineStyle: { width: 2, type: "dashed", color: "#e11d48" },
           itemStyle: { color: "#e11d48" },
@@ -635,7 +640,7 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
         {
           name: "Completed Requests/s",
           type: "line",
-          showSymbol: false,
+          showSymbol: projected.length === 1,
           lineStyle: { width: 2, color: "#16a34a" },
           itemStyle: { color: "#16a34a" },
           data: projected.map((p) => [p.simTimeS, p.completedRps]),
@@ -650,7 +655,7 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
         {
           name: "Output Tokens/s",
           type: "line",
-          showSymbol: false,
+          showSymbol: projected.length === 1,
           lineStyle: { width: 2, color: "#2563eb" },
           itemStyle: { color: "#2563eb" },
           data: projected.map((p) => [p.simTimeS, p.outputTokensPerS]),
@@ -658,7 +663,7 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
         {
           name: "Total Tokens/s",
           type: "line",
-          showSymbol: false,
+          showSymbol: projected.length === 1,
           lineStyle: { width: 2, color: "#9333ea" },
           itemStyle: { color: "#9333ea" },
           data: projected.map((p) => [p.simTimeS, p.totalTokensPerS]),
@@ -974,7 +979,7 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(440px, 1fr))", gap: 14 }}>
               <section className="fr-card" style={{ padding: "12px 14px" }}>
                 <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>
-                  TTFT (ms · p50 / p95)
+                  TTFT (ms · p50 / p95) · Arrival to prefill completion
                 </div>
                 <EChartPanel
                   option={ttftOption}

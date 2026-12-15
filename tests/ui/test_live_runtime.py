@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
-import os
+import csv
+import json
 import time
 from pathlib import Path
+from types import SimpleNamespace
 
+import pytest
 from fastapi.testclient import TestClient
 
-from frontier.metrics.runtime_timeline import runtime_timeline_enabled
+from frontier.metrics.runtime_timeline import RuntimeTimelineRecorder, runtime_timeline_enabled
+from frontier.types import ClusterType
 from ui.studio.server.app import create_app
 
 
@@ -115,7 +119,8 @@ def test_changing_load_live_runtime_builds_and_drains_before_completion_and_pers
 
         # Simulated time strictly advances across windows
         sim_times = [s["sim_time_s"] for s in samples]
-        assert sim_times == sorted(sim_times)
+        assert all(a < b for a, b in zip(sim_times, sim_times[1:]))
+        _assert_window_totals(samples, 52, 64, 24)
         assert sim_times[-1] > sim_times[0]
 
         # Demand, latency (separate TTFT & TPOT), and throughput metrics populated
@@ -197,3 +202,154 @@ def test_prefix_cache_hit_rate_recorded_per_window_and_na_when_no_queries(tmp_pa
         for w in samples:
             if w["prefix_cache_query_blocks"] == 0:
                 assert w["prefix_cache_hit_rate"] is None
+
+
+def _assert_window_totals(samples, requests, prompt, output):
+    previous = 0
+    for sample in samples:
+        assert sample["window_start_s"] == previous
+        previous = sample["window_end_s"]
+        duration = sample["window_duration_s"]
+        assert duration > 0
+        assert sample["completed_rps"] * duration == pytest.approx(
+            sample["completed_count"], abs=1e-4
+        )
+    assert sum(s["arrivals_count"] for s in samples) == requests
+    assert sum(s["completed_count"] for s in samples) == requests
+    for metric, expected in (
+        ("output_tokens_per_s", output),
+        ("total_tokens_per_s", prompt + output),
+    ):
+        tokens = sum(s[metric] * s["window_duration_s"] for s in samples)
+        assert tokens == pytest.approx(requests * expected, abs=0.01)
+
+
+@pytest.mark.parametrize(
+    "arch,example,length",
+    [
+        (arch, "dense_model_basic", length)
+        for arch in ("co-location", "pdd", "pd-af-disagg")
+        for length in (1, 3)
+    ] + [
+        ("co-location", "thinking_mode_basic", 16),
+        ("co-location", "moe_spec_dec", 16),
+        ("pd-af-disagg", "moe_model_ep", 3),
+    ],
+)
+def test_live_runtime_reports_visible_tokens_and_replicas(tmp_path, monkeypatch, arch, example, length):
+    if arch == "pd-af-disagg":
+        monkeypatch.setenv("FRONTIER_RUNTIME_TIMELINE_WINDOW_S", "0.05")
+    count = 1 if example in {"thinking_mode_basic", "moe_spec_dec"} else 4
+    with TestClient(create_app(outputs_dir=tmp_path, repo_root=REPO_ROOT)) as client:
+        presets = client.get("/api/presets").json()["presets"]
+        params = next(p["params"] for p in presets if p["id"] == f"{arch}/offline/{example}")
+        params.update(
+            synthetic_request_generator_config_num_requests=count,
+            fixed_request_length_generator_config_prefill_tokens=32,
+            fixed_request_length_generator_config_decode_tokens=length,
+            random_forrest_execution_time_predictor_config_enable_dummy_mode=True,
+            metrics_config_store_plots=False,
+            metrics_config_enable_chrome_trace=False,
+        )
+        response = client.post("/api/runs", json={"params": params, "mode": "run"})
+        assert response.status_code == 202, response.text
+        job_id = response.json()["job_id"]
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            result = client.get(f"/api/jobs/{job_id}/runtime").json()
+            if result["status"] in {"completed", "failed", "cancelled"}:
+                break
+            time.sleep(0.05)
+        assert result["status"] == "completed"
+        samples = result["samples"]
+        _assert_window_totals(samples, count, 32, length)
+        if count == 1:
+            with next(tmp_path.rglob("request_metrics.csv")).open() as f:
+                row = next(csv.DictReader(f))
+            for metric in ("ttft", "tpot"):
+                values = [s[f"{metric}_p50_ms"] for s in samples]
+                assert [v for v in values if v is not None] == [pytest.approx(float(row[metric]), abs=1e-4)]
+        if arch == "pd-af-disagg":
+            ffn = [
+                r["running_requests"] for s in samples for r in s["by_role"]
+                if r["cluster_role"] == "DECODE_FFN"
+            ]
+            assert max(ffn) > 0 and ffn[-1] == 0
+        for sample in samples:
+            assert [
+                {key: replica[key] for key in ("cluster_role", "replica_id")}
+                for replica in sample["by_replica"]
+            ] == result["meta"]["replicas"]
+            assert sample["running_requests"] <= count
+
+
+def test_role_aggregates_pool_observations_and_cache_blocks(tmp_path):
+    class Lane:
+        _config = SimpleNamespace(enable_prefix_caching=True)
+
+        def __init__(self, hits, queries):
+            self._kv_cache_manager = SimpleNamespace(
+                prefix_cache_stats=SimpleNamespace(hits=hits, queries=queries)
+            )
+
+        def get_request_load(self):
+            return SimpleNamespace(waiting=0, running=0)
+
+    role = ClusterType.MONOLITHIC
+    cluster = SimpleNamespace(
+        _request_queue=[object()],
+        _replica_schedulers={(4, 0): Lane(1, 1), (5, 0): Lane(0, 9)},
+    )
+    recorder = RuntimeTimelineRecorder(
+        output_dir=tmp_path, sys_arch="co-location", window_s=0.5,
+        global_scheduler=SimpleNamespace(_cluster_schedulers={role: cluster}),
+    )
+    for i in range(100):
+        recorder.before_event(0.5)
+        req = SimpleNamespace(
+            id=i, is_final_thinking_round=True, user_facing_num_prefill_tokens=10,
+            is_prefill_complete=True, ttft=0.01 if i < 99 else 1.0,
+            num_emitted_decode_tokens=1, completed=True, user_facing_num_decode_tokens=1,
+        )
+        recorder.on_batch_end(SimpleNamespace(requests=[req]), 4 if i < 99 else 5, role)
+    recorder.before_event(0.75)
+    recorder.finalize(0.75)
+    _, first, second = map(json.loads, recorder.timeline_path.read_text().splitlines())
+    for view in (first, first["by_role"][0]):
+        assert view["prefix_cache_hit_rate"] == 0.1
+        assert view["ttft_p50_ms"] == view["ttft_p95_ms"] == 10
+        assert view["waiting_requests"] == 1
+    assert [r["prefix_cache_hit_rate"] for r in first["by_replica"]] == [1, 0]
+    assert all(r["waiting_requests"] == 0 for r in first["by_replica"])
+    assert first["completed_count"] == 100
+    assert second["completed_count"] == 0
+    for view in (second, *second["by_role"], *second["by_replica"]):
+        assert view["prefix_cache_hit_rate"] is None
+
+
+def test_runtime_reader_replays_cursors_and_waits_for_complete_records(tmp_path, monkeypatch):
+    from ui.studio.server.runtime_timeline import RuntimeTimelineReader
+
+    path = tmp_path / "runtime_timeline.jsonl"
+    reader = RuntimeTimelineReader(path)
+    assert not reader.read()["available"]
+    path.write_bytes(b'{"type":"meta"}\n{"type":"sample","index":0}\n{"type":"sample","in')
+    first = reader.read()
+    assert first["next_index"] == 1
+    assert reader.read(after_index=1)["samples"] == []
+    with path.open("ab") as stream:
+        stream.write(b'dex":1}\n')
+    original_loads = json.loads
+    parsed = []
+
+    def observe(line):
+        parsed.append(line)
+        return original_loads(line)
+
+    monkeypatch.setattr(json, "loads", observe)
+    second = reader.read(after_index=1)
+    assert [s["index"] for s in second["samples"]] == [1]
+    assert second["meta"] == first["meta"]
+    assert reader.read(after_index=2)["samples"] == []
+    assert len(parsed) == 1
+    assert reader.read()["samples"] == first["samples"] + second["samples"]

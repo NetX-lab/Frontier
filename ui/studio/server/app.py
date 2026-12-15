@@ -16,7 +16,7 @@ from ui.studio.server.guards import validate_config
 from ui.studio.server.indexer import RunIndexer
 from ui.studio.server.presets import load_presets
 from ui.studio.server.runner import SimulationRunner, prepare_dummy_check_params
-from ui.studio.server.runtime_timeline import read_run_runtime_timeline, read_runtime_timeline
+from ui.studio.server.runtime_timeline import read_run_runtime_timeline
 from ui.studio.server.schema import get_studio_schema
 
 
@@ -312,13 +312,13 @@ def create_app(
             record = runner.get_job(job_id)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
-        tl_path = runner.resolve_job_timeline_path(job_id)
-        payload = read_runtime_timeline(tl_path, after_index=after_index)
+        status = record.status
+        payload = runner.read_job_runtime(job_id, after_index=after_index)
         return {
             "source": "job",
             "job_id": job_id,
             "run_id": record.run_id,
-            "status": record.status,
+            "status": status,
             **payload,
         }
 
