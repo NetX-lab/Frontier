@@ -496,3 +496,28 @@ def test_guards_reject_traversal_run_id_and_unknown_fields():
     )
     assert "--bogus_unknown_flag" not in unknown["cli_args"]
 
+
+
+def test_disaggregated_profiling_checks_every_distinct_role():
+    for arch, roles in (
+        ("pd-disaggregation", ["prefill", "decode"]),
+        ("pd-af-disaggregation", ["prefill", "decode_attn", "decode_ffn"]),
+    ):
+        params = {
+            "sys_arch": arch,
+            "vllm_version": "v0.10.2",
+            "replica_config_device": "a100",
+            "replica_config_model_name": "unused",
+            "enable_parallel_clusters": False,
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": False,
+        }
+        for role in roles:
+            prefix = f"cluster_config_{role}_replica_config_"
+            params[prefix + "device"] = "h800" if role == roles[-1] else "h200"
+            params[prefix + "model_name"] = "llama2_7b_dense_example"
+        checks = validate_config(params, REPO_ROOT)["profiling_files"]
+        paths = [f["path"] for f in checks if f["kind"] == "compute"]
+        assert len(paths) == len(set(paths))
+        assert all("unused" not in path for path in paths)
+        for device in ("h200", "h800"):
+            assert any(f"/v0.10.2/compute/{device}/llama2_7b_dense_example/" in p for p in paths)

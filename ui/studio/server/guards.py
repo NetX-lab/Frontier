@@ -20,8 +20,9 @@ from frontier.config.vllm_versions import (
 )
 from frontier.execution_time_predictor.measurement_input_paths import (
     resolve_measurement_input_paths,
+    substitute_input_path,
 )
-from frontier.types import MeasurementType
+from frontier.types import ClusterType, MeasurementType
 from frontier.utils.output_paths import validate_run_id
 from ui.studio.server.presets import build_cli_args
 from ui.studio.server.schema import get_studio_schema
@@ -51,28 +52,21 @@ _PD_AF_REPLICA_PREFIXES = (
     "cluster_config_decode_ffn_replica_config_",
 )
 
-# Monolithic keys win. Empty or unset values fall through to disaggregated clusters.
-_PROFILING_MODEL_KEYS = (
-    "replica_config_model_name",
-    "cluster_config_prefill_replica_config_model_name",
-    "cluster_config_decode_replica_config_model_name",
-    "cluster_config_decode_attn_replica_config_model_name",
-    "cluster_config_decode_ffn_replica_config_model_name",
-)
-_PROFILING_DEVICE_KEYS = (
-    "replica_config_device",
-    "cluster_config_prefill_replica_config_device",
-    "cluster_config_decode_replica_config_device",
-    "cluster_config_decode_attn_replica_config_device",
-    "cluster_config_decode_ffn_replica_config_device",
-)
-_PROFILING_NETWORK_DEVICE_KEYS = (
-    "replica_config_network_device",
-    "cluster_config_prefill_replica_config_network_device",
-    "cluster_config_decode_replica_config_network_device",
-    "cluster_config_decode_attn_replica_config_network_device",
-    "cluster_config_decode_ffn_replica_config_network_device",
-)
+_ACTIVE_ROLES_BY_ARCH: dict[str, tuple[tuple[str | None, ClusterType], ...]] = {
+    "co-location": ((None, ClusterType.MONOLITHIC),),
+    "pd-disaggregation": (
+        ("prefill", ClusterType.PREFILL),
+        ("decode", ClusterType.DECODE),
+    ),
+    "pd-af-disaggregation": (
+        ("prefill", ClusterType.PREFILL),
+        ("decode_attn", ClusterType.DECODE_ATTN),
+        ("decode_ffn", ClusterType.DECODE_FFN),
+    ),
+}
+_DEFAULT_MODEL_NAME = "meta-llama/Llama-2-7b-hf"
+_DEFAULT_DEVICE = "a100"
+_DEFAULT_NETWORK_DEVICE = "a100_pairwise_nvlink"
 _PREDICTOR_PATH_ATTRS = (
     "linear_op_input_file",
     "mlp_input_file",
@@ -126,15 +120,9 @@ def _resolve_repo_path(raw_path: str, repo_root: Path) -> tuple[Path, str]:
     return resolved, display
 
 
-def _is_moe_model(params: dict[str, Any], model_name: str) -> bool:
-    for key in (
-        "replica_config_total_expert_num",
-        "cluster_config_prefill_replica_config_total_expert_num",
-        "cluster_config_decode_replica_config_total_expert_num",
-        "cluster_config_decode_ffn_replica_config_total_expert_num",
-    ):
-        if _as_int(params.get(key), 1) > 1:
-            return True
+def _is_moe_model(experts: str, model_name: str) -> bool:
+    if _as_int(experts, 1) > 1:
+        return True
     if model_name:
         try:
             from frontier.config.model_config import BaseModelConfig
@@ -185,12 +173,6 @@ def _check_profiling_files(
     if vllm_spec is None:
         return []
 
-    device = (_first_nonempty(params, _PROFILING_DEVICE_KEYS) or "a100").lower()
-    model_raw = _first_nonempty(params, _PROFILING_MODEL_KEYS) or "meta-llama/Llama-2-7b-hf"
-    network_device = (
-        _first_nonempty(params, _PROFILING_NETWORK_DEVICE_KEYS) or "a100_pairwise_nvlink"
-    ).lower()
-
     prefix = (
         "linear_regression_execution_time_predictor_config_"
         if predictor_type == "linear_regression"
@@ -212,18 +194,32 @@ def _check_profiling_files(
         if use_kernel_only
         else (MeasurementType.CUDA_EVENT,)
     )
-    is_moe = _is_moe_model(params, model_raw)
+
+    sys_arch = str(params.get("sys_arch") or "co-location").strip().lower()
+    default_network_dir = f"{vllm_spec.profiling_data_root}/network"
+    vidur_dir = _first_nonempty(params, ("vidur_cc_backend_config_profiling_data_dir",))
+    vidur_all_reduce = _first_nonempty(params, ("vidur_cc_backend_config_all_reduce_input_file",))
+    vidur_send_recv = _first_nonempty(params, ("vidur_cc_backend_config_send_recv_input_file",))
+    measured_dir = (
+        _first_nonempty(params, ("measured_cc_backend_config_profiling_data_dir",))
+        or default_network_dir
+    )
+    measured_summary = (
+        _first_nonempty(params, ("measured_cc_backend_config_summary_csv_path",))
+        or "{profiling_data_dir}/{NETWORK_DEVICE}/summary.csv"
+    )
 
     checks: list[dict[str, Any]] = []
-    seen_paths: set[str] = set()
+    seen_checks: set[tuple[str, str]] = set()
 
     def _add_check(kind: str, raw_path: str, label: str) -> None:
         if not raw_path:
             return
         resolved, display = _resolve_repo_path(raw_path, repo_root)
-        if display in seen_paths:
+        check_key = (kind, display)
+        if check_key in seen_checks:
             return
-        seen_paths.add(display)
+        seen_checks.add(check_key)
         exists = resolved.is_file()
         checks.append(
             {
@@ -234,41 +230,63 @@ def _check_profiling_files(
             }
         )
 
-    for mt in measurement_types:
-        paths = resolve_measurement_input_paths(
-            pred_cfg,
-            mt,
-            device=device,
-            model=model_raw,
-            network_device=network_device,
-            vllm_spec=vllm_spec,
-        )
-        suffix_label = mt.value.lower()
-        _add_check("compute", paths.compute, f"compute linear_op table [{suffix_label}]")
-        _add_check("compute", paths.attention, f"compute attention table [{suffix_label}]")
-        if is_moe:
-            _add_check("compute", paths.moe, f"compute MoE table [{suffix_label}]")
+    roles = _ACTIVE_ROLES_BY_ARCH.get(sys_arch, _ACTIVE_ROLES_BY_ARCH["co-location"])
+    for role, cluster_type in roles:
+        if role is None:
+            prefixes = _PD_AF_REPLICA_PREFIXES
+            cc_keys = ("cc_backend_config_type", "cluster_config_cc_backend_config_type")
+        else:
+            prefixes = (f"cluster_config_{role}_replica_config_", "replica_config_")
+            cc_keys = (
+                f"cluster_config_{role}_cc_backend_config_type",
+                "cc_backend_config_type",
+                "cluster_config_cc_backend_config_type",
+            )
 
-    # Only check measured network tables when a table-backed CC backend is selected
-    active_cc_backends = {
-        str(params.get(k) or "").strip().lower()
-        for k in _CC_BACKEND_KEYS
-        if params.get(k) is not None and str(params.get(k)).strip() != ""
-    }
-    if "vidur" in active_cc_backends:
-        net_paths = resolve_measurement_input_paths(
-            pred_cfg,
-            MeasurementType.CUDA_EVENT,
-            device=device,
-            model=model_raw,
-            network_device=network_device,
+        def replica_field(name: str, default: str = "") -> str:
+            return _first_nonempty(params, tuple(p + name for p in prefixes)) or default
+
+        model = replica_field("model_name", _DEFAULT_MODEL_NAME)
+        role_args = dict(
+            device=replica_field("device", _DEFAULT_DEVICE).lower(),
+            model=model,
+            network_device=replica_field("network_device", _DEFAULT_NETWORK_DEVICE).lower(),
+            cluster_type=cluster_type,
             vllm_spec=vllm_spec,
         )
-        _add_check("network", net_paths.all_reduce, "network all_reduce table")
-        _add_check("network", net_paths.send_recv, "network send_recv table")
-    elif "measured" in active_cc_backends:
-        summary_rel = f"{vllm_spec.profiling_data_root}/network/{network_device}/summary.csv"
-        _add_check("network", summary_rel, "measured collective summary table")
+        is_moe = cluster_type != ClusterType.DECODE_ATTN and _is_moe_model(
+            replica_field("total_expert_num"), model
+        )
+        for mt in measurement_types:
+            paths = resolve_measurement_input_paths(pred_cfg, mt, **role_args)
+            suffix_label = mt.value.lower()
+            _add_check("compute", paths.compute, f"compute linear_op table [{suffix_label}]")
+            if cluster_type != ClusterType.DECODE_FFN:
+                _add_check("compute", paths.attention, f"compute attention table [{suffix_label}]")
+            if is_moe:
+                _add_check("compute", paths.moe, f"compute MoE table [{suffix_label}]")
+
+        def cc_path(template: str, directory: str) -> str:
+            return substitute_input_path(
+                template.replace("{profiling_data_dir}", directory), **role_args
+            )
+
+        cc_backend = _first_nonempty(params, cc_keys).lower()
+        if cc_backend == "vidur":
+            net = resolve_measurement_input_paths(pred_cfg, MeasurementType.CUDA_EVENT, **role_args)
+            for op, template, configured in (
+                ("all_reduce", vidur_all_reduce, net.all_reduce),
+                ("send_recv", vidur_send_recv, net.send_recv),
+            ):
+                path = configured
+                if vidur_dir or template:
+                    path = cc_path(
+                        template or f"{{profiling_data_dir}}/{{NETWORK_DEVICE}}/{op}.csv",
+                        vidur_dir or default_network_dir,
+                    )
+                _add_check("network", path, f"network {op} table")
+        elif cc_backend == "measured":
+            _add_check("network", cc_path(measured_summary, measured_dir), "measured collective summary table")
 
     return checks
 
