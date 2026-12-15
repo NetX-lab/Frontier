@@ -1,0 +1,547 @@
+"""Async subprocess job runner with bounded concurrency and SSE log streaming."""
+
+from __future__ import annotations
+
+import asyncio
+import codecs
+import json
+import os
+import shlex
+import sys
+import time
+import uuid
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, AsyncIterator, Callable
+
+from frontier.utils.output_paths import validate_run_id
+from ui.studio.server.guards import effective_predictor
+from ui.studio.server.presets import build_cli_args
+from ui.studio.server.runtime_timeline import (
+    RuntimeTimelineReader,
+    empty_runtime_timeline,
+)
+from ui.studio.server.schema import get_studio_schema
+
+_LOG_READ_BYTES = 4096
+_LOG_SEGMENT_LIMIT = 16 * 1024
+_SSE_TIMELINE_BATCH_SIZE = 256
+
+
+def _take_log_segments(buf: str, *, limit: int, final: bool) -> tuple[list[str], str]:
+    """Split process output on ``\\n`` and ``\\r``, flushing oversized segments.
+
+    A trailing CR is held back unless ``final`` so a CRLF split across reads
+    stays one line break. Segments longer than ``limit`` are emitted in bounded
+    pieces so a tqdm-style ``\\r`` line can never grow without bound.
+    """
+    lines: list[str] = []
+    while True:
+        scan_end = len(buf) - 1 if (not final and buf.endswith("\r")) else len(buf)
+        newline_at = buf.find("\n", 0, scan_end)
+        cr_at = buf.find("\r", 0, scan_end)
+        if newline_at == -1 and cr_at == -1:
+            hold = 1 if (not final and buf.endswith("\r")) else 0
+            flushable = len(buf) - hold
+            if flushable >= limit:
+                lines.append(buf[:limit])
+                buf = buf[limit:]
+                continue
+            if final and buf:
+                lines.append(buf)
+                buf = ""
+            break
+
+        idx = newline_at if cr_at == -1 else cr_at if newline_at == -1 else min(newline_at, cr_at)
+        segment = buf[:idx]
+        consumed = idx + 1
+        if buf[idx] == "\r" and consumed < len(buf) and buf[consumed] == "\n":
+            consumed += 1
+        buf = buf[consumed:]
+        if not segment:
+            continue
+        while len(segment) > limit:
+            lines.append(segment[:limit])
+            segment = segment[limit:]
+        if segment:
+            lines.append(segment)
+    return lines, buf
+
+
+async def _stop_process(proc: asyncio.subprocess.Process) -> None:
+    """Terminate a child, escalate to kill, and wait until it is reaped."""
+    if proc.returncode is not None:
+        return
+    try:
+        proc.terminate()
+    except ProcessLookupError:
+        pass
+    try:
+        await asyncio.wait_for(proc.wait(), timeout=3.0)
+        return
+    except asyncio.TimeoutError:
+        pass
+    except ProcessLookupError:
+        return
+    try:
+        proc.kill()
+    except ProcessLookupError:
+        return
+    try:
+        await proc.wait()
+    except ProcessLookupError:
+        return
+
+
+@dataclass
+class JobRecord:
+    job_id: str
+    mode: str
+    run_id: str
+    status: str  # queued | running | completed | failed | cancelled
+    created_at: float
+    started_at: float | None = None
+    finished_at: float | None = None
+    exit_code: int | None = None
+    cli_command: str = ""
+    params: dict[str, Any] = field(default_factory=dict)
+    logs: list[str] = field(default_factory=list)
+    timeline_pointer_path: Path | None = field(default=None, repr=False)
+    timeline_path: Path | None = field(default=None, repr=False)
+    _timeline_reader: RuntimeTimelineReader | None = field(default=None, repr=False)
+    _process: asyncio.subprocess.Process | None = field(default=None, repr=False)
+    _subscribers: list[asyncio.Queue[str | None]] = field(default_factory=list, repr=False)
+    _cancel_requested: bool = field(default=False, repr=False)
+
+    def to_dict(self) -> dict[str, Any]:
+        duration = None
+        if self.started_at is not None:
+            end = self.finished_at if self.finished_at is not None else time.time()
+            duration = round(max(end - self.started_at, 0.0), 2)
+        return {
+            "job_id": self.job_id,
+            "mode": self.mode,
+            "compute_predictor": effective_predictor(self.params),
+            "run_id": self.run_id,
+            "status": self.status,
+            "created_at": self.created_at,
+            "started_at": self.started_at,
+            "finished_at": self.finished_at,
+            "duration_s": duration,
+            "exit_code": self.exit_code,
+            "cli_command": self.cli_command,
+            "log_lines": len(self.logs),
+            "has_runtime_timeline": bool(
+                self.status != "queued" and self.timeline_path and self.timeline_path.is_file()
+            ),
+        }
+
+    def append_log(self, line: str) -> None:
+        self.logs.append(line)
+        if len(self.logs) > 5000:
+            self.logs = self.logs[-4000:]
+        for q in list(self._subscribers):
+            try:
+                q.put_nowait(line)
+            except asyncio.QueueFull:
+                pass
+
+    def close_subscribers(self) -> None:
+        for q in list(self._subscribers):
+            while True:
+                try:
+                    q.put_nowait(None)
+                    break
+                except asyncio.QueueFull:
+                    try:
+                        q.get_nowait()
+                    except asyncio.QueueEmpty:
+                        continue
+
+
+_DUMMY_COMPATIBLE_PREDICTORS = frozenset({"random_forrest", "linear_regression"})
+
+
+def prepare_dummy_check_params(params: dict[str, Any]) -> dict[str, Any]:
+    """Return a bounded, dummy-compatible parameter copy for Dummy Check runs.
+
+    Clears duration (which otherwise overrides ``num_requests`` in
+    ``SyntheticRequestGenerator``), forces a dummy-compatible predictor (replacing
+    Roofline and dropping incompatible predictor-specific flags), caps
+    ``num_requests`` to <= 4, and rejects non-synthetic request generators.
+    """
+    effective = dict(params)
+    req_gen = str(effective.get("request_generator_config_type") or "synthetic").strip().lower()
+    if req_gen != "synthetic":
+        raise ValueError(
+            f"Dummy Check requires request_generator_config_type='synthetic' "
+            f"(got {req_gen!r}); trace replay workloads cannot be bounded to a 2-request dummy check."
+        )
+
+    # Clear duration so SyntheticRequestGenerator cannot launch a full duration-based run.
+    effective.pop("synthetic_request_generator_config_duration", None)
+
+    num_reqs = effective.get("synthetic_request_generator_config_num_requests")
+    try:
+        parsed_reqs = int(num_reqs) if num_reqs not in (None, "") else None
+    except (TypeError, ValueError):
+        parsed_reqs = None
+    if parsed_reqs is None or parsed_reqs <= 0 or parsed_reqs > 4:
+        effective["synthetic_request_generator_config_num_requests"] = 2
+
+    predictor = str(
+        effective.get("execution_time_predictor_config_type") or "random_forrest"
+    ).strip().lower()
+    if predictor not in _DUMMY_COMPATIBLE_PREDICTORS:
+        predictor = "random_forrest"
+        effective["execution_time_predictor_config_type"] = predictor
+
+    # Remove predictor-specific keys that belong to inactive predictors (e.g. roofline_*).
+    for key in list(effective.keys()):
+        if key.startswith("roofline_execution_time_predictor_config_"):
+            effective.pop(key, None)
+        elif predictor == "random_forrest" and key.startswith(
+            "linear_regression_execution_time_predictor_config_"
+        ):
+            effective.pop(key, None)
+        elif predictor == "linear_regression" and key.startswith(
+            "random_forrest_execution_time_predictor_config_"
+        ):
+            effective.pop(key, None)
+
+    if predictor == "linear_regression":
+        effective["linear_regression_execution_time_predictor_config_enable_dummy_mode"] = True
+        effective.setdefault(
+            "linear_regression_execution_time_predictor_config_dummy_execution_time_ms", 1.0
+        )
+    else:
+        effective["random_forrest_execution_time_predictor_config_enable_dummy_mode"] = True
+        effective.setdefault(
+            "random_forrest_execution_time_predictor_config_dummy_execution_time_ms", 1.0
+        )
+
+    return effective
+
+
+class SimulationRunner:
+    """Manages asynchronous Frontier CLI jobs and streams SSE output."""
+
+    def __init__(
+        self,
+        repo_root: Path,
+        outputs_dir: Path,
+        *,
+        on_job_complete: Callable[[], Any] | None = None,
+        max_concurrent: int = 2,
+    ) -> None:
+        self.repo_root = Path(repo_root).resolve()
+        self.outputs_dir = Path(outputs_dir).resolve()
+        self.on_job_complete = on_job_complete
+        self._max_concurrent = max(1, max_concurrent)
+        self._semaphore: asyncio.Semaphore | None = None
+        self._jobs: dict[str, JobRecord] = {}
+        self._tasks: set[asyncio.Task[Any]] = set()
+
+    def _get_semaphore(self) -> asyncio.Semaphore:
+        if self._semaphore is None:
+            self._semaphore = asyncio.Semaphore(self._max_concurrent)
+        return self._semaphore
+
+    def _allocate_unique_run_id(self, base_run_id: str) -> str:
+        # submit() registers the job before yielding to the event loop. A
+        # previous server instance may also have persisted this run ID.
+        taken = {job.run_id for job in self._jobs.values()}
+        candidate = base_run_id
+        suffix = 2
+        while candidate in taken or any(self.outputs_dir.glob(f"*/*/{candidate}")):
+            candidate = f"{base_run_id}_{suffix}"
+            suffix += 1
+        return candidate
+
+    def list_jobs(self) -> list[dict[str, Any]]:
+        jobs = sorted(self._jobs.values(), key=lambda x: x.created_at, reverse=True)
+        for job in jobs:
+            if job.status != "queued" and job.timeline_path is None:
+                self._resolve_record_timeline_path(job)
+        return [j.to_dict() for j in jobs]
+
+    def get_job(self, job_id: str) -> JobRecord:
+        if job_id not in self._jobs:
+            raise KeyError(f"Unknown job_id: {job_id}")
+        return self._jobs[job_id]
+
+    def submit(self, params: dict[str, Any], *, mode: str = "run") -> JobRecord:
+        job_id = uuid.uuid4().hex[:10]
+        effective = dict(params)
+
+        raw_value = effective.get("metrics_config_run_id")
+        raw_run_id = str(raw_value).strip() if raw_value is not None else ""
+        if not raw_run_id:
+            raw_run_id = f"studio_{job_id}"
+        base_run_id = validate_run_id(raw_run_id)
+        if mode == "dummy_check":
+            effective = prepare_dummy_check_params(effective)
+            if not base_run_id.endswith("_dummy"):
+                base_run_id = f"{base_run_id}_dummy"
+        run_id = self._allocate_unique_run_id(base_run_id)
+        effective["metrics_config_run_id"] = run_id
+
+        # Ensure outputs land inside the indexed outputs_dir
+        effective["metrics_config_output_dir"] = str(self.outputs_dir)
+        effective.setdefault("metrics_config_write_metrics", True)
+        effective.setdefault("metrics_config_store_request_metrics", True)
+        effective.setdefault("metrics_config_store_batch_metrics", True)
+        effective.setdefault("metrics_config_store_utilization_metrics", True)
+
+        schema_fields = get_studio_schema()["fields"]
+        cli_args = build_cli_args(effective, schema_fields)
+        cmd = [sys.executable, "-m", "frontier.main", *cli_args]
+        cli_str = " ".join(shlex.quote(x) for x in cmd)
+
+        record = JobRecord(
+            job_id=job_id,
+            mode=mode,
+            run_id=run_id,
+            status="queued",
+            created_at=time.time(),
+            cli_command=cli_str,
+            params=effective,
+        )
+        self._jobs[job_id] = record
+
+        task = asyncio.create_task(self._execute(record, cmd))
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+        return record
+
+    async def _execute(self, record: JobRecord, cmd: list[str]) -> None:
+        self.outputs_dir.mkdir(parents=True, exist_ok=True)
+        sem = self._get_semaphore()
+        async with sem:
+            if record._cancel_requested:
+                record.status = "cancelled"
+                record.finished_at = time.time()
+                record.append_log("[frontier-ui] Job cancelled before start.")
+                record.close_subscribers()
+                return
+
+            record.status = "running"
+            record.started_at = time.time()
+            record.append_log(f"[frontier-ui] Launching ({record.mode}): {record.cli_command}")
+
+            env = os.environ.copy()
+            env["WANDB_DISABLED"] = "true"
+            env["VIDUR_DISABLE_WANDB"] = "1"
+            env["FRONTIER_RUNTIME_TIMELINE"] = "1"
+            env.setdefault("FRONTIER_RUNTIME_TIMELINE_WINDOW_S", "0.5")
+            live_dir = self.outputs_dir / ".live_runtime"
+            live_dir.mkdir(parents=True, exist_ok=True)
+            pointer_path = live_dir / f"{record.job_id}.path"
+            try:
+                pointer_path.unlink(missing_ok=True)
+            except OSError:
+                pass
+            record.timeline_path = None
+            record._timeline_reader = None
+            record.timeline_pointer_path = pointer_path
+            env["FRONTIER_RUNTIME_TIMELINE_POINTER_PATH"] = str(pointer_path)
+            existing_pp = env.get("PYTHONPATH", "")
+            env["PYTHONPATH"] = (
+                f"{self.repo_root}{os.pathsep}{existing_pp}" if existing_pp else str(self.repo_root)
+            )
+
+            proc: asyncio.subprocess.Process | None = None
+            try:
+                proc = await asyncio.create_subprocess_exec(
+                    *cmd,
+                    cwd=str(self.repo_root),
+                    env=env,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.STDOUT,
+                )
+                record._process = proc
+                # cancel() can land after the queued check and before _process
+                # is visible. Reap the child before touching stdout.
+                if record._cancel_requested:
+                    await _stop_process(proc)
+                    record.exit_code = proc.returncode
+                    record.finished_at = time.time()
+                    record.status = "cancelled"
+                    record.append_log("[frontier-ui] Job cancelled.")
+                    return
+
+                assert proc.stdout is not None
+                await self._stream_stdout(proc.stdout, record)
+
+                rc = await proc.wait()
+                self._resolve_record_timeline_path(record)
+                record.exit_code = rc
+                record.finished_at = time.time()
+                if record._cancel_requested:
+                    record.status = "cancelled"
+                    record.append_log("[frontier-ui] Job cancelled.")
+                elif rc == 0:
+                    if self.on_job_complete is not None:
+                        try:
+                            await asyncio.to_thread(self.on_job_complete)
+                        except Exception as exc:
+                            record.append_log(f"[frontier-ui] Index refresh error: {exc}")
+                    record.status = "completed"
+                    record.append_log("[frontier-ui] Simulation completed successfully.")
+                else:
+                    record.status = "failed"
+                    record.append_log(f"[frontier-ui] Simulation failed with exit code {rc}.")
+            except Exception as exc:
+                if proc is not None and proc.returncode is None:
+                    await _stop_process(proc)
+                record.status = "failed"
+                record.finished_at = time.time()
+                record.append_log(f"[frontier-ui] Runner error: {exc}")
+            finally:
+                self._resolve_record_timeline_path(record)
+                if record.timeline_pointer_path is not None:
+                    try:
+                        record.timeline_pointer_path.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+                    record.timeline_pointer_path = None
+                record._process = None
+                record.close_subscribers()
+
+    async def _stream_stdout(
+        self, stream: asyncio.StreamReader, record: JobRecord
+    ) -> None:
+        """Read child output in chunks so a long ``\\r`` line cannot overrun readline."""
+        decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+        buf = ""
+        while True:
+            chunk = await stream.read(_LOG_READ_BYTES)
+            if not chunk:
+                buf += decoder.decode(b"", final=True)
+                lines, _buf = _take_log_segments(buf, limit=_LOG_SEGMENT_LIMIT, final=True)
+                for line in lines:
+                    record.append_log(line)
+                break
+            buf += decoder.decode(chunk)
+            lines, buf = _take_log_segments(buf, limit=_LOG_SEGMENT_LIMIT, final=False)
+            for line in lines:
+                record.append_log(line)
+
+    def _resolve_record_timeline_path(self, record: JobRecord) -> Path | None:
+        if record.status == "queued":
+            return None
+        if record.timeline_path is not None and record.timeline_path.is_file():
+            return record.timeline_path
+        if record.timeline_pointer_path is not None and record.timeline_pointer_path.is_file():
+            try:
+                raw = record.timeline_pointer_path.read_text(encoding="utf-8").strip()
+                if raw:
+                    cand = Path(raw)
+                    if cand.is_file():
+                        record.timeline_path = cand
+                        return cand
+            except OSError:
+                pass
+        return None
+
+    def resolve_job_timeline_path(self, job_id: str) -> Path | None:
+        return self._resolve_record_timeline_path(self.get_job(job_id))
+
+    def _get_timeline_reader(self, record: JobRecord) -> RuntimeTimelineReader | None:
+        tl_path = self._resolve_record_timeline_path(record)
+        if tl_path is None:
+            return None
+        reader = record._timeline_reader
+        if reader is None or reader.path != tl_path:
+            reader = RuntimeTimelineReader(tl_path)
+            record._timeline_reader = reader
+        return reader
+
+    def read_job_runtime(self, job_id: str, *, after_index: int = 0) -> dict[str, Any]:
+        record = self.get_job(job_id)
+        reader = self._get_timeline_reader(record)
+        if reader is None:
+            return empty_runtime_timeline(after_index=after_index)
+        return reader.read(after_index=after_index)
+
+    async def stream_runtime(
+        self, job_id: str, *, poll_interval_s: float = 0.15
+    ) -> AsyncIterator[str]:
+        """Stream incremental runtime timeline samples as SSE while a job runs."""
+        record = self.get_job(job_id)
+        sent_meta = False
+        next_index = 0
+        last_status = ""
+
+        while True:
+            # Read the status first. If it changes during a read, the next
+            # pass will drain the writer's final flush before sending done.
+            status = record.status
+            if status != last_status:
+                last_status = status
+                yield f"event: status\ndata: {json.dumps({'status': status, 'run_id': record.run_id})}\n\n"
+
+            reader = self._get_timeline_reader(record)
+            if reader is not None:
+                data = reader.read(after_index=next_index, limit=_SSE_TIMELINE_BATCH_SIZE)
+                if not sent_meta and data["meta"] is not None:
+                    sent_meta = True
+                    yield f"event: meta\ndata: {json.dumps(data['meta'])}\n\n"
+                for sample in data["samples"]:
+                    yield f"event: sample\ndata: {json.dumps(sample)}\n\n"
+                next_index = data["next_index"]
+                if len(data["samples"]) == _SSE_TIMELINE_BATCH_SIZE:
+                    continue
+
+            if status in {"completed", "failed", "cancelled"}:
+                yield (
+                    "event: done\n"
+                    f"data: {json.dumps({'status': status, 'exit_code': record.exit_code, 'run_id': record.run_id})}\n\n"
+                )
+                return
+            await asyncio.sleep(poll_interval_s)
+
+    async def cancel(self, job_id: str) -> JobRecord:
+        record = self.get_job(job_id)
+        if record.status in {"completed", "failed", "cancelled"}:
+            return record
+        record._cancel_requested = True
+        proc = record._process
+        if proc is not None and proc.returncode is None:
+            await _stop_process(proc)
+        elif record.status == "queued":
+            record.status = "cancelled"
+            record.finished_at = time.time()
+            record.close_subscribers()
+        return record
+
+    async def shutdown(self) -> None:
+        for job_id, record in list(self._jobs.items()):
+            if record.status in {"queued", "running"}:
+                await self.cancel(job_id)
+
+    async def stream_logs(self, job_id: str) -> AsyncIterator[str]:
+        record = self.get_job(job_id)
+        q: asyncio.Queue[str | None] = asyncio.Queue(maxsize=1000)
+
+        # Snapshot existing lines first
+        existing = list(record.logs)
+        is_terminal = record.status in {"completed", "failed", "cancelled"}
+        if not is_terminal:
+            record._subscribers.append(q)
+
+        try:
+            for line in existing:
+                yield f"data: {json.dumps({'line': line})}\n\n"
+
+            if not is_terminal:
+                while True:
+                    item = await q.get()
+                    if item is None:
+                        break
+                    yield f"data: {json.dumps({'line': item})}\n\n"
+
+            yield f"event: status\ndata: {json.dumps(record.to_dict())}\n\n"
+        finally:
+            if q in record._subscribers:
+                record._subscribers.remove(q)

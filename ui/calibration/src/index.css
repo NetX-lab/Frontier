@@ -1,0 +1,33 @@
+@import "tailwindcss";
+@import "@frontier/ui-shared/theme.css";
+
+.cal-err-green {
+  color: var(--fr-success);
+  font-weight: 600;
+}
+
+.cal-err-amber {
+  color: var(--fr-warning);
+  font-weight: 600;
+}
+
+.cal-err-crimson {
+  color: var(--fr-danger);
+  font-weight: 700;
+}
+
+.cal-err-none {
+  color: var(--fr-text-muted);
+}
+
+.cal-cell-bg-green {
+  background-color: color-mix(in srgb, var(--fr-success-bg) 55%, transparent);
+}
+
+.cal-cell-bg-amber {
+  background-color: color-mix(in srgb, var(--fr-warning-bg) 75%, transparent);
+}
+
+.cal-cell-bg-crimson {
+  background-color: color-mix(in srgb, var(--fr-danger-bg) 85%, transparent);
+}

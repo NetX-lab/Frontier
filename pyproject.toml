@@ -31,7 +31,17 @@ wandb = [
 profiling = [
   "pyyaml>=6.0",
 ]
+ui = [
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+]
+
+[project.scripts]
+frontier-ui = "ui.studio.server.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["frontier*"]
+include = ["frontier*", "ui", "ui.studio", "ui.studio.server*"]
+
+[tool.setuptools.package-data]
+"ui.studio.server" = ["ui_hints.yaml"]
