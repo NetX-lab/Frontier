@@ -147,7 +147,22 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
     }
   };
 
+  const requestGeneratorType = String(
+    params.request_generator_config_type ||
+      schema?.fields.request_generator_config_type?.default ||
+      "synthetic",
+  )
+    .trim()
+    .toLowerCase();
+  const dummyCheckDisabledReason =
+    requestGeneratorType !== "synthetic"
+      ? requestGeneratorType === "trace_replay"
+        ? "Dummy Check is disabled for trace_replay workloads because trace replay cannot be capped to a bounded 2-request synthetic smoke check. Use Run Sim instead."
+        : `Dummy Check requires synthetic requests and is disabled for ${requestGeneratorType} workloads. Use Run Sim instead.`
+      : null;
+
   const handleLaunch = async (mode: "run" | "dummy_check") => {
+    if (mode === "dummy_check" && dummyCheckDisabledReason) return;
     setSubmitting(true);
     setLaunchError(null);
     try {
@@ -247,44 +262,58 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
         style={{
           padding: "10px 14px",
           display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 10,
+          flexDirection: "column",
+          gap: 8,
         }}
       >
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-          <StatusBadge label={`${schema.total_fields} flat_dataclass fields`} tone="info" />
-          <StatusBadge label={`${presets.length} official presets`} tone="neutral" />
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 10,
+          }}
+        >
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <StatusBadge label={`${schema.total_fields} flat_dataclass fields`} tone="info" />
+            <StatusBadge label={`${presets.length} official presets`} tone="neutral" />
+          </div>
+          <div style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" className="fr-btn" onClick={() => setDrawerOpen(true)}>
+              <SlidersHorizontal size={14} />
+              Advanced Overrides ({advancedCount})
+            </button>
+            <button type="button" className="fr-btn" onClick={handleCopyCli}>
+              {copied ? <Check size={14} /> : <Copy size={14} />}
+              {copied ? "Copied CLI!" : "Copy CLI Cmd"}
+            </button>
+            <button
+              type="button"
+              className="fr-btn fr-btn-warning"
+              disabled={submitting || validation?.valid === false || Boolean(dummyCheckDisabledReason)}
+              title={dummyCheckDisabledReason ?? undefined}
+              onClick={() => handleLaunch("dummy_check")}
+            >
+              <FlaskConical size={14} />
+              Dummy Check
+            </button>
+            <button
+              type="button"
+              className="fr-btn fr-btn-success"
+              disabled={submitting || validation?.valid === false}
+              onClick={() => handleLaunch("run")}
+            >
+              <Play size={14} />
+              Run Sim
+            </button>
+          </div>
         </div>
-        <div style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
-          <button type="button" className="fr-btn" onClick={() => setDrawerOpen(true)}>
-            <SlidersHorizontal size={14} />
-            Advanced Overrides ({advancedCount})
-          </button>
-          <button type="button" className="fr-btn" onClick={handleCopyCli}>
-            {copied ? <Check size={14} /> : <Copy size={14} />}
-            {copied ? "Copied CLI!" : "Copy CLI Cmd"}
-          </button>
-          <button
-            type="button"
-            className="fr-btn fr-btn-warning"
-            disabled={submitting || validation?.valid === false}
-            onClick={() => handleLaunch("dummy_check")}
-          >
-            <FlaskConical size={14} />
-            Dummy Check
-          </button>
-          <button
-            type="button"
-            className="fr-btn fr-btn-success"
-            disabled={submitting || validation?.valid === false}
-            onClick={() => handleLaunch("run")}
-          >
-            <Play size={14} />
-            Run Sim
-          </button>
-        </div>
+        {dummyCheckDisabledReason && (
+          <div role="note" style={{ fontSize: 12, color: "var(--fr-text-muted)" }}>
+            {dummyCheckDisabledReason}
+          </div>
+        )}
       </div>
 
       {launchError && <EmptyState title="Launch failed" description={launchError} tone="error" />}

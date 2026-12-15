@@ -161,9 +161,8 @@ export interface JobRecord {
   has_runtime_timeline?: boolean;
 }
 
-export interface RuntimeReplicaSample {
+export interface RuntimeRoleSample {
   cluster_role: string;
-  replica_id: number;
   waiting_requests: number;
   running_requests: number;
   prefix_cache_query_blocks: number;
@@ -176,6 +175,10 @@ export interface RuntimeReplicaSample {
   ttft_p95_ms: number | null;
   tpot_p50_ms: number | null;
   tpot_p95_ms: number | null;
+}
+
+export interface RuntimeReplicaSample extends RuntimeRoleSample {
+  replica_id: number;
 }
 
 export interface RuntimeTimelineSample {
@@ -203,6 +206,7 @@ export interface RuntimeTimelineSample {
   completed_count: number;
   output_tokens_per_s: number;
   total_tokens_per_s: number;
+  by_role?: RuntimeRoleSample[];
   by_replica: RuntimeReplicaSample[];
 }
 

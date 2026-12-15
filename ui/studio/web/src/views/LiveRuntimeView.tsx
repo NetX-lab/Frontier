@@ -52,16 +52,53 @@ function mergeSamples(
   return Array.from(byIdx.values()).sort((a, b) => a.index - b.index);
 }
 
-function avgNonNull(values: Array<number | null | undefined>): number | null {
-  const valid = values.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
-  if (valid.length === 0) return null;
-  return valid.reduce((a, b) => a + b, 0) / valid.length;
+function computePrefixCacheHitRatePct(
+  enabled: boolean,
+  hits: number,
+  queries: number,
+): number | null {
+  if (!enabled || !Number.isFinite(queries) || queries <= 0 || !Number.isFinite(hits)) {
+    return null;
+  }
+  return Number(((hits / queries) * 100).toFixed(2));
 }
 
-function maxNonNull(values: Array<number | null | undefined>): number | null {
-  const valid = values.filter((v): v is number => typeof v === "number" && Number.isFinite(v));
-  if (valid.length === 0) return null;
-  return Math.max(...valid);
+export function getAvailableReplicas(
+  meta: RuntimeTimelineMeta | null,
+  samples: RuntimeTimelineSample[],
+  roleFilter: string,
+): string[] {
+  const observed = new Set<string>();
+  let hasAnySampleReplicas = false;
+  for (const s of samples) {
+    for (const r of s.by_replica ?? []) {
+      hasAnySampleReplicas = true;
+      if (roleFilter === "ALL" || r.cluster_role === roleFilter) {
+        observed.add(String(r.replica_id));
+      }
+    }
+  }
+  if (hasAnySampleReplicas) {
+    return ["ALL", ...Array.from(observed).sort((a, b) => Number(a) - Number(b))];
+  }
+
+  const metaReplicas = meta?.replicas ?? [];
+  const roleByReplicaId = new Map<number, string>();
+  for (const r of metaReplicas) {
+    const prevRole = roleByReplicaId.get(r.replica_id);
+    if (prevRole !== undefined && prevRole !== r.cluster_role) {
+      return ["ALL"];
+    }
+    roleByReplicaId.set(r.replica_id, r.cluster_role);
+  }
+
+  const reps = new Set<string>();
+  for (const r of metaReplicas) {
+    if (roleFilter === "ALL" || r.cluster_role === roleFilter) {
+      reps.add(String(r.replica_id));
+    }
+  }
+  return ["ALL", ...Array.from(reps).sort((a, b) => Number(a) - Number(b))];
 }
 
 export function projectSampleForFilter(
@@ -69,28 +106,27 @@ export function projectSampleForFilter(
   roleFilter: string,
   replicaFilter: string,
 ): ProjectedRuntimePoint {
-  const isFiltered = roleFilter !== "ALL" || replicaFilter !== "ALL";
-  if (!isFiltered) {
+  const aggregate = roleFilter === "ALL"
+    ? sample
+    : sample.by_role?.find((r) => r.cluster_role === roleFilter);
+  if (replicaFilter === "ALL" && aggregate) {
+    const queries = sample.prefix_cache_enabled ? aggregate.prefix_cache_query_blocks : 0;
+    const hits = sample.prefix_cache_enabled ? aggregate.prefix_cache_hit_blocks : 0;
     return {
       simTimeS: sample.sim_time_s,
       arrivalRateRps: sample.arrival_rate_rps,
-      waitingRequests: sample.waiting_requests,
-      runningRequests: sample.running_requests,
-      prefixCacheHitRatePct:
-        sample.prefix_cache_enabled &&
-        sample.prefix_cache_query_blocks > 0 &&
-        sample.prefix_cache_hit_rate !== null
-          ? Number((sample.prefix_cache_hit_rate * 100).toFixed(2))
-          : null,
-      prefixCacheQueries: sample.prefix_cache_query_blocks,
-      prefixCacheHits: sample.prefix_cache_hit_blocks,
-      ttftP50Ms: sample.ttft_p50_ms,
-      ttftP95Ms: sample.ttft_p95_ms,
-      tpotP50Ms: sample.tpot_p50_ms,
-      tpotP95Ms: sample.tpot_p95_ms,
-      completedRps: sample.completed_rps,
-      outputTokensPerS: sample.output_tokens_per_s,
-      totalTokensPerS: sample.total_tokens_per_s,
+      waitingRequests: aggregate.waiting_requests,
+      runningRequests: aggregate.running_requests,
+      prefixCacheHitRatePct: computePrefixCacheHitRatePct(sample.prefix_cache_enabled, hits, queries),
+      prefixCacheQueries: queries,
+      prefixCacheHits: hits,
+      ttftP50Ms: aggregate.ttft_p50_ms,
+      ttftP95Ms: aggregate.ttft_p95_ms,
+      tpotP50Ms: aggregate.tpot_p50_ms,
+      tpotP95Ms: aggregate.tpot_p95_ms,
+      completedRps: aggregate.completed_rps,
+      outputTokensPerS: aggregate.output_tokens_per_s,
+      totalTokensPerS: aggregate.total_tokens_per_s,
     };
   }
 
@@ -102,10 +138,12 @@ export function projectSampleForFilter(
 
   const waiting = matched.reduce((acc, r) => acc + r.waiting_requests, 0);
   const running = matched.reduce((acc, r) => acc + r.running_requests, 0);
-  const queries = matched.reduce((acc, r) => acc + r.prefix_cache_query_blocks, 0);
-  const hits = matched.reduce((acc, r) => acc + r.prefix_cache_hit_blocks, 0);
-  const hitRatePct =
-    sample.prefix_cache_enabled && queries > 0 ? Number(((hits / queries) * 100).toFixed(2)) : null;
+  const rawQueries = matched.reduce((acc, r) => acc + r.prefix_cache_query_blocks, 0);
+  const rawHits = matched.reduce((acc, r) => acc + r.prefix_cache_hit_blocks, 0);
+  const queries = sample.prefix_cache_enabled ? rawQueries : 0;
+  const hits = sample.prefix_cache_enabled ? rawHits : 0;
+  const hitRatePct = computePrefixCacheHitRatePct(sample.prefix_cache_enabled, hits, queries);
+  const singleReplica = matched.length === 1 ? matched[0] : null;
 
   return {
     simTimeS: sample.sim_time_s,
@@ -115,10 +153,10 @@ export function projectSampleForFilter(
     prefixCacheHitRatePct: hitRatePct,
     prefixCacheQueries: queries,
     prefixCacheHits: hits,
-    ttftP50Ms: avgNonNull(matched.map((r) => r.ttft_p50_ms)),
-    ttftP95Ms: maxNonNull(matched.map((r) => r.ttft_p95_ms)),
-    tpotP50Ms: avgNonNull(matched.map((r) => r.tpot_p50_ms)),
-    tpotP95Ms: maxNonNull(matched.map((r) => r.tpot_p95_ms)),
+    ttftP50Ms: singleReplica ? singleReplica.ttft_p50_ms : null,
+    ttftP95Ms: singleReplica ? singleReplica.ttft_p95_ms : null,
+    tpotP50Ms: singleReplica ? singleReplica.tpot_p50_ms : null,
+    tpotP95Ms: singleReplica ? singleReplica.tpot_p95_ms : null,
     completedRps: matched.reduce((acc, r) => acc + r.completed_rps, 0),
     outputTokensPerS: matched.reduce((acc, r) => acc + r.output_tokens_per_s, 0),
     totalTokensPerS: matched.reduce((acc, r) => acc + r.total_tokens_per_s, 0),
@@ -340,27 +378,19 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
   const availableRoles = useMemo(() => {
     const roles = new Set<string>(meta?.roles ?? []);
     for (const s of samples) {
+      for (const r of s.by_role ?? []) roles.add(r.cluster_role);
       for (const r of s.by_replica ?? []) roles.add(r.cluster_role);
     }
     return ["ALL", ...Array.from(roles).sort()];
   }, [meta, samples]);
 
-  const availableReplicas = useMemo(() => {
-    const reps = new Set<string>();
-    for (const r of meta?.replicas ?? []) {
-      if (roleFilter === "ALL" || r.cluster_role === roleFilter) {
-        reps.add(String(r.replica_id));
-      }
-    }
-    for (const s of samples) {
-      for (const r of s.by_replica ?? []) {
-        if (roleFilter === "ALL" || r.cluster_role === roleFilter) {
-          reps.add(String(r.replica_id));
-        }
-      }
-    }
-    return ["ALL", ...Array.from(reps).sort((a, b) => Number(a) - Number(b))];
-  }, [meta, samples, roleFilter]);
+  const availableReplicas = useMemo(
+    () => getAvailableReplicas(meta, samples, roleFilter),
+    [meta, samples, roleFilter],
+  );
+
+  const effectiveReplicaFilter =
+    replicaFilter !== "ALL" && availableReplicas.includes(replicaFilter) ? replicaFilter : "ALL";
 
   useEffect(() => {
     if (replicaFilter !== "ALL" && !availableReplicas.includes(replicaFilter)) {
@@ -369,9 +399,22 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
   }, [availableReplicas, replicaFilter]);
 
   const projected = useMemo(
-    () => samples.map((s) => projectSampleForFilter(s, roleFilter, replicaFilter)),
-    [samples, roleFilter, replicaFilter],
+    () => samples.map((s) => projectSampleForFilter(s, roleFilter, effectiveReplicaFilter)),
+    [samples, roleFilter, effectiveReplicaFilter],
   );
+
+  const rolePercentilesUnavailable = useMemo(() => {
+    if (roleFilter === "ALL" || effectiveReplicaFilter !== "ALL" || samples.length === 0) {
+      return false;
+    }
+    const hasRoleAgg = samples.some((s) =>
+      (s.by_role ?? []).some((r) => r.cluster_role === roleFilter),
+    );
+    if (hasRoleAgg) return false;
+    return samples.some(
+      (s) => (s.by_replica ?? []).filter((r) => r.cluster_role === roleFilter).length > 1,
+    );
+  }, [samples, roleFilter, effectiveReplicaFilter]);
 
   const prefixCacheEnabled = useMemo(() => {
     if (meta?.prefix_cache_enabled) return true;
@@ -468,7 +511,7 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
         "req/s",
         [
           {
-            name: "Arrival Rate (req/s)",
+            name: "Arrival Rate — Global Demand (req/s)",
             type: "line",
             showSymbol: false,
             smooth: false,
@@ -750,7 +793,7 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
             <select
               aria-label="Runtime replica filter"
               className="fr-select"
-              value={replicaFilter}
+              value={effectiveReplicaFilter}
               onChange={(e) => setReplicaFilter(e.target.value)}
             >
               {availableReplicas.map((rep) => (
@@ -801,7 +844,7 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
                 tone: peakWaiting > 0 ? "warning" : "neutral",
               },
               {
-                label: "Prefix Cache Hit Rate",
+                label: "Prefix Cache Hit Ratio",
                 value: overallHitRateStr,
                 sublabel: !prefixCacheEnabled
                   ? "Prefix caching disabled (N/A)"
@@ -826,8 +869,23 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
             </h3>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(440px, 1fr))", gap: 14 }}>
               <section className="fr-card" style={{ padding: "12px 14px" }}>
-                <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>
-                  Arrival Rate (req/s)
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 8,
+                    marginBottom: 4,
+                  }}
+                >
+                  <span style={{ fontWeight: 700, fontSize: 13 }}>
+                    Arrival Rate (req/s) · Global Demand
+                  </span>
+                  <span style={{ fontSize: 11, color: "var(--fr-text-muted)" }}>
+                    {roleFilter !== "ALL" || effectiveReplicaFilter !== "ALL"
+                      ? "Global demand (unfiltered)"
+                      : "Global system demand"}
+                  </span>
                 </div>
                 <EChartPanel
                   option={arrivalRateOption}
@@ -902,9 +960,17 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
 
           {/* Group 3: Latency (Separate TTFT and TPOT panels) */}
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <h3 style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: "var(--fr-text-secondary)" }}>
-              Latency (ms, p50 / p95 per window)
-            </h3>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <h3 style={{ margin: 0, fontSize: 13.5, fontWeight: 700, color: "var(--fr-text-secondary)" }}>
+                Latency (ms, p50 / p95 per window)
+              </h3>
+              {rolePercentilesUnavailable && (
+                <StatusBadge
+                  label="N/A · multi-replica role percentiles unavailable in legacy data"
+                  tone="neutral"
+                />
+              )}
+            </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(440px, 1fr))", gap: 14 }}>
               <section className="fr-card" style={{ padding: "12px 14px" }}>
                 <div style={{ fontWeight: 700, fontSize: 13, marginBottom: 4 }}>

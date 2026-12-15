@@ -328,24 +328,44 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
     [seriesB, secondaryMetric],
   );
 
+  const hasClientTtft = useMemo(
+    () =>
+      Object.values(cdfsByRun).some(
+        (d) =>
+          (Array.isArray(d.cdfs?.client_ttft) && d.cdfs.client_ttft.length > 0) ||
+          Boolean(
+            d.breakdown?.client_ttft && Object.keys(d.breakdown.client_ttft).length > 0,
+          ),
+      ),
+    [cdfsByRun],
+  );
+
+  const effectiveCdfMetric = cdfMetric === "client_ttft" && !hasClientTtft ? "ttft" : cdfMetric;
+
+  useEffect(() => {
+    if (cdfMetric === "client_ttft" && !hasClientTtft) {
+      setCdfMetric("ttft");
+    }
+  }, [cdfMetric, hasClientTtft]);
+
   const cdfOption = useMemo(() => {
     const series = Object.entries(cdfsByRun)
-      .filter(([, d]) => Boolean(d.cdfs[cdfMetric]))
+      .filter(([, d]) => Boolean(d.cdfs[effectiveCdfMetric]))
       .map(([runId, d]) => ({
         name: runId,
         type: "line",
         showSymbol: false,
-        data: d.cdfs[cdfMetric],
+        data: d.cdfs[effectiveCdfMetric],
       }));
     return {
       tooltip: { trigger: "axis" },
       legend: { bottom: 2, type: "scroll", textStyle: { fontSize: 11 } },
       grid: { top: 36, left: 54, right: 24, bottom: 72 },
-      xAxis: { type: "value", name: `${cdfMetric} (ms)`, nameLocation: "middle", nameGap: 24 },
+      xAxis: { type: "value", name: `${effectiveCdfMetric} (ms)`, nameLocation: "middle", nameGap: 24 },
       yAxis: { type: "value", name: "CDF (%)", nameGap: 14, min: 0, max: 100 },
       series,
     };
-  }, [cdfsByRun, cdfMetric]);
+  }, [cdfsByRun, effectiveCdfMetric]);
 
   const breakdownOption = useMemo(() => {
     const runIds = Object.keys(cdfsByRun);
@@ -359,7 +379,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
     };
 
     const hasOther = runIds.some((rid) => getTtftVal(rid, "ttft_other") > 0);
-    const hasClientTtft = runIds.some((rid) => {
+    const hasClientTtftBreakdown = runIds.some((rid) => {
       const c = cdfsByRun[rid]?.breakdown.client_ttft;
       return Boolean(c && Object.keys(c).length > 0);
     });
@@ -380,7 +400,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
       data: runIds.map((rid) => Number(getTtftVal(rid, p.key).toFixed(2))),
     }));
 
-    if (hasClientTtft) {
+    if (hasClientTtftBreakdown) {
       const clientParts = [
         { key: "ttft", label: "Client TTFT · Prefill (TTFT)", color: "#0284c7" },
         { key: "ttft_kv_transfer", label: "Client TTFT · KV Transfer", color: "#d97706" },
@@ -715,7 +735,9 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(440px, 1fr))", gap: 16 }}>
         <section className="fr-card" style={{ padding: "14px 16px" }}>
           <h3 style={{ margin: "0 0 8px", fontSize: 13.5, fontWeight: 700 }}>
-            TTFT Breakdown (Arrival → Prefill Completion) &amp; Client TTFT
+            {hasClientTtft
+              ? "TTFT Breakdown (Arrival → Prefill Completion) & Client TTFT"
+              : "TTFT Breakdown (Arrival → Prefill Completion)"}
           </h3>
           <EChartPanel option={breakdownOption} height={280} resolvedTheme={resolvedTheme} />
         </section>
@@ -726,13 +748,13 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
             <select
               aria-label="CDF metric"
               className="fr-select"
-              value={cdfMetric}
+              value={effectiveCdfMetric}
               onChange={(e) =>
                 setCdfMetric(e.target.value as "ttft" | "client_ttft" | "tpot" | "request_e2e_time")
               }
             >
               <option value="ttft">TTFT (ms)</option>
-              <option value="client_ttft">Client TTFT (ms)</option>
+              {hasClientTtft && <option value="client_ttft">Client TTFT (ms)</option>}
               <option value="tpot">TPOT (ms)</option>
               <option value="request_e2e_time">E2E Latency (ms)</option>
             </select>
