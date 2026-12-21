@@ -22,6 +22,36 @@ describe("Track B Studio components & RunMonitorView", () => {
     expect(visible("pd-af-disaggregation")).toEqual([names[0], names[2], names[3]]);
   });
 
+  it("shows collective_sim parallel fields when enabled per active role only", () => {
+    const parallelKey = "collective_sim_cc_backend_config_parallel_strategy";
+    const fields: Record<string, SchemaFieldMeta> = {
+      [parallelKey]: {
+        name: parallelKey,
+        label: "Parallel Strategy",
+        cli_flag: `--${parallelKey}`,
+        type: "string",
+        default: "",
+        choices: null,
+        group: "advanced",
+        is_core: false,
+      },
+    };
+    expect(
+      advancedFields(fields, {
+        sys_arch: "pd-disaggregation",
+        cc_backend_config_type: "analytical",
+        cluster_config_prefill_cc_backend_config_type: "collective_sim",
+      }).map((f) => f.name),
+    ).toEqual([parallelKey]);
+    expect(
+      advancedFields(fields, {
+        sys_arch: "co-location",
+        cc_backend_config_type: "analytical",
+        cluster_config_prefill_cc_backend_config_type: "collective_sim",
+      }),
+    ).toEqual([]);
+  });
+
   it("computes GPU counts across co-location, PDD, and PD-AF topologies", () => {
     const coloc = computeTopologySummary({
       sys_arch: "co-location",
@@ -609,6 +639,88 @@ describe("Track B Studio components & RunMonitorView", () => {
     expect(await screen.findByText(/Showing 60 of 75/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Show all 75/i }));
     expect(screen.getByText("cluster_config.param_74")).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
+  it("seeds PD-AF defaults when switching sys_arch with omitted simulation_mode", async () => {
+    const seen: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (url === "/api/validate") {
+          seen.push(JSON.parse(String(init?.body)).params);
+        }
+        return Response.json({ valid: true, errors: [], warnings: [], locks: {}, profiling_files: [] });
+      }),
+    );
+    const schema: StudioSchemaResponse = {
+      total_fields: 2,
+      groups: [
+        {
+          id: "architecture",
+          title: "Architecture",
+          description: "",
+          fields: ["sys_arch"],
+        },
+      ],
+      fields: {
+        sys_arch: {
+          name: "sys_arch",
+          label: "Architecture",
+          cli_flag: "--sys_arch",
+          type: "string",
+          default: "co-location",
+          choices: ["co-location", "pd-disaggregation", "pd-af-disaggregation"],
+          group: "architecture",
+          is_core: true,
+        },
+        simulation_mode: {
+          name: "simulation_mode",
+          label: "Simulation Mode",
+          cli_flag: "--simulation_mode",
+          type: "string",
+          default: "online",
+          choices: ["online", "offline"],
+          group: "architecture",
+          is_core: false,
+        },
+      },
+    };
+    const presets = [
+      {
+        id: "co-location/online/no_mode",
+        title: "No Mode Preset",
+        category: "co-location",
+        mode: "online",
+        script_path: "no_mode.sh",
+        description: "",
+        params: { sys_arch: "co-location", replica_config_total_expert_num: 1 },
+      },
+      {
+        id: "pd-af-disagg/online/dense_model_basic_online",
+        title: "AF Dense Online",
+        category: "pd-af-disagg",
+        mode: "online",
+        script_path: "af_dense.sh",
+        description: "",
+        params: {
+          sys_arch: "pd-af-disaggregation",
+          cluster_config_decode_attn_af_pipeline_num_micro_batch: 2,
+          cluster_config_decode_attn_micro_batch_size: 8,
+          cluster_config_decode_ffn_replica_scheduler_config_type: "vllm_v1",
+        },
+      },
+    ];
+    render(<ConfigStudioView schema={schema} presets={presets} onJobLaunched={() => {}} />);
+    fireEvent.change(screen.getByDisplayValue("co-location"), {
+      target: { value: "pd-af-disaggregation" },
+    });
+    await waitFor(() => {
+      const latest = seen.at(-1);
+      expect(latest?.sys_arch).toBe("pd-af-disaggregation");
+      expect(latest?.cluster_config_decode_attn_micro_batch_size).toBe(8);
+      expect(latest?.cluster_config_decode_attn_af_pipeline_num_micro_batch).toBe(2);
+    });
     vi.unstubAllGlobals();
   });
 });

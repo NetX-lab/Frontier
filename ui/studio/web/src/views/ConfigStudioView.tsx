@@ -93,7 +93,13 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
   }, [params]);
 
   const moe = validation?.model_is_moe ??
-    Number(params.cluster_config_prefill_replica_config_total_expert_num ?? params.replica_config_total_expert_num ?? 1) > 1;
+    Number(
+      params.cluster_config_prefill_replica_config_total_expert_num ??
+        params.cluster_config_decode_replica_config_total_expert_num ??
+        params.cluster_config_decode_ffn_replica_config_total_expert_num ??
+        params.replica_config_total_expert_num ??
+        1,
+    ) > 1;
   const fixed = fixedFields(params.sys_arch, moe);
   const advancedCount = useMemo(
     () => (schema ? advancedFields(schema.fields, params, moe).length : 0),
@@ -118,8 +124,9 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
 
   const handleFieldChange = (name: string, value: unknown) => {
     if (name === "sys_arch" || name === "replica_config_model_name") setValidation(null);
+    const simMode = params.simulation_mode ?? schema?.fields.simulation_mode?.default ?? "online";
     const afDefaults = name === "sys_arch" && value === af ? presets.find((p) =>
-      p.params.sys_arch === af && p.mode === params.simulation_mode && !p.params.use_cuda_graph &&
+      p.params.sys_arch === af && p.mode === simMode && !p.params.use_cuda_graph &&
       (Number(p.params.cluster_config_prefill_replica_config_total_expert_num) > 1) === moe
     )?.params : undefined;
     setParams((prev) => changeTopology(prev, name, value, moe, afDefaults));

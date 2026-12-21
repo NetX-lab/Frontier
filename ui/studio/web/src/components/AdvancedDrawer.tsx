@@ -37,6 +37,27 @@ function parseArrayInput(raw: string): unknown[] {
     });
 }
 
+const CC_BACKEND_KEYS = [
+  "cc_backend_config_type",
+  "cluster_config_cc_backend_config_type",
+  "cluster_config_prefill_cc_backend_config_type",
+  "cluster_config_decode_cc_backend_config_type",
+  "cluster_config_decode_attn_cc_backend_config_type",
+  "cluster_config_decode_ffn_cc_backend_config_type",
+] as const;
+
+function usesCollectiveSim(
+  fields: Record<string, SchemaFieldMeta>,
+  params: Record<string, unknown>,
+  moe: boolean,
+): boolean {
+  return CC_BACKEND_KEYS.some((key) => {
+    if (!visibleField(key, params.sys_arch, moe)) return false;
+    const val = params[key] ?? fields[key]?.default;
+    return String(val ?? "").trim().toLowerCase() === "collective_sim";
+  });
+}
+
 export function advancedFields(
   fields: Record<string, SchemaFieldMeta>,
   params: Record<string, unknown>,
@@ -44,10 +65,11 @@ export function advancedFields(
 ) {
   const type = "execution_time_predictor_config_type";
   const active = params[type] ?? fields[type]?.default;
+  const collectiveSimActive = usesCollectiveSim(fields, params, moe);
   return Object.values(fields).filter((field) => {
     if (field.is_core || !visibleField(field.name, params.sys_arch, moe)) return false;
     if (field.name.startsWith("collective_sim_cc_backend_config_parallel_") &&
-        params.cc_backend_config_type !== "collective_sim") return false;
+        !collectiveSimActive) return false;
     const owner = predictorOwner(field.name);
     return !owner || owner === active;
   });

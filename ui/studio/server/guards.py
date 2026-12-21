@@ -327,8 +327,32 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
         params.get("allow_spec_decode_cuda_graph_diagnostic"), default=False
     )
 
+    roles_for_moe = _ACTIVE_ROLES_BY_ARCH.get(sys_arch, _ACTIVE_ROLES_BY_ARCH["co-location"])
+    model_experts = next(
+        (
+            experts
+            for role, cluster_type in roles_for_moe
+            if cluster_type != ClusterType.DECODE_ATTN
+            for experts in (
+                _first_nonempty(
+                    params,
+                    (
+                        *(
+                            (f"cluster_config_{role}_replica_config_total_expert_num",)
+                            if role
+                            else ()
+                        ),
+                        "replica_config_total_expert_num",
+                    ),
+                ),
+            )
+            if _as_int(experts, 1) > 1
+        ),
+        "",
+    )
     model_is_moe = _is_moe_model(
-        str(params.get("replica_config_model_name") or _DEFAULT_MODEL_NAME)
+        str(params.get("replica_config_model_name") or _DEFAULT_MODEL_NAME),
+        model_experts,
     )
     active_roles = {role for role, _ in _ACTIVE_ROLES_BY_ARCH.get(sys_arch, ())}
     replica_roles = dict.fromkeys(role for roles in _ACTIVE_ROLES_BY_ARCH.values() for role, _ in roles)
@@ -413,9 +437,12 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
         lock_field("cluster_scheduler_config_type", "round_robin",
                    "PD-AF requires the round_robin cluster scheduler.")
         size_key = "cluster_config_decode_attn_micro_batch_size"
-        size = params.get(size_key, params.get("cluster_config_decode_attn_replica_scheduler_config_batch_size_cap"))
-        scheduler = params.get("cluster_config_decode_attn_replica_scheduler_config_type",
-                               params.get("replica_scheduler_config_type"))
+        size = params.get(size_key)
+        if size is None:
+            size = params.get("cluster_config_decode_attn_replica_scheduler_config_batch_size_cap")
+        scheduler = params.get("cluster_config_decode_attn_replica_scheduler_config_type")
+        if scheduler is None:
+            scheduler = params.get("replica_scheduler_config_type")
         if (scheduler == "vllm_v1" or size is not None) and _as_int(size, 0) < 1:
             errors.append({"code": "DECODE_ATTN_MICRO_BATCH_SIZE", "field": size_key,
                            "message": "Set a positive Decode-Attn microbatch size."})

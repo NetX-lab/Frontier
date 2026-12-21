@@ -316,6 +316,33 @@ def test_role_layout_locks_and_replica_ownership():
     result = validate_config(pdd, REPO_ROOT)
     assert result["model_is_moe"] and "replica_config_attn_dp" not in result["locks"]
 
+    # Explicit total_expert_num > 1 marks custom models as MoE so PDD does not lock attn_dp.
+    custom_moe = {
+        "sys_arch": "pd-disaggregation",
+        "replica_config_model_name": "custom-moe-model",
+        "replica_config_total_expert_num": 8,
+        "replica_config_attn_dp": 2,
+    }
+    custom_result = validate_config(custom_moe, REPO_ROOT)
+    assert custom_result["model_is_moe"] and "replica_config_attn_dp" not in custom_result["locks"]
+
+    # Explicit None on PD-AF microbatch/scheduler keys must still fall back cleanly.
+    af_fallback_missing = {
+        **af,
+        "cluster_config_decode_attn_micro_batch_size": None,
+        "cluster_config_decode_attn_replica_scheduler_config_type": None,
+        "replica_scheduler_config_type": "vllm_v1",
+    }
+    fallback_errors = validate_config(af_fallback_missing, REPO_ROOT)["errors"]
+    assert any(e["code"] == "DECODE_ATTN_MICRO_BATCH_SIZE" for e in fallback_errors)
+
+    af_fallback_cap = {
+        **af_fallback_missing,
+        "cluster_config_decode_attn_replica_scheduler_config_batch_size_cap": 8,
+    }
+    cap_errors = validate_config(af_fallback_cap, REPO_ROOT)["errors"]
+    assert not any(e["code"] == "DECODE_ATTN_MICRO_BATCH_SIZE" for e in cap_errors)
+
 
 def test_cuda_graph_flag_split_guards_and_pd_af_lock():
     # PD-AF + use_cuda_graph is the supported path and locks decode mode to none.
