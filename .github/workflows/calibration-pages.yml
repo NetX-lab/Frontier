@@ -1,0 +1,74 @@
+name: Calibration Dashboard (GitHub Pages)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tests/comparison/e2e_gate/**"
+      - "ui/shared/**"
+      - "ui/calibration/**"
+      - ".github/workflows/calibration-pages.yml"
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: frontier-calibration-pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Frontier
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install UI dependencies
+        working-directory: ui
+        run: npm ci
+
+      - name: Fetch existing gh-pages history (best-effort)
+        continue-on-error: true
+        run: |
+          git fetch origin gh-pages --depth=1 || true
+          mkdir -p ui/calibration/public/data/history
+          git archive origin/gh-pages e2e-accuracy/data/history 2>/dev/null \
+            | tar -x --strip-components=3 -C ui/calibration/public/data/history || true
+
+      - name: Run Track A unit tests
+        working-directory: ui
+        run: npm run test:shared && npm run test:calibration
+
+      - name: Build static calibration SPA with archived daily snapshot
+        working-directory: ui
+        env:
+          VITE_BASE_PATH: "/${{ github.event.repository.name }}/e2e-accuracy/"
+          FRONTIER_GIT_SHA: "${{ github.sha }}"
+          FRONTIER_GIT_BRANCH: "${{ github.ref_name }}"
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          TODAY="$(date -u +%Y-%m-%d)"
+          ARCHIVE_SNAPSHOT_ID="${TODAY}_${SHORT_SHA}" \
+          FRONTIER_GIT_SHA="${SHORT_SHA}" \
+          npm run build:calibration
+
+      - name: Deploy to gh-pages (/e2e-accuracy)
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ui/calibration/dist
+          destination_dir: e2e-accuracy
+          keep_files: true
+          commit_message: "ci(calibration): publish snapshot ${{ github.sha }}"

@@ -301,6 +301,8 @@ class _EPLaneLedger:
 
 
 class MetricsStore:
+    _runtime_timeline = None
+
     def __init__(
         self,
         simulation_config: SimulationConfig,
@@ -3037,13 +3039,14 @@ class MetricsStore:
             "unit": unit,
         }
 
+    def set_runtime_timeline(self, recorder: Any) -> None:
+        """Attach an optional incremental runtime timeline recorder."""
+        self._runtime_timeline = recorder
+
     @if_write_metrics
     def on_request_arrival(
         self, time: float, request: Request, cluster_type: ClusterType
     ) -> None:
-        if not self._config.store_request_metrics:
-            return
-
         # The following metrics are global and should only be recorded once per request
         # In disaggregated mode, requests arrive at multiple clusters (e.g., PREFILL → DECODE)
         # Use a flag to prevent duplicate recording
@@ -3052,6 +3055,10 @@ class MetricsStore:
 
         # Mark as recorded to prevent duplicate recording in subsequent cluster arrivals
         request._metrics_recorded = True
+        if self._runtime_timeline is not None:
+            self._runtime_timeline.on_request_arrival()
+        if not self._config.store_request_metrics:
+            return
 
         self._request_completion_metrics_time_series[
             RequestCompletionMetricsTimeSeries.REQUEST_ARRIVAL
@@ -3855,6 +3862,9 @@ class MetricsStore:
         cluster_type: ClusterType,
         replica_local_id: int | None = None,
     ) -> None:
+        if self._runtime_timeline is not None:
+            self._runtime_timeline.on_batch_end(batch, replica_id, cluster_type)
+
         if (
             self._config.min_batch_index and batch.id < self._config.min_batch_index
         ) or (self._config.max_batch_index and batch.id > self._config.max_batch_index):
@@ -4100,6 +4110,14 @@ class MetricsStore:
         cluster_type: ClusterType,
         replica_local_id: int | None = None,
     ) -> None:
+        if (
+            cluster_type == ClusterType.DECODE_FFN
+            and self._runtime_timeline is not None
+            and batch_stage is not None
+        ):
+            self._runtime_timeline.on_ffn_stage_start(
+                replica_id, replica_local_id, stage_id, batch_stage
+            )
         if (
             self._config.write_metrics
             and batch_stage is not None
