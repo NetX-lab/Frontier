@@ -31,6 +31,9 @@ wandb = [
 profiling = [
   "pyyaml>=6.0",
 ]
+flash = [
+  "cython>=3.0",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]
