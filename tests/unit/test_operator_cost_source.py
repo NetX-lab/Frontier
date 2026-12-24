@@ -358,35 +358,24 @@ def test_only_the_trained_cost_source_reads_its_records_tables_and_raw_lookups()
     assert not violations, '\n'.join(violations)
 
 
-def test_single_row_forest_preserves_thresholds_and_feature_order(monkeypatch):
+def test_trained_operator_costs_uses_public_predict_and_runtime_cache():
     import numpy as np
-    import pandas as pd
-    from sklearn.ensemble import RandomForestRegressor
 
-    from frontier.execution_time_predictor.random_forest_prediction import predict_regressor
+    calls = []
 
-    features = pd.DataFrame({"tokens": range(16), "load_cv": [0.5] * 16})
-    model = RandomForestRegressor(n_estimators=17, random_state=0).fit(
-        features, np.linspace(0.1, 0.9, len(features))
-    )
-    threshold = np.float32(model.estimators_[0].tree_.threshold[0])
-    queries = [
-        pd.DataFrame([[value, 0.5]], columns=features.columns)
-        for value in (np.nextafter(threshold, np.float32(0)), threshold,
-                      np.nextafter(threshold, np.float32(np.inf)), 4.375)
-    ]
-    reference = [model.predict(row) for row in queries]
-    native = Mock(wraps=model.predict)
-    monkeypatch.setattr(model, "predict", native)
-    for row, expected in zip(queries, reference):
-        actual = predict_regressor(model, row)
-        assert actual.shape == expected.shape and actual.tobytes() == expected.tobytes()
-    native.assert_not_called()
-    invalid = queries[0][["tokens"]]
-    with pytest.raises(ValueError) as reference_error:
-        RandomForestRegressor.predict(model, invalid)
-    with pytest.raises(ValueError) as actual_error:
-        predict_regressor(model, invalid)
-    assert str(actual_error.value) == str(reference_error.value)
-    predict_regressor(model, features)
-    native.assert_called_once_with(features)
+    def predict(features):
+        calls.append(tuple(features.columns))
+        return np.array([float(features.iloc[0]["tokens"]) * 0.25 + 1.0])
+
+    record = measured(("tokens", "load_cv"), {}, _frontier_model_hash="hash-public-only", predict=predict)
+    source = trained({"linear_op": record})
+    count_model = record["_model"]
+
+    first = source._time_for_features("linear_op", {"tokens": 8.0, "load_cv": 0.5})
+    second = source._time_for_features("linear_op", {"tokens": 8.0, "load_cv": 0.5})
+    count_first = source.kernel_count("linear_op", count_model, (8.0, 0.5), ("tokens", "load_cv"))
+    count_second = source.kernel_count("linear_op", count_model, (8.0, 0.5), ("tokens", "load_cv"))
+
+    assert first == second == 3.0
+    assert count_first == count_second == 3.0
+    assert calls == [("tokens", "load_cv"), ("tokens", "load_cv")]
