@@ -224,6 +224,8 @@ class SimulationResult:
     out_of_profile_step_fraction: float
     kv_peak_blocks: int
     out_of_profile_steps: int = 0
+    total_folded_steps: int = 0
+    total_wave_jumps: int = 0
 
     def to_e2e_gate_csv(self, path: str | Path, *, formal_ids: Optional[Sequence[str]] = None) -> Path:
         """Write exact Frontier e2e_metrics_gap.py NORMALIZED_COLUMNS CSV."""
@@ -280,6 +282,8 @@ class SimulationResult:
             "out_of_profile_step_fraction": self.out_of_profile_step_fraction,
             "out_of_profile_steps": self.out_of_profile_steps,
             "kv_peak_blocks": self.kv_peak_blocks,
+            "total_folded_steps": self.total_folded_steps,
+            "total_wave_jumps": self.total_wave_jumps,
             "ttft_mean_ms": float(ttfts.mean()),
             "ttft_p50_ms": float(np.percentile(ttfts, 50)),
             "ttft_p99_ms": float(np.percentile(ttfts, 99)),
@@ -352,6 +356,9 @@ class VirtualClockSupervisor:
         crn_seed: int = 42,
         dp_sync_interval: int = 16,
         async_host_overlap: bool = False,
+        enable_wave_folding: bool = False,
+        max_fold_k: int = 256,
+        context_bucket_boundaries: Sequence[int] = (),
     ) -> None:
         if not lanes:
             raise ValueError("VirtualClockSupervisor requires at least one EngineCore lane")
@@ -359,12 +366,20 @@ class VirtualClockSupervisor:
         self.crn = CRNStreamManager(master_seed=crn_seed)
         self.dp_sync_interval = max(1, int(dp_sync_interval))
         self.async_host_overlap = bool(async_host_overlap)
+        # Mandatory RSI safety rule: wave folding MUST default to False (K=1).
+        self.enable_wave_folding = bool(enable_wave_folding)
+        self.max_fold_k = max(1, int(max_fold_k))
+        self.context_bucket_boundaries: Tuple[int, ...] = tuple(sorted(int(b) for b in context_bucket_boundaries))
 
         roles = pd_roles or {lid: "coloc" for lid in lanes}
         if dp_groups is None:
             dp_groups = [[lid] for lid in sorted(lanes.keys())]
         self._dp_groups: List[List[int]] = [list(g) for g in dp_groups]
         self._group_busy: List[bool] = [False] * len(self._dp_groups)
+        self._group_step_idx: List[int] = [0] * len(self._dp_groups)
+        self._group_folded: List[bool] = [False] * len(self._dp_groups)
+        self._total_folded_steps: int = 0
+        self._total_wave_jumps: int = 0
 
         lane_to_group: Dict[int, int] = {}
         for gid, grp in enumerate(self._dp_groups):
@@ -414,6 +429,35 @@ class VirtualClockSupervisor:
     def _push(self, ts_ms: float, kind: int, payload: Any) -> None:
         self._seq += 1
         heapq.heappush(self._heap, (ts_ms, kind, self._seq, payload))
+
+    def _push_gpu_step_complete(self, ts_ms: float, gid: int) -> None:
+        self._push(ts_ms, _EVT_GPU_STEP_COMPLETE, gid)
+
+    def _next_external_event_ms(self, gid: int) -> float:
+        heap = self._heap
+        if not heap:
+            return math.inf
+        if len(self._dp_groups) == 1:
+            return heap[0][0]
+        group_set = set(self._dp_groups[gid])
+        has_prefill = bool(self._prefill_lanes)
+        best = math.inf
+        for ts, kind, _, payload in heap:
+            if ts >= best:
+                continue
+            if kind == _EVT_REQUEST_ARRIVAL:
+                best = ts
+            elif kind == _EVT_NIXL_WIRE_COMPLETE:
+                _, src_lid, dst_lid, _ = payload
+                if (src_lid in group_set) or (dst_lid in group_set):
+                    best = ts
+            elif kind == _EVT_GPU_STEP_COMPLETE and has_prefill:
+                other_gid = payload
+                if other_gid != gid and any(
+                    self._lanes[l].role == "prefill" for l in self._dp_groups[other_gid]
+                ):
+                    best = ts
+        return best
 
     def _schedule_nixl_event(
         self,
@@ -548,6 +592,18 @@ class VirtualClockSupervisor:
     def _handle_step_complete(self, gid: int) -> None:
         self._group_busy[gid] = False
         now_ms = self._now_ms
+        if self._group_folded[gid]:
+            self._group_folded[gid] = False
+            any_req = False
+            for lid in self._dp_groups[gid]:
+                lr = self._lanes[lid]
+                lr.vtime_ms = max(lr.vtime_ms, now_ms)
+                lr.inflight_step = None
+                if lr.engine.scheduler.has_requests():
+                    any_req = True
+            if any_req:
+                self._dirty_groups.add(gid)
+            return
         now_s = now_ms * 1e-3
         host_timer = self.host_timer
 
@@ -703,6 +759,19 @@ class VirtualClockSupervisor:
         if not any_work:
             return
 
+        if self.enable_wave_folding and self.max_fold_k >= 2:
+            from frontier.flash.wave_folding import step_fast_forward
+
+            k_folded = step_fast_forward(
+                self,
+                gid,
+                max_k=self.max_fold_k,
+                next_ext_ms=self._next_external_event_ms(gid),
+                context_bucket_boundaries=self.context_bucket_boundaries,
+            )
+            if k_folded >= 2:
+                return
+
         now_ms = self._now_ms
         host_timer = self.host_timer
         max_gpu_ms = 0.0
@@ -766,6 +835,7 @@ class VirtualClockSupervisor:
             t_gpu_end = max(launch_time_ms, prev_gpu_end) + max_gpu_ms
         for lid in group_lids:
             self._lanes[lid].gpu_busy_until_ms = t_gpu_end
+        self._group_step_idx[gid] += 1
         self._group_busy[gid] = True
         self._push(t_gpu_end, _EVT_GPU_STEP_COMPLETE, gid)
 
@@ -777,8 +847,12 @@ class VirtualClockSupervisor:
         self._tracked.clear()
         self._dirty_groups.clear()
         self._now_ms = 0.0
+        self._total_folded_steps = 0
+        self._total_wave_jumps = 0
         for gid in range(len(self._dp_groups)):
             self._group_busy[gid] = False
+            self._group_step_idx[gid] = 0
+            self._group_folded[gid] = False
         for lr in self._lanes.values():
             lr.vtime_ms = 0.0
             lr.gpu_busy_until_ms = 0.0
@@ -850,6 +924,8 @@ class VirtualClockSupervisor:
             out_of_profile_step_fraction=oop_frac,
             kv_peak_blocks=peak_blocks,
             out_of_profile_steps=total_oop_steps,
+            total_folded_steps=self._total_folded_steps,
+            total_wave_jumps=self._total_wave_jumps,
         )
 
 

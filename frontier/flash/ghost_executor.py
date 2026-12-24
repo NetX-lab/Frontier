@@ -684,6 +684,98 @@ class FrontierGhostExecutor(Executor):
             return self._capture_sizes[idx], True
         return n, False
 
+    def get_decode_batch_graph_params(self, total_tokens: int) -> Tuple[int, bool, int]:
+        """Return (padded_rows, use_graph, mode_id) for pure decode matching _price_step."""
+        if self._decode_graph_mode == "none":
+            return total_tokens, False, 2
+        padded_rows, use_graph = self._pad_graph_size(total_tokens)
+        if self._decode_graph_mode in ("full_decode_only", "full_and_piecewise"):
+            mode_id = 0 if use_graph else 2
+        else:
+            mode_id = 1 if use_graph else 2
+        if self._is_dsv4 and self._tp > 1 and (padded_rows % self._tp != 0 or padded_rows < self._tp):
+            padded_rows = max(self._tp, ((padded_rows + self._tp - 1) // self._tp) * self._tp)
+        return padded_rows, use_graph, mode_id
+
+    def price_pure_decode_step_raw(
+        self,
+        *,
+        num_seqs: int,
+        total_tokens: int,
+        max_c_before: int,
+        sum_c_before: int,
+        padded_rows: int,
+        use_graph: bool,
+        mode_id: int,
+        step_idx: int,
+    ) -> Tuple[float, float, float, bool]:
+        """Raw (gpu_ms, comm_ms, kv_ms, oop) matching _price_step for balanced pure decode."""
+        if self._is_dsv4:
+            gpu_ms, comm_ms, kv_ms = self.lut.predict_dsv4_step(
+                padded_rows=padded_rows,
+                num_seqs=num_seqs,
+                num_q_tokens=total_tokens,
+                max_context_len=max_c_before,
+                phase=0,
+                mode=mode_id,
+                plan=1,
+                selected_logits_rows=num_seqs,
+                cache_zero_blocks=0,
+            )
+            oop = bool(self.lut.last_out_of_profile)
+        else:
+            kv_ctx = (
+                int(round(sum_c_before / max(1, num_seqs)))
+                if self.cfg.use_mean_decode_context
+                else max_c_before
+            )
+            total_routed = 0.0
+            n_exp_dev = 0.0
+            if self._is_moe:
+                moe_sample = self.ghost_realizer.sample_moe_routing(padded_rows, step_idx, 0)
+                total_routed = float(moe_sample.total_routed_tokens)
+                n_exp_dev = float(max(1, self._num_experts // max(1, self._ep)))
+            gpu_ms, comm_ms, kv_ms = self.lut.predict_standard_step(
+                num_tokens=padded_rows,
+                batch_size=num_seqs,
+                kv_cache_size=kv_ctx,
+                is_prefill=False,
+                cuda_graph=use_graph,
+                total_routed_tokens=total_routed,
+                num_experts_per_device=n_exp_dev,
+            )
+            oop = bool(self.lut.last_out_of_profile)
+        if self._worker_overhead is not None:
+            h_ms, s_ms = self._worker_overhead.lookup_split_ms(
+                is_prefill=False,
+                batch_size=num_seqs,
+                num_tokens=total_tokens,
+            )
+            gpu_ms += s_ms if self.cfg.async_host_overlap else (h_ms + s_ms)
+        return (gpu_ms, comm_ms, kv_ms, oop)
+
+    def price_dummy_step_raw(self) -> Tuple[float, float, float, bool]:
+        """Raw (gpu_ms, comm_ms, kv_ms, oop) matching _price_step(is_dummy=True)."""
+        if self._is_dsv4:
+            gpu_ms, comm_ms, kv_ms = self.lut.predict_dsv4_step(
+                padded_rows=max(1, self._tp),
+                num_seqs=0,
+                num_q_tokens=0,
+                max_context_len=0,
+                phase=3,
+                mode=0 if self._decode_graph_mode != "none" else 2,
+                plan=1,
+            )
+        else:
+            gpu_ms, comm_ms, kv_ms = self.lut.predict_standard_step(
+                num_tokens=1,
+                batch_size=1,
+                kv_cache_size=0,
+                is_prefill=False,
+                cuda_graph=self._decode_graph_mode != "none",
+            )
+        return (gpu_ms, comm_ms, kv_ms, bool(self.lut.last_out_of_profile))
+
     def _price_step(
         self,
         scheduler_output: SchedulerOutput,
