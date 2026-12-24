@@ -222,13 +222,15 @@ def _fit_frontier_rf(
         gs.fit(X, y)
         est = gs.best_estimator_
 
+    # Match upstream Frontier _build_exact_feature_lookup (grouped mean across duplicates)
     exact: Dict[Tuple[float, ...], float] = {}
-    dedup = df.drop_duplicates(subset=feature_cols, keep="first")
-    for _, row in dedup.iterrows():
-        key = tuple(float(row[c]) for c in feature_cols)
-        val = float(row[target_col])
-        if np.isfinite(val):
-            exact[key] = val
+    if not df.empty:
+        grouped = df.groupby(list(feature_cols), dropna=False)[target_col].mean()
+        for key, val in grouped.items():
+            key_t = key if isinstance(key, tuple) else (key,)
+            fval = float(val)
+            if np.isfinite(fval):
+                exact[tuple(float(v) for v in key_t)] = fval
 
     est._frontier_feature_names = list(feature_cols)
     est._frontier_exact_lookup = exact
@@ -377,11 +379,12 @@ def compile_dsv4_flut(
             kc_col = target_col.replace(".median", ".kernel_count")
             if kc_col in df.columns:
                 kc_map: Dict[Tuple[float, ...], float] = {}
-                dedup = df.drop_duplicates(subset=feature_cols, keep="first")
-                for _, row in dedup.iterrows():
-                    val = row[kc_col]
-                    if pd.notna(val):
-                        kc_map[tuple(float(row[c]) for c in feature_cols)] = float(val)
+                if not df.empty:
+                    kc_grouped = df.groupby(list(feature_cols), dropna=False)[kc_col].mean()
+                    for key, val in kc_grouped.items():
+                        key_t = key if isinstance(key, tuple) else (key,)
+                        if pd.notna(val) and np.isfinite(float(val)):
+                            kc_map[tuple(float(v) for v in key_t)] = float(val)
 
                 class _KCHolder:
                     pass

@@ -35,6 +35,9 @@ flash = [
   "cython>=3.0",
 ]
 
+[project.entry-points."vllm.platform_plugins"]
+frontier_flash = "frontier.flash.platform:register_platform"
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["frontier*"]
