@@ -2,6 +2,7 @@
 
 import math
 from dataclasses import dataclass
+from types import FunctionType
 from typing import Any, Iterable
 
 from frontier.entities.stage_execution_time import StageExecutionTime
@@ -170,9 +171,25 @@ _RETENTION_CHECKED_METHODS = (
 )
 
 
-def _is_marked_retention_method(method: Any) -> bool:
-    raw_fn = getattr(method, "__func__", method)
-    return getattr(raw_fn, "_owns_retained_stage_attention", False) is True
+def _is_marked_retention_method(
+    method: Any,
+    *,
+    expected_self: Any = None,
+) -> bool:
+    if expected_self is not None:
+        if getattr(method, "__self__", None) is not expected_self:
+            return False
+        raw_fn = getattr(method, "__func__", None)
+    else:
+        if hasattr(method, "__self__"):
+            return False
+        raw_fn = method
+    return (
+        isinstance(raw_fn, FunctionType)
+        and raw_fn.__dict__.get("_retained_stage_attention_owner_fn") is raw_fn
+        and raw_fn.__dict__.get("_retained_stage_attention_owner_code")
+        is raw_fn.__code__
+    )
 
 
 def _can_retain_stage_attention(predictor: Any, batch: Any) -> bool:
@@ -181,11 +198,11 @@ def _can_retain_stage_attention(predictor: Any, batch: Any) -> bool:
     Batches carrying ``spec_decode_metadata`` bypass retention so stage-owned
     MTP replay allocates the exact baseline sequence of synthetic ``Batch`` IDs
     and ``[OP-TRACE][SPEC_DECODE]`` records. Predictors participate only when
-    every active stage-prediction and retention method resolves to a canonical
-    marked implementation, keeping ``unittest.mock.Mock`` instances, instance-
-    or class-level monkey-patches of ``predict_stage_execution_time``, and
-    custom predictor subclasses on the original ``predict_stage_execution_time``
-    path.
+    every active stage-prediction and retention method resolves to its exact
+    canonical function and code object (never a ``functools.wraps`` copy),
+    keeping ``unittest.mock.Mock`` instances, instance- or class-level
+    monkey-patches of ``predict_stage_execution_time``, and custom predictor
+    subclasses on the original ``predict_stage_execution_time`` path.
     """
 
     if getattr(batch, "spec_decode_metadata", None) is not None:
@@ -195,20 +212,31 @@ def _can_retain_stage_attention(predictor: Any, batch: Any) -> bool:
         or getattr(predictor, "supports_retained_stage_attention", False) is not True
     ):
         return False
+    predictor_dict = getattr(predictor, "__dict__", None)
+    if isinstance(predictor_dict, dict) and any(
+        name in predictor_dict for name in _RETENTION_CHECKED_METHODS
+    ):
+        return False
     if not all(
-        _is_marked_retention_method(getattr(predictor, name, None))
+        _is_marked_retention_method(
+            getattr(predictor, name, None),
+            expected_self=predictor,
+        )
         for name in _RETENTION_CHECKED_METHODS
     ):
         return False
-    for cls in type(predictor).__mro__:
+    mro = type(predictor).__mro__
+    retention_root_index = -1
+    for idx, cls in enumerate(mro):
+        if cls.__dict__.get("supports_retained_stage_attention", False) is not False:
+            retention_root_index = idx
+    if retention_root_index < 0:
+        return False
+    for cls in mro[: retention_root_index + 1]:
         cls_dict = cls.__dict__
-        if (
-            "supports_retained_stage_attention" in cls_dict
-            and cls_dict["supports_retained_stage_attention"] is not False
-        ):
-            for name in _RETENTION_CHECKED_METHODS:
-                if name in cls_dict and not _is_marked_retention_method(cls_dict[name]):
-                    return False
+        for name in _RETENTION_CHECKED_METHODS:
+            if name in cls_dict and not _is_marked_retention_method(cls_dict[name]):
+                return False
     return True
 
 

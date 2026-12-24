@@ -644,6 +644,7 @@ class BaseExecutionTimePredictor(ABC):
 
 
 def mark_retained_stage_attention_method(method):
-    """Tag a canonical predictor method that owns the retained stage-attention contract."""
-    method._owns_retained_stage_attention = True
+    """Bind a canonical predictor method to its own function and code identity."""
+    method._retained_stage_attention_owner_fn = method
+    method._retained_stage_attention_owner_code = method.__code__
     return method

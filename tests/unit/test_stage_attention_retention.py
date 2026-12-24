@@ -1317,3 +1317,134 @@ def test_class_level_patches_and_fallback_calling_conventions_match_baseline() -
         "layer_id": 1,
         "include_ffn": False,
     }
+
+
+def test_functools_wraps_replacements_disable_retention_and_match_decode_event_timing() -> None:
+    """functools.wraps replacements copy __dict__, yet must disable retention at class/subclass/instance scopes."""
+    from functools import wraps
+    from types import MethodType
+    from unittest.mock import patch
+
+    req = Request(0.0, 8, 4)
+    req._is_prefill_complete = True
+    req._num_processed_tokens = 8
+    batch = Batch(0, [req], [1], is_moe=True)
+
+    moe_pred = _make_moe_predictor("Qwen3-30B-A3B-tiny", dummy_mode=True)
+    disagg_pred = _make_disagg_predictor(
+        "Qwen3-30B-A3B-tiny", role=ClusterType.DECODE, num_pipeline_stages=1
+    )
+    assert _can_retain_stage_attention(moe_pred, batch) is True
+    assert _can_retain_stage_attention(disagg_pred, batch) is True
+
+    # 1. Full matrix: ordinary & @wraps replacements on canonical class, dynamic/subclass,
+    # and instance (both raw function and bound MethodType) across both predictor families.
+    for pred, canonical_cls in (
+        (moe_pred, SklearnMoEExecutionTimePredictor),
+        (disagg_pred, SklearnDisaggregationExecutionTimePredictor),
+    ):
+        for target in (canonical_cls, type(pred), pred):
+            target_orig = getattr(target, "predict_stage_execution_time")
+            raw_orig = getattr(target_orig, "__func__", target_orig)
+
+            def _plain_replacement(*_a, **_kw):
+                return None
+
+            @wraps(raw_orig)
+            def _wrapped_replacement(*_a, **_kw):
+                return None
+
+            for candidate in (_plain_replacement, _wrapped_replacement):
+                with patch.object(target, "predict_stage_execution_time", candidate):
+                    assert _can_retain_stage_attention(pred, batch) is False
+            if target is pred:
+                with patch.object(
+                    pred,
+                    "predict_stage_execution_time",
+                    MethodType(_wrapped_replacement, pred),
+                ):
+                    assert _can_retain_stage_attention(pred, batch) is False
+        assert _can_retain_stage_attention(pred, batch) is True
+
+    # Subclass overriding predict_stage_execution_time with @wraps(super_fn) also falls back.
+    class _WrappedMoESubclass(type(moe_pred)):
+        @wraps(SklearnMoEExecutionTimePredictor.predict_stage_execution_time)
+        def predict_stage_execution_time(self, *args, **kwargs):
+            return super().predict_stage_execution_time(*args, **kwargs)
+
+    sub_instance = object.__new__(_WrappedMoESubclass)
+    sub_instance.__dict__.update(moe_pred.__dict__)
+    assert _can_retain_stage_attention(sub_instance, batch) is False
+
+    # 2. Actual DecodeSyncEvent timestamp parity across INFO / WARNING / DEBUG (1.014s -> 1.028s).
+    moe_pred._num_layers_per_pipeline_stage = 2
+    orig_moe_predict = SklearnMoEExecutionTimePredictor.predict_stage_execution_time
+    recorded_calls: list[tuple[tuple[Any, ...], dict[str, Any]]] = []
+
+    @wraps(orig_moe_predict)
+    def _wrapped_scaled_predict(self, *args, **kwargs):
+        recorded_calls.append((args, dict(kwargs)))
+        with patch.object(
+            self, "_dummy_execution_time", 2.0 * self._dummy_execution_time
+        ):
+            return orig_moe_predict(self, *args, **kwargs)
+
+    stage_sched = SimpleNamespace(_execution_time_predictor=moe_pred)
+    sched = SimpleNamespace(
+        _cluster_type=ClusterType.MONOLITHIC,
+        get_replica_stage_scheduler=lambda *_a: stage_sched,
+    )
+    frontier_logger = logging.getLogger("frontier")
+    prev_level = frontier_logger.level
+    try:
+        for level in (logging.INFO, logging.WARNING, logging.DEBUG):
+            frontier_logger.setLevel(level)
+            unpatched_events = handle_decode_sync_collective(
+                sched,
+                1.0,
+                0,
+                0,
+                batch.id,
+                "post_moe",
+                0,
+                None,
+                direct_batch=batch,
+                owners_restored=True,
+                layer_advance_done=True,
+            )
+            assert len(unpatched_events) == 1
+            assert unpatched_events[0].time == pytest.approx(1.014)
+
+            recorded_calls.clear()
+            with patch.object(
+                SklearnMoEExecutionTimePredictor,
+                "predict_stage_execution_time",
+                _wrapped_scaled_predict,
+            ):
+                assert _can_retain_stage_attention(moe_pred, batch) is False
+                wrapped_events = handle_decode_sync_collective(
+                    sched,
+                    1.0,
+                    0,
+                    0,
+                    batch.id,
+                    "post_moe",
+                    0,
+                    None,
+                    direct_batch=batch,
+                    owners_restored=True,
+                    layer_advance_done=True,
+                )
+            assert len(wrapped_events) == 1
+            assert wrapped_events[0].time == pytest.approx(1.028)
+            assert len(recorded_calls) == 1
+            call_args, call_kwargs = recorded_calls[0]
+            assert call_args == (batch, 0, ClusterType.MONOLITHIC)
+            assert call_kwargs == {
+                "num_layers": 1,
+                "layer_id": 1,
+                "include_ffn": False,
+            }
+        assert _can_retain_stage_attention(moe_pred, batch) is True
+    finally:
+        frontier_logger.setLevel(prev_level)
