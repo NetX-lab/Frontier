@@ -1,6 +1,7 @@
 """Pure timing and request-selection helpers for collective completion handlers."""
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
 from types import FunctionType
 from typing import Any, Iterable
@@ -169,74 +170,101 @@ _RETENTION_CHECKED_METHODS = (
     "assemble_stage_attention_execution_time",
     "terminal_stage_attention_execution_time",
 )
-
-
-def _is_marked_retention_method(
-    method: Any,
-    *,
-    expected_self: Any = None,
-) -> bool:
-    if expected_self is not None:
-        if getattr(method, "__self__", None) is not expected_self:
-            return False
-        raw_fn = getattr(method, "__func__", None)
-    else:
-        if hasattr(method, "__self__"):
-            return False
-        raw_fn = method
-    return (
-        isinstance(raw_fn, FunctionType)
-        and raw_fn.__dict__.get("_retained_stage_attention_owner_fn") is raw_fn
-        and raw_fn.__dict__.get("_retained_stage_attention_owner_code")
-        is raw_fn.__code__
-    )
+_RETENTION_DISALLOWED_INSTANCE_ATTRS = (
+    *_RETENTION_CHECKED_METHODS,
+    "supports_retained_stage_attention",
+)
+_RETENTION_DISALLOWED_SUBCLASS_ATTRS = (
+    *_RETENTION_DISALLOWED_INSTANCE_ATTRS,
+    "__getattribute__",
+    "__getattr__",
+)
 
 
 def _can_retain_stage_attention(predictor: Any, batch: Any) -> bool:
-    """Return whether ``predictor`` explicitly implements stage-attention retention for ``batch``.
+    """Return whether ``predictor`` holds an unmodified canonical stage-attention contract.
 
     Batches carrying ``spec_decode_metadata`` bypass retention so stage-owned
     MTP replay allocates the exact baseline sequence of synthetic ``Batch`` IDs
     and ``[OP-TRACE][SPEC_DECODE]`` records. Predictors participate only when
-    every active stage-prediction and retention method resolves to its exact
-    canonical function and code object (never a ``functools.wraps`` copy),
-    keeping ``unittest.mock.Mock`` instances, instance- or class-level
-    monkey-patches of ``predict_stage_execution_time``, and custom predictor
-    subclasses on the original ``predict_stage_execution_time`` path.
+    their class MRO and active bound methods match the exact import-time
+    ``(owner_cls, method_name) -> (function, code, defaults, closure)`` snapshot
+    recorded on ``BaseExecutionTimePredictor``, keeping ``unittest.mock.Mock``
+    instances, ``functools.wraps`` wrappers, cross-class canonical method swaps,
+    instance- or class-level monkey-patches, and custom subclasses on the
+    original ``predict_stage_execution_time`` path.
     """
 
     if getattr(batch, "spec_decode_metadata", None) is not None:
         return False
-    if (
-        isinstance(predictor, type)
-        or getattr(predictor, "supports_retained_stage_attention", False) is not True
-    ):
-        return False
-    predictor_dict = getattr(predictor, "__dict__", None)
-    if isinstance(predictor_dict, dict) and any(
-        name in predictor_dict for name in _RETENTION_CHECKED_METHODS
-    ):
-        return False
-    if not all(
-        _is_marked_retention_method(
-            getattr(predictor, name, None),
-            expected_self=predictor,
-        )
-        for name in _RETENTION_CHECKED_METHODS
-    ):
+    if isinstance(predictor, type):
         return False
     mro = type(predictor).__mro__
-    retention_root_index = -1
-    for idx, cls in enumerate(mro):
-        if cls.__dict__.get("supports_retained_stage_attention", False) is not False:
-            retention_root_index = idx
-    if retention_root_index < 0:
+    snapshots = None
+    for cls in mro:
+        if "_CANONICAL_RETENTION_CLASS_SNAPSHOTS" in cls.__dict__:
+            snapshots = cls.__dict__["_CANONICAL_RETENTION_CLASS_SNAPSHOTS"]
+            break
+    if not isinstance(snapshots, Mapping):
         return False
-    for cls in mro[: retention_root_index + 1]:
-        cls_dict = cls.__dict__
-        for name in _RETENTION_CHECKED_METHODS:
-            if name in cls_dict and not _is_marked_retention_method(cls_dict[name]):
+    owner_index = -1
+    owner_cls = None
+    for idx, cls in enumerate(mro):
+        if cls in snapshots:
+            owner_index = idx
+            owner_cls = cls
+            break
+    if owner_cls is None:
+        return False
+    for above_cls in mro[:owner_index]:
+        above_dict = above_cls.__dict__
+        if any(attr in above_dict for attr in _RETENTION_DISALLOWED_SUBCLASS_ATTRS):
+            return False
+    snap = snapshots[owner_cls]
+    if owner_cls.__mro__ != snap["mro_tail"]:
+        return False
+    for checked_cls in snap["owner_chain"]:
+        checked_snap = snapshots.get(checked_cls)
+        if checked_snap is None:
+            return False
+        checked_dict = checked_cls.__dict__
+        for attr, expected_present, expected_raw in checked_snap["own_dict"]:
+            if (attr in checked_dict) != expected_present:
                 return False
+            if expected_present and checked_dict[attr] is not expected_raw:
+                return False
+    try:
+        predictor_dict = object.__getattribute__(predictor, "__dict__")
+    except AttributeError:
+        predictor_dict = None
+    if isinstance(predictor_dict, dict) and any(
+        attr in predictor_dict for attr in _RETENTION_DISALLOWED_INSTANCE_ATTRS
+    ):
+        return False
+    if getattr(predictor, "supports_retained_stage_attention", False) is not True:
+        return False
+    for (
+        name,
+        expected_fn,
+        expected_code,
+        expected_defaults,
+        expected_kwdefaults,
+        expected_closure,
+    ) in snap["resolved_methods"]:
+        if (
+            not isinstance(expected_fn, FunctionType)
+            or expected_fn.__code__ is not expected_code
+            or expected_fn.__defaults__ != expected_defaults
+            or expected_fn.__kwdefaults__ != expected_kwdefaults
+            or expected_fn.__closure__ != expected_closure
+        ):
+            return False
+        bound = getattr(predictor, name, None)
+        if (
+            getattr(bound, "__self__", None) is not predictor
+            or getattr(bound, "__func__", None) is not expected_fn
+        ):
+            return False
     return True
 
 

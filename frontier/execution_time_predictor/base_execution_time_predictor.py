@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from collections.abc import Sequence
+from types import MappingProxyType
 from typing import Dict, List, Optional, TYPE_CHECKING
 
 from frontier.config import (
@@ -592,6 +593,76 @@ class BaseExecutionTimePredictor(ABC):
         pass
 
     supports_retained_stage_attention: bool = False
+    _RETENTION_CONTRACT_METHODS = (
+        "predict_stage_execution_time",
+        "predict_stage_attention_layer_execution_time",
+        "assemble_stage_attention_execution_time",
+        "terminal_stage_attention_execution_time",
+    )
+    _RETENTION_CONTRACT_ATTRS = (
+        *_RETENTION_CONTRACT_METHODS,
+        "supports_retained_stage_attention",
+    )
+    _CANONICAL_RETENTION_CLASS_NAMES = frozenset(
+        {
+            "SklearnMoEExecutionTimePredictor",
+            "SklearnDisaggregationExecutionTimePredictor",
+        }
+    )
+    _RETENTION_CLASS_SNAPSHOT_STORE: Dict[type, Dict[str, object]] = {}
+    _CANONICAL_RETENTION_CLASS_SNAPSHOTS = MappingProxyType(
+        _RETENTION_CLASS_SNAPSHOT_STORE
+    )
+
+    def __init_subclass__(cls, **kwargs) -> None:
+        super().__init_subclass__(**kwargs)
+        if (
+            cls.__name__ not in BaseExecutionTimePredictor._CANONICAL_RETENTION_CLASS_NAMES
+            or cls.__dict__.get("supports_retained_stage_attention", False) is False
+        ):
+            return
+        own_marked = []
+        for name in BaseExecutionTimePredictor._RETENTION_CONTRACT_METHODS:
+            if name not in cls.__dict__:
+                continue
+            fn = cls.__dict__[name]
+            if (
+                getattr(fn, "_retained_stage_attention_owner_fn", None) is not fn
+                or "_retained_stage_attention_owner_cls" in fn.__dict__
+            ):
+                return
+            own_marked.append((name, fn))
+        if not own_marked:
+            return
+        resolved_methods = []
+        for name in BaseExecutionTimePredictor._RETENTION_CONTRACT_METHODS:
+            fn = getattr(cls, name, None)
+            if getattr(fn, "_retained_stage_attention_owner_fn", None) is not fn:
+                return
+            kwdefaults = (
+                dict(fn.__kwdefaults__) if fn.__kwdefaults__ is not None else None
+            )
+            resolved_methods.append(
+                (name, fn, fn.__code__, fn.__defaults__, kwdefaults, fn.__closure__)
+            )
+        for name, fn in own_marked:
+            fn._retained_stage_attention_owner_cls = cls
+            fn._retained_stage_attention_method_name = name
+        ancestor_owners = tuple(
+            anc
+            for anc in cls.__mro__[1:]
+            if anc in BaseExecutionTimePredictor._RETENTION_CLASS_SNAPSHOT_STORE
+        )
+        own_dict = tuple(
+            (attr, attr in cls.__dict__, cls.__dict__.get(attr))
+            for attr in BaseExecutionTimePredictor._RETENTION_CONTRACT_ATTRS
+        )
+        BaseExecutionTimePredictor._RETENTION_CLASS_SNAPSHOT_STORE[cls] = {
+            "mro_tail": cls.__mro__,
+            "owner_chain": (cls, *ancestor_owners),
+            "own_dict": own_dict,
+            "resolved_methods": tuple(resolved_methods),
+        }
 
     @staticmethod
     def _validate_stage_attention_bounds(

@@ -1448,3 +1448,161 @@ def test_functools_wraps_replacements_disable_retention_and_match_decode_event_t
         assert _can_retain_stage_attention(moe_pred, batch) is True
     finally:
         frontier_logger.setLevel(prev_level)
+
+
+def test_cross_class_and_cross_slot_canonical_method_swaps_disable_retention() -> None:
+    """Assigning an already-marked canonical method from another class or slot must disable retention."""
+    from unittest.mock import patch
+
+    from frontier.config import (
+        BaseModelConfig,
+        MetricsConfig,
+        RandomForrestExecutionTimePredictorConfig,
+        ReplicaConfig,
+        VllmV1SchedulerConfig,
+        global_vars,
+    )
+    from frontier.execution_time_predictor.random_forrest_execution_time_predictor import (
+        RandomForrestExecutionTimePredictor,
+    )
+
+    prev_mode = global_vars.get_simulation_mode()
+    prev_arch = global_vars.get_sys_arch()
+    global_vars.set_global_vars("online", "pd-disaggregation")
+    try:
+        role = ClusterType.DECODE
+        model = "Qwen3-30B-A3B-tiny"
+        replica_cfg = ReplicaConfig(
+            model_name=model,
+            attn_tensor_parallel_size=2,
+            moe_tensor_parallel_size=1,
+            moe_expert_parallel_size=2,
+        )
+        replica_cfg.model_config = BaseModelConfig.create_from_name(model)
+        replica_cfg.cluster_num_replicas = 1
+        cluster_cfg = SimpleNamespace(
+            prefill_replica_config=replica_cfg,
+            decode_replica_config=replica_cfg,
+            prefill_cluster_num_replicas=1,
+            decode_cluster_num_replicas=1,
+        )
+        pd_pred = RandomForrestExecutionTimePredictor(
+            RandomForrestExecutionTimePredictorConfig(enable_dummy_mode=True),
+            replica_cfg,
+            VllmV1SchedulerConfig(),
+            MetricsConfig(),
+            cluster_config=cluster_cfg,
+            cluster_type=role,
+            actual_replica_ids=[1],
+        )
+        assert isinstance(pd_pred, SklearnDisaggregationExecutionTimePredictor)
+        sched = SimpleNamespace(
+            _cluster_type=role,
+            get_replica_stage_scheduler=lambda *_a: SimpleNamespace(
+                _execution_time_predictor=pd_pred
+            ),
+        )
+
+        def _make_decode_batch() -> Batch:
+            req = Request(0.0, 8, 4, num_processed_tokens=8)
+            req._is_prefill_complete = True
+            return Batch(1, [req], [1], is_moe=True)
+
+        # Unmodified control: retention enabled, DecodeSyncEvent at 1.007 s
+        ctrl_batch = _make_decode_batch()
+        assert _can_retain_stage_attention(pd_pred, ctrl_batch) is True
+        ctrl_direct = pd_pred.predict_stage_execution_time(
+            ctrl_batch, 0, role, num_layers=1, layer_id=1, include_ffn=False
+        )
+        (ctrl_event,) = handle_decode_sync_collective(
+            sched,
+            1.0,
+            1,
+            0,
+            ctrl_batch.id,
+            "post_moe",
+            0,
+            None,
+            direct_batch=ctrl_batch,
+            owners_restored=True,
+            layer_advance_done=True,
+        )
+        assert ctrl_event.time == pytest.approx(1.007)
+        assert ctrl_event.time == pytest.approx(
+            1.0 + attention_delay_seconds(ctrl_direct)
+        )
+
+        # Replacing predict_stage_execution_time with canonical MoE parent implementation
+        # on either dynamic subclass type(pd_pred) OR canonical SklearnDisaggregationExecutionTimePredictor
+        # must disable retention and schedule DecodeSyncEvent at 1.008 s.
+        for target_cls in (type(pd_pred), SklearnDisaggregationExecutionTimePredictor):
+            with patch.object(
+                target_cls,
+                "predict_stage_execution_time",
+                SklearnMoEExecutionTimePredictor.predict_stage_execution_time,
+            ):
+                swapped_batch = _make_decode_batch()
+                assert _can_retain_stage_attention(pd_pred, swapped_batch) is False
+                expected_stage = pd_pred.predict_stage_execution_time(
+                    swapped_batch, 0, role, num_layers=1, layer_id=1, include_ffn=False
+                )
+                (swapped_event,) = handle_decode_sync_collective(
+                    sched,
+                    1.0,
+                    1,
+                    0,
+                    swapped_batch.id,
+                    "post_moe",
+                    0,
+                    None,
+                    direct_batch=swapped_batch,
+                    owners_restored=True,
+                    layer_advance_done=True,
+                )
+                assert swapped_event.time == pytest.approx(1.008)
+                assert swapped_event.time == pytest.approx(
+                    1.0 + attention_delay_seconds(expected_stage)
+                )
+
+        # Reverse swap (MoE <- PD), cross-slot swap, inherited-slot override on PD, and delattr on PD
+        moe_pred = _make_moe_predictor("Qwen3-30B-A3B-tiny", dummy_mode=True)
+        moe_batch = _make_decode_batch()
+        assert _can_retain_stage_attention(moe_pred, moe_batch) is True
+        with patch.object(
+            SklearnMoEExecutionTimePredictor,
+            "predict_stage_execution_time",
+            SklearnDisaggregationExecutionTimePredictor.predict_stage_execution_time,
+        ):
+            assert _can_retain_stage_attention(moe_pred, moe_batch) is False
+            assert _can_retain_stage_attention(pd_pred, moe_batch) is False
+        with patch.object(
+            SklearnMoEExecutionTimePredictor,
+            "predict_stage_execution_time",
+            SklearnMoEExecutionTimePredictor.predict_stage_attention_layer_execution_time,
+        ):
+            assert _can_retain_stage_attention(moe_pred, moe_batch) is False
+        with patch.object(
+            SklearnDisaggregationExecutionTimePredictor,
+            "assemble_stage_attention_execution_time",
+            SklearnMoEExecutionTimePredictor.assemble_stage_attention_execution_time,
+        ):
+            assert _can_retain_stage_attention(pd_pred, moe_batch) is False
+
+        orig_pd_fn = SklearnDisaggregationExecutionTimePredictor.__dict__[
+            "predict_stage_execution_time"
+        ]
+        delattr(
+            SklearnDisaggregationExecutionTimePredictor,
+            "predict_stage_execution_time",
+        )
+        try:
+            assert _can_retain_stage_attention(pd_pred, moe_batch) is False
+        finally:
+            setattr(
+                SklearnDisaggregationExecutionTimePredictor,
+                "predict_stage_execution_time",
+                orig_pd_fn,
+            )
+        assert _can_retain_stage_attention(pd_pred, moe_batch) is True
+    finally:
+        global_vars.set_global_vars(prev_mode, prev_arch)
