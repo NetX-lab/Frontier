@@ -4,6 +4,11 @@ import math
 from dataclasses import dataclass
 from typing import Any, Iterable
 
+from frontier.entities.stage_execution_time import StageExecutionTime
+
+
+_STAGE_ATTENTION_TIMINGS_ATTR = "_stage_attention_layer_timings_by_stage"
+
 
 @dataclass(frozen=True)
 class PrefillFinalTiming:
@@ -154,4 +159,156 @@ def prepare_decode_final_timing(
         total_time=(
             final_residual_time + pipeline_time + cpu_overhead + forward_launch_stall_time + draft_proposer_time
         ),
+    )
+
+
+def clear_stage_attention_timings(batch: Any, stage_id: int) -> None:
+    """Drop any retained per-layer attention timings for ``stage_id`` on ``batch``."""
+
+    by_stage = getattr(batch, _STAGE_ATTENTION_TIMINGS_ATTR, None)
+    if isinstance(by_stage, dict):
+        by_stage.pop(stage_id, None)
+
+
+def predict_and_record_stage_attention_layer(
+    predictor: Any,
+    batch: Any,
+    stage_id: int,
+    cluster_type: Any,
+    *,
+    layer_id: int,
+    stage_layer_start: int,
+    stage_num_layers: int,
+) -> Any:
+    """Predict one layer's attention scope and retain it for stage-end assembly."""
+
+    predict_layer = getattr(
+        predictor, "predict_stage_attention_layer_execution_time", None
+    )
+    if callable(predict_layer):
+        execution_time = predict_layer(
+            batch,
+            stage_id,
+            cluster_type,
+            layer_id=layer_id,
+            stage_layer_start=stage_layer_start,
+            stage_num_layers=stage_num_layers,
+        )
+    else:
+        execution_time = predictor.predict_stage_execution_time(
+            batch,
+            stage_id,
+            cluster_type=cluster_type,
+            num_layers=1,
+            layer_id=layer_id,
+            include_ffn=False,
+        )
+
+    by_stage = getattr(batch, _STAGE_ATTENTION_TIMINGS_ATTR, None)
+    if not isinstance(by_stage, dict):
+        by_stage = {}
+        setattr(batch, _STAGE_ATTENTION_TIMINGS_ATTR, by_stage)
+    if layer_id == stage_layer_start or not isinstance(by_stage.get(stage_id), dict):
+        stage_map = {}
+        by_stage[stage_id] = stage_map
+    else:
+        stage_map = by_stage[stage_id]
+    stage_map[layer_id] = execution_time
+    return execution_time
+
+
+def pop_stage_attention_timings(
+    batch: Any,
+    stage_id: int,
+    *,
+    stage_layer_start: int,
+    stage_num_layers: int,
+) -> list[StageExecutionTime] | None:
+    """Pop retained single-layer attention timings when the full stage was recorded."""
+
+    by_stage = getattr(batch, _STAGE_ATTENTION_TIMINGS_ATTR, None)
+    if not isinstance(by_stage, dict):
+        return None
+    stage_map = by_stage.pop(stage_id, None)
+    if not by_stage:
+        try:
+            delattr(batch, _STAGE_ATTENTION_TIMINGS_ATTR)
+        except AttributeError:
+            pass
+    if not isinstance(stage_map, dict) or len(stage_map) != stage_num_layers:
+        return None
+    ordered: list[StageExecutionTime] = []
+    for offset in range(stage_num_layers):
+        entry = stage_map.get(stage_layer_start + offset)
+        if not isinstance(entry, StageExecutionTime) or entry.num_layers != 1:
+            return None
+        ordered.append(entry)
+    return ordered
+
+
+def resolve_terminal_stage_attention_timing(
+    predictor: Any,
+    batch: Any,
+    stage_id: int,
+    cluster_type: Any,
+    *,
+    stage_layer_start: int,
+    stage_num_layers: int,
+    retained_layers: list[StageExecutionTime] | None,
+) -> Any:
+    """Resolve the terminal single-layer completion view without re-predicting layers."""
+
+    terminal_builder = getattr(
+        predictor, "terminal_stage_attention_execution_time", None
+    )
+    if retained_layers is not None and callable(terminal_builder):
+        return terminal_builder(
+            batch,
+            stage_id,
+            cluster_type,
+            stage_layer_start=stage_layer_start,
+            stage_num_layers=stage_num_layers,
+            layer_stages=retained_layers,
+        )
+    return predictor.predict_stage_execution_time(
+        batch,
+        stage_id,
+        cluster_type=cluster_type,
+        num_layers=1,
+        layer_id=stage_layer_start + stage_num_layers - 1,
+        include_ffn=False,
+    )
+
+
+def resolve_full_stage_attention_timing(
+    predictor: Any,
+    batch: Any,
+    stage_id: int,
+    cluster_type: Any,
+    *,
+    stage_layer_start: int,
+    stage_num_layers: int,
+    retained_layers: list[StageExecutionTime] | None,
+) -> Any:
+    """Assemble full-stage attention timing from retained layers or fall back cleanly."""
+
+    stage_assembler = getattr(
+        predictor, "assemble_stage_attention_execution_time", None
+    )
+    if retained_layers is not None and callable(stage_assembler):
+        return stage_assembler(
+            batch,
+            stage_id,
+            cluster_type,
+            stage_layer_start=stage_layer_start,
+            stage_num_layers=stage_num_layers,
+            layer_stages=retained_layers,
+        )
+    return predictor.predict_stage_execution_time(
+        batch,
+        stage_id,
+        cluster_type=cluster_type,
+        num_layers=stage_num_layers,
+        layer_id=stage_layer_start,
+        include_ffn=False,
     )

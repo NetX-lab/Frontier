@@ -547,12 +547,12 @@ move component projection, rounding and their tests to
 `frontier/metrics/stage_batch_ledger.py` first. Move row serialization and
 summary functions next. Leave event hooks and mutable state in `MetricsStore`.
 
-## Online MoE PDD pricing (PR #87, 2026-12-15)
+## Online MoE PDD pricing (PR #87, 2026-12-24)
 
-| Module | Before (`574dfcc84`) | After (`88525424c`) | Change |
+| Module | Before (`6bf5e3412`) | After | Change |
 | --- | ---: | ---: | --- |
 | `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 6,814 | 6,827 | Resolve dense attention roles once per predictor and avoid building disabled log records. |
-| `frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py` | 3,068 | 3,105 | Price repeated attention work in the existing layer loop, keeping first-layer charges separate. |
+| `frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py` | 3,068 | 3,121 | Expose `predict_stage_attention_layer_execution_time` so scheduler-managed forwards retain each layer's single-layer attention timing (charging stage-owned work once on `stage_layer_start`) and assemble stage completion views without re-predicting the stage's layers. |
 
 Role lookup belongs with the predictor that consumes it and uses the existing
 operator registry. For a later split, extract the trace formatting and its

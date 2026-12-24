@@ -1281,7 +1281,7 @@ def test_the_last_pipeline_stage_sends_nothing(stage_id, sends):
 
 
 @pytest.mark.parametrize("role", [ClusterType.PREFILL, ClusterType.DECODE])
-def test_pdd_attention_only_stage_keeps_owner_and_layer_ids(role, caplog):
+def test_pdd_attention_only_stage_keeps_owner_and_layer_ids_across_log_levels(role, caplog):
     predictor = _dummy_predictor(BaseModelConfig.create_from_name("Qwen3-30B-A3B-tiny"))
     predictor._cluster_type = role
     predictor._enable_dummy_mode = False
@@ -1307,7 +1307,7 @@ def test_pdd_attention_only_stage_keeps_owner_and_layer_ids(role, caplog):
     assert calls == [(1, True), (2, False), (3, False), (4, False)]
     calls.clear()
     actual = stage(logging.WARNING)
-    assert calls == [(1, True), (2, False)]
+    assert calls == [(1, True), (2, False), (3, False), (4, False)]
     assert actual.global_layer_ids == expected.global_layer_ids == (1, 2, 3, 4)
     assert actual.model_time_ms == expected.model_time_ms
     assert [layer.schedule_time for layer in actual.layer_execution_times] == [1.0, 0.0, 0.0, 0.0]

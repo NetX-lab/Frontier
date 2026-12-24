@@ -93,10 +93,10 @@ Warm each checkout's cache before timing. Add `--metrics_config_write_json_trace
 for a separate diagnostic run. Check 48 completed requests, 48 request rows,
 1,536 generated tokens, and 48 matching KV transfer starts and ends.
 
-For this model, the [PDD predictor](../../frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py)
-prices the first layer of an attention-only stage separately. The first layer
-owns stage overhead. When all layers have the same dense attention variant
-and communication, later layers can share one finalized prediction. Each
-layer retains its global ID and contributes to the total in order. INFO
-and DEBUG logging keep individual predictions for the per-layer records.
-Repeat the comparison without `FRONTIER_LOG_LEVEL` to measure default logging.
+During a layer-by-layer MoE stage forward pass, the scheduler predicts each
+executed layer's attention scope once (with stage-owned overhead and pipeline
+communication attached only to the stage's first layer) and retains those
+single-layer results to assemble the stage attention record at stage
+completion without re-predicting every layer. Predictor numerics and layer
+evaluation counts are invariant across log levels; repeat the comparison
+without `FRONTIER_LOG_LEVEL` when measuring default logging overhead.
