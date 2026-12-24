@@ -46,9 +46,32 @@ def test_ep_lane_matches_full_request_snapshots(monkeypatch, ep_id):
     assert lane.request_execution_signatures == reference.request_execution_signatures
     assert lane.request_mutation_signatures == reference.request_mutation_signatures
     assert lane.thinking_round_start_times == reference.thinking_round_start_times
+    assert lane.completed_requests == []
+    assert lane.all_requests_completed is False
+    assert lane.preempted_requests == []
+    assert lane.all_requests_started_decode_and_not_completed is False
+    assert lane.af_inflight_layer_count == 0
     for row, request in zip(lane.requests, reference.requests):
-        assert not isinstance(row, Request)
+        assert isinstance(row, Request)
+        assert "_scheduled_at" not in row.__dict__
+        assert "_is_waiting" not in row.__dict__
         assert row.num_prefill_tokens == request.num_prefill_tokens
         assert row.num_decode_tokens == request.num_decode_tokens
         assert row.num_processed_tokens == request.num_processed_tokens
         assert row.completed_layer_count == request.completed_layer_count
+
+
+def test_request_lazy_lifecycle_containers_stay_isolated_per_instance():
+    first = Request(0.0, 8, 4)
+    second = Request(0.0, 16, 4)
+
+    assert "_cluster_arrival_times" not in first.__dict__
+    assert "_thinking_round_plans" not in first.__dict__
+    assert len(first.thinking_round_plans) == 1
+    assert first.thinking_round_plans[0].num_prefill_tokens == 8
+
+    first.on_enter_waiting_queue(1.5, ClusterType.PREFILL)
+    assert first._is_waiting[ClusterType.PREFILL] is True
+    assert second._is_waiting[ClusterType.PREFILL] is False
+    assert first._cluster_arrival_times[ClusterType.PREFILL] == [1.5]
+    assert second._cluster_arrival_times[ClusterType.PREFILL] == []

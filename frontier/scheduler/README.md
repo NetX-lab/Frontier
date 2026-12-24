@@ -8,10 +8,10 @@ materializes the routed work and computes when the next stage can run.
 ## Sharing predictions within one wave
 
 [Lane batches](utils/batch_builders.py) represent each local expert with a
-read-only row. It carries the token count and consumes a request ID, including
-when the count is zero, so later IDs and trace references stay aligned. These
-rows only supply prediction, batch snapshots and reporting. They never enter
-the request lifecycle. Scheduled PD-AF FFN batches still use full requests.
+synthetic `Request(0.0, 0, num_tokens)`. Each row carries the expert's token
+count and consumes a request ID, including when the count is zero, so later
+IDs, `Batch` properties and trace references stay aligned while lazy
+per-cluster lifecycle tables on `Request` remain unallocated until scheduled.
 
 [Lane prediction](utils/expert_parallel.py) keeps a separate lane for every
 participant, including lanes with zero routed tokens. Within the same ordinary
