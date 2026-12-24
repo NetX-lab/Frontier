@@ -270,6 +270,82 @@ class GhostRealizer:
         st.emitted_tokens = next_pos
         return self._draw_non_eos_token(st)
 
+    def steps_until_possible_stop(
+        self,
+        req_id: str,
+        max_lookahead: int,
+        *,
+        req_max_tokens: Optional[int] = None,
+    ) -> int:
+        """Exact side-effect-free horizon K >= 1 guaranteed free of EOS/tool_call stops.
+
+        If step +1 could stop, returns 1 so the caller runs K=1 normally.
+        If step +m is the earliest possible stop, returns max(1, m - 1).
+        """
+        if max_lookahead <= 1 or self.semantic_hook is not None:
+            return 1
+        st = self._reqs.get(req_id)
+        if st is None:
+            return 1
+        cfg = self.stopping_config
+        emitted = st.emitted_tokens
+        limit = int(max_lookahead)
+        if req_max_tokens is not None:
+            rem_req = int(req_max_tokens) - emitted - 1
+            if rem_req <= 1:
+                return 1
+            if rem_req < limit:
+                limit = rem_req
+
+        if cfg.mode == "trace":
+            if not st.ignore_eos and st.target_output_len is not None:
+                rem_tgt = int(st.target_output_len) - emitted - 1
+                if rem_tgt <= 1:
+                    return 1
+                if rem_tgt < limit:
+                    limit = rem_tgt
+            return limit
+
+        # Tier-1 stochastic stopping hazard: peek deterministically using stateless fast_uniform.
+        if st.ignore_eos:
+            return limit
+        rem_max = int(cfg.max_tokens) - emitted - 1
+        if rem_max <= 1:
+            return 1
+        if rem_max < limit:
+            limit = rem_max
+
+        stop_thresh = cfg.hazard_rate + (
+            cfg.tool_call_prob if (cfg.tool_call_token_id is not None and cfg.tool_call_prob > 0.0) else 0.0
+        )
+        min_tok = int(cfg.min_tokens)
+        fast_u = self.crn.fast_uniform
+        for s in range(1, limit + 1):
+            pos = emitted + s
+            if pos >= min_tok and fast_u("eos", req_id, pos) < stop_thresh:
+                return max(1, s - 1)
+        return limit
+
+    def sample_non_eos_tokens_batch(self, req_id: str, count: int) -> List[int]:
+        """Emit `count` non-EOS tokens bit-for-bit identical to `sample_next_token`."""
+        st = self._reqs[req_id]
+        span = self._tok_span
+        tok_min = self._tok_min
+        eos_id = st.eos_token_id
+        base_hash = st.base_tok_hash
+        idx = st.token_counter
+        out: List[int] = [0] * count
+        mix = _mix64
+        for s in range(count):
+            h = mix(base_hash ^ mix(idx + s))
+            tok = tok_min + (h % span)
+            if tok == eos_id:
+                tok = tok_min + ((h + 1) % span)
+            out[s] = tok
+        st.token_counter = idx + count
+        st.emitted_tokens += count
+        return out
+
     # ------------------------------------------------------------------
     # Op 2: Speculative Decoding / MTP Acceptance
     # ------------------------------------------------------------------
