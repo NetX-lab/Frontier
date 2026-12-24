@@ -75,3 +75,10 @@ def test_request_lazy_lifecycle_containers_stay_isolated_per_instance():
     assert second._is_waiting[ClusterType.PREFILL] is False
     assert first._cluster_arrival_times[ClusterType.PREFILL] == [1.5]
     assert second._cluster_arrival_times[ClusterType.PREFILL] == []
+
+
+def test_invalid_request_thinking_config_does_not_advance_request_id():
+    before = Request._id
+    with pytest.raises(ValueError):
+        Request(0.0, 8, 4, thinking_depth=0)
+    assert Request._id == before

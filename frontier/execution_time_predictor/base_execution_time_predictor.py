@@ -591,6 +591,8 @@ class BaseExecutionTimePredictor(ABC):
         """
         pass
 
+    supports_retained_stage_attention: bool = False
+
     @staticmethod
     def _validate_stage_attention_bounds(
         stage_layer_start: int,
@@ -639,84 +641,3 @@ class BaseExecutionTimePredictor(ABC):
                     f"global_layer_ids={stage_timing.global_layer_ids}, "
                     f"expected ({expected_layer_id},)"
                 )
-
-    def predict_stage_attention_layer_execution_time(
-        self,
-        batch: Batch,
-        stage_id: int,
-        cluster_type: ClusterType,
-        *,
-        layer_id: int,
-        stage_layer_start: int,
-        stage_num_layers: int,
-    ) -> StageExecutionTime:
-        """Predict single-layer attention timing within an active stage forward."""
-        self._validate_stage_attention_bounds(
-            stage_layer_start, stage_num_layers, layer_id=layer_id
-        )
-        return self.predict_stage_execution_time(
-            batch,
-            stage_id,
-            cluster_type,
-            num_layers=1,
-            layer_id=layer_id,
-            include_ffn=False,
-        )
-
-    def assemble_stage_attention_execution_time(
-        self,
-        batch: Batch,
-        stage_id: int,
-        cluster_type: ClusterType,
-        *,
-        stage_layer_start: int,
-        stage_num_layers: int,
-        layer_stages: Sequence[StageExecutionTime],
-    ) -> StageExecutionTime:
-        """Assemble full-stage attention timing from retained single-layer timings."""
-        del batch, stage_id, cluster_type
-        self._validate_stage_attention_layers(
-            layer_stages,
-            stage_layer_start=stage_layer_start,
-            stage_num_layers=stage_num_layers,
-        )
-        if stage_num_layers == 1:
-            return layer_stages[0]
-        layers = [entry.layer_execution_times[0] for entry in layer_stages]
-        assembled = self._assemble_stage(layers, first_layer_id=stage_layer_start)
-        first_owner = layer_stages[0].stage_execution_time
-        if first_owner is not layer_stages[0].layer_execution_times[0]:
-            return StageExecutionTime(
-                assembled.layer_execution_times,
-                stage_execution_time=first_owner,
-            )
-        return assembled
-
-    def terminal_stage_attention_execution_time(
-        self,
-        batch: Batch,
-        stage_id: int,
-        cluster_type: ClusterType,
-        *,
-        stage_layer_start: int,
-        stage_num_layers: int,
-        layer_stages: Sequence[StageExecutionTime],
-    ) -> StageExecutionTime:
-        """Return the terminal single-layer completion view with stage-owned work."""
-        del batch, stage_id, cluster_type
-        self._validate_stage_attention_layers(
-            layer_stages,
-            stage_layer_start=stage_layer_start,
-            stage_num_layers=stage_num_layers,
-        )
-        if stage_num_layers == 1:
-            return layer_stages[0]
-        first_layer = layer_stages[0].layer_execution_times[0]
-        last_layer = layer_stages[-1].layer_execution_times[0]
-        if (
-            layer_stages[0].stage_execution_time is first_layer
-            and first_layer.get_single_layer_block_time()
-            == last_layer.get_single_layer_block_time()
-        ):
-            return layer_stages[0]
-        return StageExecutionTime([last_layer], stage_execution_time=first_layer)

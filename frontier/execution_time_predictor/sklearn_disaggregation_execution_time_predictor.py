@@ -1445,6 +1445,13 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
         ]
         return self._assemble_stage(layers, first_layer_id=layer_id)
 
+    @property
+    def supports_retained_stage_attention(self) -> bool:
+        return bool(
+            getattr(self, "_model_config", None) is not None
+            and self._model_config.is_moe
+        )
+
     def predict_stage_attention_layer_execution_time(
         self,
         batch: Batch,
@@ -1455,6 +1462,12 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
         stage_layer_start: int,
         stage_num_layers: int,
     ) -> StageExecutionTime:
+        if not self.supports_retained_stage_attention:
+            raise ValueError("Stage-attention retention requires an MoE model")
+        if getattr(batch, "spec_decode_metadata", None) is not None:
+            raise ValueError(
+                "Stage-attention retention is unsupported when batch.spec_decode_metadata is set"
+            )
         self._validate_stage_attention_bounds(
             stage_layer_start, stage_num_layers, layer_id=layer_id
         )
@@ -1472,18 +1485,6 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
                 layer_id=layer_id,
                 stage_layer_start=stage_layer_start,
                 stage_num_layers=stage_num_layers,
-            )
-        if (
-            not self._model_config.is_moe
-            and self._model_config.get_num_gdn_layers() == 0
-        ):
-            return self.predict_stage_execution_time(
-                batch,
-                stage_id,
-                cluster_type,
-                num_layers=1,
-                layer_id=layer_id,
-                include_ffn=False,
             )
         layer = self._predict_layer_with_kernel_gap(
             self._predict_disaggregated_layer_execution_time,

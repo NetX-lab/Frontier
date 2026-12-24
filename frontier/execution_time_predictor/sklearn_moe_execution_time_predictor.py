@@ -1616,10 +1616,14 @@ class SklearnMoEExecutionTimePredictor(
             include_attention=include_attention, scopes=scopes,
         )
 
+    supports_retained_stage_attention = True
+
     def predict_stage_attention_layer_execution_time(
         self, batch: Batch, stage_id: int, cluster_type: ClusterType, *,
         layer_id: int, stage_layer_start: int, stage_num_layers: int,
     ) -> StageExecutionTime:
+        if getattr(batch, "spec_decode_metadata", None) is not None:
+            raise ValueError("Stage-attention retention is unsupported when batch.spec_decode_metadata is set")
         self._validate_stage_attention_bounds(stage_layer_start, stage_num_layers, layer_id=layer_id)
         include_stage_owned = layer_id == stage_layer_start
         if include_stage_owned:
@@ -1649,31 +1653,39 @@ class SklearnMoEExecutionTimePredictor(
         if stage_num_layers == 1:
             return layer_stages[0]
         layers = [entry.layer_execution_times[0] for entry in layer_stages]
+        owner_base = (
+            layer_stages[0].stage_execution_time
+            if (
+                layer_stages[0].stage_execution_time is not layers[0]
+                and self._model_config.get_layer_attention_spec(stage_layer_start).family_id
+                != STEP5_ATTENTION_FAMILY.family_id
+            )
+            else None
+        )
         return self._apply_step5_stage_scopes(
-            batch, layers, first_layer_id=stage_layer_start, num_layers=stage_num_layers, include_attention=True,
+            batch, layers, first_layer_id=stage_layer_start, num_layers=stage_num_layers,
+            include_attention=True, owner_base=owner_base,
         )
 
     def terminal_stage_attention_execution_time(
         self, batch: Batch, stage_id: int, cluster_type: ClusterType, *,
         stage_layer_start: int, stage_num_layers: int, layer_stages,
     ) -> StageExecutionTime:
+        del stage_id, cluster_type
         self._validate_stage_attention_layers(
             layer_stages, stage_layer_start=stage_layer_start, stage_num_layers=stage_num_layers,
         )
         if stage_num_layers == 1:
             return layer_stages[0]
         last_layer_id = stage_layer_start + stage_num_layers - 1
+        last_layer = layer_stages[-1].layer_execution_times[0]
         if self._model_config.get_layer_attention_spec(last_layer_id).family_id == STEP5_ATTENTION_FAMILY.family_id:
             return self._apply_step5_stage_scopes(
-                batch, [layer_stages[-1].layer_execution_times[0]],
+                batch, [last_layer],
                 first_layer_id=last_layer_id, num_layers=1, include_attention=True,
                 owner_base=layer_stages[0].layer_execution_times[0],
             )
-        return super().terminal_stage_attention_execution_time(
-            batch, stage_id, cluster_type,
-            stage_layer_start=stage_layer_start, stage_num_layers=stage_num_layers,
-            layer_stages=layer_stages,
-        )
+        return StageExecutionTime([last_layer], stage_execution_time=layer_stages[0].stage_execution_time)
 
     def _predict_moe_layer_execution_time(
         self,

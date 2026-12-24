@@ -162,6 +162,57 @@ def prepare_decode_final_timing(
     )
 
 
+_RETENTION_REQUIRED_METHODS = (
+    "predict_stage_attention_layer_execution_time",
+    "assemble_stage_attention_execution_time",
+    "terminal_stage_attention_execution_time",
+)
+
+
+def _can_retain_stage_attention(predictor: Any, batch: Any) -> bool:
+    """Return whether ``predictor`` explicitly implements stage-attention retention for ``batch``.
+
+    Batches carrying ``spec_decode_metadata`` bypass retention so stage-owned
+    MTP replay allocates the exact baseline sequence of synthetic ``Batch`` IDs
+    and ``[OP-TRACE][SPEC_DECODE]`` records. Predictors participate only when
+    their most-derived ``predict_stage_execution_time`` implementation also owns
+    the retained per-layer contract, keeping ``unittest.mock.Mock`` instances,
+    monkey-patched ``predict_stage_execution_time`` callables, and custom
+    predictor subclasses on the original ``predict_stage_execution_time`` path.
+    """
+
+    if getattr(batch, "spec_decode_metadata", None) is not None:
+        return False
+    if (
+        isinstance(predictor, type)
+        or getattr(predictor, "supports_retained_stage_attention", False) is not True
+    ):
+        return False
+    predictor_cls = type(predictor)
+    instance_dict = getattr(predictor, "__dict__", None)
+    if (
+        isinstance(instance_dict, dict)
+        and "predict_stage_execution_time" in instance_dict
+        and not all(name in instance_dict for name in _RETENTION_REQUIRED_METHODS)
+    ):
+        return False
+    seen_layer_method = False
+    for cls in predictor_cls.__mro__:
+        cls_dict = cls.__dict__
+        if "predict_stage_attention_layer_execution_time" in cls_dict:
+            seen_layer_method = True
+        if "predict_stage_execution_time" in cls_dict:
+            if not seen_layer_method:
+                return False
+            break
+    else:
+        return False
+    return all(
+        any(name in cls.__dict__ for cls in predictor_cls.__mro__)
+        for name in _RETENTION_REQUIRED_METHODS
+    )
+
+
 def clear_stage_attention_timings(batch: Any, stage_id: int) -> None:
     """Drop any retained per-layer attention timings for ``stage_id`` on ``batch``."""
 
@@ -180,22 +231,11 @@ def predict_and_record_stage_attention_layer(
     stage_layer_start: int,
     stage_num_layers: int,
 ) -> Any:
-    """Predict one layer's attention scope and retain it for stage-end assembly."""
+    """Predict one layer's attention scope and retain it when supported."""
 
-    predict_layer = getattr(
-        predictor, "predict_stage_attention_layer_execution_time", None
-    )
-    if callable(predict_layer):
-        execution_time = predict_layer(
-            batch,
-            stage_id,
-            cluster_type,
-            layer_id=layer_id,
-            stage_layer_start=stage_layer_start,
-            stage_num_layers=stage_num_layers,
-        )
-    else:
-        execution_time = predictor.predict_stage_execution_time(
+    if not _can_retain_stage_attention(predictor, batch):
+        clear_stage_attention_timings(batch, stage_id)
+        return predictor.predict_stage_execution_time(
             batch,
             stage_id,
             cluster_type=cluster_type,
@@ -203,6 +243,15 @@ def predict_and_record_stage_attention_layer(
             layer_id=layer_id,
             include_ffn=False,
         )
+
+    execution_time = predictor.predict_stage_attention_layer_execution_time(
+        batch,
+        stage_id,
+        cluster_type,
+        layer_id=layer_id,
+        stage_layer_start=stage_layer_start,
+        stage_num_layers=stage_num_layers,
+    )
 
     by_stage = getattr(batch, _STAGE_ATTENTION_TIMINGS_ATTR, None)
     if not isinstance(by_stage, dict):
@@ -258,11 +307,8 @@ def resolve_terminal_stage_attention_timing(
 ) -> Any:
     """Resolve the terminal single-layer completion view without re-predicting layers."""
 
-    terminal_builder = getattr(
-        predictor, "terminal_stage_attention_execution_time", None
-    )
-    if retained_layers is not None and callable(terminal_builder):
-        return terminal_builder(
+    if retained_layers is not None and _can_retain_stage_attention(predictor, batch):
+        return predictor.terminal_stage_attention_execution_time(
             batch,
             stage_id,
             cluster_type,
@@ -292,11 +338,8 @@ def resolve_full_stage_attention_timing(
 ) -> Any:
     """Assemble full-stage attention timing from retained layers or fall back cleanly."""
 
-    stage_assembler = getattr(
-        predictor, "assemble_stage_attention_execution_time", None
-    )
-    if retained_layers is not None and callable(stage_assembler):
-        return stage_assembler(
+    if retained_layers is not None and _can_retain_stage_attention(predictor, batch):
+        return predictor.assemble_stage_attention_execution_time(
             batch,
             stage_id,
             cluster_type,

@@ -160,8 +160,6 @@ class Request(BaseEntity):
         tool_call_latency: float = 0.001,
         thinking_round_plans: Optional[Sequence[RequestRoundPlan]] = None,
     ):
-        self._id = Request.generate_id()
-        self._arrived_at = arrived_at
         if thinking_round_plans is None and thinking_depth == 1:
             self._user_facing_num_prefill_tokens = num_prefill_tokens
             self._user_facing_num_decode_tokens = num_decode_tokens
@@ -184,6 +182,8 @@ class Request(BaseEntity):
             self._num_prefill_tokens = first_prefill
             self._prefill_compute_target = first_prefill
             self._num_decode_tokens = resolved_round_plans[0].num_decode_tokens
+        self._id = Request.generate_id()
+        self._arrived_at = arrived_at
 
         if num_processed_tokens:
             self._num_processed_tokens = num_processed_tokens
