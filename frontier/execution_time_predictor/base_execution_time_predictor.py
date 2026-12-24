@@ -641,3 +641,9 @@ class BaseExecutionTimePredictor(ABC):
                     f"global_layer_ids={stage_timing.global_layer_ids}, "
                     f"expected ({expected_layer_id},)"
                 )
+
+
+def mark_retained_stage_attention_method(method):
+    """Tag a canonical predictor method that owns the retained stage-attention contract."""
+    method._owns_retained_stage_attention = True
+    return method

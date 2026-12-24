@@ -21,6 +21,9 @@ from frontier.entities.time_components import (
     MoEOperatorTimes,
     MoETime,
 )
+from frontier.execution_time_predictor.base_execution_time_predictor import (
+    mark_retained_stage_attention_method,
+)
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
 )
@@ -1589,6 +1592,7 @@ class SklearnMoEExecutionTimePredictor(
             return StageExecutionTime(assembled.layer_execution_times, stage_execution_time=owner_base)
         return assembled
 
+    @mark_retained_stage_attention_method
     def predict_stage_execution_time(
         self, batch: Batch, stage_id: int, cluster_type: ClusterType,
         num_layers: int = 1, layer_id: int = 0,
@@ -1618,6 +1622,7 @@ class SklearnMoEExecutionTimePredictor(
 
     supports_retained_stage_attention = True
 
+    @mark_retained_stage_attention_method
     def predict_stage_attention_layer_execution_time(
         self, batch: Batch, stage_id: int, cluster_type: ClusterType, *,
         layer_id: int, stage_layer_start: int, stage_num_layers: int,
@@ -1642,6 +1647,7 @@ class SklearnMoEExecutionTimePredictor(
             )
         return self._assemble_stage([layer], first_layer_id=layer_id)
 
+    @mark_retained_stage_attention_method
     def assemble_stage_attention_execution_time(
         self, batch: Batch, stage_id: int, cluster_type: ClusterType, *,
         stage_layer_start: int, stage_num_layers: int, layer_stages,
@@ -1667,6 +1673,7 @@ class SklearnMoEExecutionTimePredictor(
             include_attention=True, owner_base=owner_base,
         )
 
+    @mark_retained_stage_attention_method
     def terminal_stage_attention_execution_time(
         self, batch: Batch, stage_id: int, cluster_type: ClusterType, *,
         stage_layer_start: int, stage_num_layers: int, layer_stages,

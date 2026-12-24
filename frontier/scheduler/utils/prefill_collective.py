@@ -123,6 +123,7 @@ def handle_prefill_sync_collective(
                 layer_id=next_layer_id,
                 stage_layer_start=stage_layer_start,
                 stage_num_layers=num_layers,
+                cluster_type_as_keyword=True,
             )
             attention_time_ms = next_layer_execution_time.get_single_layer_attention_scope_time()
             total_time_to_next_sync = attention_delay_seconds(next_layer_execution_time)
@@ -202,6 +203,7 @@ def handle_prefill_sync_collective(
                 stage_layer_start=stage_layer_start,
                 stage_num_layers=num_layers,
                 retained_layers=retained_layers,
+                cluster_type_as_keyword=True,
             )
             if not hasattr(batch, "_prefill_stage_start_time"):
                 raise ValueError(
@@ -258,6 +260,7 @@ def handle_prefill_sync_collective(
                     stage_layer_start=stage_layer_start,
                     stage_num_layers=num_layers,
                     retained_layers=retained_layers,
+                    cluster_type_as_keyword=True,
                 )
                 corrected_execution_time = scheduler._create_prefill_corrected_execution_time_for_metrics(
                     batch,

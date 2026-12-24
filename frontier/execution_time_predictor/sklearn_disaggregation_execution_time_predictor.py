@@ -27,6 +27,7 @@ from frontier.entities.time_components import (
     CommunicationOperatorTimes,
     OverheadTime,
 )
+from frontier.execution_time_predictor.base_execution_time_predictor import mark_retained_stage_attention_method
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import (
     SklearnMoEExecutionTimePredictor,
 )
@@ -1384,6 +1385,7 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
             **self._get_zero_moe_params(),
         )
 
+    @mark_retained_stage_attention_method
     def predict_stage_execution_time(
         self,
         batch: Batch,
@@ -1452,6 +1454,7 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
             and self._model_config.is_moe
         )
 
+    @mark_retained_stage_attention_method
     def predict_stage_attention_layer_execution_time(
         self,
         batch: Batch,

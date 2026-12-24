@@ -552,7 +552,7 @@ summary functions next. Leave event hooks and mutable state in `MetricsStore`.
 | Module | Before (`6bf5e3412`) | After | Change |
 | --- | ---: | ---: | --- |
 | `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 6,814 | 6,827 | Resolve dense attention roles once per predictor and avoid building disabled log records. |
-| `frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py` | 3,068 | 3,122 | Expose MoE-gated `supports_retained_stage_attention` and `predict_stage_attention_layer_execution_time` so scheduler-managed non-speculative MoE forwards retain each layer's single-layer attention timing (charging stage-owned work once on `stage_layer_start`) and assemble stage completion views without re-predicting the stage's layers. |
+| `frontier/execution_time_predictor/sklearn_disaggregation_execution_time_predictor.py` | 3,068 | 3,125 | Expose MoE-gated `supports_retained_stage_attention` and marked `predict_stage_attention_layer_execution_time` so scheduler-managed non-speculative MoE forwards retain each layer's single-layer attention timing (charging stage-owned work once on `stage_layer_start`) and assemble stage completion views without re-predicting the stage's layers. |
 
 Role lookup belongs with the predictor that consumes it and uses the existing
 operator registry. For a later split, extract the trace formatting and its

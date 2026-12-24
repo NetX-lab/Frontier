@@ -162,11 +162,17 @@ def prepare_decode_final_timing(
     )
 
 
-_RETENTION_REQUIRED_METHODS = (
+_RETENTION_CHECKED_METHODS = (
+    "predict_stage_execution_time",
     "predict_stage_attention_layer_execution_time",
     "assemble_stage_attention_execution_time",
     "terminal_stage_attention_execution_time",
 )
+
+
+def _is_marked_retention_method(method: Any) -> bool:
+    raw_fn = getattr(method, "__func__", method)
+    return getattr(raw_fn, "_owns_retained_stage_attention", False) is True
 
 
 def _can_retain_stage_attention(predictor: Any, batch: Any) -> bool:
@@ -175,10 +181,11 @@ def _can_retain_stage_attention(predictor: Any, batch: Any) -> bool:
     Batches carrying ``spec_decode_metadata`` bypass retention so stage-owned
     MTP replay allocates the exact baseline sequence of synthetic ``Batch`` IDs
     and ``[OP-TRACE][SPEC_DECODE]`` records. Predictors participate only when
-    their most-derived ``predict_stage_execution_time`` implementation also owns
-    the retained per-layer contract, keeping ``unittest.mock.Mock`` instances,
-    monkey-patched ``predict_stage_execution_time`` callables, and custom
-    predictor subclasses on the original ``predict_stage_execution_time`` path.
+    every active stage-prediction and retention method resolves to a canonical
+    marked implementation, keeping ``unittest.mock.Mock`` instances, instance-
+    or class-level monkey-patches of ``predict_stage_execution_time``, and
+    custom predictor subclasses on the original ``predict_stage_execution_time``
+    path.
     """
 
     if getattr(batch, "spec_decode_metadata", None) is not None:
@@ -188,28 +195,49 @@ def _can_retain_stage_attention(predictor: Any, batch: Any) -> bool:
         or getattr(predictor, "supports_retained_stage_attention", False) is not True
     ):
         return False
-    predictor_cls = type(predictor)
-    instance_dict = getattr(predictor, "__dict__", None)
-    if (
-        isinstance(instance_dict, dict)
-        and "predict_stage_execution_time" in instance_dict
-        and not all(name in instance_dict for name in _RETENTION_REQUIRED_METHODS)
+    if not all(
+        _is_marked_retention_method(getattr(predictor, name, None))
+        for name in _RETENTION_CHECKED_METHODS
     ):
         return False
-    seen_layer_method = False
-    for cls in predictor_cls.__mro__:
+    for cls in type(predictor).__mro__:
         cls_dict = cls.__dict__
-        if "predict_stage_attention_layer_execution_time" in cls_dict:
-            seen_layer_method = True
-        if "predict_stage_execution_time" in cls_dict:
-            if not seen_layer_method:
-                return False
-            break
-    else:
-        return False
-    return all(
-        any(name in cls.__dict__ for cls in predictor_cls.__mro__)
-        for name in _RETENTION_REQUIRED_METHODS
+        if (
+            "supports_retained_stage_attention" in cls_dict
+            and cls_dict["supports_retained_stage_attention"] is not False
+        ):
+            for name in _RETENTION_CHECKED_METHODS:
+                if name in cls_dict and not _is_marked_retention_method(cls_dict[name]):
+                    return False
+    return True
+
+
+def _invoke_stage_execution_time_fallback(
+    predictor: Any,
+    batch: Any,
+    stage_id: int,
+    cluster_type: Any,
+    *,
+    num_layers: int,
+    layer_id: int,
+    cluster_type_as_keyword: bool,
+) -> Any:
+    if cluster_type_as_keyword:
+        return predictor.predict_stage_execution_time(
+            batch,
+            stage_id,
+            cluster_type=cluster_type,
+            num_layers=num_layers,
+            layer_id=layer_id,
+            include_ffn=False,
+        )
+    return predictor.predict_stage_execution_time(
+        batch,
+        stage_id,
+        cluster_type,
+        num_layers=num_layers,
+        layer_id=layer_id,
+        include_ffn=False,
     )
 
 
@@ -230,18 +258,20 @@ def predict_and_record_stage_attention_layer(
     layer_id: int,
     stage_layer_start: int,
     stage_num_layers: int,
+    cluster_type_as_keyword: bool = False,
 ) -> Any:
     """Predict one layer's attention scope and retain it when supported."""
 
     if not _can_retain_stage_attention(predictor, batch):
         clear_stage_attention_timings(batch, stage_id)
-        return predictor.predict_stage_execution_time(
+        return _invoke_stage_execution_time_fallback(
+            predictor,
             batch,
             stage_id,
-            cluster_type=cluster_type,
+            cluster_type,
             num_layers=1,
             layer_id=layer_id,
-            include_ffn=False,
+            cluster_type_as_keyword=cluster_type_as_keyword,
         )
 
     execution_time = predictor.predict_stage_attention_layer_execution_time(
@@ -304,6 +334,7 @@ def resolve_terminal_stage_attention_timing(
     stage_layer_start: int,
     stage_num_layers: int,
     retained_layers: list[StageExecutionTime] | None,
+    cluster_type_as_keyword: bool = False,
 ) -> Any:
     """Resolve the terminal single-layer completion view without re-predicting layers."""
 
@@ -316,13 +347,14 @@ def resolve_terminal_stage_attention_timing(
             stage_num_layers=stage_num_layers,
             layer_stages=retained_layers,
         )
-    return predictor.predict_stage_execution_time(
+    return _invoke_stage_execution_time_fallback(
+        predictor,
         batch,
         stage_id,
-        cluster_type=cluster_type,
+        cluster_type,
         num_layers=1,
         layer_id=stage_layer_start + stage_num_layers - 1,
-        include_ffn=False,
+        cluster_type_as_keyword=cluster_type_as_keyword,
     )
 
 
@@ -335,6 +367,7 @@ def resolve_full_stage_attention_timing(
     stage_layer_start: int,
     stage_num_layers: int,
     retained_layers: list[StageExecutionTime] | None,
+    cluster_type_as_keyword: bool = False,
 ) -> Any:
     """Assemble full-stage attention timing from retained layers or fall back cleanly."""
 
@@ -347,11 +380,12 @@ def resolve_full_stage_attention_timing(
             stage_num_layers=stage_num_layers,
             layer_stages=retained_layers,
         )
-    return predictor.predict_stage_execution_time(
+    return _invoke_stage_execution_time_fallback(
+        predictor,
         batch,
         stage_id,
-        cluster_type=cluster_type,
+        cluster_type,
         num_layers=stage_num_layers,
         layer_id=stage_layer_start,
-        include_ffn=False,
+        cluster_type_as_keyword=cluster_type_as_keyword,
     )

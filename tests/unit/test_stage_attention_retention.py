@@ -1097,3 +1097,223 @@ def test_custom_predictors_and_mocks_preserve_terminal_ownership_and_original_ap
 
     moe_predictor.predict_stage_execution_time = lambda *_a, **_kw: retained_equal[0]
     assert _can_retain_stage_attention(moe_predictor, batch) is False
+
+
+def test_class_level_patches_and_fallback_calling_conventions_match_baseline() -> None:
+    """Class-level patch.object replacements and positional-only/keyword-only custom predictors work cleanly."""
+    from unittest.mock import Mock, patch
+
+    req = Request(0.0, 8, 4)
+    req._is_prefill_complete = True
+    req._num_processed_tokens = 8
+    batch = Batch(0, [req], [1], is_moe=True)
+
+    # 1. Class-level patch.object on SklearnMoEExecutionTimePredictor is honored by decode sync
+    moe_predictor = _make_moe_predictor("Qwen3-30B-A3B-tiny", dummy_mode=True)
+    moe_predictor._num_layers_per_pipeline_stage = 2
+    orig_moe_predict = SklearnMoEExecutionTimePredictor.predict_stage_execution_time
+    patched_calls: list[tuple[int, int]] = []
+
+    def _scaled_moe_predict(self, b, s, c, num_layers=1, layer_id=0, **kw):
+        patched_calls.append((layer_id, num_layers))
+        orig_dummy = self._dummy_execution_time
+        self._dummy_execution_time = orig_dummy * 2.0
+        try:
+            return orig_moe_predict(
+                self, b, s, c, num_layers=num_layers, layer_id=layer_id, **kw
+            )
+        finally:
+            self._dummy_execution_time = orig_dummy
+
+    unpatched_first = predict_and_record_stage_attention_layer(
+        moe_predictor,
+        batch,
+        0,
+        ClusterType.MONOLITHIC,
+        layer_id=0,
+        stage_layer_start=0,
+        stage_num_layers=2,
+    )
+    unpatched_delay = attention_delay_seconds(unpatched_first)
+
+    with patch.object(
+        SklearnMoEExecutionTimePredictor,
+        "predict_stage_execution_time",
+        _scaled_moe_predict,
+    ):
+        assert _can_retain_stage_attention(moe_predictor, batch) is False
+        patched_first = predict_and_record_stage_attention_layer(
+            moe_predictor,
+            batch,
+            0,
+            ClusterType.MONOLITHIC,
+            layer_id=0,
+            stage_layer_start=0,
+            stage_num_layers=2,
+        )
+        assert attention_delay_seconds(patched_first) == pytest.approx(
+            unpatched_delay * 2.0
+        )
+        batch._decode_stage_start_time = 1.0
+        batch._decode_model_execution_components_ms_by_stage = {0: [14.0]}
+        batch._forward_launch_start_time = 1.0
+        batch._stage_owner_replica_local_id = 0
+        stage_sched = SimpleNamespace(
+            _execution_time_predictor=moe_predictor,
+            is_last_stage=True,
+            predict_and_create_stage=lambda b, skip_get_execution_time=True: (
+                SimpleNamespace(
+                    on_schedule=lambda _t: None,
+                    override_execution_time=lambda _t: None,
+                    override_model_execution_time=lambda _t: None,
+                ),
+                None,
+            ),
+        )
+        sched = SimpleNamespace(
+            _predictor=moe_predictor,
+            _cluster_type=ClusterType.MONOLITHIC,
+            _replica_dp_size=1,
+            _config=SimpleNamespace(
+                replica_config=SimpleNamespace(
+                    model_config=SimpleNamespace(num_layers=2)
+                )
+            ),
+            get_pipeline_stage_layer_bounds=lambda sid, nl: (sid * nl, (sid + 1) * nl),
+            _restore_forward_step_full_stage_owners=lambda *_a, **_kw: True,
+            get_replica_stage_scheduler=lambda *_a: stage_sched,
+            _record_mtp_terminal_completion_delay=lambda *_a: None,
+            _create_prefill_corrected_execution_time_for_metrics=lambda _b, _s, et: et,
+        )
+        metrics_store = SimpleNamespace(
+            stage_execution_reporting_enabled=False,
+            on_replica_stage_schedule=lambda *_a, **_kw: None,
+        )
+        mid_events = handle_decode_sync_collective(
+            sched,
+            1.0,
+            replica_id=0,
+            stage_id=0,
+            batch_global_id=batch.id,
+            sync_stage="post_moe",
+            layer_id=0,
+            metrics_store=metrics_store,
+            direct_batch=batch,
+            owners_restored=True,
+        )
+        assert len(mid_events) == 1
+        assert mid_events[0].time == pytest.approx(1.0 + unpatched_delay * 2.0)
+        assert patched_calls == [(0, 1), (1, 1)]
+
+    # 2. Class-level patch.object on SklearnDisaggregationExecutionTimePredictor OR parent
+    # SklearnMoEExecutionTimePredictor disables retention on disaggregated MoE predictors.
+    disagg_moe = _make_disagg_predictor(
+        "Qwen3-30B-A3B-tiny", role=ClusterType.DECODE, num_pipeline_stages=1
+    )
+    assert _can_retain_stage_attention(disagg_moe, batch) is True
+    with patch.object(
+        SklearnDisaggregationExecutionTimePredictor,
+        "predict_stage_execution_time",
+        lambda self, *a, **kw: unpatched_first,
+    ):
+        assert _can_retain_stage_attention(disagg_moe, batch) is False
+    with patch.object(
+        SklearnMoEExecutionTimePredictor,
+        "predict_stage_execution_time",
+        _scaled_moe_predict,
+    ):
+        assert _can_retain_stage_attention(disagg_moe, batch) is False
+
+    # 3. Positional-only custom predictor works on decode/first-layer fallback (default),
+    # while keyword-only custom predictor works on prefill fallback (cluster_type_as_keyword=True).
+    class _PositionalOnlyPredictor:
+        def predict_stage_execution_time(
+            self, b, s, c, /, *, num_layers=1, layer_id=0, include_ffn=True
+        ):
+            assert c == ClusterType.MONOLITHIC
+            assert include_ffn is False
+            return unpatched_first
+
+    pos_pred = _PositionalOnlyPredictor()
+    assert (
+        predict_and_record_stage_attention_layer(
+            pos_pred,
+            batch,
+            0,
+            ClusterType.MONOLITHIC,
+            layer_id=0,
+            stage_layer_start=0,
+            stage_num_layers=2,
+        )
+        is unpatched_first
+    )
+    assert (
+        resolve_full_stage_attention_timing(
+            pos_pred,
+            batch,
+            0,
+            ClusterType.MONOLITHIC,
+            stage_layer_start=0,
+            stage_num_layers=2,
+            retained_layers=None,
+        )
+        is unpatched_first
+    )
+
+    class _KeywordOnlyPrefillPredictor:
+        def predict_stage_execution_time(
+            self, b, s, *, cluster_type, num_layers=1, layer_id=0, include_ffn=True
+        ):
+            assert cluster_type == ClusterType.PREFILL
+            assert include_ffn is False
+            return unpatched_first
+
+    kw_pred = _KeywordOnlyPrefillPredictor()
+    assert (
+        predict_and_record_stage_attention_layer(
+            kw_pred,
+            batch,
+            0,
+            ClusterType.PREFILL,
+            layer_id=0,
+            stage_layer_start=0,
+            stage_num_layers=2,
+            cluster_type_as_keyword=True,
+        )
+        is unpatched_first
+    )
+    assert (
+        resolve_terminal_stage_attention_timing(
+            kw_pred,
+            batch,
+            0,
+            ClusterType.PREFILL,
+            stage_layer_start=0,
+            stage_num_layers=2,
+            retained_layers=None,
+            cluster_type_as_keyword=True,
+        )
+        is unpatched_first
+    )
+
+    mock_pred = Mock()
+    mock_pred.predict_stage_execution_time.return_value = unpatched_first
+    predict_and_record_stage_attention_layer(
+        mock_pred,
+        batch,
+        0,
+        ClusterType.DECODE,
+        layer_id=1,
+        stage_layer_start=0,
+        stage_num_layers=2,
+    )
+    assert mock_pred.predict_stage_execution_time.call_args.args == (
+        batch,
+        0,
+        ClusterType.DECODE,
+    )
+    assert mock_pred.predict_stage_execution_time.call_args.kwargs == {
+        "num_layers": 1,
+        "layer_id": 1,
+        "include_ffn": False,
+    }
