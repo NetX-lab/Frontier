@@ -267,10 +267,11 @@ def test_dsv4_attention_phase_parity_vs_frontier(flut_paths: Dict[str, Path]) ->
             df[feature_cols], df[target_col]
         )
         exact = {}
-        for _, row in df.drop_duplicates(subset=feature_cols, keep="first").iterrows():
-            v = float(row[target_col])
+        for key, val in df.groupby(list(feature_cols), dropna=False)[target_col].mean().items():
+            key_t = key if isinstance(key, tuple) else (key,)
+            v = float(val)
             if np.isfinite(v):
-                exact[tuple(float(row[c]) for c in feature_cols)] = v
+                exact[tuple(float(x) for x in key_t)] = v
         rf._frontier_feature_names = list(feature_cols)
         rf._frontier_exact_lookup = exact
         return rf
@@ -396,17 +397,19 @@ def test_dsv4_full_step_parity_vs_frontier(
 
         def _fit_kc(model_name, df, feature_cols, target_col, **kw):
             rf = RandomForestRegressor(n_estimators=1, random_state=0).fit(df[feature_cols], df[target_col])
-            dedup = df.drop_duplicates(subset=feature_cols, keep="first")
             rf._frontier_feature_names = list(feature_cols)
             rf._frontier_exact_lookup = {
-                tuple(float(r[c]) for c in feature_cols): float(r[target_col]) for _, r in dedup.iterrows()
+                tuple(float(x) for x in (k if isinstance(k, tuple) else (k,))): float(v)
+                for k, v in df.groupby(list(feature_cols), dropna=False)[target_col].mean().items()
+                if np.isfinite(float(v))
             }
             if ".median" in target_col and target_col.replace(".median", ".kernel_count") in df.columns:
                 kc_col = target_col.replace(".median", ".kernel_count")
                 holder = type("_KC", (), {})()
                 holder._frontier_exact_lookup = {
-                    tuple(float(r[c]) for c in feature_cols): float(r[kc_col])
-                    for _, r in dedup.iterrows() if pd.notna(r[kc_col])
+                    tuple(float(x) for x in (k if isinstance(k, tuple) else (k,))): float(v)
+                    for k, v in df.groupby(list(feature_cols), dropna=False)[kc_col].mean().items()
+                    if pd.notna(v) and np.isfinite(float(v))
                 }
                 rf._frontier_kernel_count_model = holder
             return rf
@@ -525,7 +528,7 @@ def test_standard_models_parity_vs_sklearn(flut_paths: Dict[str, Path]) -> None:
         lin_exact = {}
         for c in lin_cols:
             op = c.split(".")[1]
-            sub = lin_df[["num_tokens", c]].dropna().drop_duplicates(subset=["num_tokens"], keep="first")
+            sub = lin_df[["num_tokens", c]].dropna().groupby("num_tokens", as_index=False)[c].mean()
             lin_exact[op] = dict(zip(sub["num_tokens"].astype(int), sub[c].astype(float)))
 
         common_toks = sorted(set.intersection(*(set(m.keys()) for m in lin_exact.values())))
@@ -556,7 +559,7 @@ def test_standard_models_parity_vs_sklearn(flut_paths: Dict[str, Path]) -> None:
             for op in ("moe_gating_linear", "moe_gating_routing_topk", "moe_shuffling"):
                 col = f"time_stats.{op}.median"
                 if col in moe_df.columns:
-                    sub = moe_df[["num_tokens", col]].dropna().drop_duplicates(subset=["num_tokens"], keep="first")
+                    sub = moe_df[["num_tokens", col]].dropna().groupby("num_tokens", as_index=False)[col].mean()
                     moe_exact[op] = dict(zip(sub["num_tokens"].astype(int), sub[col].astype(float)))
             common_toks = [t for t in common_toks if all(t in m for m in moe_exact.values())]
 
@@ -578,8 +581,13 @@ def test_standard_models_parity_vs_sklearn(flut_paths: Dict[str, Path]) -> None:
                     if tcol in attn_decode_df.columns:
                         sub = attn_df[attn_df["num_tokens"] == tok][tcol].dropna()
                         if len(sub) > 0:
-                            ref_layer += float(sub.iloc[0])
-                ref_layer += float(arow["time_stats.attn_decode.median"])
+                            ref_layer += float(sub.mean())
+                attn_match = attn_decode_df[
+                    (attn_decode_df["num_tokens"] == tok)
+                    & (attn_decode_df["batch_size"] == bs)
+                    & (attn_decode_df[kv_col] == kv)
+                ]["time_stats.attn_decode.median"].dropna()
+                ref_layer += float(attn_match.mean())
                 tot_routed = 0.0
                 n_epd = 0.0
                 if is_moe and moe_df is not None:
@@ -588,7 +596,12 @@ def test_standard_models_parity_vs_sklearn(flut_paths: Dict[str, Path]) -> None:
                     mrow = moe_df[moe_df["num_tokens"] == tok].iloc[0]
                     tot_routed = float(mrow["total_routed_tokens"])
                     n_epd = float(mrow["num_experts_per_device"])
-                    ref_layer += float(mrow["time_stats.moe_grouped_gemm.median"])
+                    mg_match = moe_df[
+                        (moe_df["num_tokens"] == tok)
+                        & (moe_df["total_routed_tokens"] == tot_routed)
+                        & (moe_df["num_experts_per_device"] == n_epd)
+                    ]["time_stats.moe_grouped_gemm.median"].dropna()
+                    ref_layer += float(mg_match.mean())
                 ref_step = n_layers * (ref_layer + n_lin_no_emb * gap_graph) + ref_emb
                 gpu_ms, _, _ = lut.predict_standard_step(
                     tok, bs, kv, is_prefill=False, cuda_graph=True,

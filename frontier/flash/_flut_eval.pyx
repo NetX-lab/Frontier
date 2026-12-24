@@ -599,12 +599,17 @@ cdef class CompiledStandardEvaluator:
             if self._has_attn_kv_save:
                 layer_ms += c_eval_dense_1d(&self._attn_kv_save, num_tokens, &oop)
 
-            q[0] = <double>num_tokens
-            q[1] = <double>batch_size
-            q[2] = <double>kv_cache_size
             if is_prefill and self._has_attn_prefill:
+                q[0] = <double>num_tokens
+                q[1] = <double>batch_size
+                q[2] = <double>kv_cache_size
                 layer_ms += c_eval_flat_forest(&self._attn_prefill, q, &oop)
             elif (not is_prefill) and self._has_attn_decode:
+                # Padding slots have kv_len=0 and do not attend to KV cache;
+                # price attn_decode at the unpadded active decode batch size.
+                q[0] = <double>batch_size
+                q[1] = <double>batch_size
+                q[2] = <double>kv_cache_size
                 layer_ms += c_eval_flat_forest(&self._attn_decode, q, &oop)
 
             if self._is_moe:
@@ -1141,12 +1146,12 @@ cdef class CompiledDSV4Evaluator:
         cdef double q2[2]
 
         if phase != 3 and num_seqs > 0:
-            comp_writes_csa = <int64_t>num_seqs * (c_floor_sum(c_len + q_per_seq, 4) - c_floor_sum(c_len, 4))
-            comp_writes_hca = <int64_t>num_seqs * (c_floor_sum(c_len + q_per_seq, 128) - c_floor_sum(c_len, 128))
-            comp_pairs_csa = <int64_t>num_seqs * (c_clipped_floor_sum(c_len + q_per_seq, 4, self._index_topk) - c_clipped_floor_sum(c_len, 4, self._index_topk))
-            comp_pairs_hca = <int64_t>num_seqs * (c_clipped_floor_sum(c_len + q_per_seq, 128, self._index_topk) - c_clipped_floor_sum(c_len, 128, self._index_topk))
+            comp_writes_csa = <int64_t>num_seqs * ((c_len + q_per_seq) // 4 - c_len // 4)
+            comp_writes_hca = <int64_t>num_seqs * ((c_len + q_per_seq) // 128 - c_len // 128)
+            comp_pairs_csa = <int64_t>num_seqs * (c_floor_sum(c_len + q_per_seq, 4) - c_floor_sum(c_len, 4))
+            comp_pairs_hca = <int64_t>num_seqs * (c_floor_sum(c_len + q_per_seq, 128) - c_floor_sum(c_len, 128))
             swa_pairs = <int64_t>num_seqs * (c_swa_sum(c_len + q_per_seq, self._sliding_window) - c_swa_sum(c_len, self._sliding_window))
-            sel_pairs_csa = comp_pairs_csa
+            sel_pairs_csa = <int64_t>num_seqs * (c_clipped_floor_sum(c_len + q_per_seq, 4, self._index_topk) - c_clipped_floor_sum(c_len, 4, self._index_topk))
             sel_pairs_hca = comp_pairs_hca
 
         # Evaluate each of the 3 attention archetypes ONCE instead of 43x!
