@@ -454,15 +454,12 @@ def test_execute_exception_does_not_leave_orphan_process(tmp_path: Path, monkeyp
 
 def test_close_subscribers_unblocks_full_queue_and_stream(tmp_path: Path):
     record = _runner_record("queue")
-    empty_q: asyncio.Queue[tuple[int, str] | None] = asyncio.Queue(maxsize=1)
-    full_q: asyncio.Queue[tuple[int, str] | None] = asyncio.Queue(maxsize=1)
-    full_q.put_nowait((1, "oldest"))
-    record._subscribers.extend([empty_q, full_q])
+    ev1 = asyncio.Event()
+    ev2 = asyncio.Event()
+    record._log_events.extend([ev1, ev2])
     record.close_subscribers()
-    assert empty_q.get_nowait() is None
-    assert full_q.get_nowait() is None
-    assert empty_q.empty()
-    assert full_q.empty()
+    assert ev1.is_set() and ev2.is_set()
+    assert record._log_closed is True
 
     async def scenario() -> None:
         runner = SimulationRunner(REPO_ROOT, tmp_path)
@@ -475,20 +472,14 @@ def test_close_subscribers_unblocks_full_queue_and_stream(tmp_path: Path):
 
         task = asyncio.create_task(consume())
         for _ in range(50):
-            if live._subscribers:
+            if live._log_events:
                 break
             await asyncio.sleep(0.01)
-        assert live._subscribers, "stream_logs did not subscribe"
-        queue = live._subscribers[0]
-        seq = 1
-        while True:
-            try:
-                queue.put_nowait((seq, "saturated"))
-                seq += 1
-            except asyncio.QueueFull:
-                break
+        assert live._log_events, "stream_logs did not subscribe"
+        live.append_log("burst-line")
         live.close_subscribers()
         chunks = await asyncio.wait_for(task, timeout=2.0)
+        assert any("burst-line" in chunk for chunk in chunks)
         assert any(chunk.startswith("event: status") for chunk in chunks)
 
     asyncio.run(scenario())
@@ -706,8 +697,8 @@ def test_setup_error_transitions_job_to_failed_and_closes_subscribers(tmp_path: 
             params={"sys_arch": "co-location"},
         )
         runner._jobs[rec.job_id] = rec
-        q: asyncio.Queue[str | None] = asyncio.Queue(maxsize=10)
-        rec._subscribers.append(q)
+        ev = asyncio.Event()
+        rec._log_events.append(ev)
 
         orig_mkdir = Path.mkdir
 
@@ -721,11 +712,8 @@ def test_setup_error_transitions_job_to_failed_and_closes_subscribers(tmp_path: 
         assert rec.status == "failed"
         assert rec.finished_at is not None
         assert any("simulated read-only outputs_dir" in ln for ln in rec.logs)
-        # Subscriber must have received sentinel None
-        items = []
-        while not q.empty():
-            items.append(q.get_nowait())
-        assert None in items
+        assert ev.is_set()
+        assert rec._log_closed is True
 
     asyncio.run(scenario())
 
@@ -987,5 +975,134 @@ def test_g2_p1_14_log_stream_monotonic_seq_and_after_seq_across_truncation(tmp_p
         ]
         assert [p["seq"] for p in data_payloads] == list(range(5041, 5051))
         assert [p["line"] for p in data_payloads] == [f"line-{i}" for i in range(5041, 5051)]
+
+    asyncio.run(scenario())
+
+
+def test_r2_p1_9_long_255_byte_run_id_stays_within_255_bytes_after_dummy_and_dedup_suffixes(
+    tmp_path: Path, monkeypatch
+):
+    """R2-P1-9: A 255-byte run_id must not overflow 255 UTF-8 bytes after _dummy or _2 suffixing."""
+    async def noop_execute(_self, _record, _cmd):
+        return None
+
+    monkeypatch.setattr(SimulationRunner, "_execute", noop_execute)
+
+    async def scenario() -> None:
+        runner = SimulationRunner(REPO_ROOT, tmp_path)
+        max_id = "r" * 255
+        rec_dummy_1 = runner.submit(
+            {"sys_arch": "co-location", "metrics_config_run_id": max_id},
+            mode="dummy_check",
+        )
+        rec_dummy_2 = runner.submit(
+            {"sys_arch": "co-location", "metrics_config_run_id": max_id},
+            mode="dummy_check",
+        )
+        rec_full_1 = runner.submit(
+            {"sys_arch": "co-location", "metrics_config_run_id": max_id},
+            mode="run",
+        )
+        rec_full_2 = runner.submit(
+            {"sys_arch": "co-location", "metrics_config_run_id": max_id},
+            mode="run",
+        )
+        all_ids = [rec_dummy_1.run_id, rec_dummy_2.run_id, rec_full_1.run_id, rec_full_2.run_id]
+        assert len(set(all_ids)) == 4
+        for rid in all_ids:
+            assert len(rid.encode("utf-8")) <= 255, f"run_id overflowed 255 bytes: {len(rid)}"
+        assert rec_dummy_1.run_id.endswith("_dummy")
+        assert rec_dummy_2.run_id.endswith("_2")
+        assert rec_full_2.run_id.endswith("_2")
+
+    asyncio.run(scenario())
+
+
+def test_r2_p1_10_natural_leader_exit_bounds_stdout_drain_and_reaps_descendants(tmp_path: Path):
+    """R2-P1-10: Natural leader exit must neither hang on grandchild-held stdout nor leak redirected grandchildren."""
+    if os.name != "posix":
+        pytest.skip("POSIX process-group test")
+
+    async def _assert_reaped(pid: int) -> None:
+        reaped = False
+        for _ in range(40):
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                reaped = True
+                break
+            await asyncio.sleep(0.05)
+        assert reaped, f"Descendant PID {pid} leaked after natural leader exit"
+
+    async def scenario() -> None:
+        # Repro A: Leader spawns grandchild inheriting stdout FD, then exits naturally (rc=0)
+        runner_a = SimulationRunner(REPO_ROOT, tmp_path / "repro_a", max_concurrent=1)
+        pid_a = tmp_path / "gc_a.pid"
+        script_a = (
+            "import subprocess, sys; "
+            "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); "
+            f"open({str(pid_a)!r}, 'w').write(str(p.pid)); "
+            "print('leader-done', flush=True)"
+        )
+        rec_a = _runner_record("repro_a")
+        runner_a._jobs[rec_a.job_id] = rec_a
+        await asyncio.wait_for(
+            runner_a._execute(rec_a, [sys.executable, "-c", script_a]),
+            timeout=6.0,
+        )
+        assert rec_a.status == "completed"
+        assert any("leader-done" in ln for ln in rec_a.logs)
+        await _assert_reaped(int(pid_a.read_text().strip()))
+        # Semaphore must have been released
+        assert not runner_a._get_semaphore().locked()
+
+        # Repro B: Leader spawns grandchild redirecting stdout to DEVNULL, then exits naturally (rc=0)
+        runner_b = SimulationRunner(REPO_ROOT, tmp_path / "repro_b", max_concurrent=1)
+        pid_b = tmp_path / "gc_b.pid"
+        script_b = (
+            "import subprocess, sys; "
+            "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], "
+            "stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); "
+            f"open({str(pid_b)!r}, 'w').write(str(p.pid)); "
+            "print('leader-b-done', flush=True)"
+        )
+        rec_b = _runner_record("repro_b")
+        runner_b._jobs[rec_b.job_id] = rec_b
+        await asyncio.wait_for(
+            runner_b._execute(rec_b, [sys.executable, "-c", script_b]),
+            timeout=6.0,
+        )
+        assert rec_b.status == "completed"
+        await _assert_reaped(int(pid_b.read_text().strip()))
+        assert not runner_b._get_semaphore().locked()
+
+    asyncio.run(scenario())
+
+
+def test_r2_p1_14_slow_live_subscriber_drops_zero_lines_across_1002_burst(tmp_path: Path):
+    """R2-P1-14: Cursor-driven Event-based stream_logs drops 0 lines even for a slow subscriber across 1002+ lines."""
+    async def scenario() -> None:
+        runner = SimulationRunner(REPO_ROOT, tmp_path)
+        rec = _runner_record("burst1002")
+        rec.status = "running"
+        runner._jobs[rec.job_id] = rec
+
+        stream = runner.stream_logs("burst1002")
+        # Subscribe and read first line, then pause while 1002 lines burst and job closes
+        rec.append_log("line-1")
+        first_chunk = await stream.__anext__()
+        assert json.loads(first_chunk.removeprefix("data: ").strip()) == {"seq": 1, "line": "line-1"}
+
+        for seq in range(2, 1003):
+            rec.append_log(f"line-{seq}")
+        rec.status = "completed"
+        rec.close_subscribers()
+
+        received = [1]
+        async for chunk in stream:
+            if chunk.startswith("data: "):
+                payload = json.loads(chunk.removeprefix("data: ").strip())
+                received.append(payload["seq"])
+        assert received == list(range(1, 1003))
 
     asyncio.run(scenario())

@@ -8,6 +8,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: frontier-calibration-pr-publish-${{ github.event.workflow_run.head_branch }}
@@ -20,6 +22,9 @@ jobs:
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout trusted default branch
         uses: actions/checkout@v4
@@ -99,52 +104,97 @@ jobs:
             core.setOutput("base_sha", pr.base.sha);
             core.setOutput("short_base_sha", pr.base.sha.slice(0, 7));
 
-      - name: Download raw calibration data artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: calibration-pr-data
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: /tmp/calibration_pr_data
+      - name: Extract verified regular JSON blobs directly from immutable Git SHAs
+        env:
+          HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+          BASE_SHA: ${{ steps.pr.outputs.base_sha }}
+        run: |
+          set -euo pipefail
+          DATA_DIR="/tmp/calibration_pr_data"
+          MAX_BYTES=$((20 * 1024 * 1024))
+          rm -rf "${DATA_DIR}"
+          mkdir -p "${DATA_DIR}"
 
-      - name: Validate downloaded calibration JSON inputs
+          git fetch --no-tags --depth=1 origin "${HEAD_SHA}" "${BASE_SHA}"
+
+          extract_regular_blob() {
+            local sha="$1"
+            local rel_path="$2"
+            local out_path="$3"
+            local required="$4"
+
+            local entry
+            entry="$(git ls-tree "${sha}" -- "${rel_path}")"
+            if [ -z "${entry}" ]; then
+              if [ "${required}" = "true" ]; then
+                echo "Missing required path ${rel_path} at ${sha}" >&2
+                exit 1
+              fi
+              return 1
+            fi
+
+            local mode obj_type oid
+            read -r mode obj_type oid _ <<<"${entry}"
+            if [ "${mode}" != "100644" ] || [ "${obj_type}" != "blob" ]; then
+              echo "Refusing non-regular Git entry (${mode} ${obj_type}) for ${rel_path} at ${sha}" >&2
+              exit 1
+            fi
+
+            local blob_size
+            blob_size="$(git cat-file -s "${oid}")"
+            if [ "${blob_size}" -gt "${MAX_BYTES}" ]; then
+              echo "Blob ${rel_path} at ${sha} exceeds ${MAX_BYTES} bytes (${blob_size})" >&2
+              exit 1
+            fi
+
+            git cat-file blob "${oid}" > "${out_path}"
+            return 0
+          }
+
+          extract_regular_blob "${HEAD_SHA}" "tests/comparison/e2e_gate/cases/published_readings.json" "${DATA_DIR}/head_readings.json" "true"
+          extract_regular_blob "${HEAD_SHA}" "tests/comparison/e2e_gate/cases/scenario_matrix.json" "${DATA_DIR}/head_matrix.json" "true"
+
+          if extract_regular_blob "${BASE_SHA}" "tests/comparison/e2e_gate/cases/published_readings.json" "${DATA_DIR}/base_readings.json" "false"; then
+            extract_regular_blob "${BASE_SHA}" "tests/comparison/e2e_gate/cases/scenario_matrix.json" "${DATA_DIR}/base_matrix.json" "false" || rm -f "${DATA_DIR}/base_matrix.json"
+          else
+            rm -f "${DATA_DIR}/base_readings.json" "${DATA_DIR}/base_matrix.json"
+          fi
+
+      - name: Strictly validate extracted calibration JSON inputs
         run: |
           node - <<'NODE'
           const fs = require("node:fs");
           const path = require("node:path");
 
           const DATA_DIR = "/tmp/calibration_pr_data";
-          const ALLOWED = new Set([
+          const ALLOWED_FILES = new Set([
             "head_readings.json",
             "head_matrix.json",
             "base_readings.json",
             "base_matrix.json",
           ]);
-          const MAX_BYTES = 20 * 1024 * 1024;
+          const ALLOWED_VERDICTS = new Set(["PASS", "FAIL", "INSUFFICIENT_EVIDENCE"]);
+          const isPlainObject = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 
           const entries = fs.readdirSync(DATA_DIR);
           for (const name of entries) {
-            if (!ALLOWED.has(name)) {
-              throw new Error(`Unexpected file in calibration-pr-data artifact: ${name}`);
+            if (!ALLOWED_FILES.has(name)) {
+              throw new Error(`Unexpected file in ${DATA_DIR}: ${name}`);
             }
-            const fullPath = path.join(DATA_DIR, name);
-            const stat = fs.lstatSync(fullPath);
+            const stat = fs.lstatSync(path.join(DATA_DIR, name));
             if (stat.isSymbolicLink() || !stat.isFile()) {
-              throw new Error(`Refusing non-regular or symlinked artifact entry: ${name}`);
-            }
-            if (stat.size > MAX_BYTES) {
-              throw new Error(`Artifact file exceeds size limit (${MAX_BYTES} bytes): ${name}`);
+              throw new Error(`Refusing non-regular entry: ${name}`);
             }
           }
 
-          function readValidatedJson(name, required) {
+          function readJsonObject(name, required) {
             const fullPath = path.join(DATA_DIR, name);
             if (!fs.existsSync(fullPath)) {
-              if (required) throw new Error(`Missing required artifact file: ${name}`);
+              if (required) throw new Error(`Missing required file: ${name}`);
               return null;
             }
             const parsed = JSON.parse(fs.readFileSync(fullPath, "utf8"));
-            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            if (!isPlainObject(parsed)) {
               throw new Error(`Expected JSON object in ${name}`);
             }
             return parsed;
@@ -154,36 +204,79 @@ jobs:
             if (!Array.isArray(doc.cells)) {
               throw new Error(`${name}: expected array 'cells'`);
             }
+            const seenIds = new Set();
             for (const cell of doc.cells) {
-              if (!cell || typeof cell !== "object" || Array.isArray(cell)) {
-                throw new Error(`${name}: cell must be an object`);
+              if (!isPlainObject(cell)) {
+                throw new Error(`${name}: cell must be a plain object`);
               }
-              if (typeof cell.cell_id !== "string" || typeof cell.verdict !== "string") {
-                throw new Error(`${name}: cell must have string cell_id and verdict`);
+              if (typeof cell.cell_id !== "string" || !cell.cell_id.trim()) {
+                throw new Error(`${name}: cell must have non-empty string 'cell_id'`);
               }
-              if (!cell.gated || typeof cell.gated !== "object" || Array.isArray(cell.gated)) {
-                throw new Error(`${name}: cell ${cell.cell_id} must have object 'gated'`);
+              if (seenIds.has(cell.cell_id)) {
+                throw new Error(`${name}: duplicate cell_id '${cell.cell_id}'`);
+              }
+              seenIds.add(cell.cell_id);
+              if (typeof cell.verdict !== "string" || !ALLOWED_VERDICTS.has(cell.verdict)) {
+                throw new Error(`${name}: cell '${cell.cell_id}' has unsupported verdict '${cell.verdict}'`);
+              }
+              if (!isPlainObject(cell.gated)) {
+                throw new Error(`${name}: cell '${cell.cell_id}' must have plain object 'gated'`);
+              }
+              for (const [metric, entry] of Object.entries(cell.gated)) {
+                if (!metric.trim() || !isPlainObject(entry)) {
+                  throw new Error(`${name}: cell '${cell.cell_id}' gated metric '${metric}' must be an object`);
+                }
+                if (typeof entry.relative_error !== "number" || !Number.isFinite(entry.relative_error)) {
+                  throw new Error(`${name}: cell '${cell.cell_id}' gated metric '${metric}' relative_error must be finite number`);
+                }
+                if (typeof entry.status !== "string" || !ALLOWED_VERDICTS.has(entry.status)) {
+                  throw new Error(`${name}: cell '${cell.cell_id}' gated metric '${metric}' has unsupported status '${entry.status}'`);
+                }
+              }
+              if (cell.coverage !== undefined && cell.coverage !== null) {
+                if (!isPlainObject(cell.coverage)) {
+                  throw new Error(`${name}: cell '${cell.cell_id}' coverage must be an object`);
+                }
+                if (cell.coverage.class !== undefined && typeof cell.coverage.class !== "string") {
+                  throw new Error(`${name}: cell '${cell.cell_id}' coverage.class must be a string`);
+                }
               }
             }
           }
 
           function validateMatrix(doc, name) {
-            if (!doc.cases || typeof doc.cases !== "object" || Array.isArray(doc.cases)) {
-              throw new Error(`${name}: expected object 'cases'`);
+            if (!isPlainObject(doc.cases)) {
+              throw new Error(`${name}: expected plain object 'cases'`);
+            }
+            for (const [caseId, caseMeta] of Object.entries(doc.cases)) {
+              if (!isPlainObject(caseMeta)) {
+                throw new Error(`${name}: case '${caseId}' must be a plain object`);
+              }
             }
             if (!Array.isArray(doc.cells)) {
               throw new Error(`${name}: expected array 'cells'`);
             }
+            for (const cell of doc.cells) {
+              if (!isPlainObject(cell)) {
+                throw new Error(`${name}: matrix cell entry must be a non-null plain object`);
+              }
+              if (typeof cell.cell_id !== "string" || !cell.cell_id.trim()) {
+                throw new Error(`${name}: matrix cell must have non-empty string 'cell_id'`);
+              }
+              if (typeof cell.status !== "string" || !cell.status.trim()) {
+                throw new Error(`${name}: matrix cell '${cell.cell_id}' must have non-empty string 'status'`);
+              }
+            }
           }
 
-          validateReadings(readValidatedJson("head_readings.json", true), "head_readings.json");
-          validateMatrix(readValidatedJson("head_matrix.json", true), "head_matrix.json");
+          validateReadings(readJsonObject("head_readings.json", true), "head_readings.json");
+          validateMatrix(readJsonObject("head_matrix.json", true), "head_matrix.json");
 
-          const baseReadings = readValidatedJson("base_readings.json", false);
+          const baseReadings = readJsonObject("base_readings.json", false);
           if (baseReadings) {
             validateReadings(baseReadings, "base_readings.json");
           }
-          const baseMatrix = readValidatedJson("base_matrix.json", false);
+          const baseMatrix = readJsonObject("base_matrix.json", false);
           if (baseMatrix) {
             validateMatrix(baseMatrix, "base_matrix.json");
           }
@@ -193,7 +286,7 @@ jobs:
             `BASE_AVAILABLE=${baseReadings ? "true" : "false"}\n`,
           );
           console.log(
-            `Validated calibration-pr-data (files=${entries.sort().join(",")}, base_available=${Boolean(baseReadings)})`,
+            `Validated immutable Git calibration inputs (files=${entries.sort().join(",")}, base_available=${Boolean(baseReadings)})`,
           );
           NODE
 
@@ -260,7 +353,7 @@ jobs:
             --preview-url "${PREVIEW_URL}" \
             --output /tmp/pr_diff_comment.md
 
-      - name: Deploy PR preview to gh-pages with conflict retry
+      - name: Persist merged gh-pages store and prepare Pages artifact directory
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
@@ -269,9 +362,16 @@ jobs:
           set -euo pipefail
           DEST_DIR="pr-${PR_NUMBER}/e2e-accuracy"
           SRC_DIR="${GITHUB_WORKSPACE}/ui/calibration/dist"
+          SITE_DIR="/tmp/gh-pages-site"
           AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 -w0)"
           REMOTE_URL="https://github.com/${GITHUB_REPOSITORY}.git"
           trap 'rm -rf /tmp/gh-pages-deploy' EXIT
+
+          export_site_tree() {
+            rm -rf "${SITE_DIR}"
+            mkdir -p "${SITE_DIR}"
+            tar -C /tmp/gh-pages-deploy --exclude='.git' -cf - . | tar -C "${SITE_DIR}" -xf -
+          }
 
           for attempt in 1 2 3; do
             rm -rf /tmp/gh-pages-deploy
@@ -302,11 +402,13 @@ jobs:
             git -C /tmp/gh-pages-deploy config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git -C /tmp/gh-pages-deploy add -- "${DEST_DIR}" .nojekyll
             if git -C /tmp/gh-pages-deploy diff --cached --quiet; then
-              echo "No gh-pages changes for ${DEST_DIR}."
+              echo "No gh-pages changes for ${DEST_DIR}; exporting current site tree for Pages deployment."
+              export_site_tree
               exit 0
             fi
             git -C /tmp/gh-pages-deploy commit -m "ci(calibration): preview PR #${PR_NUMBER} (${SHORT_SHA})"
             if git -C /tmp/gh-pages-deploy -c "http.https://github.com/.extraheader=${AUTH_HEADER}" push origin gh-pages; then
+              export_site_tree
               exit 0
             fi
             echo "gh-pages push conflict on attempt ${attempt}/3; retrying..." >&2
@@ -314,6 +416,15 @@ jobs:
           done
           echo "Failed to push ${DEST_DIR} to gh-pages after 3 attempts." >&2
           exit 1
+
+      - name: Upload merged GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/gh-pages-site
+
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
 
       - name: Post or update PR calibration comment
         uses: actions/github-script@v7

@@ -171,7 +171,8 @@ class JobRecord:
     _process: asyncio.subprocess.Process | None = field(default=None, repr=False)
     _pgid: int | None = field(default=None, repr=False)
     _task: asyncio.Task[Any] | None = field(default=None, repr=False)
-    _subscribers: list[asyncio.Queue[tuple[int, str] | None]] = field(default_factory=list, repr=False)
+    _log_events: list[asyncio.Event] = field(default_factory=list, repr=False)
+    _log_closed: bool = field(default=False, repr=False)
     _cancel_requested: bool = field(default=False, repr=False)
 
     @property
@@ -204,27 +205,29 @@ class JobRecord:
     def append_log(self, line: str) -> None:
         seq = self._next_log_seq
         self._next_log_seq += 1
-        entry = (seq, line)
-        self._log_entries.append(entry)
+        self._log_entries.append((seq, line))
         if len(self._log_entries) > 5000:
             self._log_entries = self._log_entries[-4000:]
-        for q in list(self._subscribers):
-            try:
-                q.put_nowait(entry)
-            except asyncio.QueueFull:
-                pass
+        for ev in list(self._log_events):
+            ev.set()
 
     def close_subscribers(self) -> None:
-        for q in list(self._subscribers):
-            while True:
-                try:
-                    q.put_nowait(None)
-                    break
-                except asyncio.QueueFull:
-                    try:
-                        q.get_nowait()
-                    except asyncio.QueueEmpty:
-                        continue
+        self._log_closed = True
+        for ev in list(self._log_events):
+            ev.set()
+
+
+def _fit_run_id_with_suffix(base: str, suffix: str, *, max_bytes: int = 255) -> str:
+    """Append ``suffix`` to ``base`` while guaranteeing UTF-8 byte length <= ``max_bytes``."""
+    suffix_bytes = len(suffix.encode("utf-8"))
+    budget = max(max_bytes - suffix_bytes, 1)
+    encoded = base.encode("utf-8")
+    if len(encoded) > budget:
+        trimmed = encoded[:budget].decode("utf-8", errors="ignore").rstrip("_")
+        base = trimmed or "run"
+    candidate = f"{base}{suffix}"
+    validate_safe_filename_token(candidate, "metrics_config_run_id")
+    return candidate
 
 
 _DUMMY_COMPATIBLE_PREDICTORS = frozenset({"random_forrest", "linear_regression"})
@@ -321,11 +324,12 @@ class SimulationRunner:
         # submit() registers the job before yielding to the event loop. A
         # previous server instance may also have persisted this run ID.
         taken = {job.run_id for job in self._jobs.values()}
-        candidate = base_run_id
+        candidate = _fit_run_id_with_suffix(base_run_id, "")
         suffix = 2
         while candidate in taken or any(self.outputs_dir.glob(f"*/*/{candidate}")):
-            candidate = f"{base_run_id}_{suffix}"
+            candidate = _fit_run_id_with_suffix(base_run_id, f"_{suffix}")
             suffix += 1
+        validate_safe_filename_token(candidate, "metrics_config_run_id")
         return candidate
 
     def _prune_terminal_jobs(self) -> None:
@@ -371,7 +375,7 @@ class SimulationRunner:
         if mode == "dummy_check":
             effective = prepare_dummy_check_params(effective)
             if not base_run_id.endswith("_dummy"):
-                base_run_id = f"{base_run_id}_dummy"
+                base_run_id = _fit_run_id_with_suffix(base_run_id, "_dummy")
         run_id = self._allocate_unique_run_id(base_run_id)
 
         effective.setdefault("metrics_config_write_metrics", True)
@@ -443,83 +447,93 @@ class SimulationRunner:
         proc: asyncio.subprocess.Process | None = None
         try:
             async with sem:
-                if record._cancel_requested:
-                    record.status = "cancelled"
-                    record.finished_at = time.time()
-                    record.append_log("[frontier-ui] Job cancelled before start.")
-                    return
+                try:
+                    if record._cancel_requested:
+                        record.status = "cancelled"
+                        record.finished_at = time.time()
+                        record.append_log("[frontier-ui] Job cancelled before start.")
+                        return
 
-                record.status = "running"
-                record.started_at = time.time()
-                record.append_log(f"[frontier-ui] Launching ({record.mode}): {record.cli_command}")
+                    record.status = "running"
+                    record.started_at = time.time()
+                    record.append_log(f"[frontier-ui] Launching ({record.mode}): {record.cli_command}")
 
-                # Keep all directory & pointer preparation inside try/except/finally (P1-5)
-                self.outputs_dir.mkdir(parents=True, exist_ok=True)
-                env = os.environ.copy()
-                env["WANDB_DISABLED"] = "true"
-                env["VIDUR_DISABLE_WANDB"] = "1"
-                env["FRONTIER_RUNTIME_TIMELINE"] = "1"
-                env.setdefault("FRONTIER_RUNTIME_TIMELINE_WINDOW_S", "0.5")
-                pointer_path = self._prepare_live_pointer_path(record.job_id)
-                record.timeline_path = None
-                record._timeline_reader = None
-                record.timeline_pointer_path = pointer_path
-                env["FRONTIER_RUNTIME_TIMELINE_POINTER_PATH"] = str(pointer_path)
-                existing_pp = env.get("PYTHONPATH", "")
-                env["PYTHONPATH"] = (
-                    f"{self.repo_root}{os.pathsep}{existing_pp}" if existing_pp else str(self.repo_root)
-                )
+                    # Keep all directory & pointer preparation inside try/except/finally (P1-5)
+                    self.outputs_dir.mkdir(parents=True, exist_ok=True)
+                    env = os.environ.copy()
+                    env["WANDB_DISABLED"] = "true"
+                    env["VIDUR_DISABLE_WANDB"] = "1"
+                    env["FRONTIER_RUNTIME_TIMELINE"] = "1"
+                    env.setdefault("FRONTIER_RUNTIME_TIMELINE_WINDOW_S", "0.5")
+                    pointer_path = self._prepare_live_pointer_path(record.job_id)
+                    record.timeline_path = None
+                    record._timeline_reader = None
+                    record.timeline_pointer_path = pointer_path
+                    env["FRONTIER_RUNTIME_TIMELINE_POINTER_PATH"] = str(pointer_path)
+                    existing_pp = env.get("PYTHONPATH", "")
+                    env["PYTHONPATH"] = (
+                        f"{self.repo_root}{os.pathsep}{existing_pp}" if existing_pp else str(self.repo_root)
+                    )
 
-                spawn_kwargs: dict[str, Any] = {}
-                if os.name == "posix":
-                    spawn_kwargs["start_new_session"] = True
+                    spawn_kwargs: dict[str, Any] = {}
+                    if os.name == "posix":
+                        spawn_kwargs["start_new_session"] = True
 
-                proc = await asyncio.create_subprocess_exec(
-                    *cmd,
-                    cwd=str(self.repo_root),
-                    env=env,
-                    stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.STDOUT,
-                    **spawn_kwargs,
-                )
-                record._process = proc
-                if os.name == "posix" and isinstance(proc.pid, int) and proc.pid > 0:
-                    try:
-                        record._pgid = os.getpgid(proc.pid)
-                    except OSError:
-                        record._pgid = proc.pid
-                # cancel() can land after the queued check and before _process
-                # is visible. Reap the child process group before touching stdout.
-                if record._cancel_requested:
-                    await _stop_process(proc, pgid=record._pgid)
-                    record.exit_code = proc.returncode
-                    record.finished_at = time.time()
-                    record.status = "cancelled"
-                    record.append_log("[frontier-ui] Job cancelled.")
-                    return
-
-                assert proc.stdout is not None
-                await self._stream_stdout(proc.stdout, record)
-
-                rc = await proc.wait()
-                self._resolve_record_timeline_path(record)
-                record.exit_code = rc
-                record.finished_at = time.time()
-                if record._cancel_requested:
-                    await _stop_process(proc, pgid=record._pgid)
-                    record.status = "cancelled"
-                    record.append_log("[frontier-ui] Job cancelled.")
-                elif rc == 0:
-                    if self.on_job_complete is not None:
+                    proc = await asyncio.create_subprocess_exec(
+                        *cmd,
+                        cwd=str(self.repo_root),
+                        env=env,
+                        stdout=asyncio.subprocess.PIPE,
+                        stderr=asyncio.subprocess.STDOUT,
+                        **spawn_kwargs,
+                    )
+                    record._process = proc
+                    if os.name == "posix" and isinstance(proc.pid, int) and proc.pid > 0:
                         try:
-                            await asyncio.to_thread(self.on_job_complete)
-                        except Exception as exc:
-                            record.append_log(f"[frontier-ui] Index refresh error: {exc}")
-                    record.status = "completed"
-                    record.append_log("[frontier-ui] Simulation completed successfully.")
-                else:
-                    record.status = "failed"
-                    record.append_log(f"[frontier-ui] Simulation failed with exit code {rc}.")
+                            record._pgid = os.getpgid(proc.pid)
+                        except OSError:
+                            record._pgid = proc.pid
+                    # cancel() can land after the queued check and before _process
+                    # is visible. Reap the child process group before touching stdout.
+                    if record._cancel_requested:
+                        await _stop_process(proc, pgid=record._pgid)
+                        record.exit_code = proc.returncode
+                        record.finished_at = time.time()
+                        record.status = "cancelled"
+                        record.append_log("[frontier-ui] Job cancelled.")
+                        return
+
+                    assert proc.stdout is not None
+                    await self._stream_stdout(proc.stdout, record, proc=proc)
+
+                    rc = await proc.wait()
+                    # Reap any surviving process-group descendants on EVERY exit path
+                    # before resolving completion and releasing the concurrency semaphore.
+                    await _reap_process_group_descendants(record._pgid)
+                    self._resolve_record_timeline_path(record)
+                    record.exit_code = rc
+                    record.finished_at = time.time()
+                    if record._cancel_requested:
+                        record.status = "cancelled"
+                        record.append_log("[frontier-ui] Job cancelled.")
+                    elif rc == 0:
+                        if self.on_job_complete is not None:
+                            try:
+                                await asyncio.to_thread(self.on_job_complete)
+                            except Exception as exc:
+                                record.append_log(f"[frontier-ui] Index refresh error: {exc}")
+                        record.status = "completed"
+                        record.append_log("[frontier-ui] Simulation completed successfully.")
+                    else:
+                        record.status = "failed"
+                        record.append_log(f"[frontier-ui] Simulation failed with exit code {rc}.")
+                finally:
+                    # Ensure process group is always reaped BEFORE releasing semaphore.
+                    if proc is not None and proc.returncode is None:
+                        await _stop_process(proc, pgid=record._pgid)
+                    elif record._pgid is not None:
+                        await _reap_process_group_descendants(record._pgid)
+                    record._pgid = None
         except asyncio.CancelledError:
             if proc is not None or record._pgid is not None:
                 await _stop_process(proc, pgid=record._pgid)
@@ -557,44 +571,73 @@ class SimulationRunner:
             self._prune_terminal_jobs()
 
     async def _stream_stdout(
-        self, stream: asyncio.StreamReader, record: JobRecord
+        self,
+        stream: asyncio.StreamReader,
+        record: JobRecord,
+        *,
+        proc: asyncio.subprocess.Process | None = None,
     ) -> None:
-        """Read child output in chunks so a long ``\\r`` line cannot overrun readline."""
+        """Read child output in chunks, bounding drain time after cancel or leader exit."""
         decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
         buf = ""
-        cancel_drain_deadline: float | None = None
-        while True:
-            if record._cancel_requested:
-                if cancel_drain_deadline is None:
-                    cancel_drain_deadline = time.monotonic() + 1.0
-                remaining = cancel_drain_deadline - time.monotonic()
-                if remaining <= 0:
+        drain_deadline: float | None = None
+        wait_task = asyncio.create_task(proc.wait()) if proc is not None else None
+        read_task: asyncio.Task[bytes] | None = None
+        try:
+            while True:
+                leader_exited = (
+                    proc is not None and proc.returncode is not None
+                ) or (wait_task is not None and wait_task.done())
+                if record._cancel_requested or leader_exited:
+                    if drain_deadline is None:
+                        drain_deadline = time.monotonic() + 1.0
+                    remaining = drain_deadline - time.monotonic()
+                    if remaining <= 0:
+                        if read_task is not None and not read_task.done():
+                            read_task.cancel()
+                        buf += decoder.decode(b"", final=True)
+                        lines, _buf = _take_log_segments(buf, limit=_LOG_SEGMENT_LIMIT, final=True)
+                        for line in lines:
+                            record.append_log(line)
+                        break
+                    timeout = min(remaining, 0.2)
+                else:
+                    timeout = 0.5
+
+                if read_task is None:
+                    read_task = asyncio.create_task(stream.read(_LOG_READ_BYTES))
+                wait_set: set[asyncio.Task[Any]] = {read_task}
+                if wait_task is not None and not wait_task.done():
+                    wait_set.add(wait_task)
+
+                done, _ = await asyncio.wait(
+                    wait_set, timeout=timeout, return_when=asyncio.FIRST_COMPLETED
+                )
+                if read_task not in done:
+                    continue
+
+                chunk = read_task.result()
+                read_task = None
+                if not chunk:
                     buf += decoder.decode(b"", final=True)
                     lines, _buf = _take_log_segments(buf, limit=_LOG_SEGMENT_LIMIT, final=True)
                     for line in lines:
                         record.append_log(line)
                     break
-                try:
-                    chunk = await asyncio.wait_for(
-                        stream.read(_LOG_READ_BYTES), timeout=min(remaining, 0.2)
-                    )
-                except asyncio.TimeoutError:
-                    continue
-            else:
-                try:
-                    chunk = await asyncio.wait_for(stream.read(_LOG_READ_BYTES), timeout=0.5)
-                except asyncio.TimeoutError:
-                    continue
-            if not chunk:
-                buf += decoder.decode(b"", final=True)
-                lines, _buf = _take_log_segments(buf, limit=_LOG_SEGMENT_LIMIT, final=True)
+                buf += decoder.decode(chunk)
+                lines, buf = _take_log_segments(buf, limit=_LOG_SEGMENT_LIMIT, final=False)
                 for line in lines:
                     record.append_log(line)
-                break
-            buf += decoder.decode(chunk)
-            lines, buf = _take_log_segments(buf, limit=_LOG_SEGMENT_LIMIT, final=False)
-            for line in lines:
-                record.append_log(line)
+        finally:
+            for pending in (read_task, wait_task):
+                if pending is not None and not pending.done():
+                    pending.cancel()
+            for pending in (read_task, wait_task):
+                if pending is not None:
+                    try:
+                        await pending
+                    except (asyncio.CancelledError, Exception):
+                        pass
 
     def _resolve_record_timeline_path(self, record: JobRecord) -> Path | None:
         if record.status == "queued":
@@ -716,34 +759,39 @@ class SimulationRunner:
         self, job_id: str, *, after_seq: int = 0
     ) -> AsyncIterator[str]:
         record = self.get_job(job_id)
-        q: asyncio.Queue[tuple[int, str] | None] = asyncio.Queue(maxsize=1000)
-
-        # Snapshot existing lines first
-        existing = list(record._log_entries)
-        is_terminal = record.status in _TERMINAL_STATUSES
-        if not is_terminal:
-            record._subscribers.append(q)
-
+        event = asyncio.Event()
+        record._log_events.append(event)
         last_sent_seq = max(int(after_seq), 0)
-        try:
-            for seq, line in existing:
-                if seq <= last_sent_seq:
-                    continue
-                last_sent_seq = seq
-                yield f"data: {json.dumps({'seq': seq, 'line': line})}\n\n"
 
-            if not is_terminal:
-                while True:
-                    item = await q.get()
-                    if item is None:
-                        break
-                    seq, line = item
-                    if seq <= last_sent_seq:
-                        continue
+        try:
+            while True:
+                event.clear()
+                pending = [
+                    (seq, line)
+                    for seq, line in record._log_entries
+                    if seq > last_sent_seq
+                ]
+                for seq, line in pending:
                     last_sent_seq = seq
                     yield f"data: {json.dumps({'seq': seq, 'line': line})}\n\n"
 
+                if record._log_closed or record.status in _TERMINAL_STATUSES:
+                    # Final drain in case lines arrived while yielding above
+                    final_pending = [
+                        (seq, line)
+                        for seq, line in record._log_entries
+                        if seq > last_sent_seq
+                    ]
+                    for seq, line in final_pending:
+                        last_sent_seq = seq
+                        yield f"data: {json.dumps({'seq': seq, 'line': line})}\n\n"
+                    break
+
+                if event.is_set():
+                    continue
+                await event.wait()
+
             yield f"event: status\ndata: {json.dumps(record.to_dict())}\n\n"
         finally:
-            if q in record._subscribers:
-                record._subscribers.remove(q)
+            if event in record._log_events:
+                record._log_events.remove(event)

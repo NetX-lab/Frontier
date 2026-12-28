@@ -291,27 +291,31 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
 
     let es: EventSource | null = null;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
-    let terminal = false;
+    let statusTerminal = false;
+    let streamDone = false;
 
     const isTerminalStatus = (status: string): boolean =>
       status === "completed" || status === "failed" || status === "cancelled";
 
+    const stopPolling = () => {
+      if (pollTimer) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    };
+
     const updateStatusMonotonic = (nextStatus: string) => {
-      if (terminal && !isTerminalStatus(nextStatus)) {
+      if (statusTerminal && !isTerminalStatus(nextStatus)) {
         return;
       }
       if (isTerminalStatus(nextStatus)) {
-        terminal = true;
-        if (pollTimer) {
-          clearInterval(pollTimer);
-          pollTimer = null;
-        }
+        statusTerminal = true;
       }
       setStreamStatus(nextStatus);
     };
 
     const pollOnce = async () => {
-      if (!alive || terminal) return;
+      if (!alive || streamDone) return;
       try {
         const res = await api.getJobRuntime(jobId, nextIndexRef.current);
         if (!alive) return;
@@ -323,17 +327,21 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
           setAvailable(true);
         }
         nextIndexRef.current = Math.max(nextIndexRef.current, res.next_index);
-        // Re-check terminal after awaiting so a stale initial poll cannot regress
-        // a terminal SSE `done` state back to `running` (P1-15).
-        if (!terminal || isTerminalStatus(res.status)) {
+        if (!statusTerminal || isTerminalStatus(res.status)) {
           updateStatusMonotonic(res.status);
+        }
+        // HTTP /runtime reads the complete persisted file on terminal status, so
+        // receiving a terminal HTTP response safely marks the stream drained.
+        if (isTerminalStatus(res.status)) {
+          streamDone = true;
+          stopPolling();
         }
       } catch {
         // Ignore transient poll errors while job initializes
       }
     };
 
-    pollOnce();
+    void pollOnce();
 
     if (typeof EventSource !== "undefined") {
       es = new EventSource(api.jobRuntimeStreamUrl(jobId));
@@ -369,7 +377,8 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
       });
       es.addEventListener("done", (ev) => {
         if (!alive) return;
-        terminal = true;
+        streamDone = true;
+        stopPolling();
         try {
           const parsed = JSON.parse((ev as MessageEvent).data) as { status?: string };
           updateStatusMonotonic(parsed.status || "completed");
@@ -380,12 +389,19 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
       });
       es.onerror = () => {
         es?.close();
-        if (!terminal && !pollTimer) {
-          pollTimer = setInterval(pollOnce, 300);
+        if (!streamDone) {
+          void pollOnce();
+          if (!pollTimer) {
+            pollTimer = setInterval(() => {
+              void pollOnce();
+            }, 300);
+          }
         }
       };
     } else {
-      pollTimer = setInterval(pollOnce, 300);
+      pollTimer = setInterval(() => {
+        void pollOnce();
+      }, 300);
     }
 
     return () => {

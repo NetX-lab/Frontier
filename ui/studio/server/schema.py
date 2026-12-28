@@ -159,6 +159,8 @@ def get_studio_schema() -> dict[str, Any]:
             choices = list(predictor_choices)
         elif f.name == "kv_cache_transfer_config_type":
             choices = list(kv_transfer_choices)
+        elif f.name == "measured_kv_cache_transfer_config_kv_connector":
+            choices = ["nixl"]
         elif f.name.endswith("_kv_cache_transfer_config_kv_connector"):
             choices = list(kv_connector_choices)
         if ov.get("choices"):

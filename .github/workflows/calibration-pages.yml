@@ -24,6 +24,9 @@ concurrency:
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout Frontier
         uses: actions/checkout@v4
@@ -80,7 +83,7 @@ jobs:
           FRONTIER_GIT_SHA="${SHORT_SHA}" \
           npm run build:calibration
 
-      - name: Deploy to gh-pages (/e2e-accuracy) with conflict retry
+      - name: Persist merged gh-pages store and prepare Pages artifact directory
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FULL_SHA: ${{ github.sha }}
@@ -88,9 +91,16 @@ jobs:
           set -euo pipefail
           DEST_DIR="e2e-accuracy"
           SRC_DIR="${GITHUB_WORKSPACE}/ui/calibration/dist"
+          SITE_DIR="/tmp/gh-pages-site"
           AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 -w0)"
           REMOTE_URL="https://github.com/${GITHUB_REPOSITORY}.git"
           trap 'rm -rf /tmp/gh-pages-deploy' EXIT
+
+          export_site_tree() {
+            rm -rf "${SITE_DIR}"
+            mkdir -p "${SITE_DIR}"
+            tar -C /tmp/gh-pages-deploy --exclude='.git' -cf - . | tar -C "${SITE_DIR}" -xf -
+          }
 
           for attempt in 1 2 3; do
             rm -rf /tmp/gh-pages-deploy
@@ -121,11 +131,13 @@ jobs:
             git -C /tmp/gh-pages-deploy config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git -C /tmp/gh-pages-deploy add -- "${DEST_DIR}" .nojekyll
             if git -C /tmp/gh-pages-deploy diff --cached --quiet; then
-              echo "No gh-pages changes for ${DEST_DIR}."
+              echo "No gh-pages changes for ${DEST_DIR}; exporting current site tree for Pages deployment."
+              export_site_tree
               exit 0
             fi
             git -C /tmp/gh-pages-deploy commit -m "ci(calibration): publish snapshot ${FULL_SHA}"
             if git -C /tmp/gh-pages-deploy -c "http.https://github.com/.extraheader=${AUTH_HEADER}" push origin gh-pages; then
+              export_site_tree
               exit 0
             fi
             echo "gh-pages push conflict on attempt ${attempt}/3; retrying..." >&2
@@ -133,3 +145,12 @@ jobs:
           done
           echo "Failed to push ${DEST_DIR} to gh-pages after 3 attempts." >&2
           exit 1
+
+      - name: Upload merged GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/gh-pages-site
+
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

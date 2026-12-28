@@ -136,6 +136,7 @@ _INPUT_PATH_SUFFIXES = (
 )
 
 _TEMPLATE_VAR_RE = re.compile(r"\{[A-Za-z0-9_]+\}")
+_NIXL_ALLOWED_PLACEHOLDERS = frozenset({"VLLM_VERSION", "NETWORK_DEVICE", "MODEL", "DEVICE"})
 
 
 def is_forbidden_override_field(key: str) -> bool:
@@ -201,7 +202,8 @@ def _validate_template_path_contained(raw_path: str, repo_root: Path) -> tuple[P
     return _resolve_repo_path_contained(substituted, repo_root)
 
 
-def _is_moe_model(model_name: str, experts: str = "") -> bool:
+def _is_moe_model(model_name: str, experts: str = "") -> bool | None:
+    """Return True for MoE, False for known dense models, or None if unresolved."""
     if _as_int(experts, 1) > 1:
         return True
     if model_name:
@@ -211,8 +213,8 @@ def _is_moe_model(model_name: str, experts: str = "") -> bool:
             cfg = BaseModelConfig.create_from_name(model_name)
             return bool(getattr(cfg, "is_moe", False))
         except Exception:
-            pass
-    return False
+            return None
+    return None
 
 
 def effective_predictor(params: dict[str, Any]) -> str:
@@ -373,8 +375,8 @@ def _check_profiling_and_cc_preflight(
                 cluster_type=cluster_type,
                 vllm_spec=vllm_spec,
             )
-            is_moe = cluster_type != ClusterType.DECODE_ATTN and _is_moe_model(
-                model, replica_field(role, "total_expert_num")
+            is_moe = cluster_type != ClusterType.DECODE_ATTN and (
+                _is_moe_model(model, replica_field(role, "total_expert_num")) is True
             )
             field_ref = (
                 f"cluster_config_{role}_replica_config_model_name"
@@ -382,7 +384,11 @@ def _check_profiling_and_cc_preflight(
                 else "replica_config_model_name"
             )
             for mt in measurement_types:
-                paths = resolve_measurement_input_paths(pred_cfg, mt, **role_args)
+                try:
+                    paths = resolve_measurement_input_paths(pred_cfg, mt, **role_args)
+                except ValueError as exc:
+                    _add_error("INVALID_PATH", field_ref, str(exc))
+                    continue
                 suffix_label = mt.value.lower()
                 _add_file_check("compute", paths.compute, f"compute linear_op table [{suffix_label}]", field_ref)
                 if cluster_type != ClusterType.DECODE_FFN:
@@ -466,10 +472,19 @@ def _check_profiling_and_cc_preflight(
             vllm_spec=vllm_spec,
         )
 
-        def cc_path(template: str, directory: str, _role_args: dict[str, Any] = role_args) -> str:
-            return substitute_input_path(
-                template.replace("{profiling_data_dir}", directory), **_role_args
-            )
+        def cc_path(
+            template: str,
+            directory: str,
+            field: str,
+            _role_args: dict[str, Any] = role_args,
+        ) -> str | None:
+            try:
+                return substitute_input_path(
+                    template.replace("{profiling_data_dir}", directory), **_role_args
+                )
+            except ValueError as exc:
+                _add_error("INVALID_PATH", field, str(exc))
+                return None
 
         if cc_backend == "collective_sim":
             htsim_rel = "frontier/cc_backend/backends/collective-sim/sim/datacenter/htsim_ndp"
@@ -489,9 +504,14 @@ def _check_profiling_and_cc_preflight(
                 and csim_price_source == "measured"
                 and vllm_spec is not None
             ):
-                if not _add_file_check(
+                resolved_csim_summary = cc_path(
+                    csim_summary,
+                    inherited_profiling_dir,
+                    "collective_sim_cc_backend_config_summary_csv_path",
+                )
+                if resolved_csim_summary is not None and not _add_file_check(
                     "network",
-                    cc_path(csim_summary, inherited_profiling_dir),
+                    resolved_csim_summary,
                     "collective_sim measured single-server summary table",
                     "collective_sim_cc_backend_config_summary_csv_path",
                 ):
@@ -555,19 +575,24 @@ def _check_profiling_and_cc_preflight(
         elif cc_backend in {"vidur", "measured"} and vllm_spec is not None:
             if cc_backend == "vidur":
                 pred_cfg = TrainedPredictorConfig()
-                net = resolve_measurement_input_paths(pred_cfg, MeasurementType.CUDA_EVENT, **role_args)
+                try:
+                    net = resolve_measurement_input_paths(pred_cfg, MeasurementType.CUDA_EVENT, **role_args)
+                except ValueError as exc:
+                    _add_error("INVALID_PATH", cc_field, str(exc))
+                    continue
                 use_base_vidur = base_cc_backend == "vidur"
                 for op, template, configured in (
                     ("all_reduce", vidur_all_reduce if use_base_vidur else "", net.all_reduce),
                     ("send_recv", vidur_send_recv if use_base_vidur else "", net.send_recv),
                 ):
-                    path = configured
+                    path: str | None = configured
                     if base_explicit_profiling_dir or template:
                         path = cc_path(
                             template or f"{{profiling_data_dir}}/{{NETWORK_DEVICE}}/{op}.csv",
                             inherited_profiling_dir,
+                            cc_field,
                         )
-                    if not _add_file_check("network", path, f"network {op} table", cc_field):
+                    if path is not None and not _add_file_check("network", path, f"network {op} table", cc_field):
                         _add_warning(
                             "MISSING_NETWORK_PROFILES",
                             cc_field,
@@ -579,9 +604,10 @@ def _check_profiling_and_cc_preflight(
                     if base_cc_backend == "measured"
                     else "{profiling_data_dir}/{NETWORK_DEVICE}/summary.csv"
                 )
-                if not _add_file_check(
+                resolved_measured = cc_path(effective_summary, inherited_profiling_dir, cc_field)
+                if resolved_measured is not None and not _add_file_check(
                     "network",
-                    cc_path(effective_summary, inherited_profiling_dir),
+                    resolved_measured,
                     "measured collective summary table",
                     cc_field,
                 ):
@@ -603,22 +629,43 @@ def _check_profiling_and_cc_preflight(
                 schema_fields.get(nixl_field, {}).get("default") or ""
             )
             if nixl_tmpl:
-                prefill_device = replica_field("prefill", "device", _DEFAULT_DEVICE).lower()
-                prefill_model = replica_field("prefill", "model_name", _DEFAULT_MODEL_NAME)
-                prefill_net = replica_field("prefill", "network_device", _DEFAULT_NETWORK_DEVICE).lower()
-                nixl_path = substitute_input_path(
-                    nixl_tmpl,
-                    device=prefill_device,
-                    model=prefill_model,
-                    network_device=prefill_net,
-                    vllm_spec=vllm_spec,
+                unsupported = sorted(
+                    {
+                        m.strip("{}")
+                        for m in _TEMPLATE_VAR_RE.findall(nixl_tmpl)
+                        if m.strip("{}") not in _NIXL_ALLOWED_PLACEHOLDERS
+                    }
                 )
-                if not _add_file_check("network", nixl_path, "measured NIXL KV read profile", nixl_field):
-                    _add_warning(
-                        "MISSING_NETWORK_PROFILES",
+                if unsupported:
+                    _add_error(
+                        "INVALID_PATH",
                         nixl_field,
-                        f"Missing measured NIXL KV read profile for {prefill_model} ({prefill_net}).",
+                        f"Unsupported template placeholder(s) in {nixl_field}: {', '.join(unsupported)}; "
+                        f"allowed: {', '.join(sorted(_NIXL_ALLOWED_PLACEHOLDERS))}.",
                     )
+                else:
+                    prefill_device = replica_field("prefill", "device", _DEFAULT_DEVICE).lower()
+                    prefill_model = replica_field("prefill", "model_name", _DEFAULT_MODEL_NAME)
+                    prefill_net = replica_field("prefill", "network_device", _DEFAULT_NETWORK_DEVICE).lower()
+                    try:
+                        nixl_path = substitute_input_path(
+                            nixl_tmpl,
+                            device=prefill_device,
+                            model=prefill_model,
+                            network_device=prefill_net,
+                            vllm_spec=vllm_spec,
+                        )
+                    except ValueError as exc:
+                        _add_error("INVALID_PATH", nixl_field, str(exc))
+                        nixl_path = ""
+                    if nixl_path and not _add_file_check(
+                        "network", nixl_path, "measured NIXL KV read profile", nixl_field
+                    ):
+                        _add_warning(
+                            "MISSING_NETWORK_PROFILES",
+                            nixl_field,
+                            f"Missing measured NIXL KV read profile for {prefill_model} ({prefill_net}).",
+                        )
 
     return checks, extra_errors, extra_warnings
 
@@ -1010,6 +1057,24 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
             resolved_cg_mode = explicit_cg_mode or "none"
 
     # KV transfer connector validation (mirrors frontier/config/config.py & kv_cache_transfer_config.py)
+    # MeasuredKVCacheTransferConfig.__post_init__ runs unconditionally during flat_dataclass
+    # reconstruction, so an explicit non-'nixl' value on measured_kv_cache_transfer_config_kv_connector
+    # is always invalid even when kv_cache_transfer_config_type == 'analytical'.
+    explicit_measured_connector = _first_nonempty(
+        params, ("measured_kv_cache_transfer_config_kv_connector",)
+    )
+    if explicit_measured_connector and explicit_measured_connector.strip().lower() != "nixl":
+        errors.append(
+            {
+                "code": "KV_CONNECTOR_UNSUPPORTED",
+                "field": "measured_kv_cache_transfer_config_kv_connector",
+                "message": (
+                    "Measured KV cache transfer requires kv_connector='nixl' "
+                    f"(got {explicit_measured_connector!r})."
+                ),
+            }
+        )
+
     kv_transfer_type = (
         _first_nonempty(safe_params, ("kv_cache_transfer_config_type",))
         or str(schema_fields["kv_cache_transfer_config_type"]["default"] or "analytical")
@@ -1020,17 +1085,6 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
             _first_nonempty(safe_params, (kv_connector_field,))
             or str(schema_fields[kv_connector_field]["default"] or "nixl")
         ).strip().lower()
-        if kv_connector != "nixl":
-            errors.append(
-                {
-                    "code": "KV_CONNECTOR_UNSUPPORTED",
-                    "field": kv_connector_field,
-                    "message": (
-                        "Measured KV cache transfer requires kv_connector='nixl' "
-                        f"(got {kv_connector!r})."
-                    ),
-                }
-            )
     else:
         kv_connector_field = "analytical_kv_cache_transfer_config_kv_connector"
         kv_connector = (
@@ -1139,7 +1193,7 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
         if raw_val is not None and raw_val != "" and str(raw_val) != str(required):
             errors.append({"code": "FIXED_TOPOLOGY", "field": key, "message": reason})
 
-    if sys_arch == "pd-disaggregation" and not model_is_moe:
+    if sys_arch == "pd-disaggregation" and model_is_moe is False:
         lock_field("replica_config_attn_dp", 1, "Dense PDD requires Attention DP = 1.")
 
     # 1. Sequential PDD lock
@@ -1310,7 +1364,7 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
             _first_nonempty(safe_params, (f"{prefix}total_expert_num", "replica_config_total_expert_num")),
             1,
         )
-        if total_experts <= 1 and not model_is_moe:
+        if total_experts <= 1 and model_is_moe is not True:
             return
         attn_tp = _as_int(
             _first_nonempty(

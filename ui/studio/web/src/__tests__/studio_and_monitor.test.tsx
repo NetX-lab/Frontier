@@ -1349,4 +1349,119 @@ describe("Track B Studio components & RunMonitorView", () => {
     expect(screen.getByRole("button", { name: /Copy CLI Cmd/i })).toBeDisabled();
     vi.unstubAllGlobals();
   });
+
+  it("preserves PDD attn_dp=2 while incrementally typing a partial then full MoE model name (R2-P1-12)", async () => {
+    const validatedParams: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")).params as Record<string, unknown>;
+        validatedParams.push(body);
+        const model = String(body.replica_config_model_name ?? "");
+        const modelIsMoe: boolean | null =
+          model === "Phi-tiny-MoE-instruct" || model === "Qwen3-30B-A3B"
+            ? true
+            : model === "meta-llama/Llama-2-7b-hf"
+              ? false
+              : null;
+        return new Response(
+          JSON.stringify({
+            valid: true,
+            model_is_moe: modelIsMoe,
+            errors: [],
+            warnings: [],
+            locks: {},
+            profiling_files: [],
+            cli_args: [],
+            cli_command: "python -m frontier.main",
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const schema: StudioSchemaResponse = {
+      total_fields: 3,
+      groups: [
+        {
+          id: "topology",
+          title: "Topology",
+          description: "",
+          fields: ["sys_arch", "replica_config_model_name", "replica_config_attn_dp"],
+        },
+      ],
+      fields: {
+        sys_arch: {
+          name: "sys_arch",
+          label: "Architecture",
+          cli_flag: "--sys_arch",
+          type: "string",
+          default: "pd-disaggregation",
+          choices: ["co-location", "pd-disaggregation"],
+          group: "topology",
+          is_core: true,
+        },
+        replica_config_model_name: {
+          name: "replica_config_model_name",
+          label: "Model Name",
+          cli_flag: "--replica_config_model_name",
+          type: "string",
+          default: "Phi-tiny-MoE-instruct",
+          choices: null,
+          group: "topology",
+          is_core: true,
+        },
+        replica_config_attn_dp: {
+          name: "replica_config_attn_dp",
+          label: "Attention DP",
+          cli_flag: "--replica_config_attn_dp",
+          type: "integer",
+          default: 1,
+          choices: null,
+          group: "topology",
+          is_core: true,
+        },
+      },
+    };
+    const preset = {
+      id: "pdd/online/moe_dp",
+      title: "PDD MoE DP2",
+      category: "pdd",
+      mode: "online",
+      description: "",
+      script_path: "pdd_moe.sh",
+      params: {
+        sys_arch: "pd-disaggregation",
+        enable_parallel_clusters: false,
+        replica_config_model_name: "Phi-tiny-MoE-instruct",
+        replica_config_attn_dp: 2,
+        replica_config_total_expert_num: 8,
+      },
+    };
+
+    render(<ConfigStudioView schema={schema} presets={[preset]} onJobLaunched={() => {}} />);
+    await waitFor(() => {
+      expect(validatedParams.at(-1)?.replica_config_attn_dp).toBe(2);
+    });
+
+    // Cycle 1: user types a partial MoE model name -> backend returns model_is_moe: null
+    fireEvent.change(screen.getByLabelText("Model Name"), {
+      target: { value: "Qwen3-30B-A3B-ti" },
+    });
+    await waitFor(() => {
+      expect(validatedParams.at(-1)?.replica_config_model_name).toBe("Qwen3-30B-A3B-ti");
+    });
+    expect(validatedParams.at(-1)?.replica_config_attn_dp).toBe(2);
+    expect(screen.getByLabelText("Attention DP")).toBeEnabled();
+
+    // Cycle 2: user completes the full MoE model name -> attn_dp is still 2!
+    fireEvent.change(screen.getByLabelText("Model Name"), {
+      target: { value: "Qwen3-30B-A3B" },
+    });
+    await waitFor(() => {
+      expect(validatedParams.at(-1)?.replica_config_model_name).toBe("Qwen3-30B-A3B");
+      expect(validatedParams.at(-1)?.replica_config_attn_dp).toBe(2);
+    });
+    vi.unstubAllGlobals();
+  });
 });

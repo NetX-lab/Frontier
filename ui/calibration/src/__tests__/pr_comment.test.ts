@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { escapeMdCell, generatePrDiffMarkdown } from "../../scripts/pr-diff-comment.mjs";
+import {
+  escapeMdCell,
+  generatePrDiffMarkdown,
+  validateReadingsDocument,
+} from "../../scripts/pr-diff-comment.mjs";
 import { FIXED_PUBLISHED_READINGS } from "./fixtures";
 
 describe("pr-diff-comment.mjs", () => {
@@ -83,8 +87,8 @@ describe("pr-diff-comment.mjs", () => {
 
     expect(md).not.toContain("No calibration regressions");
     expect(md).toContain("REGRESSION=2");
-    expect(md).toContain("removed metrics: tpot_ms");
-    expect(md).toContain("coverage: in_profile → outside_profile");
+    expect(md).toContain("removed metrics: `tpot_ms`");
+    expect(md).toContain("coverage: `in_profile` → `outside_profile`");
   });
 
   it("marks comparison unavailable when base readings are missing", () => {
@@ -122,18 +126,19 @@ describe("pr-diff-comment.mjs", () => {
       previewUrl: "https://netx-lab.github.io/Frontier/pr-107/e2e-accuracy/",
     });
     expect(md).toContain("REGRESSION=1");
-    expect(md).toContain("metric PASS → FAIL: tpot_ms");
+    expect(md).toContain("metric PASS → FAIL: `tpot_ms`");
     expect(md).toContain("`case\\|pipe newline/qps1`");
   });
 
-  it("hardens escapeMdCell against bare CR, links, HTML tags, pipes, and backticks (G2-P0-1)", () => {
-    expect(escapeMdCell("a\rb\r\nc\nd|e`f[g](h)<img src=x>")).toBe(
-      "a b c d\\|e'f\\[g\\](h)&lt;img src=x&gt;",
+  it("hardens escapeMdCell against backslashes, emphasis, autolinks, bare CR, links, HTML, pipes, and backticks (R2-P1-5)", () => {
+    expect(escapeMdCell("a\\|b\rc\r\nd\ne`f[g](h)<img src=x>**bold**_em_~s~ https://example.org/ www.example.org")).toBe(
+      "a\\\\\\|b c d e'f\\[g\\](h)&lt;img src=x&gt;\\*\\*bold\\*\\*\\_em\\_\\~s\\~ https&#58;//example.org/ www&#46;example.org",
     );
     const base = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
     const head = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
+    head.cells[0].gated["**bold**\\|https://evil.example"] = { relative_error: 0.01, status: "PASS" };
     head.cells.push({
-      cell_id: "x\r[link](https://evil.example)<script>alert(1)</script>",
+      cell_id: "x\\\r[link](https://evil.example)<script>alert(1)</script>",
       gate: "single",
       routing_status: "NOT_APPLICABLE",
       coverage: { class: "in_profile", gaps: [], checked_runs: ["x4"] },
@@ -147,6 +152,23 @@ describe("pr-diff-comment.mjs", () => {
     });
     expect(md).not.toContain("\r");
     expect(md).not.toContain("<script>");
-    expect(md).toContain("\\[link\\](https://evil.example)&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(md).toContain("`x\\\\ \\[link\\](https://evil.example)&lt;script&gt;alert(1)&lt;/script&gt;`");
+    // Dynamic metric name in Details is wrapped in an inline code span with escaped backslash + pipe
+    expect(md).toContain("added metrics: `**bold**\\\\\\|https://evil.example`");
+  });
+
+  it("rejects duplicate cell_id, unsupported verdict, and non-finite relative_error (R2-P1-4)", () => {
+    const dup = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
+    dup.cells.push({ ...dup.cells[0], verdict: "PASS" });
+    expect(() => validateReadingsDocument(dup, "head")).toThrow(/duplicate cell_id/i);
+    expect(() => generatePrDiffMarkdown(FIXED_PUBLISHED_READINGS, dup)).toThrow(/duplicate cell_id/i);
+
+    const badVerdict = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
+    badVerdict.cells[0].verdict = "**INJECTED** https://evil.example";
+    expect(() => generatePrDiffMarkdown(FIXED_PUBLISHED_READINGS, badVerdict)).toThrow(/unsupported verdict/i);
+
+    const badMetric = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
+    badMetric.cells[0].gated.ttft_ms.relative_error = Number.NaN;
+    expect(() => validateReadingsDocument(badMetric, "head")).toThrow(/finite number/i);
   });
 });

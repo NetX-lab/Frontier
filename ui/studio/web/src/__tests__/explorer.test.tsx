@@ -518,4 +518,74 @@ describe("Track B ExplorerView", () => {
     expect(optionValues).toContain("ttft");
     expect(optionValues).toContain("client_ttft");
   });
+
+  it("renders real indexer array-shaped utilization_summaries without crashing (R2-P0-1)", async () => {
+    const runWithPlots: RunSummary = {
+      ...MOCK_RUNS[0],
+      run_id: "run_with_util_arrays",
+      utilization_summaries: {
+        busy_time_percent: [
+          {
+            cluster_role: "MONOLITHIC",
+            replica_id: "0",
+            stage_id: "0",
+            lane: "local_0",
+            has_time_series: false,
+            min: 10.0,
+            max: 90.0,
+            weighted_mean: 50.0,
+          },
+          {
+            cluster_role: "MONOLITHIC",
+            replica_id: "1",
+            stage_id: "0",
+            lane: "local_0",
+            has_time_series: false,
+            min: 20.0,
+            max: 95.0,
+            weighted_mean: 70.0,
+          },
+        ],
+        mfu: [
+          {
+            cluster_role: "MONOLITHIC",
+            replica_id: "0",
+            stage_id: "0",
+            lane: "local_0",
+            has_time_series: true,
+            min: 0.1,
+            max: 0.55,
+            weighted_mean: 0.42,
+          },
+        ],
+        memory_usage_percent: [
+          {
+            cluster_role: "MONOLITHIC",
+            replica_id: "0",
+            stage_id: "0",
+            lane: "local_0",
+            has_time_series: false,
+            min: null,
+            max: null,
+            weighted_mean: null,
+          },
+        ],
+      },
+    };
+
+    render(
+      <ExplorerView
+        runs={[runWithPlots]}
+        selectedRunIds={["run_with_util_arrays"]}
+        onSelectRuns={() => {}}
+        onRefresh={() => {}}
+        onOpenStudio={() => {}}
+        resolvedTheme="light"
+      />,
+    );
+
+    expect(screen.getByText("Utilization (Mean)")).toBeInTheDocument();
+    expect(screen.getByText(/busy time 60\.0% · MFU 0\.42/)).toBeInTheDocument();
+    expect(screen.getByText(/max busy time 95\.0% · max MFU 0\.55/)).toBeInTheDocument();
+  });
 });

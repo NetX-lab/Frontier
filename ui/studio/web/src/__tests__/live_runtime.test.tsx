@@ -820,4 +820,98 @@ describe("ConfigStudioView & ExplorerView PR85 review fixes", () => {
     });
     vi.unstubAllGlobals();
   });
+
+  it("recovers final samples via HTTP poll when SSE drops between status:completed and done (R2-P1-13)", async () => {
+    MockEventSource.instances = [];
+    vi.stubGlobal("EventSource", MockEventSource);
+    let pollCount = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/jobs/drop_job/runtime")) {
+          pollCount += 1;
+          if (pollCount === 1) {
+            // Initial poll while job is running returns only sample 0
+            return new Response(
+              JSON.stringify({
+                source: "job",
+                job_id: "drop_job",
+                run_id: "drop_run",
+                status: "running",
+                available: true,
+                has_scheduler_state: true,
+                meta: { sys_arch: "co-location", roles: ["MONOLITHIC"], replicas: [] },
+                samples: [SAMPLE_0],
+                next_index: 1,
+              }),
+              { status: 200 },
+            );
+          }
+          // Recovery poll after SSE drop returns final flushed samples 1 & 2
+          return new Response(
+            JSON.stringify({
+              source: "job",
+              job_id: "drop_job",
+              run_id: "drop_run",
+              status: "completed",
+              available: true,
+              has_scheduler_state: true,
+              meta: { sys_arch: "co-location", roles: ["MONOLITHIC"], replicas: [] },
+              samples: [SAMPLE_1_BURST, SAMPLE_2_DRAIN],
+              next_index: 3,
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response("{}", { status: 200 });
+      }),
+    );
+
+    const dropJob: JobRecord = {
+      job_id: "drop_job",
+      mode: "run",
+      run_id: "drop_run",
+      status: "running",
+      created_at: 1,
+      started_at: 1,
+      finished_at: null,
+      duration_s: 1,
+      exit_code: null,
+      cli_command: "python -m frontier.main",
+      log_lines: 1,
+      has_runtime_timeline: true,
+    };
+
+    render(
+      <LiveRuntimeView
+        jobs={[dropJob]}
+        runs={[]}
+        selectedJobId="drop_job"
+        selectedRunId={null}
+        onSelectJob={() => {}}
+        onSelectRun={() => {}}
+        onOpenStudio={() => {}}
+        resolvedTheme="light"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/LIVE · running \(1 windows\)/i)).toBeInTheDocument();
+    });
+
+    // Server sends status=completed BEFORE final samples + done, then SSE connection drops!
+    const es = MockEventSource.instances[0];
+    act(() => {
+      es.emit("status", { status: "completed", run_id: "drop_run" });
+      es.onerror?.(new Event("error"));
+    });
+
+    // Fallback HTTP poll must recover samples 1 & 2 -> 3 windows total!
+    await waitFor(() => {
+      expect(screen.getByText(/PERSISTED · completed \(3 windows\)/i)).toBeInTheDocument();
+    });
+    expect(pollCount).toBeGreaterThanOrEqual(2);
+    vi.unstubAllGlobals();
+  });
 });

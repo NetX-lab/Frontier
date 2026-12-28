@@ -18,14 +18,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  validate-and-extract:
+  test-calibration:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout PR head
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -41,40 +40,3 @@ jobs:
       - name: Run Track A calibration unit tests
         working-directory: ui
         run: npm run test:shared && npm run test:calibration
-
-      - name: Extract raw calibration JSON inputs (data-only)
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          set -euo pipefail
-          DATA_DIR="/tmp/calibration_pr_data"
-          rm -rf "${DATA_DIR}"
-          mkdir -p "${DATA_DIR}"
-
-          HEAD_READINGS="tests/comparison/e2e_gate/cases/published_readings.json"
-          HEAD_MATRIX="tests/comparison/e2e_gate/cases/scenario_matrix.json"
-          if [ -L "${HEAD_READINGS}" ] || [ ! -f "${HEAD_READINGS}" ]; then
-            echo "Invalid or missing ${HEAD_READINGS}" >&2
-            exit 1
-          fi
-          if [ -L "${HEAD_MATRIX}" ] || [ ! -f "${HEAD_MATRIX}" ]; then
-            echo "Invalid or missing ${HEAD_MATRIX}" >&2
-            exit 1
-          fi
-
-          cp "${HEAD_READINGS}" "${DATA_DIR}/head_readings.json"
-          cp "${HEAD_MATRIX}" "${DATA_DIR}/head_matrix.json"
-
-          if git show "${BASE_SHA}:tests/comparison/e2e_gate/cases/published_readings.json" > "${DATA_DIR}/base_readings.json" 2>/dev/null; then
-            git show "${BASE_SHA}:tests/comparison/e2e_gate/cases/scenario_matrix.json" > "${DATA_DIR}/base_matrix.json" 2>/dev/null || rm -f "${DATA_DIR}/base_matrix.json"
-          else
-            rm -f "${DATA_DIR}/base_readings.json" "${DATA_DIR}/base_matrix.json"
-          fi
-
-      - name: Upload raw calibration data artifact (data-only, no dist or Markdown)
-        if: github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/upload-artifact@v4
-        with:
-          name: calibration-pr-data
-          path: /tmp/calibration_pr_data
-          retention-days: 7

@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const DRIFT_THRESHOLD = 0.005;
+const ALLOWED_VERDICTS = new Set(["PASS", "FAIL", "INSUFFICIENT_EVIDENCE"]);
 const CATEGORY_ORDER = {
   REGRESSION: 0,
   STATUS_CHANGE: 1,
@@ -12,6 +13,54 @@ const CATEGORY_ORDER = {
   GAIN: 5,
   UNCHANGED: 6,
 };
+
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+export function validateReadingsDocument(doc, label = "readings") {
+  if (!isPlainObject(doc) || !Array.isArray(doc.cells)) {
+    throw new Error(`${label}: expected JSON object with array 'cells'`);
+  }
+  const seenIds = new Set();
+  for (const cell of doc.cells) {
+    if (!isPlainObject(cell)) {
+      throw new Error(`${label}: cell entry must be a plain object`);
+    }
+    if (typeof cell.cell_id !== "string" || !cell.cell_id.trim()) {
+      throw new Error(`${label}: cell must have non-empty string 'cell_id'`);
+    }
+    if (seenIds.has(cell.cell_id)) {
+      throw new Error(`${label}: duplicate cell_id '${cell.cell_id}'`);
+    }
+    seenIds.add(cell.cell_id);
+    if (typeof cell.verdict !== "string" || !ALLOWED_VERDICTS.has(cell.verdict)) {
+      throw new Error(`${label}: cell '${cell.cell_id}' has unsupported verdict '${cell.verdict}'`);
+    }
+    if (!isPlainObject(cell.gated)) {
+      throw new Error(`${label}: cell '${cell.cell_id}' must have plain object 'gated'`);
+    }
+    for (const [metric, entry] of Object.entries(cell.gated)) {
+      if (!metric.trim() || !isPlainObject(entry)) {
+        throw new Error(`${label}: cell '${cell.cell_id}' gated metric '${metric}' must be an object`);
+      }
+      if (typeof entry.relative_error !== "number" || !Number.isFinite(entry.relative_error)) {
+        throw new Error(`${label}: cell '${cell.cell_id}' gated metric '${metric}' relative_error must be a finite number`);
+      }
+      if (typeof entry.status !== "string" || !ALLOWED_VERDICTS.has(entry.status)) {
+        throw new Error(`${label}: cell '${cell.cell_id}' gated metric '${metric}' has unsupported status '${entry.status}'`);
+      }
+    }
+    if (cell.coverage !== undefined && cell.coverage !== null) {
+      if (!isPlainObject(cell.coverage)) {
+        throw new Error(`${label}: cell '${cell.cell_id}' coverage must be a plain object`);
+      }
+      if (cell.coverage.class !== undefined && typeof cell.coverage.class !== "string") {
+        throw new Error(`${label}: cell '${cell.cell_id}' coverage.class must be a string`);
+      }
+    }
+  }
+}
 
 function peakErrorOf(cell) {
   let peak = null;
@@ -48,6 +97,25 @@ function fmtPct(v) {
 
 export function escapeMdCell(value) {
   return String(value ?? "")
+    .replace(/\\/g, "\\\\")
+    .replace(/\r\n/g, " ")
+    .replace(/[\r\n]/g, " ")
+    .replace(/\|/g, "\\|")
+    .replace(/`/g, "'")
+    .replace(/\[/g, "\\[")
+    .replace(/\]/g, "\\]")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\*/g, "\\*")
+    .replace(/_/g, "\\_")
+    .replace(/~/g, "\\~")
+    .replace(/:\/\//g, "&#58;//")
+    .replace(/\bwww\./gi, "www&#46;");
+}
+
+function escapeMdCodeSpan(value) {
+  return String(value ?? "")
+    .replace(/\\/g, "\\\\")
     .replace(/\r\n/g, " ")
     .replace(/[\r\n]/g, " ")
     .replace(/\|/g, "\\|")
@@ -56,6 +124,10 @@ export function escapeMdCell(value) {
     .replace(/\]/g, "\\]")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
+}
+
+function formatCodeList(items) {
+  return items.map((item) => `\`${escapeMdCodeSpan(item)}\``).join(", ");
 }
 
 function sanitizeUrlPart(value) {
@@ -84,10 +156,15 @@ function metricStatusChanges(baseCell, headCell) {
 }
 
 export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
+  validateReadingsDocument(headReadings, "head_readings");
+  if (baseReadings !== null && baseReadings !== undefined) {
+    validateReadingsDocument(baseReadings, "base_readings");
+  }
+
   const { prNumber = "0", sha = "head", previewUrl = "", baseRef = "main" } = opts;
   const safePrNumber = escapeMdCell(prNumber);
-  const safeSha = escapeMdCell(sha);
-  const safeBaseRef = escapeMdCell(baseRef);
+  const safeSha = escapeMdCodeSpan(sha);
+  const safeBaseRef = escapeMdCodeSpan(baseRef);
   const safePreviewBase =
     typeof previewUrl === "string" && /^https?:\/\/[^\s()<>]+$/i.test(previewUrl.trim())
       ? previewUrl.trim().replace(/\/+$/, "")
@@ -198,22 +275,24 @@ export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
 
     const notes = [];
     if (regressedMetrics.length > 0) {
-      notes.push(`metric PASS → FAIL: ${regressedMetrics.join(", ")}`);
+      notes.push(`metric PASS → FAIL: ${formatCodeList(regressedMetrics)}`);
     }
     if (recoveredMetrics.length > 0) {
-      notes.push(`metric FAIL → PASS: ${recoveredMetrics.join(", ")}`);
+      notes.push(`metric FAIL → PASS: ${formatCodeList(recoveredMetrics)}`);
     }
     if (otherStatusMetrics.length > 0) {
-      notes.push(`metric status changed: ${otherStatusMetrics.join(", ")}`);
+      notes.push(`metric status changed: ${formatCodeList(otherStatusMetrics)}`);
     }
     if (coverageChanged) {
-      notes.push(`coverage: ${baseCoverage ?? "∅"} → ${headCoverage ?? "∅"}`);
+      const bCov = baseCoverage ? `\`${escapeMdCodeSpan(baseCoverage)}\`` : "∅";
+      const hCov = headCoverage ? `\`${escapeMdCodeSpan(headCoverage)}\`` : "∅";
+      notes.push(`coverage: ${bCov} → ${hCov}`);
     }
     if (removedMetrics.length > 0) {
-      notes.push(`removed metrics: ${removedMetrics.join(", ")}`);
+      notes.push(`removed metrics: ${formatCodeList(removedMetrics)}`);
     }
     if (addedMetrics.length > 0) {
-      notes.push(`added metrics: ${addedMetrics.join(", ")}`);
+      notes.push(`added metrics: ${formatCodeList(addedMetrics)}`);
     }
 
     counts[category] += 1;
@@ -258,7 +337,7 @@ export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
       const deltaStr =
         r.delta === null ? "—" : `${r.delta >= 0 ? "+" : ""}${(r.delta * 100).toFixed(2)}%`;
       lines.push(
-        `| \`${escapeMdCell(r.category)}\` | \`${escapeMdCell(r.cellId)}\` | ${escapeMdCell(r.baseVerdict)} → ${escapeMdCell(r.headVerdict)} | ${fmtPct(r.basePeak)} | ${fmtPct(r.headPeak)} | ${deltaStr} | ${escapeMdCell(r.notes) || "—"} |`,
+        `| \`${escapeMdCodeSpan(r.category)}\` | \`${escapeMdCodeSpan(r.cellId)}\` | ${escapeMdCell(r.baseVerdict)} → ${escapeMdCell(r.headVerdict)} | ${fmtPct(r.basePeak)} | ${fmtPct(r.headPeak)} | ${deltaStr} | ${r.notes || "—"} |`,
       );
     }
   }

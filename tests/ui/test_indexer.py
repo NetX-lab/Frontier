@@ -899,3 +899,68 @@ def test_g2_p1_11_request_series_preserves_original_row_indices_on_missing_value
     assert tpot_series["series"][0]["points"] == [[0.0, 2.0], [3.0, 5.0]]
     ttft_series = indexer.query_series(run_ids=["sparse_tpot"], metric="request_ttft_ms")
     assert ttft_series["series"][0]["points"] == [[0.0, 10.0], [2.0, 30.0], [3.0, 40.0]]
+
+
+def test_r2_p1_11_partial_parallel_parameters_merges_from_config_or_returns_none_and_batch_csv_preserves_indices(
+    tmp_path: Path,
+):
+    """R2-P1-11 + polish: Require explicit parallel_parameters (merging from config.json when missing), preserve batch CSV indices, handle OverflowError."""
+    from ui.studio.server.indexer import _safe_float
+
+    assert _safe_float(10**400) is None
+
+    # Run A: DECODE has num_replicas=3 + error but omits parallel_parameters -> merge PP/ATTN_TP from config.json -> 10 GPUs
+    run_a = tmp_path / "pdd_missing_pp_with_cfg"
+    run_a.mkdir()
+    (run_a / "system_metrics.json").write_text(
+        json.dumps(
+            {
+                "system_architecture_info": {
+                    "system_architecture": "pd-disaggregation",
+                    "cluster_configurations": {
+                        "PREFILL": {"num_replicas": 2, "parallel_parameters": {"PP": 1, "ATTN_TP": 2}},
+                        "DECODE": {"num_replicas": 3, "error": "config unavailable"},
+                    },
+                }
+            }
+        )
+    )
+    (run_a / "config.json").write_text(
+        json.dumps(
+            {
+                "sys_arch": "pd-disaggregation",
+                "cluster_config": {
+                    "prefill_cluster_num_replicas": 2,
+                    "decode_cluster_num_replicas": 3,
+                    "replica_config": {"attn_tensor_parallel_size": 2, "num_pipeline_stages": 1},
+                },
+            }
+        )
+    )
+
+    # Run B: DECODE omits parallel_parameters and no config.json -> must return None (NOT default TP=1 -> 7 GPUs!)
+    run_b = tmp_path / "pdd_missing_pp_no_cfg"
+    run_b.mkdir()
+    (run_b / "system_metrics.json").write_text(
+        json.dumps(
+            {
+                "system_architecture_info": {
+                    "system_architecture": "pd-disaggregation",
+                    "cluster_configurations": {
+                        "PREFILL": {"num_replicas": 2, "parallel_parameters": {"PP": 1, "ATTN_TP": 2}},
+                        "DECODE": {"num_replicas": 3, "error": "config unavailable"},
+                    },
+                }
+            }
+        )
+    )
+    (run_b / "monolithic_batch_metrics.csv").write_text(
+        "batch_num_tokens,batch_execution_time\n64,0.01\nnan,nan\n128,0.02\n"
+    )
+
+    indexer = RunIndexer(tmp_path)
+    by_id = {r["run_id"]: r for r in indexer.list_runs()}
+    assert by_id["pdd_missing_pp_with_cfg"]["total_gpus"] == 10
+    assert by_id["pdd_missing_pp_no_cfg"]["total_gpus"] is None
+    batch_series = indexer.query_series(run_ids=["pdd_missing_pp_no_cfg"], metric="batch_tokens")
+    assert batch_series["series"][0]["points"] == [[0.0, 64.0], [2.0, 128.0]]

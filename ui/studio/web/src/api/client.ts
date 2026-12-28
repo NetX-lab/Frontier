@@ -6,6 +6,17 @@ export interface HealthResponse {
   active_jobs: number;
 }
 
+export interface UtilizationSummaryEntry {
+  cluster_role: string;
+  replica_id: string;
+  stage_id: string;
+  lane: string;
+  has_time_series: boolean;
+  min: number | null;
+  max: number | null;
+  weighted_mean: number | null;
+}
+
 export interface RunSummary {
   compute_predictor?: string | null;
   run_id: string;
@@ -30,10 +41,7 @@ export interface RunSummary {
   tokens_per_second: number | null;
   tokens_per_second_per_gpu: number | null;
   memory_utilization_percent: Record<string, number>;
-  utilization_summaries?: Record<
-    string,
-    { min: number | null; max: number | null; weighted_mean: number | null }
-  >;
+  utilization_summaries?: Record<string, UtilizationSummaryEntry[]>;
   has_request_metrics: boolean;
   has_chrome_trace: boolean;
   has_runtime_timeline?: boolean;
@@ -144,7 +152,7 @@ export interface ProfilingCheck {
 }
 
 export interface ValidationResponse {
-  model_is_moe?: boolean;
+  model_is_moe?: boolean | null;
   valid: boolean;
   errors: GuardIssue[];
   warnings: GuardIssue[];

@@ -40,10 +40,10 @@ Features:
 - **Cell Inspector & DP×PP Mode Pools**: Hardware/topology provenance, SHA-256 digests, `coverage.gaps`, and phase-mode window share vs. `≥20` gated pair pools.
 - **Branch / PR Diff**: Snapshot-to-snapshot or local drag-and-drop `published_readings.json` comparator classifying `REGRESSION`, `STATUS_CHANGE`, `DRIFT`, `GAIN`, `CELL_ADDED`, `CELL_REMOVED`.
 
-GitHub Actions workflows:
-- `.github/workflows/calibration-pages.yml` (daily cron + `main` archival to `gh-pages:/e2e-accuracy`)
-- `.github/workflows/calibration-pr-preview.yml` (read-only PR test, diff, and preview artifact builder)
-- `.github/workflows/calibration-pr-preview-publish.yml` (trusted `workflow_run` publisher for `/pr-<num>/e2e-accuracy/` and PR diff comment)
+GitHub Actions workflows (requires Repository Settings → Pages → Source = **GitHub Actions**):
+- `.github/workflows/calibration-pages.yml` (daily cron + `main` archival to persistent `gh-pages` branch, deployed via `actions/upload-pages-artifact` + `actions/deploy-pages` to `/e2e-accuracy`)
+- `.github/workflows/calibration-pr-preview.yml` (read-only PR test gate running Track A shared + calibration Vitest suites)
+- `.github/workflows/calibration-pr-preview-publish.yml` (trusted `workflow_run` publisher that corroborates the open same-repo PR via GitHub API, extracts verified regular JSON blobs directly from immutable `pr.head.sha`/`pr.base.sha` Git objects, builds `/pr-<num>/e2e-accuracy/` from `main`, deploys via GitHub Pages Actions, and posts the PR diff comment)
 
 ### 3. Track B — Local Telemetry Explorer, Live Runtime & Config Studio (`ui/studio/`)
 

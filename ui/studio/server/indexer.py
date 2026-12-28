@@ -53,7 +53,7 @@ def _safe_float(val: Any) -> float | None:
     try:
         f = float(val)
         return None if (math.isnan(f) or math.isinf(f)) else f
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return None
 
 
@@ -93,7 +93,7 @@ def _read_json_dict(path: Path) -> dict[str, Any]:
 
 def _compute_total_gpus(
     cluster_configs: dict[str, Any],
-    shared_dp: int,
+    shared_dp: int | None,
     *,
     expected_roles: Sequence[str] | None = None,
 ) -> int | None:
@@ -111,13 +111,32 @@ def _compute_total_gpus(
         replicas = _safe_int(cfg.get("num_replicas"))
         if replicas is None or replicas <= 0:
             return None
-        pp_params = _as_dict(cfg.get("parallel_parameters"))
-        pp = max(_safe_int(pp_params.get("PP")) or 1, 1)
-        attn_tp = max(_safe_int(pp_params.get("ATTN_TP")) or 1, 1)
-        attn_dp = max(_safe_int(pp_params.get("ATTN_DP")) or shared_dp, 1)
-        moe_tp = max(_safe_int(pp_params.get("MOE_TP")) or 1, 1)
-        moe_ep = max(_safe_int(pp_params.get("MOE_EP")) or 1, 1)
-        per_replica = pp * (moe_tp * moe_ep if role == "DECODE_FFN" else attn_tp * attn_dp)
+        raw_pp = cfg.get("parallel_parameters")
+        if not isinstance(raw_pp, dict) or not raw_pp:
+            return None
+        pp = _safe_int(raw_pp.get("PP"))
+        if pp is None or pp <= 0:
+            return None
+        if role == "DECODE_FFN":
+            moe_tp = _safe_int(raw_pp.get("MOE_TP"))
+            moe_ep = _safe_int(raw_pp.get("MOE_EP"))
+            if moe_tp is None or moe_tp <= 0 or moe_ep is None or moe_ep <= 0:
+                return None
+            per_replica = pp * moe_tp * moe_ep
+        else:
+            attn_tp = _safe_int(raw_pp.get("ATTN_TP"))
+            if attn_tp is None or attn_tp <= 0:
+                return None
+            raw_dp = raw_pp.get("ATTN_DP")
+            if raw_dp is not None:
+                attn_dp = _safe_int(raw_dp)
+                if attn_dp is None or attn_dp <= 0:
+                    return None
+            elif shared_dp is not None and shared_dp > 0:
+                attn_dp = shared_dp
+            else:
+                return None
+            per_replica = pp * attn_tp * attn_dp
         total += replicas * per_replica
         counted += 1
     return total if counted > 0 and total > 0 else None
@@ -373,16 +392,22 @@ class RunIndexer:
                 if cfg_cluster_map:
                     merged_cfgs: dict[str, Any] = {}
                     for role_name in set(cluster_cfgs.keys()) | set(cfg_cluster_map.keys()):
-                        entry = cluster_cfgs.get(role_name)
-                        if (
-                            isinstance(entry, dict)
-                            and (_safe_int(entry.get("num_replicas")) or 0) > 0
-                        ):
-                            merged_cfgs[role_name] = entry
-                        elif role_name in cfg_cluster_map:
-                            merged_cfgs[role_name] = cfg_cluster_map[role_name]
-                        else:
-                            merged_cfgs[role_name] = entry
+                        metrics_entry = _as_dict(cluster_cfgs.get(role_name))
+                        cfg_entry = _as_dict(cfg_cluster_map.get(role_name))
+                        merged_replicas = _safe_int(metrics_entry.get("num_replicas"))
+                        if merged_replicas is None or merged_replicas <= 0:
+                            merged_replicas = _safe_int(cfg_entry.get("num_replicas"))
+                        merged_pp: dict[str, Any] = dict(_as_dict(cfg_entry.get("parallel_parameters")))
+                        for param_key, param_val in _as_dict(
+                            metrics_entry.get("parallel_parameters")
+                        ).items():
+                            parsed_val = _safe_int(param_val)
+                            if parsed_val is not None and parsed_val > 0:
+                                merged_pp[param_key] = parsed_val
+                        merged_cfgs[role_name] = {
+                            "num_replicas": merged_replicas,
+                            "parallel_parameters": merged_pp,
+                        }
                     total_gpus = _compute_total_gpus(
                         merged_cfgs, shared_dp, expected_roles=expected_roles
                     )
@@ -920,14 +945,16 @@ class RunIndexer:
                 if col_name not in df.columns:
                     continue
                 raw_ys = pd.to_numeric(df[col_name], errors="coerce").to_numpy(dtype=np.float64)
-                finite_ys = raw_ys[np.isfinite(raw_ys)]
-                if finite_ys.size == 0:
-                    continue
                 # batch_execution_time is recorded in seconds (TIME_STR = "Time (sec)");
                 # stage_execution_time_ms is milliseconds.
-                if col_name == "batch_execution_time":
-                    finite_ys = finite_ys * 1000.0
-                pts = [(float(i), float(v)) for i, v in enumerate(finite_ys.tolist())]
+                scale = 1000.0 if col_name == "batch_execution_time" else 1.0
+                pts = [
+                    (float(i), float(v * scale))
+                    for i, v in enumerate(raw_ys.tolist())
+                    if math.isfinite(v)
+                ]
+                if not pts:
+                    continue
                 out_batch.append(
                     (
                         {

@@ -114,21 +114,22 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
   const validationPending = !isValidationCurrent && !validationError;
 
   // Reconcile fixed topology fields (e.g. dense PDD requires replica_config_attn_dp=1)
-  // once backend validation resolves model_is_moe after a model switch, while preserving
-  // MoE-to-MoE attention DP settings.
+  // ONLY when backend validation explicitly resolves model_is_moe to a boolean (never
+  // when model_is_moe is null/unresolved while the user is mid-typing a model name).
   useEffect(() => {
-    if (!isValidationCurrent || validation?.model_is_moe === undefined) return;
-    const required = fixedFields(params.sys_arch, validation.model_is_moe);
+    if (!isValidationCurrent || typeof validation?.model_is_moe !== "boolean") return;
+    const resolvedMoe = validation.model_is_moe;
+    const required = fixedFields(params.sys_arch, resolvedMoe);
     const needsReconcile = Object.entries(required).some(([k, v]) => params[k] !== v);
     if (!needsReconcile) return;
     setParams((prev) => {
-      const nextRequired = fixedFields(prev.sys_arch, validation.model_is_moe!);
+      const nextRequired = fixedFields(prev.sys_arch, resolvedMoe);
       const changed = Object.entries(nextRequired).some(([k, v]) => prev[k] !== v);
       return changed ? { ...prev, ...nextRequired } : prev;
     });
   }, [isValidationCurrent, validation?.model_is_moe, params]);
 
-  const moe = validation?.model_is_moe ??
+  const inferredMoe =
     Number(
       params.cluster_config_prefill_replica_config_total_expert_num ??
         params.cluster_config_decode_replica_config_total_expert_num ??
@@ -136,7 +137,15 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
         params.replica_config_total_expert_num ??
         1,
     ) > 1;
-  const fixed = fixedFields(params.sys_arch, moe);
+  const moe =
+    typeof validation?.model_is_moe === "boolean"
+      ? validation.model_is_moe
+      : inferredMoe || Number(params.replica_config_attn_dp ?? 1) > 1;
+  // Do not lock dense PDD attn_dp while model_is_moe is unresolved (null).
+  const fixed = fixedFields(
+    params.sys_arch,
+    validation?.model_is_moe === false ? false : true,
+  );
   const advancedCount = useMemo(
     () => (schema ? advancedFields(schema.fields, params, moe).length : 0),
     [schema, params, moe],

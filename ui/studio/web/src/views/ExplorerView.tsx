@@ -47,6 +47,40 @@ function fmtMs(v: number | null | undefined): string {
   return `${v.toFixed(1)} ms`;
 }
 
+function summarizeUtilizationKpi(
+  summaries: RunSummary["utilization_summaries"],
+): { value: string; sublabel: string } | null {
+  if (!summaries || typeof summaries !== "object") return null;
+  const metricStats: Array<{ key: string; mean: number; peak: number | null }> = [];
+  for (const [metric, entries] of Object.entries(summaries)) {
+    if (!Array.isArray(entries) || entries.length === 0) continue;
+    const means = entries
+      .map((entry) => entry?.weighted_mean)
+      .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+    if (means.length === 0) continue;
+    const maxes = entries
+      .map((entry) => entry?.max)
+      .filter((v): v is number => typeof v === "number" && Number.isFinite(v));
+    const mean = means.reduce((acc, v) => acc + v, 0) / means.length;
+    const peak = maxes.length > 0 ? Math.max(...maxes) : null;
+    metricStats.push({ key: metric, mean, peak });
+  }
+  if (metricStats.length === 0) return null;
+  const top = metricStats.slice(0, 2);
+  const fmtMetric = (key: string, val: number, prefix = "") => {
+    const label = key === "mfu" ? "MFU" : key.replace(/_percent$/, "").replace(/_/g, " ");
+    const formatted = key === "mfu" ? val.toFixed(2) : `${val.toFixed(1)}%`;
+    return prefix ? `${prefix} ${label} ${formatted}` : `${label} ${formatted}`;
+  };
+  return {
+    value: top.map((m) => fmtMetric(m.key, m.mean)).join(" · "),
+    sublabel: top
+      .filter((m) => m.peak !== null)
+      .map((m) => fmtMetric(m.key, m.peak!, "max"))
+      .join(" · "),
+  };
+}
+
 export function escapeHtml(str: string): string {
   return str
     .replace(/&/g, "&amp;")
@@ -674,33 +708,19 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
               sublabel: `${primaryRun.model} · ${primaryRun.cluster_roles.join(", ")}`,
               tone: "neutral",
             },
-            ...(primaryRun.utilization_summaries &&
-            Object.keys(primaryRun.utilization_summaries).length > 0
-              ? [
-                  {
-                    label: "Utilization (Mean)",
-                    value: Object.entries(primaryRun.utilization_summaries)
-                      .filter(([, s]) => s.weighted_mean !== null)
-                      .slice(0, 2)
-                      .map(([k, s]) =>
-                        k === "mfu"
-                          ? `MFU ${s.weighted_mean!.toFixed(2)}`
-                          : `${k.replace(/_percent$/, "").replace(/_/g, " ")} ${s.weighted_mean!.toFixed(1)}%`,
-                      )
-                      .join(" · ") || "—",
-                    sublabel: Object.entries(primaryRun.utilization_summaries)
-                      .filter(([, s]) => s.max !== null)
-                      .slice(0, 2)
-                      .map(([k, s]) =>
-                        k === "mfu"
-                          ? `max MFU ${s.max!.toFixed(2)}`
-                          : `max ${k.replace(/_percent$/, "").replace(/_/g, " ")} ${s.max!.toFixed(1)}%`,
-                      )
-                      .join(" · "),
-                    tone: "neutral" as const,
-                  },
-                ]
-              : []),
+            ...(() => {
+              const utilKpi = summarizeUtilizationKpi(primaryRun.utilization_summaries);
+              return utilKpi
+                ? [
+                    {
+                      label: "Utilization (Mean)",
+                      value: utilKpi.value,
+                      sublabel: utilKpi.sublabel || undefined,
+                      tone: "neutral" as const,
+                    },
+                  ]
+                : [];
+            })(),
           ]}
         />
       )}

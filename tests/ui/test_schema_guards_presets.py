@@ -1136,3 +1136,104 @@ def test_g2_p1_9_role_cc_profiling_data_dir_inheritance_and_collective_sim_measu
         for f in csim_measured["profiling_files"]
     )
     assert any(w["code"] == "MISSING_NETWORK_PROFILES" for w in csim_measured["warnings"])
+
+
+def test_r2_p1_7_nixl_unsupported_placeholder_returns_validation_error_not_500():
+    """R2-P1-7: Unsupported template placeholder like {CLUSTER_TYPE} in nixl_read_profile returns INVALID_PATH."""
+    res = validate_config(
+        {
+            "sys_arch": "pd-disaggregation",
+            "enable_parallel_clusters": False,
+            "vllm_version": "v0.28.0",
+            "cluster_config_prefill_cluster_num_replicas": 1,
+            "cluster_config_decode_cluster_num_replicas": 1,
+            "kv_cache_transfer_config_type": "measured",
+            "measured_kv_cache_transfer_config_nixl_read_profile": "data/profiling/{CLUSTER_TYPE}/nixl_read_cost.json",
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    assert not res["valid"]
+    assert any(
+        e["code"] == "INVALID_PATH"
+        and e["field"] == "measured_kv_cache_transfer_config_nixl_read_profile"
+        for e in res["errors"]
+    )
+
+
+def test_r2_p1_8_measured_kv_connector_rejected_even_when_analytical_and_matches_cli(monkeypatch):
+    """R2-P1-8: Reject measured_kv_cache_transfer_config_kv_connector!='nixl' unconditionally, matching flat_dataclass."""
+    import sys
+    import pytest
+    from frontier.config import SimulationConfig
+    from frontier.config.flat_dataclass import create_flat_dataclass
+
+    schema = get_studio_schema()["fields"]
+    assert schema["measured_kv_cache_transfer_config_kv_connector"]["choices"] == ["nixl"]
+
+    bad = validate_config(
+        {
+            "sys_arch": "co-location",
+            "kv_cache_transfer_config_type": "analytical",
+            "measured_kv_cache_transfer_config_kv_connector": "none",
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    assert not bad["valid"]
+    bad_codes = {
+        e["code"]
+        for e in bad["errors"]
+        if e["field"] == "measured_kv_cache_transfer_config_kv_connector"
+    }
+    assert "KV_CONNECTOR_UNSUPPORTED" in bad_codes or "INVALID_CHOICE" in bad_codes
+
+    # Verify Frontier CLI reconstruction indeed crashes if 'none' slips through
+    flat_cls = create_flat_dataclass(SimulationConfig)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "frontier.main",
+            "--kv_cache_transfer_config_type",
+            "analytical",
+            "--measured_kv_cache_transfer_config_kv_connector",
+            "none",
+        ],
+    )
+    with pytest.raises(ValueError, match="nixl"):
+        flat_cls.create_from_cli_args().reconstruct_original_dataclass()
+
+
+def test_r2_p1_12_tristate_model_is_moe_does_not_lock_dense_pdd_on_unresolved_partial_name():
+    """R2-P1-12: Unresolved/partial model name returns model_is_moe=None and preserves PDD attn_dp."""
+    partial = validate_config(
+        {
+            "sys_arch": "pd-disaggregation",
+            "enable_parallel_clusters": False,
+            "cluster_config_prefill_cluster_num_replicas": 1,
+            "cluster_config_decode_cluster_num_replicas": 1,
+            "replica_config_model_name": "Qwen3-30B-A3B-typing-partial",
+            "replica_config_attn_dp": 2,
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    assert partial["model_is_moe"] is None
+    assert "replica_config_attn_dp" not in partial["locks"]
+
+    dense = validate_config(
+        {
+            "sys_arch": "pd-disaggregation",
+            "enable_parallel_clusters": False,
+            "cluster_config_prefill_cluster_num_replicas": 1,
+            "cluster_config_decode_cluster_num_replicas": 1,
+            "replica_config_model_name": "meta-llama/Llama-2-7b-hf",
+            "replica_config_attn_dp": 2,
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    assert dense["model_is_moe"] is False
+    assert dense["locks"]["replica_config_attn_dp"]["value"] == 1
+    assert any(e["code"] == "FIXED_TOPOLOGY" for e in dense["errors"])
