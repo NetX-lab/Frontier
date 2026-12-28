@@ -265,3 +265,8 @@ worktreess/
 
 # Per-host bindings of the agent skills under skills/ (skills/README.md).
 skills/*/site.local.md
+
+# Frontier-Flash compiled LUT artifacts & generated Cython source
+*.flut
+*.flut.tmp
+frontier/flash/_flut_eval.c
