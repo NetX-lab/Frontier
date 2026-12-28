@@ -2471,18 +2471,27 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
         previous_measurement_type = self._active_measurement_type
         try:
-            for measurement_type in families.compute:
-                self._activate_measurement_type(measurement_type)
+            if families.compute:
+                compute_mt = (
+                    previous_measurement_type
+                    if previous_measurement_type in families.compute
+                    else families.compute[0]
+                )
+                self._activate_measurement_type(compute_mt)
                 self._register_profiling_metadata_from_file(
                     self._compute_input_file, self._get_compute_model_names()
                 )
                 self._register_additional_profiling_metadata_from_files()
-            if can_register_attention:
-                for measurement_type in families.attention:
-                    self._activate_measurement_type(measurement_type)
-                    self._register_profiling_metadata_from_file(
-                        self._attention_input_file, self._get_attention_model_names()
-                    )
+            if can_register_attention and families.attention:
+                attention_mt = (
+                    previous_measurement_type
+                    if previous_measurement_type in families.attention
+                    else families.attention[0]
+                )
+                self._activate_measurement_type(attention_mt)
+                self._register_profiling_metadata_from_file(
+                    self._attention_input_file, self._get_attention_model_names()
+                )
         finally:
             self._activate_measurement_type(previous_measurement_type)
 

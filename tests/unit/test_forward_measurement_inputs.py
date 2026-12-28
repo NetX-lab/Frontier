@@ -762,3 +762,92 @@ def test_shared_two_stream_registers_compute_and_attention_profiling_metadata(tm
     assert (K, "atten_kernel_only.csv") in recorded_meta_reads
     assert all(mt == K for mt, _ in recorded_meta_reads)
     assert p._active_measurement_type == E
+
+
+def test_shared_mixed_family_does_not_overwrite_event_precision_with_kernel_only(
+    tmp_path, monkeypatch
+):
+    """P2-2 R2: registering profiling metadata selects one family per group so KERNEL_ONLY never overwrites CUDA_EVENT precision."""
+    from frontier.config.vllm_versions import get_vllm_simulator_spec
+
+    monkeypatch.setattr(global_vars, "VLLM_VERSION", "v0.28.0")
+    monkeypatch.setattr(global_vars, "SYS_ARCH", "co-location")
+    monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
+    monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", [4])
+
+    c = cluster(tmp_path, moe=False)
+    replica, cfg, limits = c.replica_config, c.execution_time_predictor_config, c.replica_scheduler_config
+    limits.batch_size_cap, limits.max_tokens_in_batch = 4, 16
+    replica.model_runner = resolve_model_runner("v0.28.0", replica)
+    replica.resolved_decode_cuda_graph_mode = "full_and_piecewise"
+    c._vllm_spec = get_vllm_simulator_spec("v0.28.0")
+
+    for suffix in ("", "_kernel_only"):
+        for field in ("linear_op", "atten", "moe"):
+            setattr(cfg, f"{field}{suffix}_input_file", str(tmp_path / f"{field}{suffix}.csv"))
+
+    # Event CSVs report FP16; kernel-only CSVs report FP8 (2x approximation speedup if mistakenly overwritten).
+    model = replica.model_config
+    profile_id = model.get_model_architecture_profile().profile_id
+    staged = {}
+    for entry in required_compute_inputs(M, replica, cfg, (E, K), (E, K), vllm_spec=c._vllm_spec):
+        precision = "FP16" if entry.measurement_type == E else "FP8"
+        val = 10.0 if entry.measurement_type == E else 1.0
+        Path(entry.path).write_text(
+            "value,profiling_precision,model_arch,model_architecture_profile,quant_signature,measurement_type\n"
+            f"{val},{precision},{model.model_arch},{profile_id},none,{entry.measurement_type.name}\n"
+        )
+        staged.setdefault(_KIND_TO_FAMILY[entry.kind], []).append(entry.path)
+    for producer_family, paths in staged.items():
+        stage_existing_test_files(
+            paths, producer_family=producer_family, vllm_version_label="v0.28.0", device_sku=replica.device,
+        )
+
+    for mod in (shared, standalone):
+        monkeypatch.setattr(mod, "uses_two_stream_eager_pricing", lambda *a, **kw: False)
+
+    def fit(path, names):
+        price = float(Path(path).read_text().splitlines()[1].split(",")[0])
+        return {op: price for op in names}
+
+    def manager_attention(self, role, rep, cfg_arg, lim, linear, attn, **kwargs):
+        models = fit(attn, ATTENTION)
+        if linear is not None:
+            models.update(fit(linear, PROJECTIONS))
+        self._legacy_model_registry(self._measurement_family_name(self._active_measurement_type)).update(models)
+        return models
+
+    Manager = shared.ExecutionTimePredictionModelManager
+    monkeypatch.setattr(Manager, "_train_attn_models_for_cluster", manager_attention)
+    monkeypatch.setattr(Manager, "_train_cpu_overhead_models_for_cluster", lambda *a, **kw: {})
+    for name in ("ffn", "residual"):
+        monkeypatch.setattr(Manager, f"_train_{name}_models_for_cluster", lambda *a, **kw: {})
+    monkeypatch.setattr(_DummyPredictor, "_predict_from_models", lambda p: {
+        name: {"_on_demand_prediction": True, "_feature_names": (), "value": value}
+        for name, value in p._models.items()
+    })
+
+    m = MetricsConfig(cache_dir=str(tmp_path / "cache"), output_dir=str(tmp_path / "metrics"))
+    manager = Manager({M: c}, m, vllm_spec=c._vllm_spec)
+
+    def predictor(**kwargs):
+        for field in ("cluster_config", "actual_replica_ids"):
+            kwargs.pop(field)
+        return _DummyPredictor(**kwargs)
+
+    monkeypatch.setitem(ExecutionTimePredictorRegistry._registry, cfg.get_type(), predictor)
+    p = ExecutionTimePredictorRegistry.get_for_cluster(M, c, metrics_config=m, model_manager=manager)
+    costs = p._operator_costs
+    costs._time_for_features = lambda name, *a, **kw: costs._predictions[name]["value"]
+    costs._get_prediction_for_features = costs._time_for_features
+    p._attention_decode_batching_overhead_fraction = p._attention_prefill_batching_overhead_fraction = 0.0
+
+    # The event (CUDA_EVENT, FP16) tables are the default family, so their precision metadata must win:
+    # the kernel-only FP8 metadata must not install an approximation factor that rescales event-path prices.
+    from frontier.config.quantization_manager import get_quantization_manager
+
+    quant_manager = get_quantization_manager()
+    for op_name in ("attn_kv_cache_save", "attn_pre_proj", "attn_post_proj", "attn_rope"):
+        assert quant_manager.get_compute_speedup_factor(op_name, M) == pytest.approx(1.0)
+        assert quant_manager.adjust_compute_time(op_name, 10.0, M) == pytest.approx(10.0)
+    assert p._active_measurement_type == E

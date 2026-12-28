@@ -682,11 +682,31 @@ def test_reused_cluster_config_a_b_a_clears_stale_runner_and_graph_mode(tmp_path
     meta = IterationSchedulingPolicy._build_decode_cuda_graph_metadata(lane, batch)
     assert meta is not None and batch.forward_dispatch is None
 
-    # Reusing shared_cluster back to v0.28.0 restores modern forward-start runner & mode.
-    sim_28_again = make_sim("v0.28.0", "r3")
-    assert replica.model_runner.row_rule != "request_phase"
-    assert replica.resolved_decode_cuda_graph_mode == "full_and_piecewise"
-    assert forward_families(
-        ClusterType.MONOLITHIC, replica, scheduler_cfg, MeasurementType.CUDA_EVENT, False,
-        vllm_spec=sim_28_again._get_vllm_spec(),
-    ) is not None
+    # Reusing the ORIGINAL sim_28 object while global_vars still points to v0.10.2 must re-resolve
+    # model_runner and resolved_decode_cuda_graph_mode cleanly (not leave them None / fall back to globals).
+    assert global_vars.get_vllm_version() == "v0.10.2"
+    clusters_28 = sim_28.get_clusters()
+    restored_replica = clusters_28[ClusterType.MONOLITHIC].replica_config
+    assert restored_replica.model_runner.row_rule != "request_phase"
+    assert restored_replica.resolved_decode_cuda_graph_mode == "full_and_piecewise"
+    families_28 = forward_families(
+        ClusterType.MONOLITHIC, restored_replica, scheduler_cfg, MeasurementType.CUDA_EVENT, False,
+        vllm_spec=sim_28._get_vllm_spec(),
+    )
+    assert families_28 is not None
+    assert set(families_28.compute) == {MeasurementType.CUDA_EVENT, MeasurementType.KERNEL_ONLY}
+    assert set(families_28.attention) == {MeasurementType.CUDA_EVENT, MeasurementType.KERNEL_ONLY}
+    lane_28 = SimpleNamespace(
+        _replica_config=restored_replica,
+        _config=scheduler_cfg,
+        _vllm_spec=sim_28._get_vllm_spec(),
+        _cluster_type=ClusterType.MONOLITHIC,
+        _cudagraph_capture_sizes=[8],
+        _max_num_running_reqs=8,
+    )
+    req2 = Request(0, 4, 4, num_processed_tokens=4)
+    req2._is_prefill_complete = True
+    batch2 = Batch(0, [req2], [1], is_moe=False)
+    meta_28 = IterationSchedulingPolicy._build_decode_cuda_graph_metadata(lane_28, batch2)
+    assert meta_28 is not None and meta_28.runtime_mode == "FULL"
+    assert batch2.forward_dispatch is not None and batch2.forward_dispatch.mode == "full_and_piecewise"

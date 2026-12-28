@@ -1278,6 +1278,12 @@ class SimulationConfig(ABC):
         """Get all cluster configurations."""
         spec = self._get_vllm_spec()
         self._propagate_vllm_spec(spec)
+        if any(
+            getattr(replica, "_model_runner_spec_label", None) != spec.label
+            for replica in _role_replica_configs(self.cluster_config)
+            if self.sys_arch == "co-location" or replica is not self.cluster_config.replica_config
+        ):
+            self._resolve_replica_graph_modes()
         if self.sys_arch in ["pd-disaggregation", "pd-af-disaggregation"]:
             clusters = self.cluster_config.get_cluster_configs_for_disaggregation()
         else:
