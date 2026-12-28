@@ -49,8 +49,13 @@ def test_rank_order_graph_and_tensor_boundaries_are_distinct_lru_keys(tmp_path, 
         spec = call.args[0]["collective"]
         assert "tensor_bytes" not in spec and "participant_ranks" not in spec and spec["domain_dims"] == ["DP"]
     stats = backend.get_runtime_stats()
-    assert (stats["calls"], stats["distinct_full_keys"], stats["hits"], stats["misses"], stats["evictions"], stats["runner_launches"]) == (5, 3, 1, 4, 2, 4)
+    assert (stats["calls"], stats["resident_keys"], stats["hits"], stats["misses"], stats["evictions"], stats["runner_launches"]) == (5, 2, 1, 4, 2, 4)
+    assert not hasattr(backend, "_distinct_keys")
     assert stats["total_wall_s"] >= stats["cold_runner_wall_s"] > 0
+    for extra in range(1, 8):
+        backend.predict_ranked_collective("allgather", ((extra * 16, 32), (8, 4)), 2, comm_domain="ATTN_DP", cuda_graph=False)
+    assert len(backend._prediction_cache) == 2
+    assert backend.get_runtime_stats()["resident_keys"] == 2
 
 
 @needs_collective_sim
@@ -186,7 +191,94 @@ def test_measured_uniform_non_dp_keeps_curve_lookup_and_zero_size_behavior(tmp_p
     assert oob_err.value.requested_bytes == 1024 and oob_err.value.covered_range == (8256, 8256)
     with pytest.raises(NotImplementedError, match="Unequal measured"):
         backend.predict_ranked_collective("allgather", ((8256,),) * 7 + ((4096,),), 8, comm_domain="EP")
+    # Zero-width components and unsupported multi-tensor layouts must fail closed instead of summing.
+    for domain, n, payload in (
+        ("EP", 8, ((8256, 0),) * 8),
+        ("EP", 8, ((8192, 0, 32),) * 8),
+        ("EP", 8, ((0, 0),) * 8),
+        ("ATTN_TP", 4, ((4096, 0),) * 4),
+    ):
+        with pytest.raises(MeasuredCCOutOfRangeError, match="zero tensor component"):
+            backend.predict_ranked_collective("allgather", payload, n, comm_domain=domain)
+    for op, domain, n, payload in (
+        ("allgather", "ATTN_TP", 4, ((2048, 2048),) * 4),
+        ("allgather", "EP", 8, ((4128, 4128),) * 8),
+        ("reduce_scatter", "ATTN_TP", 4, ((512, 512),) * 4),
+        ("reduce_scatter", "EP", 8, ((512, 512),) * 8),
+    ):
+        with pytest.raises(MeasuredCCOutOfRangeError):
+            backend.predict_ranked_collective(op, payload, n, comm_domain=domain)
     runner.assert_not_called()
+
+
+@needs_collective_sim
+def test_measured_single_server_tp_alias_and_dp_tensor_count_and_row_validation(tmp_path, monkeypatch):
+    tp_groups = json.dumps([[0, 1, 2, 3]])
+    dp_groups = json.dumps([[0, 4], [1, 5], [2, 6], [3, 7]])
+    tp_table = _write_table(tmp_path / "measured_tp.csv", [
+        dict(_measured_row(4096, 18.0), call="tp_all_reduce", op="all_reduce", group="tp",
+             group_size=4, cuda_graph="False", group_ranks=tp_groups),
+        dict(_measured_row(4096, 15.0), call="tp_all_gather", op="all_gather", group="tp",
+             group_size=4, group_ranks=tp_groups),
+        dict(_measured_row(4096, 12.0), call="tp_reduce_scatter", op="reduce_scatter", group="tp",
+             group_size=4, group_ranks=tp_groups),
+    ])
+    from frontier.cc_backend.backends.collective_sim_cc_backend import CollectiveSimCCBackend
+    from frontier.cc_backend.cc_backend_config import CollectiveSimCCBackendConfig
+
+    # Static layout (no runtime parallelism metadata) makes comm_domain="TP" unambiguous.
+    tp_cfg = CollectiveSimCCBackendConfig(
+        cluster_servers=1, cluster_gpus_per_server=4,
+        parallel_tp=4, parallel_cp=1, parallel_dp=1, parallel_ep=1,
+        runner_out_dir=str(tmp_path / "runner_tp"),
+        summary_csv_path=str(tp_table),
+        single_server_price_source="measured",
+        collective_scaling_factors={},
+    )
+    tp_backend = CollectiveSimCCBackend(tp_cfg, ClusterType.DECODE, "h800", "h800_dgx", 4)
+    tp_runner = record(tp_backend, monkeypatch)
+    for domain in ("TP", " tp ", "ATTN_TP"):
+        assert tp_backend.predict_allreduce(4096, 4, comm_domain=domain, cuda_graph=False) == pytest.approx(.018)
+        assert tp_backend.predict_allgather(4096, 4, comm_domain=domain) == pytest.approx(.015)
+        assert tp_backend.predict_allgather_group((2048, 2048), 4, comm_domain=domain) == pytest.approx(.015)
+        assert tp_backend.predict_reduce_scatter(4096, 4, comm_domain=domain) == pytest.approx(.012)
+        assert tp_backend.predict_ranked_collective("allgather", ((4096,),) * 4, 4, comm_domain=domain) == pytest.approx(.015)
+        assert tp_backend.predict_ranked_collective("reduce_scatter", ((1024,),) * 4, 4, comm_domain=domain) == pytest.approx(.012)
+    with pytest.raises(MeasuredCCOutOfRangeError) as moe_err:
+        tp_backend.predict_ranked_collective("allgather", ((4096,),) * 4, 4, comm_domain="MOE_TP")
+    assert moe_err.value.covered_range is None
+    ffn_backend = CollectiveSimCCBackend(tp_cfg, ClusterType.DECODE_FFN, "h800", "h800_dgx", 4)
+    with pytest.raises(MeasuredCCOutOfRangeError) as ffn_err:
+        ffn_backend.predict_ranked_collective("allgather", ((4096,),) * 4, 4, comm_domain="TP")
+    assert ffn_err.value.covered_range is None
+    tp_runner.assert_not_called()
+
+    dp_table = _write_table(tmp_path / "measured_dp_shapes.csv", [
+        dict(_dp_row("all_gatherv", [2, 2], 8256, 20, False, rails=4), group_ranks=dp_groups),
+        dict(_dp_row("reduce_scatterv", [2, 2], 8192, 10, False, rails=4), group_ranks=dp_groups),
+    ])
+    dp_backend = _htsim(
+        tmp_path, servers=1, attn_dp=2, attn_tp=4, table=dp_table,
+        single_server_price_source="measured", factors={},
+    )
+    dp_runner = record(dp_backend, monkeypatch)
+    # 2-tensor DP allgather and multi-tensor DP reduce_scatter must fail closed instead of aliasing.
+    with pytest.raises(MeasuredCCOutOfRangeError, match="tensor count"):
+        dp_backend.predict_ranked_collective("allgather", ((8256, 8256),) * 2, 2, comm_domain="ATTN_DP")
+    with pytest.raises(MeasuredCCOutOfRangeError, match="multi-tensor reduce_scatter"):
+        dp_backend.predict_ranked_collective("reduce_scatter", ((8192, 8192),) * 2, 2, comm_domain="ATTN_DP")
+    # predict_dp_rows validates domain, exact integer rows (no bools/negatives), and positive exact integer row_bytes.
+    for bad_call in (
+        ("allgather", (2, 2), 8256, False, "ATTN_TP"),
+        ("allgather", (), 8256, False, "ATTN_DP"),
+        ("allgather", (True, 2), 8256, False, "ATTN_DP"),
+        ("allgather", (-1, 2), 8256, False, "ATTN_DP"),
+        ("allgather", (2, 2), 0, False, "ATTN_DP"),
+        ("allgather", (2, 2), True, False, "ATTN_DP"),
+    ):
+        with pytest.raises(ValueError):
+            dp_backend.predict_dp_rows(*bad_call)
+    dp_runner.assert_not_called()
 
 
 @needs_collective_sim

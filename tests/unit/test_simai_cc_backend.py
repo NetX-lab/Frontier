@@ -1,15 +1,21 @@
 """The optional simulator must receive the correct collective and byte count."""
 
+import subprocess
+import sys
+
 import pytest
 
-from frontier.cc_backend import CCBackendFactory, SimAICCBackendConfig
+from frontier.cc_backend import CCBackendFactory, SimAICCBackendConfig, SimaiCCBackendConfig
 from frontier.cc_backend.backends import simai_cc_backend as simai
+from frontier.config import SimulationConfig
+from frontier.config.flat_dataclass import create_flat_dataclass
 from frontier.types import CCBackendType, ClusterType
 
 
-def create(devices=8):
+def create(devices=8, factors=None):
     return CCBackendFactory.create(
-        backend_type=CCBackendType.SIMAI, config=SimAICCBackendConfig(),
+        backend_type=CCBackendType.SIMAI,
+        config=SimaiCCBackendConfig(collective_scaling_factors=factors),
         cluster_type=ClusterType.MONOLITHIC, device_type="h800",
         network_device="h800_dgx", num_devices=devices,
     )
@@ -75,3 +81,57 @@ def test_real_simai():
     assert backend.predict_allreduce(8192, 2, cuda_graph=False) > 0
     assert backend.predict_allgather(2048, 4) > 0
     assert backend.predict_reduce_scatter(8192, 8) > 0
+
+
+def test_simai_cli_flag_prefix_and_backwards_compat_alias(monkeypatch):
+    assert SimAICCBackendConfig is SimaiCCBackendConfig
+    flat_cls = create_flat_dataclass(SimulationConfig)
+    field_names = set(flat_cls.__dataclass_fields__)
+    assert "simai_cc_backend_config_collective_scaling_factors" in field_names
+    assert "simai_cc_backend_config_cache_dir" in field_names
+    assert not any(name.startswith("sim_aicc_backend_config_") for name in field_names)
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "frontier",
+            "--cc_backend_config_type",
+            "simai",
+            "--simai_cc_backend_config_collective_scaling_factors",
+            '{"monolithic_tp_allreduce": 1.25}',
+        ],
+    )
+    cfg = flat_cls.create_from_cli_args().reconstruct_original_dataclass()
+    assert isinstance(cfg.cluster_config.cc_backend_config, SimaiCCBackendConfig)
+    assert cfg.cluster_config.cc_backend_config.collective_scaling_factors == {
+        "monolithic_tp_allreduce": 1.25
+    }
+
+
+def test_simai_domain_normalization_and_scaling(monkeypatch):
+    monkeypatch.setattr(simai, "_BINARY", simai.Path(simai.sys.executable))
+    monkeypatch.setattr(simai, "_simulate", lambda *key: 0.25)
+    backend = create(factors={"monolithic_tp_allreduce": 2.0})
+    for domain in ("tp", " tp ", "attn_tp", "MOE_TP"):
+        assert backend.predict_allreduce(8192, 2, comm_domain=domain, cuda_graph=False) == pytest.approx(0.5)
+    for bad_domain in (" dp ", "   ", "MLP_TP", 123):
+        with pytest.raises(NotImplementedError):
+            backend.predict_allreduce(8192, 2, comm_domain=bad_domain, cuda_graph=False)
+
+
+def test_simai_simulate_passes_timeout_and_wraps_timeout_expired(monkeypatch, tmp_path):
+    inputs = tmp_path / "inputs"
+    (inputs / "config").mkdir(parents=True)
+    (inputs / "config/SimAI.conf").write_text("dummy\n")
+    monkeypatch.setattr(simai, "_INPUTS", inputs)
+    seen_timeouts = []
+
+    def fake_run(*args, **kwargs):
+        seen_timeouts.append(kwargs.get("timeout"))
+        raise subprocess.TimeoutExpired(cmd=args[0], timeout=kwargs["timeout"])
+
+    monkeypatch.setattr(simai.subprocess, "run", fake_run)
+    with pytest.raises(RuntimeError, match="SimAI failed"):
+        simai._simulate("ALLREDUCE", 2, 8192)
+    assert seen_timeouts == [simai._SUBPROCESS_TIMEOUT_S]

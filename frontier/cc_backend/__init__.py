@@ -52,6 +52,7 @@ from frontier.cc_backend.cc_backend_config import (
     CollectiveSimCCBackendConfig,
     AstraSimAnalyticalCCBackendConfig,
     MeasuredCCBackendConfig,
+    SimaiCCBackendConfig,
     SimAICCBackendConfig,
 )
 
@@ -83,6 +84,7 @@ __all__ = [
     "CollectiveSimCCBackendConfig",
     "AstraSimAnalyticalCCBackendConfig",
     "MeasuredCCBackendConfig",
+    "SimaiCCBackendConfig",
     "SimAICCBackendConfig",
     "VidurCCBackend",
     "AnalyticalCCBackend",

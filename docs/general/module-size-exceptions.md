@@ -572,3 +572,13 @@ Against `main` (`a3a63989`), two modules above 2,000 lines change.
 All reachable-family calculation lives in `frontier/execution_time_predictor/forward_measurement_families.py`, shared by both the standalone predictor and `ExecutionTimePredictionModelManager`. The planned split for `sklearn_execution_time_predictor.py` above remains unchanged.
 
 For `frontier/execution_time_predictor/prediction_family_trainers.py` (now 2,133 lines): it currently keeps attention-family trainers, linear/residual trainers, and MoE/FFN trainers on one mixin because they share `_train_single_model`, `_cluster_training_scope`, and `_signature_provenance_suffix`. When splitting it next, extract (1) the attention-family trainers (`_train_attention_projections`, `_train_attn_models_for_cluster`, MLA/DSA/DSV4/Step5 attention helpers) into an attention-trainer module first, followed by (2) the MoE/FFN and linear/residual trainers, keeping shared single-model training and signature-binding mechanics on the base trainer mixin.
+
+## Ranked collectives and scaled launch-overhead stripping (PR #86, 2026-12-28)
+
+Against `main` (`32ce9593`), one module above 2,000 lines changes.
+
+| Module | Before (`32ce9593`) | After | Change |
+| --- | ---: | ---: | --- |
+| `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 6,886 | 6,899 | Routes ranked EP collectives in `_predict_comm_operator_with_context` through `supports_ranked_collectives` / `ep_rank_tensor_bytes` -> `predict_ranked_collective`, and scales the AllReduce launch-overhead term via class-level `_scaled` inside `_strip_collective_sim_allreduce_launch_overhead_if_needed` so stripping applies before collective scaling (`s * max(T - L, 0)`). |
+
+All ranked-collective operand construction and backend pricing live in `frontier/operators/sequence_parallel_moe.py` and `frontier/cc_backend/backends/collective_sim_cc_backend.py` (both under 2,000 lines). The planned split for `sklearn_execution_time_predictor.py` above remains unchanged.

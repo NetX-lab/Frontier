@@ -22,6 +22,7 @@ _MIN_FORWARD_BYTES = 4096
 _BINARY = _ROOT / "bin" / "SimAI_simulator"
 # SimAI topology generator arguments for an H800 DGX rail.
 _H800_LINKS = ("-gt", "H800", "-bw", "200Gbps", "-nvbw", "1600Gbps")
+_SUBPROCESS_TIMEOUT_S = 300
 
 
 def _read_duration_ms(path: Path) -> float:
@@ -59,6 +60,7 @@ def _simulate(operation: str, ranks: int, total_bytes: int) -> float:
                 [sys.executable, _INPUTS / "topo/gen_Topo_Template.py", "--ro",
                  "-g", str(ranks), "-gps", str(ranks), *_H800_LINKS],
                 cwd=run, check=True, capture_output=True, text=True,
+                timeout=_SUBPROCESS_TIMEOUT_S,
             )
             topology, = run.glob("Rail_Opti_*")
             # The pinned SimCCL auto-PAT path can crash on small collectives.
@@ -66,9 +68,16 @@ def _simulate(operation: str, ranks: int, total_bytes: int) -> float:
                 [_BINARY, "-t", "1", "-w", workload, "-n", topology, "-c", "SimAI.conf"],
                 cwd=run, env={**os.environ, "SIMAI_PAT_ENABLE": "0"},
                 check=True, capture_output=True, text=True,
+                timeout=_SUBPROCESS_TIMEOUT_S,
             )
             return _read_duration_ms(run / "ncclFlowModel_EndToEnd.csv")
-        except (subprocess.CalledProcessError, OSError, ValueError, IndexError) as exc:
+        except (
+            subprocess.CalledProcessError,
+            subprocess.TimeoutExpired,
+            OSError,
+            ValueError,
+            IndexError,
+        ) as exc:
             detail = str(exc)
             if isinstance(exc, subprocess.CalledProcessError):
                 detail += f" {exc.stderr[-1000:]} {exc.stdout[-1000:]}"
@@ -100,8 +109,10 @@ class SimAICCBackend(BaseCCBackend):
         if ranks > self.num_devices:
             raise ValueError("SimAI group exceeds the configured number of devices")
         self._validate_data_size(size)
-        if domain is not None and COLLECTIVE_DOMAIN_LABELS.get(domain) != "tp":
-            raise NotImplementedError(f"SimAI does not support communication domain {domain!r}")
+        if domain is not None:
+            normalized = domain.strip().upper() if isinstance(domain, str) else None
+            if COLLECTIVE_DOMAIN_LABELS.get(normalized) != "tp":
+                raise NotImplementedError(f"SimAI does not support communication domain {domain!r}")
         if ranks not in (1, 2, 4, 8):
             raise NotImplementedError("SimAI supports only single-node TP2, TP4 and TP8")
         if ranks == 1 or size == 0:

@@ -12,7 +12,7 @@ from frontier.cc_backend.backends.measured_cc_backend import _COLLECTIVE_CURVES
 from frontier.cc_backend.cc_backend_config import CollectiveSimCCBackendConfig
 from tests.comparison.calibration.htsim_collective_error import (
     CALL_SITE, CPU_ROW, FEWER_RAILS_ROW, SINGLE_ACTIVE_ROW, INTRA_SERVER_ROW,
-    DispatchShapeSource, gate_references, physical_call, map_row, parse_settings, pod_config, serving_rails, summarize,
+    DispatchShapeSource, gate_references, physical_call, scenario_call, map_row, parse_settings, pod_config, serving_rails, summarize,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -25,8 +25,9 @@ def _row(op, group, group_size, tokens, max_input_bytes, *, call="", graph=False
                 cuda_graph=str(graph), scenario=scenario, last_entry_median_us="10.0",
                 concurrent_dp_rails=rails, participating_ranks=ranks)
     if group == "dp" and op != "cpu_all_reduce":
-        tp = len(ranks.split("/")) // group_size
-        row.update(group_ranks=json.dumps([list(range(i, tp * group_size, tp)) for i in range(tp)]))
+        rank_ids = [int(r) for r in ranks.split("/")]
+        tp = len(rank_ids) // group_size
+        row.update(group_ranks=json.dumps([rank_ids[i::tp] for i in range(tp)]))
     return row
 
 
@@ -121,20 +122,21 @@ def test_step_serving_rails_keep_each_tensor(op, widths, types, rows, graph):
 def test_refused_cross_server_row_stays_in_the_gate():
     identity = dict(version="v0.28.0", network_device="h200_dgx", gate_slice="t27", split="held-out", op="reduce_scatterv",
                     group="ep", group_size=16, cuda_graph=True, lanes="equal", method="predict_ranked_collective")
-    [op] = summarize([dict(identity, priced=True, gate_relative_error=.05), dict(identity, priced=False)], .1)
+    [op] = summarize([dict(identity, priced=True, relative_error=.05, gate_relative_error=.05), dict(identity, priced=False)], .1)
     assert (op["rows"], op["unpriced"], op["rows_within_target"], op["share_within_target"], op["every_row_within_target"]) == (2, 1, 1, .5, False)
+    assert (op["raw_rows_within_target"], op["raw_share_within_target"], op["every_raw_row_within_target"]) == (1, .5, False)
 
 
 def test_summarize_operations_median_count_excludes_partial_and_unpriced_groups():
     base = dict(version="v0.28.0", network_device="h800_dgx", gate_slice="t27", split="held-out",
                 group="ep", group_size=16, cuda_graph=True, lanes="equal", method="predict_ranked_collective")
     results = [
-        dict(base, op="cpu_all_reduce", method="", priced=False, gate_relative_error=""),
-        dict(base, op="all_gatherv", priced=True, gate_relative_error=0.02),
-        *[dict(base, op="all_gatherv", priced=False, gate_relative_error="") for _ in range(9)],
-        *[dict(base, op="all_reduce", priced=False, gate_relative_error="") for _ in range(2)],
-        dict(base, op="reduce_scatterv", priced=True, gate_relative_error=0.02),
-        dict(base, op="reduce_scatterv", priced=True, gate_relative_error=0.06),
+        dict(base, op="cpu_all_reduce", method="", priced=False, relative_error="", gate_relative_error=""),
+        dict(base, op="all_gatherv", priced=True, relative_error=0.02, gate_relative_error=0.02),
+        *[dict(base, op="all_gatherv", priced=False, relative_error="", gate_relative_error="") for _ in range(9)],
+        *[dict(base, op="all_reduce", priced=False, relative_error="", gate_relative_error="") for _ in range(2)],
+        dict(base, op="reduce_scatterv", priced=True, relative_error=0.02, gate_relative_error=0.02),
+        dict(base, op="reduce_scatterv", priced=True, relative_error=0.06, gate_relative_error=0.06),
     ]
     operations = summarize(results, 0.10)
     by_op = {op["op"]: op for op in operations}
@@ -168,3 +170,108 @@ def test_settings_are_typed_by_the_field_defaults():
 def test_malformed_settings_are_rejected(assignment):
     with pytest.raises(ValueError, match="--set"):
         parse_settings([assignment])
+
+
+@pytest.mark.parametrize("version,device,expected_fit,expected_held_out", [
+    ("v0.28.0", "h200_dgx", 150, 54),
+    ("v0.28.0", "h800_dgx", 123, 93),
+    ("step-5-preview", "h200_dgx", 453, 375),
+    ("step-5-preview", "h800_dgx", 465, 309),
+])
+def test_gate_references_have_zero_scenario_leakage_across_cuda_graph(
+    version, device, expected_fit, expected_held_out
+):
+    path = REPO / f"data/profiling/vllm/{version}/network/{device}/summary.csv"
+    with path.open(newline="") as stream:
+        rows = list(csv.DictReader(stream))
+    rails = serving_rails(rows)
+    source = DispatchShapeSource(path, hashlib.sha256(path.read_bytes()).hexdigest())
+    calls = [(row, map_row(line, row, rails, source, True)) for line, row in enumerate(rows, 2)]
+    splits, _ = gate_references(version, device, calls)
+    by_scenario = {}
+    counts = Counter()
+    for _, call in calls:
+        if call.gate_slice not in ("t26", "t27"):
+            continue
+        split = splits[physical_call(version, device, call)]
+        scen = scenario_call(version, device, call)
+        by_scenario.setdefault(scen, set()).add(split)
+        counts[split] += 1
+    assert all(len(assigned) == 1 for assigned in by_scenario.values())
+    assert counts["fit"] == expected_fit and counts["held-out"] == expected_held_out
+
+
+def test_gate_references_assign_identical_split_to_graph_and_eager_duplicates():
+    source = DispatchShapeSource(Path("h800_dgx/synthetic.csv"), "")
+    rows = []
+    for graph, size_list in ((True, (8256, 16512)), (False, (16512, 33024))):
+        for total in size_list:
+            tokens = total // 8256
+            row = _row(
+                "all_gatherv", "dp", 2, f"{tokens}/{tokens}", total,
+                call="dp_all_gatherv", graph=graph, rails="8",
+                ranks="/".join(map(str, range(16))),
+            )
+            row.update(
+                columns="4096/8/8",
+                dtypes="bfloat16;float32;int32",
+                max_output_bytes=str(2 * total),
+            )
+            rows.append(row)
+    calls = [(r, map_row(i, r, {"dp": 8}, source, True)) for i, r in enumerate(rows, 2)]
+    splits, _ = gate_references("step-5-preview", "h800_dgx", calls)
+    # The shared 16512-byte scenario appears with cuda_graph=True and False; both must get the same split.
+    shared = [splits[physical_call("step-5-preview", "h800_dgx", c)] for _, c in calls if c.max_input_bytes == 16512]
+    assert len(shared) == 2 and len(set(shared)) == 1
+
+
+@pytest.mark.parametrize("cross_server_only", [False, True])
+@pytest.mark.parametrize("bad_row", [
+    # Empty or malformed group_ranks must fail closed, never silently classify as intra_server.
+    dict(_row("all_reduce", "tp", 8, "4/4", 8192), group_ranks="[]"),
+    dict(_row("all_reduce", "tp", 8, "4/4", 8192), group_ranks="[[]]"),
+    dict(_row("all_reduce", "tp", 8, "4/4", 8192), group_ranks="   "),
+    dict(_row("all_reduce", "tp", 8, "4/4", 8192), group_ranks="[[0, 1, 2]]"),
+    # DP without group_ranks (missing key or empty cell) fails closed.
+    {k: v for k, v in _row("all_gatherv", "dp", 2, "4/4", 33024, rails="8", ranks="/".join(map(str, range(16)))).items() if k != "group_ranks"},
+    dict(_row("all_gatherv", "dp", 2, "4/4", 33024, rails="8", ranks="/".join(map(str, range(16)))), group_ranks=""),
+    # Intra-server-sized EP without group_ranks fails closed.
+    _row("reduce_scatterv", "ep", 8, "4/4", 65536),
+    # participating_ranks not covered by group_ranks fails even on intra-server or fewer_rails rows.
+    dict(_row("all_gatherv", "dp", 2, "64/64", 6400, rails="1", ranks="0/8"), group_ranks="[[0, 1]]"),
+    dict(_row("all_reduce", "tp", 8, "4/4", 8192, ranks="0/1/2/3/4/5/6/8"), group_ranks="[[0, 1, 2, 3, 4, 5, 6, 7]]"),
+    # Non-positive group_size, invalid cuda_graph, non-finite/non-positive measured_us.
+    dict(_row("all_reduce", "tp", 0, "4/4", 8192)),
+    dict(_row("all_reduce", "tp", 8, "4/4", 8192), cuda_graph="yes"),
+    dict(_row("all_reduce", "tp", 8, "4/4", 8192), last_entry_median_us="nan"),
+    dict(_row("all_reduce", "tp", 8, "4/4", 8192), last_entry_median_us="0"),
+])
+def test_map_row_fails_closed_on_invalid_groups_and_scalars(bad_row, cross_server_only):
+    source = DispatchShapeSource(Path("h800_dgx/synthetic.csv"), "")
+    with pytest.raises(ValueError):
+        map_row(2, bad_row, {"dp": 8}, source, cross_server_only=cross_server_only)
+
+
+def test_summarize_reports_raw_and_adjusted_pass_rates_separately_and_rejects_non_finite():
+    base = dict(version="step-5-preview", network_device="h200_dgx", gate_slice="t27", split="fit",
+                op="reduce_scatterv", group="dp", group_size=4, cuda_graph=True, lanes="equal",
+                method="predict_ranked_collective", priced=True, measured_us=100.0, predicted_us=105.0)
+    [op] = summarize([
+        dict(base, relative_error=0.25, gate_relative_error=0.05),
+        dict(base, relative_error=0.04, gate_relative_error=0.04),
+    ], 0.10)
+    assert op["rows_within_target"] == 2
+    assert op["share_within_target"] == pytest.approx(1.0)
+    assert op["every_row_within_target"] is True
+    assert op["raw_rows_within_target"] == 1
+    assert op["raw_share_within_target"] == pytest.approx(0.5)
+    assert op["every_raw_row_within_target"] is False
+
+    for bad in (
+        dict(base, relative_error=float("nan"), gate_relative_error=0.05),
+        dict(base, relative_error=0.05, gate_relative_error=float("inf")),
+        dict(base, measured_us=float("nan"), relative_error=0.05, gate_relative_error=0.05),
+        dict(base, predicted_us=float("inf"), relative_error=0.05, gate_relative_error=0.05),
+    ):
+        with pytest.raises(ValueError):
+            summarize([bad], 0.10)

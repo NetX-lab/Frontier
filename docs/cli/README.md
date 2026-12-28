@@ -76,9 +76,19 @@ time for positive three-tensor AllGather (also four tensors on DP) and
 single-tensor ReduceScatter. The two-rank grouped planner uses two effective
 channels. Other shapes and empty ranks lack calibration evidence. Check
 `breakdown.service_ms` in the submodule result before interpreting a time
-as calibrated. This profile still exceeds 20% error on some H800 measurements.
+as calibrated. **Known deviation (`collective_sim_h800_calibration`)**: this
+profile achieves `833/990` (`84.14%`, `157` misses) within 20% overall across
+`v0.28.0` (`216` rows) and `step-5-preview` (`774` rows); under the historical
+baseline split (matching `h800_service.py` at `bf66ae09`), Fit is `500/573`
+(`87.26%`), Held-out is `333/417` (`79.86%`), and uneven EP32 ReduceScatter
+held-out median error is `38.63%`. The de-leaked diagnostic split in
+`htsim_collective_error.py` is `588/402` (`123/93` on `v0.28.0`, `465/309` on
+`step-5-preview`, `0` scenario overlap; `h800_service.py` is not re-fitted).
+Further H800 calibration is paused by decision.
 
-The optional `--cc_backend_config_type simai` runs SimAI-Simulation (ns-3) on CPU.
+The optional `--cc_backend_config_type simai` runs SimAI-Simulation (ns-3) on CPU
+(backend flags use the `--simai_cc_backend_config_*` prefix, e.g.
+`--simai_cc_backend_config_collective_scaling_factors`).
 It supports uniform AllReduce, AllGather and ReduceScatter on a single H800 DGX node
 with TP 2, 4 or 8. It does not simulate grouped or uneven transfers, cross-node
 traffic or CUDA Graph launch savings. Use the sklearn predictor shown below.
@@ -101,7 +111,9 @@ DECODE_CUDA_GRAPH_MODE=none bash examples/architecture/co-location/offline/dense
 Check for `SimAI ns-3 ALLREDUCE` in the log. Each backend instance reuses the
 first forward communication time for identical operation, rank count and total
 bytes. The pinned simulator runs with PAT disabled. An invalid result stops
-the run. These timings have not been validated for inference accuracy.
+the run. **Known deviation (`simai_cc_backend`)**: these timings cover
+single-node H800 uniform TP2/TP4/TP8 collectives only and have not been
+validated for end-to-end inference timing accuracy.
 
 htsim also prices a collective whose ranks all sit in one server unless you pass `--collective_sim_cc_backend_config_single_server_price_source measured`. Such a collective then takes its price from the measured tables at `--collective_sim_cc_backend_config_summary_csv_path`, whose default is the `measured` backend's `{profiling_data_dir}/{NETWORK_DEVICE}/summary.csv`. Every collective that crosses servers stays on htsim. Only table rows measured inside one server set these prices. A server here is a node of the role's network device, which also names the default table directory: `--cluster_config_<role>_replica_config_network_device` when the role sets one, otherwise `--replica_config_network_device`; so the table must come from a profiling job that used every GPU of each node: every group in the row's recorded `group_ranks` must sit in one such node, and a row without recorded ranks counts only when it is a TP group that divides a node. A one-server collective that those rows do not cover, such as an all-to-all or a pipeline send, stops the run with an error instead of falling back to htsim.
 

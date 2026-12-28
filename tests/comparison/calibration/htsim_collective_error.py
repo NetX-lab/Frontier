@@ -19,6 +19,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import subprocess
 import time
 from collections import Counter, defaultdict
@@ -161,19 +162,104 @@ def _ep_operand(row, source, rows, tp, size, alias):
     return rank_tensor_bytes(rows, widths, tp)
 
 
+def _parse_participating_ranks(row: dict, group: str) -> Tuple[int, ...]:
+    raw = row.get("participating_ranks")
+    if raw is None or raw == "":
+        if group == "dp":
+            raise ValueError("DP row requires non-empty participating_ranks")
+        return ()
+    if not raw.strip():
+        raise ValueError("participating_ranks must not be blank whitespace")
+    parts = raw.split("/")
+    ranks = []
+    for part in parts:
+        if not part.strip() or part.strip() != part:
+            raise ValueError(f"invalid participating_ranks token {part!r}")
+        rank = int(part)
+        if rank < 0:
+            raise ValueError(f"participating_ranks must be non-negative, got {rank}")
+        ranks.append(rank)
+    if len(set(ranks)) != len(ranks):
+        raise ValueError(f"participating_ranks contains duplicate ranks: {raw!r}")
+    return tuple(ranks)
+
+
+def _parse_row_groups(
+    row: dict,
+    group: str,
+    group_size: int,
+    gpus_per_server: int,
+    participants: Tuple[int, ...],
+) -> Tuple[Tuple[int, ...], ...]:
+    raw_groups = row.get("group_ranks")
+    if raw_groups is None or raw_groups == "":
+        if group == "dp":
+            raise ValueError("DP row requires explicit non-empty group_ranks")
+        if group == "ep" and group_size <= gpus_per_server:
+            raise ValueError(
+                f"EP row with group_size={group_size} <= gpus_per_server={gpus_per_server} "
+                "requires explicit non-empty group_ranks"
+            )
+        if group == "tp" and gpus_per_server % group_size != 0 and group_size <= gpus_per_server:
+            raise ValueError(
+                f"TP row without group_ranks requires group_size={group_size} to divide or "
+                f"exceed gpus_per_server={gpus_per_server}"
+            )
+        groups = (tuple(range(group_size)),)
+        if participants and not set(participants) <= set(groups[0]):
+            raise ValueError(
+                f"participating_ranks {participants} exceed inferred group_ranks {groups}"
+            )
+        return groups
+    if not isinstance(raw_groups, str) or not raw_groups.strip():
+        raise ValueError(f"group_ranks must be a non-empty JSON list, got {raw_groups!r}")
+    try:
+        parsed = json.loads(raw_groups)
+    except ValueError as error:
+        raise ValueError(f"unreadable group_ranks {raw_groups!r}") from error
+    listed = (
+        isinstance(parsed, list)
+        and len(parsed) > 0
+        and all(isinstance(entry, list) and len(entry) == group_size for entry in parsed)
+    )
+    ranks = [rank for entry in parsed for rank in entry] if listed else []
+    rails = row.get("concurrent_dp_rails")
+    if (
+        not listed
+        or any(type(rank) is not int or rank < 0 for rank in ranks)
+        or len(set(ranks)) != len(ranks)
+        or (participants and not set(participants) <= set(ranks))
+        or (rails and int(rails) != len(parsed))
+    ):
+        raise ValueError(
+            f"group_ranks {raw_groups!r} do not list disjoint groups of {group_size} "
+            "non-negative integer rank ids holding all participating_ranks"
+        )
+    return tuple(tuple(entry) for entry in parsed)
+
+
 def map_row(line: int, row: dict, rails: dict, source: DispatchShapeSource, cross_server_only=False) -> RowCall:
     tokens = tuple(int(value) for value in row["tokens_per_dp_rank"].split("/"))
-    group_size, cuda_graph = int(row["group_size"]), row["cuda_graph"] == "True"
+    group_size = int(row["group_size"])
+    if group_size <= 0:
+        raise ValueError(f"group_size must be positive, got {group_size}")
+    if row["cuda_graph"] not in ("True", "False"):
+        raise ValueError(f"cuda_graph must be 'True' or 'False', got {row['cuda_graph']!r}")
+    cuda_graph = row["cuda_graph"] == "True"
+    measured_us = float(row["last_entry_median_us"])
+    if not math.isfinite(measured_us) or measured_us <= 0.0:
+        raise ValueError(f"last_entry_median_us must be finite and positive, got {measured_us!r}")
     size = int(row["max_input_bytes"])
     curve = (row["op"], row["group"])
     common = dict(line=line, scenario=row["scenario"], curve=curve, group_size=group_size, cuda_graph=cuda_graph,
-                  tokens_per_dp_rank=tokens, max_input_bytes=size, measured_us=float(row["last_entry_median_us"]))
+                  tokens_per_dp_rank=tokens, max_input_bytes=size, measured_us=measured_us)
     if row["op"] == "cpu_all_reduce":
         return RowCall(**common, placement="host", gate_slice="host", pod=None, method=None, note=CPU_ROW)
     group = row["group"]
+    participants = _parse_participating_ranks(row, group)
     if group == "dp":
-        tp, remainder = divmod(len(row["participating_ranks"].split("/")), group_size)
-        if remainder:
+        tp, remainder = divmod(len(participants), group_size)
+        if remainder or not tp:
             raise ValueError("DP group size disagrees with participating_ranks")
     elif group == "ep":
         tp, remainder = divmod(group_size, len(tokens))
@@ -181,8 +267,7 @@ def map_row(line: int, row: dict, rails: dict, source: DispatchShapeSource, cros
             raise ValueError("EP group size does not match TP times the number of lanes")
     else:
         tp = group_size
-    groups = (tuple(map(tuple, json.loads(row["group_ranks"]))) if row.get("group_ranks") else
-              (tuple(range(group_size)),))
+    groups = _parse_row_groups(row, group, group_size, source.gpus_per_server, participants)
     local = all(len({r // source.gpus_per_server for r in g}) == 1 for g in groups)
     placement = "intra_server" if local else "cross_server"
     common.update(placement=placement, groups=groups, pod=(tp, len(tokens)))
@@ -274,12 +359,18 @@ MEDIAN_CALLS = {
 }
 
 
-def physical_call(version, device, call):
+def scenario_call(version, device, call):
+    """Htsim scenario identity without cuda_graph, preventing fit/held-out leakage."""
     shards = call.arguments.get("rank_tensor_bytes")
     if shards is None:
         size = call.max_input_bytes // call.group_size if call.curve[0] == "reduce_scatterv" else call.max_input_bytes
         shards = (call.arguments.get("tensor_bytes", (size,)),) * call.group_size
-    return (version, device, *call.curve, call.group_size, call.cuda_graph, call.groups, shards)
+    return (version, device, *call.curve, call.group_size, call.groups, shards)
+
+
+def physical_call(version, device, call):
+    scenario = scenario_call(version, device, call)
+    return (*scenario[:5], call.cuda_graph, *scenario[5:])
 
 
 def gate_references(version, device, calls):
@@ -289,17 +380,19 @@ def gate_references(version, device, calls):
         if call.gate_slice not in ("t26", "t27"):
             continue
         key = physical_call(version, device, call)
-        family = (call.gate_slice, row["call"], call.group_size, call.cuda_graph)
-        families[family].append((call.max_input_bytes, key))
+        scenario = scenario_call(version, device, call)
+        family = (call.gate_slice, row["call"], call.group_size)
+        families[family].append((call.max_input_bytes, scenario, key))
         if key in MEDIAN_CALLS:
             repeats[key].append(call.measured_us)
-    splits = {}
-    # Preserve T26's alternating-size split when SP collapses a T27 row to the same call.
+    scenario_splits, splits = {}, {}
+    # Preserve T26's alternating-size split when SP collapses a T27 row to the same scenario.
     for family in sorted(families):
         samples = families[family]
-        fit = set(sorted({size for size, _ in samples})[::2])
-        for size, key in samples:
-            splits.setdefault(key, "fit" if size in fit else "held-out")
+        fit = set(sorted({size for size, _, _ in samples})[::2])
+        for size, scenario, key in samples:
+            split = scenario_splits.setdefault(scenario, "fit" if size in fit else "held-out")
+            splits[key] = split
     return splits, {key: median(values) for key, values in repeats.items()}
 
 
@@ -348,7 +441,10 @@ def price_table(path: str, device: str, early_stop: bool,
                 if call.placement == "cross_server":
                     _check_cross_server_placement(call, backend)
                 predicted_us = 1000.0 * getattr(backend, call.method)(**call.arguments)
+                if not math.isfinite(predicted_us) or predicted_us < 0.0:
+                    raise ValueError(f"non-finite or negative predicted_us={predicted_us!r}")
             except (NotImplementedError, ValueError, RuntimeError) as error:
+                predicted_us = None
                 note = f"the backend refuses it: {error}"
             wall_s = time.perf_counter() - start
             if predicted_us is not None:
@@ -391,6 +487,12 @@ def price_table(path: str, device: str, early_stop: bool,
 OPERATION_KEY = ("version", "network_device", "gate_slice", "split", "op", "group", "group_size", "cuda_graph", "lanes")
 
 
+def _require_finite_number(value, field_name: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError(f"{field_name} must be a finite number, got {value!r}")
+    return float(value)
+
+
 def summarize(results, error_target: float):
     groups = defaultdict(list)
     for result in results:
@@ -398,15 +500,33 @@ def summarize(results, error_target: float):
             groups[tuple(result[name] for name in OPERATION_KEY)].append(result)
     operations = []
     for key, rows in sorted(groups.items(), key=lambda item: tuple(map(str, item[0]))):
-        signed = [row["gate_relative_error"] for row in rows if row["priced"]]
+        signed = []
+        raw_signed = []
+        for row in rows:
+            if not row["priced"]:
+                continue
+            if "measured_us" in row:
+                measured_us = _require_finite_number(row["measured_us"], "measured_us")
+                if measured_us <= 0.0:
+                    raise ValueError(f"measured_us must be positive, got {measured_us!r}")
+            if "predicted_us" in row:
+                predicted_us = _require_finite_number(row["predicted_us"], "predicted_us")
+                if predicted_us < 0.0:
+                    raise ValueError(f"predicted_us must be non-negative, got {predicted_us!r}")
+            signed.append(_require_finite_number(row["gate_relative_error"], "gate_relative_error"))
+            raw_signed.append(_require_finite_number(row["relative_error"], "relative_error"))
         errors = [abs(error) for error in signed]
+        raw_errors = [abs(error) for error in raw_signed]
         within = sum(error <= error_target for error in errors)
+        raw_within = sum(error <= error_target for error in raw_errors)
         operations.append(dict(
             zip(OPERATION_KEY, key), rows=len(rows), priced=len(signed), unpriced=len(rows)-len(signed),
             median_relative_error=median(signed) if signed else "", median_abs_relative_error=median(errors) if errors else "",
             max_abs_relative_error=max(errors, default=""), rows_within_target=within, share_within_target=within / len(rows),
+            raw_rows_within_target=raw_within, raw_share_within_target=raw_within / len(rows),
             median_within_target=len(errors) == len(rows) and median(errors) <= error_target,
             every_row_within_target=within == len(rows),
+            every_raw_row_within_target=raw_within == len(rows),
         ))
     return operations
 
@@ -486,6 +606,7 @@ def main():
                                     if not result["priced"])),
         ) for table in tables],
         rows_within_target=sum(operation["rows_within_target"] for operation in operations),
+        raw_rows_within_target=sum(operation["raw_rows_within_target"] for operation in operations),
         rows_priced=sum(operation["priced"] for operation in operations),
         cross_server_rows=sum(r["gate_slice"] in ("t26", "t27") for r in results),
         cross_server_unpriced=sum(r["gate_slice"] in ("t26", "t27") and not r["priced"] for r in results),
@@ -497,8 +618,10 @@ def main():
                               for r in results if r["gate_reference"] == "repeated_median"],
         cross_server_gate=[dict(gate_slice=gate, split=split, rows=sum(op["rows"] for op in ops),
                                 within_target=sum(op["rows_within_target"] for op in ops),
+                                raw_within_target=sum(op["raw_rows_within_target"] for op in ops),
                                 unpriced=sum(op["unpriced"] for op in ops),
-                                every_row_within_target=all(op["every_row_within_target"] for op in ops))
+                                every_row_within_target=all(op["every_row_within_target"] for op in ops),
+                                every_raw_row_within_target=all(op["every_raw_row_within_target"] for op in ops))
                            for gate in ("t26", "t27") for split in ("fit", "held-out")
                            if (ops := [op for op in operations if (op["gate_slice"], op["split"]) == (gate, split)])],
         operations=len(operations),

@@ -36,7 +36,7 @@ def _get_cc_backend_configs():
         AiconfiguratorCCBackendConfig,
         AstraSimAnalyticalCCBackendConfig,
         MeasuredCCBackendConfig,
-        SimAICCBackendConfig,
+        SimaiCCBackendConfig,
     )
 
     return (
@@ -47,7 +47,7 @@ def _get_cc_backend_configs():
         AiconfiguratorCCBackendConfig,
         AstraSimAnalyticalCCBackendConfig,
         MeasuredCCBackendConfig,
-        SimAICCBackendConfig,
+        SimaiCCBackendConfig,
     )
 
 
@@ -402,7 +402,7 @@ class ClusterRoleConfigBuilder:
             AiconfiguratorCCBackendConfig,
             AstraSimAnalyticalCCBackendConfig,
             MeasuredCCBackendConfig,
-            SimAICCBackendConfig,
+            SimaiCCBackendConfig,
         ) = _get_cc_backend_configs()
 
         return (
@@ -428,12 +428,12 @@ class ClusterRoleConfigBuilder:
                 self._create_astra_sim_analytical_cc_backend_config,
             ),
             ("measured", MeasuredCCBackendConfig, self._create_measured_cc_backend_config),
-            ("simai", SimAICCBackendConfig, self._create_simai_cc_backend_config),
+            ("simai", SimaiCCBackendConfig, self._create_simai_cc_backend_config),
         )
 
     def _create_simai_cc_backend_config(self, cluster_prefix: str):
-        SimAICCBackendConfig = _get_cc_backend_configs()[7]
-        return SimAICCBackendConfig(**self._shared_cc_backend_fields(self.cc_backend_config))
+        SimaiCCBackendConfig = _get_cc_backend_configs()[7]
+        return SimaiCCBackendConfig(**self._shared_cc_backend_fields(self.cc_backend_config))
 
     def _create_measured_cc_backend_config(self, cluster_prefix: str):
         """Use the same measured curves for every role of a Replica pod."""

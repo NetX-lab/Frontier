@@ -3748,13 +3748,21 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         if launch_overhead_ms <= 0.0:
             return predicted_ms
 
-        adjusted_ms = max(predicted_ms - launch_overhead_ms, 0.0)
+        scaled_launch_overhead_ms = launch_overhead_ms
+        scale_fn = getattr(type(self._cc_backend), "_scaled", None)
+        if callable(scale_fn):
+            scaled_launch_overhead_ms = float(
+                scale_fn(self._cc_backend, "allreduce", comm_domain, launch_overhead_ms)
+            )
+
+        adjusted_ms = max(predicted_ms - scaled_launch_overhead_ms, 0.0)
         logger.debug(
             "[CUDA_GRAPH][COMM] stripped collective-sim allreduce launch overhead: "
-            "predicted_ms=%s, launch_overhead_ms=%s, adjusted_ms=%s, "
-            "cluster_type=%s, comm_domain=%s, num_devices=%s",
+            "predicted_ms=%s, launch_overhead_ms=%s, scaled_launch_overhead_ms=%s, "
+            "adjusted_ms=%s, cluster_type=%s, comm_domain=%s, num_devices=%s",
             predicted_ms,
             launch_overhead_ms,
+            scaled_launch_overhead_ms,
             adjusted_ms,
             self._cluster_type,
             comm_domain,

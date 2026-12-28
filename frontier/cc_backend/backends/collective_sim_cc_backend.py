@@ -22,6 +22,7 @@ from frontier.cc_backend.cc_backend_config import (
 )
 from frontier.cc_backend.cc_backend_factory import CCBackendFactory
 from frontier.logger import init_logger
+from frontier.operators.spec import CollectiveImplementation
 from frontier.types import CCBackendType, ClusterType
 
 logger = init_logger(__name__)
@@ -93,7 +94,6 @@ class CollectiveSimCCBackend(BaseCCBackend):
         self._prediction_cache_hits = 0
         self._prediction_cache_instance_hits = 0
         self._prediction_cache_misses = 0
-        self._distinct_keys: set[PredictionKey] = set()
         self._evictions = self._runner_launches = 0
         self._cold_runner_wall_s = self._total_wall_s = 0.0
 
@@ -241,6 +241,13 @@ class CollectiveSimCCBackend(BaseCCBackend):
             )
 
         return "ATTN_DP" if domain == "DP" else domain
+
+    def _measured_comm_domain(self, comm_domain: Optional[str]) -> str:
+        """Resolve the domain key used against single-server measured curves."""
+        normalized = self._normalize_comm_domain(comm_domain)
+        if normalized == "TP" and self._cluster_type != ClusterType.DECODE_FFN:
+            return "ATTN_TP"
+        return normalized
 
     def _get_static_parallel_dim_sizes(self) -> Dict[str, int]:
         cfg = self._config
@@ -625,7 +632,7 @@ class CollectiveSimCCBackend(BaseCCBackend):
         }
 
     def get_runtime_stats(self) -> dict:
-        return dict(calls=self._prediction_cache_requests, distinct_full_keys=len(self._distinct_keys),
+        return dict(calls=self._prediction_cache_requests, resident_keys=len(self._prediction_cache),
                     hits=self._prediction_cache_hits, misses=self._prediction_cache_misses, evictions=self._evictions,
                     runner_launches=self._runner_launches, cold_runner_wall_s=self._cold_runner_wall_s,
                     total_wall_s=self._total_wall_s)
@@ -750,7 +757,6 @@ class CollectiveSimCCBackend(BaseCCBackend):
             self._total_wall_s += time.perf_counter() - start
             return cached
         self._prediction_cache_misses += 1
-        self._distinct_keys.add(key)
 
         scenario = self._build_scenario(
             kind=kind,
@@ -806,7 +812,12 @@ class CollectiveSimCCBackend(BaseCCBackend):
         measured = self.measured_backend_for(comm_domain, num_devices)
         if measured is not None:
             return measured._predict_allreduce(
-                data_size_bytes, num_devices, cluster_type, comm_domain, cuda_graph=cuda_graph)
+                data_size_bytes,
+                num_devices,
+                cluster_type,
+                self._measured_comm_domain(comm_domain),
+                cuda_graph=cuda_graph,
+            )
         return self._predict(
             kind="allreduce",
             cuda_graph=cuda_graph,
@@ -827,7 +838,9 @@ class CollectiveSimCCBackend(BaseCCBackend):
             return 0.0
         measured = self.measured_backend_for(comm_domain, num_devices)
         if measured is not None:
-            return measured._predict_allgather(data_size_bytes, num_devices, cluster_type, comm_domain)
+            return measured._predict_allgather(
+                data_size_bytes, num_devices, cluster_type, self._measured_comm_domain(comm_domain)
+            )
         return self._predict(
             kind="allgather",
             tensor_bytes=data_size_bytes,
@@ -842,7 +855,9 @@ class CollectiveSimCCBackend(BaseCCBackend):
             return 0.0
         measured = self.measured_backend_for(comm_domain, num_devices)
         if measured is not None:
-            return measured._predict_allgather(sum(sizes), num_devices, cluster_type, comm_domain)
+            return measured._predict_allgather(
+                sum(sizes), num_devices, cluster_type, self._measured_comm_domain(comm_domain)
+            )
         participants = self._resolve_participants(comm_domain, num_devices)
         return self._predict_for_participants("allgather", sizes, participants)
 
@@ -901,7 +916,8 @@ class CollectiveSimCCBackend(BaseCCBackend):
         measured = self.measured_backend_for(comm_domain, num_devices)
         if measured is not None:
             return measured._predict_reduce_scatter(
-                data_size_bytes, num_devices, cluster_type, comm_domain)
+                data_size_bytes, num_devices, cluster_type, self._measured_comm_domain(comm_domain)
+            )
 
         tensor_bytes = data_size_bytes // num_devices
         return self._predict(
@@ -971,13 +987,45 @@ class CollectiveSimCCBackend(BaseCCBackend):
     def _measured_uniform_rank_ms(measured, operation, sizes, num_devices, comm_domain, cuda_graph):
         per_rank = sum(sizes)
         size = per_rank if operation == "allgather" else per_rank * num_devices
+        curve_key = (
+            ("all_gatherv" if operation == "allgather" else "reduce_scatterv", "dp", num_devices, cuda_graph)
+            if comm_domain == "ATTN_DP"
+            else measured._curve_key(
+                operation,
+                CollectiveImplementation.GROUP_COORDINATOR_DIM0,
+                num_devices,
+                comm_domain,
+                cuda_graph,
+            )
+        )
+        if (per_rank > 0 or len(sizes) > 1) and 0 in sizes:
+            raise MeasuredCCOutOfRangeError(
+                curve_key, size, None,
+                reason=f"zero tensor component in measured per-rank tensor bytes {sizes}",
+            )
+        if operation == "reduce_scatter" and len(sizes) != 1:
+            raise MeasuredCCOutOfRangeError(
+                curve_key, size, None,
+                reason=f"multi-tensor reduce_scatter has no measured coverage for per-rank tensor bytes {sizes}",
+            )
+        if operation == "allgather":
+            if comm_domain == "ATTN_TP" and len(sizes) != 1:
+                raise MeasuredCCOutOfRangeError(
+                    curve_key, size, None,
+                    reason=f"multi-tensor TP allgather has no measured coverage for per-rank tensor bytes {sizes}",
+                )
+            if comm_domain in ("EP", "MOE_EP") and len(sizes) not in (1, 3):
+                raise MeasuredCCOutOfRangeError(
+                    curve_key, size, None,
+                    reason=f"unsupported EP allgather tensor count ({len(sizes)}) for per-rank tensor bytes {sizes}",
+                )
+            if comm_domain == "ATTN_DP" and len(sizes) not in (1, 3, 4):
+                raise MeasuredCCOutOfRangeError(
+                    curve_key, size, None,
+                    reason=f"unsupported DP allgather tensor count ({len(sizes)}) for per-rank tensor bytes {sizes}",
+                )
         if comm_domain == "ATTN_DP" and per_rank:
             op = "all_gatherv" if operation == "allgather" else "reduce_scatterv"
-            if 0 in sizes:
-                raise MeasuredCCOutOfRangeError(
-                    (op, "dp", num_devices, cuda_graph), size, None,
-                    reason=f"zero tensor component in measured DP per-rank tensor bytes {sizes}",
-                )
             # Every tensor must divide into the same integral number of rows.
             widths = {key[3] for key in measured._dp_curves if key[:3] == (op, "dp", num_devices)
                       and key[4:6] == (cuda_graph, False) and per_rank % key[3] == 0
@@ -1023,13 +1071,22 @@ class CollectiveSimCCBackend(BaseCCBackend):
 
     def _predict_ranked_collective(self, operation, rank_tensor_bytes, num_devices, *, comm_domain, cuda_graph):
         kind, rows = self._ranked_operand(operation, rank_tensor_bytes, num_devices)
+        if comm_domain is not None:
+            comm_domain = self._normalize_comm_domain(comm_domain)
         if num_devices == 1:
             return 0.0
         measured = self.measured_backend_for(comm_domain, num_devices)
         if measured is not None:
             if any(row != rows[0] for row in rows):
                 raise NotImplementedError("Unequal measured collectives need the original ordered token rows")
-            return self._measured_uniform_rank_ms(measured, operation, rows[0], num_devices, comm_domain, cuda_graph)
+            return self._measured_uniform_rank_ms(
+                measured,
+                operation,
+                rows[0],
+                num_devices,
+                self._measured_comm_domain(comm_domain),
+                cuda_graph,
+            )
         participants = self._ranked_participants(comm_domain, num_devices)
         if self._uses_scalar_ep_reducescatter(kind, participants[0], rows):
             return self._predict_for_participants(kind, rows[0][0], participants, cuda_graph)
@@ -1067,13 +1124,28 @@ class CollectiveSimCCBackend(BaseCCBackend):
         return super().predict_dp_rows(operation, rows, row_bytes, cuda_graph, comm_domain)
 
     def _predict_dp_rows(self, operation, rows, row_bytes, cuda_graph, comm_domain):
-        measured = self.measured_backend_for(comm_domain, len(rows))
+        normalized_domain = self._normalize_comm_domain(comm_domain)
+        if normalized_domain != "ATTN_DP":
+            raise ValueError(f"predict_dp_rows requires DP/ATTN_DP domain, got {comm_domain!r}")
+        if (
+            not isinstance(rows, Sequence)
+            or isinstance(rows, (str, bytes))
+            or not rows
+            or any(type(count) is not int or count < 0 for count in rows)
+        ):
+            raise ValueError(
+                f"rows must be a nonempty sequence of non-negative exact integers, got {rows!r}"
+            )
+        if type(row_bytes) is not int or row_bytes <= 0:
+            raise ValueError(f"row_bytes must be a positive exact integer, got {row_bytes!r}")
+        rows = tuple(rows)
+        measured = self.measured_backend_for(normalized_domain, len(rows))
         if measured is not None:
-            return measured._predict_dp_rows(operation, rows, row_bytes, cuda_graph, comm_domain)
+            return measured._predict_dp_rows(operation, rows, row_bytes, cuda_graph, normalized_domain)
         if operation != "reduce_scatter":
             raise NotImplementedError(f"DP {operation} requires ordered per-tensor bytes for each rank")
         return self._predict_ranked_collective(operation, tuple((r * row_bytes,) for r in rows), len(rows),
-                                               comm_domain=comm_domain, cuda_graph=cuda_graph)
+                                               comm_domain=normalized_domain, cuda_graph=cuda_graph)
 
 
 CCBackendFactory.register(CCBackendType.COLLECTIVE_SIM, CollectiveSimCCBackend)
