@@ -1,0 +1,42 @@
+name: Calibration PR Accuracy Preview
+
+on:
+  pull_request:
+    paths:
+      - "frontier/**"
+      - "tests/comparison/e2e_gate/**"
+      - "ui/shared/**"
+      - "ui/calibration/**"
+      - ".github/workflows/calibration-pr-preview.yml"
+      - ".github/workflows/calibration-pr-preview-publish.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontier-calibration-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  test-calibration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install UI dependencies
+        working-directory: ui
+        run: npm ci
+
+      - name: Run Track A calibration unit tests
+        working-directory: ui
+        run: npm run test:shared && npm run test:calibration

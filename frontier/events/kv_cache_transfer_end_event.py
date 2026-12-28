@@ -197,6 +197,14 @@ class KVCacheTransferEndEvent(BaseEvent):
                 self._transfer_info,
             )
 
+        on_handoff = getattr(metrics_store, "on_disaggregated_decode_handoff", None)
+        if on_handoff is not None:
+            on_handoff(
+                batch.requests,
+                self._transfer_info.target_cluster_type,
+                replica_id=self._transfer_info.target_replica_id,
+            )
+
         if self._transfer_info.source_cluster_type == ClusterType.PREFILL:
             from frontier.events.replica_schedule_event import ReplicaScheduleEvent
 

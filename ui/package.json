@@ -1,0 +1,35 @@
+{
+  "name": "frontier-ui-workspace",
+  "private": true,
+  "workspaces": [
+    "shared",
+    "calibration",
+    "studio/web"
+  ],
+  "scripts": {
+    "test": "npm run test:shared && npm run test:calibration && npm run test:studio",
+    "test:shared": "npm --workspace=@frontier/ui-shared run test",
+    "test:calibration": "npm --workspace=@frontier/calibration run test",
+    "test:studio": "npm --workspace=@frontier/studio run test",
+    "dev:calibration": "npm --workspace=@frontier/calibration run dev",
+    "dev:studio": "npm --workspace=@frontier/studio run dev",
+    "build:calibration": "npm --workspace=@frontier/calibration run build",
+    "build:studio": "npm --workspace=@frontier/studio run build",
+    "build": "npm run build:calibration && npm run build:studio",
+    "typecheck": "npm --workspace=@frontier/ui-shared run typecheck && npm --workspace=@frontier/calibration run typecheck && npm --workspace=@frontier/studio run typecheck"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.7",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.3.0",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@vitejs/plugin-react": "^4.5.0",
+    "jsdom": "^26.1.0",
+    "tailwindcss": "^4.1.7",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4"
+  }
+}

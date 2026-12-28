@@ -1,0 +1,1 @@
+"""Frontier decoupled WebUI namespace."""

@@ -1,0 +1,21 @@
+@import "tailwindcss";
+@import "@frontier/ui-shared/theme.css";
+
+.st-label-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--fr-font-mono);
+  font-size: 11.5px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--fr-border-strong);
+  background-color: var(--fr-surface-subtle);
+  color: var(--fr-text-secondary);
+}
+
+.st-label-chip-active {
+  border-color: var(--fr-accent);
+  background-color: var(--fr-surface-selected);
+  color: var(--fr-accent);
+}
