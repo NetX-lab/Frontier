@@ -230,4 +230,86 @@ describe("Track A calibration views", () => {
     expect(labels[1]).toContain(c1[0].cell_id.split("/")[1]);
     expect(labels[2]).toContain(c1[1].cell_id.split("/")[1]);
   });
+
+  it("renders CellInspector safely when manifest.sha256, gated.requests_n, or coverage.gaps are malformed (R4-P1-2)", () => {
+    const mutatedReadings = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
+    const mutatedMatrix = JSON.parse(JSON.stringify(FIXED_SCENARIO_MATRIX));
+    const dpCell = mutatedReadings.cells.find(
+      (c: { cell_id: string }) => c.cell_id === "e2e_c2p_moe_coloc_ep2_tp1_dp2_pp2/qps17",
+    );
+    dpCell.gated["split.tpot_ms"].requests_n = { bad: 1 };
+    dpCell.gated["split.tpot_ms"].pairs_n = { bad: 2 };
+    dpCell.coverage = {
+      class: "outside_profile",
+      checked_runs: ["r1", 42, null],
+      gaps: [
+        null,
+        {
+          run: "r1",
+          model: "moe",
+          kinds: ["attn", 99],
+          formal_batches_out_of_range: "bad",
+          formal_batches_sparse: 2,
+          formal_time_ms_out_of_range: "bad-ms",
+          formal_time_ms_sparse: 0,
+        },
+      ],
+    };
+    mutatedMatrix.cases["e2e_c2p_moe_coloc_ep2_tp1_dp2_pp2"].manifest = {
+      path: "m.json",
+      sha256: 42,
+    };
+    mutatedMatrix.cases["e2e_c2p_moe_coloc_ep2_tp1_dp2_pp2"].frontier_settings = {
+      path: "s.json",
+      sha256: { nested: true },
+    };
+
+    const parsed = parseCalibrationDataset(mutatedReadings, mutatedMatrix);
+    const parsedCell = parsed.cells.find(
+      (c) => c.cellId === "e2e_c2p_moe_coloc_ep2_tp1_dp2_pp2/qps17",
+    )!;
+    const { rerender } = render(
+      <CellInspector cell={parsedCell} onClose={() => {}} resolvedTheme="light" />,
+    );
+    expect(screen.getByText("split.tpot_ms")).toBeInTheDocument();
+    expect(screen.getByText(/Coverage Gaps \(1\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/Manifest SHA/)).not.toBeInTheDocument();
+
+    // Also test direct raw NormalizedCell bypass (without parseCalibrationDataset)
+    const rawBypass = {
+      ...parsedCell,
+      coverageGaps: [
+        null,
+        {
+          run: "r2",
+          model: "moe",
+          kinds: "not-array",
+          formal_batches_out_of_range: 3,
+          formal_batches_sparse: 1,
+          formal_time_ms_out_of_range: "bad-ms",
+          formal_time_ms_sparse: 0,
+        },
+      ],
+      dpPp: {
+        ...parsedCell.dpPp!,
+        modePools: [
+          {
+            ...parsedCell.dpPp!.modePools[0],
+            requestsN: { bad: 1 } as unknown as number,
+            pairsN: { bad: 2 } as unknown as number,
+          },
+        ],
+      },
+      caseMeta: {
+        ...parsedCell.caseMeta!,
+        manifest: { path: "m.json", sha256: 42 as unknown as string },
+      },
+    };
+    rerender(
+      <CellInspector cell={rawBypass as never} onClose={() => {}} resolvedTheme="light" />,
+    );
+    expect(screen.getByText(/run=r2/)).toBeInTheDocument();
+    expect(screen.getByText(/0\.0 ms/)).toBeInTheDocument();
+    expect(screen.queryByText(/Manifest SHA/)).not.toBeInTheDocument();
+  });
 });

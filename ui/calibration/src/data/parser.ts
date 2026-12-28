@@ -5,6 +5,8 @@ import type {
   ExcludedCell,
   ModePoolEntry,
   NormalizedCell,
+  RawCoverageGap,
+  RawGatedMetric,
   RawPublishedCell,
   RawPublishedReadings,
   RawScenarioCase,
@@ -15,14 +17,14 @@ export const GATE_THRESHOLD = 0.1;
 export const WARN_THRESHOLD = 0.05;
 
 export function classifyErrorBand(relErr: number | null): ErrorBand {
-  if (relErr === null || Number.isNaN(relErr)) return "none";
+  if (typeof relErr !== "number" || !Number.isFinite(relErr)) return "none";
   if (relErr > GATE_THRESHOLD) return "crimson";
   if (relErr >= WARN_THRESHOLD) return "amber";
   return "green";
 }
 
 export function formatPct(relErr: number | null, digits = 2): string {
-  if (relErr === null || Number.isNaN(relErr)) return "—";
+  if (typeof relErr !== "number" || !Number.isFinite(relErr)) return "—";
   return `${(relErr * 100).toFixed(digits)}%`;
 }
 
@@ -52,13 +54,112 @@ function asString(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
 }
 
+function asFiniteNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function asStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string");
+}
+
+function asFiniteNumberMap(value: unknown): Record<string, number> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof v === "number" && Number.isFinite(v)) {
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+function asNestedFiniteNumberMap(value: unknown): Record<string, Record<string, number>> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  const out: Record<string, Record<string, number>> = {};
+  for (const [outerKey, inner] of Object.entries(value as Record<string, unknown>)) {
+    if (inner && typeof inner === "object" && !Array.isArray(inner)) {
+      out[outerKey] = asFiniteNumberMap(inner);
+    }
+  }
+  return out;
+}
+
+function normalizeCoverageGaps(value: unknown): RawCoverageGap[] {
+  if (!Array.isArray(value)) return [];
+  const gaps: RawCoverageGap[] = [];
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const rawGap = item as Record<string, unknown>;
+    gaps.push({
+      run: asString(rawGap.run, "unknown"),
+      model: asString(rawGap.model, "unknown"),
+      kinds: asStringArray(rawGap.kinds),
+      formal_batches_out_of_range: asFiniteNumber(rawGap.formal_batches_out_of_range) ?? 0,
+      formal_batches_sparse: asFiniteNumber(rawGap.formal_batches_sparse) ?? 0,
+      formal_time_ms_out_of_range: asFiniteNumber(rawGap.formal_time_ms_out_of_range) ?? 0,
+      formal_time_ms_sparse: asFiniteNumber(rawGap.formal_time_ms_sparse) ?? 0,
+    });
+  }
+  return gaps;
+}
+
+function normalizeArtifactRef(value: unknown): { path: string; sha256: string } | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const obj = value as Record<string, unknown>;
+  const sha = asString(obj.sha256);
+  const pathVal = asString(obj.path);
+  if (!sha && !pathVal) return undefined;
+  return { path: pathVal, sha256: sha };
+}
+
+function normalizeCaseMeta(rawCase: RawScenarioCase | undefined): RawScenarioCase | undefined {
+  if (!rawCase || typeof rawCase !== "object" || Array.isArray(rawCase)) return undefined;
+  const model =
+    rawCase.model && typeof rawCase.model === "object" && !Array.isArray(rawCase.model)
+      ? {
+          ...rawCase.model,
+          name: asString(rawCase.model.name) || undefined,
+          frontier_model_name: asString(rawCase.model.frontier_model_name) || undefined,
+          config: asString(rawCase.model.config) || undefined,
+          config_sha256: asString(rawCase.model.config_sha256) || undefined,
+          dtype: asString(rawCase.model.dtype) || undefined,
+        }
+      : undefined;
+  return {
+    ...rawCase,
+    architecture: asString(rawCase.architecture),
+    devices: asString(rawCase.devices) || undefined,
+    measurement_families: asString(rawCase.measurement_families) || undefined,
+    model,
+    manifest: normalizeArtifactRef(rawCase.manifest),
+    engine_config: normalizeArtifactRef(rawCase.engine_config),
+    frontier_settings: normalizeArtifactRef(rawCase.frontier_settings),
+  };
+}
+
 function normalizeCell(
   raw: RawPublishedCell,
   casesMap: Record<string, RawScenarioCase>,
 ): NormalizedCell {
   const { caseId, cellLabel } = splitCellId(raw.cell_id);
-  const caseMeta = casesMap[caseId];
-  const gated = raw.gated ?? {};
+  const caseMeta = normalizeCaseMeta(casesMap[caseId]);
+  const rawGated =
+    raw.gated && typeof raw.gated === "object" && !Array.isArray(raw.gated) ? raw.gated : {};
+  const gated: Record<string, RawGatedMetric> = {};
+  for (const [metric, entry] of Object.entries(rawGated)) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const relErr = asFiniteNumber(entry.relative_error);
+    if (relErr === null) continue;
+    const pairsN = asFiniteNumber(entry.pairs_n);
+    const requestsN = asFiniteNumber(entry.requests_n);
+    gated[metric] = {
+      relative_error: relErr,
+      status: asString(entry.status, "FAIL"),
+      ...(pairsN !== null ? { pairs_n: pairsN } : {}),
+      ...(requestsN !== null ? { requests_n: requestsN } : {}),
+    };
+  }
 
   let ttftErr: number | null = gated.ttft_ms?.relative_error ?? null;
   let tpotErr: number | null = gated.tpot_ms?.relative_error ?? null;
@@ -82,8 +183,8 @@ function normalizeCell(
         metric,
         relativeError: entry.relative_error,
         status: entry.status,
-        pairsN: entry.pairs_n ?? null,
-        requestsN: entry.requests_n ?? null,
+        pairsN: asFiniteNumber(entry.pairs_n),
+        requestsN: asFiniteNumber(entry.requests_n),
       });
       if (metric === "ttft_ms") ttftPools.push(entry.relative_error);
       if (metric === "tpot_ms") tpotPools.push(entry.relative_error);
@@ -92,16 +193,16 @@ function normalizeCell(
     ttftErr = maxNullable(ttftPools);
     tpotErr = maxNullable(tpotPools);
 
-    const missingRefModes = raw.reference_modes_without_gated_pairs ?? [];
+    const missingRefModes = asStringArray(raw.reference_modes_without_gated_pairs);
     dpPp = {
-      modeOutcome: raw.mode_outcome ?? "unknown",
+      modeOutcome: asString(raw.mode_outcome, "unknown"),
       modePools,
-      windowsPerRun: raw.windows_per_run ?? {},
-      vllmWindowShare: raw.vllm_window_share ?? {},
-      referenceModes: raw.reference_modes ?? [],
+      windowsPerRun: asNestedFiniteNumberMap(raw.windows_per_run),
+      vllmWindowShare: asFiniteNumberMap(raw.vllm_window_share),
+      referenceModes: asStringArray(raw.reference_modes),
       referenceModesWithoutGatedPairs: missingRefModes,
       hasUngatedReferenceModes: missingRefModes.length > 0,
-      cellMetricsReported: raw.cell_metrics_reported ?? {},
+      cellMetricsReported: asFiniteNumberMap(raw.cell_metrics_reported),
     };
   }
 
@@ -128,9 +229,9 @@ function normalizeCell(
     gate: asString(raw.gate),
     routingStatus: asString(raw.routing_status, "NOT_APPLICABLE"),
     coverageClass: asString(raw.coverage?.class, "in_profile"),
-    coverageGaps: Array.isArray(raw.coverage?.gaps) ? raw.coverage.gaps : [],
+    coverageGaps: normalizeCoverageGaps(raw.coverage?.gaps),
     coverageSource: asString(raw.coverage?.source),
-    checkedRuns: Array.isArray(raw.coverage?.checked_runs) ? raw.coverage.checked_runs : [],
+    checkedRuns: asStringArray(raw.coverage?.checked_runs),
     verdict: raw.verdict,
     gated,
     ttftErr,

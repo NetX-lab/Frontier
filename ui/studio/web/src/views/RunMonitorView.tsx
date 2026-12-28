@@ -40,6 +40,7 @@ export const RunMonitorView: React.FC<RunMonitorViewProps> = ({
   onOpenLiveRuntime,
 }) => {
   const [logLines, setLogLines] = useState<string[]>([]);
+  const [logGap, setLogGap] = useState<{ from: number; to: number; count: number } | null>(null);
   const [baseRunId, setBaseRunId] = useState<string>("");
   const [headRunId, setHeadRunId] = useState<string>("");
   const [diff, setDiff] = useState<RunDiffResponse | null>(null);
@@ -52,9 +53,11 @@ export const RunMonitorView: React.FC<RunMonitorViewProps> = ({
   useEffect(() => {
     if (!activeJobId || typeof EventSource === "undefined") {
       setLogLines([]);
+      setLogGap(null);
       return;
     }
     setLogLines([]);
+    setLogGap(null);
     let alive = true;
     let done = false;
     let es: EventSource | null = null;
@@ -97,16 +100,29 @@ export const RunMonitorView: React.FC<RunMonitorViewProps> = ({
             dropped_to?: number;
             dropped_count?: number;
           };
-          if (typeof parsed.dropped_to === "number" && parsed.dropped_to > lastSeq) {
-            lastSeq = parsed.dropped_to;
-          }
-          const count = parsed.dropped_count ?? 0;
-          const from = parsed.dropped_from ?? "?";
-          const to = parsed.dropped_to ?? "?";
-          setLogLines((prev) => [
-            ...prev.slice(-1500),
-            `[frontier-ui] Log gap: skipped ${count} truncated lines (seq ${from}..${to})`,
-          ]);
+          const rawTo =
+            typeof parsed.dropped_to === "number" && Number.isFinite(parsed.dropped_to)
+              ? Math.trunc(parsed.dropped_to)
+              : null;
+          if (rawTo === null || rawTo <= lastSeq) return;
+          const rawFrom =
+            typeof parsed.dropped_from === "number" && Number.isFinite(parsed.dropped_from)
+              ? Math.trunc(parsed.dropped_from)
+              : lastSeq + 1;
+          const effectiveFrom = Math.max(rawFrom, lastSeq + 1);
+          if (effectiveFrom > rawTo) return;
+          const effectiveCount = rawTo - effectiveFrom + 1;
+          lastSeq = rawTo;
+          reconnectAttempts = 0;
+          setLogGap((prev) =>
+            prev
+              ? {
+                  from: Math.min(prev.from, effectiveFrom),
+                  to: Math.max(prev.to, rawTo),
+                  count: prev.count + effectiveCount,
+                }
+              : { from: effectiveFrom, to: rawTo, count: effectiveCount },
+          );
         } catch {
           // Ignore malformed gap payload
         }
@@ -292,6 +308,22 @@ export const RunMonitorView: React.FC<RunMonitorViewProps> = ({
             </h3>
             {activeJob && <StatusBadge label={activeJob.status} tone={statusTone(activeJob.status)} />}
           </div>
+          {logGap && (
+            <div
+              role="status"
+              style={{
+                marginBottom: 8,
+                padding: "6px 10px",
+                borderRadius: 6,
+                backgroundColor: "var(--fr-warning-bg)",
+                border: "1px solid var(--fr-warning-border)",
+                color: "var(--fr-warning)",
+                fontSize: 12,
+              }}
+            >
+              [frontier-ui] Log gap: skipped {logGap.count} truncated lines (seq {logGap.from}..{logGap.to})
+            </div>
+          )}
           <pre
             ref={logBoxRef}
             className="fr-mono"

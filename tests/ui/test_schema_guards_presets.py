@@ -1240,24 +1240,26 @@ def test_r2_p1_12_tristate_model_is_moe_does_not_lock_dense_pdd_on_unresolved_pa
 
 
 def test_r3_p1_5_explicit_blank_model_name_returns_unknown_moe_and_does_not_lock_dense_pdd():
-    """R3-P1-5: Clearing Model Name to '' must emit MODEL_NAME_REQUIRED with model_is_moe=None, not fall back to Dense default."""
-    blank = validate_config(
-        {
-            "sys_arch": "pd-disaggregation",
-            "enable_parallel_clusters": False,
-            "cluster_config_prefill_cluster_num_replicas": 1,
-            "cluster_config_decode_cluster_num_replicas": 1,
-            "replica_config_model_name": "",
-            "replica_config_attn_dp": 2,
-            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
-        },
-        REPO_ROOT,
-    )
-    assert not blank["valid"]
-    assert blank["model_is_moe"] is None
-    assert "replica_config_attn_dp" not in blank["locks"]
-    assert any(
-        e["code"] == "MODEL_NAME_REQUIRED" and e["field"] == "replica_config_model_name"
-        for e in blank["errors"]
-    )
-    assert not any(e["code"] == "FIXED_TOPOLOGY" for e in blank["errors"])
+    """R3-P1-5 / R4-P2-1: Clearing Model Name to '' must emit MODEL_NAME_REQUIRED with model_is_moe=None even with experts > 1."""
+    for extra in ({}, {"replica_config_total_expert_num": 64}):
+        blank = validate_config(
+            {
+                "sys_arch": "pd-disaggregation",
+                "enable_parallel_clusters": False,
+                "cluster_config_prefill_cluster_num_replicas": 1,
+                "cluster_config_decode_cluster_num_replicas": 1,
+                "replica_config_model_name": "",
+                "replica_config_attn_dp": 2,
+                "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+                **extra,
+            },
+            REPO_ROOT,
+        )
+        assert not blank["valid"]
+        assert blank["model_is_moe"] is None
+        assert "replica_config_attn_dp" not in blank["locks"]
+        assert any(
+            e["code"] == "MODEL_NAME_REQUIRED" and e["field"] == "replica_config_model_name"
+            for e in blank["errors"]
+        )
+        assert not any(e["code"] == "FIXED_TOPOLOGY" for e in blank["errors"])

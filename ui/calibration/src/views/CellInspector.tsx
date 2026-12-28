@@ -9,6 +9,14 @@ export interface CellInspectorProps {
   resolvedTheme: "light" | "dark";
 }
 
+function formatShaPrefix(sha: unknown): string | null {
+  return typeof sha === "string" && sha.length > 0 ? `${sha.slice(0, 16)}…` : null;
+}
+
+function formatNullableInt(value: unknown): string {
+  return typeof value === "number" && Number.isFinite(value) ? String(value) : "—";
+}
+
 export const CellInspector: React.FC<CellInspectorProps> = ({
   cell,
   onClose,
@@ -29,7 +37,7 @@ export const CellInspector: React.FC<CellInspectorProps> = ({
           name: "vLLM Window Share",
           type: "bar",
           data: modes.map((m) => ({
-            value: Number(((share[m] ?? 0) * 100).toFixed(1)),
+            value: Number(((typeof share[m] === "number" && Number.isFinite(share[m]) ? share[m] : 0) * 100).toFixed(1)),
             itemStyle: {
               color: cell.dpPp!.referenceModesWithoutGatedPairs.includes(m)
                 ? "#d97706"
@@ -42,6 +50,16 @@ export const CellInspector: React.FC<CellInspectorProps> = ({
   }, [cell]);
 
   if (!cell) return null;
+
+  const safeGaps = (Array.isArray(cell.coverageGaps) ? cell.coverageGaps : []).filter(
+    (gap): gap is NonNullable<typeof gap> => Boolean(gap) && typeof gap === "object",
+  );
+  const safeCheckedRuns = (Array.isArray(cell.checkedRuns) ? cell.checkedRuns : []).filter(
+    (r): r is string => typeof r === "string",
+  );
+  const manifestSha = formatShaPrefix(cell.caseMeta?.manifest?.sha256);
+  const settingsSha = formatShaPrefix(cell.caseMeta?.frontier_settings?.sha256);
+  const modelSha = formatShaPrefix(cell.caseMeta?.model?.config_sha256);
 
   return (
     <ProvenanceDrawer
@@ -143,7 +161,7 @@ export const CellInspector: React.FC<CellInspectorProps> = ({
                         className="fr-mono"
                         style={{ padding: "5px 6px", textAlign: "right", color: "var(--fr-text-muted)" }}
                       >
-                        {pool.requestsN ?? "—"} / {pool.pairsN ?? "—"}
+                        {formatNullableInt(pool.requestsN)} / {formatNullableInt(pool.pairsN)}
                       </td>
                       <td style={{ padding: "5px 6px", textAlign: "right" }}>
                         <StatusBadge
@@ -219,32 +237,46 @@ export const CellInspector: React.FC<CellInspectorProps> = ({
       </section>
 
       {/* Coverage Gaps */}
-      {cell.coverageGaps.length > 0 && (
+      {safeGaps.length > 0 && (
         <section>
           <h4 style={{ margin: "0 0 6px", fontSize: "12.5px", fontWeight: 700, color: "var(--fr-warning)" }}>
-            Coverage Gaps ({cell.coverageGaps.length})
+            Coverage Gaps ({safeGaps.length})
           </h4>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            {cell.coverageGaps.map((gap, idx) => (
-              <div
-                key={`${gap.run}-${gap.model}-${idx}`}
-                style={{
-                  padding: "8px 10px",
-                  borderRadius: 6,
-                  backgroundColor: "var(--fr-warning-bg)",
-                  border: "1px solid var(--fr-warning-border)",
-                  fontSize: "12px",
-                }}
-              >
-                <div className="fr-mono" style={{ fontWeight: 600 }}>
-                  {gap.model} ({gap.kinds.join(", ")})
+            {safeGaps.map((gap, idx) => {
+              const gapRun = typeof gap.run === "string" ? gap.run : "unknown";
+              const gapModel = typeof gap.model === "string" ? gap.model : "unknown";
+              const gapKinds = Array.isArray(gap.kinds)
+                ? gap.kinds.filter((k): k is string => typeof k === "string").join(", ")
+                : "";
+              const outOfRangeBatches = formatNullableInt(gap.formal_batches_out_of_range);
+              const outOfRangeMs =
+                typeof gap.formal_time_ms_out_of_range === "number" &&
+                Number.isFinite(gap.formal_time_ms_out_of_range)
+                  ? gap.formal_time_ms_out_of_range.toFixed(1)
+                  : "0.0";
+              const sparseBatches = formatNullableInt(gap.formal_batches_sparse);
+              return (
+                <div
+                  key={`${gapRun}-${gapModel}-${idx}`}
+                  style={{
+                    padding: "8px 10px",
+                    borderRadius: 6,
+                    backgroundColor: "var(--fr-warning-bg)",
+                    border: "1px solid var(--fr-warning-border)",
+                    fontSize: "12px",
+                  }}
+                >
+                  <div className="fr-mono" style={{ fontWeight: 600 }}>
+                    {gapModel} ({gapKinds})
+                  </div>
+                  <div style={{ color: "var(--fr-text-secondary)", marginTop: 2 }}>
+                    run={gapRun} · out_of_range={outOfRangeBatches} batches (
+                    {outOfRangeMs} ms) · sparse={sparseBatches}
+                  </div>
                 </div>
-                <div style={{ color: "var(--fr-text-secondary)", marginTop: 2 }}>
-                  run={gap.run} · out_of_range={gap.formal_batches_out_of_range} batches (
-                  {gap.formal_time_ms_out_of_range.toFixed(1)} ms) · sparse={gap.formal_batches_sparse}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
@@ -269,29 +301,29 @@ export const CellInspector: React.FC<CellInspectorProps> = ({
           </dd>
           <dt style={{ color: "var(--fr-text-muted)" }}>Checked Runs</dt>
           <dd className="fr-mono" style={{ margin: 0 }}>
-            {cell.checkedRuns.join(", ") || "—"}
+            {safeCheckedRuns.join(", ") || "—"}
           </dd>
-          {cell.caseMeta?.manifest && (
+          {manifestSha && (
             <>
               <dt style={{ color: "var(--fr-text-muted)" }}>Manifest SHA</dt>
               <dd className="fr-mono" style={{ margin: 0, wordBreak: "break-all" }}>
-                {cell.caseMeta.manifest.sha256.slice(0, 16)}…
+                {manifestSha}
               </dd>
             </>
           )}
-          {cell.caseMeta?.frontier_settings && (
+          {settingsSha && (
             <>
               <dt style={{ color: "var(--fr-text-muted)" }}>Settings SHA</dt>
               <dd className="fr-mono" style={{ margin: 0, wordBreak: "break-all" }}>
-                {cell.caseMeta.frontier_settings.sha256.slice(0, 16)}…
+                {settingsSha}
               </dd>
             </>
           )}
-          {cell.caseMeta?.model?.config_sha256 && (
+          {modelSha && (
             <>
               <dt style={{ color: "var(--fr-text-muted)" }}>Model SHA</dt>
               <dd className="fr-mono" style={{ margin: 0, wordBreak: "break-all" }}>
-                {cell.caseMeta.model.config_sha256.slice(0, 16)}…
+                {modelSha}
               </dd>
             </>
           )}

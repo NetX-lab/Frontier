@@ -195,7 +195,30 @@ describe("pr-diff-comment.mjs", () => {
     expect(parsed.platform).toBe("H200");
   });
 
-  it("omits BASE scenario_matrix.json in sync-data.mjs when EXTRA_BASE_MATRIX is unset (R3-P1-2)", () => {
+  it("rejects malformed nested CellInspector fields in validate-data.mjs (R4-P1-2)", () => {
+    const badManifest = JSON.parse(JSON.stringify(FIXED_SCENARIO_MATRIX));
+    const firstCase = Object.keys(badManifest.cases)[0];
+    badManifest.cases[firstCase].manifest = { path: "m.json", sha256: 42 };
+    expect(() => validateMatrixDocument(badManifest, "matrix")).toThrow(/'sha256' must be a string/i);
+
+    const badRequestsN = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
+    badRequestsN.cells[0].gated.ttft_ms.requests_n = { bad: 1 };
+    expect(() => validateReadingsDocument(badRequestsN, "head")).toThrow(/'requests_n' must be a finite number/i);
+
+    const badGaps = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
+    badGaps.cells[0].coverage = { class: "outside_profile", gaps: [null], checked_runs: ["r1"] };
+    expect(() => validateReadingsDocument(badGaps, "head")).toThrow(/coverage gap entry must be a plain object/i);
+
+    const badCheckedRuns = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
+    badCheckedRuns.cells[0].coverage = { class: "in_profile", gaps: [], checked_runs: [123] };
+    expect(() => validateReadingsDocument(badCheckedRuns, "head")).toThrow(/'checked_runs' entries must be strings/i);
+
+    const badShare = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
+    badShare.cells[0].vllm_window_share = { split: "not-a-number" };
+    expect(() => validateReadingsDocument(badShare, "head")).toThrow(/vllm_window_share\.split/i);
+  });
+
+  it("omits BASE scenario_matrix.json in sync-data.mjs when EXTRA_BASE_MATRIX is unset in isolated temp copy (R3-P1-2 / R4-P2-2)", () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cal-sync-test-"));
     try {
       const headReadings = path.join(tmpDir, "head_readings.json");
@@ -205,34 +228,42 @@ describe("pr-diff-comment.mjs", () => {
       fs.writeFileSync(headMatrix, JSON.stringify(FIXED_SCENARIO_MATRIX));
       fs.writeFileSync(baseReadings, JSON.stringify(FIXED_PUBLISHED_READINGS));
 
-      const calRoot = path.resolve(__dirname, "..", "..");
-      const scriptPath = path.join(calRoot, "scripts", "sync-data.mjs");
-      const baseId = `r3_p1_2_test_${Date.now()}`;
-      const baseDir = path.join(calRoot, "public", "data", "history", baseId);
+      // Run sync-data.mjs from an isolated temp directory so repo ui/calibration/public/data is never mutated.
+      const repoCalRoot = path.resolve(__dirname, "..", "..");
+      const isolatedCalRoot = path.join(tmpDir, "ui", "calibration");
+      const isolatedScriptsDir = path.join(isolatedCalRoot, "scripts");
+      fs.mkdirSync(isolatedScriptsDir, { recursive: true });
+      fs.copyFileSync(
+        path.join(repoCalRoot, "scripts", "sync-data.mjs"),
+        path.join(isolatedScriptsDir, "sync-data.mjs"),
+      );
+      fs.copyFileSync(
+        path.join(repoCalRoot, "scripts", "validate-data.mjs"),
+        path.join(isolatedScriptsDir, "validate-data.mjs"),
+      );
+
+      const baseId = "main";
+      const baseDir = path.join(isolatedCalRoot, "public", "data", "history", baseId);
       // Plant a stale scenario_matrix.json to prove sync-data removes it when EXTRA_BASE_MATRIX is absent
       fs.mkdirSync(baseDir, { recursive: true });
       fs.writeFileSync(path.join(baseDir, "scenario_matrix.json"), "{}");
 
-      try {
-        execFileSync(process.execPath, [scriptPath], {
-          cwd: calRoot,
-          env: {
-            ...process.env,
-            HEAD_READINGS: headReadings,
-            HEAD_MATRIX: headMatrix,
-            EXTRA_BASE_ID: baseId,
-            EXTRA_BASE_READINGS: baseReadings,
-            EXTRA_BASE_MATRIX: "",
-            FRONTIER_GIT_SHA: "abc1234",
-            FRONTIER_GIT_BRANCH: "pr-test",
-          },
-          stdio: "pipe",
-        });
-        expect(fs.existsSync(path.join(baseDir, "published_readings.json"))).toBe(true);
-        expect(fs.existsSync(path.join(baseDir, "scenario_matrix.json"))).toBe(false);
-      } finally {
-        fs.rmSync(baseDir, { recursive: true, force: true });
-      }
+      execFileSync(process.execPath, [path.join(isolatedScriptsDir, "sync-data.mjs")], {
+        cwd: isolatedCalRoot,
+        env: {
+          ...process.env,
+          HEAD_READINGS: headReadings,
+          HEAD_MATRIX: headMatrix,
+          EXTRA_BASE_ID: baseId,
+          EXTRA_BASE_READINGS: baseReadings,
+          EXTRA_BASE_MATRIX: "",
+          FRONTIER_GIT_SHA: "abc1234",
+          FRONTIER_GIT_BRANCH: "pr-test",
+        },
+        stdio: "pipe",
+      });
+      expect(fs.existsSync(path.join(baseDir, "published_readings.json"))).toBe(true);
+      expect(fs.existsSync(path.join(baseDir, "scenario_matrix.json"))).toBe(false);
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

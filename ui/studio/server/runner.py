@@ -178,6 +178,7 @@ class JobRecord:
     _task: asyncio.Task[Any] | None = field(default=None, repr=False)
     _log_subscribers: list[tuple[asyncio.Event, list[int]]] = field(default_factory=list, repr=False)
     _log_closed: bool = field(default=False, repr=False)
+    _pruned: bool = field(default=False, repr=False)
     _cancel_requested: bool = field(default=False, repr=False)
 
     @property
@@ -373,9 +374,11 @@ class SimulationRunner:
             return
         terminal.sort(key=lambda j: (j.finished_at if j.finished_at is not None else j.created_at, j.created_at))
         for stale in terminal[:excess]:
-            stale._log_entries.clear()
+            stale._pruned = True
             stale._timeline_reader = None
             stale.close_subscribers()
+            if not stale._log_subscribers:
+                stale._log_entries.clear()
             self._jobs.pop(stale.job_id, None)
 
     def list_jobs(self) -> list[dict[str, Any]]:
@@ -822,6 +825,16 @@ class SimulationRunner:
                 else:
                     pending = list(islice(entries, start_idx, None))
             else:
+                if last_sent_seq + 1 < record._next_log_seq:
+                    dropped_from = last_sent_seq + 1
+                    dropped_to = record._next_log_seq - 1
+                    gap_payload = {
+                        "dropped_from": dropped_from,
+                        "dropped_to": dropped_to,
+                        "dropped_count": dropped_to - dropped_from + 1,
+                    }
+                    last_sent_seq = dropped_to
+                    cursor_ref[0] = last_sent_seq
                 pending = []
             return gap_payload, pending
 
@@ -857,5 +870,7 @@ class SimulationRunner:
         finally:
             if sub in record._log_subscribers:
                 record._log_subscribers.remove(sub)
-            if len(record._log_entries) > _LOG_HISTORY_RETAIN:
+            if record._pruned and not record._log_subscribers:
+                record._log_entries.clear()
+            elif len(record._log_entries) > _LOG_HISTORY_RETAIN:
                 record._trim_log_entries(force=True)

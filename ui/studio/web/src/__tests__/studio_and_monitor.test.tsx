@@ -1475,7 +1475,8 @@ describe("Track B Studio components & RunMonitorView", () => {
     vi.unstubAllGlobals();
   });
 
-  it("renders a visible log gap notice in RunMonitorView when SSE emits event: gap (R3-P1-6)", async () => {
+  it("keeps log gap banner visible across 2,000+ replayed lines and deduplicates stale/overlapping gaps (R3-P1-6 / R4-P1-5)", async () => {
+    vi.useFakeTimers();
     class GapES {
       static instances: GapES[] = [];
       onmessage: ((ev: MessageEvent) => void) | null = null;
@@ -1509,9 +1510,22 @@ describe("Track B Studio components & RunMonitorView", () => {
         cli_command: "python -m frontier.main",
         log_lines: 4000,
       },
+      {
+        job_id: "job_other",
+        mode: "run",
+        run_id: "run_other",
+        status: "running",
+        created_at: 2,
+        started_at: 2,
+        finished_at: null,
+        duration_s: 1,
+        exit_code: null,
+        cli_command: "python -m frontier.main",
+        log_lines: 10,
+      },
     ];
 
-    const { container } = render(
+    const { container, rerender } = render(
       <RunMonitorView
         jobs={jobs}
         runs={[]}
@@ -1525,11 +1539,53 @@ describe("Track B Studio components & RunMonitorView", () => {
     const es = GapES.instances[0];
     act(() => {
       es.emit("gap", { dropped_from: 11, dropped_to: 1001, dropped_count: 991 });
-      es.onmessage?.(new MessageEvent("message", { data: JSON.stringify({ seq: 1002, line: "line-1002" }) }));
+      // Deliver 2,000 log lines (> 1,500 logLines slice limit)
+      for (let seq = 1002; seq <= 3001; seq += 1) {
+        es.onmessage?.(
+          new MessageEvent("message", { data: JSON.stringify({ seq, line: `line-${seq}` }) }),
+        );
+      }
     });
-    const text = container.querySelector("pre")?.textContent ?? "";
-    expect(text).toContain("[frontier-ui] Log gap: skipped 991 truncated lines (seq 11..1001)");
-    expect(text).toContain("line-1002");
+
+    // Dedicated banner remains visible even after 2,000 lines evict earlier lines from <pre>
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "[frontier-ui] Log gap: skipped 991 truncated lines (seq 11..1001)",
+    );
+    const preText = container.querySelector("pre")?.textContent ?? "";
+    expect(preText).toContain("line-3001");
+    expect(preText).not.toContain("line-1002");
+
+    // Stale duplicate gap (dropped_to <= lastSeq=3001) is ignored; partial overlap trims to 3002..3010
+    act(() => {
+      es.emit("gap", { dropped_from: 11, dropped_to: 1001, dropped_count: 991 });
+      es.emit("gap", { dropped_from: 2990, dropped_to: 3010, dropped_count: 21 });
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "[frontier-ui] Log gap: skipped 1000 truncated lines (seq 11..3010)",
+    );
+
+    // Reconnect advances after_seq to 3010
+    act(() => {
+      es.onerror?.(new Event("error"));
+      vi.advanceTimersByTime(600);
+    });
+    expect(GapES.instances.length).toBeGreaterThanOrEqual(2);
+    expect(GapES.instances[1].url).toContain("after_seq=3010");
+
+    // Switching jobs clears the gap banner
+    rerender(
+      <RunMonitorView
+        jobs={jobs}
+        runs={[]}
+        selectedJobId="job_other"
+        onSelectJob={() => {}}
+        onCancelJob={() => {}}
+        onInspectRun={() => {}}
+      />,
+    );
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+
+    vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 });

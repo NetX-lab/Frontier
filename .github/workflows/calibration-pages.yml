@@ -140,6 +140,7 @@ jobs:
     concurrency:
       group: frontier-github-pages-deploy
       cancel-in-progress: false
+      queue: max
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

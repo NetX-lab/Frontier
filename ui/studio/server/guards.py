@@ -1156,7 +1156,7 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
     )
     if not nonempty_model_name and first_blank_model_key is not None:
         effective_model_name = ""
-        model_is_moe: bool | None = True if _as_int(model_experts, 1) > 1 else None
+        model_is_moe: bool | None = None
         errors.append(
             {
                 "code": "MODEL_NAME_REQUIRED",

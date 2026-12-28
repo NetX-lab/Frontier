@@ -142,28 +142,46 @@ def _compute_total_gpus(
     return total if counted > 0 and total > 0 else None
 
 
+def _infer_effective_arch(
+    sys_arch: str,
+    cluster_cfgs: dict[str, Any],
+    config: dict[str, Any],
+) -> str:
+    """Resolve canonical architecture from explicit sys_arch, metrics roles, or config keys."""
+    arch = sys_arch.strip().lower()
+    if arch in _ARCH_TO_ROLES:
+        return arch
+    cluster_cfg = _as_dict(config.get("cluster_config"))
+    base_replica = _as_dict(cluster_cfg.get("replica_config"))
+    role_keys = {str(k).strip().upper() for k in cluster_cfgs.keys()}
+    if (
+        {"DECODE_ATTN", "DECODE_FFN"} & role_keys
+        or cluster_cfg.get("decode_attn_cluster_num_replicas") is not None
+        or cluster_cfg.get("decode_ffn_cluster_num_replicas") is not None
+    ):
+        return "pd-af-disaggregation"
+    if (
+        {"PREFILL", "DECODE"} & role_keys
+        or cluster_cfg.get("prefill_cluster_num_replicas") is not None
+        or cluster_cfg.get("decode_cluster_num_replicas") is not None
+    ):
+        return "pd-disaggregation"
+    if "MONOLITHIC" in role_keys or base_replica or cluster_cfg.get("num_replicas") is not None:
+        return "co-location"
+    return arch
+
+
 def _build_config_cluster_map(
     config: dict[str, Any], sys_arch: str
 ) -> tuple[list[str], str, str, dict[str, dict[str, Any]]]:
     """Reconstruct per-role topology dicts from config.json."""
-    arch = sys_arch.strip().lower()
+    arch = _infer_effective_arch(sys_arch, {}, config)
     role_specs = _ARCH_TO_ROLES.get(arch)
     cluster_cfg = _as_dict(config.get("cluster_config"))
     base_replica = _as_dict(cluster_cfg.get("replica_config"))
 
     if not role_specs:
-        # Infer arch if config has disaggregated role replica counts
-        if (
-            cluster_cfg.get("decode_attn_cluster_num_replicas") is not None
-            or cluster_cfg.get("decode_ffn_cluster_num_replicas") is not None
-        ):
-            role_specs = _ARCH_TO_ROLES["pd-af-disaggregation"]
-        elif cluster_cfg.get("decode_cluster_num_replicas") is not None:
-            role_specs = _ARCH_TO_ROLES["pd-disaggregation"]
-        elif base_replica or cluster_cfg.get("num_replicas") is not None:
-            role_specs = _ARCH_TO_ROLES["co-location"]
-        else:
-            return [], "unknown", "unknown", {}
+        return [], "unknown", "unknown", {}
 
     raw_shared_dp = _safe_int(base_replica.get("attn_dp"))
     shared_dp = raw_shared_dp if (raw_shared_dp is not None and raw_shared_dp > 0) else None
@@ -395,35 +413,48 @@ class RunIndexer:
                 model_name = str(replica.get("model_name") or "unknown")
             if device_type == "unknown":
                 device_type = str(replica.get("device") or "unknown")
-            arch_role_specs = _ARCH_TO_ROLES.get(sys_arch.strip().lower())
+            effective_arch = _infer_effective_arch(sys_arch, cluster_cfgs, config)
+            arch_role_specs = _ARCH_TO_ROLES.get(effective_arch)
             expected_roles = [r for _, r in arch_role_specs] if arch_role_specs else None
+            cfg_roles: list[str] = []
+            cfg_cluster_map: dict[str, dict[str, Any]] = {}
+            if config:
+                cfg_roles, cfg_model, cfg_device, cfg_cluster_map = _build_config_cluster_map(
+                    config, effective_arch
+                )
+                if model_name == "unknown" and cfg_model != "unknown":
+                    model_name = cfg_model
+                if device_type == "unknown" and cfg_device != "unknown":
+                    device_type = cfg_device
+            if expected_roles is None and cfg_roles:
+                expected_roles = cfg_roles
+            if expected_roles:
+                cluster_roles = sorted(set(cluster_roles) | set(expected_roles))
             total_gpus = _compute_total_gpus(
                 cluster_cfgs, shared_dp, expected_roles=expected_roles
             )
-            if total_gpus is None and config:
-                _, _, _, cfg_cluster_map = _build_config_cluster_map(config, sys_arch)
-                if cfg_cluster_map:
-                    merged_cfgs: dict[str, Any] = {}
-                    for role_name in set(cluster_cfgs.keys()) | set(cfg_cluster_map.keys()):
-                        metrics_entry = _as_dict(cluster_cfgs.get(role_name))
-                        cfg_entry = _as_dict(cfg_cluster_map.get(role_name))
-                        merged_replicas = _safe_int(metrics_entry.get("num_replicas"))
-                        if merged_replicas is None or merged_replicas <= 0:
-                            merged_replicas = _safe_int(cfg_entry.get("num_replicas"))
-                        merged_pp: dict[str, Any] = dict(_as_dict(cfg_entry.get("parallel_parameters")))
-                        for param_key, param_val in _as_dict(
-                            metrics_entry.get("parallel_parameters")
-                        ).items():
-                            parsed_val = _safe_int(param_val)
-                            if parsed_val is not None and parsed_val > 0:
-                                merged_pp[param_key] = parsed_val
-                        merged_cfgs[role_name] = {
-                            "num_replicas": merged_replicas,
-                            "parallel_parameters": merged_pp,
-                        }
-                    total_gpus = _compute_total_gpus(
-                        merged_cfgs, shared_dp, expected_roles=expected_roles
-                    )
+            if total_gpus is None and cfg_cluster_map:
+                merged_cfgs: dict[str, Any] = {}
+                for role_name in set(cluster_cfgs.keys()) | set(cfg_cluster_map.keys()):
+                    metrics_entry = _as_dict(cluster_cfgs.get(role_name))
+                    cfg_entry = _as_dict(cfg_cluster_map.get(role_name))
+                    merged_replicas = _safe_int(metrics_entry.get("num_replicas"))
+                    if merged_replicas is None or merged_replicas <= 0:
+                        merged_replicas = _safe_int(cfg_entry.get("num_replicas"))
+                    merged_pp: dict[str, Any] = dict(_as_dict(cfg_entry.get("parallel_parameters")))
+                    for param_key, param_val in _as_dict(
+                        metrics_entry.get("parallel_parameters")
+                    ).items():
+                        parsed_val = _safe_int(param_val)
+                        if parsed_val is not None and parsed_val > 0:
+                            merged_pp[param_key] = parsed_val
+                    merged_cfgs[role_name] = {
+                        "num_replicas": merged_replicas,
+                        "parallel_parameters": merged_pp,
+                    }
+                total_gpus = _compute_total_gpus(
+                    merged_cfgs, shared_dp, expected_roles=expected_roles
+                )
         else:
             cluster_roles, model_name, device_type, total_gpus = _reconstruct_from_config(
                 config, sys_arch

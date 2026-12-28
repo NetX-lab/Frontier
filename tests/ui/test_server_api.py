@@ -1215,3 +1215,58 @@ def test_r3_p1_6_subscriber_pinned_ring_buffer_trim_disconnect_and_explicit_gap(
         assert cap_gap["dropped_count"] > 0
 
     asyncio.run(scenario())
+
+
+def test_r4_p1_4_pruning_terminal_job_defers_log_clear_for_active_subscriber_and_empty_buffer_emits_gap(
+    tmp_path: Path,
+):
+    """R4-P1-4: Pruning a completed job must not wipe unread logs for active subscribers; empty buffer emits event: gap."""
+    runner = SimulationRunner(repo_root=REPO_ROOT, outputs_dir=tmp_path, max_retained_terminal_jobs=1)
+
+    async def scenario():
+        rec = _runner_record("prune_active")
+        rec.status = "running"
+        rec.finished_at = 1.0
+        runner._jobs[rec.job_id] = rec
+        stream = runner.stream_logs("prune_active")
+        rec.append_log("line-1")
+        assert json.loads((await stream.__anext__()).removeprefix("data: ").strip())["seq"] == 1
+        for seq in range(2, 101):
+            rec.append_log(f"line-{seq}")
+        rec.status = "completed"
+
+        # Add a newer terminal job and trigger eviction while `stream` is paused at seq=1
+        newer = _runner_record("prune_newer")
+        newer.status = "completed"
+        newer.finished_at = 2.0
+        runner._jobs[newer.job_id] = newer
+        runner._prune_terminal_jobs()
+
+        # Job is removed from self._jobs, but its log entries remain until subscriber drains
+        assert "prune_active" not in runner._jobs
+        assert rec._pruned is True
+        assert len(rec._log_entries) == 100
+
+        seqs = [1]
+        async for chunk in stream:
+            if chunk.startswith("data: "):
+                seqs.append(json.loads(chunk.removeprefix("data: ").strip())["seq"])
+            assert not chunk.startswith("event: gap")
+        assert seqs == list(range(1, 101))
+        # Once the last subscriber exits, deferred cleanup frees all entries
+        assert len(rec._log_entries) == 0
+
+        # Empty entries while _next_log_seq > last_sent_seq + 1 must emit explicit event: gap
+        cleared = _runner_record("cleared_gap")
+        cleared.status = "completed"
+        runner._jobs[cleared.job_id] = cleared
+        for seq in range(1, 21):
+            cleared.append_log(f"line-{seq}")
+        cleared._log_entries.clear()
+        chunks = [c async for c in runner.stream_logs("cleared_gap", after_seq=5)]
+        gap_chunks = [c for c in chunks if c.startswith("event: gap")]
+        assert len(gap_chunks) == 1
+        gap_data = json.loads(gap_chunks[0].split("data: ", 1)[1].strip())
+        assert gap_data == {"dropped_from": 6, "dropped_to": 20, "dropped_count": 15}
+
+    asyncio.run(scenario())

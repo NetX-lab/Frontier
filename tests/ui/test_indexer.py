@@ -1043,3 +1043,95 @@ def test_r3_p1_4_missing_dp_or_parallel_params_never_default_to_one_and_compleme
     assert by_id["metrics_no_dp"]["tokens_per_second_per_gpu"] is None
     assert by_id["cfg_missing_tp"]["total_gpus"] is None
     assert by_id["complementary_merge"]["total_gpus"] == 16
+
+
+def test_r4_p1_3_missing_sys_arch_infers_expected_roles_from_config_and_metrics(tmp_path: Path):
+    """R4-P1-3: Missing sys_arch must consult config.json/metrics disaggregated roles before trusting partial GPUs."""
+    # Case 1: sys_arch omitted everywhere; metrics only has PREFILL (4 GPUs), config declares decode_cluster_num_replicas=3
+    # without DECODE topology -> must return total_gpus=None (not 4).
+    partial_pdd = tmp_path / "unknown_arch_partial_pdd"
+    partial_pdd.mkdir()
+    (partial_pdd / "system_metrics.json").write_text(
+        json.dumps(
+            {
+                "system_architecture_info": {
+                    "cluster_configurations": {
+                        "PREFILL": {
+                            "num_replicas": 2,
+                            "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "ATTN_DP": 1},
+                        }
+                    }
+                }
+            }
+        )
+    )
+    (partial_pdd / "config.json").write_text(
+        json.dumps({"cluster_config": {"decode_cluster_num_replicas": 3}})
+    )
+
+    # Case 2: sys_arch omitted everywhere; metrics has PREFILL, config supplies DECODE replicas + shared replica topology -> merges to 10 GPUs.
+    complete_pdd = tmp_path / "unknown_arch_complete_pdd"
+    complete_pdd.mkdir()
+    (complete_pdd / "system_metrics.json").write_text(
+        json.dumps(
+            {
+                "system_architecture_info": {
+                    "cluster_configurations": {
+                        "PREFILL": {
+                            "num_replicas": 2,
+                            "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "ATTN_DP": 1},
+                        }
+                    }
+                }
+            }
+        )
+    )
+    (complete_pdd / "config.json").write_text(
+        json.dumps(
+            {
+                "cluster_config": {
+                    "decode_cluster_num_replicas": 3,
+                    "replica_config": {
+                        "num_pipeline_stages": 1,
+                        "attn_tensor_parallel_size": 2,
+                        "attn_dp": 1,
+                    },
+                }
+            }
+        )
+    )
+
+    # Case 3: sys_arch omitted; metrics has complete PREFILL + DECODE and config only has shared replica_config (no decode_cluster_num_replicas)
+    # -> must NOT falsely infer MONOLITHIC and must compute 10 GPUs.
+    metrics_pdd_shared_cfg = tmp_path / "unknown_arch_metrics_pdd_shared_cfg"
+    metrics_pdd_shared_cfg.mkdir()
+    (metrics_pdd_shared_cfg / "system_metrics.json").write_text(
+        json.dumps(
+            {
+                "system_architecture_info": {
+                    "cluster_configurations": {
+                        "PREFILL": {
+                            "num_replicas": 2,
+                            "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "ATTN_DP": 1},
+                        },
+                        "DECODE": {
+                            "num_replicas": 3,
+                            "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "ATTN_DP": 1},
+                        },
+                    }
+                }
+            }
+        )
+    )
+    (metrics_pdd_shared_cfg / "config.json").write_text(
+        json.dumps({"cluster_config": {"replica_config": {"attn_dp": 1}}})
+    )
+
+    indexer = RunIndexer(tmp_path)
+    by_id = {r["run_id"]: r for r in indexer.list_runs()}
+    assert by_id["unknown_arch_partial_pdd"]["total_gpus"] is None
+    assert by_id["unknown_arch_partial_pdd"]["cluster_roles"] == ["DECODE", "PREFILL"]
+    assert by_id["unknown_arch_complete_pdd"]["total_gpus"] == 10
+    assert by_id["unknown_arch_complete_pdd"]["cluster_roles"] == ["DECODE", "PREFILL"]
+    assert by_id["unknown_arch_metrics_pdd_shared_cfg"]["total_gpus"] == 10
+    assert by_id["unknown_arch_metrics_pdd_shared_cfg"]["cluster_roles"] == ["DECODE", "PREFILL"]
