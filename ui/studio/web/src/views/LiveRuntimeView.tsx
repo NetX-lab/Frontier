@@ -287,6 +287,22 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
     let pollTimer: ReturnType<typeof setInterval> | null = null;
     let terminal = false;
 
+    const isTerminalStatus = (status: string): boolean =>
+      status === "completed" || status === "failed" || status === "cancelled";
+
+    const updateStatusMonotonic = (nextStatus: string) => {
+      if (isTerminalStatus(nextStatus)) {
+        terminal = true;
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+      }
+      setStreamStatus((prev) =>
+        isTerminalStatus(prev) && !isTerminalStatus(nextStatus) ? prev : nextStatus,
+      );
+    };
+
     const pollOnce = async () => {
       if (!alive || terminal) return;
       try {
@@ -300,13 +316,10 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
           setAvailable(true);
         }
         nextIndexRef.current = Math.max(nextIndexRef.current, res.next_index);
-        setStreamStatus(res.status);
-        if (res.status === "completed" || res.status === "failed" || res.status === "cancelled") {
-          terminal = true;
-          if (pollTimer) {
-            clearInterval(pollTimer);
-            pollTimer = null;
-          }
+        // Re-check terminal after awaiting so a stale initial poll cannot regress
+        // a terminal SSE `done` state back to `running` (P1-15).
+        if (!terminal || isTerminalStatus(res.status)) {
+          updateStatusMonotonic(res.status);
         }
       } catch {
         // Ignore transient poll errors while job initializes
@@ -321,7 +334,7 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
         if (!alive) return;
         try {
           const parsed = JSON.parse((ev as MessageEvent).data) as { status?: string };
-          if (parsed.status) setStreamStatus(parsed.status);
+          if (parsed.status) updateStatusMonotonic(parsed.status);
         } catch {
           // Ignore malformed event
         }
@@ -352,15 +365,11 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
         terminal = true;
         try {
           const parsed = JSON.parse((ev as MessageEvent).data) as { status?: string };
-          if (parsed.status) setStreamStatus(parsed.status);
+          updateStatusMonotonic(parsed.status || "completed");
         } catch {
-          setStreamStatus("completed");
+          updateStatusMonotonic("completed");
         }
         es?.close();
-        if (pollTimer) {
-          clearInterval(pollTimer);
-          pollTimer = null;
-        }
       });
       es.onerror = () => {
         es?.close();

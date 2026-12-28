@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 from typing import Any
@@ -22,15 +23,23 @@ def _unescape_bash_dquote(raw: str) -> str:
 
 
 def _coerce_value(raw: str) -> Any:
-    low = raw.strip().lower()
+    stripped = raw.strip()
+    low = stripped.lower()
     if low == "true":
         return True
     if low == "false":
         return False
+    if stripped.startswith("{") and stripped.endswith("}"):
+        try:
+            parsed = json.loads(stripped)
+            if isinstance(parsed, dict):
+                return parsed
+        except json.JSONDecodeError:
+            pass
     try:
-        if "." not in raw and "e" not in low:
-            return int(raw)
-        return float(raw)
+        if "." not in stripped and "e" not in low:
+            return int(stripped)
+        return float(stripped)
     except ValueError:
         return raw
 
@@ -207,6 +216,14 @@ def _parse_script(script_path: Path, examples_root: Path, repo_root: Path) -> di
     if not params:
         return None
 
+    # Normalize single-value CLI flags for array-typed schema fields (e.g. --thinking_round_prefill_tokens 64)
+    from ui.studio.server.schema import get_studio_schema
+
+    schema_fields = get_studio_schema()["fields"]
+    for key, val in list(params.items()):
+        if schema_fields.get(key, {}).get("type") == "array" and not isinstance(val, list):
+            params[key] = [val]
+
     # Make output dir relative to outputs/ cleanly
     if "metrics_config_output_dir" in params:
         out_val = str(params["metrics_config_output_dir"])
@@ -242,25 +259,63 @@ def load_presets(repo_root: Path) -> list[dict[str, Any]]:
     return presets
 
 
+def _is_flag_like_string(val: Any) -> bool:
+    return isinstance(val, str) and val.lstrip().startswith("-")
+
+
 def build_cli_args(
     params: dict[str, Any], schema_fields: dict[str, dict[str, Any]]
 ) -> list[str]:
-    """Serialize a Studio config dict into Frontier CLI args (`BooleanOptionalAction`-safe)."""
+    """Serialize a validated Studio config dict into Frontier CLI args safely."""
     args: list[str] = []
     for key, val in params.items():
         if val is None or val == "":
             continue
         meta = schema_fields.get(key)
-        is_bool_field = (meta and meta.get("type") == "boolean") or isinstance(val, bool)
-        if is_bool_field:
-            truthy = val if isinstance(val, bool) else str(val).strip().lower() in {"true", "1", "yes"}
-            args.append(f"--{key}" if truthy else f"--no-{key}")
-        elif isinstance(val, (list, tuple)):
+        if meta is None:
+            raise ValueError(f"Unknown Frontier configuration field: {key!r}")
+        field_type = meta.get("type")
+
+        if field_type == "boolean":
+            if not isinstance(val, bool):
+                raise ValueError(f"Field '{key}' expects a boolean, got {type(val).__name__}.")
+            args.append(f"--{key}" if val else f"--no-{key}")
+        elif field_type == "integer":
+            if isinstance(val, bool) or not isinstance(val, int):
+                raise ValueError(f"Field '{key}' expects an integer, got {type(val).__name__}.")
+            args.extend([f"--{key}", str(val)])
+        elif field_type == "number":
+            if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(val):
+                raise ValueError(f"Field '{key}' expects a finite number, got {val!r}.")
+            args.extend([f"--{key}", str(val)])
+        elif field_type == "array":
+            if not isinstance(val, (list, tuple)):
+                raise ValueError(f"Field '{key}' expects an array, got {type(val).__name__}.")
             if len(val) > 0:
+                item_type = meta.get("item_type")
+                serialized_items: list[str] = []
+                for item in val:
+                    if isinstance(item, (list, tuple, dict)) or item is None:
+                        raise ValueError(f"Field '{key}' contains invalid array item {item!r}.")
+                    if item_type == "integer":
+                        if isinstance(item, bool) or not isinstance(item, int):
+                            raise ValueError(f"Field '{key}' expects integer array items, got {item!r}.")
+                    elif item_type == "number":
+                        if isinstance(item, bool) or not isinstance(item, (int, float)) or not math.isfinite(item):
+                            raise ValueError(f"Field '{key}' expects finite numeric array items, got {item!r}.")
+                    elif _is_flag_like_string(item):
+                        raise ValueError(f"Field '{key}' cannot contain flag-like operand {item!r}.")
+                    serialized_items.append(str(item))
                 args.append(f"--{key}")
-                args.extend(str(item) for item in val)
-        elif isinstance(val, dict):
+                args.extend(serialized_items)
+        elif field_type == "object":
+            if not isinstance(val, dict):
+                raise ValueError(f"Field '{key}' expects a JSON object, got {type(val).__name__}.")
             args.extend([f"--{key}", json.dumps(val)])
         else:
-            args.extend([f"--{key}", str(val)])
+            if not isinstance(val, str):
+                raise ValueError(f"Field '{key}' expects a string, got {type(val).__name__}.")
+            if _is_flag_like_string(val):
+                raise ValueError(f"Field '{key}' cannot start with '-' ({val!r}).")
+            args.extend([f"--{key}", val])
     return args

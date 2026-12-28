@@ -31,3 +31,22 @@ def test_lttb_performance_100k_points_under_100ms():
 
     assert len(reduced) == 500
     assert elapsed_ms < 100.0, f"LTTB took {elapsed_ms:.1f} ms (>=100 ms budget)"
+
+
+def test_lttb_filters_non_finite_values():
+    pts = [
+        (0.0, 1.0),
+        (1.0, float("inf")),
+        (2.0, 5.0),
+        (3.0, float("-inf")),
+        (4.0, float("nan")),
+        (5.0, 2.0),
+        (6.0, 10.0),
+        (7.0, 3.0),
+    ]
+    out = lttb_downsample(pts, 4)
+    assert len(out) == 4
+    assert all(np.isfinite(x) and np.isfinite(y) for x, y in out)
+    assert out[0] == (0.0, 1.0)
+    assert out[-1] == (7.0, 3.0)
+

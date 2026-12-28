@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, CheckCircle2, Copy, FlaskConical, Play, SlidersHorizontal, XCircle } from "lucide-react";
 import { EmptyState, StatusBadge } from "@frontier/ui-shared";
 import { api } from "../api/client";
@@ -60,6 +60,10 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
     metrics_config_run_id: "studio_run",
   });
   const [validation, setValidation] = useState<ValidationResponse | null>(null);
+  const [paramsRevision, setParamsRevision] = useState<number>(0);
+  const [validatedRevision, setValidatedRevision] = useState<number>(-1);
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const paramsRevisionRef = useRef<number>(0);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -75,22 +79,39 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
     }
   }, [presets, selectedPresetId]);
 
-  // Debounced live validation against release_guards.py & profiling CSVs
+  // Debounced live validation against release_guards.py & profiling CSVs (tracked per params revision, P1-15)
   useEffect(() => {
     let alive = true;
+    const rev = ++paramsRevisionRef.current;
+    setParamsRevision(rev);
+    setValidationError(null);
     const timer = setTimeout(() => {
       api
         .validateConfig(params)
         .then((res) => {
-          if (alive) setValidation(res);
+          if (alive && rev === paramsRevisionRef.current) {
+            setValidation(res);
+            setValidatedRevision(rev);
+            setValidationError(null);
+          }
         })
-        .catch(() => {});
+        .catch((err) => {
+          if (alive && rev === paramsRevisionRef.current) {
+            setValidation(null);
+            setValidatedRevision(-1);
+            setValidationError(err instanceof Error ? err.message : String(err));
+          }
+        });
     }, 180);
     return () => {
       alive = false;
       clearTimeout(timer);
     };
   }, [params]);
+
+  const isValidationCurrent = validation !== null && validatedRevision === paramsRevision && !validationError;
+  const activeValidation = isValidationCurrent ? validation : null;
+  const validationPending = !isValidationCurrent && !validationError;
 
   const moe = validation?.model_is_moe ??
     Number(
@@ -133,9 +154,9 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
   };
 
   const handleCopyCli = async () => {
-    if (!validation?.cli_command) return;
+    if (!activeValidation?.cli_command) return;
     try {
-      await navigator.clipboard.writeText(validation.cli_command);
+      await navigator.clipboard.writeText(activeValidation.cli_command);
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -328,14 +349,26 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
               <SlidersHorizontal size={14} />
               Advanced Overrides ({advancedCount})
             </button>
-            <button type="button" className="fr-btn" onClick={handleCopyCli}>
+            <button
+              type="button"
+              className="fr-btn"
+              disabled={!isValidationCurrent || !activeValidation?.cli_command}
+              title={
+                validationError
+                  ? `Validation failed: ${validationError}`
+                  : validationPending
+                    ? "Waiting for latest configuration validation..."
+                    : "Copy validated Frontier CLI command"
+              }
+              onClick={handleCopyCli}
+            >
               {copied ? <Check size={14} /> : <Copy size={14} />}
               {copied ? "Copied CLI!" : "Copy CLI Cmd"}
             </button>
             <button
               type="button"
               className="fr-btn fr-btn-warning"
-              disabled={submitting || validation?.valid === false || Boolean(dummyCheckDisabledReason)}
+              disabled={submitting || Boolean(validationError) || activeValidation?.valid === false || Boolean(dummyCheckDisabledReason)}
               title={dummyCheckDisabledReason ?? "Runs a short check with fixed timing, regardless of the selected predictor."}
               onClick={() => handleLaunch("dummy_check")}
             >
@@ -345,7 +378,7 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
             <button
               type="button"
               className="fr-btn fr-btn-success"
-              disabled={submitting || validation?.valid === false}
+              disabled={submitting || Boolean(validationError) || activeValidation?.valid === false}
               onClick={() => handleLaunch("run")}
             >
               <Play size={14} />
@@ -361,6 +394,13 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
       </div>
 
       {launchError && <EmptyState title="Launch failed" description={launchError} tone="error" />}
+      {validationError && (
+        <EmptyState
+          title="Configuration validation failed"
+          description={validationError}
+          tone="error"
+        />
+      )}
 
       {/* 3-column Studio Layout */}
       <div
@@ -525,7 +565,7 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
                 overflowY: "auto",
               }}
             >
-              {validation?.cli_command || "python -m frontier.main ..."}
+              {activeValidation?.cli_command || (validationPending ? "Validating configuration..." : "python -m frontier.main ...")}
             </pre>
           </section>
         </div>

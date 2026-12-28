@@ -123,11 +123,29 @@ def _write_synthetic_run(
         role = next(iter(cluster_configs)).lower()
         plot_dir = run_dir / "plots" / role
         plot_dir.mkdir(parents=True, exist_ok=True)
-        (plot_dir / "replica_1_local_0_memory_usage.csv").write_text(
-            "Time (sec),Memory Usage (%)\n0.0,10.0\n1.0,42.5\n2.0,55.0\n"
+        (plot_dir / "replica_1_local_0_memory_usage.json").write_text(
+            json.dumps(
+                {
+                    "replica_1_local_0_memory_usage_min": 10.0,
+                    "replica_1_local_0_memory_usage_max": 55.0,
+                    "replica_1_local_0_memory_usage_weighted_mean": 35.0,
+                    "time_series": [
+                        {"time": 0.0, "value": 10.0},
+                        {"time": 1.0, "value": 42.5},
+                        {"time": 2.0, "value": 55.0},
+                    ],
+                }
+            )
         )
-        (plot_dir / "replica_1_local_0_stage_1_busy_time_percent.csv").write_text(
-            "Time (sec),Busy Time (%)\n0.0,0.0\n1.0,85.0\n2.0,90.0\n"
+        # Frontier's SeriesAverageMeter emits summary-only JSON (no time_series) for busy_time_percent/mfu
+        (plot_dir / "replica_1_local_0_stage_1_busy_time_percent.json").write_text(
+            json.dumps(
+                {
+                    "replica_1_local_0_stage_1_busy_time_percent_min": 0.0,
+                    "replica_1_local_0_stage_1_busy_time_percent_max": 90.0,
+                    "replica_1_local_0_stage_1_busy_time_percent_weighted_mean": 62.5,
+                }
+            )
         )
     if with_trace:
         (run_dir / "chrome_trace.json").write_text(json.dumps({"traceEvents": []}))
@@ -372,10 +390,20 @@ def test_indexer_non_overlapping_ttft_breakdown_and_distinct_lanes(tmp_path: Pat
         "0,100.0,125.0,80.0,15.0,5.0,20.0,15.0,12.0,3.0,340.0\n"
         "1,200.0,245.0,120.0,25.0,55.0,80.0,20.0,16.0,4.0,520.0\n"
     )
-    # Add second utilization CSV (full_stage_world) + multi-lane ledger
+    # Add second utilization JSON (full_stage_world) + multi-lane ledger
     plot_dir = run_dir / "plots" / "monolithic"
-    (plot_dir / "replica_1_full_stage_world_memory_usage.csv").write_text(
-        "Time (sec),Memory Usage (%)\n0.0,15.0\n1.0,60.0\n"
+    (plot_dir / "replica_1_full_stage_world_memory_usage.json").write_text(
+        json.dumps(
+            {
+                "replica_1_full_stage_world_memory_usage_min": 15.0,
+                "replica_1_full_stage_world_memory_usage_max": 60.0,
+                "replica_1_full_stage_world_memory_usage_weighted_mean": 37.5,
+                "time_series": [
+                    {"time": 0.0, "value": 15.0},
+                    {"time": 1.0, "value": 60.0},
+                ],
+            }
+        )
     )
     ledger_rows = [
         {
@@ -551,4 +579,209 @@ def test_empty_or_truncated_csvs_do_not_crash_indexer(tmp_path: Path):
     assert reqs["rows"] == []
     assert indexer.query_series(run_ids=["crashed_run"], metric="request_ttft_ms")["series"] == []
     assert indexer.query_series(run_ids=["crashed_run"], metric="batch_tokens")["series"] == []
+
+
+def test_indexer_rejects_file_level_symlink_escapes(tmp_path: Path):
+    """P1-2: File-level symlinks escaping outputs_dir must be ignored across all artifact reads."""
+    from ui.studio.server.runtime_timeline import read_run_runtime_timeline
+
+    secret_dir = tmp_path / "outside"
+    secret_dir.mkdir()
+    secret_csv = secret_dir / "secret.csv"
+    secret_csv.write_text("Request Id,ttft,tpot\n0,99.0,10.0\n")
+    secret_jsonl = secret_dir / "secret.jsonl"
+    secret_jsonl.write_text('{"type":"meta"}\n{"type":"sample","index":0}\n')
+    secret_plot = secret_dir / "secret_plot.json"
+    secret_plot.write_text(json.dumps({"time_series": [{"time": 0.0, "value": 99.0}]}))
+
+    outputs = tmp_path / "outputs"
+    run = outputs / "symlink_run"
+    run.mkdir(parents=True)
+    (run / "config.json").write_text(json.dumps({"sys_arch": "co-location"}))
+    (run / "request_metrics.csv").symlink_to(secret_csv)
+    (run / "runtime_timeline.jsonl").symlink_to(secret_jsonl)
+    plots_dir = run / "plots" / "monolithic"
+    plots_dir.mkdir(parents=True)
+    (plots_dir / "replica_1_local_0_memory_usage.json").symlink_to(secret_plot)
+
+    indexer = RunIndexer(outputs)
+    assert indexer.resolve_requests_csv_path("symlink_run") is None
+    assert indexer.get_requests("symlink_run")["total"] == 0
+    assert indexer.get_cdf("symlink_run")["cdfs"] == {}
+    assert indexer.query_series(run_ids=["symlink_run"], metric="memory_usage_percent")["series"] == []
+    tl = read_run_runtime_timeline(run, outputs_dir=outputs)
+    assert tl["available"] is False
+
+
+def test_indexer_serializes_concurrent_refreshes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """P1-7: Concurrent refresh() calls must not let an older scan overwrite a newer scan."""
+    import threading
+
+    _write_synthetic_run(
+        tmp_path / "run_a",
+        sys_arch="co-location",
+        model_name="m",
+        cluster_configs=_monolithic_cluster(),
+        ttft_values=[10.0],
+        tpot_values=[1.0],
+    )
+    indexer = RunIndexer(tmp_path)
+
+    entered_first = threading.Event()
+    release_first = threading.Event()
+    orig_load = indexer._load_run
+    calls = 0
+
+    def slow_first(run_id, run_dir, rel_path):
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            entered_first.set()
+            release_first.wait(timeout=5.0)
+        return orig_load(run_id, run_dir, rel_path)
+
+    monkeypatch.setattr(indexer, "_load_run", slow_first)
+
+    t1 = threading.Thread(target=indexer.refresh)
+    t1.start()
+    assert entered_first.wait(timeout=5.0)
+
+    _write_synthetic_run(
+        tmp_path / "run_b",
+        sys_arch="co-location",
+        model_name="m",
+        cluster_configs=_monolithic_cluster(),
+        ttft_values=[20.0],
+        tpot_values=[2.0],
+    )
+    t2 = threading.Thread(target=indexer.refresh)
+    t2.start()
+    release_first.set()
+    t1.join(timeout=5.0)
+    t2.join(timeout=5.0)
+
+    ids = {r["run_id"] for r in indexer.list_runs()}
+    assert ids == {"run_a", "run_b"}
+
+
+def test_indexer_tolerates_malformed_non_dict_json(tmp_path: Path):
+    """P1-8: Non-dict JSON arrays/scalars in config/metrics/ledger must not crash startup or refresh."""
+    bad = tmp_path / "weird_run"
+    bad.mkdir()
+    (bad / "config.json").write_text("[1, 2, 3]")
+    (bad / "system_metrics.json").write_text("42")
+    (bad / "request_metrics.csv").write_text("Request Id,ttft,tpot\n0,10.0,2.0\n")
+    (bad / "frontier_stage_batch_ledger.jsonl").write_text(
+        '[1,2]\n"scalar"\n{"cluster_type":"MONOLITHIC","replica_id":0,"stage_id":0,"stage_start_ts":0.0,"request_num_tokens":[16]}\n'
+    )
+
+    indexer = RunIndexer(tmp_path)
+    runs = indexer.list_runs()
+    assert len(runs) == 1
+    series = indexer.query_series(run_ids=["weird_run"], metric="batch_tokens")
+    assert len(series["series"]) == 1
+
+
+def test_indexer_config_only_disaggregated_and_unknown_gpu_pareto_exclusion(tmp_path: Path):
+    """P1-11: Reconstruct disaggregated topology from config.json; exclude unknown GPU runs from per-GPU Pareto."""
+    pdd_only = tmp_path / "pdd_config_only"
+    pdd_only.mkdir()
+    (pdd_only / "config.json").write_text(
+        json.dumps(
+            {
+                "sys_arch": "pd-disaggregation",
+                "cluster_config": {
+                    "prefill_cluster_num_replicas": 2,
+                    "decode_cluster_num_replicas": 3,
+                    "replica_config": {
+                        "model_name": "Qwen3-30B-A3B",
+                        "device": "h200",
+                        "attn_tensor_parallel_size": 2,
+                        "num_pipeline_stages": 1,
+                    },
+                },
+            }
+        )
+    )
+
+    csv_only = tmp_path / "csv_only_unknown_gpus"
+    csv_only.mkdir()
+    (csv_only / "system_metrics.json").write_text(
+        json.dumps(
+            {
+                "ttft_statistics": {"p50": 50.0},
+                "throughput_metrics": {"tokens_per_second": 500.0},
+            }
+        )
+    )
+
+    indexer = RunIndexer(tmp_path)
+    by_id = {r["run_id"]: r for r in indexer.list_runs()}
+    assert by_id["pdd_config_only"]["cluster_roles"] == ["DECODE", "PREFILL"]
+    assert by_id["pdd_config_only"]["total_gpus"] == 10
+    assert by_id["pdd_config_only"]["device"] == "h200"
+    assert by_id["pdd_config_only"]["model"] == "Qwen3-30B-A3B"
+
+    assert by_id["csv_only_unknown_gpus"]["total_gpus"] is None
+    assert by_id["csv_only_unknown_gpus"]["tokens_per_second_per_gpu"] is None
+    assert by_id["csv_only_unknown_gpus"]["cluster_roles"] == []
+
+    pareto_per_gpu = indexer.get_pareto(x_metric="tokens_per_second_per_gpu", y_metric="ttft_p50")
+    assert all(p["run_id"] != "csv_only_unknown_gpus" for p in pareto_per_gpu["points"])
+    pareto_cost = indexer.get_pareto(x_metric="cost_per_million_tokens", y_metric="ttft_p50")
+    assert all(p["run_id"] != "csv_only_unknown_gpus" for p in pareto_cost["points"])
+    pareto_raw = indexer.get_pareto(x_metric="tokens_per_second", y_metric="ttft_p50")
+    assert any(p["run_id"] == "csv_only_unknown_gpus" for p in pareto_raw["points"])
+
+
+def test_indexer_utilization_summary_vs_timeseries_and_run_scoped_request_series_and_inf_filter(
+    tmp_path: Path,
+):
+    """P1-12, P1-13 & inf hygiene: JSON utilization summaries vs time series, run-scoped request series, finite CDF."""
+    run = tmp_path / "pdd_util"
+    _write_synthetic_run(
+        run,
+        sys_arch="pd-disaggregation",
+        model_name="Qwen3-30B-A3B",
+        cluster_configs={
+            "PREFILL": {
+                "num_replicas": 1,
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 2},
+                "model_name": "Qwen3-30B-A3B",
+                "device_type": "H200",
+            },
+            "DECODE": {
+                "num_replicas": 1,
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 2},
+                "model_name": "Qwen3-30B-A3B",
+                "device_type": "H200",
+            },
+        },
+        ttft_values=[100.0, 200.0],
+        tpot_values=[10.0, 20.0],
+        with_util_csv=True,
+    )
+    with (run / "request_metrics.csv").open("a", encoding="utf-8") as fh:
+        fh.write("99,inf,inf,0,0,0,-inf,0,0,inf,64,8\n")
+
+    indexer = RunIndexer(tmp_path)
+    summary = indexer.get_run_summary("pdd_util")
+    assert "memory_usage_percent" in summary["available_series"]
+    assert "busy_time_percent" not in summary["available_series"]
+    assert "busy_time_percent" in summary["utilization_summaries"]
+    assert summary["utilization_summaries"]["busy_time_percent"][0]["has_time_series"] is False
+    assert summary["utilization_summaries"]["busy_time_percent"][0]["weighted_mean"] == 62.5
+
+    req_series = indexer.query_series(run_ids=["pdd_util"], metric="request_ttft_ms")
+    assert len(req_series["series"]) == 1
+    labels = req_series["series"][0]["labels"]
+    assert labels["scope"] == "run"
+    assert "cluster_role" not in labels
+    assert "replica_id" not in labels
+    assert "stage_id" not in labels
+    assert len(req_series["series"][0]["points"]) == 2
+    cdf = indexer.get_cdf("pdd_util", ["ttft", "tpot"])
+    assert cdf["stats"]["ttft"]["count"] == 2
+    assert cdf["stats"]["tpot"]["count"] == 2
+
 

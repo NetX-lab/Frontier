@@ -228,4 +228,35 @@ describe("calibration diff engine", () => {
     expect(covRow.headCoverage).toBe("outside_profile");
     expect(diff.counts.REGRESSION).toBe(2);
   });
+
+  it("classifies per-metric PASS->FAIL on already-FAIL cell with delta < 0.5% as REGRESSION and FAIL->PASS as STATUS_CHANGE", () => {
+    const base = parseCalibrationDataset(FIXED_PUBLISHED_READINGS, FIXED_SCENARIO_MATRIX);
+    const mutated: RawPublishedReadings = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
+    const c4Base = FIXED_PUBLISHED_READINGS.cells.find((c) => c.cell_id === "e2e_c4_moe_pdd/qps2")!;
+    const c4Head = mutated.cells.find((c) => c.cell_id === "e2e_c4_moe_pdd/qps2")!;
+    expect(c4Base.verdict).toBe("FAIL");
+    expect(c4Head.verdict).toBe("FAIL");
+
+    // Base tpot_ms is PASS at 9.9%, head crosses gate at 10.1% (delta = +0.2% < DRIFT_THRESHOLD)
+    const baseCopy: RawPublishedReadings = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
+    baseCopy.cells.find((c) => c.cell_id === "e2e_c4_moe_pdd/qps2")!.gated.tpot_ms = {
+      relative_error: 0.099,
+      status: "PASS",
+    };
+    c4Head.gated.tpot_ms = { relative_error: 0.101, status: "FAIL" };
+
+    const regDiff = diffDatasets(
+      parseCalibrationDataset(baseCopy, FIXED_SCENARIO_MATRIX),
+      parseCalibrationDataset(mutated, FIXED_SCENARIO_MATRIX),
+    );
+    expect(regDiff.rows.find((r) => r.cellId === "e2e_c4_moe_pdd/qps2")?.category).toBe("REGRESSION");
+
+    // Reverse: FAIL -> PASS on a single metric with delta = -0.2% (< DRIFT_THRESHOLD) -> STATUS_CHANGE
+    const recDiff = diffDatasets(
+      parseCalibrationDataset(mutated, FIXED_SCENARIO_MATRIX),
+      parseCalibrationDataset(baseCopy, FIXED_SCENARIO_MATRIX),
+    );
+    expect(recDiff.rows.find((r) => r.cellId === "e2e_c4_moe_pdd/qps2")?.category).toBe("STATUS_CHANGE");
+    expect(base.cells.length).toBeGreaterThan(0);
+  });
 });

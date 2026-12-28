@@ -18,7 +18,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: frontier-calibration-pages
+  group: frontier-gh-pages-publish
   cancel-in-progress: false
 
 jobs:
@@ -55,10 +55,10 @@ jobs:
         working-directory: ui
         env:
           VITE_BASE_PATH: "/${{ github.event.repository.name }}/e2e-accuracy/"
-          FRONTIER_GIT_SHA: "${{ github.sha }}"
+          FULL_SHA: "${{ github.sha }}"
           FRONTIER_GIT_BRANCH: "${{ github.ref_name }}"
         run: |
-          SHORT_SHA="${GITHUB_SHA::7}"
+          SHORT_SHA="${FULL_SHA:0:7}"
           TODAY="$(date -u +%Y-%m-%d)"
           ARCHIVE_SNAPSHOT_ID="${TODAY}_${SHORT_SHA}" \
           FRONTIER_GIT_SHA="${SHORT_SHA}" \

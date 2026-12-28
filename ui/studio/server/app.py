@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import hmac
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -18,6 +19,17 @@ from ui.studio.server.presets import load_presets
 from ui.studio.server.runner import SimulationRunner, prepare_dummy_check_params
 from ui.studio.server.runtime_timeline import read_run_runtime_timeline
 from ui.studio.server.schema import get_studio_schema
+
+STUDIO_CSRF_HEADER = "X-Frontier-Studio"
+DEFAULT_ALLOWED_ORIGINS: tuple[str, ...] = (
+    "http://127.0.0.1:8080",
+    "http://localhost:8080",
+    "http://127.0.0.1:5174",
+    "http://localhost:5174",
+)
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "testserver"})
+_MUTATING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
+_QUERY_TOKEN_GET_SUFFIXES = ("/logs", "/runtime/stream", "/trace", "/requests.csv")
 
 
 class ValidateRequest(BaseModel):
@@ -41,14 +53,35 @@ _STUDIO_BUNDLE_MISSING_HTML = """<!DOCTYPE html>
 """
 
 
+def _extract_host_name(host_header: str) -> str:
+    host = host_header.strip().lower()
+    if host.startswith("["):
+        end = host.find("]")
+        return host[1:end] if end != -1 else host
+    return host.split(":", 1)[0]
+
+
 def create_app(
     *,
     outputs_dir: Path,
     repo_root: Path,
     static_dir: Path | None = None,
+    allowed_origins: Sequence[str] | None = None,
+    auth_token: str | None = None,
+    allow_remote: bool = False,
 ) -> FastAPI:
     outputs_path = Path(outputs_dir).resolve()
     repo_path = Path(repo_root).resolve()
+    origin_list = list(
+        dict.fromkeys(
+            o.rstrip("/")
+            for o in (allowed_origins if allowed_origins is not None else DEFAULT_ALLOWED_ORIGINS)
+            if o
+        )
+    )
+    origin_set = set(origin_list)
+    expected_token = (auth_token or "").strip() or None
+
     indexer = RunIndexer(outputs_path)
     runner = SimulationRunner(
         repo_root=repo_path,
@@ -66,13 +99,70 @@ def create_app(
         version="0.4.0",
         lifespan=lifespan,
     )
+
+    @app.middleware("http")
+    async def studio_security_middleware(request: Request, call_next):
+        path = request.url.path
+        if not path.startswith("/api/") or request.method == "OPTIONS":
+            return await call_next(request)
+
+        # Reject DNS-rebinding Host headers when running in local loopback mode.
+        host_header = (request.headers.get("host") or "").strip()
+        if not allow_remote and host_header:
+            if _extract_host_name(host_header) not in _LOOPBACK_HOSTS:
+                return JSONResponse(
+                    status_code=403,
+                    content={"detail": "Rejected non-loopback Host header."},
+                )
+
+        # Optional bearer token authentication (required when binding to non-loopback hosts).
+        if expected_token is not None:
+            auth_header = (request.headers.get("authorization") or "").strip()
+            provided = ""
+            if auth_header.lower().startswith("bearer "):
+                provided = auth_header[7:].strip()
+            elif request.method == "GET" and any(path.endswith(s) for s in _QUERY_TOKEN_GET_SUFFIXES):
+                provided = (request.query_params.get("token") or "").strip()
+            if not provided or not hmac.compare_digest(provided, expected_token):
+                return JSONResponse(
+                    status_code=401,
+                    content={"detail": "Unauthorized: valid bearer token required."},
+                )
+
+        # CSRF & Origin defense on all mutating API requests.
+        if request.method in _MUTATING_METHODS:
+            if (request.headers.get(STUDIO_CSRF_HEADER) or "").strip() != "1":
+                return JSONResponse(
+                    status_code=403,
+                    content={"detail": f"Missing or invalid {STUDIO_CSRF_HEADER} header."},
+                )
+            sec_fetch_site = (request.headers.get("sec-fetch-site") or "").strip().lower()
+            if sec_fetch_site == "cross-site":
+                return JSONResponse(
+                    status_code=403,
+                    content={"detail": "Cross-site mutating request blocked."},
+                )
+            origin = (request.headers.get("origin") or "").strip().rstrip("/")
+            if origin:
+                same_host_origins = (
+                    {f"http://{host_header.lower()}", f"https://{host_header.lower()}"}
+                    if host_header
+                    else set()
+                )
+                if origin.lower() not in same_host_origins and origin not in origin_set:
+                    return JSONResponse(
+                        status_code=403,
+                        content={"detail": f"Origin '{origin}' is not allowed for mutating requests."},
+                    )
+
+        return await call_next(request)
+
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=[],
-        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+        allow_origins=origin_list,
         allow_credentials=False,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["Content-Type", STUDIO_CSRF_HEADER, "Authorization"],
     )
 
     @app.get("/api/health")
@@ -188,7 +278,9 @@ def create_app(
             run_dir = indexer.resolve_run_dir(run_id)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
-        payload = read_run_runtime_timeline(run_dir, after_index=after_index)
+        payload = read_run_runtime_timeline(
+            run_dir, outputs_dir=outputs_path, after_index=after_index
+        )
         return {
             "source": "run",
             "run_id": run_id,
@@ -342,8 +434,16 @@ def create_app(
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         return record.to_dict()
 
-    # Serve built Studio SPA static files when available
-    resolved_static = static_dir or (Path(__file__).resolve().parent.parent / "web" / "dist")
+    # Serve built Studio SPA static files when available (with repo_root fallback)
+    if static_dir is not None:
+        resolved_static = Path(static_dir)
+    else:
+        pkg_static = Path(__file__).resolve().parent.parent / "web" / "dist"
+        repo_static = repo_path / "ui" / "studio" / "web" / "dist"
+        resolved_static = (
+            pkg_static if (pkg_static / "index.html").is_file() else repo_static
+        )
+
     if resolved_static.is_dir() and (resolved_static / "index.html").is_file():
         assets_dir = resolved_static / "assets"
         if assets_dir.is_dir():
@@ -365,7 +465,10 @@ def create_app(
     else:
 
         @app.get("/", include_in_schema=False)
-        def studio_bundle_missing() -> HTMLResponse:
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def studio_bundle_missing(full_path: str = "") -> HTMLResponse:
+            if full_path.startswith("api/"):
+                raise HTTPException(status_code=404, detail="API route not found")
             return HTMLResponse(_STUDIO_BUNDLE_MISSING_HTML, status_code=503)
 
     return app

@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 import re
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -14,10 +15,11 @@ import numpy as np
 import pandas as pd
 
 from ui.studio.server.lttb import lttb_downsample
+from ui.studio.server.path_safety import resolve_contained_dir, resolve_contained_file
 
 _UTIL_FILE_RE = re.compile(
     r"^replica_(?P<replica>\d+)_(?:local_(?P<local>\d+)|full_stage_world)"
-    r"(?:_stage_(?P<stage>\d+))?_(?P<metric>memory_usage|busy_time_percent|mfu)\.csv$"
+    r"(?:_stage_(?P<stage>\d+))?_(?P<metric>memory_usage|busy_time_percent|mfu)\.json$"
 )
 _BATCH_CSV_RE = re.compile(r"^(?P<role>[a-z0-9_]+)_batch_metrics\.csv$")
 _SLUG_RE = re.compile(r"[^a-zA-Z0-9._-]+")
@@ -30,14 +32,36 @@ _TPOT_BREAKDOWN_COLS = (
     "tpot_computation",
     "tpot_transfer",
 )
+_ARCH_TO_ROLES: dict[str, tuple[tuple[str | None, str], ...]] = {
+    "co-location": ((None, "MONOLITHIC"),),
+    "pd-disaggregation": (("prefill", "PREFILL"), ("decode", "DECODE")),
+    "pd-af-disaggregation": (
+        ("prefill", "PREFILL"),
+        ("decode_attn", "DECODE_ATTN"),
+        ("decode_ffn", "DECODE_FFN"),
+    ),
+}
+
+
+def _as_dict(val: Any) -> dict[str, Any]:
+    return val if isinstance(val, dict) else {}
 
 
 def _safe_float(val: Any) -> float | None:
-    if val is None:
+    if val is None or isinstance(val, bool):
         return None
     try:
         f = float(val)
         return None if (math.isnan(f) or math.isinf(f)) else f
+    except (TypeError, ValueError):
+        return None
+
+
+def _safe_int(val: Any) -> int | None:
+    if val is None or isinstance(val, bool):
+        return None
+    try:
+        return int(val)
     except (TypeError, ValueError):
         return None
 
@@ -47,21 +71,114 @@ def _slugify(raw: str) -> str:
     return cleaned or "run"
 
 
-def _compute_total_gpus(cluster_configs: dict[str, Any], shared_dp: int) -> int:
+def _read_json_dict(path: Path) -> dict[str, Any]:
+    try:
+        parsed = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+        return {}
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def _compute_total_gpus(cluster_configs: dict[str, Any], shared_dp: int) -> int | None:
+    if not cluster_configs:
+        return None
     total = 0
+    counted = 0
     for role, cfg in cluster_configs.items():
         if not isinstance(cfg, dict):
             continue
-        replicas = int(cfg.get("num_replicas") or 1)
-        pp_params = cfg.get("parallel_parameters") or {}
-        pp = int(pp_params.get("PP") or 1)
-        attn_tp = int(pp_params.get("ATTN_TP") or 1)
-        attn_dp = int(pp_params.get("ATTN_DP") or shared_dp)
-        moe_tp = int(pp_params.get("MOE_TP") or 1)
-        moe_ep = int(pp_params.get("MOE_EP") or 1)
+        replicas = _safe_int(cfg.get("num_replicas"))
+        if replicas is None or replicas <= 0:
+            continue
+        pp_params = _as_dict(cfg.get("parallel_parameters"))
+        pp = max(_safe_int(pp_params.get("PP")) or 1, 1)
+        attn_tp = max(_safe_int(pp_params.get("ATTN_TP")) or 1, 1)
+        attn_dp = max(_safe_int(pp_params.get("ATTN_DP")) or shared_dp, 1)
+        moe_tp = max(_safe_int(pp_params.get("MOE_TP")) or 1, 1)
+        moe_ep = max(_safe_int(pp_params.get("MOE_EP")) or 1, 1)
         per_replica = pp * (moe_tp * moe_ep if role == "DECODE_FFN" else attn_tp * attn_dp)
         total += replicas * per_replica
-    return max(total, 1) if cluster_configs else 1
+        counted += 1
+    return total if counted > 0 and total > 0 else None
+
+
+def _reconstruct_from_config(
+    config: dict[str, Any], sys_arch: str
+) -> tuple[list[str], str, str, int | None]:
+    """Reconstruct roles, model, device, and total GPUs from config.json when metrics lack them."""
+    arch = sys_arch.strip().lower()
+    role_specs = _ARCH_TO_ROLES.get(arch)
+    cluster_cfg = _as_dict(config.get("cluster_config"))
+    base_replica = _as_dict(cluster_cfg.get("replica_config"))
+
+    if not role_specs:
+        # Infer arch if config has disaggregated role replica counts
+        if (
+            cluster_cfg.get("decode_attn_cluster_num_replicas") is not None
+            or cluster_cfg.get("decode_ffn_cluster_num_replicas") is not None
+        ):
+            role_specs = _ARCH_TO_ROLES["pd-af-disaggregation"]
+        elif cluster_cfg.get("decode_cluster_num_replicas") is not None:
+            role_specs = _ARCH_TO_ROLES["pd-disaggregation"]
+        elif base_replica or cluster_cfg.get("num_replicas") is not None:
+            role_specs = _ARCH_TO_ROLES["co-location"]
+        else:
+            return [], "unknown", "unknown", None
+
+    shared_dp = max(_safe_int(base_replica.get("attn_dp")) or 1, 1)
+    model_name = str(base_replica.get("model_name") or "").strip() or "unknown"
+    device_type = str(base_replica.get("device") or "").strip() or "unknown"
+
+    reconstructed: dict[str, dict[str, Any]] = {}
+    for role_key, role_name in role_specs:
+        if role_key is None:
+            num_replicas = _safe_int(cluster_cfg.get("num_replicas"))
+            role_replica = base_replica
+            flat_prefix = ""
+        else:
+            num_replicas = _safe_int(cluster_cfg.get(f"{role_key}_cluster_num_replicas"))
+            role_replica = _as_dict(cluster_cfg.get(f"{role_key}_replica_config"))
+            flat_prefix = f"{role_key}_replica_config_"
+
+        def _pick(field_name: str, default: Any = None) -> Any:
+            if field_name in role_replica and role_replica[field_name] is not None:
+                return role_replica[field_name]
+            if flat_prefix:
+                flat_val = cluster_cfg.get(f"{flat_prefix}{field_name}")
+                if flat_val is not None:
+                    return flat_val
+            if field_name in base_replica and base_replica[field_name] is not None:
+                return base_replica[field_name]
+            return default
+
+        if model_name == "unknown":
+            cand_model = str(_pick("model_name") or "").strip()
+            if cand_model:
+                model_name = cand_model
+        if device_type == "unknown":
+            cand_dev = str(_pick("device") or "").strip()
+            if cand_dev:
+                device_type = cand_dev
+
+        if num_replicas is not None and num_replicas > 0:
+            reconstructed[role_name] = {
+                "num_replicas": num_replicas,
+                "parallel_parameters": {
+                    "PP": _safe_int(_pick("num_pipeline_stages", 1)) or 1,
+                    "ATTN_TP": _safe_int(_pick("attn_tensor_parallel_size", 1)) or 1,
+                    "ATTN_DP": _safe_int(_pick("attn_dp", shared_dp)) or shared_dp,
+                    "MOE_TP": _safe_int(_pick("moe_tensor_parallel_size", 1)) or 1,
+                    "MOE_EP": _safe_int(_pick("moe_expert_parallel_size", 1)) or 1,
+                },
+            }
+
+    cluster_roles = sorted(role_name for _, role_name in role_specs)
+    # Require every active role to report its replica count before claiming total_gpus.
+    if len(reconstructed) == len(role_specs):
+        total_gpus = _compute_total_gpus(reconstructed, shared_dp)
+    else:
+        total_gpus = None
+    return cluster_roles, model_name, device_type, total_gpus
 
 
 def _flatten_dict(obj: Any, prefix: str = "") -> dict[str, Any]:
@@ -74,6 +191,29 @@ def _flatten_dict(obj: Any, prefix: str = "") -> dict[str, Any]:
             else:
                 out[key] = v
     return out
+
+
+def _extract_util_series_points(data: dict[str, Any]) -> list[tuple[float, float]]:
+    raw_ts = data.get("time_series")
+    if not isinstance(raw_ts, list):
+        return []
+    pts: list[tuple[float, float]] = []
+    for item in raw_ts:
+        if not isinstance(item, dict):
+            continue
+        x = _safe_float(item.get("time"))
+        y = _safe_float(item.get("value"))
+        if x is not None and y is not None:
+            pts.append((x, y))
+    return pts
+
+
+def _extract_util_summary(stem: str, data: dict[str, Any]) -> dict[str, float | None]:
+    return {
+        "min": _safe_float(data.get(f"{stem}_min")),
+        "max": _safe_float(data.get(f"{stem}_max")),
+        "weighted_mean": _safe_float(data.get(f"{stem}_weighted_mean")),
+    }
 
 
 @dataclass
@@ -92,112 +232,135 @@ class RunIndexer:
 
     def __init__(self, outputs_dir: Path) -> None:
         self.outputs_dir = Path(outputs_dir).resolve()
+        self._refresh_lock = threading.Lock()
         self._runs: dict[str, _IndexedRun] = {}
         self.refresh()
 
+    def _safe_file(self, path: Path) -> Path | None:
+        return resolve_contained_file(path, self.outputs_dir)
+
+    def _safe_dir(self, path: Path) -> Path | None:
+        return resolve_contained_dir(path, self.outputs_dir)
+
     def refresh(self) -> list[dict[str, Any]]:
-        # Build a local map and publish it in one assignment so concurrent
-        # readers never observe a cleared index mid-scan.
-        new_runs: dict[str, _IndexedRun] = {}
-        if self.outputs_dir.exists():
-            candidate_dirs: set[Path] = set()
-            for pattern in ("system_metrics.json", "request_metrics.csv", "config.json"):
-                for fp in self.outputs_dir.rglob(pattern):
-                    if fp.is_file():
-                        candidate_dirs.add(fp.parent.resolve())
+        # Serialize refreshes so a slower earlier scan can never overwrite a
+        # newer scan (P1-7), and swap self._runs atomically for lock-free reads.
+        with self._refresh_lock:
+            new_runs: dict[str, _IndexedRun] = {}
+            if self.outputs_dir.exists():
+                candidate_dirs: set[Path] = set()
+                for pattern in ("system_metrics.json", "request_metrics.csv", "config.json"):
+                    for fp in self.outputs_dir.rglob(pattern):
+                        if self._safe_file(fp) is not None:
+                            parent = self._safe_dir(fp.parent)
+                            if parent is not None:
+                                candidate_dirs.add(parent)
 
-            # Resolve unique URL-safe run_ids
-            ordered_dirs = sorted(candidate_dirs, key=lambda p: str(p))
-            base_counts: dict[str, int] = {}
-            for d in ordered_dirs:
-                base = _slugify(d.name)
-                base_counts[base] = base_counts.get(base, 0) + 1
+                # Resolve unique URL-safe run_ids
+                ordered_dirs = sorted(candidate_dirs, key=lambda p: str(p))
+                base_counts: dict[str, int] = {}
+                for d in ordered_dirs:
+                    base = _slugify(d.name)
+                    base_counts[base] = base_counts.get(base, 0) + 1
 
-            for run_dir in ordered_dirs:
-                # Guard against symlink escape outside outputs_dir
-                try:
-                    rel = run_dir.relative_to(self.outputs_dir)
-                except ValueError:
-                    continue
+                for run_dir in ordered_dirs:
+                    try:
+                        rel = run_dir.relative_to(self.outputs_dir)
+                    except ValueError:
+                        continue
 
-                base = _slugify(run_dir.name)
-                if base_counts[base] > 1:
-                    digest = hashlib.sha1(str(rel).encode("utf-8")).hexdigest()[:6]
-                    run_id = f"{base}__{digest}"
-                else:
-                    run_id = base
+                    base = _slugify(run_dir.name)
+                    if base_counts[base] > 1:
+                        digest = hashlib.sha1(str(rel).encode("utf-8")).hexdigest()[:6]
+                        run_id = f"{base}__{digest}"
+                    else:
+                        run_id = base
 
-                indexed = self._load_run(run_id, run_dir, str(rel))
-                if indexed is not None:
-                    new_runs[run_id] = indexed
+                    try:
+                        indexed = self._load_run(run_id, run_dir, str(rel))
+                    except Exception:
+                        indexed = None
+                    if indexed is not None:
+                        new_runs[run_id] = indexed
 
-        self._runs = new_runs
-        return self.list_runs()
+            self._runs = new_runs
+            return self.list_runs()
 
     def _load_run(self, run_id: str, run_dir: Path, rel_path: str) -> _IndexedRun | None:
         sys_metrics: dict[str, Any] = {}
-        sys_path = run_dir / "system_metrics.json"
-        if sys_path.is_file():
-            try:
-                sys_metrics = json.loads(sys_path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                sys_metrics = {}
+        sys_path = self._safe_file(run_dir / "system_metrics.json")
+        if sys_path is not None:
+            sys_metrics = _read_json_dict(sys_path)
 
         config: dict[str, Any] = {}
-        cfg_path = run_dir / "config.json"
-        if cfg_path.is_file():
-            try:
-                config = json.loads(cfg_path.read_text(encoding="utf-8"))
-            except (OSError, json.JSONDecodeError):
-                config = {}
+        cfg_path = self._safe_file(run_dir / "config.json")
+        if cfg_path is not None:
+            config = _read_json_dict(cfg_path)
 
-        if not sys_metrics and not config and not (run_dir / "request_metrics.csv").is_file():
+        req_csv_path = self._safe_file(run_dir / "request_metrics.csv")
+        if not sys_metrics and not config and req_csv_path is None:
             return None
 
-        arch_info = sys_metrics.get("system_architecture_info") or {}
-        cluster_cfgs = arch_info.get("cluster_configurations") or {}
-        sys_arch = (
+        arch_info = _as_dict(sys_metrics.get("system_architecture_info"))
+        cluster_cfgs = _as_dict(arch_info.get("cluster_configurations"))
+        meta = _as_dict(sys_metrics.get("simulation_metadata"))
+        sys_arch = str(
             arch_info.get("system_architecture")
-            or (sys_metrics.get("simulation_metadata") or {}).get("system_architecture")
+            or meta.get("system_architecture")
             or config.get("sys_arch")
             or "unknown"
         )
-        cluster_roles = sorted(cluster_cfgs.keys()) if cluster_cfgs else ["MONOLITHIC"]
 
-        model_name = "unknown"
-        device_type = "unknown"
-        for cfg in cluster_cfgs.values():
-            if isinstance(cfg, dict):
-                if cfg.get("model_name"):
-                    model_name = str(cfg["model_name"])
-                if cfg.get("device_type"):
-                    device_type = str(cfg["device_type"])
-                break
-        if model_name == "unknown":
-            model_name = str(
-                (config.get("cluster_config") or {})
-                .get("replica_config", {})
-                .get("model_name", "unknown")
+        cluster_cfg = _as_dict(config.get("cluster_config"))
+        replica = _as_dict(cluster_cfg.get("replica_config"))
+        shared_dp = max(_safe_int(replica.get("attn_dp")) or 1, 1)
+
+        if cluster_cfgs:
+            cluster_roles = sorted(str(k) for k in cluster_cfgs.keys())
+            model_name = "unknown"
+            device_type = "unknown"
+            for cfg in cluster_cfgs.values():
+                if isinstance(cfg, dict):
+                    if model_name == "unknown" and cfg.get("model_name"):
+                        model_name = str(cfg["model_name"])
+                    if device_type == "unknown" and cfg.get("device_type"):
+                        device_type = str(cfg["device_type"])
+                    if model_name != "unknown" and device_type != "unknown":
+                        break
+            if model_name == "unknown":
+                model_name = str(replica.get("model_name") or "unknown")
+            if device_type == "unknown":
+                device_type = str(replica.get("device") or "unknown")
+            total_gpus = _compute_total_gpus(cluster_cfgs, shared_dp)
+        else:
+            cluster_roles, model_name, device_type, total_gpus = _reconstruct_from_config(
+                config, sys_arch
             )
 
-        ttft = sys_metrics.get("ttft_statistics") or {}
-        tpot = sys_metrics.get("tpot_statistics") or {}
-        e2e = sys_metrics.get("request_e2e_time_statistics") or {}
-        tput = sys_metrics.get("throughput_metrics") or {}
-        meta = sys_metrics.get("simulation_metadata") or {}
-        # The metrics writer may omit ATTN_DP from the per-role parameters.
-        replica = (config.get("cluster_config") or {}).get("replica_config") or {}
-        total_gpus = _compute_total_gpus(cluster_cfgs, int(replica.get("attn_dp") or 1))
+        ttft = _as_dict(sys_metrics.get("ttft_statistics"))
+        tpot = _as_dict(sys_metrics.get("tpot_statistics"))
+        e2e = _as_dict(sys_metrics.get("request_e2e_time_statistics"))
+        tput = _as_dict(sys_metrics.get("throughput_metrics"))
+
         tok_s = _safe_float(tput.get("tokens_per_second"))
         req_s = _safe_float(tput.get("requests_per_second"))
-        mtime = max(
-            (p.stat().st_mtime for p in run_dir.iterdir() if p.is_file()),
-            default=run_dir.stat().st_mtime,
-        )
 
-        available_series = self._discover_series_names(run_dir)
+        mtimes: list[float] = []
+        try:
+            for p in run_dir.iterdir():
+                safe_p = self._safe_file(p)
+                if safe_p is not None:
+                    try:
+                        mtimes.append(safe_p.stat().st_mtime)
+                    except OSError:
+                        pass
+            mtime = max(mtimes) if mtimes else run_dir.stat().st_mtime
+        except OSError:
+            mtime = 0.0
+
+        available_series, util_summaries = self._discover_series_and_util_summaries(run_dir)
         # Saved configs contain the concrete predictor name, independent of Studio presets.
-        predictor = (config.get("cluster_config") or {}).get("execution_time_predictor_config") or {}
+        predictor = _as_dict(cluster_cfg.get("execution_time_predictor_config"))
         summary = {
             "run_id": run_id,
             "relative_path": rel_path,
@@ -209,8 +372,8 @@ class RunIndexer:
             "device": device_type,
             "cluster_roles": cluster_roles,
             "total_gpus": total_gpus,
-            "total_requests": int(meta.get("total_requests") or 0),
-            "completed_requests": int(meta.get("completed_requests") or 0),
+            "total_requests": _safe_int(meta.get("total_requests")) or 0,
+            "completed_requests": _safe_int(meta.get("completed_requests")) or 0,
             "ttft_p50_ms": _safe_float(ttft.get("p50")),
             "ttft_p95_ms": _safe_float(ttft.get("p95")),
             "ttft_p99_ms": _safe_float(ttft.get("p99")),
@@ -220,11 +383,14 @@ class RunIndexer:
             "e2e_p50_ms": _safe_float(e2e.get("p50")),
             "requests_per_second": req_s,
             "tokens_per_second": tok_s,
-            "tokens_per_second_per_gpu": (tok_s / total_gpus) if tok_s is not None else None,
-            "memory_utilization_percent": sys_metrics.get("memory_utilization_percent") or {},
-            "has_request_metrics": (run_dir / "request_metrics.csv").is_file(),
-            "has_chrome_trace": (run_dir / "chrome_trace.json").is_file(),
-            "has_runtime_timeline": (run_dir / "runtime_timeline.jsonl").is_file(),
+            "tokens_per_second_per_gpu": (
+                (tok_s / total_gpus) if (tok_s is not None and total_gpus is not None and total_gpus > 0) else None
+            ),
+            "memory_utilization_percent": _as_dict(sys_metrics.get("memory_utilization_percent")),
+            "utilization_summaries": util_summaries,
+            "has_request_metrics": req_csv_path is not None,
+            "has_chrome_trace": self._safe_file(run_dir / "chrome_trace.json") is not None,
+            "has_runtime_timeline": self._safe_file(run_dir / "runtime_timeline.jsonl") is not None,
             "available_series": available_series,
         }
         return _IndexedRun(
@@ -237,9 +403,13 @@ class RunIndexer:
             config=config,
         )
 
-    def _discover_series_names(self, run_dir: Path) -> list[str]:
+    def _discover_series_and_util_summaries(
+        self, run_dir: Path
+    ) -> tuple[list[str], dict[str, list[dict[str, Any]]]]:
         metrics: set[str] = set()
-        if (run_dir / "frontier_stage_batch_ledger.jsonl").is_file():
+        util_summaries: dict[str, list[dict[str, Any]]] = {}
+
+        if self._safe_file(run_dir / "frontier_stage_batch_ledger.jsonl") is not None:
             metrics.update(
                 {
                     "batch_tokens",
@@ -251,21 +421,45 @@ class RunIndexer:
                 }
             )
         for fp in run_dir.glob("*_batch_metrics.csv"):
-            if _BATCH_CSV_RE.match(fp.name):
+            if _BATCH_CSV_RE.match(fp.name) and self._safe_file(fp) is not None:
                 metrics.update({"batch_tokens", "stage_execution_time_ms"})
-        plots_dir = run_dir / "plots"
-        if plots_dir.is_dir():
-            for fp in plots_dir.rglob("*.csv"):
+
+        plots_dir = self._safe_dir(run_dir / "plots")
+        if plots_dir is not None:
+            for fp in sorted(plots_dir.rglob("*.json")):
                 m = _UTIL_FILE_RE.match(fp.name)
-                if m:
-                    name = m.group("metric")
-                    if name == "memory_usage":
-                        metrics.add("memory_usage_percent")
-                    else:
-                        metrics.add(name)
-        if (run_dir / "request_metrics.csv").is_file():
+                if not m:
+                    continue
+                safe_fp = self._safe_file(fp)
+                if safe_fp is None:
+                    continue
+                data = _read_json_dict(safe_fp)
+                if not data:
+                    continue
+                raw_metric = m.group("metric")
+                metric_name = "memory_usage_percent" if raw_metric == "memory_usage" else raw_metric
+                pts = _extract_util_series_points(data)
+                if pts:
+                    metrics.add(metric_name)
+                lane = (
+                    f"local_{m.group('local')}"
+                    if m.group("local") is not None
+                    else "full_stage_world"
+                )
+                util_summaries.setdefault(metric_name, []).append(
+                    {
+                        "cluster_role": fp.parent.name.upper(),
+                        "replica_id": m.group("replica") or "0",
+                        "stage_id": m.group("stage") or "0",
+                        "lane": lane,
+                        "has_time_series": bool(pts),
+                        **_extract_util_summary(fp.stem, data),
+                    }
+                )
+
+        if self._safe_file(run_dir / "request_metrics.csv") is not None:
             metrics.update({"request_ttft_ms", "request_tpot_ms"})
-        return sorted(metrics)
+        return sorted(metrics), util_summaries
 
     def _get(self, run_id: str) -> _IndexedRun:
         if run_id not in self._runs:
@@ -305,8 +499,8 @@ class RunIndexer:
 
     def get_cdf(self, run_id: str, metrics: list[str] | None = None) -> dict[str, Any]:
         run = self._get(run_id)
-        csv_path = run.path / "request_metrics.csv"
-        if not csv_path.is_file():
+        csv_path = self._safe_file(run.path / "request_metrics.csv")
+        if csv_path is None:
             return {"run_id": run_id, "cdfs": {}, "stats": {}, "breakdown": {}, "available_columns": []}
 
         try:
@@ -323,7 +517,8 @@ class RunIndexer:
         for col in target_metrics:
             if col not in df.columns:
                 continue
-            vals = pd.to_numeric(df[col], errors="coerce").dropna().to_numpy(dtype=np.float64)
+            raw_vals = pd.to_numeric(df[col], errors="coerce").to_numpy(dtype=np.float64)
+            vals = raw_vals[np.isfinite(raw_vals)]
             if vals.size == 0:
                 continue
             qs = np.quantile(vals, quantiles)
@@ -339,11 +534,15 @@ class RunIndexer:
                 "max": float(vals.max()),
             }
 
+        def _finite_series(series: pd.Series) -> pd.Series:
+            nums = pd.to_numeric(series, errors="coerce")
+            return nums.where(np.isfinite(nums))
+
         def mean_of(cols: tuple[str, ...]) -> dict[str, float]:
             res: dict[str, float] = {}
             for c in cols:
                 if c in df.columns:
-                    vals = pd.to_numeric(df[c], errors="coerce").dropna()
+                    vals = _finite_series(df[c]).dropna()
                     if len(vals) > 0:
                         res[c] = round(float(vals.mean()), 4)
             return res
@@ -354,21 +553,19 @@ class RunIndexer:
         # (arrival -> first emitted decode token), never stacked into `ttft`.
         ttft_breakdown: dict[str, float] = {}
         if "ttft" in df.columns:
-            ttft_s = pd.to_numeric(df["ttft"], errors="coerce")
+            ttft_s = _finite_series(df["ttft"])
             valid_ttft = ttft_s.notna()
             if valid_ttft.any():
                 total_ttft = ttft_s[valid_ttft].clip(lower=0.0)
                 if "request_first_scheduling_delay" in df.columns:
-                    sched_raw = pd.to_numeric(
-                        df.loc[valid_ttft, "request_first_scheduling_delay"],
-                        errors="coerce",
+                    sched_raw = _finite_series(
+                        df.loc[valid_ttft, "request_first_scheduling_delay"]
                     ).fillna(0.0).clip(lower=0.0)
                 else:
                     sched_raw = pd.Series(0.0, index=total_ttft.index)
                 if "ttft_prefill_only" in df.columns:
-                    prefill_raw = pd.to_numeric(
-                        df.loc[valid_ttft, "ttft_prefill_only"],
-                        errors="coerce",
+                    prefill_raw = _finite_series(
+                        df.loc[valid_ttft, "ttft_prefill_only"]
                     ).fillna(0.0).clip(lower=0.0)
                 else:
                     prefill_raw = pd.Series(0.0, index=total_ttft.index)
@@ -390,19 +587,19 @@ class RunIndexer:
         # Separate non-overlapping breakdown for `client_ttft` (PD arrival -> 1st decode token)
         client_ttft_breakdown: dict[str, float] = {}
         if "client_ttft" in df.columns:
-            client_s = pd.to_numeric(df["client_ttft"], errors="coerce")
+            client_s = _finite_series(df["client_ttft"])
             valid_client = client_s.notna()
             if valid_client.any():
                 total_client = client_s[valid_client].clip(lower=0.0)
                 if "ttft" in df.columns:
-                    ttft_raw = pd.to_numeric(
-                        df.loc[valid_client, "ttft"], errors="coerce"
+                    ttft_raw = _finite_series(
+                        df.loc[valid_client, "ttft"]
                     ).fillna(0.0).clip(lower=0.0)
                 else:
                     ttft_raw = pd.Series(0.0, index=total_client.index)
                 if "ttft_kv_transfer" in df.columns:
-                    kv_raw = pd.to_numeric(
-                        df.loc[valid_client, "ttft_kv_transfer"], errors="coerce"
+                    kv_raw = _finite_series(
+                        df.loc[valid_client, "ttft_kv_transfer"]
                     ).fillna(0.0).clip(lower=0.0)
                 else:
                     kv_raw = pd.Series(0.0, index=total_client.index)
@@ -439,8 +636,8 @@ class RunIndexer:
         order: str = "asc",
     ) -> dict[str, Any]:
         run = self._get(run_id)
-        csv_path = run.path / "request_metrics.csv"
-        if not csv_path.is_file():
+        csv_path = self._safe_file(run.path / "request_metrics.csv")
+        if csv_path is None:
             return {"run_id": run_id, "total": 0, "page": page, "page_size": page_size, "columns": [], "rows": []}
 
         try:
@@ -507,28 +704,30 @@ class RunIndexer:
     def _extract_series_for_run(
         self, run: _IndexedRun, metric: str
     ) -> list[tuple[dict[str, str], list[tuple[float, float]], str, str]]:
-        # 1. Utilization CSVs in plots/<cluster>/
+        # 1. Utilization JSONs in plots/<cluster>/ emitted by SeriesAverageMeter (P1-12)
         if metric in {"memory_usage_percent", "busy_time_percent", "mfu"}:
-            csv_metric = "memory_usage" if metric == "memory_usage_percent" else metric
-            plots_dir = run.path / "plots"
+            json_metric = "memory_usage" if metric == "memory_usage_percent" else metric
+            plots_dir = self._safe_dir(run.path / "plots")
             out: list[tuple[dict[str, str], list[tuple[float, float]], str, str]] = []
-            if plots_dir.is_dir():
-                for fp in sorted(plots_dir.rglob("*.csv")):
+            if plots_dir is not None:
+                for fp in sorted(plots_dir.rglob("*.json")):
                     m = _UTIL_FILE_RE.match(fp.name)
-                    if not m or m.group("metric") != csv_metric:
+                    if not m or m.group("metric") != json_metric:
+                        continue
+                    safe_fp = self._safe_file(fp)
+                    if safe_fp is None:
+                        continue
+                    data = _read_json_dict(safe_fp)
+                    pts = _extract_util_series_points(data)
+                    if not pts:
+                        # Summary-only SeriesAverageMeter JSON (e.g. busy_time_percent / mfu)
                         continue
                     role = fp.parent.name.upper()
-                    try:
-                        df = pd.read_csv(fp)
-                    except Exception:
-                        continue
-                    if df.shape[1] < 2:
-                        continue
-                    xs = pd.to_numeric(df.iloc[:, 0], errors="coerce")
-                    ys = pd.to_numeric(df.iloc[:, 1], errors="coerce")
-                    valid = ~(xs.isna() | ys.isna())
-                    pts = list(zip(xs[valid].tolist(), ys[valid].tolist()))
-                    lane = f"local_{m.group('local')}" if m.group("local") is not None else "full_stage_world"
+                    lane = (
+                        f"local_{m.group('local')}"
+                        if m.group("local") is not None
+                        else "full_stage_world"
+                    )
                     labels = {
                         "run_id": run.run_id,
                         "model": run.summary["model"],
@@ -542,11 +741,11 @@ class RunIndexer:
                     out.append((labels, pts, "sim_time_s", unit))
             return out
 
-        # 2. Request-level index series
+        # 2. Request-level index series (run-scoped; never fabricate topology labels, P1-13)
         if metric in {"request_ttft_ms", "request_tpot_ms"}:
             col = "ttft" if metric == "request_ttft_ms" else "tpot"
-            csv_path = run.path / "request_metrics.csv"
-            if not csv_path.is_file():
+            csv_path = self._safe_file(run.path / "request_metrics.csv")
+            if csv_path is None:
                 return []
             try:
                 df = pd.read_csv(csv_path)
@@ -554,58 +753,64 @@ class RunIndexer:
                 return []
             if col not in df.columns:
                 return []
-            ys = pd.to_numeric(df[col], errors="coerce").dropna()
-            pts = [(float(i), float(v)) for i, v in enumerate(ys.tolist())]
+            raw_ys = pd.to_numeric(df[col], errors="coerce").to_numpy(dtype=np.float64)
+            finite_ys = raw_ys[np.isfinite(raw_ys)]
+            if finite_ys.size == 0:
+                return []
+            pts = [(float(i), float(v)) for i, v in enumerate(finite_ys.tolist())]
             labels = {
                 "run_id": run.run_id,
                 "model": run.summary["model"],
                 "sys_arch": run.summary["sys_arch"],
-                "cluster_role": run.summary["cluster_roles"][0] if run.summary["cluster_roles"] else "MONOLITHIC",
-                "replica_id": "0",
-                "stage_id": "0",
+                "scope": "run",
             }
             return [(labels, pts, "request_index", "ms")]
 
         # 3. Stage batch ledger (preferred default time series)
-        ledger_path = run.path / "frontier_stage_batch_ledger.jsonl"
-        if ledger_path.is_file():
+        ledger_path = self._safe_file(run.path / "frontier_stage_batch_ledger.jsonl")
+        if ledger_path is not None:
             grouped: dict[tuple[str, str, str, str, str], list[tuple[float, float]]] = {}
-            with ledger_path.open("r", encoding="utf-8") as fh:
-                for line in fh:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        rec = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    role = str(rec.get("cluster_type") or "MONOLITHIC")
-                    rep = str(rec.get("replica_id", 0))
-                    stg = str(rec.get("stage_id", 0))
-                    lane = str(rec.get("replica_local_id", 0))
-                    scope = str(rec.get("execution_scope") or "")
-                    ts = _safe_float(rec.get("stage_start_ts"))
-                    if ts is None:
-                        continue
+            try:
+                with ledger_path.open("r", encoding="utf-8") as fh:
+                    for line in fh:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        try:
+                            rec = json.loads(line)
+                        except json.JSONDecodeError:
+                            continue
+                        if not isinstance(rec, dict):
+                            continue
+                        role = str(rec.get("cluster_type") or "MONOLITHIC")
+                        rep = str(rec.get("replica_id", 0))
+                        stg = str(rec.get("stage_id", 0))
+                        lane = str(rec.get("replica_local_id", 0))
+                        scope = str(rec.get("execution_scope") or "")
+                        ts = _safe_float(rec.get("stage_start_ts"))
+                        if ts is None:
+                            continue
 
-                    val: float | None = None
-                    if metric == "batch_tokens":
-                        val = float(sum(rec.get("request_num_tokens") or []))
-                    elif metric == "batch_prefill_tokens":
-                        val = float(sum(rec.get("request_num_prefill_tokens") or []))
-                    elif metric == "batch_decode_tokens":
-                        tot = sum(rec.get("request_num_tokens") or [])
-                        pre = sum(rec.get("request_num_prefill_tokens") or [])
-                        val = float(max(tot - pre, 0))
-                    elif metric == "batch_size":
-                        val = float(len(rec.get("request_ids") or []))
-                    elif metric == "stage_execution_time_ms":
-                        val = _safe_float((rec.get("execution_time") or {}).get("total_time_ms"))
-                    elif metric == "stage_model_time_ms":
-                        val = _safe_float((rec.get("execution_time") or {}).get("model_time_ms"))
+                        val: float | None = None
+                        if metric == "batch_tokens":
+                            val = _safe_float(sum(rec.get("request_num_tokens") or []))
+                        elif metric == "batch_prefill_tokens":
+                            val = _safe_float(sum(rec.get("request_num_prefill_tokens") or []))
+                        elif metric == "batch_decode_tokens":
+                            tot = sum(rec.get("request_num_tokens") or [])
+                            pre = sum(rec.get("request_num_prefill_tokens") or [])
+                            val = _safe_float(max(tot - pre, 0))
+                        elif metric == "batch_size":
+                            val = float(len(rec.get("request_ids") or []))
+                        elif metric == "stage_execution_time_ms":
+                            val = _safe_float(_as_dict(rec.get("execution_time")).get("total_time_ms"))
+                        elif metric == "stage_model_time_ms":
+                            val = _safe_float(_as_dict(rec.get("execution_time")).get("model_time_ms"))
 
-                    if val is not None:
-                        grouped.setdefault((role, rep, stg, lane, scope), []).append((ts, val))
+                        if val is not None:
+                            grouped.setdefault((role, rep, stg, lane, scope), []).append((ts, val))
+            except OSError:
+                grouped = {}
 
             if grouped:
                 unit = "ms" if metric.endswith("_ms") else ("reqs" if metric == "batch_size" else "tokens")
@@ -644,19 +849,25 @@ class RunIndexer:
                 m = _BATCH_CSV_RE.match(fp.name)
                 if not m:
                     continue
+                safe_fp = self._safe_file(fp)
+                if safe_fp is None:
+                    continue
                 role = m.group("role").upper()
                 try:
-                    df = pd.read_csv(fp)
+                    df = pd.read_csv(safe_fp)
                 except (pd.errors.EmptyDataError, pd.errors.ParserError, OSError, ValueError):
                     continue
                 if col_name not in df.columns:
                     continue
-                ys = pd.to_numeric(df[col_name], errors="coerce").dropna()
+                raw_ys = pd.to_numeric(df[col_name], errors="coerce").to_numpy(dtype=np.float64)
+                finite_ys = raw_ys[np.isfinite(raw_ys)]
+                if finite_ys.size == 0:
+                    continue
                 # batch_execution_time is recorded in seconds (TIME_STR = "Time (sec)");
                 # stage_execution_time_ms is milliseconds.
                 if col_name == "batch_execution_time":
-                    ys = ys * 1000.0
-                pts = [(float(i), float(v)) for i, v in enumerate(ys.tolist())]
+                    finite_ys = finite_ys * 1000.0
+                pts = [(float(i), float(v)) for i, v in enumerate(finite_ys.tolist())]
                 out_batch.append(
                     (
                         {
@@ -704,18 +915,23 @@ class RunIndexer:
             y_val = s.get(y_key)
             tok_per_gpu = s.get("tokens_per_second_per_gpu")
             tok_s = s.get("tokens_per_second")
+            total_gpus = s.get("total_gpus")
             if y_val is None or tok_s is None or tok_s <= 0:
                 continue
 
             if x_metric == "cost_per_million_tokens":
+                if total_gpus is None or total_gpus <= 0:
+                    continue
                 # USD per 1M tokens = (total_gpus * gpu_hour_cost / 3600) / tok_s * 1e6
-                x_val = (s["total_gpus"] * gpu_hour_cost / 3600.0) / tok_s * 1_000_000.0
+                x_val = (total_gpus * gpu_hour_cost / 3600.0) / tok_s * 1_000_000.0
                 higher_x_better = False
             elif x_metric == "tokens_per_second":
                 x_val = tok_s
                 higher_x_better = True
             else:
-                x_val = tok_per_gpu if tok_per_gpu is not None else tok_s
+                if tok_per_gpu is None:
+                    continue
+                x_val = tok_per_gpu
                 higher_x_better = True
 
             points.append(
@@ -723,7 +939,7 @@ class RunIndexer:
                     "run_id": s["run_id"],
                     "model": s["model"],
                     "sys_arch": s["sys_arch"],
-                    "total_gpus": s["total_gpus"],
+                    "total_gpus": total_gpus,
                     "x": round(float(x_val), 4),
                     "y": round(float(y_val), 4),
                     "higher_x_better": higher_x_better,
@@ -790,28 +1006,15 @@ class RunIndexer:
 
     def resolve_trace_path(self, run_id: str) -> Path | None:
         run = self._get(run_id)
-        trace = (run.path / "chrome_trace.json").resolve()
-        if not trace.is_file():
-            return None
-        try:
-            trace.relative_to(self.outputs_dir)
-        except ValueError:
-            return None
-        return trace
+        return self._safe_file(run.path / "chrome_trace.json")
 
     def resolve_requests_csv_path(self, run_id: str) -> Path | None:
         run = self._get(run_id)
-        csv_path = (run.path / "request_metrics.csv").resolve()
-        if not csv_path.is_file():
-            return None
-        try:
-            csv_path.relative_to(self.outputs_dir)
-        except ValueError:
-            return None
-        return csv_path
+        return self._safe_file(run.path / "request_metrics.csv")
 
     def resolve_run_dir(self, run_id: str) -> Path:
         run = self._get(run_id)
-        resolved = run.path.resolve()
-        resolved.relative_to(self.outputs_dir)
+        resolved = self._safe_dir(run.path)
+        if resolved is None:
+            raise KeyError(f"Run directory escapes outputs_dir: {run_id}")
         return resolved

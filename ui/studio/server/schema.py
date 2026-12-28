@@ -27,7 +27,7 @@ def _json_safe_default(val: Any) -> Any:
     return str(val)
 
 
-def _describe_type(annotation: Any) -> tuple[str, list[Any] | None]:
+def _describe_type(annotation: Any) -> tuple[str, list[Any] | None, str | None]:
     origin = get_origin(annotation)
     args = get_args(annotation)
 
@@ -35,30 +35,34 @@ def _describe_type(annotation: Any) -> tuple[str, list[Any] | None]:
         non_none = [a for a in args if a is not type(None)]
         if len(non_none) == 1:
             return _describe_type(non_none[0])
-        return "string", None
+        return "string", None, None
 
     if origin is Literal:
-        return "string", list(args)
+        return "string", list(args), None
 
     if origin in (list, tuple, set):
-        return "array", None
+        item_type = None
+        if args:
+            inner_type, _, _ = _describe_type(args[0])
+            item_type = inner_type
+        return "array", None, item_type
 
     if origin is dict:
-        return "object", None
+        return "object", None, None
 
     if annotation is bool or annotation == "bool":
-        return "boolean", None
+        return "boolean", None, None
     if annotation is int or annotation == "int":
-        return "integer", None
+        return "integer", None, None
     if annotation is float or annotation == "float":
-        return "number", None
+        return "number", None, None
     if annotation is str or annotation == "str":
-        return "string", None
+        return "string", None, None
 
     if isinstance(annotation, type) and issubclass(annotation, Enum):
-        return "string", [e.value for e in annotation]
+        return "string", [e.value for e in annotation], None
 
-    return "string", None
+    return "string", None, None
 
 
 def _humanize(name: str) -> str:
@@ -69,8 +73,17 @@ def _humanize(name: str) -> str:
 def get_studio_schema() -> dict[str, Any]:
     """Reflect all flat_dataclass fields from SimulationConfig and attach ui_hints groups."""
     from frontier.config import SimulationConfig
-    from frontier.types import ClusterSchedulerType
     from frontier.config.flat_dataclass import create_flat_dataclass
+    from frontier.config.vllm_versions import setting_values
+    from frontier.types import CCBackendType, ClusterSchedulerType, DeviceSKUType
+
+    cc_backend_choices = [
+        backend.name.lower()
+        for backend in CCBackendType
+        if backend is not CCBackendType.AICONFIGURATOR
+    ]
+    device_sku_choices = [sku.name.lower() for sku in DeviceSKUType]
+    decode_cuda_graph_choices = list(setting_values("decode_cuda_graph_mode"))
 
     hints = yaml.safe_load(_HINTS_PATH.read_text(encoding="utf-8")) or {}
     groups = hints.get("groups") or []
@@ -95,7 +108,7 @@ def get_studio_schema() -> dict[str, Any]:
         else:
             default_val = None
 
-        json_type, choices = _describe_type(f.type)
+        json_type, choices, item_type = _describe_type(f.type)
         # Infer boolean/number from default value when PEP 563 left string annotations
         if json_type == "string" and isinstance(default_val, bool):
             json_type = "boolean"
@@ -115,10 +128,16 @@ def get_studio_schema() -> dict[str, Any]:
             ov = {**base, "label": f"{role_label} {label}"}
         if f.name == "cluster_scheduler_config_type":
             choices = [scheduler.name.lower() for scheduler in ClusterSchedulerType]
+        elif f.name == "cc_backend_config_type" or f.name.endswith("_cc_backend_config_type"):
+            choices = list(cc_backend_choices)
+        elif f.name == "replica_config_device" or f.name.endswith("_replica_config_device"):
+            choices = list(device_sku_choices)
+        elif f.name == "decode_cuda_graph_mode":
+            choices = list(decode_cuda_graph_choices)
         if ov.get("choices"):
             choices = list(ov["choices"])
 
-        field_map[f.name] = {
+        entry: dict[str, Any] = {
             "name": f.name,
             "label": ov.get("label") or _humanize(f.name),
             "cli_flag": f"--{f.name}",
@@ -128,6 +147,9 @@ def get_studio_schema() -> dict[str, Any]:
             "group": core_field_to_group.get(f.name, "advanced"),
             "is_core": f.name in core_field_to_group,
         }
+        if item_type is not None:
+            entry["item_type"] = item_type
+        field_map[f.name] = entry
 
     return {
         "total_fields": len(field_map),

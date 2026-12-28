@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import math
+import os
+import re
 import shlex
 from pathlib import Path
 from typing import Any
@@ -17,6 +20,7 @@ from frontier.config.release_guards import (
 )
 from frontier.config.vllm_versions import (
     DEFAULT_VLLM_VERSION,
+    UNSET,
     get_vllm_simulator_spec,
 )
 from frontier.execution_time_predictor.measurement_input_paths import (
@@ -24,7 +28,8 @@ from frontier.execution_time_predictor.measurement_input_paths import (
     substitute_input_path,
 )
 from frontier.types import ClusterType, MeasurementType
-from frontier.utils.output_paths import validate_run_id
+from frontier.utils.output_paths import validate_output_filename, validate_run_id
+from ui.studio.server.path_safety import resolve_contained_path
 from ui.studio.server.presets import build_cli_args
 from ui.studio.server.schema import get_studio_schema
 
@@ -80,9 +85,72 @@ _PREDICTOR_PATH_ATTRS = (
     "send_recv_input_file",
 )
 
+FORBIDDEN_OVERRIDE_FIELDS: frozenset[str] = frozenset(
+    {
+        "sequential_checkpoint_raw_snapshot_path",
+        "sequential_checkpoint_expected_session_ids_file",
+        "cluster_event_log_dir",
+        "metrics_config_cache_dir",
+        "collective_sim_cc_backend_config_runner_out_dir",
+        "collective_sim_cc_backend_config_runner_build",
+    }
+)
+
+_FORBIDDEN_OVERRIDE_SUFFIXES = (
+    "_cache_dir",
+    "_repo_root",
+    "_runner_out_dir",
+    "_runner_build",
+    "_binary_path",
+    "_script_path",
+    "_executable",
+    "_binary",
+)
+
+_OUTPUT_FILENAME_FIELDS: frozenset[str] = frozenset(
+    {
+        "performance_profiling_output_file",
+        "metrics_config_trace_output_file",
+        "metrics_config_metrics_ground_truth_trace_file",
+    }
+)
+
+_INPUT_PATH_SUFFIXES = (
+    "_input_file",
+    "_trace_file",
+    "_profile_file",
+    "_calibration_file",
+    "_config_file",
+    "_profiling_data_dir",
+    "_summary_csv_path",
+    "_trace_path",
+    "_snapshot_path",
+    "_report_path",
+    "_runtime_path",
+    "_output_dir",
+)
+
+_TEMPLATE_VAR_RE = re.compile(r"\{[A-Za-z0-9_]+\}")
+
+
+def is_forbidden_override_field(key: str) -> bool:
+    """Return True if ``key`` is a server-managed write/cache/build/checkpoint field."""
+    return key in FORBIDDEN_OVERRIDE_FIELDS or key.endswith(_FORBIDDEN_OVERRIDE_SUFFIXES)
+
+
+def is_input_path_field(key: str) -> bool:
+    """Return True if ``key`` carries a filesystem path that must stay under ``repo_root``."""
+    if is_forbidden_override_field(key) or key in _OUTPUT_FILENAME_FIELDS:
+        return False
+    return key.endswith(_INPUT_PATH_SUFFIXES)
+
+
+def _is_flag_like_string(val: Any) -> bool:
+    return isinstance(val, str) and val.lstrip().startswith("-")
+
 
 def _as_bool(val: Any, default: bool = False) -> bool:
-    if val is None:
+    if val is None or val == "":
         return default
     if isinstance(val, bool):
         return val
@@ -92,7 +160,7 @@ def _as_bool(val: Any, default: bool = False) -> bool:
 
 
 def _as_int(val: Any, default: int) -> int:
-    if val is None or val == "":
+    if val is None or val == "" or isinstance(val, bool):
         return default
     try:
         return int(val)
@@ -103,7 +171,7 @@ def _as_int(val: Any, default: int) -> int:
 def _first_nonempty(params: dict[str, Any], keys: tuple[str, ...]) -> str:
     for key in keys:
         raw = params.get(key)
-        if raw is None:
+        if raw is None or isinstance(raw, (list, tuple, dict, bool)):
             continue
         text = str(raw).strip()
         if text:
@@ -111,14 +179,21 @@ def _first_nonempty(params: dict[str, Any], keys: tuple[str, ...]) -> str:
     return ""
 
 
-def _resolve_repo_path(raw_path: str, repo_root: Path) -> tuple[Path, str]:
-    p = Path(raw_path)
-    resolved = p if p.is_absolute() else (repo_root / p).resolve()
-    try:
-        display = str(resolved.relative_to(repo_root.resolve()))
-    except ValueError:
-        display = str(p)
-    return resolved, display
+def _resolve_repo_path_contained(raw_path: str, repo_root: Path) -> tuple[Path, str]:
+    """Resolve ``raw_path`` strictly inside ``repo_root`` without probing outside it."""
+    resolved = resolve_contained_path(raw_path, repo_root)
+    rel = str(resolved.relative_to(repo_root.resolve()))
+    return resolved, rel
+
+
+def _validate_template_path_contained(raw_path: str, repo_root: Path) -> tuple[Path, str]:
+    """Validate a raw path or template path (e.g. ``{VLLM_VERSION}``) stays in ``repo_root``."""
+    if "\x00" in raw_path:
+        raise ValueError("Path contains NUL byte.")
+    substituted = _TEMPLATE_VAR_RE.sub("placeholder", raw_path.strip())
+    if any(part == ".." for part in Path(substituted).parts):
+        raise ValueError("Path traversal ('..') is not allowed.")
+    return _resolve_repo_path_contained(substituted, repo_root)
 
 
 def _is_moe_model(model_name: str, experts: str = "") -> bool:
@@ -138,33 +213,105 @@ def _is_moe_model(model_name: str, experts: str = "") -> bool:
 def effective_predictor(params: dict[str, Any]) -> str:
     """Resolve the actual predictor after applying the selected algorithm's dummy flag."""
     key = "execution_time_predictor_config_type"
-    name = str(params.get(key) or get_studio_schema()["fields"][key]["default"]).strip().lower()
+    raw = params.get(key)
+    default_name = get_studio_schema()["fields"][key]["default"]
+    name = (
+        str(raw).strip().lower()
+        if isinstance(raw, str) and raw.strip()
+        else str(default_name).strip().lower()
+    )
     dummy_key = f"{name}_execution_time_predictor_config_enable_dummy_mode"
     if name != "roofline" and _as_bool(params.get(dummy_key)):
         return "dummy"
     return name
 
 
-def _check_profiling_files(
+def _get_model_architecture_profile_id(model_name: str) -> str | None:
+    if not model_name:
+        return None
+    try:
+        from frontier.config.model_config import BaseModelConfig
+
+        cfg = BaseModelConfig.create_from_name(model_name)
+        return cfg.get_model_architecture_profile().profile_id
+    except Exception:
+        return None
+
+
+def _check_profiling_and_cc_preflight(
     params: dict[str, Any],
     repo_root: Path,
     *,
     vllm_spec: Any = None,
-) -> list[dict[str, Any]]:
+    resolved_cuda_graph_mode: str = "none",
+) -> tuple[list[dict[str, Any]], list[dict[str, str]], list[dict[str, str]]]:
+    """Run compute profiling checks and CC backend preflight independently."""
     predictor_type = effective_predictor(params)
-
-    sys_arch = str(params.get("sys_arch") or "co-location").strip().lower()
+    raw_arch = params.get("sys_arch")
+    sys_arch = (
+        raw_arch.strip().lower()
+        if isinstance(raw_arch, str) and raw_arch.strip()
+        else "co-location"
+    )
     roles = _ACTIVE_ROLES_BY_ARCH.get(sys_arch, _ACTIVE_ROLES_BY_ARCH["co-location"])
 
     def replica_field(role: str | None, name: str, default: str = "") -> str:
         prefixes = (
-            _PD_AF_REPLICA_PREFIXES if role is None
+            _PD_AF_REPLICA_PREFIXES
+            if role is None
             else (f"cluster_config_{role}_replica_config_", "replica_config_")
         )
         return _first_nonempty(params, tuple(p + name for p in prefixes)) or default
 
+    checks: list[dict[str, Any]] = []
+    extra_errors: list[dict[str, str]] = []
+    extra_warnings: list[dict[str, str]] = []
+    seen_checks: set[tuple[str, str]] = set()
+    seen_warn_codes: set[tuple[str, str]] = set()
+    seen_err_keys: set[tuple[str, str, str]] = set()
+
+    def _add_error(code: str, field: str, message: str) -> None:
+        key = (code, field, message)
+        if key not in seen_err_keys:
+            seen_err_keys.add(key)
+            extra_errors.append({"code": code, "field": field, "message": message})
+
+    def _add_warning(code: str, field: str, message: str) -> None:
+        key = (code, field)
+        if key not in seen_warn_codes:
+            seen_warn_codes.add(key)
+            extra_warnings.append({"code": code, "field": field, "message": message})
+
+    def _add_file_check(kind: str, raw_path: str, label: str, field: str) -> bool:
+        if not raw_path:
+            return True
+        try:
+            resolved, display = _resolve_repo_path_contained(raw_path, repo_root)
+        except ValueError as exc:
+            _add_error("PATH_OUTSIDE_REPO", field, f"{label}: {exc}")
+            return False
+        check_key = (kind, display)
+        if check_key in seen_checks:
+            return True
+        seen_checks.add(check_key)
+        try:
+            exists = resolved.is_file()
+        except OSError as exc:
+            _add_error("INVALID_PATH", field, f"{label}: {exc.strerror or exc}")
+            return False
+        version_suffix = f" ({vllm_spec.label})" if vllm_spec is not None else ""
+        checks.append(
+            {
+                "kind": kind,
+                "path": display,
+                "exists": exists,
+                "note": f"Found {label}{version_suffix}" if exists else f"Missing {label}{version_suffix}",
+            }
+        )
+        return exists
+
+    # --- Compute predictor checks ---
     if predictor_type == "roofline":
-        checks = []
         devices = {replica_field(role, "device", _DEFAULT_DEVICE).lower() for role, _ in roles}
         for device in sorted(devices):
             try:
@@ -172,49 +319,78 @@ def _check_profiling_files(
                 available = bool(sku.peak_arithmetic_tflops and sku.memory_bandwidth_gb_per_s)
             except ValueError:
                 available = False
-            checks.append({
-                "kind": "roofline",
-                "path": f"{device} device peak rates",
-                "exists": available,
-                "note": (
-                    "Roofline uses device peak rates without compute profiling tables."
-                    if available else f"Roofline needs peak compute rates and memory bandwidth for {device}."
-                ),
-            })
-        return checks
-
-    if predictor_type == "dummy":
-        return [
+            checks.append(
+                {
+                    "kind": "roofline",
+                    "path": f"{device} device peak rates",
+                    "exists": available,
+                    "note": (
+                        "Roofline uses device peak rates without compute profiling tables."
+                        if available
+                        else f"Roofline needs peak compute rates and memory bandwidth for {device}."
+                    ),
+                }
+            )
+    elif predictor_type == "dummy":
+        checks.append(
             {
                 "kind": "dummy_mode",
                 "path": "dummy execution-time predictor",
                 "exists": True,
                 "note": "Dummy execution-time mode active; measured profiling CSVs are not required.",
             }
-        ]
+        )
+    elif vllm_spec is not None:
+        prefix = f"{predictor_type}_execution_time_predictor_config_"
+        pred_kwargs: dict[str, Any] = {}
+        for attr in _PREDICTOR_PATH_ATTRS:
+            val = params.get(f"{prefix}{attr}")
+            if isinstance(val, str) and val.strip():
+                pred_kwargs[attr] = val.strip()
+        pred_cfg = TrainedPredictorConfig(**pred_kwargs)
 
-    if vllm_spec is None:
-        return []
+        use_kernel_only = (
+            _as_bool(params.get("use_cuda_graph"), default=False)
+            or resolved_cuda_graph_mode != "none"
+        )
+        measurement_types = (
+            (MeasurementType.CUDA_EVENT, MeasurementType.KERNEL_ONLY)
+            if use_kernel_only
+            else (MeasurementType.CUDA_EVENT,)
+        )
 
-    prefix = f"{predictor_type}_execution_time_predictor_config_"
-    pred_kwargs: dict[str, Any] = {}
-    for attr in _PREDICTOR_PATH_ATTRS:
-        val = params.get(f"{prefix}{attr}")
-        if val is not None and str(val).strip():
-            pred_kwargs[attr] = str(val).strip()
-    pred_cfg = TrainedPredictorConfig(**pred_kwargs)
+        for role, cluster_type in roles:
+            model = replica_field(role, "model_name", _DEFAULT_MODEL_NAME)
+            role_args = dict(
+                device=replica_field(role, "device", _DEFAULT_DEVICE).lower(),
+                model=model,
+                network_device=replica_field(role, "network_device", _DEFAULT_NETWORK_DEVICE).lower(),
+                cluster_type=cluster_type,
+                vllm_spec=vllm_spec,
+            )
+            is_moe = cluster_type != ClusterType.DECODE_ATTN and _is_moe_model(
+                model, replica_field(role, "total_expert_num")
+            )
+            field_ref = (
+                f"cluster_config_{role}_replica_config_model_name"
+                if role
+                else "replica_config_model_name"
+            )
+            for mt in measurement_types:
+                paths = resolve_measurement_input_paths(pred_cfg, mt, **role_args)
+                suffix_label = mt.value.lower()
+                _add_file_check("compute", paths.compute, f"compute linear_op table [{suffix_label}]", field_ref)
+                if cluster_type != ClusterType.DECODE_FFN:
+                    _add_file_check("compute", paths.attention, f"compute attention table [{suffix_label}]", field_ref)
+                if is_moe:
+                    _add_file_check("compute", paths.moe, f"compute MoE table [{suffix_label}]", field_ref)
 
-    use_kernel_only = (
-        _as_bool(params.get("use_cuda_graph"), default=False)
-        or str(params.get("decode_cuda_graph_mode") or "none").strip().lower() != "none"
+    # --- Communication backend preflight (runs independently of dummy/roofline compute mode) ---
+    default_network_dir = (
+        f"{vllm_spec.profiling_data_root}/network"
+        if vllm_spec is not None
+        else "data/profiling/vllm/v0.10.2/network"
     )
-    measurement_types = (
-        (MeasurementType.CUDA_EVENT, MeasurementType.KERNEL_ONLY)
-        if use_kernel_only
-        else (MeasurementType.CUDA_EVENT,)
-    )
-
-    default_network_dir = f"{vllm_spec.profiling_data_root}/network"
     vidur_dir = _first_nonempty(params, ("vidur_cc_backend_config_profiling_data_dir",))
     vidur_all_reduce = _first_nonempty(params, ("vidur_cc_backend_config_all_reduce_input_file",))
     vidur_send_recv = _first_nonempty(params, ("vidur_cc_backend_config_send_recv_input_file",))
@@ -226,81 +402,142 @@ def _check_profiling_files(
         _first_nonempty(params, ("measured_cc_backend_config_summary_csv_path",))
         or "{profiling_data_dir}/{NETWORK_DEVICE}/summary.csv"
     )
-
-    checks: list[dict[str, Any]] = []
-    seen_checks: set[tuple[str, str]] = set()
-
-    def _add_check(kind: str, raw_path: str, label: str) -> None:
-        if not raw_path:
-            return
-        resolved, display = _resolve_repo_path(raw_path, repo_root)
-        check_key = (kind, display)
-        if check_key in seen_checks:
-            return
-        seen_checks.add(check_key)
-        exists = resolved.is_file()
-        checks.append(
-            {
-                "kind": kind,
-                "path": display,
-                "exists": exists,
-                "note": f"Found {label} ({vllm_spec.label})" if exists else f"Missing {label} ({vllm_spec.label})",
-            }
-        )
+    default_cc_backend = str(
+        get_studio_schema()["fields"]["cc_backend_config_type"]["default"] or "astra_sim_analytical"
+    ).strip().lower()
 
     for role, cluster_type in roles:
         if role is None:
             cc_keys = ("cc_backend_config_type", "cluster_config_cc_backend_config_type")
+            cc_field = "cc_backend_config_type"
         else:
             cc_keys = (
                 f"cluster_config_{role}_cc_backend_config_type",
                 "cc_backend_config_type",
                 "cluster_config_cc_backend_config_type",
             )
-
-        model = replica_field(role, "model_name", _DEFAULT_MODEL_NAME)
-        role_args = dict(
-            device=replica_field(role, "device", _DEFAULT_DEVICE).lower(),
-            model=model,
-            network_device=replica_field(role, "network_device", _DEFAULT_NETWORK_DEVICE).lower(),
-            cluster_type=cluster_type,
-            vllm_spec=vllm_spec,
-        )
-        is_moe = cluster_type != ClusterType.DECODE_ATTN and _is_moe_model(
-            model, replica_field(role, "total_expert_num")
-        )
-        for mt in measurement_types:
-            paths = resolve_measurement_input_paths(pred_cfg, mt, **role_args)
-            suffix_label = mt.value.lower()
-            _add_check("compute", paths.compute, f"compute linear_op table [{suffix_label}]")
-            if cluster_type != ClusterType.DECODE_FFN:
-                _add_check("compute", paths.attention, f"compute attention table [{suffix_label}]")
-            if is_moe:
-                _add_check("compute", paths.moe, f"compute MoE table [{suffix_label}]")
-
-        def cc_path(template: str, directory: str) -> str:
-            return substitute_input_path(
-                template.replace("{profiling_data_dir}", directory), **role_args
+            cc_field = (
+                f"cluster_config_{role}_cc_backend_config_type"
+                if _first_nonempty(params, (f"cluster_config_{role}_cc_backend_config_type",))
+                else "cc_backend_config_type"
             )
 
-        cc_backend = _first_nonempty(params, cc_keys).lower()
-        if cc_backend == "vidur":
-            net = resolve_measurement_input_paths(pred_cfg, MeasurementType.CUDA_EVENT, **role_args)
-            for op, template, configured in (
-                ("all_reduce", vidur_all_reduce, net.all_reduce),
-                ("send_recv", vidur_send_recv, net.send_recv),
-            ):
-                path = configured
-                if vidur_dir or template:
-                    path = cc_path(
-                        template or f"{{profiling_data_dir}}/{{NETWORK_DEVICE}}/{op}.csv",
-                        vidur_dir or default_network_dir,
-                    )
-                _add_check("network", path, f"network {op} table")
-        elif cc_backend == "measured":
-            _add_check("network", cc_path(measured_summary, measured_dir), "measured collective summary table")
+        cc_backend = (_first_nonempty(params, cc_keys) or default_cc_backend).lower()
+        device = replica_field(role, "device", _DEFAULT_DEVICE).lower()
+        network_device = replica_field(role, "network_device", _DEFAULT_NETWORK_DEVICE).lower()
+        model = replica_field(role, "model_name", _DEFAULT_MODEL_NAME)
+        role_label = role or "co-location"
 
-    return checks
+        if cc_backend == "collective_sim":
+            htsim_rel = "frontier/cc_backend/backends/collective-sim/sim/datacenter/htsim_ndp"
+            htsim_exists = _add_file_check(
+                "network", htsim_rel, "collective_sim htsim_ndp binary", cc_field
+            )
+            if not htsim_exists:
+                _add_warning(
+                    "COLLECTIVE_SIM_BINARY_MISSING",
+                    cc_field,
+                    "collective_sim selected but htsim_ndp binary is not built locally.",
+                )
+        elif cc_backend == "simai":
+            if device != "h800" or network_device != "h800_dgx":
+                _add_error(
+                    "SIMAI_HARDWARE_UNSUPPORTED",
+                    cc_field,
+                    f"SimAI ({role_label}) requires device='h800' and network_device='h800_dgx' "
+                    f"(got device={device!r}, network_device={network_device!r}).",
+                )
+            pp = _as_int(replica_field(role, "num_pipeline_stages"), 1)
+            attn_tp = _as_int(replica_field(role, "attn_tensor_parallel_size"), 1)
+            attn_dp = _as_int(replica_field(role, "attn_dp"), 1)
+            moe_tp = _as_int(replica_field(role, "moe_tensor_parallel_size"), 1)
+            moe_ep = _as_int(replica_field(role, "moe_expert_parallel_size"), 1)
+            per_replica_gpus = pp * (
+                moe_tp * moe_ep if cluster_type == ClusterType.DECODE_FFN else max(attn_tp * attn_dp, moe_tp * moe_ep)
+            )
+            if per_replica_gpus > 8:
+                _add_error(
+                    "SIMAI_HARDWARE_UNSUPPORTED",
+                    cc_field,
+                    f"SimAI ({role_label}) requires at most 8 GPUs per replica (single H800 node), "
+                    f"got {per_replica_gpus}.",
+                )
+            simai_rel = "frontier/cc_backend/backends/simai/bin/SimAI_simulator"
+            simai_bin = repo_root / simai_rel
+            simai_ok = False
+            try:
+                resolved_simai, display_simai = _resolve_repo_path_contained(simai_rel, repo_root)
+                simai_ok = resolved_simai.is_file() and os.access(resolved_simai, os.X_OK)
+                check_key = ("network", display_simai)
+                if check_key not in seen_checks:
+                    seen_checks.add(check_key)
+                    checks.append(
+                        {
+                            "kind": "network",
+                            "path": display_simai,
+                            "exists": simai_ok,
+                            "note": (
+                                "Found executable SimAI_simulator binary"
+                                if simai_ok
+                                else "Missing executable SimAI_simulator binary (build frontier/cc_backend/backends/simai)."
+                            ),
+                        }
+                    )
+            except (ValueError, OSError):
+                simai_ok = False
+            if not simai_ok:
+                _add_warning(
+                    "SIMAI_BINARY_MISSING",
+                    cc_field,
+                    f"simai selected for {role_label} but executable SimAI_simulator binary is missing at {simai_bin.relative_to(repo_root)}.",
+                )
+        elif cc_backend in {"vidur", "measured"} and vllm_spec is not None:
+            role_args = dict(
+                device=device,
+                model=model,
+                network_device=network_device,
+                cluster_type=cluster_type,
+                vllm_spec=vllm_spec,
+            )
+
+            def cc_path(template: str, directory: str) -> str:
+                return substitute_input_path(
+                    template.replace("{profiling_data_dir}", directory), **role_args
+                )
+
+            if cc_backend == "vidur":
+                pred_cfg = TrainedPredictorConfig()
+                net = resolve_measurement_input_paths(pred_cfg, MeasurementType.CUDA_EVENT, **role_args)
+                for op, template, configured in (
+                    ("all_reduce", vidur_all_reduce, net.all_reduce),
+                    ("send_recv", vidur_send_recv, net.send_recv),
+                ):
+                    path = configured
+                    if vidur_dir or template:
+                        path = cc_path(
+                            template or f"{{profiling_data_dir}}/{{NETWORK_DEVICE}}/{op}.csv",
+                            vidur_dir or default_network_dir,
+                        )
+                    if not _add_file_check("network", path, f"network {op} table", cc_field):
+                        _add_warning(
+                            "MISSING_NETWORK_PROFILES",
+                            cc_field,
+                            f"Missing vidur network {op} table for {role_label} ({network_device}).",
+                        )
+            elif cc_backend == "measured":
+                if not _add_file_check(
+                    "network",
+                    cc_path(measured_summary, measured_dir),
+                    "measured collective summary table",
+                    cc_field,
+                ):
+                    _add_warning(
+                        "MISSING_NETWORK_PROFILES",
+                        cc_field,
+                        f"Missing measured collective summary table for {role_label} ({network_device}).",
+                    )
+
+    return checks, extra_errors, extra_warnings
 
 
 def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
@@ -309,23 +546,296 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
     warnings: list[dict[str, str]] = []
     locks: dict[str, dict[str, Any]] = {}
 
-    sys_arch = str(params.get("sys_arch") or "co-location").strip()
-    parallel_clusters = _as_bool(params.get("enable_parallel_clusters"), default=False)
-    prefix_caching = _as_bool(
-        params.get("vllm_v1_scheduler_config_enable_prefix_caching"), default=False
+    schema_fields = get_studio_schema()["fields"]
+
+    # 0. Schema field existence, forbidden override checks, strict type/choice checks, and path containment
+    safe_params: dict[str, Any] = {}
+    for key in sorted(params.keys()):
+        val = params[key]
+        if key not in schema_fields:
+            errors.append(
+                {
+                    "code": "UNKNOWN_CONFIG_FIELD",
+                    "field": key,
+                    "message": f"Unknown Frontier configuration field: '{key}'.",
+                }
+            )
+            continue
+
+        meta = schema_fields[key]
+        field_type = meta.get("type")
+
+        # Forbidden server-managed write/cache/build/checkpoint/repo/binary fields (P0-1)
+        if is_forbidden_override_field(key):
+            if field_type == "boolean":
+                if val not in (None, "", False):
+                    errors.append(
+                        {
+                            "code": "FORBIDDEN_CONFIG_OVERRIDE",
+                            "field": key,
+                            "message": f"HTTP override of server-managed field '{key}' is not allowed.",
+                        }
+                    )
+                    continue
+            elif val not in (None, ""):
+                errors.append(
+                    {
+                        "code": "FORBIDDEN_CONFIG_OVERRIDE",
+                        "field": key,
+                        "message": f"HTTP override of server-managed field '{key}' is not allowed.",
+                    }
+                )
+                continue
+
+        if val is None or val == "":
+            continue
+
+        # Strict type validation (P0-2 & P1-9(g))
+        type_ok = True
+        if field_type == "boolean":
+            if not isinstance(val, bool):
+                type_ok = False
+                errors.append(
+                    {
+                        "code": "INVALID_CONFIG_TYPE",
+                        "field": key,
+                        "message": f"Field '{key}' expects a boolean, got {type(val).__name__}.",
+                    }
+                )
+        elif field_type == "integer":
+            if isinstance(val, bool) or not isinstance(val, int):
+                type_ok = False
+                errors.append(
+                    {
+                        "code": "INVALID_CONFIG_TYPE",
+                        "field": key,
+                        "message": f"Field '{key}' expects an integer, got {type(val).__name__}.",
+                    }
+                )
+        elif field_type == "number":
+            if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(val):
+                type_ok = False
+                errors.append(
+                    {
+                        "code": "INVALID_CONFIG_TYPE",
+                        "field": key,
+                        "message": f"Field '{key}' expects a finite number, got {val!r}.",
+                    }
+                )
+        elif field_type == "array":
+            if not isinstance(val, (list, tuple)):
+                type_ok = False
+                errors.append(
+                    {
+                        "code": "INVALID_CONFIG_TYPE",
+                        "field": key,
+                        "message": f"Field '{key}' expects an array, got {type(val).__name__}.",
+                    }
+                )
+            else:
+                item_type = meta.get("item_type")
+                for item in val:
+                    if isinstance(item, (list, tuple, dict)) or item is None:
+                        type_ok = False
+                        errors.append(
+                            {
+                                "code": "INVALID_CONFIG_VALUE",
+                                "field": key,
+                                "message": f"Field '{key}' contains invalid array item {item!r}.",
+                            }
+                        )
+                        break
+                    if item_type == "integer" and (isinstance(item, bool) or not isinstance(item, int)):
+                        type_ok = False
+                        errors.append(
+                            {
+                                "code": "INVALID_CONFIG_TYPE",
+                                "field": key,
+                                "message": f"Field '{key}' expects integer array items, got {item!r}.",
+                            }
+                        )
+                        break
+                    if item_type == "number" and (
+                        isinstance(item, bool) or not isinstance(item, (int, float)) or not math.isfinite(item)
+                    ):
+                        type_ok = False
+                        errors.append(
+                            {
+                                "code": "INVALID_CONFIG_TYPE",
+                                "field": key,
+                                "message": f"Field '{key}' expects finite numeric array items, got {item!r}.",
+                            }
+                        )
+                        break
+                    if _is_flag_like_string(item):
+                        type_ok = False
+                        errors.append(
+                            {
+                                "code": "INVALID_CONFIG_VALUE",
+                                "field": key,
+                                "message": f"Field '{key}' cannot contain flag-like operand {item!r}.",
+                            }
+                        )
+                        break
+        elif field_type == "object":
+            if not isinstance(val, dict):
+                type_ok = False
+                errors.append(
+                    {
+                        "code": "INVALID_CONFIG_TYPE",
+                        "field": key,
+                        "message": f"Field '{key}' expects a JSON object, got {type(val).__name__}.",
+                    }
+                )
+        else:
+            if not isinstance(val, str):
+                type_ok = False
+                errors.append(
+                    {
+                        "code": "INVALID_CONFIG_TYPE",
+                        "field": key,
+                        "message": f"Field '{key}' expects a string, got {type(val).__name__}.",
+                    }
+                )
+            elif _is_flag_like_string(val):
+                type_ok = False
+                errors.append(
+                    {
+                        "code": "INVALID_CONFIG_VALUE",
+                        "field": key,
+                        "message": f"Field '{key}' cannot start with '-' ({val!r}).",
+                    }
+                )
+
+        if not type_ok:
+            continue
+
+        # Choice validation (aiconfigurator gets its dedicated release guard below)
+        choices = meta.get("choices")
+        if choices:
+            is_aiconfig = key in _CC_BACKEND_KEYS and str(val).strip().lower() == "aiconfigurator"
+            if not is_aiconfig and str(val) not in {str(c) for c in choices}:
+                errors.append(
+                    {
+                        "code": "INVALID_CHOICE",
+                        "field": key,
+                        "message": f"Invalid value {val!r} for '{key}'; allowed: {list(choices)}.",
+                    }
+                )
+                continue
+
+        # Output filename validation (basename only)
+        if key in _OUTPUT_FILENAME_FIELDS and isinstance(val, str):
+            try:
+                validate_output_filename(val, key)
+            except ValueError as exc:
+                errors.append(
+                    {
+                        "code": "INVALID_OUTPUT_FILENAME",
+                        "field": key,
+                        "message": str(exc),
+                    }
+                )
+                continue
+
+        # Reject traversal or absolute path segments in model/device identifiers used in path templates
+        if (
+            key.endswith(("_model_name", "_device", "_network_device"))
+            and isinstance(val, str)
+            and val.strip()
+        ):
+            raw_id = val.strip()
+            if "\x00" in raw_id or raw_id.startswith(("/", "\\")) or ".." in Path(raw_id.replace("\\", "/")).parts:
+                errors.append(
+                    {
+                        "code": "PATH_OUTSIDE_REPO",
+                        "field": key,
+                        "message": f"Field '{key}' cannot contain path traversal or absolute paths.",
+                    }
+                )
+                continue
+
+        # Input path containment under repo_root (P0-1 & P1-1)
+        if is_input_path_field(key) and isinstance(val, str) and val.strip():
+            try:
+                _validate_template_path_contained(val, repo_root)
+            except ValueError as exc:
+                errors.append(
+                    {
+                        "code": "PATH_OUTSIDE_REPO",
+                        "field": key,
+                        "message": f"Field '{key}': {exc}",
+                    }
+                )
+                continue
+
+        safe_params[key] = val
+
+    raw_arch = safe_params.get("sys_arch")
+    sys_arch = raw_arch.strip() if isinstance(raw_arch, str) and raw_arch.strip() else "co-location"
+
+    # Frontier SimulationConfig defaults enable_parallel_clusters=True (P1-9(a))
+    parallel_clusters = _as_bool(safe_params.get("enable_parallel_clusters"), default=True)
+    vllm_v1_prefix_caching = _as_bool(
+        safe_params.get("vllm_v1_scheduler_config_enable_prefix_caching"), default=False
     )
+    sglang_prefix_caching = _as_bool(
+        safe_params.get("sglang_scheduler_config_enable_prefix_caching"), default=False
+    )
+    prefix_caching = vllm_v1_prefix_caching or sglang_prefix_caching
     chunked_prefill = _as_bool(
-        params.get("vllm_v1_scheduler_config_enable_chunked_prefill"), default=True
+        safe_params.get("vllm_v1_scheduler_config_enable_chunked_prefill"), default=True
     )
     long_prefill_threshold = _as_int(
-        params.get("vllm_v1_scheduler_config_long_prefill_token_threshold"), 0
+        safe_params.get("vllm_v1_scheduler_config_long_prefill_token_threshold"), 0
     )
-    spec_enabled = _as_bool(params.get("speculative_decoding_config_enabled"), default=False)
-    cuda_graph_mode = str(params.get("decode_cuda_graph_mode") or "none").strip().lower()
-    use_cuda_graph = _as_bool(params.get("use_cuda_graph"), default=False)
+    spec_enabled = _as_bool(safe_params.get("speculative_decoding_config_enabled"), default=False)
+    use_cuda_graph = _as_bool(safe_params.get("use_cuda_graph"), default=False)
     allow_spec_cg = _as_bool(
-        params.get("allow_spec_decode_cuda_graph_diagnostic"), default=False
+        safe_params.get("allow_spec_decode_cuda_graph_diagnostic"), default=False
     )
+
+    # Resolve vllm_version early so version-dependent defaults (like decode_cuda_graph_mode) are exact
+    raw_vllm_version = str(safe_params.get("vllm_version") or DEFAULT_VLLM_VERSION).strip()
+    vllm_spec = None
+    try:
+        vllm_spec = get_vllm_simulator_spec(raw_vllm_version)
+    except ValueError as exc:
+        errors.append(
+            {
+                "code": "INVALID_VLLM_VERSION",
+                "field": "vllm_version",
+                "message": str(exc),
+            }
+        )
+
+    raw_cg_mode = safe_params.get("decode_cuda_graph_mode")
+    explicit_cg_mode = (
+        raw_cg_mode.strip().lower()
+        if isinstance(raw_cg_mode, str) and raw_cg_mode.strip()
+        else None
+    )
+    resolved_cg_mode = explicit_cg_mode or "none"
+    if vllm_spec is not None:
+        cg_active = not (use_cuda_graph or sys_arch == "pd-af-disaggregation")
+        try:
+            resolved_cg_mode = str(
+                vllm_spec.resolve_setting(
+                    "decode_cuda_graph_mode",
+                    UNSET if explicit_cg_mode is None else explicit_cg_mode,
+                    active=cg_active,
+                    inactive_value="none",
+                )
+            )
+        except ValueError as exc:
+            errors.append(
+                {
+                    "code": "DECODE_CUDA_GRAPH_MODE_INVALID",
+                    "field": "decode_cuda_graph_mode",
+                    "message": str(exc),
+                }
+            )
+            resolved_cg_mode = explicit_cg_mode or "none"
 
     roles_for_moe = _ACTIVE_ROLES_BY_ARCH.get(sys_arch, _ACTIVE_ROLES_BY_ARCH["co-location"])
     model_experts = next(
@@ -335,7 +845,7 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
             if cluster_type != ClusterType.DECODE_ATTN
             for experts in (
                 _first_nonempty(
-                    params,
+                    safe_params,
                     (
                         *(
                             (f"cluster_config_{role}_replica_config_total_expert_num",)
@@ -350,27 +860,60 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
         ),
         "",
     )
-    model_is_moe = _is_moe_model(
-        str(params.get("replica_config_model_name") or _DEFAULT_MODEL_NAME),
-        model_experts,
+    effective_model_name = (
+        _first_nonempty(
+            safe_params,
+            (
+                "replica_config_model_name",
+                *(
+                    f"cluster_config_{role}_replica_config_model_name"
+                    for role, _ in roles_for_moe
+                    if role is not None
+                ),
+            ),
+        )
+        or _DEFAULT_MODEL_NAME
     )
+    model_is_moe = _is_moe_model(effective_model_name, model_experts)
+
+    # Replica counts: reject inactive roles, require positive active-role counts in disaggregated modes (P1-9(b))
     active_roles = {role for role, _ in _ACTIVE_ROLES_BY_ARCH.get(sys_arch, ())}
     replica_roles = dict.fromkeys(role for roles in _ACTIVE_ROLES_BY_ARCH.values() for role, _ in roles)
     for role in replica_roles:
         key = f"cluster_config_{role}_cluster_num_replicas" if role else "cluster_config_num_replicas"
-        if params.get(key) is None:
+        raw_count = safe_params.get(key)
+        if raw_count is None:
+            if role in active_roles and role is not None:
+                errors.append(
+                    {
+                        "code": "REPLICA_COUNT",
+                        "field": key,
+                        "message": f"{key} is required for {sys_arch} and must be a positive integer.",
+                    }
+                )
             continue
         if role not in active_roles:
             if role is not None:
-                errors.append({"code": "INACTIVE_ROLE", "field": key,
-                               "message": f"{key} cannot be set for {sys_arch}."})
-        elif _as_int(params[key], 0) < 1:
-            errors.append({"code": "REPLICA_COUNT", "field": key,
-                           "message": f"{key} must be a positive integer."})
+                errors.append(
+                    {
+                        "code": "INACTIVE_ROLE",
+                        "field": key,
+                        "message": f"{key} cannot be set for {sys_arch}.",
+                    }
+                )
+        elif _as_int(raw_count, 0) < 1:
+            errors.append(
+                {
+                    "code": "REPLICA_COUNT",
+                    "field": key,
+                    "message": f"{key} must be a positive integer.",
+                }
+            )
 
     def lock_field(key: str, required: int | str, reason: str) -> None:
         locks[key] = {"value": required, "reason": reason}
-        if params.get(key) is not None and str(params[key]) != str(required):
+        raw_val = params.get(key)
+        if raw_val is not None and raw_val != "" and str(raw_val) != str(required):
             errors.append({"code": "FIXED_TOPOLOGY", "field": key, "message": reason})
 
     if sys_arch == "pd-disaggregation" and not model_is_moe:
@@ -417,39 +960,59 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
                 }
             )
         if prefix_caching:
+            pc_field = (
+                "vllm_v1_scheduler_config_enable_prefix_caching"
+                if vllm_v1_prefix_caching
+                else "sglang_scheduler_config_enable_prefix_caching"
+            )
             errors.append(
                 {
                     "code": "PD_AF_PREFIX_CACHING",
-                    "field": "vllm_v1_scheduler_config_enable_prefix_caching",
+                    "field": pc_field,
                     "message": PD_AF_PREFIX_CACHING_RELEASE_ERROR,
                 }
             )
         attn_mb = _as_int(
-            params.get("cluster_config_decode_attn_af_pipeline_num_micro_batch"), 0
+            safe_params.get("cluster_config_decode_attn_af_pipeline_num_micro_batch"), 0
         )
         ffn_mb = _as_int(
-            params.get("cluster_config_decode_ffn_af_pipeline_num_micro_batch"), 0
+            safe_params.get("cluster_config_decode_ffn_af_pipeline_num_micro_batch"), 0
         )
         for role in ("decode_attn", "decode_ffn"):
-            lock_field(f"cluster_config_{role}_replica_config_num_pipeline_stages", 1,
-                       f"PD-AF requires PP = 1 for {role.upper()}.")
+            lock_field(
+                f"cluster_config_{role}_replica_config_num_pipeline_stages",
+                1,
+                f"PD-AF requires PP = 1 for {role.upper()}.",
+            )
         lock_field("replica_config_attn_dp", 1, "PD-AF requires Attention DP = 1.")
-        lock_field("cluster_scheduler_config_type", "round_robin",
-                   "PD-AF requires the round_robin cluster scheduler.")
+        lock_field(
+            "cluster_scheduler_config_type",
+            "round_robin",
+            "PD-AF requires the round_robin cluster scheduler.",
+        )
         size_key = "cluster_config_decode_attn_micro_batch_size"
-        size = params.get(size_key)
+        size = safe_params.get(size_key)
         if size is None:
-            size = params.get("cluster_config_decode_attn_replica_scheduler_config_batch_size_cap")
-        scheduler = params.get("cluster_config_decode_attn_replica_scheduler_config_type")
+            size = safe_params.get("cluster_config_decode_attn_replica_scheduler_config_batch_size_cap")
+        scheduler = safe_params.get("cluster_config_decode_attn_replica_scheduler_config_type")
         if scheduler is None:
-            scheduler = params.get("replica_scheduler_config_type")
+            scheduler = safe_params.get("replica_scheduler_config_type")
         if (scheduler == "vllm_v1" or size is not None) and _as_int(size, 0) < 1:
-            errors.append({"code": "DECODE_ATTN_MICRO_BATCH_SIZE", "field": size_key,
-                           "message": "Set a positive Decode-Attn microbatch size."})
+            errors.append(
+                {
+                    "code": "DECODE_ATTN_MICRO_BATCH_SIZE",
+                    "field": size_key,
+                    "message": "Set a positive Decode-Attn microbatch size.",
+                }
+            )
         if attn_mb != ffn_mb:
-            errors.append({"code": "AF_MICRO_BATCH_MISMATCH",
-                           "field": "cluster_config_decode_attn_af_pipeline_num_micro_batch",
-                           "message": "Decode-Attn and Decode-FFN require equal microbatch counts."})
+            errors.append(
+                {
+                    "code": "AF_MICRO_BATCH_MISMATCH",
+                    "field": "cluster_config_decode_attn_af_pipeline_num_micro_batch",
+                    "message": "Decode-Attn and Decode-FFN require equal microbatch counts.",
+                }
+            )
         if attn_mb <= 0 or ffn_mb <= 0:
             errors.append(
                 {
@@ -469,7 +1032,7 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
             for suffix in _PD_AF_DEFERRED_TRACE_SUFFIXES:
                 key = f"{prefix}{suffix}"
                 val = params.get(key)
-                if val is not None and str(val).strip():
+                if val is not None and not isinstance(val, (list, tuple, dict, bool)) and str(val).strip():
                     if not first_deferred_key:
                         first_deferred_key = key
                     if suffix not in deferred_fields:
@@ -489,7 +1052,7 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
     # 3. aiconfigurator cc backend exclusion (matches frontier/main.py)
     aiconfig_field: str | None = None
     for cc_key in _CC_BACKEND_KEYS:
-        if str(params.get(cc_key) or "").strip().lower() == "aiconfigurator":
+        if str(safe_params.get(cc_key) or "").strip().lower() == "aiconfigurator":
             aiconfig_field = cc_key
             break
     if aiconfig_field is None:
@@ -506,38 +1069,37 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
             }
         )
 
-    # 4. Shared-domain MoE invariant: ATTN_TP * ATTN_DP == MOE_TP * MOE_EP
+    # 4. Shared-domain MoE invariant: ATTN_TP * ATTN_DP == MOE_TP * MOE_EP (P1-14: explicit-None fallback)
     def _check_moe_domain(prefix: str, role_label: str) -> None:
         total_experts = _as_int(
-            params.get(f"{prefix}total_expert_num")
-            if f"{prefix}total_expert_num" in params
-            else params.get("replica_config_total_expert_num"),
+            _first_nonempty(safe_params, (f"{prefix}total_expert_num", "replica_config_total_expert_num")),
             1,
         )
         if total_experts <= 1 and not model_is_moe:
             return
         attn_tp = _as_int(
-            params.get(f"{prefix}attn_tensor_parallel_size")
-            if f"{prefix}attn_tensor_parallel_size" in params
-            else params.get("replica_config_attn_tensor_parallel_size"),
+            _first_nonempty(
+                safe_params,
+                (f"{prefix}attn_tensor_parallel_size", "replica_config_attn_tensor_parallel_size"),
+            ),
             1,
         )
         attn_dp = _as_int(
-            params.get(f"{prefix}attn_dp")
-            if f"{prefix}attn_dp" in params
-            else params.get("replica_config_attn_dp"),
+            _first_nonempty(safe_params, (f"{prefix}attn_dp", "replica_config_attn_dp")),
             1,
         )
         moe_tp = _as_int(
-            params.get(f"{prefix}moe_tensor_parallel_size")
-            if f"{prefix}moe_tensor_parallel_size" in params
-            else params.get("replica_config_moe_tensor_parallel_size"),
+            _first_nonempty(
+                safe_params,
+                (f"{prefix}moe_tensor_parallel_size", "replica_config_moe_tensor_parallel_size"),
+            ),
             1,
         )
         moe_ep = _as_int(
-            params.get(f"{prefix}moe_expert_parallel_size")
-            if f"{prefix}moe_expert_parallel_size" in params
-            else params.get("replica_config_moe_expert_parallel_size"),
+            _first_nonempty(
+                safe_params,
+                (f"{prefix}moe_expert_parallel_size", "replica_config_moe_expert_parallel_size"),
+            ),
             1,
         )
         if attn_tp * attn_dp != moe_tp * moe_ep:
@@ -560,7 +1122,80 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
     elif sys_arch == "pd-af-disaggregation":
         _check_moe_domain("cluster_config_prefill_replica_config_", "prefill")
 
-    # 5. Chunked prefill threshold invariant (global + prefill cluster scheduler)
+    # 5. Scheduler invariants: LightLLM (block_size==1, PP==1), SGLang (co-location only),
+    #    prefix caching + synthetic (requires trace with block_hash_ids) (P1-9(d)(e))
+    default_sched = str(schema_fields["replica_scheduler_config_type"]["default"] or "sarathi").strip().lower()
+    default_req_gen = str(schema_fields["request_generator_config_type"]["default"] or "synthetic").strip().lower()
+    req_gen = (_first_nonempty(safe_params, ("request_generator_config_type",)) or default_req_gen).lower()
+    default_lightllm_bs = _as_int(schema_fields["lightllm_scheduler_config_block_size"]["default"], 16)
+
+    seen_sched_errors: set[tuple[str, str]] = set()
+
+    def _add_sched_error(code: str, field: str, message: str) -> None:
+        if (code, field) not in seen_sched_errors:
+            seen_sched_errors.add((code, field))
+            errors.append({"code": code, "field": field, "message": message})
+
+    for role, _ in roles_for_moe:
+        role_sched_key = (
+            f"cluster_config_{role}_replica_scheduler_config_type"
+            if role is not None
+            else "replica_scheduler_config_type"
+        )
+        sched = (
+            _first_nonempty(safe_params, (role_sched_key, "replica_scheduler_config_type"))
+            or default_sched
+        ).lower()
+        sched_field = role_sched_key if _first_nonempty(safe_params, (role_sched_key,)) else "replica_scheduler_config_type"
+
+        if sched == "sglang" and sys_arch != "co-location":
+            _add_sched_error(
+                "SGLANG_ARCH_UNSUPPORTED",
+                sched_field,
+                f"sglang replica scheduler is only supported for co-location (got sys_arch={sys_arch!r}).",
+            )
+
+        if sched == "lightllm":
+            bs_keys = (
+                (f"cluster_config_{role}_replica_scheduler_config_block_size", "lightllm_scheduler_config_block_size")
+                if role is not None
+                else ("lightllm_scheduler_config_block_size",)
+            )
+            block_size = _as_int(_first_nonempty(safe_params, bs_keys), default_lightllm_bs)
+            if block_size != 1:
+                _add_sched_error(
+                    "LIGHTLLM_BLOCK_SIZE",
+                    bs_keys[0] if _first_nonempty(safe_params, (bs_keys[0],)) else "lightllm_scheduler_config_block_size",
+                    f"LightLLM scheduler only supports block_size == 1 (got {block_size}).",
+                )
+            pp_keys = (
+                (f"cluster_config_{role}_replica_config_num_pipeline_stages", "replica_config_num_pipeline_stages")
+                if role is not None
+                else ("replica_config_num_pipeline_stages",)
+            )
+            pp = _as_int(_first_nonempty(safe_params, pp_keys), 1)
+            if pp != 1:
+                _add_sched_error(
+                    "LIGHTLLM_PIPELINE_PARALLEL",
+                    pp_keys[0] if _first_nonempty(safe_params, (pp_keys[0],)) else "replica_config_num_pipeline_stages",
+                    f"LightLLM scheduler does not support pipeline parallelism (requires PP == 1, got {pp}).",
+                )
+
+        if req_gen == "synthetic":
+            if sched == "vllm_v1" and vllm_v1_prefix_caching:
+                _add_sched_error(
+                    "PREFIX_CACHING_REQUIRES_TRACE",
+                    "vllm_v1_scheduler_config_enable_prefix_caching",
+                    "Prefix caching requires trace_replay requests with block_hash_ids; synthetic workloads do not provide block hashes.",
+                )
+            elif sched == "sglang" and sglang_prefix_caching:
+                _add_sched_error(
+                    "PREFIX_CACHING_REQUIRES_TRACE",
+                    "sglang_scheduler_config_enable_prefix_caching",
+                    "Prefix caching requires trace_replay requests with block_hash_ids; synthetic workloads do not provide block hashes.",
+                )
+
+    # 6. Chunked prefill threshold invariant (global + prefill cluster scheduler)
     if not chunked_prefill and long_prefill_threshold != 0:
         errors.append(
             {
@@ -573,8 +1208,8 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
         )
     prefill_chunked_key = "cluster_config_prefill_replica_scheduler_config_enable_chunked_prefill"
     prefill_thresh_key = "cluster_config_prefill_replica_scheduler_config_long_prefill_token_threshold"
-    if prefill_chunked_key in params and not _as_bool(params.get(prefill_chunked_key), True):
-        if _as_int(params.get(prefill_thresh_key), 0) != 0:
+    if prefill_chunked_key in safe_params and not _as_bool(safe_params.get(prefill_chunked_key), True):
+        if _as_int(safe_params.get(prefill_thresh_key), 0) != 0:
             errors.append(
                 {
                     "code": "CHUNKED_PREFILL_THRESHOLD",
@@ -585,22 +1220,38 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
                 }
             )
 
-    # 6. SpecDec + decode CUDA Graph conflict
-    if spec_enabled and cuda_graph_mode != "none" and not allow_spec_cg:
+    # 7. SpecDec + decode CUDA Graph conflict (uses vllm_version-resolved decode_cuda_graph_mode, P1-9(c))
+    v4_full_and_piecewise = (
+        resolved_cg_mode == "full_and_piecewise"
+        and _get_model_architecture_profile_id(effective_model_name) == "deepseek_v4"
+    )
+    if spec_enabled and v4_full_and_piecewise:
+        errors.append(
+            {
+                "code": "SPEC_DECODE_CUDA_GRAPH_CONFLICT",
+                "field": "decode_cuda_graph_mode",
+                "message": (
+                    "DeepSeek V4 decode_cuda_graph_mode='full_and_piecewise' does not support "
+                    "speculative decoding. Set decode_cuda_graph_mode='none' or disable speculative decoding."
+                ),
+            }
+        )
+    elif spec_enabled and resolved_cg_mode != "none" and not allow_spec_cg:
         errors.append(
             {
                 "code": "SPEC_DECODE_CUDA_GRAPH_CONFLICT",
                 "field": "decode_cuda_graph_mode",
                 "message": (
                     "Speculative decoding conflicts with decode CUDA Graph modeling "
-                    f"(decode_cuda_graph_mode={cuda_graph_mode}). Set decode_cuda_graph_mode=none "
-                    "or disable speculative decoding."
+                    f"(resolved decode_cuda_graph_mode={resolved_cg_mode} for {raw_vllm_version}). "
+                    "Set decode_cuda_graph_mode=none or disable speculative decoding."
                 ),
             }
         )
 
-    # 7. CUDA Graph flag split (frontier/config/config.py)
-    if use_cuda_graph and cuda_graph_mode != "none":
+    # 8. CUDA Graph flag split + capture sizes guard (frontier/config/config.py, P1-9(f))
+    effective_explicit_cg = explicit_cg_mode if explicit_cg_mode is not None else "none"
+    if use_cuda_graph and effective_explicit_cg != "none":
         errors.append(
             {
                 "code": "CUDA_GRAPH_MODE_CONFLICT",
@@ -623,7 +1274,7 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
                 ),
             }
         )
-    if cuda_graph_mode != "none" and sys_arch not in {"co-location", "pd-disaggregation"}:
+    if effective_explicit_cg != "none" and sys_arch not in {"co-location", "pd-disaggregation"}:
         errors.append(
             {
                 "code": "DECODE_CUDA_GRAPH_ARCH_UNSUPPORTED",
@@ -631,13 +1282,47 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
                 "message": (
                     "decode_cuda_graph_mode is supported only in co-location and "
                     "pd-disaggregation. "
-                    f"Got sys_arch='{sys_arch}' with decode_cuda_graph_mode={cuda_graph_mode!r}."
+                    f"Got sys_arch='{sys_arch}' with decode_cuda_graph_mode={effective_explicit_cg!r}."
                 ),
             }
         )
+    capture_sizes = safe_params.get("cudagraph_capture_sizes")
+    if (
+        isinstance(capture_sizes, (list, tuple))
+        and len(capture_sizes) > 0
+        and not use_cuda_graph
+        and resolved_cg_mode == "none"
+    ):
+        errors.append(
+            {
+                "code": "CUDA_GRAPH_CAPTURE_SIZES_WITHOUT_GRAPH",
+                "field": "cudagraph_capture_sizes",
+                "message": (
+                    "cudagraph_capture_sizes requires either use_cuda_graph=True or "
+                    "decode_cuda_graph_mode != 'none'."
+                ),
+            }
+        )
+    if _as_bool(safe_params.get("cluster_config_decode_attn_use_cuda_graph"), default=False):
+        errors.append(
+            {
+                "code": "DEPRECATED_CUDA_GRAPH_FIELD",
+                "field": "cluster_config_decode_attn_use_cuda_graph",
+                "message": "cluster_config_decode_attn_use_cuda_graph is deprecated; use use_cuda_graph.",
+            }
+        )
+    deprecated_sizes = safe_params.get("cluster_config_decode_attn_cudagraph_capture_sizes")
+    if isinstance(deprecated_sizes, (list, tuple)) and len(deprecated_sizes) > 0:
+        errors.append(
+            {
+                "code": "DEPRECATED_CUDA_GRAPH_FIELD",
+                "field": "cluster_config_decode_attn_cudagraph_capture_sizes",
+                "message": "cluster_config_decode_attn_cudagraph_capture_sizes is deprecated; use cudagraph_capture_sizes.",
+            }
+        )
 
-    # 8. Validate metrics_config_run_id using Frontier's canonical output path guard
-    raw_run_id = params.get("metrics_config_run_id")
+    # 9. Validate metrics_config_run_id using Frontier's canonical output path guard
+    raw_run_id = safe_params.get("metrics_config_run_id")
     if raw_run_id is not None and str(raw_run_id).strip() != "":
         try:
             validate_run_id(str(raw_run_id))
@@ -650,49 +1335,35 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
                 }
             )
 
-    # 9. collective_sim binary warning
-    if any(str(params.get(k) or "").strip().lower() == "collective_sim" for k in _CC_BACKEND_KEYS):
-        htsim_bin = (
-            repo_root
-            / "frontier"
-            / "cc_backend"
-            / "backends"
-            / "collective-sim"
-            / "sim"
-            / "datacenter"
-            / "htsim_ndp"
-        )
-        if not htsim_bin.is_file():
-            warnings.append(
-                {
-                    "code": "COLLECTIVE_SIM_BINARY_MISSING",
-                    "field": "cc_backend_config_type",
-                    "message": "collective_sim selected but htsim_ndp binary is not built locally.",
-                }
-            )
-
-    # 10. Validate vllm_version and check versioned profiling files
-    raw_vllm_version = str(params.get("vllm_version") or DEFAULT_VLLM_VERSION).strip()
-    vllm_spec = None
-    try:
-        vllm_spec = get_vllm_simulator_spec(raw_vllm_version)
-    except ValueError as exc:
-        errors.append(
-            {
-                "code": "INVALID_VLLM_VERSION",
-                "field": "vllm_version",
-                "message": str(exc),
-            }
-        )
-
-    profiling_files = _check_profiling_files(params, repo_root, vllm_spec=vllm_spec)
+    # 10. Compute profiling & communication backend preflight checks (P1-10)
+    # Include string role model_name hints for profiling display lookup even when
+    # not registered in flat_dataclass (containment is still enforced before any probe).
+    profiling_params = dict(safe_params)
+    for k, v in params.items():
+        if (
+            k not in profiling_params
+            and k.endswith("_replica_config_model_name")
+            and isinstance(v, str)
+            and v.strip()
+        ):
+            profiling_params[k] = v
+    profiling_files, preflight_errors, preflight_warnings = _check_profiling_and_cc_preflight(
+        profiling_params,
+        repo_root,
+        vllm_spec=vllm_spec,
+        resolved_cuda_graph_mode=resolved_cg_mode,
+    )
+    errors.extend(preflight_errors)
+    warnings.extend(preflight_warnings)
     for check in profiling_files:
         if check["kind"] == "roofline" and not check["exists"]:
-            warnings.append({
-                "code": "MISSING_ROOFLINE_RATES",
-                "field": "execution_time_predictor_config_type",
-                "message": check["note"] + " Choose a supported device or a different predictor.",
-            })
+            warnings.append(
+                {
+                    "code": "MISSING_ROOFLINE_RATES",
+                    "field": "execution_time_predictor_config_type",
+                    "message": check["note"] + " Choose a supported device or a different predictor.",
+                }
+            )
     if any(not f["exists"] and f["kind"] == "compute" for f in profiling_files):
         warnings.append(
             {
@@ -702,19 +1373,7 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
             }
         )
 
-    schema_fields = get_studio_schema()["fields"]
-    for key in sorted(params.keys()):
-        if key not in schema_fields:
-            errors.append(
-                {
-                    "code": "UNKNOWN_CONFIG_FIELD",
-                    "field": key,
-                    "message": f"Unknown Frontier configuration field: '{key}'.",
-                }
-            )
-
-    known_params = {k: v for k, v in params.items() if k in schema_fields}
-    cli_args = build_cli_args(known_params, schema_fields)
+    cli_args = build_cli_args(safe_params, schema_fields)
     cli_command = "python -m frontier.main " + " ".join(shlex.quote(a) for a in cli_args)
 
     return {

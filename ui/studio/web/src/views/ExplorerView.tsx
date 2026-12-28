@@ -60,9 +60,10 @@ export function formatParetoTooltip(data: {
   name: string;
   value: [number, number];
   arch: string;
-  gpus: number;
+  gpus: number | null;
 }): string {
-  return `<strong>${escapeHtml(data.name)}</strong><br/>${escapeHtml(data.arch)} (${data.gpus} GPUs)<br/>X: ${data.value[0]}<br/>Y: ${data.value[1]} ms`;
+  const gpuLabel = data.gpus !== null && data.gpus !== undefined ? `${data.gpus} GPUs` : "Unknown GPUs";
+  return `<strong>${escapeHtml(data.name)}</strong><br/>${escapeHtml(data.arch)} (${gpuLabel})<br/>X: ${data.value[0]}<br/>Y: ${data.value[1]} ms`;
 }
 
 export const ExplorerView: React.FC<ExplorerViewProps> = ({
@@ -302,15 +303,18 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
         nameGap: 14,
       },
       series: list.map((s) => {
-        const extra = [
+        const labelParts = [
+          s.labels.cluster_role ? `role="${s.labels.cluster_role}"` : "",
+          s.labels.replica_id !== undefined ? `r="${s.labels.replica_id}"` : "",
+          s.labels.stage_id !== undefined ? `s="${s.labels.stage_id}"` : "",
           s.labels.lane ? `lane="${s.labels.lane}"` : "",
           s.labels.scope ? `scope="${s.labels.scope}"` : "",
-        ]
-          .filter(Boolean)
-          .join(",");
-        const labelSuffix = extra ? `,${extra}` : "";
+        ].filter(Boolean);
         return {
-          name: `${s.labels.run_id}{role="${s.labels.cluster_role}",r="${s.labels.replica_id}",s="${s.labels.stage_id}"${labelSuffix}}`,
+          name:
+            labelParts.length > 0
+              ? `${s.labels.run_id}{${labelParts.join(",")}}`
+              : s.labels.run_id,
           type: "line",
           showSymbol: s.points.length <= 25,
           smooth: false,
@@ -623,7 +627,7 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
                 onClick={() => toggleRun(run.run_id)}
                 className={`st-label-chip ${active ? "st-label-chip-active" : ""}`}
                 style={{ cursor: "pointer" }}
-                title={`${run.relative_path} (${run.sys_arch}, ${run.total_gpus} GPUs)`}
+                title={`${run.relative_path} (${run.sys_arch}, ${run.total_gpus !== null ? `${run.total_gpus} GPUs` : "Unknown GPUs"})`}
               >
                 <span>{run.run_id}</span>
                 <span style={{ opacity: 0.7 }}>{run.sys_arch}</span>
@@ -658,8 +662,10 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
                   : "—",
               sublabel:
                 primaryRun.requests_per_second !== null
-                  ? `${primaryRun.requests_per_second.toFixed(2)} req/s · ${primaryRun.total_gpus} GPU(s)`
-                  : `${primaryRun.total_gpus} GPU(s)`,
+                  ? `${primaryRun.requests_per_second.toFixed(2)} req/s · ${primaryRun.total_gpus !== null ? `${primaryRun.total_gpus} GPU(s)` : "Unknown GPUs"}`
+                  : primaryRun.total_gpus !== null
+                    ? `${primaryRun.total_gpus} GPU(s)`
+                    : "Unknown GPUs",
               tone: "success",
             },
             {
@@ -698,7 +704,15 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
           />
           {UTILIZATION_METRICS.has(primaryMetric) && seriesA && seriesA.series.length === 0 && (
             <div style={{ fontSize: 11.5, color: "var(--fr-text-muted)", marginTop: 4 }}>
-              No utilization CSVs found for selected runs — enable <code className="fr-mono">--metrics_config_store_plots</code> to emit utilization time series.
+              {primaryMetric === "memory_usage_percent" ? (
+                <>
+                  No memory utilization time series found in <code className="fr-mono">plots/&lt;role&gt;/*_memory_usage.json</code> — enable <code className="fr-mono">--metrics_config_store_plots</code>, <code className="fr-mono">--metrics_config_store_utilization_metrics</code>, <code className="fr-mono">--metrics_config_enable_memory_time_series</code>, and <code className="fr-mono">--log_level debug</code>.
+                </>
+              ) : (
+                <>
+                  No time-series points found for <code className="fr-mono">{primaryMetric}</code> — Frontier&apos;s <code className="fr-mono">SeriesAverageMeter</code> writes summary-only JSON stats (<code className="fr-mono">min</code>/<code className="fr-mono">max</code>/<code className="fr-mono">weighted_mean</code>) under <code className="fr-mono">plots/&lt;role&gt;/*.json</code> without a <code className="fr-mono">time_series</code> array by default.
+                </>
+              )}
             </div>
           )}
         </section>
@@ -727,7 +741,15 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
           />
           {UTILIZATION_METRICS.has(secondaryMetric) && seriesB && seriesB.series.length === 0 && (
             <div style={{ fontSize: 11.5, color: "var(--fr-text-muted)", marginTop: 4 }}>
-              No utilization CSVs found for selected runs — enable <code className="fr-mono">--metrics_config_store_plots</code> to emit utilization time series.
+              {secondaryMetric === "memory_usage_percent" ? (
+                <>
+                  No memory utilization time series found in <code className="fr-mono">plots/&lt;role&gt;/*_memory_usage.json</code> — enable <code className="fr-mono">--metrics_config_store_plots</code>, <code className="fr-mono">--metrics_config_store_utilization_metrics</code>, <code className="fr-mono">--metrics_config_enable_memory_time_series</code>, and <code className="fr-mono">--log_level debug</code>.
+                </>
+              ) : (
+                <>
+                  No time-series points found for <code className="fr-mono">{secondaryMetric}</code> — Frontier&apos;s <code className="fr-mono">SeriesAverageMeter</code> writes summary-only JSON stats (<code className="fr-mono">min</code>/<code className="fr-mono">max</code>/<code className="fr-mono">weighted_mean</code>) under <code className="fr-mono">plots/&lt;role&gt;/*.json</code> without a <code className="fr-mono">time_series</code> array by default.
+                </>
+              )}
             </div>
           )}
         </section>

@@ -1,12 +1,16 @@
 import asyncio
 import json
+import os
+import shlex
 import sys
 import time
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from ui.studio.server.app import create_app
+from ui.studio.server.cli import format_browser_url, main as cli_main
 from ui.studio.server.runner import (
     JobRecord,
     SimulationRunner,
@@ -16,6 +20,7 @@ from ui.studio.server.runner import (
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+STUDIO_HEADERS = {"X-Frontier-Studio": "1"}
 
 
 def _write_temp_coloc_run(run_dir: Path) -> None:
@@ -134,11 +139,11 @@ def test_api_endpoints_and_guard_rejection(tmp_path: Path):
             },
             "mode": "run",
         }
-        v = client.post("/api/validate", json={"params": bad_payload["params"]})
+        v = client.post("/api/validate", json={"params": bad_payload["params"]}, headers=STUDIO_HEADERS)
         assert v.status_code == 200
         assert v.json()["valid"] is False
 
-        launch = client.post("/api/runs", json=bad_payload)
+        launch = client.post("/api/runs", json=bad_payload, headers=STUDIO_HEADERS)
         assert launch.status_code == 422
 
 
@@ -178,6 +183,7 @@ def test_dummy_check_clears_duration_and_blocks_roofline_full_run(tmp_path: Path
                 },
                 "mode": "dummy_check",
             },
+            headers=STUDIO_HEADERS,
         )
         assert trace_resp.status_code == 422
 
@@ -191,7 +197,7 @@ def test_dummy_check_clears_duration_and_blocks_roofline_full_run(tmp_path: Path
         roofline_preset["synthetic_request_generator_config_num_requests"] = 1000
         roofline_preset["metrics_config_run_id"] = "roofline_dur_dummy_check"
 
-        resp = client.post("/api/runs", json={"params": roofline_preset, "mode": "dummy_check"})
+        resp = client.post("/api/runs", json={"params": roofline_preset, "mode": "dummy_check"}, headers=STUDIO_HEADERS)
         assert resp.status_code == 202, resp.text
         job = resp.json()
         assert job["compute_predictor"] == "dummy"
@@ -227,7 +233,7 @@ def test_live_dummy_check_end_to_end(tmp_path: Path):
         params["fixed_request_length_generator_config_decode_tokens"] = 8
         params["metrics_config_run_id"] = "ui_smoke_dummy"
 
-        resp = client.post("/api/runs", json={"params": params, "mode": "dummy_check"})
+        resp = client.post("/api/runs", json={"params": params, "mode": "dummy_check"}, headers=STUDIO_HEADERS)
         assert resp.status_code == 202, resp.text
         job_id = resp.json()["job_id"]
 
@@ -257,35 +263,36 @@ def test_live_dummy_check_end_to_end(tmp_path: Path):
 
 
 def test_cors_is_localhost_only_and_missing_bundle_returns_503(tmp_path: Path):
+    """P1-3 & SPA hygiene: Explicit loopback/dev CORS origins only + 503 on root and non-/ SPA routes."""
     missing = tmp_path / "no-bundle"
     missing.mkdir()
     app = create_app(outputs_dir=tmp_path / "outputs", repo_root=REPO_ROOT, static_dir=missing)
     with TestClient(app) as client:
-        local = client.get("/api/health", headers={"Origin": "http://localhost:5173"})
+        local = client.get("/api/health", headers={"Origin": "http://localhost:5174"})
         assert local.status_code == 200
-        assert local.headers["access-control-allow-origin"] == "http://localhost:5173"
+        assert local.headers["access-control-allow-origin"] == "http://localhost:5174"
 
-        loopback = client.get("/api/health", headers={"Origin": "https://127.0.0.1:8443"})
-        assert loopback.headers["access-control-allow-origin"] == "https://127.0.0.1:8443"
-
-        bare = client.get("/api/health", headers={"Origin": "http://localhost"})
-        assert bare.headers["access-control-allow-origin"] == "http://localhost"
+        loopback = client.get("/api/health", headers={"Origin": "http://127.0.0.1:8080"})
+        assert loopback.headers["access-control-allow-origin"] == "http://127.0.0.1:8080"
 
         preflight = client.options(
             "/api/health",
             headers={
-                "Origin": "http://127.0.0.1:3000",
+                "Origin": "http://127.0.0.1:5174",
                 "Access-Control-Request-Method": "GET",
             },
         )
         assert preflight.status_code == 200
-        assert preflight.headers["access-control-allow-origin"] == "http://127.0.0.1:3000"
+        assert preflight.headers["access-control-allow-origin"] == "http://127.0.0.1:5174"
 
+        # Arbitrary unlisted localhost ports AND external origins must NOT receive CORS headers.
         for origin in (
+            "http://127.0.0.1:3000",
+            "https://127.0.0.1:8443",
+            "http://localhost:9999",
             "https://evil.example",
             "http://localhost.evil.com",
             "http://127.0.0.1.evil.com",
-            "http://evil.com",
         ):
             rejected = client.get("/api/health", headers={"Origin": origin})
             assert rejected.status_code == 200
@@ -301,11 +308,14 @@ def test_cors_is_localhost_only_and_missing_bundle_returns_503(tmp_path: Path):
         assert blocked_preflight.status_code == 400
         assert blocked_preflight.headers.get("access-control-allow-origin") != "https://evil.example"
 
-        root = client.get("/")
-        assert root.status_code == 503
-        assert "text/html" in root.headers["content-type"]
-        assert "not built" in root.text.lower()
-        assert "cd ui && npm run build:studio" in root.text
+        # Both / and nested SPA routes return 503 when unbuilt; /api/* still returns 404.
+        for spa_route in ("/", "/studio", "/explorer/run1"):
+            page = client.get(spa_route)
+            assert page.status_code == 503
+            assert "text/html" in page.headers["content-type"]
+            assert "not built" in page.text.lower()
+            assert "cd ui && npm run build:studio" in page.text
+        assert client.get("/api/nonexistent").status_code == 404
 
     dist = tmp_path / "dist"
     dist.mkdir()
@@ -526,3 +536,245 @@ def test_runner_reserves_distinct_ids_and_never_serves_an_earlier_job(tmp_path, 
             assert restarted.resolve_job_timeline_path(latest.job_id) is None
 
     asyncio.run(scenario())
+
+
+def test_csrf_origin_host_bearer_auth_and_cli_remote_guard(tmp_path: Path):
+    """P1-3: Require X-Frontier-Studio header + Origin/Host check; enforce auth token & CLI remote opt-in."""
+    app = create_app(outputs_dir=tmp_path / "outputs", repo_root=REPO_ROOT)
+    with TestClient(app) as client:
+        # Missing CSRF header -> 403 on all mutating POSTs
+        assert client.post("/api/runs/refresh").status_code == 403
+        assert client.post("/api/validate", json={"params": {}}).status_code == 403
+        assert client.post("/api/runs", json={"params": {}, "mode": "run"}).status_code == 403
+        assert client.post("/api/jobs/nonexistent/cancel").status_code == 403
+
+        # Disallowed Origin on POST even with custom header -> 403
+        assert (
+            client.post(
+                "/api/runs/refresh",
+                headers={**STUDIO_HEADERS, "Origin": "https://evil.example"},
+            ).status_code
+            == 403
+        )
+        # Cross-site Sec-Fetch-Site -> 403
+        assert (
+            client.post(
+                "/api/runs/refresh",
+                headers={**STUDIO_HEADERS, "Sec-Fetch-Site": "cross-site"},
+            ).status_code
+            == 403
+        )
+        # DNS-rebinding Host header -> 403
+        assert (
+            client.get("/api/health", headers={"Host": "attacker.example:8080"}).status_code == 403
+        )
+
+    # Bearer token mode
+    secured = create_app(
+        outputs_dir=tmp_path / "outputs",
+        repo_root=REPO_ROOT,
+        auth_token="super-secret-token",
+        allow_remote=True,
+    )
+    with TestClient(secured) as client:
+        assert client.get("/api/health").status_code == 401
+        assert client.get("/api/health", headers={"Authorization": "Bearer wrong"}).status_code == 401
+        assert (
+            client.get("/api/health", headers={"Authorization": "Bearer super-secret-token"}).status_code
+            == 200
+        )
+        assert (
+            client.post(
+                "/api/runs/refresh",
+                headers={**STUDIO_HEADERS, "Authorization": "Bearer super-secret-token"},
+            ).status_code
+            == 200
+        )
+
+    # CLI must refuse non-loopback --host without --allow-remote + --auth-token
+    with pytest.raises(SystemExit) as exc_info:
+        cli_main(["--host", "0.0.0.0", "--no-open"])
+    assert exc_info.value.code == 2
+    with pytest.raises(SystemExit) as exc_info2:
+        cli_main(["--host", "0.0.0.0", "--allow-remote", "--no-open"])
+    assert exc_info2.value.code == 2
+
+    # Browser URL normalizes wildcard bind hosts to 127.0.0.1
+    assert format_browser_url("0.0.0.0", 8080) == "http://127.0.0.1:8080"
+    assert format_browser_url("::", 9000) == "http://127.0.0.1:9000"
+    assert format_browser_url("::1", 8080) == "http://[::1]:8080"
+
+
+def test_runner_serializes_enforced_output_dir_and_run_id_last(tmp_path: Path, monkeypatch):
+    """P0-1 & P0-2: Enforced output_dir and run_id always serialize LAST and forbidden fields are stripped."""
+    async def noop_execute(_self, _record, _cmd):
+        return None
+
+    monkeypatch.setattr(SimulationRunner, "_execute", noop_execute)
+
+    async def scenario() -> None:
+        runner = SimulationRunner(REPO_ROOT, tmp_path)
+        rec = runner.submit(
+            {
+                "metrics_config_output_dir": "outputs/attempt_early",
+                "metrics_config_run_id": "early_id",
+                "metrics_config_cache_dir": "/tmp/evil_cache",
+                "enable_cluster_event_logging": True,
+                "cluster_event_log_dir": "/tmp/evil_logs",
+                "sys_arch": "co-location",
+            },
+            mode="run",
+        )
+        tokens = shlex.split(rec.cli_command)
+        assert "--metrics_config_cache_dir" not in tokens
+        assert "/tmp/evil_logs" not in tokens
+        assert tokens[-4:] == [
+            "--metrics_config_output_dir",
+            str(tmp_path.resolve()),
+            "--metrics_config_run_id",
+            "early_id",
+        ]
+        log_idx = tokens.index("--cluster_event_log_dir")
+        assert Path(tokens[log_idx + 1]).resolve().is_relative_to(tmp_path.resolve())
+
+    asyncio.run(scenario())
+
+
+def test_cancel_kills_child_process_group_and_shutdown_awaits_tasks(tmp_path: Path):
+    """P1-4: Cancel terminates entire child process group (grandchild included) and shutdown awaits tasks."""
+    if os.name != "posix":
+        pytest.skip("POSIX process-group test")
+
+    async def scenario() -> None:
+        runner = SimulationRunner(REPO_ROOT, tmp_path)
+        pid_file = tmp_path / "grandchild.pid"
+        script = (
+            "import subprocess, sys, time; "
+            "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); "
+            f"open({str(pid_file)!r}, 'w').write(str(p.pid)); "
+            "time.sleep(60)"
+        )
+        rec = JobRecord(
+            job_id="pgtest",
+            mode="run",
+            run_id="pgtest",
+            status="queued",
+            created_at=time.time(),
+            params={"sys_arch": "co-location"},
+        )
+        runner._jobs[rec.job_id] = rec
+        task = asyncio.create_task(runner._execute(rec, [sys.executable, "-c", script]))
+        runner._tasks.add(task)
+        task.add_done_callback(runner._tasks.discard)
+
+        deadline = time.monotonic() + 10.0
+        while not pid_file.is_file() and time.monotonic() < deadline:
+            await asyncio.sleep(0.05)
+        assert pid_file.is_file(), "Grandchild PID file was not created"
+        grandchild_pid = int(pid_file.read_text().strip())
+
+        await runner.shutdown()
+        assert len(runner._tasks) == 0
+        assert rec.status == "cancelled"
+
+        # Give OS a short window to reap the grandchild process
+        reaped = False
+        for _ in range(40):
+            try:
+                os.kill(grandchild_pid, 0)
+            except ProcessLookupError:
+                reaped = True
+                break
+            await asyncio.sleep(0.05)
+        assert reaped, f"Grandchild process {grandchild_pid} survived shutdown"
+
+    asyncio.run(scenario())
+
+
+def test_setup_error_transitions_job_to_failed_and_closes_subscribers(tmp_path: Path, monkeypatch):
+    """P1-5: Setup failures (e.g. mkdir OSError) must transition job to failed and unblock subscribers."""
+    async def scenario() -> None:
+        runner = SimulationRunner(REPO_ROOT, tmp_path)
+        rec = JobRecord(
+            job_id="failsetup",
+            mode="run",
+            run_id="failsetup",
+            status="queued",
+            created_at=time.time(),
+            params={"sys_arch": "co-location"},
+        )
+        runner._jobs[rec.job_id] = rec
+        q: asyncio.Queue[str | None] = asyncio.Queue(maxsize=10)
+        rec._subscribers.append(q)
+
+        orig_mkdir = Path.mkdir
+
+        def failing_mkdir(self, *args, **kwargs):
+            if ".live_runtime" in str(self):
+                raise PermissionError("simulated read-only outputs_dir")
+            return orig_mkdir(self, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "mkdir", failing_mkdir)
+        await runner._execute(rec, [sys.executable, "-c", "print('never')"])
+        assert rec.status == "failed"
+        assert rec.finished_at is not None
+        assert any("simulated read-only outputs_dir" in ln for ln in rec.logs)
+        # Subscriber must have received sentinel None
+        items = []
+        while not q.empty():
+            items.append(q.get_nowait())
+        assert None in items
+
+    asyncio.run(scenario())
+
+
+def test_runner_bounds_retained_terminal_jobs_and_rejects_pointer_escape(tmp_path: Path):
+    """P1-6 & P1-2: Bound retained terminal jobs and reject timeline pointer files pointing outside outputs_dir."""
+    async def scenario() -> None:
+        outputs = tmp_path / "outputs"
+        outputs.mkdir()
+        outside = tmp_path / "outside.jsonl"
+        outside.write_text('{"type":"meta"}\n{"type":"sample","index":0}\n')
+
+        runner = SimulationRunner(REPO_ROOT, outputs, max_retained_terminal_jobs=3)
+
+        # P1-2: Pointer escaping outputs_dir must be refused
+        live_dir = outputs / ".live_runtime"
+        live_dir.mkdir(parents=True)
+        ptr = live_dir / "esc.path"
+        ptr.write_text(str(outside.resolve()))
+        esc_rec = JobRecord(
+            job_id="esc",
+            mode="run",
+            run_id="esc",
+            status="running",
+            created_at=time.time(),
+            params={"sys_arch": "co-location"},
+            timeline_pointer_path=ptr,
+        )
+        runner._jobs[esc_rec.job_id] = esc_rec
+        assert runner.resolve_job_timeline_path("esc") is None
+        assert runner.read_job_runtime("esc")["available"] is False
+
+        # P1-6: Bound retained terminal jobs to 3 (while keeping running job 'esc')
+        for idx in range(5):
+            rec = JobRecord(
+                job_id=f"done_{idx}",
+                mode="run",
+                run_id=f"done_{idx}",
+                status="completed",
+                created_at=float(idx),
+                finished_at=float(idx + 1),
+                params={"sys_arch": "co-location"},
+                logs=[f"line {idx}"],
+            )
+            runner._jobs[rec.job_id] = rec
+        runner._prune_terminal_jobs()
+        retained_terminal = sorted(
+            j.job_id for j in runner._jobs.values() if j.status == "completed"
+        )
+        assert retained_terminal == ["done_2", "done_3", "done_4"]
+        assert "esc" in runner._jobs
+
+    asyncio.run(scenario())
+

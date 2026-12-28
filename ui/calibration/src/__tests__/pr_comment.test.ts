@@ -98,4 +98,31 @@ describe("pr-diff-comment.mjs", () => {
     expect(md).toContain("Comparison Status:** Unavailable");
     expect(md).not.toContain("No calibration regressions");
   });
+
+  it("detects sub-0.5% per-metric PASS->FAIL on already-FAIL cells and escapes Markdown pipes/newlines", () => {
+    const base = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
+    const head = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
+    const cellId = "e2e_c4_moe_pdd/qps2";
+    const baseCell = base.cells.find((c: { cell_id: string }) => c.cell_id === cellId);
+    const headCell = head.cells.find((c: { cell_id: string }) => c.cell_id === cellId);
+    baseCell.gated.tpot_ms = { relative_error: 0.099, status: "PASS" };
+    headCell.gated.tpot_ms = { relative_error: 0.101, status: "FAIL" };
+    head.cells.push({
+      cell_id: "case|pipe\nnewline/qps1",
+      gate: "single",
+      routing_status: "NOT_APPLICABLE",
+      coverage: { class: "in_profile", gaps: [], checked_runs: ["x4"] },
+      verdict: "PASS",
+      gated: { ttft_ms: { relative_error: 0.01, status: "PASS" } },
+    });
+
+    const md = generatePrDiffMarkdown(base, head, {
+      prNumber: "107",
+      sha: "feed123",
+      previewUrl: "https://netx-lab.github.io/Frontier/pr-107/e2e-accuracy/",
+    });
+    expect(md).toContain("REGRESSION=1");
+    expect(md).toContain("metric PASS → FAIL: tpot_ms");
+    expect(md).toContain("`case\\|pipe newline/qps1`");
+  });
 });

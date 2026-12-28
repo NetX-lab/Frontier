@@ -40,6 +40,34 @@ function computeMetricDeltas(
     });
 }
 
+function computeMetricStatusChanges(
+  base: NormalizedCell | undefined,
+  head: NormalizedCell | undefined,
+) {
+  const regressedMetrics: string[] = [];
+  const recoveredMetrics: string[] = [];
+  const otherChangedMetrics: string[] = [];
+  if (!base || !head) {
+    return { regressedMetrics, recoveredMetrics, otherChangedMetrics };
+  }
+  const sharedKeys = Object.keys(base.gated ?? {})
+    .filter((k) => k in (head.gated ?? {}))
+    .sort();
+  for (const metric of sharedKeys) {
+    const bs = base.gated[metric]?.status;
+    const hs = head.gated[metric]?.status;
+    if (!bs || !hs || bs === hs) continue;
+    if (bs === "PASS" && hs === "FAIL") {
+      regressedMetrics.push(metric);
+    } else if (bs === "FAIL" && hs === "PASS") {
+      recoveredMetrics.push(metric);
+    } else {
+      otherChangedMetrics.push(metric);
+    }
+  }
+  return { regressedMetrics, recoveredMetrics, otherChangedMetrics };
+}
+
 function classifyCellDiff(
   base: NormalizedCell | undefined,
   head: NormalizedCell | undefined,
@@ -49,6 +77,9 @@ function classifyCellDiff(
   addedMetrics: string[],
   coverageChanged: boolean,
   coverageRegressed: boolean,
+  regressedMetrics: string[],
+  recoveredMetrics: string[],
+  otherChangedMetrics: string[],
 ): DiffCategory {
   if (!base && head) return "CELL_ADDED";
   if (base && !head) return "CELL_REMOVED";
@@ -65,6 +96,9 @@ function classifyCellDiff(
   if (base.verdict === "PASS" && head.verdict === "FAIL") {
     return "REGRESSION";
   }
+  if (regressedMetrics.length > 0) {
+    return "REGRESSION";
+  }
   if (
     base.verdict === "FAIL" &&
     head.verdict === "FAIL" &&
@@ -76,7 +110,13 @@ function classifyCellDiff(
   if (removedMetrics.length > 0 || coverageRegressed) {
     return "REGRESSION";
   }
-  if (base.verdict !== head.verdict || coverageChanged || addedMetrics.length > 0) {
+  if (
+    base.verdict !== head.verdict ||
+    recoveredMetrics.length > 0 ||
+    otherChangedMetrics.length > 0 ||
+    coverageChanged ||
+    addedMetrics.length > 0
+  ) {
     return "STATUS_CHANGE";
   }
   if (
@@ -130,6 +170,8 @@ export function diffDatasets(
     const coverageRegressed = Boolean(
       b && h && baseCoverage === "in_profile" && headCoverage === "outside_profile",
     );
+    const { regressedMetrics, recoveredMetrics, otherChangedMetrics } =
+      computeMetricStatusChanges(b, h);
     const category = classifyCellDiff(
       b,
       h,
@@ -139,6 +181,9 @@ export function diffDatasets(
       addedMetrics,
       coverageChanged,
       coverageRegressed,
+      regressedMetrics,
+      recoveredMetrics,
+      otherChangedMetrics,
     );
     counts[category] += 1;
 

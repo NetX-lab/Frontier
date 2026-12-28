@@ -16,7 +16,7 @@ export interface RunSummary {
   model: string;
   device: string;
   cluster_roles: string[];
-  total_gpus: number;
+  total_gpus: number | null;
   total_requests: number;
   completed_requests: number;
   ttft_p50_ms: number | null;
@@ -76,7 +76,7 @@ export interface ParetoPoint {
   run_id: string;
   model: string;
   sys_arch: string;
-  total_gpus: number;
+  total_gpus: number | null;
   x: number;
   y: number;
   higher_x_better: boolean;
@@ -241,8 +241,37 @@ export interface RunDiffResponse {
   metric_diffs: Array<{ metric: string; base: number | null; head: number | null }>;
 }
 
+const STUDIO_CSRF_HEADER = "X-Frontier-Studio";
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+function getAuthToken(): string | null {
+  try {
+    return typeof window !== "undefined"
+      ? window.sessionStorage?.getItem("frontier_studio_token")
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function appendTokenQuery(url: string): string {
+  const token = getAuthToken();
+  if (!token) return url;
+  const sep = url.includes("?") ? "&" : "?";
+  return `${url}${sep}token=${encodeURIComponent(token)}`;
+}
+
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
+  const method = (init?.method ?? "GET").toUpperCase();
+  const headers = new Headers(init?.headers ?? {});
+  if (MUTATING_METHODS.has(method)) {
+    headers.set(STUDIO_CSRF_HEADER, "1");
+  }
+  const token = getAuthToken();
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+  const res = await fetch(url, { ...init, headers });
   if (!res.ok) {
     const text = await res.text();
     throw new Error(text || `Request failed (${res.status})`);
@@ -320,9 +349,10 @@ export const api = {
   listJobs: () => fetchJson<{ jobs: JobRecord[] }>("/api/jobs"),
   cancelJob: (jobId: string) =>
     fetchJson<JobRecord>(`/api/jobs/${encodeURIComponent(jobId)}/cancel`, { method: "POST" }),
-  traceUrl: (runId: string) => `/api/runs/${encodeURIComponent(runId)}/trace`,
-  requestsCsvUrl: (runId: string) => `/api/runs/${encodeURIComponent(runId)}/requests.csv`,
-  logsUrl: (jobId: string) => `/api/jobs/${encodeURIComponent(jobId)}/logs`,
+  traceUrl: (runId: string) => appendTokenQuery(`/api/runs/${encodeURIComponent(runId)}/trace`),
+  requestsCsvUrl: (runId: string) =>
+    appendTokenQuery(`/api/runs/${encodeURIComponent(runId)}/requests.csv`),
+  logsUrl: (jobId: string) => appendTokenQuery(`/api/jobs/${encodeURIComponent(jobId)}/logs`),
   getJobRuntime: (jobId: string, afterIndex = 0) =>
     fetchJson<RuntimeTimelineResponse>(
       `/api/jobs/${encodeURIComponent(jobId)}/runtime?after_index=${afterIndex}`,
@@ -332,5 +362,5 @@ export const api = {
       `/api/runs/${encodeURIComponent(runId)}/runtime?after_index=${afterIndex}`,
     ),
   jobRuntimeStreamUrl: (jobId: string) =>
-    `/api/jobs/${encodeURIComponent(jobId)}/runtime/stream`,
+    appendTokenQuery(`/api/jobs/${encodeURIComponent(jobId)}/runtime/stream`),
 };

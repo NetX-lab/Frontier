@@ -283,6 +283,9 @@ def _pd_af_base() -> dict:
     return {
         "sys_arch": "pd-af-disaggregation",
         "enable_parallel_clusters": False,
+        "cluster_config_prefill_cluster_num_replicas": 1,
+        "cluster_config_decode_attn_cluster_num_replicas": 1,
+        "cluster_config_decode_ffn_cluster_num_replicas": 1,
         "vllm_v1_scheduler_config_enable_prefix_caching": False,
         "cluster_config_decode_attn_af_pipeline_num_micro_batch": 1,
         "cluster_config_decode_ffn_af_pipeline_num_micro_batch": 1,
@@ -381,7 +384,7 @@ def test_cuda_graph_flag_split_guards_and_pd_af_lock():
     coloc_graph = validate_config(
         {
             "sys_arch": "co-location",
-            "use_cuda_graph": "true",
+            "use_cuda_graph": True,
             "decode_cuda_graph_mode": "none",
             "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
         },
@@ -432,6 +435,8 @@ def test_cuda_graph_flag_split_guards_and_pd_af_lock():
         {
             "sys_arch": "pd-disaggregation",
             "enable_parallel_clusters": False,
+            "cluster_config_prefill_cluster_num_replicas": 1,
+            "cluster_config_decode_cluster_num_replicas": 1,
             "use_cuda_graph": False,
             "decode_cuda_graph_mode": "piecewise",
             "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
@@ -519,6 +524,9 @@ def test_pd_af_guard_requires_af_pipeline_micro_batches():
         {
             "sys_arch": "pd-af-disaggregation",
             "enable_parallel_clusters": False,
+            "cluster_config_prefill_cluster_num_replicas": 1,
+            "cluster_config_decode_attn_cluster_num_replicas": 1,
+            "cluster_config_decode_ffn_cluster_num_replicas": 1,
             "vllm_v1_scheduler_config_enable_prefix_caching": False,
             "cluster_config_decode_attn_af_pipeline_num_micro_batch": 1,
             "cluster_config_decode_ffn_af_pipeline_num_micro_batch": 1,
@@ -592,3 +600,300 @@ def test_disaggregated_profiling_checks_every_distinct_role():
         assert all("unused" not in path for path in paths)
         for device in ("h200", "h800"):
             assert any(f"/v0.10.2/compute/{device}/llama2_7b_dense_example/" in p for p in paths)
+
+
+def test_guards_block_forbidden_server_overrides_and_external_paths():
+    """P0-1: Disallow HTTP overrides of cache/checkpoint/build/log/repo paths & confine input paths."""
+    forbidden_cases = [
+        {"sequential_checkpoint_raw_snapshot_path": "/tmp/snap.pkl"},
+        {"sequential_checkpoint_expected_session_ids_file": "/tmp/sessions.txt"},
+        {"cluster_event_log_dir": "/tmp/evil_logs"},
+        {"metrics_config_cache_dir": "/tmp/evil_cache"},
+        {"vidur_cc_backend_config_cache_dir": "/tmp/evil_cache"},
+        {"collective_sim_cc_backend_config_runner_out_dir": "/tmp/evil_out"},
+        {"collective_sim_cc_backend_config_runner_build": True},
+        {"cluster_config_prefill_cc_backend_config_repo_root": "/tmp/evil_repo"},
+    ]
+    for override in forbidden_cases:
+        res = validate_config({"sys_arch": "co-location", **override}, REPO_ROOT)
+        assert not res["valid"], f"Expected rejection for {override}"
+        assert any(e["code"] == "FORBIDDEN_CONFIG_OVERRIDE" for e in res["errors"]), res["errors"]
+
+    # External input file paths must be confined under repo_root
+    for path_override in (
+        {"trace_request_generator_config_trace_file": "/etc/passwd"},
+        {"trace_request_generator_config_trace_file": "../../etc/passwd"},
+        {"random_forrest_execution_time_predictor_config_linear_op_input_file": "/etc/passwd"},
+        {"vidur_cc_backend_config_profiling_data_dir": "/tmp/outside"},
+        {"metrics_config_output_dir": "/tmp/outside_outputs"},
+    ):
+        res = validate_config({"sys_arch": "co-location", **path_override}, REPO_ROOT)
+        assert not res["valid"], f"Expected PATH_OUTSIDE_REPO for {path_override}"
+        assert any(e["code"] == "PATH_OUTSIDE_REPO" for e in res["errors"]), res["errors"]
+
+
+def test_guards_and_cli_block_flag_injection_and_type_confusion():
+    """P0-2: Reject list-injection on scalar fields, bool-for-int, and flag-like string operands."""
+    import pytest
+
+    schema_fields = get_studio_schema()["fields"]
+
+    # List value on scalar string field attempting to inject --metrics_config_output_dir
+    injected = {
+        "sys_arch": "co-location",
+        "replica_config_model_name": ["x", "--metrics_config_output_dir", "/tmp/pwned"],
+    }
+    res = validate_config(injected, REPO_ROOT)
+    assert not res["valid"]
+    assert any(e["code"] == "INVALID_CONFIG_TYPE" for e in res["errors"])
+    assert "/tmp/pwned" not in res["cli_args"]
+    with pytest.raises(ValueError):
+        build_cli_args(injected, schema_fields)
+
+    # Bool passed for integer field
+    bool_int = {"sys_arch": "co-location", "cluster_config_num_replicas": True}
+    res = validate_config(bool_int, REPO_ROOT)
+    assert not res["valid"]
+    assert any(e["code"] == "INVALID_CONFIG_TYPE" for e in res["errors"])
+    with pytest.raises(ValueError):
+        build_cli_args(bool_int, schema_fields)
+
+    # Flag-like string operand on scalar string field
+    flag_str = {"sys_arch": "co-location", "replica_config_model_name": "--evil_flag"}
+    res = validate_config(flag_str, REPO_ROOT)
+    assert not res["valid"]
+    assert any(e["code"] == "INVALID_CONFIG_VALUE" for e in res["errors"])
+    with pytest.raises(ValueError):
+        build_cli_args(flag_str, schema_fields)
+
+    # Flag-like string item inside an array field
+    flag_arr = {"sys_arch": "co-location", "cudagraph_capture_sizes": ["--metrics_config_output_dir", "/tmp/x"]}
+    res = validate_config(flag_arr, REPO_ROOT)
+    assert not res["valid"]
+    with pytest.raises(ValueError):
+        build_cli_args(flag_arr, schema_fields)
+
+
+def test_validate_blocks_file_existence_oracle_and_long_path_oserror():
+    """P1-1: Never probe host files outside repo_root and never 500 on ENAMETOOLONG."""
+    oracle = validate_config(
+        {
+            "sys_arch": "co-location",
+            "replica_config_model_name": "../../../../../../etc",
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": False,
+        },
+        REPO_ROOT,
+    )
+    assert not oracle["valid"]
+    assert any(e["code"] == "PATH_OUTSIDE_REPO" for e in oracle["errors"])
+    assert not any("/etc" in f["path"] and f["exists"] for f in oracle["profiling_files"])
+
+    # >255-char path component causes ENAMETOOLONG on Linux; must return structured error, not OSError.
+    long_name = "x" * 400
+    long_res = validate_config(
+        {
+            "sys_arch": "co-location",
+            "replica_config_model_name": long_name,
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": False,
+        },
+        REPO_ROOT,
+    )
+    assert isinstance(long_res["errors"], list)
+    assert not long_res["valid"]
+
+
+def test_guards_catch_all_frontier_runtime_crash_invariants():
+    """P1-9: Catch all reproduced Frontier runtime crashes during preflight validation."""
+    # (a) Omitted enable_parallel_clusters on PDD and PD-AF (Frontier defaults True!)
+    pdd_omitted = validate_config(
+        {
+            "sys_arch": "pd-disaggregation",
+            "cluster_config_prefill_cluster_num_replicas": 1,
+            "cluster_config_decode_cluster_num_replicas": 1,
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    assert not pdd_omitted["valid"]
+    assert any(e["code"] == "PD_DISAGGREGATION_PARALLEL_CLUSTER" for e in pdd_omitted["errors"])
+
+    # (b) Missing active-role num_replicas on PDD
+    pdd_missing_rep = validate_config(
+        {
+            "sys_arch": "pd-disaggregation",
+            "enable_parallel_clusters": False,
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    assert not pdd_missing_rep["valid"]
+    assert {e["field"] for e in pdd_missing_rep["errors"] if e["code"] == "REPLICA_COUNT"} == {
+        "cluster_config_prefill_cluster_num_replicas",
+        "cluster_config_decode_cluster_num_replicas",
+    }
+
+    # (c) v0.28.0 / step-5-preview + spec_decode + omitted decode_cuda_graph_mode (resolves full_and_piecewise)
+    for ver in ("v0.28.0", "step-5-preview"):
+        spec_res = validate_config(
+            {
+                "sys_arch": "co-location",
+                "vllm_version": ver,
+                "speculative_decoding_config_enabled": True,
+                "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+            },
+            REPO_ROOT,
+        )
+        assert not spec_res["valid"]
+        assert any(e["code"] == "SPEC_DECODE_CUDA_GRAPH_CONFLICT" for e in spec_res["errors"])
+
+    # (d) LightLLM requires block_size == 1 and PP == 1
+    lightllm_bad = validate_config(
+        {
+            "sys_arch": "co-location",
+            "replica_scheduler_config_type": "lightllm",
+            "replica_config_num_pipeline_stages": 2,
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    codes = {e["code"] for e in lightllm_bad["errors"]}
+    assert {"LIGHTLLM_BLOCK_SIZE", "LIGHTLLM_PIPELINE_PARALLEL"} <= codes
+
+    # (e) sglang outside co-location, and vllm_v1/sglang prefix caching + synthetic
+    sglang_pdd = validate_config(
+        {
+            "sys_arch": "pd-disaggregation",
+            "enable_parallel_clusters": False,
+            "cluster_config_prefill_cluster_num_replicas": 1,
+            "cluster_config_decode_cluster_num_replicas": 1,
+            "replica_scheduler_config_type": "sglang",
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    assert any(e["code"] == "SGLANG_ARCH_UNSUPPORTED" for e in sglang_pdd["errors"])
+
+    pc_synth = validate_config(
+        {
+            "sys_arch": "co-location",
+            "replica_scheduler_config_type": "vllm_v1",
+            "vllm_v1_scheduler_config_enable_prefix_caching": True,
+            "request_generator_config_type": "synthetic",
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    assert any(e["code"] == "PREFIX_CACHING_REQUIRES_TRACE" for e in pc_synth["errors"])
+
+    # (f) Non-empty cudagraph_capture_sizes when both use_cuda_graph=False and decode_cuda_graph_mode="none"
+    orphan_cg = validate_config(
+        {
+            "sys_arch": "co-location",
+            "use_cuda_graph": False,
+            "decode_cuda_graph_mode": "none",
+            "cudagraph_capture_sizes": [8, 16],
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    assert any(e["code"] == "CUDA_GRAPH_CAPTURE_SIZES_WITHOUT_GRAPH" for e in orphan_cg["errors"])
+
+    # (g) Invalid object / enum choice types
+    bad_obj = validate_config(
+        {
+            "sys_arch": "co-location",
+            "speculative_decoding_config_proposer_overhead_ms_by_method": "not-json",
+            "replica_config_device": "nonexistent_gpu",
+        },
+        REPO_ROOT,
+    )
+    bad_codes = {e["code"] for e in bad_obj["errors"]}
+    assert {"INVALID_CONFIG_TYPE", "INVALID_CHOICE"} <= bad_codes
+
+
+def test_schema_and_preflight_reflect_post_main_cc_backends_devices_and_graph_modes():
+    """P1-10: Dynamically reflect CCBackendType/DeviceSKUType/decode_cuda_graph_mode & CC preflight."""
+    schema = get_studio_schema()["fields"]
+
+    for cc_field in (
+        "cc_backend_config_type",
+        "cluster_config_prefill_cc_backend_config_type",
+        "cluster_config_decode_cc_backend_config_type",
+    ):
+        choices = set(schema[cc_field]["choices"])
+        assert {"analytical", "astra_sim_analytical", "collective_sim", "measured", "simai", "vidur"} <= choices
+        assert "aiconfigurator" not in choices
+
+    for dev_field in (
+        "replica_config_device",
+        "cluster_config_prefill_replica_config_device",
+        "cluster_config_decode_ffn_replica_config_device",
+    ):
+        choices = set(schema[dev_field]["choices"])
+        assert {"h20", "mi355x", "h200", "h800", "a100"} <= choices
+
+    assert "full_and_piecewise" in schema["decode_cuda_graph_mode"]["choices"]
+
+    # CC backend preflight runs even in dummy & roofline compute modes!
+    simai_wrong_hw = validate_config(
+        {
+            "sys_arch": "co-location",
+            "execution_time_predictor_config_type": "roofline",
+            "cc_backend_config_type": "simai",
+            "replica_config_device": "h200",
+            "replica_config_network_device": "a100_pairwise_nvlink",
+        },
+        REPO_ROOT,
+    )
+    assert not simai_wrong_hw["valid"]
+    assert any(e["code"] == "SIMAI_HARDWARE_UNSUPPORTED" for e in simai_wrong_hw["errors"])
+
+    simai_h800_dummy = validate_config(
+        {
+            "sys_arch": "co-location",
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+            "cc_backend_config_type": "simai",
+            "replica_config_device": "h800",
+            "replica_config_network_device": "h800_dgx",
+        },
+        REPO_ROOT,
+    )
+    assert any("SimAI_simulator" in f["path"] for f in simai_h800_dummy["profiling_files"])
+
+    measured_dummy = validate_config(
+        {
+            "sys_arch": "co-location",
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+            "cc_backend_config_type": "measured",
+            "replica_config_network_device": "nonexistent_fabric",
+        },
+        REPO_ROOT,
+    )
+    assert any(f["kind"] == "network" and not f["exists"] for f in measured_dummy["profiling_files"])
+    assert any(w["code"] == "MISSING_NETWORK_PROFILES" for w in measured_dummy["warnings"])
+
+
+def test_moe_domain_handles_explicit_none_role_fields():
+    """P1-14 backend: Explicit None on role keys must fall back cleanly to replica_config_*."""
+    res = validate_config(
+        {
+            "sys_arch": "pd-disaggregation",
+            "enable_parallel_clusters": False,
+            "cluster_config_prefill_cluster_num_replicas": 1,
+            "cluster_config_decode_cluster_num_replicas": 1,
+            "replica_config_total_expert_num": 8,
+            "replica_config_attn_tensor_parallel_size": 4,
+            "replica_config_attn_dp": 1,
+            "replica_config_moe_tensor_parallel_size": 2,
+            "replica_config_moe_expert_parallel_size": 4,
+            "cluster_config_prefill_replica_config_total_expert_num": None,
+            "cluster_config_prefill_replica_config_attn_tensor_parallel_size": None,
+            "cluster_config_prefill_replica_config_moe_tensor_parallel_size": None,
+            "cluster_config_prefill_replica_config_moe_expert_parallel_size": None,
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    assert not res["valid"]
+    assert any(e["code"] == "MOE_SHARED_DOMAIN_INVARIANT" for e in res["errors"])
+

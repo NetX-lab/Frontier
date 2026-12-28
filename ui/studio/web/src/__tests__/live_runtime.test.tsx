@@ -640,4 +640,86 @@ describe("ConfigStudioView & ExplorerView PR85 review fixes", () => {
       expect(cdfSelect).toHaveValue("ttft");
     });
   });
+
+  it("keeps terminal SSE done status monotonic even when an earlier getJobRuntime poll resolves later with running", async () => {
+    MockEventSource.instances = [];
+    vi.stubGlobal("EventSource", MockEventSource);
+
+    let resolveInitialPoll: ((res: Response) => void) | null = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveInitialPoll = resolve;
+          }),
+      ),
+    );
+
+    const job: JobRecord = {
+      job_id: "race_job",
+      mode: "run",
+      run_id: "race_run",
+      status: "running",
+      created_at: 1,
+      started_at: 1,
+      finished_at: null,
+      duration_s: 0.5,
+      exit_code: null,
+      cli_command: "python -m frontier.main",
+      log_lines: 1,
+      has_runtime_timeline: true,
+    };
+
+    render(
+      <LiveRuntimeView
+        jobs={[job]}
+        runs={[]}
+        selectedJobId="race_job"
+        selectedRunId={null}
+        onSelectJob={() => {}}
+        onSelectRun={() => {}}
+        onOpenStudio={() => {}}
+        resolvedTheme="light"
+      />,
+    );
+
+    expect(MockEventSource.instances).toHaveLength(1);
+    const es = MockEventSource.instances[0];
+    act(() => {
+      es.emit("meta", { sys_arch: "co-location", roles: ["MONOLITHIC"], replicas: [] });
+      es.emit("done", { status: "completed", exit_code: 0, run_id: "race_run" });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/PERSISTED · completed/i)).toBeInTheDocument();
+    });
+
+    // Now resolve the stale earlier poll that still says status: "running"
+    act(() => {
+      resolveInitialPoll?.(
+        new Response(
+          JSON.stringify({
+            source: "job",
+            job_id: "race_job",
+            run_id: "race_run",
+            status: "running",
+            available: true,
+            has_scheduler_state: true,
+            meta: null,
+            samples: [],
+            next_index: 0,
+          }),
+          { status: 200 },
+        ),
+      );
+    });
+
+    // Terminal status must NOT regress back to running!
+    await waitFor(() => {
+      expect(screen.getByText(/PERSISTED · completed/i)).toBeInTheDocument();
+      expect(screen.queryByText(/LIVE · running/i)).not.toBeInTheDocument();
+    });
+    vi.unstubAllGlobals();
+  });
 });

@@ -34,6 +34,14 @@ def _percentiles(values: list[float]) -> tuple[float | None, float | None]:
 
 
 @dataclass
+class _RequestProgress:
+    restarts: int = 0
+    prompt: int = 0
+    output: int = 0
+    output_base: int = 0
+
+
+@dataclass
 class _Window:
     completed: int = 0
     output: int = 0
@@ -42,7 +50,7 @@ class _Window:
     running: int = 0
     queries: int = 0
     hits: int = 0
-    ttft_ms: list[float] = field(default_factory=list)
+    ttft_by_request: dict[int, float] = field(default_factory=dict)
     tpot_ms: list[float] = field(default_factory=list)
 
     def include(self, other: _Window) -> None:
@@ -53,11 +61,11 @@ class _Window:
         self.running += other.running
         self.queries += other.queries
         self.hits += other.hits
-        self.ttft_ms.extend(other.ttft_ms)
+        self.ttft_by_request.update(other.ttft_by_request)
         self.tpot_ms.extend(other.tpot_ms)
 
     def metrics(self, duration: float) -> dict:
-        ttft50, ttft95 = _percentiles(self.ttft_ms)
+        ttft50, ttft95 = _percentiles(list(self.ttft_by_request.values()))
         tpot50, tpot95 = _percentiles(self.tpot_ms)
         return {
             "waiting_requests": self.waiting,
@@ -92,7 +100,7 @@ class RuntimeTimelineRecorder:
         self._window_index = 0
         self._arrivals = 0
         self._windows = defaultdict(_Window)
-        self._progress: dict[int, tuple[int, int]] = {}
+        self._progress: dict[int, _RequestProgress] = {}
         self._prefilled: set[int] = set()
         self._completed: set[int] = set()
         self._cache_counts = {}
@@ -138,34 +146,72 @@ class RuntimeTimelineRecorder:
     def on_request_arrival(self) -> None:
         self._arrivals += 1
 
+    def _record_request_progress(
+        self,
+        request,
+        window: _Window,
+        *,
+        allow_completion: bool = True,
+    ) -> None:
+        rid = request.id
+        if rid in self._completed or not request.is_final_thinking_round:
+            return
+        # Track user-visible progress across chunks, retries and role handoff.
+        # Scheduled decode rows may include rejected drafts or omit the first output.
+        restarts = int(getattr(request, "num_restarts", 0) or 0)
+        state = self._progress.get(rid)
+        if state is None:
+            state = _RequestProgress(restarts=restarts)
+            self._progress[rid] = state
+        elif restarts != state.restarts:
+            # Request restarted (preemption recovery): reset attempt-local progress
+            # and prefill completion tracking while preserving cumulative output.
+            state.restarts = restarts
+            state.output_base = state.output
+            self._prefilled.discard(rid)
+            for pending_window in self._windows.values():
+                pending_window.ttft_by_request.pop(rid, None)
+
+        # A NIXL source may finish at a block boundary. Attribute the
+        # remaining prompt progress to decode, preserving Request.ttft.
+        prompt = min(request.user_facing_num_prefill_tokens, request.num_processed_tokens)
+        if request.is_prefill_complete and rid not in self._prefilled:
+            self._prefilled.add(rid)
+            window.ttft_by_request[rid] = request.ttft * 1000
+        output = min(
+            request.user_facing_num_decode_tokens,
+            state.output_base + request.num_emitted_decode_tokens,
+        )
+        window.prompt += max(0, prompt - state.prompt)
+        window.output += max(0, output - state.output)
+        state.prompt = max(state.prompt, prompt)
+        state.output = max(state.output, output)
+        if allow_completion and request.completed:
+            self._completed.add(rid)
+            self._progress.pop(rid, None)
+            self._prefilled.discard(rid)
+            window.completed += 1
+            if request.user_facing_num_decode_tokens > 1:
+                window.tpot_ms.append(request.tpot * 1000)
+
     def on_batch_end(self, batch, replica_id: int, cluster_type: ClusterType) -> None:
         if cluster_type == ClusterType.DECODE_FFN:
             return
         window = self._windows[cluster_type, replica_id]
         for request in batch.requests:
-            rid = request.id
-            if rid in self._completed or not request.is_final_thinking_round:
-                continue
-            # Track user-visible progress across chunks, retries and role handoff.
-            # Scheduled decode rows may include rejected drafts or omit the first output.
-            old_prompt, old_output = self._progress.get(rid, (0, 0))
-            # A NIXL source may finish at a block boundary. Attribute the
-            # remaining prompt progress to decode, preserving Request.ttft.
-            prompt = min(request.user_facing_num_prefill_tokens, request.num_processed_tokens)
-            if request.is_prefill_complete and rid not in self._prefilled:
-                self._prefilled.add(rid)
-                window.ttft_ms.append(request.ttft * 1000)
-            output = request.num_emitted_decode_tokens
-            window.prompt += max(0, prompt - old_prompt)
-            window.output += max(0, output - old_output)
-            self._progress[rid] = max(old_prompt, prompt), max(old_output, output)
-            if request.completed:
-                self._completed.add(rid)
-                self._progress.pop(rid)
-                self._prefilled.discard(rid)
-                window.completed += 1
-                if request.user_facing_num_decode_tokens > 1:
-                    window.tpot_ms.append(request.tpot * 1000)
+            self._record_request_progress(request, window, allow_completion=True)
+
+    def on_disaggregated_decode_handoff(
+        self,
+        requests,
+        cluster_type: ClusterType,
+        replica_id: int | None = None,
+    ) -> None:
+        if cluster_type == ClusterType.DECODE_FFN:
+            return
+        window = self._windows[cluster_type, replica_id]
+        for request in requests:
+            self._record_request_progress(request, window, allow_completion=False)
 
     def on_ffn_stage_start(self, replica_id, replica_local_id, stage_id, batch_stage) -> None:
         # Dense and EP stages have different completion paths. Both clear is_busy.
@@ -176,7 +222,7 @@ class RuntimeTimelineRecorder:
             getattr(batch_stage, "source_request_ids", None) or batch_stage.request_ids
         )
 
-    def _snapshot_lane(self, lane, window: _Window) -> None:
+    def _snapshot_lane(self, role: ClusterType, lane, window: _Window) -> None:
         try:
             load = lane.get_request_load()
         except NotImplementedError:
@@ -188,7 +234,10 @@ class RuntimeTimelineRecorder:
             )
             pending = getattr(lane, "_pending_kv_transfer_requests", ())
             window.running += sum(
-                rid not in self._completed and rid not in pending for rid in allocated
+                rid not in self._completed
+                and rid not in pending
+                and not (role == ClusterType.PREFILL and rid in self._prefilled)
+                for rid in allocated
             )
         else:
             window.waiting += load.waiting
@@ -249,12 +298,15 @@ class RuntimeTimelineRecorder:
                 waiting=len(cluster._request_queue)
                 + len(getattr(cluster, "_initial_allocation_buffer", ()))
             )
+            role_unassigned = self._windows.get((role, None))
+            if role_unassigned is not None:
+                aggregate.include(role_unassigned)
             lanes = self._lanes[role]
             if role == ClusterType.DECODE_FFN:
                 self._snapshot_ffn(cluster, lanes)
             else:
                 for (rid, _), lane in lanes.items():
-                    self._snapshot_lane(lane, self._windows[role, rid])
+                    self._snapshot_lane(role, lane, self._windows[role, rid])
             for rid in sorted({rid for rid, _ in lanes}):
                 window = self._windows[role, rid]
                 aggregate.include(window)

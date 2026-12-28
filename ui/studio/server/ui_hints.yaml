@@ -108,13 +108,10 @@ field_overrides:
     choices: ["online", "offline"]
   cc_backend_config_type:
     label: "Comm Backend"
-    choices: ["analytical", "astra_sim_analytical", "collective_sim", "vidur"]
   decode_cuda_graph_mode:
     label: "Decode CUDA Graph Mode"
-    choices: ["none", "full_decode_only", "piecewise"]
   replica_config_device:
     label: "Accelerator Device"
-    choices: ["h200", "h800", "h100", "a100", "a800", "a40", "rtx_pro_6000"]
   replica_scheduler_config_type:
     label: "Replica Scheduler"
     choices: ["vllm_v1", "vllm", "sarathi", "orca", "sglang", "lightllm"]
@@ -196,6 +193,6 @@ field_overrides:
   metrics_config_store_utilization_metrics:
     label: "Store Utilization"
   metrics_config_store_plots:
-    label: "Store Plots & Util CSVs"
+    label: "Store Plots & Util JSONs"
   metrics_config_enable_chrome_trace:
     label: "Chrome Trace (Perfetto)"

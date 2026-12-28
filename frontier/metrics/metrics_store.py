@@ -3043,6 +3043,17 @@ class MetricsStore:
         """Attach an optional incremental runtime timeline recorder."""
         self._runtime_timeline = recorder
 
+    def on_disaggregated_decode_handoff(
+        self,
+        requests: list[Request],
+        cluster_type: ClusterType,
+        replica_id: int | None = None,
+    ) -> None:
+        if self._runtime_timeline is not None:
+            self._runtime_timeline.on_disaggregated_decode_handoff(
+                requests, cluster_type, replica_id=replica_id
+            )
+
     @if_write_metrics
     def on_request_arrival(
         self, time: float, request: Request, cluster_type: ClusterType

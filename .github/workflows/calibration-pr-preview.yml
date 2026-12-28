@@ -8,17 +8,17 @@ on:
       - "ui/shared/**"
       - "ui/calibration/**"
       - ".github/workflows/calibration-pr-preview.yml"
+      - ".github/workflows/calibration-pr-preview-publish.yml"
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: frontier-calibration-pr-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
-  preview-and-comment:
+  build-preview:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout PR head
@@ -41,15 +41,16 @@ jobs:
         working-directory: ui
         run: npm run test:shared && npm run test:calibration
 
-      - name: Extract base readings and matrix for PR diff
+      - name: Extract immutable base readings and matrix for PR diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          BASE_REF="origin/${{ github.base_ref }}"
-          BASE_SHA="$(git rev-parse --short "${BASE_REF}" 2>/dev/null || echo "${{ github.base_ref }}")"
-          echo "BASE_SHA=${BASE_SHA}" >> "${GITHUB_ENV}"
+          SHORT_BASE_SHA="${BASE_SHA:0:7}"
+          echo "BASE_SHA=${SHORT_BASE_SHA}" >> "${GITHUB_ENV}"
           rm -f /tmp/base_readings.json /tmp/base_matrix.json
-          if git show "${BASE_REF}:tests/comparison/e2e_gate/cases/published_readings.json" > /tmp/base_readings.json 2>/dev/null; then
+          if git show "${BASE_SHA}:tests/comparison/e2e_gate/cases/published_readings.json" > /tmp/base_readings.json 2>/dev/null; then
             echo "BASE_AVAILABLE=true" >> "${GITHUB_ENV}"
-            git show "${BASE_REF}:tests/comparison/e2e_gate/cases/scenario_matrix.json" > /tmp/base_matrix.json 2>/dev/null || rm -f /tmp/base_matrix.json
+            git show "${BASE_SHA}:tests/comparison/e2e_gate/cases/scenario_matrix.json" > /tmp/base_matrix.json 2>/dev/null || rm -f /tmp/base_matrix.json
           else
             rm -f /tmp/base_readings.json /tmp/base_matrix.json
             echo "BASE_AVAILABLE=false" >> "${GITHUB_ENV}"
@@ -58,70 +59,69 @@ jobs:
       - name: Build PR preview bundle (with base & PR head snapshots)
         working-directory: ui
         env:
-          VITE_BASE_PATH: "/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/e2e-accuracy/"
-          FRONTIER_GIT_BRANCH: "pr-${{ github.event.pull_request.number }}"
-          ARCHIVE_SNAPSHOT_ID: "pr-${{ github.event.pull_request.number }}"
-          EXTRA_BASE_ID: "main"
-          EXTRA_BASE_BRANCH: "${{ github.base_ref }}"
-          EXTRA_BASE_SHA: "${{ env.BASE_SHA }}"
-          EXTRA_BASE_READINGS: "${{ env.BASE_AVAILABLE == 'true' && '/tmp/base_readings.json' || '' }}"
-          EXTRA_BASE_MATRIX: "${{ env.BASE_AVAILABLE == 'true' && '/tmp/base_matrix.json' || '' }}"
+          REPO_NAME: ${{ github.event.repository.name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA_SHORT: ${{ env.BASE_SHA }}
+          BASE_AVAILABLE: ${{ env.BASE_AVAILABLE }}
         run: |
-          SHORT_SHA="${{ github.event.pull_request.head.sha }}"
-          SHORT_SHA="${SHORT_SHA::7}"
+          SHORT_SHA="${HEAD_SHA:0:7}"
+          export VITE_BASE_PATH="/${REPO_NAME}/pr-${PR_NUMBER}/e2e-accuracy/"
+          export FRONTIER_GIT_BRANCH="pr-${PR_NUMBER}"
+          export ARCHIVE_SNAPSHOT_ID="pr-${PR_NUMBER}"
+          export EXTRA_BASE_ID="main"
+          export EXTRA_BASE_BRANCH="${BASE_REF}"
+          export EXTRA_BASE_SHA="${BASE_SHA_SHORT}"
+          if [ "${BASE_AVAILABLE}" = "true" ]; then
+            export EXTRA_BASE_READINGS="/tmp/base_readings.json"
+            export EXTRA_BASE_MATRIX="/tmp/base_matrix.json"
+          else
+            export EXTRA_BASE_READINGS=""
+            export EXTRA_BASE_MATRIX=""
+          fi
           FRONTIER_GIT_SHA="${SHORT_SHA}" npm run build:calibration
 
-      - name: Generate PR diff Markdown
+      - name: Generate PR diff Markdown and preview metadata
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.base_ref }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
         run: |
-          SHORT_SHA="${{ github.event.pull_request.head.sha }}"
-          SHORT_SHA="${SHORT_SHA::7}"
-          PREVIEW_URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/pr-${{ github.event.pull_request.number }}/e2e-accuracy/"
+          SHORT_SHA="${HEAD_SHA:0:7}"
+          PREVIEW_URL="https://${REPO_OWNER}.github.io/${REPO_NAME}/pr-${PR_NUMBER}/e2e-accuracy/"
+          mkdir -p /tmp/pr_preview_meta
           node ui/calibration/scripts/pr-diff-comment.mjs \
             --base /tmp/base_readings.json \
             --head tests/comparison/e2e_gate/cases/published_readings.json \
-            --pr "${{ github.event.pull_request.number }}" \
+            --pr "${PR_NUMBER}" \
             --sha "${SHORT_SHA}" \
-            --base-ref "${{ github.base_ref }}" \
+            --base-ref "${BASE_REF}" \
             --preview-url "${PREVIEW_URL}" \
-            --output /tmp/pr_diff_comment.md
-
-      - name: Deploy PR preview to gh-pages
-        if: github.event.pull_request.head.repo.full_name == github.repository
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ui/calibration/dist
-          destination_dir: pr-${{ github.event.pull_request.number }}/e2e-accuracy
-          keep_files: true
-          commit_message: "ci(calibration): preview PR #${{ github.event.pull_request.number }}"
-
-      - name: Post or update PR calibration comment
-        if: github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/github-script@v7
-        with:
-          script: |
+            --output /tmp/pr_preview_meta/pr_diff_comment.md
+          node -e '
             const fs = require("fs");
-            const body = fs.readFileSync("/tmp/pr_diff_comment.md", "utf8");
-            const marker = "<!-- frontier-calibration-pr-preview -->";
-            const comments = await github.paginate(github.rest.issues.listComments, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              per_page: 100,
-            });
-            const existing = comments.find((c) => c.body && c.body.includes(marker));
-            if (existing) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: existing.id,
-                body,
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                body,
-              });
-            }
+            const meta = {
+              pr_number: Number(process.env.PR_NUMBER),
+              head_sha: process.env.HEAD_SHA,
+              short_sha: process.env.HEAD_SHA.slice(0, 7),
+            };
+            fs.writeFileSync("/tmp/pr_preview_meta/metadata.json", JSON.stringify(meta, null, 2) + "\n");
+          '
+
+      - name: Upload PR comment artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: calibration-pr-comment
+          path: /tmp/pr_preview_meta
+          retention-days: 7
+
+      - name: Upload PR preview dist artifact
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@v4
+        with:
+          name: calibration-pr-dist
+          path: ui/calibration/dist
+          retention-days: 7

@@ -10,14 +10,10 @@ import numpy as np
 def lttb_downsample(
     points: Sequence[tuple[float, float]], threshold: int
 ) -> list[tuple[float, float]]:
-    """Downsample (x, y) pairs to at most ``threshold`` points preserving peaks & valleys."""
-    n = len(points)
-    if threshold <= 0 or n == 0:
+    """Downsample finite (x, y) pairs to at most ``threshold`` points preserving peaks & valleys."""
+    raw_n = len(points)
+    if threshold <= 0 or raw_n == 0:
         return []
-    if threshold >= n or threshold < 3:
-        return [(float(x), float(y)) for x, y in points[:threshold]] if threshold < 3 else [
-            (float(x), float(y)) for x, y in points
-        ]
 
     if isinstance(points, np.ndarray) and points.ndim == 2 and points.shape[1] == 2:
         arr = np.asarray(points, dtype=np.float64)
@@ -25,8 +21,22 @@ def lttb_downsample(
         arr = np.fromiter(
             (v for pair in points for v in pair),
             dtype=np.float64,
-            count=2 * n,
-        ).reshape(n, 2)
+            count=2 * raw_n,
+        ).reshape(raw_n, 2)
+
+    finite_mask = np.isfinite(arr[:, 0]) & np.isfinite(arr[:, 1])
+    if not np.all(finite_mask):
+        arr = arr[finite_mask]
+
+    n = len(arr)
+    if n == 0:
+        return []
+    if threshold >= n:
+        return list(zip(arr[:, 0].tolist(), arr[:, 1].tolist()))
+    if threshold < 3:
+        clipped = arr[:threshold]
+        return list(zip(clipped[:, 0].tolist(), clipped[:, 1].tolist()))
+
     xs = arr[:, 0]
     ys = arr[:, 1]
 

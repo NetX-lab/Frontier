@@ -55,25 +55,57 @@ export const RunMonitorView: React.FC<RunMonitorViewProps> = ({
       return;
     }
     setLogLines([]);
-    const es = new EventSource(api.logsUrl(activeJobId));
-    es.onmessage = (ev) => {
-      try {
-        const parsed = JSON.parse(ev.data) as { line?: string };
-        if (parsed.line !== undefined) {
-          setLogLines((prev) => [...prev.slice(-1500), parsed.line!]);
+    let alive = true;
+    let done = false;
+    let es: EventSource | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let reconnectAttempts = 0;
+    let acceptedCount = 0;
+    const MAX_RECONNECTS = 5;
+
+    const connect = () => {
+      if (!alive || done) return;
+      let connLineIndex = 0;
+      const source = new EventSource(api.logsUrl(activeJobId));
+      es = source;
+      source.onmessage = (ev) => {
+        if (!alive || es !== source) return;
+        try {
+          const parsed = JSON.parse(ev.data) as { line?: string };
+          if (parsed.line !== undefined) {
+            connLineIndex += 1;
+            if (connLineIndex > acceptedCount) {
+              acceptedCount = connLineIndex;
+              reconnectAttempts = 0;
+              setLogLines((prev) => [...prev.slice(-1500), parsed.line!]);
+            }
+          }
+        } catch {
+          // Ignore malformed SSE payload
         }
-      } catch {
-        // Ignore malformed SSE payload
-      }
+      };
+      source.addEventListener("status", () => {
+        done = true;
+        source.close();
+      });
+      source.onerror = () => {
+        if (!alive || es !== source) return;
+        source.close();
+        if (done || reconnectAttempts >= MAX_RECONNECTS) return;
+        const delayMs = Math.min(500 * 2 ** reconnectAttempts, 4000);
+        reconnectAttempts += 1;
+        reconnectTimer = setTimeout(() => {
+          reconnectTimer = null;
+          connect();
+        }, delayMs);
+      };
     };
-    es.addEventListener("status", () => {
-      es.close();
-    });
-    es.onerror = () => {
-      es.close();
-    };
+
+    connect();
     return () => {
-      es.close();
+      alive = false;
+      es?.close();
+      if (reconnectTimer) clearTimeout(reconnectTimer);
     };
   }, [activeJobId]);
 

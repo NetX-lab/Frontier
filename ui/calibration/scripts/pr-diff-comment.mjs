@@ -46,6 +46,34 @@ function fmtPct(v) {
   return v === null || Number.isNaN(v) ? "—" : `${(v * 100).toFixed(2)}%`;
 }
 
+function escapeMdCell(value) {
+  return String(value ?? "")
+    .replace(/\r?\n/g, " ")
+    .replace(/\|/g, "\\|")
+    .replace(/`/g, "'");
+}
+
+function metricStatusChanges(baseCell, headCell) {
+  const regressed = [];
+  const recovered = [];
+  const otherChanged = [];
+  if (!baseCell || !headCell) {
+    return { regressed, recovered, otherChanged };
+  }
+  const sharedKeys = Object.keys(baseCell.gated ?? {})
+    .filter((k) => k in (headCell.gated ?? {}))
+    .sort();
+  for (const k of sharedKeys) {
+    const bs = baseCell.gated?.[k]?.status;
+    const hs = headCell.gated?.[k]?.status;
+    if (!bs || !hs || bs === hs) continue;
+    if (bs === "PASS" && hs === "FAIL") regressed.push(k);
+    else if (bs === "FAIL" && hs === "PASS") recovered.push(k);
+    else otherChanged.push(k);
+  }
+  return { regressed, recovered, otherChanged };
+}
+
 export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
   const { prNumber = "0", sha = "head", previewUrl = "", baseRef = "main" } = opts;
   const deepLink = previewUrl
@@ -102,11 +130,17 @@ export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
     const coverageRegressed = Boolean(
       b && h && baseCoverage === "in_profile" && headCoverage === "outside_profile",
     );
+    const {
+      regressed: regressedMetrics,
+      recovered: recoveredMetrics,
+      otherChanged: otherStatusMetrics,
+    } = metricStatusChanges(b, h);
 
     let category = "UNCHANGED";
     if (!b && h) category = "CELL_ADDED";
     else if (b && !h) category = "CELL_REMOVED";
     else if (b.verdict === "PASS" && h.verdict === "FAIL") category = "REGRESSION";
+    else if (regressedMetrics.length > 0) category = "REGRESSION";
     else if (
       b.verdict === "FAIL" &&
       h.verdict === "FAIL" &&
@@ -114,7 +148,13 @@ export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
     )
       category = "REGRESSION";
     else if (removedMetrics.length > 0 || coverageRegressed) category = "REGRESSION";
-    else if (b.verdict !== h.verdict || coverageChanged || addedMetrics.length > 0)
+    else if (
+      b.verdict !== h.verdict ||
+      recoveredMetrics.length > 0 ||
+      otherStatusMetrics.length > 0 ||
+      coverageChanged ||
+      addedMetrics.length > 0
+    )
       category = "STATUS_CHANGE";
     else if (
       (delta !== null && delta >= DRIFT_THRESHOLD) ||
@@ -142,6 +182,15 @@ export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
               : delta;
 
     const notes = [];
+    if (regressedMetrics.length > 0) {
+      notes.push(`metric PASS → FAIL: ${regressedMetrics.join(", ")}`);
+    }
+    if (recoveredMetrics.length > 0) {
+      notes.push(`metric FAIL → PASS: ${recoveredMetrics.join(", ")}`);
+    }
+    if (otherStatusMetrics.length > 0) {
+      notes.push(`metric status changed: ${otherStatusMetrics.join(", ")}`);
+    }
     if (coverageChanged) {
       notes.push(`coverage: ${baseCoverage ?? "∅"} → ${headCoverage ?? "∅"}`);
     }
@@ -194,7 +243,7 @@ export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
       const deltaStr =
         r.delta === null ? "—" : `${r.delta >= 0 ? "+" : ""}${(r.delta * 100).toFixed(2)}%`;
       lines.push(
-        `| \`${r.category}\` | \`${r.cellId}\` | ${r.baseVerdict} → ${r.headVerdict} | ${fmtPct(r.basePeak)} | ${fmtPct(r.headPeak)} | ${deltaStr} | ${r.notes || "—"} |`,
+        `| \`${escapeMdCell(r.category)}\` | \`${escapeMdCell(r.cellId)}\` | ${escapeMdCell(r.baseVerdict)} → ${escapeMdCell(r.headVerdict)} | ${fmtPct(r.basePeak)} | ${fmtPct(r.headPeak)} | ${deltaStr} | ${escapeMdCell(r.notes) || "—"} |`,
       );
     }
   }

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import shutil
 import time
 from pathlib import Path
 from types import SimpleNamespace
@@ -11,12 +12,29 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
+from frontier.entities.request import Request
+from frontier.events.kv_cache_transfer_end_event import KVCacheTransferEndEvent
+from frontier.metrics.metrics_store import MetricsStore
 from frontier.metrics.runtime_timeline import RuntimeTimelineRecorder, runtime_timeline_enabled
 from frontier.types import ClusterType
 from ui.studio.server.app import create_app
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+STUDIO_HEADERS = {"X-Frontier-Studio": "1"}
+
+
+def _make_contained_repo_root(tmp_path: Path) -> Path:
+    """Create a temporary repo root with real local traces/presets and symlinked frontier/data."""
+    repo = tmp_path / "repo"
+    repo.mkdir(parents=True, exist_ok=True)
+    for name in ("frontier", "data"):
+        src = REPO_ROOT / name
+        if src.exists():
+            (repo / name).symlink_to(src)
+    shutil.copytree(REPO_ROOT / "examples" / "architecture", repo / "examples" / "architecture")
+    (repo / "traces").mkdir(exist_ok=True)
+    return repo
 
 
 def _write_changing_load_trace(path: Path, *, with_shared_prefix: bool = False) -> None:
@@ -54,11 +72,12 @@ def test_changing_load_live_runtime_builds_and_drains_before_completion_and_pers
     """Verify a changing-load run streams incremental scheduler samples BEFORE the job
     finishes, shows the waiting queue building and draining, reports prefix cache N/A
     when disabled, and keeps the exact same timeline available after completion."""
-    trace_path = tmp_path / "changing_load.csv"
+    repo_root = _make_contained_repo_root(tmp_path)
+    trace_path = repo_root / "traces" / "changing_load.csv"
     _write_changing_load_trace(trace_path, with_shared_prefix=False)
     outputs_dir = tmp_path / "outputs"
 
-    app = create_app(outputs_dir=outputs_dir, repo_root=REPO_ROOT)
+    app = create_app(outputs_dir=outputs_dir, repo_root=repo_root)
     with TestClient(app) as client:
         presets = client.get("/api/presets").json()["presets"]
         base_preset = next(p for p in presets if p["id"] == "co-location/offline/dense_model_basic")
@@ -73,7 +92,7 @@ def test_changing_load_live_runtime_builds_and_drains_before_completion_and_pers
         params["metrics_config_store_plots"] = False
         params["metrics_config_enable_chrome_trace"] = False
 
-        resp = client.post("/api/runs", json={"params": params, "mode": "run"})
+        resp = client.post("/api/runs", json={"params": params, "mode": "run"}, headers=STUDIO_HEADERS)
         assert resp.status_code == 202, resp.text
         job_id = resp.json()["job_id"]
         run_id = resp.json()["run_id"]
@@ -138,7 +157,7 @@ def test_changing_load_live_runtime_builds_and_drains_before_completion_and_pers
         assert all(s["prefix_cache_hit_rate"] is None for s in samples)
 
         # Exact same timeline remains available after completion via /api/runs/{run_id}/runtime
-        runs = client.post("/api/runs/refresh").json()["runs"]
+        runs = client.post("/api/runs/refresh", headers=STUDIO_HEADERS).json()["runs"]
         matched = next(r for r in runs if r["run_id"] == run_id)
         assert matched["has_runtime_timeline"] is True
 
@@ -150,7 +169,8 @@ def test_changing_load_live_runtime_builds_and_drains_before_completion_and_pers
 
 def test_prefix_cache_hit_rate_recorded_per_window_and_na_when_no_queries(tmp_path: Path):
     """Verify prefix cache hit rate is hit_blocks/query_blocks when enabled and N/A on empty windows."""
-    trace_path = tmp_path / "prefix_trace.csv"
+    repo_root = _make_contained_repo_root(tmp_path)
+    trace_path = repo_root / "traces" / "prefix_trace.csv"
     rows = ["arrived_at,num_prefill_tokens,num_decode_tokens,session_id,block_hash_ids"]
     # Two bursts sharing identical session & prefix hashes separated by a quiet gap
     for t in [0.0, 0.05, 0.1, 0.15, 2.0, 2.05]:
@@ -158,7 +178,7 @@ def test_prefix_cache_hit_rate_recorded_per_window_and_na_when_no_queries(tmp_pa
     trace_path.write_text("\n".join(rows) + "\n", encoding="utf-8")
 
     outputs_dir = tmp_path / "outputs"
-    app = create_app(outputs_dir=outputs_dir, repo_root=REPO_ROOT)
+    app = create_app(outputs_dir=outputs_dir, repo_root=repo_root)
     with TestClient(app) as client:
         presets = client.get("/api/presets").json()["presets"]
         pc_preset = next(p for p in presets if p["id"] == "co-location/offline/moe_prefix_caching")
@@ -173,7 +193,7 @@ def test_prefix_cache_hit_rate_recorded_per_window_and_na_when_no_queries(tmp_pa
         params["metrics_config_store_plots"] = False
         params["metrics_config_enable_chrome_trace"] = False
 
-        resp = client.post("/api/runs", json={"params": params, "mode": "run"})
+        resp = client.post("/api/runs", json={"params": params, "mode": "run"}, headers=STUDIO_HEADERS)
         assert resp.status_code == 202, resp.text
         job_id = resp.json()["job_id"]
 
@@ -251,7 +271,7 @@ def test_live_runtime_reports_visible_tokens_and_replicas(tmp_path, monkeypatch,
             metrics_config_store_plots=False,
             metrics_config_enable_chrome_trace=False,
         )
-        response = client.post("/api/runs", json={"params": params, "mode": "run"})
+        response = client.post("/api/runs", json={"params": params, "mode": "run"}, headers=STUDIO_HEADERS)
         assert response.status_code == 202, response.text
         job_id = response.json()["job_id"]
         deadline = time.monotonic() + 60
@@ -404,3 +424,152 @@ def test_ffn_counts_unique_waiting_sources_without_inflating_global_load(tmp_pat
     assert sample["by_replica"][0]["waiting_requests"] == 4
     assert sample["by_role"][0]["waiting_requests"] == 4
     assert sample["waiting_requests"] == 0
+
+
+def test_runtime_timeline_preserves_tokens_and_updates_ttft_on_request_restart(tmp_path):
+    """P0-4: Request.restart() must not drop post-restart output tokens or keep stale TTFT."""
+    role = ClusterType.MONOLITHIC
+    lane = SimpleNamespace(
+        _config=SimpleNamespace(enable_prefix_caching=False),
+        get_request_load=lambda: SimpleNamespace(waiting=0, running=0),
+    )
+    cluster = SimpleNamespace(_request_queue=[], _replica_schedulers={(0, 0): lane})
+    recorder = RuntimeTimelineRecorder(
+        output_dir=tmp_path,
+        sys_arch="co-location",
+        window_s=0.5,
+        global_scheduler=SimpleNamespace(_cluster_schedulers={role: cluster}),
+    )
+
+    req = Request(arrived_at=0.0, num_prefill_tokens=100, num_decode_tokens=10)
+    recorder.on_request_arrival()
+
+    # Attempt 0: complete prefill at t=0.1s and decode 4 tokens in window 0 (0..0.5s)
+    req.on_batch_schedule(0.05, role)
+    req.on_batch_end(0.10, 100, role)
+    recorder.before_event(0.10)
+    recorder.on_batch_end(SimpleNamespace(requests=[req]), 0, role)
+    for step in range(4):
+        t = 0.15 + step * 0.05
+        req.on_batch_schedule(t - 0.01, role)
+        req.on_batch_end(t, 1, role)
+        recorder.before_event(t)
+        recorder.on_batch_end(SimpleNamespace(requests=[req]), 0, role)
+
+    # Preempt and restart! Request folds all processed tokens into prefill and keeps remaining decode.
+    req.restart()
+    assert req.num_restarts == 1
+    replay_prefill = req.num_prefill_tokens
+    remaining_decode = req.num_decode_tokens
+
+    # Attempt 1: replay prefill completes at t=0.70s (window 1: 0.5..1.0s), then decode remaining tokens
+    recorder.before_event(0.70)
+    req.on_batch_schedule(0.60, role)
+    req.on_batch_end(0.70, replay_prefill, role)
+    recorder.on_batch_end(SimpleNamespace(requests=[req]), 0, role)
+    for step in range(remaining_decode):
+        if req.completed:
+            break
+        t = 0.75 + step * 0.04
+        recorder.before_event(t)
+        req.on_batch_schedule(t - 0.01, role)
+        req.on_batch_end(t, 1, role)
+        recorder.on_batch_end(SimpleNamespace(requests=[req]), 0, role)
+    assert req.completed
+
+    recorder.finalize(1.0)
+    _, *samples = map(json.loads, recorder.timeline_path.read_text().splitlines())
+    total_output = sum(s["output_tokens_per_s"] * s["window_duration_s"] for s in samples)
+    total_tokens = sum(s["total_tokens_per_s"] * s["window_duration_s"] for s in samples)
+    assert total_output == pytest.approx(10.0, abs=1e-3)
+    assert total_tokens == pytest.approx(110.0, abs=1e-3)
+    # Window 1 must record the canonical post-restart TTFT (700 ms), not omit it as stale.
+    assert samples[1]["ttft_p50_ms"] == pytest.approx(700.0, abs=1e-3)
+
+
+def test_runtime_timeline_credits_pdaf_handoff_token_in_handoff_window(tmp_path):
+    """P0-5: PD-AF decode handoff output token must be credited in the handoff window without double counting."""
+    prefill_lane = SimpleNamespace(
+        _config=SimpleNamespace(enable_prefix_caching=False),
+        get_request_load=lambda: SimpleNamespace(waiting=0, running=0),
+    )
+    decode_lane = SimpleNamespace(
+        _config=SimpleNamespace(enable_prefix_caching=False),
+        get_request_load=lambda: SimpleNamespace(waiting=0, running=0),
+    )
+    prefill_cluster = SimpleNamespace(_request_queue=[], _replica_schedulers={(0, 0): prefill_lane})
+    decode_cluster = SimpleNamespace(_request_queue=[], _replica_schedulers={(0, 0): decode_lane})
+    recorder = RuntimeTimelineRecorder(
+        output_dir=tmp_path,
+        sys_arch="pd-af-disaggregation",
+        window_s=0.5,
+        global_scheduler=SimpleNamespace(
+            _cluster_schedulers={
+                ClusterType.PREFILL: prefill_cluster,
+                ClusterType.DECODE_ATTN: decode_cluster,
+            }
+        ),
+    )
+    store = object.__new__(MetricsStore)
+    store._config = SimpleNamespace(write_metrics=True, store_request_metrics=False)
+    store.set_runtime_timeline(recorder)
+
+    req = Request(arrived_at=0.0, num_prefill_tokens=32, num_decode_tokens=3)
+    recorder.on_request_arrival()
+
+    # Prefill completes at t=0.10s (window 0: 0..0.5s)
+    req.on_batch_schedule(0.05, ClusterType.PREFILL)
+    req.on_batch_end(0.10, 32, ClusterType.PREFILL)
+    recorder.before_event(0.10)
+    recorder.on_batch_end(SimpleNamespace(requests=[req]), 0, ClusterType.PREFILL)
+
+    # Handoff to DECODE_ATTN happens at t=0.20s (still window 0), emitting first output token!
+    recorder.before_event(0.20)
+    req.on_disaggregated_decode_handoff(0.20, ClusterType.DECODE_ATTN)
+    store.on_disaggregated_decode_handoff([req], ClusterType.DECODE_ATTN, replica_id=None)
+
+    # First DECODE_ATTN batch ends much later at t=0.80s (window 1: 0.5..1.0s), emitting tokens 2 & 3
+    recorder.before_event(0.80)
+    req.on_batch_schedule(0.70, ClusterType.DECODE_ATTN)
+    req.on_batch_end(0.80, 1, ClusterType.DECODE_ATTN)
+    recorder.on_batch_end(SimpleNamespace(requests=[req]), 0, ClusterType.DECODE_ATTN)
+    req.on_batch_schedule(0.85, ClusterType.DECODE_ATTN)
+    req.on_batch_end(0.90, 1, ClusterType.DECODE_ATTN)
+    recorder.before_event(0.90)
+    recorder.on_batch_end(SimpleNamespace(requests=[req]), 0, ClusterType.DECODE_ATTN)
+    assert req.completed
+
+    recorder.finalize(0.90)
+    _, win0, win1 = map(json.loads, recorder.timeline_path.read_text().splitlines())
+    # Window 0 must have the 1 handoff output token; Window 1 must have only the remaining 2.
+    assert win0["output_tokens_per_s"] * win0["window_duration_s"] == pytest.approx(1.0, abs=1e-4)
+    assert win1["output_tokens_per_s"] * win1["window_duration_s"] == pytest.approx(2.0, abs=1e-4)
+    win0_decode_role = next(r for r in win0["by_role"] if r["cluster_role"] == "DECODE_ATTN")
+    assert win0_decode_role["output_tokens_per_s"] * win0["window_duration_s"] == pytest.approx(1.0, abs=1e-4)
+
+
+def test_runtime_timeline_excludes_prefilled_request_from_prefill_running_fallback(tmp_path):
+    """Hygiene: PREFILL fallback running count excludes requests already in _prefilled."""
+
+    class FallbackLane:
+        _config = SimpleNamespace(enable_prefix_caching=False)
+        _request_queue = []
+        _preempted_requests = ()
+        _pending_kv_transfer_requests = ()
+        _allocation_map = {101: [0], 102: [1]}
+
+        def get_request_load(self):
+            raise NotImplementedError
+
+    cluster = SimpleNamespace(_request_queue=[], _replica_schedulers={(0, 0): FallbackLane()})
+    recorder = RuntimeTimelineRecorder(
+        output_dir=tmp_path,
+        sys_arch="pd-disaggregation",
+        window_s=0.5,
+        global_scheduler=SimpleNamespace(_cluster_schedulers={ClusterType.PREFILL: cluster}),
+    )
+    recorder._prefilled.add(101)
+    recorder.finalize(0.5)
+    _, sample = map(json.loads, recorder.timeline_path.read_text().splitlines())
+    assert sample["running_requests"] == 1
+

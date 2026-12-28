@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { TopologyPreview, computeTopologySummary } from "../components/TopologyPreview";
 import { GuardBanner } from "../components/GuardBanner";
 import { AdvancedDrawer, advancedFields } from "../components/AdvancedDrawer";
@@ -721,6 +721,313 @@ describe("Track B Studio components & RunMonitorView", () => {
       expect(latest?.cluster_config_decode_attn_micro_batch_size).toBe(8);
       expect(latest?.cluster_config_decode_attn_af_pipeline_num_micro_batch).toBe(2);
     });
+    vi.unstubAllGlobals();
+  });
+
+  it("clears stale MoE fields across all roles on model switch, keeps PDD MoE attn_dp, and clears cudagraph_capture_sizes when toggled off", async () => {
+    const { changeTopology } = await import("../topology");
+    const initial = {
+      sys_arch: "pd-disaggregation",
+      replica_config_model_name: "Phi-tiny-MoE-instruct",
+      replica_config_attn_dp: 2,
+      replica_config_total_expert_num: 8,
+      replica_config_moe_expert_parallel_size: 2,
+      replica_config_moe_tensor_parallel_size: 2,
+      cluster_config_prefill_replica_config_total_expert_num: 8,
+      cluster_config_prefill_replica_config_moe_tensor_parallel_size: 2,
+      cluster_config_decode_replica_config_router_topk: 2,
+      cluster_config_decode_ffn_replica_config_moe_tensor_parallel_size: 4,
+      decode_cuda_graph_mode: "full_decode_only",
+      use_cuda_graph: false,
+      cudagraph_capture_sizes: [8, 16, 32],
+    };
+
+    const switched = changeTopology(initial, "replica_config_model_name", "Qwen3-30B-A3B", true);
+    expect(switched.replica_config_total_expert_num).toBeUndefined();
+    expect(switched.replica_config_moe_expert_parallel_size).toBeUndefined();
+    expect(switched.replica_config_moe_tensor_parallel_size).toBeUndefined();
+    expect(switched.cluster_config_prefill_replica_config_total_expert_num).toBeUndefined();
+    expect(switched.cluster_config_prefill_replica_config_moe_tensor_parallel_size).toBeUndefined();
+    expect(switched.cluster_config_decode_replica_config_router_topk).toBeUndefined();
+    // decode_ffn TP is preserved
+    expect(switched.cluster_config_decode_ffn_replica_config_moe_tensor_parallel_size).toBe(4);
+    // PDD attn_dp is not forced to 1 on MoE model switch
+    expect(switched.replica_config_attn_dp).toBe(2);
+
+    // Toggling CUDA Graph off clears orphan cudagraph_capture_sizes (P1-9(f))
+    const cgOff = changeTopology(switched, "decode_cuda_graph_mode", "none", true);
+    expect(cgOff.cudagraph_capture_sizes).toBeUndefined();
+  });
+
+  it("sends X-Frontier-Studio header on mutating API calls and disables Copy CLI Cmd while validation is pending or errored", async () => {
+    const seenHeaders: Array<Headers> = [];
+    let rejectValidation = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.headers) seenHeaders.push(new Headers(init.headers));
+        if (rejectValidation) {
+          return new Response("Validation unavailable", { status: 503 });
+        }
+        return new Response(
+          JSON.stringify({
+            valid: true,
+            errors: [],
+            warnings: [],
+            locks: {},
+            profiling_files: [],
+            cli_args: ["--sys_arch", "co-location"],
+            cli_command: "python -m frontier.main --sys_arch co-location",
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const schema: StudioSchemaResponse = {
+      total_fields: 1,
+      groups: [{ id: "architecture", title: "Arch", description: "", fields: ["sys_arch"] }],
+      fields: {
+        sys_arch: {
+          name: "sys_arch",
+          label: "Architecture",
+          cli_flag: "--sys_arch",
+          type: "string",
+          default: "co-location",
+          choices: ["co-location", "pd-disaggregation"],
+          group: "architecture",
+          is_core: true,
+        },
+      },
+    };
+
+    render(<ConfigStudioView schema={schema} presets={[]} onJobLaunched={() => {}} />);
+    const copyBtn = screen.getByRole("button", { name: /Copy CLI Cmd/i });
+    // Disabled while initial debounced validation is pending
+    expect(copyBtn).toBeDisabled();
+
+    await waitFor(() => {
+      expect(copyBtn).toBeEnabled();
+    });
+    expect(seenHeaders.some((h) => h.get("X-Frontier-Studio") === "1")).toBe(true);
+
+    // Change params while validation errors -> Copy CLI Cmd becomes disabled and error shows
+    rejectValidation = true;
+    fireEvent.change(screen.getByDisplayValue("co-location"), {
+      target: { value: "pd-disaggregation" },
+    });
+    expect(copyBtn).toBeDisabled();
+    await waitFor(() => {
+      expect(screen.getByText(/Configuration validation failed/i)).toBeInTheDocument();
+    });
+    expect(copyBtn).toBeDisabled();
+    vi.unstubAllGlobals();
+  });
+
+  it("reconnects RunMonitorView SSE log stream with deduplication on transient errors", async () => {
+    vi.useFakeTimers();
+    try {
+      class ReconnectES {
+        static instances: ReconnectES[] = [];
+        onmessage: ((ev: MessageEvent) => void) | null = null;
+        onerror: ((ev: Event) => void) | null = null;
+        listeners: Record<string, Array<(ev: MessageEvent) => void>> = {};
+        closed = false;
+        constructor(public url: string) {
+          ReconnectES.instances.push(this);
+        }
+        addEventListener(type: string, cb: (ev: MessageEvent) => void) {
+          (this.listeners[type] ??= []).push(cb);
+        }
+        close() {
+          this.closed = true;
+        }
+      }
+      vi.stubGlobal("EventSource", ReconnectES);
+
+      const jobs: JobRecord[] = [
+        {
+          job_id: "job_sse",
+          mode: "run",
+          run_id: "run_sse",
+          status: "running",
+          created_at: 1,
+          started_at: 1,
+          finished_at: null,
+          duration_s: 1,
+          exit_code: null,
+          cli_command: "python -m frontier.main",
+          log_lines: 0,
+        },
+      ];
+
+      const { container } = render(
+        <RunMonitorView
+          jobs={jobs}
+          runs={[]}
+          selectedJobId="job_sse"
+          onSelectJob={() => {}}
+          onCancelJob={() => {}}
+          onInspectRun={() => {}}
+        />,
+      );
+
+      expect(ReconnectES.instances).toHaveLength(1);
+      const first = ReconnectES.instances[0];
+      act(() => {
+        first.onmessage?.(new MessageEvent("message", { data: JSON.stringify({ line: "line-1" }) }));
+        first.onerror?.(new Event("error"));
+      });
+      expect(first.closed).toBe(true);
+
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      expect(ReconnectES.instances).toHaveLength(2);
+      const second = ReconnectES.instances[1];
+      act(() => {
+        // Server replays line-1 then emits line-2; line-1 must be deduplicated
+        second.onmessage?.(new MessageEvent("message", { data: JSON.stringify({ line: "line-1" }) }));
+        second.onmessage?.(new MessageEvent("message", { data: JSON.stringify({ line: "line-2" }) }));
+      });
+      expect(container.querySelector("pre")?.textContent).toBe("line-1\nline-2");
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("matches exact or hash-suffixed run_id in App handleInspectRun without substring collisions and surfaces missing runs", async () => {
+    const { App } = await import("../App");
+    window.history.replaceState({}, "", "/?tab=monitor&job=job_missing");
+    const runsList = [
+      {
+        run_id: "prefix_my_run_other",
+        relative_path: "prefix_my_run_other",
+        mtime: 100,
+        sys_arch: "co-location",
+        simulation_mode: "online",
+        model: "m",
+        device: "a100",
+        cluster_roles: ["MONOLITHIC"],
+        total_gpus: 1,
+        total_requests: 1,
+        completed_requests: 1,
+        ttft_p50_ms: 10,
+        ttft_p95_ms: 10,
+        ttft_p99_ms: 10,
+        tpot_p50_ms: 1,
+        tpot_p95_ms: 1,
+        tpot_p99_ms: 1,
+        e2e_p50_ms: 20,
+        requests_per_second: 1,
+        tokens_per_second: 10,
+        tokens_per_second_per_gpu: 10,
+        memory_utilization_percent: {},
+        has_request_metrics: true,
+        has_chrome_trace: false,
+        available_series: [],
+      },
+      {
+        run_id: "my_run__abc123",
+        relative_path: "sub/my_run",
+        mtime: 200,
+        sys_arch: "co-location",
+        simulation_mode: "online",
+        model: "m",
+        device: "a100",
+        cluster_roles: ["MONOLITHIC"],
+        total_gpus: 1,
+        total_requests: 1,
+        completed_requests: 1,
+        ttft_p50_ms: 10,
+        ttft_p95_ms: 10,
+        ttft_p99_ms: 10,
+        tpot_p50_ms: 1,
+        tpot_p95_ms: 1,
+        tpot_p99_ms: 1,
+        e2e_p50_ms: 20,
+        requests_per_second: 1,
+        tokens_per_second: 10,
+        tokens_per_second_per_gpu: 10,
+        memory_utilization_percent: {},
+        has_request_metrics: true,
+        has_chrome_trace: false,
+        available_series: [],
+      },
+    ];
+    const jobsList = [
+      {
+        job_id: "job_missing",
+        mode: "run",
+        run_id: "missing_run",
+        status: "completed",
+        created_at: 1,
+        started_at: 1,
+        finished_at: 2,
+        duration_s: 1,
+        exit_code: 0,
+        cli_command: "python -m frontier.main",
+        log_lines: 0,
+      },
+      {
+        job_id: "job_hashed",
+        mode: "run",
+        run_id: "my_run",
+        status: "completed",
+        created_at: 2,
+        started_at: 2,
+        finished_at: 3,
+        duration_s: 1,
+        exit_code: 0,
+        cli_command: "python -m frontier.main",
+        log_lines: 0,
+      },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/health")) {
+          return new Response(
+            JSON.stringify({ status: "ok", outputs_dir: "outputs", repo_root: ".", indexed_runs: 2, active_jobs: 0 }),
+            { status: 200 },
+          );
+        }
+        if (url.includes("/api/runs/refresh")) {
+          return new Response(JSON.stringify({ runs: runsList, count: runsList.length }), { status: 200 });
+        }
+        if (url.includes("/api/runs/diff")) {
+          return new Response(JSON.stringify({ base_id: "a", head_id: "b", config_diffs: [], metric_diffs: [] }), { status: 200 });
+        }
+        if (url.includes("/api/runs")) {
+          return new Response(JSON.stringify({ runs: runsList, outputs_dir: "outputs" }), { status: 200 });
+        }
+        if (url.includes("/api/jobs")) {
+          return new Response(JSON.stringify({ jobs: jobsList }), { status: 200 });
+        }
+        if (url.includes("/api/presets")) {
+          return new Response(JSON.stringify({ presets: [] }), { status: 200 });
+        }
+        if (url.includes("/api/schema")) {
+          return new Response(JSON.stringify({ total_fields: 0, groups: [], fields: {} }), { status: 200 });
+        }
+        return new Response("{}", { status: 200 });
+      }),
+    );
+
+    render(<App />);
+    const inspectButtons = await screen.findAllByRole("button", { name: /Inspect Results/i });
+    // First job is missing_run -> must surface missing notice instead of matching unrelated run
+    fireEvent.click(inspectButtons[0]);
+    expect(await screen.findByText(/Run "missing_run" was not found/i)).toBeInTheDocument();
+
+    // Second job is my_run -> must select hash-suffixed my_run__abc123, NOT prefix_my_run_other
+    fireEvent.click(inspectButtons[1]);
+    await waitFor(() => {
+      expect(window.location.search).toContain("runs=my_run__abc123");
+    });
+    window.history.replaceState({}, "", "/");
     vi.unstubAllGlobals();
   });
 });

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import ipaddress
+import os
 import threading
 import webbrowser
 from pathlib import Path
@@ -24,6 +26,40 @@ def _detect_repo_root(explicit: str | None) -> Path:
     return cwd
 
 
+def is_loopback_host(host: str) -> bool:
+    cleaned = host.strip().lower().strip("[]")
+    if cleaned == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(cleaned).is_loopback
+    except ValueError:
+        return False
+
+
+def format_browser_url(host: str, port: int) -> str:
+    cleaned = host.strip().strip("[]")
+    if cleaned in {"", "0.0.0.0", "::"}:
+        display_host = "127.0.0.1"
+    elif ":" in cleaned:
+        display_host = f"[{cleaned}]"
+    else:
+        display_host = cleaned
+    return f"http://{display_host}:{port}"
+
+
+def build_allowed_origins(host: str, port: int) -> list[str]:
+    origins = [
+        f"http://127.0.0.1:{port}",
+        f"http://localhost:{port}",
+        "http://127.0.0.1:5174",
+        "http://localhost:5174",
+    ]
+    browser_origin = format_browser_url(host, port)
+    if browser_origin not in origins:
+        origins.append(browser_origin)
+    return list(dict.fromkeys(origins))
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(
         prog="frontier-ui",
@@ -42,7 +78,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--host",
         default="127.0.0.1",
-        help="Bind host (default: 127.0.0.1)",
+        help="Bind host (default: 127.0.0.1). Non-loopback binds require --allow-remote and --auth-token.",
     )
     parser.add_argument(
         "--port",
@@ -51,11 +87,29 @@ def main(argv: list[str] | None = None) -> None:
         help="Bind port (default: 8080)",
     )
     parser.add_argument(
+        "--allow-remote",
+        action="store_true",
+        help="Explicit opt-in required to bind --host to a non-loopback interface.",
+    )
+    parser.add_argument(
+        "--auth-token",
+        default=None,
+        help="Bearer token for /api/* requests (defaults to FRONTIER_STUDIO_AUTH_TOKEN; required with --allow-remote).",
+    )
+    parser.add_argument(
         "--no-open",
         action="store_true",
         help="Do not open a browser tab automatically",
     )
     args = parser.parse_args(argv)
+
+    auth_token = (args.auth_token or os.environ.get("FRONTIER_STUDIO_AUTH_TOKEN") or "").strip() or None
+    remote_bind = not is_loopback_host(args.host)
+    if remote_bind and (not args.allow_remote or not auth_token):
+        parser.error(
+            f"Refusing to bind non-loopback host '{args.host}' without explicit "
+            "--allow-remote and --auth-token (or FRONTIER_STUDIO_AUTH_TOKEN)."
+        )
 
     repo_root = _detect_repo_root(args.repo_root)
     outputs_path = Path(args.outputs_dir)
@@ -66,10 +120,16 @@ def main(argv: list[str] | None = None) -> None:
         else:
             outputs_path = (repo_root / outputs_path).resolve()
 
-    app = create_app(outputs_dir=outputs_path, repo_root=repo_root)
+    app = create_app(
+        outputs_dir=outputs_path,
+        repo_root=repo_root,
+        allowed_origins=build_allowed_origins(args.host, args.port),
+        auth_token=auth_token,
+        allow_remote=bool(args.allow_remote),
+    )
 
-    url = f"http://{args.host}:{args.port}"
-    print(f"[frontier-ui] Serving Frontier Studio at {url}")
+    url = format_browser_url(args.host, args.port)
+    print(f"[frontier-ui] Serving Frontier Studio at {url} (bound to {args.host}:{args.port})")
     print(f"[frontier-ui] Indexing outputs from {outputs_path}")
 
     if not args.no_open:

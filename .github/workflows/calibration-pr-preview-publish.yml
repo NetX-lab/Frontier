@@ -1,0 +1,107 @@
+name: Publish Calibration PR Preview
+
+on:
+  workflow_run:
+    workflows: ["Calibration PR Accuracy Preview"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: frontier-gh-pages-publish
+  cancel-in-progress: false
+
+jobs:
+  publish-preview:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download PR comment artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: calibration-pr-comment
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/pr_preview_meta
+
+      - name: Download PR preview dist artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: calibration-pr-dist
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/pr_preview_dist
+
+      - name: Validate PR preview metadata
+        id: meta
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const meta = JSON.parse(fs.readFileSync("/tmp/pr_preview_meta/metadata.json", "utf8"));
+            const prNumber = Number(meta.pr_number);
+            if (!Number.isInteger(prNumber) || prNumber <= 0) {
+              core.setFailed(`Invalid PR number in artifact metadata: ${meta.pr_number}`);
+              return;
+            }
+            const runPrs = context.payload.workflow_run?.pull_requests ?? [];
+            if (runPrs.length > 0 && !runPrs.some((p) => p.number === prNumber)) {
+              core.setFailed(`Artifact PR #${prNumber} does not match workflow_run pull_requests.`);
+              return;
+            }
+            core.setOutput("pr_number", String(prNumber));
+            core.setOutput("head_sha", String(meta.head_sha || context.payload.workflow_run.head_sha));
+
+      - name: Deploy PR preview to gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: /tmp/pr_preview_dist
+          destination_dir: pr-${{ steps.meta.outputs.pr_number }}/e2e-accuracy
+          keep_files: true
+          commit_message: "ci(calibration): preview PR #${{ steps.meta.outputs.pr_number }}"
+
+      - name: Post or update PR calibration comment
+        uses: actions/github-script@v7
+        env:
+          PR_NUMBER: ${{ steps.meta.outputs.pr_number }}
+        with:
+          script: |
+            const fs = require("fs");
+            const prNumber = Number(process.env.PR_NUMBER);
+            const body = fs.readFileSync("/tmp/pr_preview_meta/pr_diff_comment.md", "utf8");
+            const marker = "<!-- frontier-calibration-pr-preview -->";
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (c) =>
+                c.user &&
+                c.user.type === "Bot" &&
+                c.user.login === "github-actions[bot]" &&
+                c.body &&
+                c.body.includes(marker),
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                body,
+              });
+            }

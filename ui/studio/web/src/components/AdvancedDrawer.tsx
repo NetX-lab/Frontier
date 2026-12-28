@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { visibleField } from "../topology";
 import { predictorOwner } from "../computePredictor";
 import { ProvenanceDrawer } from "@frontier/ui-shared";
@@ -85,6 +85,21 @@ export const AdvancedDrawer: React.FC<AdvancedDrawerProps> = ({
 }) => {
   const [query, setQuery] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
+  useEffect(() => {
+    // Clear stale local drafts when external toggles (e.g. CUDA Graph off) remove a field.
+    setDrafts((prev) => {
+      let changed = false;
+      const next: Record<string, string> = {};
+      for (const [k, v] of Object.entries(prev)) {
+        if (k in params) {
+          next[k] = v;
+        } else {
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [params]);
   const allAdvanced = useMemo(
     () => advancedFields(fields, params, moe),
     [fields, params, moe],

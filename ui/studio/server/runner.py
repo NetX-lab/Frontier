@@ -7,6 +7,7 @@ import codecs
 import json
 import os
 import shlex
+import signal
 import sys
 import time
 import uuid
@@ -15,7 +16,8 @@ from pathlib import Path
 from typing import Any, AsyncIterator, Callable
 
 from frontier.utils.output_paths import validate_run_id
-from ui.studio.server.guards import effective_predictor
+from ui.studio.server.guards import effective_predictor, is_forbidden_override_field
+from ui.studio.server.path_safety import resolve_contained_file
 from ui.studio.server.presets import build_cli_args
 from ui.studio.server.runtime_timeline import (
     RuntimeTimelineReader,
@@ -26,6 +28,8 @@ from ui.studio.server.schema import get_studio_schema
 _LOG_READ_BYTES = 4096
 _LOG_SEGMENT_LIMIT = 16 * 1024
 _SSE_TIMELINE_BATCH_SIZE = 256
+_DEFAULT_MAX_RETAINED_TERMINAL_JOBS = 50
+_TERMINAL_STATUSES = frozenset({"completed", "failed", "cancelled"})
 
 
 def _take_log_segments(buf: str, *, limit: int, final: bool) -> tuple[list[str], str]:
@@ -68,12 +72,29 @@ def _take_log_segments(buf: str, *, limit: int, final: bool) -> tuple[list[str],
     return lines, buf
 
 
+def _signal_process_tree(proc: asyncio.subprocess.Process, sig: int) -> None:
+    """Signal the child process group on POSIX so descendant processes are reaped too."""
+    pid = getattr(proc, "pid", None)
+    if os.name == "posix" and isinstance(pid, int) and pid > 0:
+        try:
+            os.killpg(pid, sig)
+            return
+        except ProcessLookupError:
+            return
+        except PermissionError:
+            pass
+    if sig == signal.SIGKILL:
+        proc.kill()
+    else:
+        proc.terminate()
+
+
 async def _stop_process(proc: asyncio.subprocess.Process) -> None:
-    """Terminate a child, escalate to kill, and wait until it is reaped."""
+    """Terminate a child process tree, escalate to kill, and wait until it is reaped."""
     if proc.returncode is not None:
         return
     try:
-        proc.terminate()
+        _signal_process_tree(proc, signal.SIGTERM)
     except ProcessLookupError:
         pass
     try:
@@ -84,7 +105,7 @@ async def _stop_process(proc: asyncio.subprocess.Process) -> None:
     except ProcessLookupError:
         return
     try:
-        proc.kill()
+        _signal_process_tree(proc, signal.SIGKILL)
     except ProcessLookupError:
         return
     try:
@@ -233,11 +254,13 @@ class SimulationRunner:
         *,
         on_job_complete: Callable[[], Any] | None = None,
         max_concurrent: int = 2,
+        max_retained_terminal_jobs: int = _DEFAULT_MAX_RETAINED_TERMINAL_JOBS,
     ) -> None:
         self.repo_root = Path(repo_root).resolve()
         self.outputs_dir = Path(outputs_dir).resolve()
         self.on_job_complete = on_job_complete
         self._max_concurrent = max(1, max_concurrent)
+        self._max_retained_terminal_jobs = max(1, max_retained_terminal_jobs)
         self._semaphore: asyncio.Semaphore | None = None
         self._jobs: dict[str, JobRecord] = {}
         self._tasks: set[asyncio.Task[Any]] = set()
@@ -258,6 +281,21 @@ class SimulationRunner:
             suffix += 1
         return candidate
 
+    def _prune_terminal_jobs(self) -> None:
+        """Bound retained terminal jobs, logs, and timeline readers."""
+        terminal = [
+            job for job in self._jobs.values() if job.status in _TERMINAL_STATUSES
+        ]
+        excess = len(terminal) - self._max_retained_terminal_jobs
+        if excess <= 0:
+            return
+        terminal.sort(key=lambda j: (j.finished_at if j.finished_at is not None else j.created_at, j.created_at))
+        for stale in terminal[:excess]:
+            stale.logs.clear()
+            stale._timeline_reader = None
+            stale.close_subscribers()
+            self._jobs.pop(stale.job_id, None)
+
     def list_jobs(self) -> list[dict[str, Any]]:
         jobs = sorted(self._jobs.values(), key=lambda x: x.created_at, reverse=True)
         for job in jobs:
@@ -272,7 +310,10 @@ class SimulationRunner:
 
     def submit(self, params: dict[str, Any], *, mode: str = "run") -> JobRecord:
         job_id = uuid.uuid4().hex[:10]
-        effective = dict(params)
+        # Strip any server-managed forbidden override fields if submit() is called directly.
+        effective = {
+            k: v for k, v in params.items() if not is_forbidden_override_field(k)
+        }
 
         raw_value = effective.get("metrics_config_run_id")
         raw_run_id = str(raw_value).strip() if raw_value is not None else ""
@@ -284,14 +325,22 @@ class SimulationRunner:
             if not base_run_id.endswith("_dummy"):
                 base_run_id = f"{base_run_id}_dummy"
         run_id = self._allocate_unique_run_id(base_run_id)
-        effective["metrics_config_run_id"] = run_id
 
-        # Ensure outputs land inside the indexed outputs_dir
-        effective["metrics_config_output_dir"] = str(self.outputs_dir)
         effective.setdefault("metrics_config_write_metrics", True)
         effective.setdefault("metrics_config_store_request_metrics", True)
         effective.setdefault("metrics_config_store_batch_metrics", True)
         effective.setdefault("metrics_config_store_utilization_metrics", True)
+
+        # Pop & re-insert server-enforced output/log paths LAST so they always serialize last (P0-2).
+        effective.pop("metrics_config_output_dir", None)
+        effective.pop("metrics_config_run_id", None)
+        effective.pop("cluster_event_log_dir", None)
+        if effective.get("enable_cluster_event_logging"):
+            effective["cluster_event_log_dir"] = str(
+                self.outputs_dir / ".cluster_event_logs" / run_id
+            )
+        effective["metrics_config_output_dir"] = str(self.outputs_dir)
+        effective["metrics_config_run_id"] = run_id
 
         schema_fields = get_studio_schema()["fields"]
         cli_args = build_cli_args(effective, schema_fields)
@@ -315,53 +364,58 @@ class SimulationRunner:
         return record
 
     async def _execute(self, record: JobRecord, cmd: list[str]) -> None:
-        self.outputs_dir.mkdir(parents=True, exist_ok=True)
         sem = self._get_semaphore()
-        async with sem:
-            if record._cancel_requested:
-                record.status = "cancelled"
-                record.finished_at = time.time()
-                record.append_log("[frontier-ui] Job cancelled before start.")
-                record.close_subscribers()
-                return
+        proc: asyncio.subprocess.Process | None = None
+        try:
+            async with sem:
+                if record._cancel_requested:
+                    record.status = "cancelled"
+                    record.finished_at = time.time()
+                    record.append_log("[frontier-ui] Job cancelled before start.")
+                    return
 
-            record.status = "running"
-            record.started_at = time.time()
-            record.append_log(f"[frontier-ui] Launching ({record.mode}): {record.cli_command}")
+                record.status = "running"
+                record.started_at = time.time()
+                record.append_log(f"[frontier-ui] Launching ({record.mode}): {record.cli_command}")
 
-            env = os.environ.copy()
-            env["WANDB_DISABLED"] = "true"
-            env["VIDUR_DISABLE_WANDB"] = "1"
-            env["FRONTIER_RUNTIME_TIMELINE"] = "1"
-            env.setdefault("FRONTIER_RUNTIME_TIMELINE_WINDOW_S", "0.5")
-            live_dir = self.outputs_dir / ".live_runtime"
-            live_dir.mkdir(parents=True, exist_ok=True)
-            pointer_path = live_dir / f"{record.job_id}.path"
-            try:
-                pointer_path.unlink(missing_ok=True)
-            except OSError:
-                pass
-            record.timeline_path = None
-            record._timeline_reader = None
-            record.timeline_pointer_path = pointer_path
-            env["FRONTIER_RUNTIME_TIMELINE_POINTER_PATH"] = str(pointer_path)
-            existing_pp = env.get("PYTHONPATH", "")
-            env["PYTHONPATH"] = (
-                f"{self.repo_root}{os.pathsep}{existing_pp}" if existing_pp else str(self.repo_root)
-            )
+                # Keep all directory & pointer preparation inside try/except/finally (P1-5)
+                self.outputs_dir.mkdir(parents=True, exist_ok=True)
+                env = os.environ.copy()
+                env["WANDB_DISABLED"] = "true"
+                env["VIDUR_DISABLE_WANDB"] = "1"
+                env["FRONTIER_RUNTIME_TIMELINE"] = "1"
+                env.setdefault("FRONTIER_RUNTIME_TIMELINE_WINDOW_S", "0.5")
+                live_dir = self.outputs_dir / ".live_runtime"
+                live_dir.mkdir(parents=True, exist_ok=True)
+                pointer_path = live_dir / f"{record.job_id}.path"
+                try:
+                    pointer_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                record.timeline_path = None
+                record._timeline_reader = None
+                record.timeline_pointer_path = pointer_path
+                env["FRONTIER_RUNTIME_TIMELINE_POINTER_PATH"] = str(pointer_path)
+                existing_pp = env.get("PYTHONPATH", "")
+                env["PYTHONPATH"] = (
+                    f"{self.repo_root}{os.pathsep}{existing_pp}" if existing_pp else str(self.repo_root)
+                )
 
-            proc: asyncio.subprocess.Process | None = None
-            try:
+                spawn_kwargs: dict[str, Any] = {}
+                if os.name == "posix":
+                    spawn_kwargs["start_new_session"] = True
+
                 proc = await asyncio.create_subprocess_exec(
                     *cmd,
                     cwd=str(self.repo_root),
                     env=env,
                     stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.STDOUT,
+                    **spawn_kwargs,
                 )
                 record._process = proc
                 # cancel() can land after the queued check and before _process
-                # is visible. Reap the child before touching stdout.
+                # is visible. Reap the child process group before touching stdout.
                 if record._cancel_requested:
                     await _stop_process(proc)
                     record.exit_code = proc.returncode
@@ -391,22 +445,33 @@ class SimulationRunner:
                 else:
                     record.status = "failed"
                     record.append_log(f"[frontier-ui] Simulation failed with exit code {rc}.")
-            except Exception as exc:
-                if proc is not None and proc.returncode is None:
-                    await _stop_process(proc)
+        except asyncio.CancelledError:
+            if proc is not None and proc.returncode is None:
+                await _stop_process(proc)
+            if record.status not in _TERMINAL_STATUSES:
+                record.status = "cancelled"
+                record.finished_at = time.time()
+                record.append_log("[frontier-ui] Job cancelled.")
+        except Exception as exc:
+            if proc is not None and proc.returncode is None:
+                await _stop_process(proc)
+            record.status = "failed"
+            record.finished_at = time.time()
+            record.append_log(f"[frontier-ui] Runner error: {exc}")
+        finally:
+            self._resolve_record_timeline_path(record)
+            if record.timeline_pointer_path is not None:
+                try:
+                    record.timeline_pointer_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                record.timeline_pointer_path = None
+            record._process = None
+            if record.status not in _TERMINAL_STATUSES:
                 record.status = "failed"
                 record.finished_at = time.time()
-                record.append_log(f"[frontier-ui] Runner error: {exc}")
-            finally:
-                self._resolve_record_timeline_path(record)
-                if record.timeline_pointer_path is not None:
-                    try:
-                        record.timeline_pointer_path.unlink(missing_ok=True)
-                    except OSError:
-                        pass
-                    record.timeline_pointer_path = None
-                record._process = None
-                record.close_subscribers()
+            record.close_subscribers()
+            self._prune_terminal_jobs()
 
     async def _stream_stdout(
         self, stream: asyncio.StreamReader, record: JobRecord
@@ -430,18 +495,24 @@ class SimulationRunner:
     def _resolve_record_timeline_path(self, record: JobRecord) -> Path | None:
         if record.status == "queued":
             return None
-        if record.timeline_path is not None and record.timeline_path.is_file():
-            return record.timeline_path
-        if record.timeline_pointer_path is not None and record.timeline_pointer_path.is_file():
-            try:
-                raw = record.timeline_pointer_path.read_text(encoding="utf-8").strip()
+        if record.timeline_path is not None:
+            safe_existing = resolve_contained_file(record.timeline_path, self.outputs_dir)
+            if safe_existing is not None:
+                record.timeline_path = safe_existing
+                return safe_existing
+            record.timeline_path = None
+        if record.timeline_pointer_path is not None:
+            safe_pointer = resolve_contained_file(record.timeline_pointer_path, self.outputs_dir)
+            if safe_pointer is not None:
+                try:
+                    raw = safe_pointer.read_text(encoding="utf-8").strip()
+                except OSError:
+                    raw = ""
                 if raw:
-                    cand = Path(raw)
-                    if cand.is_file():
+                    cand = resolve_contained_file(raw, self.outputs_dir)
+                    if cand is not None:
                         record.timeline_path = cand
                         return cand
-            except OSError:
-                pass
         return None
 
     def resolve_job_timeline_path(self, job_id: str) -> Path | None:
@@ -453,7 +524,7 @@ class SimulationRunner:
             return None
         reader = record._timeline_reader
         if reader is None or reader.path != tl_path:
-            reader = RuntimeTimelineReader(tl_path)
+            reader = RuntimeTimelineReader(tl_path, allowed_root=self.outputs_dir)
             record._timeline_reader = reader
         return reader
 
@@ -493,7 +564,7 @@ class SimulationRunner:
                 if len(data["samples"]) == _SSE_TIMELINE_BATCH_SIZE:
                     continue
 
-            if status in {"completed", "failed", "cancelled"}:
+            if status in _TERMINAL_STATUSES:
                 yield (
                     "event: done\n"
                     f"data: {json.dumps({'status': status, 'exit_code': record.exit_code, 'run_id': record.run_id})}\n\n"
@@ -503,7 +574,7 @@ class SimulationRunner:
 
     async def cancel(self, job_id: str) -> JobRecord:
         record = self.get_job(job_id)
-        if record.status in {"completed", "failed", "cancelled"}:
+        if record.status in _TERMINAL_STATUSES:
             return record
         record._cancel_requested = True
         proc = record._process
@@ -513,12 +584,16 @@ class SimulationRunner:
             record.status = "cancelled"
             record.finished_at = time.time()
             record.close_subscribers()
+            self._prune_terminal_jobs()
         return record
 
     async def shutdown(self) -> None:
         for job_id, record in list(self._jobs.items()):
             if record.status in {"queued", "running"}:
                 await self.cancel(job_id)
+        tasks = list(self._tasks)
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
 
     async def stream_logs(self, job_id: str) -> AsyncIterator[str]:
         record = self.get_job(job_id)
@@ -526,7 +601,7 @@ class SimulationRunner:
 
         # Snapshot existing lines first
         existing = list(record.logs)
-        is_terminal = record.status in {"completed", "failed", "cancelled"}
+        is_terminal = record.status in _TERMINAL_STATUSES
         if not is_terminal:
             record._subscribers.append(q)
 

@@ -69,12 +69,23 @@ export function changeTopology(params: Params, name: string, value: unknown, moe
   const next: Params = { ...params, [name]: value };
   if (name === attnBatches) next[ffnBatches] = value;
   if (name === "replica_config_model_name") {
-    // Re-resolve experts from the new model instead of inheriting the preset's routing.
-    for (const role of activeRoles(params.sys_arch)) {
+    // Re-resolve experts from the new model across monolithic + every role instead of
+    // retaining stale preset routing or forcing attn_dp=1 on MoE PDD switches (P1-14).
+    const allRoles: Role[] = ["monolithic", ...roles];
+    for (const role of allRoles) {
       for (const field of expertFields) delete next[replicaKey(role, field)];
       if (role !== "decode_ffn") delete next[replicaKey(role, "moe_tensor_parallel_size")];
     }
-    if (params.sys_arch === pdd) next.replica_config_attn_dp = 1;
+  }
+  if (name === "use_cuda_graph" || name === "decode_cuda_graph_mode") {
+    const cgActive =
+      next.use_cuda_graph === true ||
+      (typeof next.decode_cuda_graph_mode === "string" &&
+        next.decode_cuda_graph_mode.trim().toLowerCase() !== "" &&
+        next.decode_cuda_graph_mode.trim().toLowerCase() !== "none");
+    if (!cgActive) {
+      delete next.cudagraph_capture_sizes;
+    }
   }
   if (name !== "sys_arch") return next;
 

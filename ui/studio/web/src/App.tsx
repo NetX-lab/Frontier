@@ -36,6 +36,7 @@ export const App: React.FC = () => {
   const [presets, setPresets] = useState<PresetEntry[]>([]);
   const [jobs, setJobs] = useState<JobRecord[]>([]);
   const [backendError, setBackendError] = useState<string | null>(null);
+  const [inspectNotice, setInspectNotice] = useState<string | null>(null);
 
   const loadRunsAndJobs = useCallback(async () => {
     try {
@@ -104,8 +105,17 @@ export const App: React.FC = () => {
 
   const handleInspectRun = async (runId: string) => {
     const freshRuns = await handleRefresh();
-    const matched = freshRuns.find((r) => r.run_id === runId || r.run_id.includes(runId));
-    updateQuery({ tab: "explorer", runs: matched ? matched.run_id : runId });
+    const matched =
+      freshRuns.find((r) => r.run_id === runId) ??
+      freshRuns.find((r) => r.run_id.startsWith(`${runId}__`));
+    if (!matched) {
+      setInspectNotice(
+        `Run "${runId}" was not found in outputs/ after refresh (metrics may not have been written).`,
+      );
+      return;
+    }
+    setInspectNotice(null);
+    updateQuery({ tab: "explorer", runs: matched.run_id });
   };
 
   const handleOpenLiveRuntime = (jobId: string) => {
@@ -133,7 +143,10 @@ export const App: React.FC = () => {
 
       <TabNav<StudioTab>
         activeTab={activeTab}
-        onChange={(tab) => updateQuery({ tab })}
+        onChange={(tab) => {
+          setInspectNotice(null);
+          updateQuery({ tab });
+        }}
         tabs={[
           {
             id: "explorer",
@@ -192,6 +205,32 @@ export const App: React.FC = () => {
           />
         ) : (
           <>
+            {inspectNotice && (
+              <div
+                role="status"
+                className="fr-card"
+                style={{
+                  marginBottom: 14,
+                  padding: "10px 14px",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 12,
+                  borderColor: "var(--fr-warning)",
+                  fontSize: 12.5,
+                }}
+              >
+                <span>{inspectNotice}</span>
+                <button
+                  type="button"
+                  className="fr-btn"
+                  style={{ padding: "2px 8px", fontSize: 11.5 }}
+                  onClick={() => setInspectNotice(null)}
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
             {activeTab === "explorer" && (
               <ExplorerView
                 runs={runs}
