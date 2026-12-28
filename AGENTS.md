@@ -1,39 +1,13 @@
 # Frontier: LLM Inference Simulator (Co-location + PDD + PD-AF Release)
 
-## Release Status: `pre-release-v0.4`
-
-## Modification History
-
-| Date       | Summary of Changes |
-| ---------- | ------------------ |
-| 2026-09-06 | Added the `FRONTIER_TMP_ROOT` and `FRONTIER_PDAF_REFERENCE_REPO_ROOT` overrides for developer-specific test-harness paths. |
-| 2026-09-05 | Added the authoritative vLLM parallel-semantics and Frontier lane-mapping contract. |
-| 2026-09-05 | Clarified Replica-local collective backend materialization. |
-| 2026-09-05 | Added Python module size and plain ML-system naming guidance for refactors. |
-| 2026-09-06 | Added cleanup-first and split-analysis requirements for critical modules above 2,000 lines. |
-| 2026-09-22 | Completed the cluster-scheduler implementation list and recorded the opt-in vLLM DP placement policy and its supported scope. |
-| 2026-09-23 | Extended the vLLM DP placement policy's supported scope to pipeline parallelism. |
-| 2026-09-24 | Scoped the round-robin placement description to its roles, including the PD-AF threshold waves, and described the random scheduler's lane rotation. |
-| 2026-09-25 | Listed the stale-drop and deferred-release load reports of the vLLM DP placement policy. |
-| 2026-10-09 | Corrected the vLLM V1 replica scheduler's class name to `VLLMv1EngineReplicaScheduler`, as registered in `ReplicaSchedulerRegistry`. |
-| 2026-10-10 | Linked the module size exception record for the modules above 2,000 lines that the calibration changes touch. |
-| 2026-10-14 | Updated the docs against the code: parallel-cluster context, the Docker smoke test, the examples tree and PDD table, the full profiling input taxonomy and H200 data, the test layout and starting checks, and the documentation links. |
-| 2026-10-15 | Updated the release version to `pre-release-v0.4`. |
-| 2026-11-07 | Moved the profiling data under `data/profiling/vllm/<version>/` and added `--vllm_version`, which selects that directory. |
-| 2026-11-14 | Recorded that CPU-overhead tables are used when present and are read by model, attention TP and `sys_arch`. |
-| 2026-11-14 | Linked the coverage pages of the three simulated vLLM versions, and recorded the profilers' `--vllm_version` and the startup check for missing compute tables. |
-| 2026-11-25 | Added the rule that key modules are organized and corrected by the `frontier-calibration` skill, and pointed the split of a large module at its placement rules. |
-| 2026-11-25 | Corrected the vLLM DP placement scope for P/D roles and Step NIXL endpoints. |
-| 2026-11-26 | Described the host and device timeline of a DP lane that runs dummy forwards, and the collective scaling factors keyed by role, domain and operation, whose default table belongs to the simulated vLLM version. |
-| 2026-11-28 | Added the `roofline` execution-time predictor type and its example matrix. |
-| 2026-11-30 | Removed the developer-host paths from the scratch-root and pinned-Reference sections. |
+## Release Status: `v1.0`
 
 - Current public branch supports `co-location`, sequential PDD / `pd-disaggregation`, and sequential PD-AF / `pd-af-disaggregation`.
 - The public co-location, PDD, and PD-AF examples explicitly select `--cc_backend_config_type analytical` for one-click smoke runs using the built-in analytical model.
 - Direct CLI/config construction defaults to `astra_sim_analytical`; pass `--cc_backend_config_type analytical` to match the public examples.
-- `collective_sim` is optional. Initialize and build its submodule only when you explicitly select `--cc_backend_config_type collective_sim`.
+- Build the optional `collective_sim` or `simai` submodule only when selecting that backend.
 
-Frontier is a modular **discrete-event simulator (DES)** for large language model (LLM) inference. This `pre-release-v0.4` branch supports the **co-location** architecture, sequential **PDD / `pd-disaggregation`**, and sequential **PD-AF / `pd-af-disaggregation`**. PD-AF uses separate `PREFILL`, `DECODE_ATTN`, and `DECODE_FFN` roles with KV and M2N transfer events.
+Frontier is a modular **discrete-event simulator (DES)** for large language model (LLM) inference. Frontier `v1.0` supports the **co-location** architecture, sequential **PDD / `pd-disaggregation`**, and sequential **PD-AF / `pd-af-disaggregation`**. PD-AF uses separate `PREFILL`, `DECODE_ATTN`, and `DECODE_FFN` roles with KV and M2N transfer events.
 
 PDD public release execution is sequential-only: `pd-disaggregation` aborts unless `--no-enable_parallel_clusters`. PD-AF parallel cluster processing remains unsupported; PD-AF runs must also use `--no-enable_parallel_clusters`.
 
@@ -96,9 +70,12 @@ Frontier models an LLM serving system as a set of clusters and replicas processi
   - Analytical backend (default selected by public examples)
   - ASTRA-Sim-inspired analytical backend (direct CLI/config default)
   - Collective-sim topology-aware backend (optional; requires explicit `--cc_backend_config_type collective_sim`)
+  - `measured` interpolates vLLM collective device times from `summary.csv` for supported uniform transfers.
+  - `simai` runs the optional SimAI ns-3 network simulator on the CPU for uniform tensor-parallel (TP) collectives on one H800 node.
   - Vidur (sklearn-based) backend trained on profiling data
 - Roofline predictor type (`--execution_time_predictor_config_type roofline`): operator times from device peak rates, without profiling tables, training or a predictor cache
 - Detailed metrics collection + optional plots
+- Dual-track WebUI. Track A (`ui/calibration/`) is a static end-to-end (E2E) accuracy dashboard. Track B (`ui/studio/`) runs locally via `frontier-ui` and includes the Telemetry Explorer, Live Runtime, Preset & Config Studio, and Run Monitor. The runtime timeline is off by default.
 - Optional per-cluster **event logging** for debugging
 
 ## Supported System Architectures & Mode Compatibility
@@ -133,12 +110,16 @@ Important runtime constraints:
 Top-level directories you will commonly use:
 
 - `frontier/`: simulator source code (the Python package)
+- `ui/`: static calibration dashboard and local Studio application
+- `skills/`: agent workflows, including `skills/frontier-calibration/` for comparing predictions with native runs
+- `GLOSSARY.md`: definitions of Frontier terms
 - `data/`: profiling datasets and model config assets consumed by predictors/backends
 - `docs/`: user guides for CLI usage, profiling, and predictor training
 - `examples/`: runnable shell scripts demonstrating various features (see [Examples](#examples))
 - `tests/`: many runnable scripts (bash + python) used as integration/validation harnesses
 - `frontier/cc_backend/backends/collective-sim/`: optional backend submodule, required only for explicit `collective_sim` runs
 - `cache/`: generated sklearn model caches and predictor caches when training / caching is enabled
+- `frontier/cc_backend/backends/simai/`: optional SimAI submodule for `simai` runs
 
 Core `frontier/` subpackages (high-level):
 
@@ -147,7 +128,12 @@ Core `frontier/` subpackages (high-level):
 - `frontier/events/`: DES events that drive the simulation
 - `frontier/scheduler/`: hierarchical schedulers (global/cluster/replica/stage). See [expert parallelism and scheduling](frontier/scheduler/README.md).
 - `frontier/execution_time_predictor/`: sklearn-based latency predictors and MoE support
-- `frontier/cc_backend/`: communication-cost backend (`collective_sim`, `astra_sim_analytical`, `analytical`, `vidur`)
+- `frontier/cc_backend/`: communication-cost backend (`collective_sim`, `astra_sim_analytical`, `analytical`, `vidur`, `measured`, `simai`)
+- `frontier/measurement_contracts/`: shared definitions for profiling inputs and runtime measurements
+- `frontier/operator_work/`: operator work estimates and roofline calculations
+- `frontier/provenance/`: profiling asset identity, publication and validation
+- `frontier/kv_cache_transfer/`: analytical and measured KV transfer predictors
+- `frontier/m2n_transfer/`: activation transfer prediction between attention and FFN roles
 - `frontier/metrics/`: metrics store, plots, traces. See [stage and request metrics](frontier/metrics/README.md).
 - `frontier/training/`: model training CLI for predictors
 - `frontier/profiling/`: utilities for collecting profiling data
@@ -158,6 +144,7 @@ Entry points:
 - `python -m frontier.main`: run a simulation
 - `python -m frontier.training`: train prediction models
 - `python -m frontier.training.cli`: train prediction models
+- `frontier-ui`: launch the local Studio server (`ui.studio.server.cli:main`)
 
 ## User Guides
 
@@ -171,6 +158,11 @@ Use this guide for the project overview and installation path. Use the focused g
 | `docs/roadmap/README.md`   | Current release-hardening priorities and longer-term modeling work.                                                                    |
 | `docs/profiling/ROCM_MI355X.md` | ROCm / MI355X profiling runbook, including standard GDN profiling.                                                               |
 | `docs/general/vllm-<version>.md` | Behavior, setting defaults, checked-in measured data and limits of each `--vllm_version`: `v0.10.2`, `v0.28.0` and `step-5-preview`. |
+| [ui/README.md](ui/README.md) | Build the calibration dashboard, launch Studio and run UI checks. |
+| [docs/general/measured-communication.md](docs/general/measured-communication.md) | Select measured collective curves and check their supported ranges. |
+| [docs/general/step5-measured-nixl.md](docs/general/step5-measured-nixl.md) | Configure measured PDD NIXL reads. |
+| [docs/profiling/step5-collectives.md](docs/profiling/step5-collectives.md) | Plan and collect Step-5-Preview TP and DP measurements. |
+| [skills/README.md](skills/README.md) | Compare Frontier with a reference engine and investigate prediction errors. |
 
 The release examples remain under `examples/`. The `docs/` guides explain how to adapt those examples into custom commands without starting from the full dataclass-generated CLI surface.
 
@@ -199,6 +191,7 @@ export PYTHONPATH=$PWD
 A minimal environment that can import and run the simulator typically needs:
 
 - `numpy`, `pandas`, `scipy`
+- `pyyaml` and `tqdm`
 - `scikit-learn` (sklearn-based predictors/backends)
 - `plotly` (metrics/plotting; currently imported by default)
 - `fasteners` and `ddsketch` (predictor cache locking and metric CDF sketches)
@@ -211,6 +204,15 @@ Common optional dependencies depending on what you run:
 - `torch` and GPU-specific packages for real GPU profiling runs
 
 The minimal `environment.yml` intentionally does not include large GPU packages such as `torch`, `vllm`, `flashinfer-python`, or `triton`. Those are profiling/alignment dependencies and should be installed only in a dedicated GPU profiling environment.
+
+### Optional WebUI
+
+From the repository root, run `pip install -e ".[ui]"` to install `fastapi` and `uvicorn` without changing `environment.yml`. Follow [ui/README.md](ui/README.md) to install frontend dependencies and build Studio, then run `frontier-ui --outputs-dir outputs/`.
+
+### Measured and SimAI backend setup
+
+- For `--cc_backend_config_type measured`, supply a matching [collective summary](docs/general/measured-communication.md) via `--measured_cc_backend_config_summary_csv_path` or use the versioned default.
+- For `--cc_backend_config_type simai`, follow the [CLI build instructions](docs/cli/README.md) to initialize `frontier/cc_backend/backends/simai/`, SimCCL and ns-3, then build as a non-root user with Python 3, CMake and a C++ compiler.
 
 ### Optional collective-sim backend build
 
@@ -537,13 +539,15 @@ Practical implications:
 
 - Many flags look like `--cluster_config_<subconfig>_<field>` for co-location settings.
 - Polymorphic configs use an explicit `*_type` field (e.g., request generator type).
-- `--vllm_version` selects the simulated vLLM version: `v0.10.2` (default), `v0.28.0` or `step-5-preview`. Default profiling inputs are read from `data/profiling/vllm/<version>/`, and `docs/general/vllm-<version>.md` describes each version.
+- `--vllm_version` selects `v0.10.2` (default), `v0.28.0` or `step-5-preview`. In [frontier/config/vllm_versions.py](frontier/config/vllm_versions.py), `VllmSimulatorSpec` centralizes behavior variants, setting defaults and allowlists, `collective_scaling_factors` and `known_deviations` for each version. Default profiling inputs come from `data/profiling/vllm/<version>/`.
 - Defaults exist for many fields, but some options may be required depending on which config objects are instantiated.
-- Backend-specific CC subconfigs use backend-prefixed flat flags such as `--analytical_cc_backend_config_*`, `--collective_sim_cc_backend_config_*`, and `--astra_sim_analytical_cc_backend_config_*`.
+- `--cc_backend_config_type` selects the communication backend. Its options use the corresponding prefix, such as `--analytical_cc_backend_config_*`, `--collective_sim_cc_backend_config_*`, `--astra_sim_analytical_cc_backend_config_*`, `--vidur_cc_backend_config_*`, `--measured_cc_backend_config_*` or `--simai_cc_backend_config_*`.
+- For cross-server H800 runs with `collective_sim`, opt into the 16-channel profile with `--collective_sim_cc_backend_config_scenario_profile h800_rail --collective_sim_cc_backend_config_nchannels 16`. The `KnownDeviation` record `collective_sim_h800_calibration` reports that 833/990 predictions (84.14%) across `v0.28.0` and `step-5-preview` fell within 20% of measured time. Further H800 calibration is paused.
+- With `collective_sim`, use `--collective_sim_cc_backend_config_single_server_price_source measured` to read measured times for collectives whose ranks all reside on one server.
 - Every CC backend multiplies a predicted collective time by the factor declared under its `<role>_<domain>_<operation>` key in `collective_scaling_factors`, for rare long stalls and queue waits that measurements show. The default table belongs to the simulated vLLM version: `step-5-preview` declares `decode_dp_allgather` = `1.05`, and `v0.10.2` and `v0.28.0` declare no factor. Undeclared collectives keep their price. A table passed with `--<backend>_cc_backend_config_collective_scaling_factors '<json>'` replaces the default (see `docs/cli/README.md`).
 - PDD cluster-specific parser fields such as `--cluster_config_prefill_*` and `--cluster_config_decode_*` are release-supported for `pd-disaggregation`.
 - PD-AF parser fields such as `--cluster_config_decode_attn_*`, `--cluster_config_decode_ffn_*`, and M2N transfer fields are release-supported for `pd-af-disaggregation`.
-- KV-cache transfer parser fields such as `--kv_cache_transfer_config_type` and `--analytical_kv_cache_transfer_config_*` are release-supported for the public PDD path.
+- PDD defaults to `--kv_cache_transfer_config_type analytical` with `--analytical_kv_cache_transfer_config_*` options. Select `--kv_cache_transfer_config_type measured` with `kv_connector='nixl'` to use the [NIXL read table](docs/general/step5-measured-nixl.md) for the time from READ start until the destination GPU is ready.
 - For `astra_sim_analytical`, runtime-materialized layout fields such as `cluster_servers`, `cluster_gpus_per_server`, and `runtime_*` are internal only and intentionally omitted from the public CLI.
 
 Configuration inheritance for the co-location path:
@@ -603,6 +607,24 @@ not as a request to create one simulator scheduler per physical rank.
   contract. Utilization meters use `attn_dp` local scopes for DP-lane roles,
   `moe_expert_parallel_size` local scopes for `DECODE_FFN` EP lanes, and
   full-stage meters for `replica_local_id=None` events.
+- Before layer 0, `VllmSimulatorSpec.uses_forward_start_agreement` gates the
+  cross-DP vote on `min(cudagraph_mode)` and the associated token-padding
+  rendezvous. It compares the effective upstream version against
+  `FORWARD_START_MIN_VLLM_VERSION = (0, 13, 0)` using strict PEP 440 ordering
+  (`>= 0.13.0`). This enables agreement for `v0.28.0` and for `step-5-preview`
+  via `upstream_version="0.28.0"`. In `v0.10.2`, real lanes retain local graph
+  decisions even though V1 still synchronizes token counts outside eager mode.
+- In [forward_start_agreement.py](frontier/scheduler/utils/forward_start_agreement.py),
+  V1 exchanges locally padded counts and V2 exchanges raw counts. A vote of
+  `NONE` keeps each lane's local count. Otherwise lanes dispatch again at the
+  widest count. V1 caps the mode at the vote, while V2 can select a new mode.
+- V1 prepares inputs before the DP rendezvous. V2 waits for the last lane to
+  arrive. Each V2 lane then prepares its inputs. First-layer attention starts
+  at the later of the lane's host launch start and the end of its pre-DP
+  device work. Layer synchronization waits for all device arrivals and each
+  lane's launch bound (`launch_start + launched_share * launch_duration`).
+  The [launched share](frontier/scheduler/utils/sync_entry.py) is the fraction
+  of the stage's layers up to and including the current layer.
 - A vLLM V1 lane of a MoE model with `attn_dp > 1` in the co-location, PDD
   `PREFILL` or unified PDD `DECODE` role runs vLLM's DP dummy forwards while
   its DP wave runs. Each lane keeps a host timeline separate from its device
@@ -685,7 +707,8 @@ The scheduling logic is split across four distinct layers to mirror real-world s
 ### 3. Execution Time Prediction & Events
 
 - **Predictors**: `SklearnExecutionTimePredictor` uses ML models (Random Forest/Linear Regression) trained on profiling data to predict granular operation latencies (Found in `frontier/execution_time_predictor/`). `RooflineExecutionTimePredictor` uses the same batch and stage composition with operator times from `frontier/operator_work/roofline/` and the device peak rates instead of trained models.
-- **CC Backend**: Predicts collective communication costs (AllReduce, AllGather). Release-supported implementations include `CollectiveSimCCBackend`, `AstraSimAnalyticalCCBackend`, `VidurCCBackend`, and `AnalyticalCCBackend`.
+- **Collective communication** uses `AnalyticalCCBackend`, `AstraSimAnalyticalCCBackend`, `VidurCCBackend` or `CollectiveSimCCBackend` for formula-based, learned or simulated costs. `MeasuredCCBackend` interpolates uniform collective times from `summary.csv` and requires exact matches for supported uneven transfers.
+- **SimAI** uses `SimAICCBackend` (`SimaiCCBackendConfig`) for uniform AllReduce, AllGather and ReduceScatter on one H800 DGX node with TP 2, 4 or 8 and PAT disabled. The `KnownDeviation` record `simai_cc_backend` documents this limit. End-to-end inference timing accuracy remains unvalidated.
 - **Event Logic**: The simulation is driven by specific event types:
   - `ClusterBatchEndEvent`: Handles cluster-local completion for monolithic batches.
   - `GlobalBatchEndEvent`: Handles request-level decode completion, metrics, and memory release.
@@ -712,6 +735,7 @@ Output can include:
 - `system_metrics.json`: aggregate sections such as `simulation_metadata`, `ttft_statistics`, `tpot_statistics`, `request_e2e_time_statistics`, `throughput_metrics`, `spec_decode_statistics`, `preemption_statistics`, and `system_architecture_info`.
 - Batch-level statistics when enabled.
 - Optional plots (Plotly).
+- `runtime_timeline.jsonl` for Studio Live Runtime. The [timeline hook](frontier/metrics/runtime_timeline.py) is inactive by default. Set `FRONTIER_RUNTIME_TIMELINE=1` to enable it.
 - Optional Chrome trace output when enabled.
 - Optional `metrics_ground_truth.jsonl` request instrumentation records when `metrics_config.enable_metrics_ground_truth_trace=True`.
 
@@ -776,6 +800,8 @@ data/profiling/vllm/<version>/
 │   ├── cpu_overheads.csv
 │   └── cpu_overheads_kernel_only.csv
 ├── network/<network_device>/
+│   ├── summary.csv                            # Measured collectives
+│   ├── <model>/nixl_read_cost.json            # Measured NIXL reads
 │   ├── all_reduce.csv
 │   └── send_recv.csv
 └── other_overhead/<device>/<model>/
@@ -790,6 +816,9 @@ data/profiling/vllm/<version>/
 - `frontier.profiling.cpu_overhead.vllm_cpu_probe` builds the CPU-overhead tables from the CPU-probe logs of an instrumented vLLM run. CPU-overhead tables are used when present (`skip_cpu_overhead_modeling=False`): rows are selected by model, attention TP and, when the table has a `sys_arch` column, the run's `sys_arch`. An absent file gives one warning, and a present table without rows for the run stops it.
 - The profilers take `--vllm_version` (default `v0.10.2`; the DSA, DeepSeek-V4 and Step-5 profilers require it) and write their default output under `data/profiling/vllm/<version>/`. A profiler that starts vLLM stops before it measures when the installed `vllm.__version__` is not the selected version's build.
 - Checked-in H200 tables cover `llama2_7b_dense_example`, `Qwen3-30B-A3B-tiny`, and `Qwen3-235B-A22B` under `data/profiling/vllm/v0.10.2/compute/h200/`, `data/profiling/vllm/v0.10.2/other_overhead/h200/`, and `data/profiling/vllm/v0.10.2/cpu_overhead/h200_dgx/`. `tests/comparison/e2e_gate/` compares Frontier with vLLM on these models.
+- `data/profiling/vllm/v0.28.0/` includes DeepSeek-V4-Flash H200 compute and other overhead tables, plus H800 and H200 collective summaries.
+- `data/profiling/vllm/step-5-preview/` includes H800 and H200 collective summaries and the H200 NIXL read cost table for Step-5-Preview.
+- `data/profiling/vllm/historical_allowlist.json` records the historical profiling inventory and file digests.
 
 Lightweight profiling planning, schema, metadata, migration, and validation modules can be imported from the minimal environment. Real GPU profiling entry points require additional packages such as `torch`, and explicit `collective_sim` runs may require optional backend build dependencies.
 
@@ -835,6 +864,7 @@ Any new feature, refactor, or module adjustment must pass these gates before del
 
 The `tests/` directory is organized as:
 
+- `ui/`: Studio backend and runtime timeline tests.
 - `unit/`: fast pytest checks of configs, schedulers, predictors, profiling schemas, release guards, and documentation contracts.
 - `integration/`: workflow-level runtime tests: scheduler admission and preemption, vLLM DP placement, pipeline lanes, speculative decoding, GDN, and the PD-AF lifecycle observer.
 - `e2e/`: end-to-end harnesses, including the PD-AF parity harness and the MoE-EP matrices.
@@ -848,6 +878,8 @@ Start with:
 - `pytest tests/unit/test_pdd_public_surface_docs.py tests/unit/test_examples_pdd_scripts.py tests/e2e/test_colocation_examples_layout.py -q`
 - `bash examples/architecture/run_dummy_smoke_matrix.sh`
 - `pytest tests/unit/test_e2e_gate.py -q`
+- `pytest tests/ui/ -q` for the Studio backend with the UI extra installed
+- `cd ui && npm run test && npm run typecheck` for frontend Vitest and TypeScript checks after installing npm dependencies
 
 ### Scratch root for heavyweight harnesses
 
@@ -871,12 +903,15 @@ The PD-AF parity harness (`tests/e2e/pd_af_parity/`) and `tests/integration/test
 
 ## License
 
-Frontier `pre-release-v0.4` is released under the MIT License. See `LICENSE` for the full text.
+Frontier `v1.0` is released under the MIT License. See `LICENSE` for the full text.
 
 ## Other Documentation
 
 These checked-in docs are useful follow-up references:
 
+- [GLOSSARY.md](GLOSSARY.md) defines simulator and calibration terms.
+- [Architecture decisions](docs/adr/) explain [0001, dummy-weight native runs for DeepSeek-V4-Flash](docs/adr/0001-dummy-weight-native-ground-truth.md), [0002, composing costs from operators](docs/adr/0002-operator-costs-not-measured-step-tables.md) and [0003, selecting the vLLM version explicitly](docs/adr/0003-vllm-version-is-a-simulator-input.md).
+- [docs/general/glm53-dsv4-vllm028.md](docs/general/glm53-dsv4-vllm028.md) covers DeepSeek-V4-Flash model support, native comparisons and calibration limits.
 - `docs/cli/README.md` - CLI guide for all release-supported architectures and metrics output
 - `docs/profiling/README.md` - profiling guide for public wrappers, typed metadata, and simulator CSV smokes
 - `docs/training/README.md` - predictor training guide, including typed E2E admission and on-demand cache training
