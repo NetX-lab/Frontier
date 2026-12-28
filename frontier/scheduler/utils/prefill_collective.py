@@ -9,7 +9,11 @@ from frontier.scheduler.replica_stage_scheduler.stage_execution_context import (
 )
 from frontier.scheduler.utils.collective_timing import (
     attention_delay_seconds,
+    pop_stage_attention_timings,
+    predict_and_record_stage_attention_layer,
     prepare_prefill_final_timing,
+    resolve_full_stage_attention_timing,
+    resolve_terminal_stage_attention_timing,
 )
 from frontier.scheduler.utils.dp_dummy_forward import advance_dummy_forward
 
@@ -111,13 +115,15 @@ def handle_prefill_sync_collective(
             # its own token count give its own next-attention time. Borrowing one
             # lane's prediction for the others is what made a mixed cohort
             # advance on a batch it does not contain.
-            next_layer_execution_time = scheduler._predictor.predict_stage_execution_time(
+            next_layer_execution_time = predict_and_record_stage_attention_layer(
+                scheduler._predictor,
                 batch,
                 stage_id,
-                cluster_type=scheduler._cluster_type,
-                num_layers=1,
+                scheduler._cluster_type,
                 layer_id=next_layer_id,
-                include_ffn=False,
+                stage_layer_start=stage_layer_start,
+                stage_num_layers=num_layers,
+                cluster_type_as_keyword=True,
             )
             attention_time_ms = next_layer_execution_time.get_single_layer_attention_scope_time()
             total_time_to_next_sync = attention_delay_seconds(next_layer_execution_time)
@@ -183,13 +189,21 @@ def handle_prefill_sync_collective(
                 replica_id, stage_identity, stage_id
             )
             is_last_stage = stage_scheduler.is_last_stage
-            execution_time = scheduler._predictor.predict_stage_execution_time(
+            retained_layers = pop_stage_attention_timings(
                 batch,
                 stage_id,
-                cluster_type=scheduler._cluster_type,
-                num_layers=1,
-                layer_id=layer_id,
-                include_ffn=False,
+                stage_layer_start=stage_layer_start,
+                stage_num_layers=num_layers,
+            )
+            execution_time = resolve_terminal_stage_attention_timing(
+                scheduler._predictor,
+                batch,
+                stage_id,
+                scheduler._cluster_type,
+                stage_layer_start=stage_layer_start,
+                stage_num_layers=num_layers,
+                retained_layers=retained_layers,
+                cluster_type_as_keyword=True,
             )
             if not hasattr(batch, "_prefill_stage_start_time"):
                 raise ValueError(
@@ -238,9 +252,15 @@ def handle_prefill_sync_collective(
                 # The completion predictor above describes the last layer only.
                 # Reporting needs the complete stage attention scope; EP lane work
                 # remains owned by its separate wave records.
-                metrics_execution_time = scheduler._predictor.predict_stage_execution_time(
-                    batch, stage_id, cluster_type=scheduler._cluster_type,
-                    num_layers=num_layers, layer_id=stage_layer_start, include_ffn=False,
+                metrics_execution_time = resolve_full_stage_attention_timing(
+                    scheduler._predictor,
+                    batch,
+                    stage_id,
+                    scheduler._cluster_type,
+                    stage_layer_start=stage_layer_start,
+                    stage_num_layers=num_layers,
+                    retained_layers=retained_layers,
+                    cluster_type_as_keyword=True,
                 )
                 corrected_execution_time = scheduler._create_prefill_corrected_execution_time_for_metrics(
                     batch,

@@ -21,6 +21,9 @@ from frontier.entities.time_components import (
     MoEOperatorTimes,
     MoETime,
 )
+from frontier.execution_time_predictor.base_execution_time_predictor import (
+    mark_retained_stage_attention_method,
+)
 from frontier.execution_time_predictor.sklearn_execution_time_predictor import (
     SklearnExecutionTimePredictor,
 )
@@ -1514,49 +1517,39 @@ class SklearnMoEExecutionTimePredictor(
                 if model is None:
                     raise ValueError(f"Step measured stage has unavailable source boundary coverage: {name}")
 
-    def predict_stage_execution_time(
-        self,
-        batch: Batch,
-        stage_id: int,
-        cluster_type: ClusterType,
-        num_layers: int = 1,
-        layer_id: int = 0,
-        include_moe: bool | None = None,
-        include_ffn: bool = True,
-        include_attention: bool = True,
-    ) -> StageExecutionTime:
-        """Predict layer-specific routing with a shared stage-local attention cache."""
-        if type(num_layers) is not int or num_layers < 1:
-            raise ValueError("num_layers must be a positive int")
-        scopes = {}
+    def _resolve_step5_stage_scopes(
+        self, batch: Batch, *, first_layer_id: int, num_layers: int, include_attention: bool,
+    ) -> dict[str, int]:
+        scopes: dict[str, int] = {}
         if (not self._enable_dummy_mode and include_attention
-                and bind_layer_attention(self._model_config, layer_id).family_id == STEP5_ATTENTION_FAMILY.family_id):
-            if layer_id == 0 and self._model_config.fp32_residual_connection:
+                and bind_layer_attention(self._model_config, first_layer_id).family_id == STEP5_ATTENTION_FAMILY.family_id):
+            if first_layer_id == 0 and self._model_config.fp32_residual_connection:
                 scopes["input_cast"] = 0
-            if layer_id + num_layers == self._model_config.num_layers:
+            if first_layer_id + num_layers == self._model_config.num_layers:
                 scopes["final_residual"] = self._model_config.num_layers - 1
             if scopes:
                 self._activate_measurement_type_for_batch(batch)
                 self._require_step5_stage_scope_coverage(scopes)
-        cache: dict[tuple, AttentionTime] = {}
-        layers = [
-            self._predict_layer_with_kernel_gap(
-                self._predict_moe_layer_execution_time,
-                batch, stage_id, cluster_type, layer_id + offset,
-                include_moe, include_ffn, include_attention, cache,
-                include_stage_owned=offset == 0,
-                stage_num_layers=num_layers,
+        return scopes
+
+    def _apply_step5_stage_scopes(
+        self, batch: Batch, layers: list[ExecutionTime], *,
+        first_layer_id: int, num_layers: int, include_attention: bool,
+        scopes: Optional[dict[str, int]] = None, owner_base: Optional[ExecutionTime] = None,
+    ) -> StageExecutionTime:
+        if scopes is None:
+            scopes = self._resolve_step5_stage_scopes(
+                batch, first_layer_id=first_layer_id, num_layers=num_layers, include_attention=include_attention,
             )
-            for offset in range(num_layers)
-        ]
+        owner_source = layers[0] if owner_base is None else owner_base
         if scopes:
             proofs = {}
 
             def predict_owner():
-                owner = layers[0].as_single_layer(
-                    global_layer_id=layer_id,
+                owner = owner_source.as_single_layer(
+                    global_layer_id=first_layer_id,
                     attention_family_id=STEP5_ATTENTION_FAMILY.family_id,
-                    attention_variant_id=self._model_config.get_layer_attention_spec(layer_id).variant_id,
+                    attention_variant_id=self._model_config.get_layer_attention_spec(first_layer_id).variant_id,
                 )
                 values = {}
                 tokens = self._step5_attention_workload(batch).physical_query_rows
@@ -1568,36 +1561,138 @@ class SklearnMoEExecutionTimePredictor(
                 return owner
 
             owner = self._predict_layer_with_kernel_gap(predict_owner)
-            assembled = self._assemble_stage(layers, first_layer_id=layer_id)
+            assembled = self._assemble_stage(layers, first_layer_id=first_layer_id)
             stage = StageExecutionTime(assembled.layer_execution_times, stage_execution_time=owner)
             stage._step5_stage_operator_costs = proofs
             return stage
-        if (
-            self._enable_dummy_mode
-            and self._model_config.get_layer_attention_spec(layer_id).family_id
-            == STEP5_ATTENTION_FAMILY.family_id
-        ):
+        if (self._enable_dummy_mode
+                and self._model_config.get_layer_attention_spec(first_layer_id).family_id == STEP5_ATTENTION_FAMILY.family_id):
             if not include_attention:
                 # EP wave work starts after the attention and model-input scopes.
-                return self._assemble_stage(layers, first_layer_id=layer_id)
-            owner = layers[0].as_single_layer(
-                global_layer_id=layer_id,
+                return self._assemble_stage(layers, first_layer_id=first_layer_id)
+            owner = owner_source.as_single_layer(
+                global_layer_id=first_layer_id,
                 attention_family_id=STEP5_ATTENTION_FAMILY.family_id,
-                attention_variant_id=self._model_config.get_layer_attention_spec(layer_id).variant_id,
+                attention_variant_id=self._model_config.get_layer_attention_spec(first_layer_id).variant_id,
             )
             times = {}
-            if layer_id == 0:
+            if first_layer_id == 0:
                 times["emb"] = self._dummy_execution_time
                 if self._replica_config.attn_tensor_parallel_size > 1:
                     times["embedding_tensor_parallel_allreduce"] = self._dummy_execution_time
                 if self._model_config.fp32_residual_connection:
                     times["input_cast"] = self._dummy_execution_time
-            if layer_id + num_layers == self._model_config.num_layers:
+            if first_layer_id + num_layers == self._model_config.num_layers:
                 times["final_residual"] = self._dummy_execution_time
             owner._replace_operator_time_values(times)
-            stage = self._assemble_stage(layers, first_layer_id=layer_id)
+            stage = self._assemble_stage(layers, first_layer_id=first_layer_id)
             return StageExecutionTime(stage.layer_execution_times, stage_execution_time=owner)
-        return self._assemble_stage(layers, first_layer_id=layer_id)
+        assembled = self._assemble_stage(layers, first_layer_id=first_layer_id)
+        if owner_base is not None:
+            return StageExecutionTime(assembled.layer_execution_times, stage_execution_time=owner_base)
+        return assembled
+
+    @mark_retained_stage_attention_method
+    def predict_stage_execution_time(
+        self, batch: Batch, stage_id: int, cluster_type: ClusterType,
+        num_layers: int = 1, layer_id: int = 0,
+        include_moe: bool | None = None, include_ffn: bool = True, include_attention: bool = True,
+    ) -> StageExecutionTime:
+        """Predict layer-specific routing with a shared stage-local attention cache."""
+        if type(num_layers) is not int or num_layers < 1:
+            raise ValueError("num_layers must be a positive int")
+        scopes = self._resolve_step5_stage_scopes(
+            batch, first_layer_id=layer_id, num_layers=num_layers, include_attention=include_attention,
+        )
+        cache: dict[tuple, AttentionTime] = {}
+        layers = [
+            self._predict_layer_with_kernel_gap(
+                self._predict_moe_layer_execution_time,
+                batch, stage_id, cluster_type, layer_id + offset,
+                include_moe, include_ffn, include_attention, cache,
+                include_stage_owned=offset == 0,
+                stage_num_layers=num_layers,
+            )
+            for offset in range(num_layers)
+        ]
+        return self._apply_step5_stage_scopes(
+            batch, layers, first_layer_id=layer_id, num_layers=num_layers,
+            include_attention=include_attention, scopes=scopes,
+        )
+
+    supports_retained_stage_attention = True
+
+    @mark_retained_stage_attention_method
+    def predict_stage_attention_layer_execution_time(
+        self, batch: Batch, stage_id: int, cluster_type: ClusterType, *,
+        layer_id: int, stage_layer_start: int, stage_num_layers: int,
+    ) -> StageExecutionTime:
+        if getattr(batch, "spec_decode_metadata", None) is not None:
+            raise ValueError("Stage-attention retention is unsupported when batch.spec_decode_metadata is set")
+        self._validate_stage_attention_bounds(stage_layer_start, stage_num_layers, layer_id=layer_id)
+        include_stage_owned = layer_id == stage_layer_start
+        if include_stage_owned:
+            self._resolve_step5_stage_scopes(
+                batch, first_layer_id=stage_layer_start, num_layers=stage_num_layers, include_attention=True,
+            )
+        layer = self._predict_layer_with_kernel_gap(
+            self._predict_moe_layer_execution_time,
+            batch, stage_id, cluster_type, layer_id, None, False, True, None,
+            include_stage_owned=include_stage_owned,
+            stage_num_layers=stage_num_layers if include_stage_owned else 1,
+        )
+        if include_stage_owned:
+            return self._apply_step5_stage_scopes(
+                batch, [layer], first_layer_id=layer_id, num_layers=1, include_attention=True,
+            )
+        return self._assemble_stage([layer], first_layer_id=layer_id)
+
+    @mark_retained_stage_attention_method
+    def assemble_stage_attention_execution_time(
+        self, batch: Batch, stage_id: int, cluster_type: ClusterType, *,
+        stage_layer_start: int, stage_num_layers: int, layer_stages,
+    ) -> StageExecutionTime:
+        del stage_id, cluster_type
+        self._validate_stage_attention_layers(
+            layer_stages, stage_layer_start=stage_layer_start, stage_num_layers=stage_num_layers,
+        )
+        if stage_num_layers == 1:
+            return layer_stages[0]
+        layers = [entry.layer_execution_times[0] for entry in layer_stages]
+        owner_base = (
+            layer_stages[0].stage_execution_time
+            if (
+                layer_stages[0].stage_execution_time is not layers[0]
+                and self._model_config.get_layer_attention_spec(stage_layer_start).family_id
+                != STEP5_ATTENTION_FAMILY.family_id
+            )
+            else None
+        )
+        return self._apply_step5_stage_scopes(
+            batch, layers, first_layer_id=stage_layer_start, num_layers=stage_num_layers,
+            include_attention=True, owner_base=owner_base,
+        )
+
+    @mark_retained_stage_attention_method
+    def terminal_stage_attention_execution_time(
+        self, batch: Batch, stage_id: int, cluster_type: ClusterType, *,
+        stage_layer_start: int, stage_num_layers: int, layer_stages,
+    ) -> StageExecutionTime:
+        del stage_id, cluster_type
+        self._validate_stage_attention_layers(
+            layer_stages, stage_layer_start=stage_layer_start, stage_num_layers=stage_num_layers,
+        )
+        if stage_num_layers == 1:
+            return layer_stages[0]
+        last_layer_id = stage_layer_start + stage_num_layers - 1
+        last_layer = layer_stages[-1].layer_execution_times[0]
+        if self._model_config.get_layer_attention_spec(last_layer_id).family_id == STEP5_ATTENTION_FAMILY.family_id:
+            return self._apply_step5_stage_scopes(
+                batch, [last_layer],
+                first_layer_id=last_layer_id, num_layers=1, include_attention=True,
+                owner_base=layer_stages[0].layer_execution_times[0],
+            )
+        return StageExecutionTime([last_layer], stage_execution_time=layer_stages[0].stage_execution_time)
 
     def _predict_moe_layer_execution_time(
         self,

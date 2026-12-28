@@ -109,34 +109,15 @@ def enter_layer_sync(
         return _wake_idle_engines(scheduler, time, replica_id, sync_room)
     from frontier.scheduler.utils.dp_dummy_forward import (
         resolve_first_layer_inputs,
-        runs_dp_rendezvous,
     )
 
     resolve_first_layer_inputs(scheduler, replica_id, stage_id, layer_id, sync_room)
     sync_time = max(sync_room["arrival_times"].values())
     step_batches = dict(sync_room["batches"])
-    launch_start_time = max(
-        lane_batch._forward_launch_start_time for lane_batch in step_batches.values()
-    )
-    if not runs_dp_rendezvous(scheduler):
-        # Lanes held by the Step forward-start agreement did not meet at the
-        # DP rendezvous. Their DP all-reduce ends before any lane launches its
-        # kernels, so every lane launches from the latest lane's start. A
-        # rendezvous lane already launches from the rendezvous plus its own
-        # preparation.
-        for lane_batch in step_batches.values():
-            lane_batch._forward_launch_start_time = launch_start_time
     if expected_lanes > 1:
-        # Each lane's host launches the stage's layers in order, so a lane's
-        # collective for this layer starts only once its launch reached the
-        # layer. With one lane no peer waits here, and the stage end already
-        # adds the launch time its device work did not hide.
-        sync_time = max(
-            sync_time,
-            launch_start_time
-            + _launched_share(scheduler, stage_id, layer_id)
-            * max(lane_batch._forward_launch_time for lane_batch in step_batches.values()),
-        )
+        share = _launched_share(scheduler, stage_id, layer_id)
+        sync_time = max(sync_time, max(b._forward_launch_start_time + share * b._forward_launch_time
+                                       for b in step_batches.values()))
     provisional_id = sync_room["provisional_cohort_id"]
     if type(provisional_id) is not int or provisional_id < 0:
         raise RuntimeError(

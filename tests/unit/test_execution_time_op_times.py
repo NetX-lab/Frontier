@@ -1201,3 +1201,26 @@ def test_canonical_execution_mapping_copies_cannot_change_operator_validation():
     assert execution.attention_prefill_execution_time == 3.0
     with pytest.raises(ValueError, match="Unsupported ExecutionTime operator timing"):
         ExecutionTime(**_base_execution_kwargs(op_times={"unregistered_timing": 1.0}))
+
+
+def test_execution_op_time_values_by_attr_preserves_canonical_accumulation_order():
+    from frontier.entities.time_components import execution_op_time_values_by_attr
+
+    assert execution_op_time_values_by_attr({}) == {}
+
+    # Adding the two small terms first changes the last bit.
+    shuffled_shared_attr = {
+        "expert_parallel_alltoall_combine": 1.0,
+        "attn_prefill": 0.5,
+        "expert_parallel_alltoall_dispatch": 1e-16,
+        "expert_parallel_allreduce": 1e-16,
+        "dsv4_fused_qkv_projection": 2.0,
+    }
+    by_attr = execution_op_time_values_by_attr(shuffled_shared_attr)
+    assert list(by_attr.keys()) == [
+        "attention_prefill_execution_time",
+        "expert_parallel_alltoall_time",
+    ]
+    assert by_attr["attention_prefill_execution_time"] == 0.5
+    expected_ep = ((0.0 + 1e-16) + 1e-16) + 1.0
+    assert by_attr["expert_parallel_alltoall_time"] == expected_ep

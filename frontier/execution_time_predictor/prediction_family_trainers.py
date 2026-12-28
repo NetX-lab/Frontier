@@ -951,85 +951,11 @@ class PredictionFamilyTrainers(KernelCountTraining):
             trained_model_signatures.add(model_signature)
             logger.info(f"Trained {model_name} for {cluster_type}")
 
-    def _train_attn_models_for_cluster(self, cluster_type: ClusterType, replica_config, execution_time_predictor_config, replica_scheduler_config, linear_ops_file: str, attn_file: str, trained_model_signatures: set) -> Dict[str, BaseEstimator]:
-        """
-        Train attention-related models for a cluster.
-
-        This function handles Attention-related operations in the Transformer layer:
-        - Pre-attention normalization (from linear_op.csv): input_layernorm
-        - Attention projections (from linear_op.csv): attn_pre_proj, attn_post_proj, attn_rope
-        - Attention core operations (from attention.csv): attn_kv_cache_save, attn_prefill, attn_decode
-
-        Transformer layer context:
-            Input → [input_layernorm] → [attn_pre_proj → attn_rope → attn_prefill/decode → attn_kv_cache_save → attn_post_proj] → add → ...
-        """
+    def _train_attention_projections(self, cluster_type, replica_config, execution_time_predictor_config,
+                                     linear_ops_file, training_context, attention_signature, trained_model_signatures):
+        """Projection and norm models need linear inputs; core attention can train alone."""
         models = {}
-        tp_size = replica_config.attn_tensor_parallel_size
-
         model_config = replica_config.model_config
-        if model_config is not None:
-            resolve_runtime_attention_family(model_config).require_enabled_for_execution()
-        model_arch = model_config.get_model_arch() if model_config is not None else "generic"
-        architecture_profile_id = _resolve_model_architecture_profile_id(model_config)
-        is_step5 = (model_config is not None
-                    and resolve_runtime_attention_family(model_config).family_id == "step5_attention")
-        attention_signature = (
-            f"attention_{replica_config.device}_{replica_config.model_name}_{tp_size}"
-            f"_{replica_scheduler_config.block_size}_arch_profile{architecture_profile_id}"
-            f"_family{self._measurement_family_name(self._active_measurement_type)}"
-        )
-        if not is_step5:
-            attn_prov_suffix = self._signature_provenance_suffix(
-                replica_config,
-                (linear_ops_file, attn_file),
-                producer_family=("linear_op", "attention", "dsv4_attention", "dsa_attention"),
-            )
-            attention_signature = f"{attention_signature}_prov{attn_prov_suffix}"
-
-        if not is_step5 and attention_signature in trained_model_signatures:
-            self._replay_signature_cluster_bindings(cluster_type, attention_signature)
-            logger.info(f"Skipping attention models training for {cluster_type} - already trained")
-            return models
-
-        # Build training context for error messages
-        training_context = {
-            'cluster_type': str(cluster_type),
-            'raw_cluster_type': cluster_type,
-            'device': replica_config.device,
-            'network_device': getattr(replica_config, 'network_device', None),
-            'model_name': replica_config.model_name,
-            'tensor_parallel_size': tp_size,
-            'block_size': replica_scheduler_config.block_size,
-            'model_arch': model_arch,
-            'model_architecture_profile': architecture_profile_id,
-            'use_qk_norm': bool(getattr(model_config, 'use_qk_norm', False)),
-        }
-
-        if is_step5:
-            from frontier.execution_time_predictor.step5 import (
-                load_step5_attention_input_union, step5_attention_input_hash, train_step5_attention_models,
-            )
-
-            attention_df, fit_config = load_step5_attention_input_union(
-                self, cluster_type, replica_config, replica_scheduler_config,
-                execution_time_predictor_config, attn_file, self._active_measurement_type,
-            )
-            union_hash = step5_attention_input_hash(self, attention_df, fit_config, self._active_measurement_type)
-            attention_signature = f"{attention_signature}_inputs{union_hash}"
-            if attention_signature in trained_model_signatures:
-                self._replay_signature_cluster_bindings(cluster_type, attention_signature)
-                return models
-            inputs = attention_df.attrs["measurement_identity"].get("attention_inputs")
-            training_context["input_file"] = [source["path"] for source in inputs] if inputs else attn_file
-            with self._cluster_training_scope(cluster_type, attention_signature):
-                models = train_step5_attention_models(
-                    self, attention_df, fit_config, training_context,
-                )
-            trained_model_signatures.add(attention_signature)
-            return models
-
-        # ========== Part 1: Linear operations from linear_op.csv ==========
-        # These include: input_layernorm, attn_pre_proj, attn_post_proj, attn_rope
         present, _ = has_admitted_or_present_input(
             linear_ops_file,
             policy=getattr(self, "_admission_policy", None),
@@ -1188,7 +1114,102 @@ class PredictionFamilyTrainers(KernelCountTraining):
                     trained_model_signatures.add(model_signature)
                     logger.info("Trained architecture-profile %s for %s", model_name, cluster_type)
 
+        return models
+
+    def _train_attn_models_for_cluster(self, cluster_type: ClusterType, replica_config, execution_time_predictor_config, replica_scheduler_config, linear_ops_file: Optional[str], attn_file: str, trained_model_signatures: set) -> Dict[str, BaseEstimator]:
+        """
+        Train attention-related models for a cluster.
+
+        This function handles Attention-related operations in the Transformer layer:
+        - Pre-attention normalization (from linear_op.csv): input_layernorm
+        - Attention projections (from linear_op.csv): attn_pre_proj, attn_post_proj, attn_rope
+        - Attention core operations (from attention.csv): attn_kv_cache_save, attn_prefill, attn_decode
+
+        Transformer layer context:
+            Input → [input_layernorm] → [attn_pre_proj → attn_rope → attn_prefill/decode → attn_kv_cache_save → attn_post_proj] → add → ...
+        """
+        models = {}
+        tp_size = replica_config.attn_tensor_parallel_size
+
+        model_config = replica_config.model_config
+        if model_config is not None:
+            resolve_runtime_attention_family(model_config).require_enabled_for_execution()
+        model_arch = model_config.get_model_arch() if model_config is not None else "generic"
+        architecture_profile_id = _resolve_model_architecture_profile_id(model_config)
+        base_attention_signature = (
+            f"attention_{replica_config.device}_{replica_config.model_name}_{tp_size}"
+            f"_{replica_scheduler_config.block_size}_arch_profile{architecture_profile_id}"
+            f"_family{self._measurement_family_name(self._active_measurement_type)}"
+        )
+
+        is_step5 = (model_config is not None
+                    and resolve_runtime_attention_family(model_config).family_id == "step5_attention")
+
+        # Build training context for error messages
+        training_context = {
+            'cluster_type': str(cluster_type),
+            'raw_cluster_type': cluster_type,
+            'device': replica_config.device,
+            'network_device': getattr(replica_config, 'network_device', None),
+            'model_name': replica_config.model_name,
+            'tensor_parallel_size': tp_size,
+            'block_size': replica_scheduler_config.block_size,
+            'model_arch': model_arch,
+            'model_architecture_profile': architecture_profile_id,
+            'use_qk_norm': bool(getattr(model_config, 'use_qk_norm', False)),
+        }
+
+        if is_step5:
+            from frontier.execution_time_predictor.step5 import (
+                load_step5_attention_input_union, step5_attention_input_hash, train_step5_attention_models,
+            )
+
+            attention_df, fit_config = load_step5_attention_input_union(
+                self, cluster_type, replica_config, replica_scheduler_config,
+                execution_time_predictor_config, attn_file, self._active_measurement_type,
+            )
+            union_hash = step5_attention_input_hash(self, attention_df, fit_config, self._active_measurement_type)
+            attention_signature = f"{base_attention_signature}_inputs{union_hash}"
+            if attention_signature in trained_model_signatures:
+                self._replay_signature_cluster_bindings(cluster_type, attention_signature)
+                return models
+            inputs = attention_df.attrs["measurement_identity"].get("attention_inputs")
+            training_context["input_file"] = [source["path"] for source in inputs] if inputs else attn_file
+            with self._cluster_training_scope(cluster_type, attention_signature):
+                models = train_step5_attention_models(
+                    self, attention_df, fit_config, training_context,
+                )
+            trained_model_signatures.add(attention_signature)
+            return models
+
+        if linear_ops_file is not None:
+            proj_prov_suffix = self._signature_provenance_suffix(
+                replica_config,
+                (linear_ops_file,),
+                producer_family="linear_op",
+            )
+            attention_proj_signature = f"{base_attention_signature}_proj_prov{proj_prov_suffix}"
+            if attention_proj_signature in trained_model_signatures:
+                self._replay_signature_cluster_bindings(cluster_type, attention_proj_signature)
+                logger.info(f"Skipping attention projections training for {cluster_type} - already trained")
+            else:
+                models.update(self._train_attention_projections(
+                    cluster_type, replica_config, execution_time_predictor_config, linear_ops_file,
+                    training_context, attention_proj_signature, trained_model_signatures,
+                ))
+                trained_model_signatures.add(attention_proj_signature)
+
         # ========== Part 2: Attention core operations from attention.csv ==========
+        core_prov_suffix = self._signature_provenance_suffix(
+            replica_config,
+            (attn_file,),
+            producer_family=("attention", "dsv4_attention", "dsa_attention"),
+        )
+        attention_signature = f"{base_attention_signature}_core_prov{core_prov_suffix}"
+        if attention_signature in trained_model_signatures:
+            self._replay_signature_cluster_bindings(cluster_type, attention_signature)
+            logger.info(f"Skipping core attention models training for {cluster_type} - already trained")
+            return models
         if resolve_runtime_attention_family(model_config).memory_layout is AttentionMemoryLayout.DSA:
             from frontier.execution_time_predictor.dsa_predictor import train_dsa_models
 

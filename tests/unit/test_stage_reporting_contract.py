@@ -248,15 +248,19 @@ def test_ep_wave_predicts_lanes_with_equal_inputs_once():
             "expert_parallel_alltoall_combine": 4.0,
         }),))
 
+    phase_getter = Mock(wraps=get_ep_phase_times_ms)
+    workload_logger = Mock()
     phases = predict_ep_wave_phase_times(
         layer_workload=SimpleNamespace(participant_ep_ids=tuple(batches)), source_batch=object(),
         stage_id=2, layer_id=7, cluster_type=ClusterType.PREFILL,
         predictor=predictor, lane_builder=lambda **kwargs: batches[kwargs["ep_id"]],
-        phase_getter=get_ep_phase_times_ms, workload_logger=Mock(),
+        phase_getter=phase_getter, workload_logger=workload_logger,
         trace_identity={}, batch_id=73, capture_lane_timings=True,
     )
 
     assert [call.args[0].ep_id for call in predictor.predict_stage_execution_time.call_args_list] == [0, 2, 3, 4]
+    assert [call.kwargs["ep_id"] for call in phase_getter.call_args_list] == [0, 2, 3, 4]
+    assert workload_logger.call_count == len(batches)
     assert phases.routed_compute_times_ms == (5.0, 5.0, 7.0, 8.0, 9.0)
     assert [record.batch for record in phases.lane_records] == list(batches.values())
 
@@ -399,12 +403,12 @@ def test_ep_and_attention_share_source_batch_expansion_decision(tmp_path, wave_f
     )
     replica = store._cluster_configs[ClusterType.MONOLITHIC].replica_config
     replica.model_config = replace(replica.model_config, is_moe=True,
-                                   num_experts=1, num_experts_per_tok=1)
+                                   num_experts=2, num_experts_per_tok=1)
     request = Request(arrived_at=0.0, num_prefill_tokens=8, num_decode_tokens=1)
     lane = EPBatchGroup(
         requests=[request], num_tokens=[8], replica_id=0, ep_id=0, time=1.0,
         source_batch_ids=[73], cluster_type=ClusterType.MONOLITHIC, is_moe=True,
-        lane_workload=EPLaneWorkload(0, 1, 1, (0,), (8,), (8,), 8, 1),
+        lane_workload=EPLaneWorkload(0, 1, 2, (0, 1), (8, 0), (8, 0), 8, 1),
     )
     lane.moe_pre_routing_effective_total_tokens = 8
     layer = _layer(7, is_moe=True, op_times={

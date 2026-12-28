@@ -356,3 +356,26 @@ def test_only_the_trained_cost_source_reads_its_records_tables_and_raw_lookups()
             if name in raw_methods or (name in table_names and not independent) or (name.startswith('_') and is_source(receiver)):
                 violations.append(f'{path.relative_to(root)}:{node.lineno}: {name}')
     assert not violations, '\n'.join(violations)
+
+
+def test_trained_operator_costs_uses_public_predict_and_runtime_cache():
+    import numpy as np
+
+    calls = []
+
+    def predict(features):
+        calls.append(tuple(features.columns))
+        return np.array([float(features.iloc[0]["tokens"]) * 0.25 + 1.0])
+
+    record = measured(("tokens", "load_cv"), {}, _frontier_model_hash="hash-public-only", predict=predict)
+    source = trained({"linear_op": record})
+    count_model = record["_model"]
+
+    first = source._time_for_features("linear_op", {"tokens": 8.0, "load_cv": 0.5})
+    second = source._time_for_features("linear_op", {"tokens": 8.0, "load_cv": 0.5})
+    count_first = source.kernel_count("linear_op", count_model, (8.0, 0.5), ("tokens", "load_cv"))
+    count_second = source.kernel_count("linear_op", count_model, (8.0, 0.5), ("tokens", "load_cv"))
+
+    assert first == second == 3.0
+    assert count_first == count_second == 3.0
+    assert calls == [("tokens", "load_cv"), ("tokens", "load_cv")]

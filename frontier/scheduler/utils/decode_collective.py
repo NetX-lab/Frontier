@@ -8,8 +8,11 @@ from frontier.entities import Batch, DummyForwardBatch
 from frontier.scheduler.replica_stage_scheduler.stage_execution_context import FULL_STAGE_WORLD
 from frontier.scheduler.utils.collective_timing import (
     attention_delay_seconds,
+    pop_stage_attention_timings,
+    predict_and_record_stage_attention_layer,
     prepare_decode_final_timing,
     advance_decode_layer,
+    resolve_full_stage_attention_timing,
 )
 from frontier.scheduler.utils.dp_dummy_forward import advance_dummy_forward
 from frontier.scheduler.utils.request_selection import collect_active_requests
@@ -89,7 +92,7 @@ def handle_decode_sync_collective(
     num_layers = predictor._num_layers_per_pipeline_stage
     bounds_getter = getattr(scheduler, "get_pipeline_stage_layer_bounds", None)
     if callable(bounds_getter):
-        _, stage_layer_end = bounds_getter(stage_id, num_layers)
+        stage_layer_start, stage_layer_end = bounds_getter(stage_id, num_layers)
     else:
         # Lightweight scheduler fixtures call the Base static helper directly;
         # preserve the same half-open stage bound when that method is absent.
@@ -100,6 +103,7 @@ def handle_decode_sync_collective(
                 "num_layers_per_pipeline_stage must be an exact positive int"
             )
         stage_layer_end = (stage_id + 1) * num_layers
+        stage_layer_start = stage_layer_end - num_layers
     next_layer_id = layer_id + 1
     if owners_restored is None:
         restored_full_stage_owners = scheduler._restore_forward_step_full_stage_owners(
@@ -127,9 +131,14 @@ def handle_decode_sync_collective(
                 continue
             # Each lane's next attention is predicted from its own batch: its own
             # context lengths and token count, not a peer's.
-            next_execution = predictor.predict_stage_execution_time(
-                batch, stage_id, scheduler._cluster_type,
-                num_layers=1, layer_id=next_layer_id, include_ffn=False,
+            next_execution = predict_and_record_stage_attention_layer(
+                predictor,
+                batch,
+                stage_id,
+                scheduler._cluster_type,
+                layer_id=next_layer_id,
+                stage_layer_start=stage_layer_start,
+                stage_num_layers=num_layers,
             )
             attention_time = attention_delay_seconds(next_execution)
             last_attention_time = attention_time
@@ -165,10 +174,20 @@ def handle_decode_sync_collective(
                 owners_restored=restored_full_stage_owners,
             ))
             continue
-        full_execution = predictor.predict_stage_execution_time(
-            batch, stage_id, scheduler._cluster_type,
-            num_layers=num_layers, layer_id=stage_layer_end - num_layers,
-            include_ffn=False,
+        retained_layers = pop_stage_attention_timings(
+            batch,
+            stage_id,
+            stage_layer_start=stage_layer_start,
+            stage_num_layers=num_layers,
+        )
+        full_execution = resolve_full_stage_attention_timing(
+            predictor,
+            batch,
+            stage_id,
+            scheduler._cluster_type,
+            stage_layer_start=stage_layer_start,
+            stage_num_layers=num_layers,
+            retained_layers=retained_layers,
         )
         original_start = getattr(batch, "_decode_stage_start_time", None)
         if original_start is None:

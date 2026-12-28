@@ -181,3 +181,11 @@ For every PDD script, the release gate should additionally record:
 3. Request row count, `total_requests`, and `completed_requests` match the expected case size.
 4. KV transfer count, total KV bytes, and KV transfer time are present and positive.
 5. Request-level `ttft`, `tpot`, `request_e2e_time`, and `transfer_kv_cache` are finite and positive.
+
+## Comparing simulator speed
+
+Start with the same architecture script in both checkouts. Increase
+`NUM_REQUESTS` to exercise a queue or `DECODE_TOKENS` to exercise repeated
+steps. Keep prediction mode, seed and output flags fixed. Follow the
+[paired timing guide](../../tests/performance/README.md) to compare
+`Simulator.run()` and check the simulated results.

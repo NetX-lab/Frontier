@@ -132,6 +132,8 @@ from frontier.config.replica_scheduler_config import (
     Sj2qPenaltyOnlySchedulerConfig,
     VllmSchedulerConfig,
     VllmV1SchedulerConfig,
+    resolve_replica_scheduler_config,
+    uses_vllm_v1_engine_scheduler,
 )
 from frontier.config.metrics_config import MetricsConfig
 from frontier.config.speculative_decoding_config import SpeculativeDecodingConfig
@@ -164,6 +166,13 @@ def _attach_vllm_spec_to_cluster_config(
     if cluster_config is None:
         return
     cluster_config._vllm_spec = spec
+    replica_attr_names = {
+        "replica_config",
+        "prefill_replica_config",
+        "decode_replica_config",
+        "decode_attn_replica_config",
+        "decode_ffn_replica_config",
+    }
     for attr_name in (
         "cc_backend_config",
         "execution_time_predictor_config",
@@ -177,6 +186,16 @@ def _attach_vllm_spec_to_cluster_config(
     ):
         child = getattr(cluster_config, attr_name, None)
         if child is not None:
+            if attr_name in replica_attr_names:
+                prev_spec = getattr(child, "_vllm_spec", None)
+                cached_label = getattr(child, "_model_runner_spec_label", None)
+                if (
+                    (prev_spec is not None and prev_spec.label != spec.label)
+                    or (cached_label is not None and cached_label != spec.label)
+                ):
+                    child.model_runner = None
+                    child.resolved_decode_cuda_graph_mode = None
+                    child._model_runner_spec_label = None
             child._vllm_spec = spec
 
 
@@ -291,8 +310,8 @@ class SimulationConfig(ABC):
             "Use full_decode_only to pad pure decode batches only, piecewise "
             "to model segmented CUDA graphs with eager attention, and "
             "full_and_piecewise to select FULL for uniform decode and PIECEWISE "
-            "for other captured batches. DeepSeek V4 dispatches full_and_piecewise "
-            "as the vLLM V2 runner's FULL_AND_PIECEWISE graph manager, "
+            "for other captured batches. Models using the V2 runner dispatch "
+            "through its graph manager, "
             "synchronized across DP lanes. If not set, the mode is the selected "
             "vllm_version's default where it is active, and none elsewhere.",
             "choices": list(setting_values("decode_cuda_graph_mode")),
@@ -557,6 +576,8 @@ class SimulationConfig(ABC):
             self.decode_cuda_graph_mode,
             self.allow_spec_decode_cuda_graph_diagnostic,
         )
+
+        self._resolve_replica_graph_modes()
 
         # Initialize global IS_MOE flag from model configuration
         # This must be done early, before any code checks is_moe
@@ -1089,6 +1110,39 @@ class SimulationConfig(ABC):
         assert resolved is not None
         return resolved
 
+    def _resolve_replica_graph_modes(self):
+        from frontier.config.graph_policy import (
+            engine_capture_sizes, graph_policy, resolve_replica_graph_mode, rounded_full_sizes,
+        )
+        from frontier.config.vllm_versions import resolve_model_runner
+
+        vllm_spec = self._get_vllm_spec()
+        cluster = self.cluster_config
+        for replica in _role_replica_configs(cluster):
+            if self.sys_arch != "co-location" and replica is cluster.replica_config:
+                continue
+            cluster_type = ClusterType.from_str(replica.cluster_prefix or "monolithic")
+            limits = resolve_replica_scheduler_config(cluster, cluster_type)
+            runner = resolve_model_runner(vllm_spec, replica)
+            if (runner.name != "V2" and not cluster.execution_time_predictor_config.enable_dummy_mode
+                    and any(layer_spec.family_id == "step5_attention" for layer_spec in replica.model_config.get_layer_attention_specs())):
+                raise ValueError("Measured step5_attention requires the V2 model runner")
+            mode = resolve_replica_graph_mode(vllm_spec, replica, limits.block_size, self.decode_cuda_graph_mode)
+            spec_cfg = replica.speculative_decoding_config
+            if (uses_vllm_v1_engine_scheduler(limits) and vllm_spec.uses_forward_start_agreement
+                    and runner.name == "V1" and spec_cfg.enabled
+                    and graph_policy(mode).uniform_decode == "FULL"):
+                rounded_full_sizes(
+                    engine_capture_sizes(
+                        replica, limits, spec_cfg.num_speculative_tokens, vllm_spec=vllm_spec,
+                    ),
+                    1 + spec_cfg.num_speculative_tokens,
+                    v1=True,
+                )
+            replica.model_runner = runner
+            replica.resolved_decode_cuda_graph_mode = mode
+            replica._model_runner_spec_label = vllm_spec.label
+
     def _validate_version_settings(self) -> None:
         """Check the child-config settings whose values the version decides."""
         spec = self._get_vllm_spec()
@@ -1224,6 +1278,12 @@ class SimulationConfig(ABC):
         """Get all cluster configurations."""
         spec = self._get_vllm_spec()
         self._propagate_vllm_spec(spec)
+        if any(
+            getattr(replica, "_model_runner_spec_label", None) != spec.label
+            for replica in _role_replica_configs(self.cluster_config)
+            if self.sys_arch == "co-location" or replica is not self.cluster_config.replica_config
+        ):
+            self._resolve_replica_graph_modes()
         if self.sys_arch in ["pd-disaggregation", "pd-af-disaggregation"]:
             clusters = self.cluster_config.get_cluster_configs_for_disaggregation()
         else:

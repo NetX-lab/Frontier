@@ -1,11 +1,10 @@
 """vLLM DPEngineCoreProc's DP busy loop."""
 
 import math
-from collections import deque
-from typing import Callable, Deque, List, Optional
+from typing import List, Optional
 
 from frontier.config import global_vars
-from frontier.config.vllm_versions import registered_variant
+from frontier.config.vllm_versions import get_vllm_simulator_spec, registered_variant
 from frontier.entities.batch import Batch, DummyForwardBatch
 
 #: Finish check of each ``dp_finish_check`` variant: the busy-loop iterations of
@@ -62,7 +61,6 @@ class VllmDPBusyLoop:
         self._waits_at_dp_sync = False
         self._unfinished_at_dp_sync = False
         self._dp_sync_released_lane_ids: List[int] = []
-        self._unpopped_outputs: Deque[Callable[[float], List]] = deque()
         self._popped_output_events: List = []
         self._iteration_running_limit = math.inf
         # End of the engine loop's latest iteration: a schedule call that formed
@@ -93,29 +91,25 @@ class VllmDPBusyLoop:
                 lane._dp_wave_running = True
         batches: List[Batch] = []
         while True:
+            queued = len(self._engine_batch_queue)
             formed = self._schedule_iteration(time)
             batches.extend(formed)
-            if self._unpopped_outputs:
-                # The oldest batch ended while the host waited at the DP sync,
-                # so this iteration pops it at once and applies its output.
-                # The iteration ends with its own forward.
-                apply_output = self._unpopped_outputs.popleft()
-                self._popped_output_events.extend(apply_output(time))
-                if not formed:
+            issued = len(self._engine_batch_queue) > queued
+            if self._engine_step_needs_pop(issued, bool(formed)) and not self._take_oldest_output(time):
+                self._dummy_pass_due = not formed
+                self._iteration_open = True
+                return batches
+            if not formed:
+                if not self._dp_wave_running and self._engine_batch_queue:
+                    continue  # Drain queued outputs even after the wave's finish check.
+                if self._dp_wave_running and not self._suspends_at_zero_time(time):
                     return batches + self._issue_dummy_pass(time)
-            elif not formed or self._num_running_batches == self._max_concurrent_batches:
-                if self._in_flight_batch_ids:
-                    self._blocking_batch_id = self._in_flight_batch_ids[0]
-                    self._dummy_pass_due = not formed
-                    self._iteration_open = True
-                    self._clear_followup_polls()
-                elif self._dp_wave_running:
-                    if self._suspends_at_zero_time(time):
-                        return batches
-                    return self._issue_dummy_pass(time)
                 return batches
             if self._end_iteration():
                 self._clear_followup_polls()
+                return batches
+            if self._nixl_reads_reported:
+                # The transfer end makes its request runnable before the next iteration.
                 return batches
 
     def _schedule_iteration(self, time: float) -> List[Batch]:
@@ -123,8 +117,7 @@ class VllmDPBusyLoop:
         self._iteration_running_limit = self._num_running_batches + 1
         batches = self._start_iterations(super().on_schedule(time), time)
         self._iteration_running_limit = math.inf
-        self._claim_nixl_reads(batches)
-        self._in_flight_batch_ids.extend(batch.id for batch in batches)
+        self._queue_batch_outputs(batches, time, zero_output=not batches)
         for batch in batches:
             self._record_forward_issue(batch.forward_index, time)
         return batches
@@ -218,15 +211,26 @@ class VllmDPBusyLoop:
         between parts, and the engine waits for every part unless the host
         releases the pass (`DataParallelDispatchBarrier`).
 
-        A dummy forward issued with no batch in flight runs the lane's KV
-        connector step at issue; one issued behind a batch runs it when the
-        device admits it, after that batch's step.
+        Synthetic passes do not execute ordinary output connector steps.
         """
         empty_batch_queue = not self._in_flight_batch_ids
         dummy_forwards = []
+        vllm_spec = getattr(self, "_vllm_spec", None)
+        if vllm_spec is None:
+            config = getattr(self, "_config", None)
+            vllm_spec = getattr(config, "_vllm_spec", None)
+        if vllm_spec is None:
+            vllm_spec = get_vllm_simulator_spec(global_vars.get_vllm_version())
+        dummy_query_len = (
+            1 + self._spec_decode_config.num_speculative_tokens
+            if getattr(self, "_spec_decode_enabled", False)
+            and vllm_spec.uses_forward_start_agreement
+            else 1
+        )
         for stage_id in range(self._num_stages):
             dummy_forward = DummyForwardBatch(
-                self._replica_id, stage_id, self._batch_creation_counter, empty_batch_queue
+                self._replica_id, stage_id, self._batch_creation_counter, empty_batch_queue,
+                query_len=dummy_query_len,
             )
             dummy_forward._cluster_type = self._cluster_type
             dummy_forward.decode_cuda_graph_metadata = (
@@ -244,8 +248,7 @@ class VllmDPBusyLoop:
         self._dummy_unfinished_snapshot = self.has_unfinished_requests
         dummy_graph_mode = None
         if empty_batch_queue:
-            self.on_engine_step_start(time, dummy_forwards[0])
-            dummy_graph_mode = self._dummy_graph_mode(dummy_forwards[0])
+            dummy_graph_mode = dummy_forwards[0].get_decode_cuda_graph_runtime_mode()
         self._record_forward_issue(dummy_forwards[0].forward_index, time, dummy_graph_mode)
         return dummy_forwards
 
@@ -256,5 +259,4 @@ class VllmDPBusyLoop:
         if self._dummy_forwards_in_flight:
             return False
         self._last_iteration_end = time
-        self._report_nixl_reads_of_dummy_forward()
         return True

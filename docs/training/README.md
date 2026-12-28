@@ -78,7 +78,7 @@ so it cannot run a training job; use `linear_op`.
 
 Training uses the same profiling taxonomy as the simulator. The standalone
 CLI reads the operator tables and `gdn.csv`; the other files are read only by
-E2E simulation (see [Inputs read only by E2E simulation](#inputs-read-only-by-e2e-simulation)).
+E2E simulation (see [Inputs selected by E2E simulation](#inputs-selected-by-e2e-simulation)).
 
 ```text
 data/profiling/vllm/<version>/compute/<device>/<model>/
@@ -466,6 +466,14 @@ python -m frontier.main \
 ```
 
 The profiling smoke scripts in `examples/profiling/` use this path for downstream CSV validation.
+
+### Historical allowlist admission
+
+For historical profiling files, [allowlist.py](../../frontier/provenance/allowlist.py)
+checks the manifest path and reads `data/profiling/vllm/historical_allowlist.json`
+on every load. The process reuses the last parsed inventory only when the entire
+text matches. A change triggers parsing and validation even if the size and
+modification time stay the same. Profiling file size and SHA-256 checks still apply.
 
 ## Cache Management
 
