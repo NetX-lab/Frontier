@@ -33,12 +33,25 @@ def _percentiles(values: list[float]) -> tuple[float | None, float | None]:
     return at(0.50), at(0.95)
 
 
+_RESTARTABLE_SCHEDULER_CLASSES = frozenset(
+    {"VLLMReplicaScheduler", "SarathiReplicaScheduler"}
+)
+
+
+def _lane_supports_restart(lane) -> bool:
+    return any(
+        cls.__name__ in _RESTARTABLE_SCHEDULER_CLASSES
+        for cls in type(lane).__mro__
+    )
+
+
 @dataclass
 class _RequestProgress:
     restarts: int = 0
     prompt: int = 0
     output: int = 0
     output_base: int = 0
+    request: object | None = None
 
 
 @dataclass
@@ -102,11 +115,13 @@ class RuntimeTimelineRecorder:
         self._windows = defaultdict(_Window)
         self._progress: dict[int, _RequestProgress] = {}
         self._prefilled: set[int] = set()
+        self._ttft_recorded: set[int] = set()
         self._completed: set[int] = set()
         self._cache_counts = {}
         self._ffn_stages = defaultdict(dict)
         self._clusters = global_scheduler._cluster_schedulers
         self._lanes = {}
+        self._role_is_restartable: dict[ClusterType, bool] = {}
         for role, cluster in self._clusters.items():
             lanes = dict(cluster._replica_schedulers)
             # Other roles alias the full-stage scheduler to an existing lane.
@@ -114,6 +129,9 @@ class RuntimeTimelineRecorder:
                 for rid, scheduler in cluster._full_stage_replica_schedulers.items():
                     lanes[rid, None] = scheduler
             self._lanes[role] = lanes
+            self._role_is_restartable[role] = role != ClusterType.PREFILL and any(
+                _lane_supports_restart(lane) for lane in lanes.values()
+            )
 
         self._prefix_cache_enabled = any(
             getattr(lane._config, "enable_prefix_caching", False)
@@ -150,6 +168,7 @@ class RuntimeTimelineRecorder:
         self,
         request,
         window: _Window,
+        cluster_type: ClusterType,
         *,
         allow_completion: bool = True,
     ) -> None:
@@ -161,23 +180,30 @@ class RuntimeTimelineRecorder:
         restarts = int(getattr(request, "num_restarts", 0) or 0)
         state = self._progress.get(rid)
         if state is None:
-            state = _RequestProgress(restarts=restarts)
+            state = _RequestProgress(restarts=restarts, request=request)
             self._progress[rid] = state
-        elif restarts != state.restarts:
-            # Request restarted (preemption recovery): reset attempt-local progress
-            # and prefill completion tracking while preserving cumulative output.
-            state.restarts = restarts
-            state.output_base = state.output
-            self._prefilled.discard(rid)
-            for pending_window in self._windows.values():
-                pending_window.ttft_by_request.pop(rid, None)
+        else:
+            state.request = request
+            if restarts != state.restarts:
+                # Request restarted (preemption recovery): reset attempt-local progress
+                # and prefill completion tracking while preserving cumulative output.
+                state.restarts = restarts
+                state.output_base = state.output
+                self._prefilled.discard(rid)
+                self._ttft_recorded.discard(rid)
+                for pending_window in self._windows.values():
+                    pending_window.ttft_by_request.pop(rid, None)
 
-        # A NIXL source may finish at a block boundary. Attribute the
-        # remaining prompt progress to decode, preserving Request.ttft.
-        prompt = min(request.user_facing_num_prefill_tokens, request.num_processed_tokens)
+        # Use num_context_tokens so measured NIXL tail tokens recomputed on DECODE
+        # are credited in the DECODE window rather than prematurely at KV handoff (G2-P0-3).
+        context_tokens = getattr(request, "num_context_tokens", request.num_processed_tokens)
+        prompt = min(request.user_facing_num_prefill_tokens, context_tokens)
+        defer_ttft = self._role_is_restartable.get(cluster_type, False)
         if request.is_prefill_complete and rid not in self._prefilled:
             self._prefilled.add(rid)
-            window.ttft_by_request[rid] = request.ttft * 1000
+            if not defer_ttft:
+                window.ttft_by_request[rid] = request.ttft * 1000
+                self._ttft_recorded.add(rid)
         output = min(
             request.user_facing_num_decode_tokens,
             state.output_base + request.num_emitted_decode_tokens,
@@ -187,11 +213,21 @@ class RuntimeTimelineRecorder:
         state.prompt = max(state.prompt, prompt)
         state.output = max(state.output, output)
         if allow_completion and request.completed:
+            if request.is_prefill_complete and rid not in self._ttft_recorded:
+                window.ttft_by_request[rid] = request.ttft * 1000
+                self._ttft_recorded.add(rid)
             self._completed.add(rid)
             self._progress.pop(rid, None)
             self._prefilled.discard(rid)
+            self._ttft_recorded.discard(rid)
             window.completed += 1
-            if request.user_facing_num_decode_tokens > 1:
+            # Match MetricsStore TPOT eligibility (metrics_store.py:3702-3709):
+            # exclude 1-token final decode attempts where Request.tpot would be 0.0.
+            attempt_decode_tokens = getattr(
+                request, "num_decode_tokens", request.user_facing_num_decode_tokens
+            )
+            first_decode_at = getattr(request, "first_decode_token_completed_at", 1)
+            if attempt_decode_tokens > 1 and first_decode_at > 0:
                 window.tpot_ms.append(request.tpot * 1000)
 
     def on_batch_end(self, batch, replica_id: int, cluster_type: ClusterType) -> None:
@@ -199,7 +235,9 @@ class RuntimeTimelineRecorder:
             return
         window = self._windows[cluster_type, replica_id]
         for request in batch.requests:
-            self._record_request_progress(request, window, allow_completion=True)
+            self._record_request_progress(
+                request, window, cluster_type, allow_completion=True
+            )
 
     def on_disaggregated_decode_handoff(
         self,
@@ -211,7 +249,9 @@ class RuntimeTimelineRecorder:
             return
         window = self._windows[cluster_type, replica_id]
         for request in requests:
-            self._record_request_progress(request, window, allow_completion=False)
+            self._record_request_progress(
+                request, window, cluster_type, allow_completion=False
+            )
 
     def on_ffn_stage_start(self, replica_id, replica_local_id, stage_id, batch_stage) -> None:
         # Dense and EP stages have different completion paths. Both clear is_busy.
@@ -287,7 +327,22 @@ class RuntimeTimelineRecorder:
             window.running = len(running)
             window.waiting = len(queued[rid] - running)
 
+    def _prune_restarted_ttft(self) -> None:
+        """Drop stale pre-restart TTFT observations before flushing a window (G2-P0-2)."""
+        for window in self._windows.values():
+            for rid in list(window.ttft_by_request.keys()):
+                state = self._progress.get(rid)
+                req = state.request if state is not None else None
+                if req is None:
+                    continue
+                cur_restarts = int(getattr(req, "num_restarts", 0) or 0)
+                if cur_restarts != state.restarts or not getattr(req, "is_prefill_complete", True):
+                    window.ttft_by_request.pop(rid, None)
+                    self._prefilled.discard(rid)
+                    self._ttft_recorded.discard(rid)
+
     def _emit_window(self, end: float, *, final_time: float | None = None) -> None:
+        self._prune_restarted_ttft()
         start = self._window_index * self.window_s
         duration = end - start
         total = _Window()

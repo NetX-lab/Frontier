@@ -29,7 +29,10 @@ from frontier.execution_time_predictor.measurement_input_paths import (
 )
 from frontier.types import ClusterType, MeasurementType
 from frontier.utils.output_paths import validate_output_filename, validate_run_id
-from ui.studio.server.path_safety import resolve_contained_path
+from ui.studio.server.path_safety import (
+    resolve_contained_path,
+    validate_safe_filename_token,
+)
 from ui.studio.server.presets import build_cli_args
 from ui.studio.server.schema import get_studio_schema
 
@@ -87,6 +90,7 @@ _PREDICTOR_PATH_ATTRS = (
 
 FORBIDDEN_OVERRIDE_FIELDS: frozenset[str] = frozenset(
     {
+        "enable_sequential_checkpoint_observer",
         "sequential_checkpoint_raw_snapshot_path",
         "sequential_checkpoint_expected_session_ids_file",
         "cluster_event_log_dir",
@@ -119,6 +123,7 @@ _INPUT_PATH_SUFFIXES = (
     "_input_file",
     "_trace_file",
     "_profile_file",
+    "_nixl_read_profile",
     "_calibration_file",
     "_config_file",
     "_profiling_data_dir",
@@ -386,25 +391,50 @@ def _check_profiling_and_cc_preflight(
                     _add_file_check("compute", paths.moe, f"compute MoE table [{suffix_label}]", field_ref)
 
     # --- Communication backend preflight (runs independently of dummy/roofline compute mode) ---
+    schema_fields = get_studio_schema()["fields"]
     default_network_dir = (
         f"{vllm_spec.profiling_data_root}/network"
         if vllm_spec is not None
         else "data/profiling/vllm/v0.10.2/network"
     )
-    vidur_dir = _first_nonempty(params, ("vidur_cc_backend_config_profiling_data_dir",))
+    default_cc_backend = str(
+        schema_fields["cc_backend_config_type"]["default"] or "astra_sim_analytical"
+    ).strip().lower()
+    # Mirror frontier/config/cluster_role_config.py:_shared_cc_backend_fields:
+    # every role CC backend inherits profiling_data_dir from the active base CC backend.
+    base_cc_backend = (
+        _first_nonempty(params, ("cc_backend_config_type", "cluster_config_cc_backend_config_type"))
+        or default_cc_backend
+    ).lower()
+    base_explicit_profiling_dir = _first_nonempty(
+        params, (f"{base_cc_backend}_cc_backend_config_profiling_data_dir",)
+    )
+    inherited_profiling_dir = base_explicit_profiling_dir or default_network_dir
+
     vidur_all_reduce = _first_nonempty(params, ("vidur_cc_backend_config_all_reduce_input_file",))
     vidur_send_recv = _first_nonempty(params, ("vidur_cc_backend_config_send_recv_input_file",))
-    measured_dir = (
-        _first_nonempty(params, ("measured_cc_backend_config_profiling_data_dir",))
-        or default_network_dir
-    )
     measured_summary = (
         _first_nonempty(params, ("measured_cc_backend_config_summary_csv_path",))
         or "{profiling_data_dir}/{NETWORK_DEVICE}/summary.csv"
     )
-    default_cc_backend = str(
-        get_studio_schema()["fields"]["cc_backend_config_type"]["default"] or "astra_sim_analytical"
+    csim_price_source = (
+        _first_nonempty(params, ("collective_sim_cc_backend_config_single_server_price_source",))
+        or str(
+            schema_fields.get(
+                "collective_sim_cc_backend_config_single_server_price_source", {}
+            ).get("default")
+            or "htsim"
+        )
     ).strip().lower()
+    csim_summary = (
+        _first_nonempty(params, ("collective_sim_cc_backend_config_summary_csv_path",))
+        or str(
+            schema_fields.get(
+                "collective_sim_cc_backend_config_summary_csv_path", {}
+            ).get("default")
+            or "{profiling_data_dir}/{NETWORK_DEVICE}/summary.csv"
+        )
+    )
 
     for role, cluster_type in roles:
         if role is None:
@@ -428,6 +458,19 @@ def _check_profiling_and_cc_preflight(
         model = replica_field(role, "model_name", _DEFAULT_MODEL_NAME)
         role_label = role or "co-location"
 
+        role_args = dict(
+            device=device,
+            model=model,
+            network_device=network_device,
+            cluster_type=cluster_type,
+            vllm_spec=vllm_spec,
+        )
+
+        def cc_path(template: str, directory: str, _role_args: dict[str, Any] = role_args) -> str:
+            return substitute_input_path(
+                template.replace("{profiling_data_dir}", directory), **_role_args
+            )
+
         if cc_backend == "collective_sim":
             htsim_rel = "frontier/cc_backend/backends/collective-sim/sim/datacenter/htsim_ndp"
             htsim_exists = _add_file_check(
@@ -439,6 +482,24 @@ def _check_profiling_and_cc_preflight(
                     cc_field,
                     "collective_sim selected but htsim_ndp binary is not built locally.",
                 )
+            # CollectiveSim inherits single_server_price_source/summary_csv_path from base
+            # CollectiveSimCCBackendConfig when base_cc_backend == "collective_sim".
+            if (
+                base_cc_backend == "collective_sim"
+                and csim_price_source == "measured"
+                and vllm_spec is not None
+            ):
+                if not _add_file_check(
+                    "network",
+                    cc_path(csim_summary, inherited_profiling_dir),
+                    "collective_sim measured single-server summary table",
+                    "collective_sim_cc_backend_config_summary_csv_path",
+                ):
+                    _add_warning(
+                        "MISSING_NETWORK_PROFILES",
+                        "collective_sim_cc_backend_config_summary_csv_path",
+                        f"Missing collective_sim measured summary table for {role_label} ({network_device}).",
+                    )
         elif cc_backend == "simai":
             if device != "h800" or network_device != "h800_dgx":
                 _add_error(
@@ -492,31 +553,19 @@ def _check_profiling_and_cc_preflight(
                     f"simai selected for {role_label} but executable SimAI_simulator binary is missing at {simai_bin.relative_to(repo_root)}.",
                 )
         elif cc_backend in {"vidur", "measured"} and vllm_spec is not None:
-            role_args = dict(
-                device=device,
-                model=model,
-                network_device=network_device,
-                cluster_type=cluster_type,
-                vllm_spec=vllm_spec,
-            )
-
-            def cc_path(template: str, directory: str) -> str:
-                return substitute_input_path(
-                    template.replace("{profiling_data_dir}", directory), **role_args
-                )
-
             if cc_backend == "vidur":
                 pred_cfg = TrainedPredictorConfig()
                 net = resolve_measurement_input_paths(pred_cfg, MeasurementType.CUDA_EVENT, **role_args)
+                use_base_vidur = base_cc_backend == "vidur"
                 for op, template, configured in (
-                    ("all_reduce", vidur_all_reduce, net.all_reduce),
-                    ("send_recv", vidur_send_recv, net.send_recv),
+                    ("all_reduce", vidur_all_reduce if use_base_vidur else "", net.all_reduce),
+                    ("send_recv", vidur_send_recv if use_base_vidur else "", net.send_recv),
                 ):
                     path = configured
-                    if vidur_dir or template:
+                    if base_explicit_profiling_dir or template:
                         path = cc_path(
                             template or f"{{profiling_data_dir}}/{{NETWORK_DEVICE}}/{op}.csv",
-                            vidur_dir or default_network_dir,
+                            inherited_profiling_dir,
                         )
                     if not _add_file_check("network", path, f"network {op} table", cc_field):
                         _add_warning(
@@ -525,9 +574,14 @@ def _check_profiling_and_cc_preflight(
                             f"Missing vidur network {op} table for {role_label} ({network_device}).",
                         )
             elif cc_backend == "measured":
+                effective_summary = (
+                    measured_summary
+                    if base_cc_backend == "measured"
+                    else "{profiling_data_dir}/{NETWORK_DEVICE}/summary.csv"
+                )
                 if not _add_file_check(
                     "network",
-                    cc_path(measured_summary, measured_dir),
+                    cc_path(effective_summary, inherited_profiling_dir),
                     "measured collective summary table",
                     cc_field,
                 ):
@@ -535,6 +589,35 @@ def _check_profiling_and_cc_preflight(
                         "MISSING_NETWORK_PROFILES",
                         cc_field,
                         f"Missing measured collective summary table for {role_label} ({network_device}).",
+                    )
+
+    # --- Measured NIXL KV cache transfer profile preflight (disaggregated modes) ---
+    if sys_arch != "co-location" and vllm_spec is not None:
+        kv_transfer_type = (
+            _first_nonempty(params, ("kv_cache_transfer_config_type",))
+            or str(schema_fields.get("kv_cache_transfer_config_type", {}).get("default") or "analytical")
+        ).strip().lower()
+        if kv_transfer_type == "measured":
+            nixl_field = "measured_kv_cache_transfer_config_nixl_read_profile"
+            nixl_tmpl = _first_nonempty(params, (nixl_field,)) or str(
+                schema_fields.get(nixl_field, {}).get("default") or ""
+            )
+            if nixl_tmpl:
+                prefill_device = replica_field("prefill", "device", _DEFAULT_DEVICE).lower()
+                prefill_model = replica_field("prefill", "model_name", _DEFAULT_MODEL_NAME)
+                prefill_net = replica_field("prefill", "network_device", _DEFAULT_NETWORK_DEVICE).lower()
+                nixl_path = substitute_input_path(
+                    nixl_tmpl,
+                    device=prefill_device,
+                    model=prefill_model,
+                    network_device=prefill_net,
+                    vllm_spec=vllm_spec,
+                )
+                if not _add_file_check("network", nixl_path, "measured NIXL KV read profile", nixl_field):
+                    _add_warning(
+                        "MISSING_NETWORK_PROFILES",
+                        nixl_field,
+                        f"Missing measured NIXL KV read profile for {prefill_model} ({prefill_net}).",
                     )
 
     return checks, extra_errors, extra_warnings
@@ -645,6 +728,16 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
                             }
                         )
                         break
+                    if item_type == "boolean" and not isinstance(item, bool):
+                        type_ok = False
+                        errors.append(
+                            {
+                                "code": "INVALID_CONFIG_TYPE",
+                                "field": key,
+                                "message": f"Field '{key}' expects boolean array items, got {item!r}.",
+                            }
+                        )
+                        break
                     if item_type == "integer" and (isinstance(item, bool) or not isinstance(item, int)):
                         type_ok = False
                         errors.append(
@@ -664,6 +757,16 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
                                 "code": "INVALID_CONFIG_TYPE",
                                 "field": key,
                                 "message": f"Field '{key}' expects finite numeric array items, got {item!r}.",
+                            }
+                        )
+                        break
+                    if item_type == "string" and not isinstance(item, str):
+                        type_ok = False
+                        errors.append(
+                            {
+                                "code": "INVALID_CONFIG_TYPE",
+                                "field": key,
+                                "message": f"Field '{key}' expects string array items, got {item!r}.",
                             }
                         )
                         break
@@ -687,6 +790,74 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
                         "message": f"Field '{key}' expects a JSON object, got {type(val).__name__}.",
                     }
                 )
+            else:
+                value_type = meta.get("value_type")
+                for obj_k, obj_v in val.items():
+                    if not isinstance(obj_k, str):
+                        type_ok = False
+                        errors.append(
+                            {
+                                "code": "INVALID_CONFIG_TYPE",
+                                "field": key,
+                                "message": f"Field '{key}' expects string object keys, got {obj_k!r}.",
+                            }
+                        )
+                        break
+                    if value_type == "boolean" and not isinstance(obj_v, bool):
+                        type_ok = False
+                        errors.append(
+                            {
+                                "code": "INVALID_CONFIG_TYPE",
+                                "field": key,
+                                "message": f"Field '{key}' expects boolean object values, got {obj_v!r}.",
+                            }
+                        )
+                        break
+                    if value_type == "integer" and (isinstance(obj_v, bool) or not isinstance(obj_v, int)):
+                        type_ok = False
+                        errors.append(
+                            {
+                                "code": "INVALID_CONFIG_TYPE",
+                                "field": key,
+                                "message": f"Field '{key}' expects integer object values, got {obj_v!r}.",
+                            }
+                        )
+                        break
+                    if value_type == "number" and (
+                        isinstance(obj_v, bool) or not isinstance(obj_v, (int, float)) or not math.isfinite(obj_v)
+                    ):
+                        type_ok = False
+                        errors.append(
+                            {
+                                "code": "INVALID_CONFIG_TYPE",
+                                "field": key,
+                                "message": f"Field '{key}' expects finite numeric object values, got {obj_v!r}.",
+                            }
+                        )
+                        break
+                    if value_type == "string" and not isinstance(obj_v, str):
+                        type_ok = False
+                        errors.append(
+                            {
+                                "code": "INVALID_CONFIG_TYPE",
+                                "field": key,
+                                "message": f"Field '{key}' expects string object values, got {obj_v!r}.",
+                            }
+                        )
+                        break
+                    if value_type is None and (
+                        isinstance(obj_v, (list, tuple, dict))
+                        or (isinstance(obj_v, float) and not math.isfinite(obj_v))
+                    ):
+                        type_ok = False
+                        errors.append(
+                            {
+                                "code": "INVALID_CONFIG_VALUE",
+                                "field": key,
+                                "message": f"Field '{key}' contains invalid object value {obj_v!r}.",
+                            }
+                        )
+                        break
         else:
             if not isinstance(val, str):
                 type_ok = False
@@ -724,9 +895,10 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
                 )
                 continue
 
-        # Output filename validation (basename only)
+        # Output filename validation (basename only + NUL/255-byte checks)
         if key in _OUTPUT_FILENAME_FIELDS and isinstance(val, str):
             try:
+                validate_safe_filename_token(val, key)
                 validate_output_filename(val, key)
             except ValueError as exc:
                 errors.append(
@@ -836,6 +1008,57 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
                 }
             )
             resolved_cg_mode = explicit_cg_mode or "none"
+
+    # KV transfer connector validation (mirrors frontier/config/config.py & kv_cache_transfer_config.py)
+    kv_transfer_type = (
+        _first_nonempty(safe_params, ("kv_cache_transfer_config_type",))
+        or str(schema_fields["kv_cache_transfer_config_type"]["default"] or "analytical")
+    ).strip().lower()
+    if kv_transfer_type == "measured":
+        kv_connector_field = "measured_kv_cache_transfer_config_kv_connector"
+        kv_connector = (
+            _first_nonempty(safe_params, (kv_connector_field,))
+            or str(schema_fields[kv_connector_field]["default"] or "nixl")
+        ).strip().lower()
+        if kv_connector != "nixl":
+            errors.append(
+                {
+                    "code": "KV_CONNECTOR_UNSUPPORTED",
+                    "field": kv_connector_field,
+                    "message": (
+                        "Measured KV cache transfer requires kv_connector='nixl' "
+                        f"(got {kv_connector!r})."
+                    ),
+                }
+            )
+    else:
+        kv_connector_field = "analytical_kv_cache_transfer_config_kv_connector"
+        kv_connector = (
+            _first_nonempty(safe_params, (kv_connector_field,))
+            or str(schema_fields[kv_connector_field]["default"] or "none")
+        ).strip().lower()
+    if kv_connector != "none" and sys_arch != "pd-disaggregation":
+        errors.append(
+            {
+                "code": "KV_CONNECTOR_UNSUPPORTED",
+                "field": kv_connector_field,
+                "message": (
+                    f"kv_connector={kv_connector!r} prices the KV extract of PDD prefill steps; "
+                    f"sys_arch={sys_arch!r} has none."
+                ),
+            }
+        )
+    if vllm_spec is not None:
+        try:
+            vllm_spec.check_setting("kv_connector", kv_connector)
+        except ValueError as exc:
+            errors.append(
+                {
+                    "code": "KV_CONNECTOR_UNSUPPORTED",
+                    "field": kv_connector_field,
+                    "message": str(exc),
+                }
+            )
 
     roles_for_moe = _ACTIVE_ROLES_BY_ARCH.get(sys_arch, _ACTIVE_ROLES_BY_ARCH["co-location"])
     model_experts = next(
@@ -951,6 +1174,18 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
                 "pd-disaggregation; use use_cuda_graph for PD-AF."
             ),
         }
+        locks["enable_thinking_mode"] = {
+            "value": False,
+            "reason": "Thinking Mode is not supported for pd-af-disaggregation in pre-release-v0.4.",
+        }
+        if _as_bool(safe_params.get("enable_thinking_mode"), default=False):
+            errors.append(
+                {
+                    "code": "PD_AF_THINKING_MODE_UNSUPPORTED",
+                    "field": "enable_thinking_mode",
+                    "message": "Thinking Mode is not supported for pd-af-disaggregation in pre-release-v0.4.",
+                }
+            )
         if parallel_clusters:
             errors.append(
                 {
@@ -1325,6 +1560,7 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
     raw_run_id = safe_params.get("metrics_config_run_id")
     if raw_run_id is not None and str(raw_run_id).strip() != "":
         try:
+            validate_safe_filename_token(str(raw_run_id), "metrics_config_run_id")
             validate_run_id(str(raw_run_id))
         except ValueError as exc:
             errors.append(

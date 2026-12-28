@@ -454,9 +454,9 @@ def test_execute_exception_does_not_leave_orphan_process(tmp_path: Path, monkeyp
 
 def test_close_subscribers_unblocks_full_queue_and_stream(tmp_path: Path):
     record = _runner_record("queue")
-    empty_q: asyncio.Queue[str | None] = asyncio.Queue(maxsize=1)
-    full_q: asyncio.Queue[str | None] = asyncio.Queue(maxsize=1)
-    full_q.put_nowait("oldest")
+    empty_q: asyncio.Queue[tuple[int, str] | None] = asyncio.Queue(maxsize=1)
+    full_q: asyncio.Queue[tuple[int, str] | None] = asyncio.Queue(maxsize=1)
+    full_q.put_nowait((1, "oldest"))
     record._subscribers.extend([empty_q, full_q])
     record.close_subscribers()
     assert empty_q.get_nowait() is None
@@ -480,9 +480,11 @@ def test_close_subscribers_unblocks_full_queue_and_stream(tmp_path: Path):
             await asyncio.sleep(0.01)
         assert live._subscribers, "stream_logs did not subscribe"
         queue = live._subscribers[0]
+        seq = 1
         while True:
             try:
-                queue.put_nowait("saturated")
+                queue.put_nowait((seq, "saturated"))
+                seq += 1
             except asyncio.QueueFull:
                 break
         live.close_subscribers()
@@ -766,8 +768,8 @@ def test_runner_bounds_retained_terminal_jobs_and_rejects_pointer_escape(tmp_pat
                 created_at=float(idx),
                 finished_at=float(idx + 1),
                 params={"sys_arch": "co-location"},
-                logs=[f"line {idx}"],
             )
+            rec.append_log(f"line {idx}")
             runner._jobs[rec.job_id] = rec
         runner._prune_terminal_jobs()
         retained_terminal = sorted(
@@ -778,3 +780,212 @@ def test_runner_bounds_retained_terminal_jobs_and_rejects_pointer_escape(tmp_pat
 
     asyncio.run(scenario())
 
+
+def test_g2_p1_3_runner_refuses_symlinked_live_runtime_dir(tmp_path: Path):
+    """G2-P1-3: Refuse symlinked outputs/.live_runtime without creating/unlinking files outside outputs_dir."""
+    async def scenario() -> None:
+        outputs = tmp_path / "outputs"
+        outputs.mkdir()
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        sentinel = outside / "symlinkjob.path"
+        sentinel.write_text("do-not-delete")
+        (outputs / ".live_runtime").symlink_to(outside)
+
+        runner = SimulationRunner(REPO_ROOT, outputs)
+        rec = JobRecord(
+            job_id="symlinkjob",
+            mode="run",
+            run_id="symlinkjob",
+            status="queued",
+            created_at=time.time(),
+            params={"sys_arch": "co-location"},
+        )
+        runner._jobs[rec.job_id] = rec
+        await runner._execute(rec, [sys.executable, "-c", "print('should-not-run')"])
+        assert rec.status == "failed"
+        assert any("symlinked .live_runtime" in line for line in rec.logs)
+        assert sentinel.is_file() and sentinel.read_text() == "do-not-delete"
+
+    asyncio.run(scenario())
+
+
+def test_g2_p1_5_session_cookie_auth_replaces_query_token(tmp_path: Path):
+    """G2-P1-5: Mint HttpOnly SameSite=Strict Path=/api/ cookie via POST /api/auth/session and reject ?token=."""
+    outputs = tmp_path / "outputs"
+    run_dir = outputs / "demo_run"
+    run_dir.mkdir(parents=True)
+    (run_dir / "config.json").write_text(json.dumps({"sys_arch": "co-location"}))
+    (run_dir / "request_metrics.csv").write_text("Request Id,ttft,tpot\n0,12.0,2.0\n")
+    (run_dir / "chrome_trace.json").write_text(json.dumps({"traceEvents": []}))
+
+    secured = create_app(
+        outputs_dir=outputs,
+        repo_root=REPO_ROOT,
+        auth_token="super-secret-token",
+        allow_remote=True,
+    )
+    with TestClient(secured) as client:
+        # Query-string ?token= must be rejected everywhere (never leak bearer tokens in URLs)
+        assert client.get("/api/runs/demo_run/requests.csv?token=super-secret-token").status_code == 401
+        assert client.get("/api/runs/demo_run/trace?token=super-secret-token").status_code == 401
+
+        # POST /api/auth/session requires valid bearer token + CSRF header
+        assert client.post("/api/auth/session", headers=STUDIO_HEADERS).status_code == 401
+        assert (
+            client.post(
+                "/api/auth/session",
+                headers={"Authorization": "Bearer super-secret-token"},
+            ).status_code
+            == 403
+        )
+        resp = client.post(
+            "/api/auth/session",
+            headers={**STUDIO_HEADERS, "Authorization": "Bearer super-secret-token"},
+        )
+        assert resp.status_code == 200
+        set_cookie = resp.headers.get("set-cookie", "")
+        assert "frontier_studio_session=" in set_cookie
+        assert "httponly" in set_cookie.lower()
+        assert "samesite=strict" in set_cookie.lower()
+        assert "path=/api/" in set_cookie.lower()
+        assert "super-secret-token" not in set_cookie
+
+        # Streaming/download GET endpoints accept the HttpOnly cookie without Authorization header
+        csv_resp = client.get("/api/runs/demo_run/requests.csv")
+        assert csv_resp.status_code == 200
+        assert "Request Id,ttft,tpot" in csv_resp.text
+        trace_resp = client.get("/api/runs/demo_run/trace")
+        assert trace_resp.status_code == 200
+
+        # Non-streaming JSON endpoints still require Authorization: Bearer (cookie alone is rejected)
+        assert client.get("/api/health").status_code == 401
+
+
+def test_g2_p1_6_reaps_grandchild_after_leader_exit_and_cancels_queued_task_immediately(tmp_path: Path):
+    """G2-P1-6: Reap descendants even after leader exit and immediately cancel queued tasks."""
+    if os.name != "posix":
+        pytest.skip("POSIX process-group test")
+
+    async def scenario() -> None:
+        # Part A: Leader spawns grandchild holding stdout open, then leader exits immediately
+        runner = SimulationRunner(REPO_ROOT, tmp_path / "orphan_test")
+        pid_file = tmp_path / "orphan_grandchild.pid"
+        script = (
+            "import os, subprocess, sys; "
+            "p = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); "
+            f"open({str(pid_file)!r}, 'w').write(str(p.pid)); "
+            "os._exit(0)"
+        )
+        rec = JobRecord(
+            job_id="orphan",
+            mode="run",
+            run_id="orphan",
+            status="queued",
+            created_at=time.time(),
+            params={"sys_arch": "co-location"},
+        )
+        runner._jobs[rec.job_id] = rec
+        task = asyncio.create_task(runner._execute(rec, [sys.executable, "-c", script]))
+        rec._task = task
+        runner._tasks.add(task)
+        task.add_done_callback(runner._tasks.discard)
+
+        deadline = time.monotonic() + 10.0
+        while not pid_file.is_file() and time.monotonic() < deadline:
+            await asyncio.sleep(0.05)
+        assert pid_file.is_file(), "Orphan grandchild PID file was not created"
+        grandchild_pid = int(pid_file.read_text().strip())
+        # Wait briefly so the leader definitely exits while grandchild still holds stdout pipe
+        await asyncio.sleep(0.2)
+
+        t0 = time.monotonic()
+        await asyncio.wait_for(runner.shutdown(), timeout=6.0)
+        assert time.monotonic() - t0 < 5.5
+        assert len(runner._tasks) == 0
+
+        reaped = False
+        for _ in range(40):
+            try:
+                os.kill(grandchild_pid, 0)
+            except ProcessLookupError:
+                reaped = True
+                break
+            await asyncio.sleep(0.05)
+        assert reaped, f"Orphan grandchild {grandchild_pid} survived shutdown"
+
+        # Part B: Cancelling queued jobs cancels their asyncio.Tasks immediately
+        qrunner = SimulationRunner(REPO_ROOT, tmp_path / "queue_test", max_concurrent=1)
+        blocker = JobRecord(
+            job_id="blocker",
+            mode="run",
+            run_id="blocker",
+            status="queued",
+            created_at=time.time(),
+            params={"sys_arch": "co-location"},
+        )
+        qrunner._jobs[blocker.job_id] = blocker
+        btask = asyncio.create_task(
+            qrunner._execute(blocker, [sys.executable, "-c", "import time; time.sleep(30)"])
+        )
+        blocker._task = btask
+        qrunner._tasks.add(btask)
+        btask.add_done_callback(qrunner._tasks.discard)
+        while blocker.status != "running":
+            await asyncio.sleep(0.02)
+
+        queued_ids = []
+        for idx in range(4):
+            qrec = JobRecord(
+                job_id=f"q_{idx}",
+                mode="run",
+                run_id=f"q_{idx}",
+                status="queued",
+                created_at=time.time(),
+                params={"sys_arch": "co-location"},
+            )
+            qrunner._jobs[qrec.job_id] = qrec
+            qtask = asyncio.create_task(
+                qrunner._execute(qrec, [sys.executable, "-c", "print('never')"])
+            )
+            qrec._task = qtask
+            qrunner._tasks.add(qtask)
+            qtask.add_done_callback(qrunner._tasks.discard)
+            queued_ids.append(qrec.job_id)
+
+        await asyncio.sleep(0.05)
+        assert len(qrunner._tasks) == 5
+        for qid in queued_ids:
+            await qrunner.cancel(qid)
+        await asyncio.sleep(0.1)
+        # All 4 queued tasks must have been cancelled and removed while blocker is still running
+        assert len(qrunner._tasks) == 1
+        await qrunner.shutdown()
+        assert len(qrunner._tasks) == 0
+
+    asyncio.run(scenario())
+
+
+def test_g2_p1_14_log_stream_monotonic_seq_and_after_seq_across_truncation(tmp_path: Path):
+    """G2-P1-14: Monotonic log sequence IDs prevent missed/duplicated lines across 5000->4000 buffer truncation."""
+    async def scenario() -> None:
+        runner = SimulationRunner(REPO_ROOT, tmp_path)
+        rec = _runner_record("seqjob")
+        rec.status = "completed"
+        for i in range(1, 5051):
+            rec.append_log(f"line-{i}")
+        runner._jobs[rec.job_id] = rec
+        # Ring buffer truncated to 4000 lines, but monotonic seqs reach 5050
+        assert len(rec._log_entries) <= 5000
+        assert rec._log_entries[-1] == (5050, "line-5050")
+
+        chunks = [c async for c in runner.stream_logs("seqjob", after_seq=5040)]
+        data_payloads = [
+            json.loads(c.removeprefix("data: ").strip())
+            for c in chunks
+            if c.startswith("data: ")
+        ]
+        assert [p["seq"] for p in data_payloads] == list(range(5041, 5051))
+        assert [p["line"] for p in data_payloads] == [f"line-{i}" for i in range(5041, 5051)]
+
+    asyncio.run(scenario())

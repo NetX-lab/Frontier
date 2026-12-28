@@ -27,7 +27,7 @@ def _json_safe_default(val: Any) -> Any:
     return str(val)
 
 
-def _describe_type(annotation: Any) -> tuple[str, list[Any] | None, str | None]:
+def _describe_type(annotation: Any) -> tuple[str, list[Any] | None, str | None, str | None]:
     origin = get_origin(annotation)
     args = get_args(annotation)
 
@@ -35,34 +35,38 @@ def _describe_type(annotation: Any) -> tuple[str, list[Any] | None, str | None]:
         non_none = [a for a in args if a is not type(None)]
         if len(non_none) == 1:
             return _describe_type(non_none[0])
-        return "string", None, None
+        return "string", None, None, None
 
     if origin is Literal:
-        return "string", list(args), None
+        return "string", list(args), None, None
 
     if origin in (list, tuple, set):
         item_type = None
         if args:
-            inner_type, _, _ = _describe_type(args[0])
+            inner_type, _, _, _ = _describe_type(args[0])
             item_type = inner_type
-        return "array", None, item_type
+        return "array", None, item_type, None
 
     if origin is dict:
-        return "object", None, None
+        value_type = None
+        if len(args) >= 2:
+            inner_type, _, _, _ = _describe_type(args[1])
+            value_type = inner_type
+        return "object", None, None, value_type
 
     if annotation is bool or annotation == "bool":
-        return "boolean", None, None
+        return "boolean", None, None, None
     if annotation is int or annotation == "int":
-        return "integer", None, None
+        return "integer", None, None, None
     if annotation is float or annotation == "float":
-        return "number", None, None
+        return "number", None, None, None
     if annotation is str or annotation == "str":
-        return "string", None, None
+        return "string", None, None, None
 
     if isinstance(annotation, type) and issubclass(annotation, Enum):
-        return "string", [e.value for e in annotation], None
+        return "string", [e.value for e in annotation], None, None
 
-    return "string", None, None
+    return "string", None, None, None
 
 
 def _humanize(name: str) -> str:
@@ -73,7 +77,9 @@ def _humanize(name: str) -> str:
 def get_studio_schema() -> dict[str, Any]:
     """Reflect all flat_dataclass fields from SimulationConfig and attach ui_hints groups."""
     from frontier.config import SimulationConfig
+    from frontier.config.execution_time_predictor_config import BaseExecutionTimePredictorConfig
     from frontier.config.flat_dataclass import create_flat_dataclass
+    from frontier.config.kv_cache_transfer_config import BaseKVCacheTransferConfig
     from frontier.config.vllm_versions import setting_values
     from frontier.types import CCBackendType, ClusterSchedulerType, DeviceSKUType
 
@@ -84,6 +90,15 @@ def get_studio_schema() -> dict[str, Any]:
     ]
     device_sku_choices = [sku.name.lower() for sku in DeviceSKUType]
     decode_cuda_graph_choices = list(setting_values("decode_cuda_graph_mode"))
+    kv_connector_choices = list(setting_values("kv_connector"))
+    predictor_choices = [
+        cls.get_type().name.lower()
+        for cls in BaseExecutionTimePredictorConfig.__subclasses__()
+    ]
+    kv_transfer_choices = [
+        cls.get_type().name.lower()
+        for cls in BaseKVCacheTransferConfig.__subclasses__()
+    ]
 
     hints = yaml.safe_load(_HINTS_PATH.read_text(encoding="utf-8")) or {}
     groups = hints.get("groups") or []
@@ -99,7 +114,13 @@ def get_studio_schema() -> dict[str, Any]:
 
     for f in fields(flat_cls):
         if f.default is not MISSING:
-            default_val = _json_safe_default(f.default)
+            raw_default = f.default
+            if callable(raw_default):
+                try:
+                    raw_default = raw_default()
+                except Exception:
+                    raw_default = None
+            default_val = _json_safe_default(raw_default)
         elif f.default_factory is not MISSING:
             try:
                 default_val = _json_safe_default(f.default_factory())
@@ -108,7 +129,7 @@ def get_studio_schema() -> dict[str, Any]:
         else:
             default_val = None
 
-        json_type, choices, item_type = _describe_type(f.type)
+        json_type, choices, item_type, value_type = _describe_type(f.type)
         # Infer boolean/number from default value when PEP 563 left string annotations
         if json_type == "string" and isinstance(default_val, bool):
             json_type = "boolean"
@@ -134,6 +155,12 @@ def get_studio_schema() -> dict[str, Any]:
             choices = list(device_sku_choices)
         elif f.name == "decode_cuda_graph_mode":
             choices = list(decode_cuda_graph_choices)
+        elif f.name == "execution_time_predictor_config_type":
+            choices = list(predictor_choices)
+        elif f.name == "kv_cache_transfer_config_type":
+            choices = list(kv_transfer_choices)
+        elif f.name.endswith("_kv_cache_transfer_config_kv_connector"):
+            choices = list(kv_connector_choices)
         if ov.get("choices"):
             choices = list(ov["choices"])
 
@@ -149,6 +176,8 @@ def get_studio_schema() -> dict[str, Any]:
         }
         if item_type is not None:
             entry["item_type"] = item_type
+        if value_type is not None:
+            entry["value_type"] = value_type
         field_map[f.name] = entry
 
     return {

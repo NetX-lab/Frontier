@@ -785,3 +785,117 @@ def test_indexer_utilization_summary_vs_timeseries_and_run_scoped_request_series
     assert cdf["stats"]["tpot"]["count"] == 2
 
 
+def test_g2_p1_7_malformed_nested_ledger_fields_do_not_500(tmp_path: Path):
+    """G2-P1-7: Malformed nested ledger fields (ints, strings, dicts) must skip cleanly instead of crashing."""
+    run = tmp_path / "bad_ledger"
+    run.mkdir()
+    (run / "config.json").write_text(json.dumps({"sys_arch": "co-location"}))
+    records = [
+        {"cluster_type": "MONOLITHIC", "replica_id": 0, "stage_id": 0, "stage_start_ts": 0.1, "request_num_tokens": 123, "request_num_prefill_tokens": "bad", "request_ids": "not-a-list"},
+        {"cluster_type": "MONOLITHIC", "replica_id": 0, "stage_id": 0, "stage_start_ts": 0.2, "request_num_tokens": ["bad", 1], "request_num_prefill_tokens": [True], "request_ids": 42},
+        {"cluster_type": "MONOLITHIC", "replica_id": 0, "stage_id": 0, "stage_start_ts": 0.3, "request_num_tokens": [32, 16], "request_num_prefill_tokens": [30, 0], "request_ids": [1, 2]},
+    ]
+    (run / "frontier_stage_batch_ledger.jsonl").write_text(
+        "\n".join(json.dumps(r) for r in records) + "\n"
+    )
+
+    indexer = RunIndexer(tmp_path)
+    for metric, expected in (
+        ("batch_tokens", 48.0),
+        ("batch_prefill_tokens", 30.0),
+        ("batch_decode_tokens", 18.0),
+        ("batch_size", 2.0),
+    ):
+        res = indexer.query_series(run_ids=["bad_ledger"], metric=metric)
+        assert len(res["series"]) == 1
+        assert res["series"][0]["points"] == [[0.3, expected]]
+
+
+def test_g2_p1_10_partial_system_metrics_cluster_configs_supplements_or_unknown(tmp_path: Path):
+    """G2-P1-10: Partial system_metrics.json must supplement from config.json or return total_gpus=None."""
+    # Run A: partial system_metrics.json (DECODE missing num_replicas) + complete config.json -> supplemented to 10
+    run_a = tmp_path / "pdd_partial_with_cfg"
+    run_a.mkdir()
+    (run_a / "system_metrics.json").write_text(
+        json.dumps(
+            {
+                "system_architecture_info": {
+                    "system_architecture": "pd-disaggregation",
+                    "cluster_configurations": {
+                        "PREFILL": {"num_replicas": 2, "parallel_parameters": {"PP": 1, "ATTN_TP": 2}},
+                        "DECODE": {"parallel_parameters": {"PP": 1, "ATTN_TP": 2}},
+                    },
+                }
+            }
+        )
+    )
+    (run_a / "config.json").write_text(
+        json.dumps(
+            {
+                "sys_arch": "pd-disaggregation",
+                "cluster_config": {
+                    "prefill_cluster_num_replicas": 2,
+                    "decode_cluster_num_replicas": 3,
+                    "replica_config": {"attn_tensor_parallel_size": 2, "num_pipeline_stages": 1},
+                },
+            }
+        )
+    )
+
+    # Run B: partial system_metrics.json (missing DECODE role) and no config.json -> total_gpus=None
+    run_b = tmp_path / "pdd_partial_no_cfg"
+    run_b.mkdir()
+    (run_b / "system_metrics.json").write_text(
+        json.dumps(
+            {
+                "system_architecture_info": {
+                    "system_architecture": "pd-disaggregation",
+                    "cluster_configurations": {
+                        "PREFILL": {"num_replicas": 2, "parallel_parameters": {"PP": 1, "ATTN_TP": 2}},
+                    },
+                }
+            }
+        )
+    )
+
+    # Run C: DECODE num_replicas=0 and no config.json -> total_gpus=None
+    run_c = tmp_path / "pdd_zero_rep"
+    run_c.mkdir()
+    (run_c / "system_metrics.json").write_text(
+        json.dumps(
+            {
+                "system_architecture_info": {
+                    "system_architecture": "pd-disaggregation",
+                    "cluster_configurations": {
+                        "PREFILL": {"num_replicas": 2, "parallel_parameters": {"PP": 1, "ATTN_TP": 2}},
+                        "DECODE": {"num_replicas": 0, "parallel_parameters": {"PP": 1, "ATTN_TP": 2}},
+                    },
+                }
+            }
+        )
+    )
+
+    indexer = RunIndexer(tmp_path)
+    by_id = {r["run_id"]: r for r in indexer.list_runs()}
+    assert by_id["pdd_partial_with_cfg"]["total_gpus"] == 10
+    assert by_id["pdd_partial_no_cfg"]["total_gpus"] is None
+    assert by_id["pdd_zero_rep"]["total_gpus"] is None
+
+
+def test_g2_p1_11_request_series_preserves_original_row_indices_on_missing_values(tmp_path: Path):
+    """G2-P1-11: Filtering NaN/Inf in request_ttft_ms / request_tpot_ms must preserve original row indices."""
+    run = tmp_path / "sparse_tpot"
+    run.mkdir()
+    (run / "config.json").write_text(json.dumps({"sys_arch": "co-location"}))
+    (run / "request_metrics.csv").write_text(
+        "Request Id,ttft,tpot\n"
+        "0,10.0,2.0\n"
+        "1,nan,nan\n"
+        "2,30.0,inf\n"
+        "3,40.0,5.0\n"
+    )
+    indexer = RunIndexer(tmp_path)
+    tpot_series = indexer.query_series(run_ids=["sparse_tpot"], metric="request_tpot_ms")
+    assert tpot_series["series"][0]["points"] == [[0.0, 2.0], [3.0, 5.0]]
+    ttft_series = indexer.query_series(run_ids=["sparse_tpot"], metric="request_ttft_ms")
+    assert ttft_series["series"][0]["points"] == [[0.0, 10.0], [2.0, 30.0], [3.0, 40.0]]

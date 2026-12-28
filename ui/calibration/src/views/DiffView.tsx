@@ -225,7 +225,10 @@ export const DiffView: React.FC<DiffViewProps> = ({
                       <div style={{ fontWeight: 600 }}>{row.cellId}</div>
                       {(notableMetrics.length > 0 ||
                         row.removedMetrics.length > 0 ||
-                        row.addedMetrics.length > 0) && (
+                        row.addedMetrics.length > 0 ||
+                        (row.regressedMetrics?.length ?? 0) > 0 ||
+                        (row.recoveredMetrics?.length ?? 0) > 0 ||
+                        (row.otherStatusChangedMetrics?.length ?? 0) > 0) && (
                         <div
                           style={{
                             marginTop: 4,
@@ -237,6 +240,27 @@ export const DiffView: React.FC<DiffViewProps> = ({
                             alignItems: "center",
                           }}
                         >
+                          {(row.regressedMetrics ?? []).map((m) => (
+                            <StatusBadge
+                              key={`reg-${m}`}
+                              label={`metric PASS → FAIL: ${m}`}
+                              tone="danger"
+                            />
+                          ))}
+                          {(row.recoveredMetrics ?? []).map((m) => (
+                            <StatusBadge
+                              key={`rec-${m}`}
+                              label={`metric FAIL → PASS: ${m}`}
+                              tone="success"
+                            />
+                          ))}
+                          {(row.otherStatusChangedMetrics ?? []).map((m) => (
+                            <StatusBadge
+                              key={`chg-${m}`}
+                              label={`metric status changed: ${m}`}
+                              tone="warning"
+                            />
+                          ))}
                           {row.removedMetrics.map((m) => (
                             <StatusBadge
                               key={`rm-${m}`}

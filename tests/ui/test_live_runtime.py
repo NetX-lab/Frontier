@@ -573,3 +573,303 @@ def test_runtime_timeline_excludes_prefilled_request_from_prefill_running_fallba
     _, sample = map(json.loads, recorder.timeline_path.read_text().splitlines())
     assert sample["running_requests"] == 1
 
+
+def _make_named_lane(cls_name: str):
+    lane_cls = type(
+        cls_name,
+        (),
+        {
+            "_config": SimpleNamespace(enable_prefix_caching=False),
+            "get_request_load": lambda self: SimpleNamespace(waiting=0, running=1),
+        },
+    )
+    return lane_cls()
+
+
+def test_runtime_timeline_restartable_scheduler_single_multi_thinking_and_single_token_tpot(tmp_path):
+    """G2-P0-2: Defer TTFT on restartable schedulers across windows and match MetricsStore TPOT eligibility."""
+    from frontier.entities.request import RequestRoundPlan
+
+    role = ClusterType.MONOLITHIC
+
+    # 1. Single cross-window restart on VLLMReplicaScheduler: window 0 flushes BEFORE restart
+    lane_vllm = _make_named_lane("VLLMReplicaScheduler")
+    rec1 = RuntimeTimelineRecorder(
+        output_dir=tmp_path / "single",
+        sys_arch="co-location",
+        window_s=0.5,
+        global_scheduler=SimpleNamespace(
+            _cluster_schedulers={role: SimpleNamespace(_request_queue=[], _replica_schedulers={(0, 0): lane_vllm})}
+        ),
+    )
+    req1 = Request(arrived_at=0.0, num_prefill_tokens=100, num_decode_tokens=10)
+    rec1.on_request_arrival()
+    req1.on_batch_schedule(0.05, role)
+    req1.on_batch_end(0.10, 100, role)
+    rec1.before_event(0.10)
+    rec1.on_batch_end(SimpleNamespace(requests=[req1]), 0, role)
+    for step in range(4):
+        t = 0.15 + step * 0.05
+        req1.on_batch_schedule(t - 0.01, role)
+        req1.on_batch_end(t, 1, role)
+        rec1.before_event(t)
+        rec1.on_batch_end(SimpleNamespace(requests=[req1]), 0, role)
+    # Flush window 0 BEFORE restart happens!
+    rec1.before_event(0.55)
+    req1.restart()
+    req1.on_batch_schedule(0.65, role)
+    req1.on_batch_end(0.70, req1.num_prefill_tokens, role)
+    rec1.before_event(0.70)
+    rec1.on_batch_end(SimpleNamespace(requests=[req1]), 0, role)
+    for step in range(req1.num_decode_tokens):
+        if req1.completed:
+            break
+        t = 0.74 + step * 0.04
+        req1.on_batch_schedule(t - 0.01, role)
+        req1.on_batch_end(t, 1, role)
+        rec1.before_event(t)
+        rec1.on_batch_end(SimpleNamespace(requests=[req1]), 0, role)
+    assert req1.completed
+    rec1.finalize(1.0)
+    _, *w1 = map(json.loads, rec1.timeline_path.read_text().splitlines())
+    assert len(w1) == 2
+    assert w1[0]["ttft_p50_ms"] is None
+    assert w1[1]["ttft_p50_ms"] == pytest.approx(700.0, abs=1e-3)
+    assert w1[1]["tpot_p50_ms"] == pytest.approx(req1.tpot * 1000.0, abs=1e-3)
+    assert sum(s["output_tokens_per_s"] * s["window_duration_s"] for s in w1) == pytest.approx(10.0, abs=1e-3)
+    assert sum(s["total_tokens_per_s"] * s["window_duration_s"] for s in w1) == pytest.approx(110.0, abs=1e-3)
+
+    # 2. Multi-restart (2 restarts across 3 windows) on SarathiReplicaScheduler
+    lane_sarathi = _make_named_lane("SarathiReplicaScheduler")
+    rec2 = RuntimeTimelineRecorder(
+        output_dir=tmp_path / "multi",
+        sys_arch="co-location",
+        window_s=0.5,
+        global_scheduler=SimpleNamespace(
+            _cluster_schedulers={role: SimpleNamespace(_request_queue=[], _replica_schedulers={(0, 0): lane_sarathi})}
+        ),
+    )
+    req2 = Request(arrived_at=0.0, num_prefill_tokens=100, num_decode_tokens=10)
+    rec2.on_request_arrival()
+    # Attempt 0 in window 0
+    req2.on_batch_schedule(0.05, role)
+    req2.on_batch_end(0.10, 100, role)
+    rec2.before_event(0.10)
+    rec2.on_batch_end(SimpleNamespace(requests=[req2]), 0, role)
+    for step in range(4):
+        t = 0.15 + step * 0.05
+        req2.on_batch_schedule(t - 0.01, role)
+        req2.on_batch_end(t, 1, role)
+        rec2.before_event(t)
+        rec2.on_batch_end(SimpleNamespace(requests=[req2]), 0, role)
+    rec2.before_event(0.55)
+    req2.restart()
+    # Attempt 1 in window 1
+    req2.on_batch_schedule(0.58, role)
+    req2.on_batch_end(0.60, req2.num_prefill_tokens, role)
+    rec2.before_event(0.60)
+    rec2.on_batch_end(SimpleNamespace(requests=[req2]), 0, role)
+    for step in range(3):
+        t = 0.65 + step * 0.05
+        req2.on_batch_schedule(t - 0.01, role)
+        req2.on_batch_end(t, 1, role)
+        rec2.before_event(t)
+        rec2.on_batch_end(SimpleNamespace(requests=[req2]), 0, role)
+    rec2.before_event(1.05)
+    req2.restart()
+    # Attempt 2 in window 2
+    req2.on_batch_schedule(1.08, role)
+    req2.on_batch_end(1.10, req2.num_prefill_tokens, role)
+    rec2.before_event(1.10)
+    rec2.on_batch_end(SimpleNamespace(requests=[req2]), 0, role)
+    for step in range(req2.num_decode_tokens):
+        if req2.completed:
+            break
+        t = 1.15 + step * 0.05
+        req2.on_batch_schedule(t - 0.01, role)
+        req2.on_batch_end(t, 1, role)
+        rec2.before_event(t)
+        rec2.on_batch_end(SimpleNamespace(requests=[req2]), 0, role)
+    assert req2.completed
+    rec2.finalize(1.5)
+    _, *w2 = map(json.loads, rec2.timeline_path.read_text().splitlines())
+    assert len(w2) == 3
+    assert w2[0]["ttft_p50_ms"] is None
+    assert w2[1]["ttft_p50_ms"] is None
+    assert w2[2]["ttft_p50_ms"] == pytest.approx(1100.0, abs=1e-3)
+    assert sum(s["output_tokens_per_s"] * s["window_duration_s"] for s in w2) == pytest.approx(10.0, abs=1e-3)
+    assert sum(s["total_tokens_per_s"] * s["window_duration_s"] for s in w2) == pytest.approx(110.0, abs=1e-3)
+
+    # 3. Thinking mode (2 rounds) + multi-restart in final round
+    rec3 = RuntimeTimelineRecorder(
+        output_dir=tmp_path / "thinking",
+        sys_arch="co-location",
+        window_s=0.5,
+        global_scheduler=SimpleNamespace(
+            _cluster_schedulers={role: SimpleNamespace(_request_queue=[], _replica_schedulers={(0, 0): lane_vllm})}
+        ),
+    )
+    req3 = Request(
+        arrived_at=0.0,
+        num_prefill_tokens=60,
+        num_decode_tokens=6,
+        thinking_depth=2,
+        thinking_round_plans=(RequestRoundPlan(40, 4), RequestRoundPlan(60, 6)),
+    )
+    req3.bind_thinking_home_queue(role, 0, 0)
+    rec3.on_request_arrival()
+    # Round 0 (MONOLITHIC emits token 1 on prefill-complete, then 3 more decode steps)
+    req3.on_batch_schedule(0.05, role)
+    req3.on_batch_end(0.10, 40, role)
+    rec3.before_event(0.10)
+    rec3.on_batch_end(SimpleNamespace(requests=[req3]), 0, role)
+    for step in range(4):
+        if req3.completed:
+            break
+        t = 0.12 + step * 0.02
+        req3.on_batch_schedule(t - 0.01, role)
+        req3.on_batch_end(t, 1, role)
+        rec3.before_event(t)
+        rec3.on_batch_end(SimpleNamespace(requests=[req3]), 0, role)
+    req3.begin_thinking_tool_wait(0.20)
+    req3.finish_thinking_tool_wait_and_requeue(0.21)
+    # Final round attempt 0 (window 0): prefill (emits token 1) + 1 decode step -> 2 tokens emitted
+    req3.on_batch_schedule(0.25, role)
+    req3.on_batch_end(0.30, 60, role)
+    rec3.before_event(0.30)
+    rec3.on_batch_end(SimpleNamespace(requests=[req3]), 0, role)
+    req3.on_batch_schedule(0.33, role)
+    req3.on_batch_end(0.34, 1, role)
+    rec3.before_event(0.34)
+    rec3.on_batch_end(SimpleNamespace(requests=[req3]), 0, role)
+    rec3.before_event(0.55)
+    req3.restart()
+    # Final round attempt 1 (window 1): replay prefill (emits token 3) + 1 decode step -> 4 tokens emitted
+    req3.on_batch_schedule(0.65, role)
+    req3.on_batch_end(0.70, req3.num_prefill_tokens, role)
+    rec3.before_event(0.70)
+    rec3.on_batch_end(SimpleNamespace(requests=[req3]), 0, role)
+    req3.on_batch_schedule(0.73, role)
+    req3.on_batch_end(0.74, 1, role)
+    rec3.before_event(0.74)
+    rec3.on_batch_end(SimpleNamespace(requests=[req3]), 0, role)
+    rec3.before_event(1.05)
+    req3.restart()
+    # Final round attempt 2 (window 2): replay prefill (emits token 5) + 1 decode step -> 6 tokens emitted (complete!)
+    req3.on_batch_schedule(1.15, role)
+    req3.on_batch_end(1.20, req3.num_prefill_tokens, role)
+    rec3.before_event(1.20)
+    rec3.on_batch_end(SimpleNamespace(requests=[req3]), 0, role)
+    for step in range(req3.num_decode_tokens):
+        if req3.completed:
+            break
+        t = 1.24 + step * 0.02
+        req3.on_batch_schedule(t - 0.01, role)
+        req3.on_batch_end(t, 1, role)
+        rec3.before_event(t)
+        rec3.on_batch_end(SimpleNamespace(requests=[req3]), 0, role)
+    assert req3.completed
+    rec3.finalize(1.5)
+    _, *w3 = map(json.loads, rec3.timeline_path.read_text().splitlines())
+    assert len(w3) == 3
+    assert w3[0]["ttft_p50_ms"] is None
+    assert w3[1]["ttft_p50_ms"] is None
+    assert w3[2]["ttft_p50_ms"] == pytest.approx(1200.0, abs=1e-3)
+    assert sum(s["output_tokens_per_s"] * s["window_duration_s"] for s in w3) == pytest.approx(6.0, abs=1e-3)
+    assert sum(s["total_tokens_per_s"] * s["window_duration_s"] for s in w3) == pytest.approx(66.0, abs=1e-3)
+
+    # 4. 1-decode-token final attempt after restart -> TPOT must be None (NOT 0.0)
+    rec4 = RuntimeTimelineRecorder(
+        output_dir=tmp_path / "one_tok_final",
+        sys_arch="co-location",
+        window_s=0.5,
+        global_scheduler=SimpleNamespace(
+            _cluster_schedulers={role: SimpleNamespace(_request_queue=[], _replica_schedulers={(0, 0): lane_vllm})}
+        ),
+    )
+    req4 = Request(arrived_at=0.0, num_prefill_tokens=100, num_decode_tokens=5)
+    rec4.on_request_arrival()
+    req4.on_batch_schedule(0.05, role)
+    req4.on_batch_end(0.10, 100, role)
+    rec4.before_event(0.10)
+    rec4.on_batch_end(SimpleNamespace(requests=[req4]), 0, role)
+    for step in range(3):
+        t = 0.14 + step * 0.04
+        req4.on_batch_schedule(t - 0.01, role)
+        req4.on_batch_end(t, 1, role)
+        rec4.before_event(t)
+        rec4.on_batch_end(SimpleNamespace(requests=[req4]), 0, role)
+    assert req4.num_emitted_decode_tokens == 4
+    rec4.before_event(0.55)
+    req4.restart()
+    assert req4.num_decode_tokens == 1
+    req4.on_batch_schedule(0.65, role)
+    req4.on_batch_end(0.70, req4.num_prefill_tokens, role)
+    rec4.before_event(0.70)
+    rec4.on_batch_end(SimpleNamespace(requests=[req4]), 0, role)
+    assert req4.completed
+    rec4.finalize(1.0)
+    _, *w4 = map(json.loads, rec4.timeline_path.read_text().splitlines())
+    assert len(w4) == 2
+    assert w4[0]["ttft_p50_ms"] is None
+    assert w4[1]["ttft_p50_ms"] == pytest.approx(700.0, abs=1e-3)
+    assert all(s["tpot_p50_ms"] is None and s["tpot_p95_ms"] is None for s in w4)
+
+
+def test_runtime_timeline_measured_nixl_handoff_credits_recomputed_tail_on_decode(tmp_path):
+    """G2-P0-3: Measured NIXL recomputed prompt tail must be credited in DECODE, not KV handoff."""
+    prefill_lane = SimpleNamespace(
+        _config=SimpleNamespace(enable_prefix_caching=False),
+        get_request_load=lambda: SimpleNamespace(waiting=0, running=0),
+    )
+    decode_lane = SimpleNamespace(
+        _config=SimpleNamespace(enable_prefix_caching=False),
+        get_request_load=lambda: SimpleNamespace(waiting=0, running=0),
+    )
+    recorder = RuntimeTimelineRecorder(
+        output_dir=tmp_path,
+        sys_arch="pd-disaggregation",
+        window_s=0.5,
+        global_scheduler=SimpleNamespace(
+            _cluster_schedulers={
+                ClusterType.PREFILL: SimpleNamespace(
+                    _request_queue=[], _replica_schedulers={(0, 0): prefill_lane}
+                ),
+                ClusterType.DECODE: SimpleNamespace(
+                    _request_queue=[], _replica_schedulers={(0, 0): decode_lane}
+                ),
+            }
+        ),
+    )
+    store = object.__new__(MetricsStore)
+    store._config = SimpleNamespace(write_metrics=True, store_request_metrics=False)
+    store.set_runtime_timeline(recorder)
+
+    req = Request(arrived_at=0.0, num_prefill_tokens=6146, num_decode_tokens=3)
+    req.set_prefill_compute_target(6128)
+    recorder.on_request_arrival()
+
+    # Window 0 (0.0..0.5): PREFILL computes 6128 prompt tokens
+    req.on_batch_schedule(0.05, ClusterType.PREFILL)
+    req.on_batch_end(0.10, 6128, ClusterType.PREFILL)
+    recorder.before_event(0.10)
+    recorder.on_batch_end(SimpleNamespace(requests=[req]), 0, ClusterType.PREFILL)
+
+    # Window 1 (0.5..1.0): Measured NIXL KV transfer completes with 6128 computed tokens (18 tail left)
+    recorder.before_event(0.60)
+    req.on_kv_cache_transfer_complete(0.60, 0.10, num_computed_tokens=6128)
+    store.on_disaggregated_decode_handoff([req], ClusterType.DECODE, replica_id=None)
+
+    # Window 2 (1.0..1.5): DECODE recomputes the 18 prompt tail tokens (and emits 1st decode token)
+    recorder.before_event(1.20)
+    req.on_batch_schedule(1.10, ClusterType.DECODE)
+    req.on_batch_end(1.20, 18, ClusterType.DECODE)
+    recorder.on_batch_end(SimpleNamespace(requests=[req]), 0, ClusterType.DECODE)
+
+    recorder.finalize(1.5)
+    _, win0, win1, win2 = map(json.loads, recorder.timeline_path.read_text().splitlines())
+    prompt_by_window = [
+        round((w["total_tokens_per_s"] - w["output_tokens_per_s"]) * w["window_duration_s"])
+        for w in (win0, win1, win2)
+    ]
+    assert prompt_by_window == [6128, 0, 18]

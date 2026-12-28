@@ -237,6 +237,8 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
     () => (source?.kind === "job" ? jobs.find((j) => j.job_id === source.id) ?? null : null),
     [jobs, source],
   );
+  const jobsRef = useRef(jobs);
+  jobsRef.current = jobs;
 
   const predictor = source?.kind === "run"
     ? runs.find((run) => run.run_id === source.id)?.compute_predictor
@@ -283,6 +285,10 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
 
     // Source is a job (live or completed)
     const jobId = source.id;
+    const initialJobStatus =
+      jobsRef.current.find((j) => j.job_id === jobId)?.status ?? "queued";
+    setStreamStatus(initialJobStatus);
+
     let es: EventSource | null = null;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
     let terminal = false;
@@ -291,6 +297,9 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
       status === "completed" || status === "failed" || status === "cancelled";
 
     const updateStatusMonotonic = (nextStatus: string) => {
+      if (terminal && !isTerminalStatus(nextStatus)) {
+        return;
+      }
       if (isTerminalStatus(nextStatus)) {
         terminal = true;
         if (pollTimer) {
@@ -298,9 +307,7 @@ export const LiveRuntimeView: React.FC<LiveRuntimeViewProps> = ({
           pollTimer = null;
         }
       }
-      setStreamStatus((prev) =>
-        isTerminalStatus(prev) && !isTerminalStatus(nextStatus) ? prev : nextStatus,
-      );
+      setStreamStatus(nextStatus);
     };
 
     const pollOnce = async () => {

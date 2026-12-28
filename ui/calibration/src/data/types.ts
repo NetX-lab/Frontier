@@ -233,6 +233,9 @@ export interface CellDiffRow {
   coverageRegressed: boolean;
   removedMetrics: string[];
   addedMetrics: string[];
+  regressedMetrics?: string[];
+  recoveredMetrics?: string[];
+  otherStatusChangedMetrics?: string[];
   basePeakError: number | null;
   headPeakError: number | null;
   peakDelta: number | null;

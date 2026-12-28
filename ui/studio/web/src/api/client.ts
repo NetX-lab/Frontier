@@ -30,6 +30,10 @@ export interface RunSummary {
   tokens_per_second: number | null;
   tokens_per_second_per_gpu: number | null;
   memory_utilization_percent: Record<string, number>;
+  utilization_summaries?: Record<
+    string,
+    { min: number | null; max: number | null; weighted_mean: number | null }
+  >;
   has_request_metrics: boolean;
   has_chrome_trace: boolean;
   has_runtime_timeline?: boolean;
@@ -95,6 +99,8 @@ export interface SchemaFieldMeta {
   label: string;
   cli_flag: string;
   type: "boolean" | "integer" | "number" | "string" | "array" | "object";
+  item_type?: string;
+  value_type?: string;
   default: unknown;
   choices: unknown[] | null;
   group: string;
@@ -242,23 +248,46 @@ export interface RunDiffResponse {
 }
 
 const STUDIO_CSRF_HEADER = "X-Frontier-Studio";
+const STUDIO_TOKEN_STORAGE_KEY = "frontier_studio_token";
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-function getAuthToken(): string | null {
+export class StudioAuthError extends Error {
+  readonly status = 401;
+
+  constructor(message = "Unauthorized: valid bearer token required.") {
+    super(message);
+    this.name = "StudioAuthError";
+  }
+}
+
+export function getAuthToken(): string | null {
   try {
     return typeof window !== "undefined"
-      ? window.sessionStorage?.getItem("frontier_studio_token")
+      ? window.sessionStorage?.getItem(STUDIO_TOKEN_STORAGE_KEY)
       : null;
   } catch {
     return null;
   }
 }
 
-function appendTokenQuery(url: string): string {
-  const token = getAuthToken();
-  if (!token) return url;
-  const sep = url.includes("?") ? "&" : "?";
-  return `${url}${sep}token=${encodeURIComponent(token)}`;
+export function setAuthToken(token: string): void {
+  try {
+    if (typeof window !== "undefined") {
+      window.sessionStorage?.setItem(STUDIO_TOKEN_STORAGE_KEY, token);
+    }
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+}
+
+export function clearAuthToken(): void {
+  try {
+    if (typeof window !== "undefined") {
+      window.sessionStorage?.removeItem(STUDIO_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
 }
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -268,10 +297,14 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
     headers.set(STUDIO_CSRF_HEADER, "1");
   }
   const token = getAuthToken();
-  if (token) {
+  if (token && !headers.has("Authorization")) {
     headers.set("Authorization", `Bearer ${token}`);
   }
-  const res = await fetch(url, { ...init, headers });
+  const res = await fetch(url, { ...init, credentials: "same-origin", headers });
+  if (res.status === 401) {
+    const text = await res.text();
+    throw new StudioAuthError(text || "Unauthorized: valid bearer token required.");
+  }
   if (!res.ok) {
     const text = await res.text();
     throw new Error(text || `Request failed (${res.status})`);
@@ -280,6 +313,13 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  createAuthSession: (token: string) =>
+    fetchJson<{ authenticated: boolean }>("/api/auth/session", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }),
   health: () => fetchJson<HealthResponse>("/api/health"),
   listRuns: (params?: { sys_arch?: string; model?: string; cluster_role?: string; search?: string }) => {
     const qs = new URLSearchParams();
@@ -349,10 +389,12 @@ export const api = {
   listJobs: () => fetchJson<{ jobs: JobRecord[] }>("/api/jobs"),
   cancelJob: (jobId: string) =>
     fetchJson<JobRecord>(`/api/jobs/${encodeURIComponent(jobId)}/cancel`, { method: "POST" }),
-  traceUrl: (runId: string) => appendTokenQuery(`/api/runs/${encodeURIComponent(runId)}/trace`),
-  requestsCsvUrl: (runId: string) =>
-    appendTokenQuery(`/api/runs/${encodeURIComponent(runId)}/requests.csv`),
-  logsUrl: (jobId: string) => appendTokenQuery(`/api/jobs/${encodeURIComponent(jobId)}/logs`),
+  traceUrl: (runId: string) => `/api/runs/${encodeURIComponent(runId)}/trace`,
+  requestsCsvUrl: (runId: string) => `/api/runs/${encodeURIComponent(runId)}/requests.csv`,
+  logsUrl: (jobId: string, afterSeq?: number) => {
+    const base = `/api/jobs/${encodeURIComponent(jobId)}/logs`;
+    return afterSeq && afterSeq > 0 ? `${base}?after_seq=${Math.floor(afterSeq)}` : base;
+  },
   getJobRuntime: (jobId: string, afterIndex = 0) =>
     fetchJson<RuntimeTimelineResponse>(
       `/api/jobs/${encodeURIComponent(jobId)}/runtime?after_index=${afterIndex}`,
@@ -362,5 +404,5 @@ export const api = {
       `/api/runs/${encodeURIComponent(runId)}/runtime?after_index=${afterIndex}`,
     ),
   jobRuntimeStreamUrl: (jobId: string) =>
-    appendTokenQuery(`/api/jobs/${encodeURIComponent(jobId)}/runtime/stream`),
+    `/api/jobs/${encodeURIComponent(jobId)}/runtime/stream`,
 };

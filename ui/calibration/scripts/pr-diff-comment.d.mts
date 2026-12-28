@@ -1,3 +1,5 @@
+export function escapeMdCell(value: unknown): string;
+
 export function generatePrDiffMarkdown(
   baseReadings: unknown | null | undefined,
   headReadings: unknown,

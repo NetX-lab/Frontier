@@ -24,13 +24,30 @@ function formatComplexValue(val: unknown, type: SchemaFieldMeta["type"]): string
   return String(val);
 }
 
-function parseArrayInput(raw: string): unknown[] {
+export function parseArrayInput(raw: string, itemType?: string): unknown[] {
   if (!raw.trim()) return [];
   return raw
     .split(",")
     .map((s) => s.trim())
     .filter((s) => s.length > 0)
     .map((tok) => {
+      if (itemType === "string") return tok;
+      if (itemType === "boolean") {
+        const low = tok.toLowerCase();
+        if (low === "true" || low === "1") return true;
+        if (low === "false" || low === "0") return false;
+        return tok;
+      }
+      if (itemType === "integer") {
+        return /^-?\d+$/.test(tok) ? parseInt(tok, 10) : tok;
+      }
+      if (itemType === "number") {
+        if (/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(tok)) {
+          const parsed = Number(tok);
+          if (Number.isFinite(parsed)) return parsed;
+        }
+        return tok;
+      }
       if (/^-?\d+$/.test(tok)) return parseInt(tok, 10);
       if (/^-?\d+\.\d+$/.test(tok)) return parseFloat(tok);
       return tok;
@@ -206,7 +223,13 @@ export const AdvancedDrawer: React.FC<AdvancedDrawerProps> = ({
                 <input
                   type="text"
                   className="fr-input fr-mono"
-                  placeholder="Comma-separated values (e.g. 8, 16, 32, 64)"
+                  placeholder={
+                    meta.item_type === "boolean"
+                      ? "Comma-separated booleans (e.g. true, false)"
+                      : meta.item_type === "string"
+                        ? "Comma-separated strings"
+                        : "Comma-separated values (e.g. 8, 16, 32, 64)"
+                  }
                   value={
                     meta.name in drafts
                       ? drafts[meta.name]
@@ -215,7 +238,7 @@ export const AdvancedDrawer: React.FC<AdvancedDrawerProps> = ({
                   onChange={(e) => {
                     const raw = e.target.value;
                     setDrafts((prev) => ({ ...prev, [meta.name]: raw }));
-                    onChange(meta.name, parseArrayInput(raw));
+                    onChange(meta.name, parseArrayInput(raw, meta.item_type));
                   }}
                 />
               ) : meta.type === "object" ? (

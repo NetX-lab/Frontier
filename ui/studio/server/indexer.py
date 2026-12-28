@@ -9,7 +9,7 @@ import re
 import threading
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 import numpy as np
 import pandas as pd
@@ -66,6 +66,18 @@ def _safe_int(val: Any) -> int | None:
         return None
 
 
+def _safe_int_sum(val: Any) -> float | None:
+    if not isinstance(val, list):
+        return None
+    total = 0.0
+    for item in val:
+        num = _safe_float(item)
+        if num is None:
+            return None
+        total += num
+    return total
+
+
 def _slugify(raw: str) -> str:
     cleaned = _SLUG_RE.sub("_", raw.strip()).strip("_")
     return cleaned or "run"
@@ -79,17 +91,26 @@ def _read_json_dict(path: Path) -> dict[str, Any]:
     return parsed if isinstance(parsed, dict) else {}
 
 
-def _compute_total_gpus(cluster_configs: dict[str, Any], shared_dp: int) -> int | None:
+def _compute_total_gpus(
+    cluster_configs: dict[str, Any],
+    shared_dp: int,
+    *,
+    expected_roles: Sequence[str] | None = None,
+) -> int | None:
     if not cluster_configs:
         return None
+    if expected_roles:
+        for role_name in expected_roles:
+            if role_name not in cluster_configs:
+                return None
     total = 0
     counted = 0
     for role, cfg in cluster_configs.items():
         if not isinstance(cfg, dict):
-            continue
+            return None
         replicas = _safe_int(cfg.get("num_replicas"))
         if replicas is None or replicas <= 0:
-            continue
+            return None
         pp_params = _as_dict(cfg.get("parallel_parameters"))
         pp = max(_safe_int(pp_params.get("PP")) or 1, 1)
         attn_tp = max(_safe_int(pp_params.get("ATTN_TP")) or 1, 1)
@@ -102,10 +123,10 @@ def _compute_total_gpus(cluster_configs: dict[str, Any], shared_dp: int) -> int 
     return total if counted > 0 and total > 0 else None
 
 
-def _reconstruct_from_config(
+def _build_config_cluster_map(
     config: dict[str, Any], sys_arch: str
-) -> tuple[list[str], str, str, int | None]:
-    """Reconstruct roles, model, device, and total GPUs from config.json when metrics lack them."""
+) -> tuple[list[str], str, str, dict[str, dict[str, Any]]]:
+    """Reconstruct per-role topology dicts from config.json."""
     arch = sys_arch.strip().lower()
     role_specs = _ARCH_TO_ROLES.get(arch)
     cluster_cfg = _as_dict(config.get("cluster_config"))
@@ -123,7 +144,7 @@ def _reconstruct_from_config(
         elif base_replica or cluster_cfg.get("num_replicas") is not None:
             role_specs = _ARCH_TO_ROLES["co-location"]
         else:
-            return [], "unknown", "unknown", None
+            return [], "unknown", "unknown", {}
 
     shared_dp = max(_safe_int(base_replica.get("attn_dp")) or 1, 1)
     model_name = str(base_replica.get("model_name") or "").strip() or "unknown"
@@ -173,11 +194,22 @@ def _reconstruct_from_config(
             }
 
     cluster_roles = sorted(role_name for _, role_name in role_specs)
-    # Require every active role to report its replica count before claiming total_gpus.
-    if len(reconstructed) == len(role_specs):
-        total_gpus = _compute_total_gpus(reconstructed, shared_dp)
-    else:
-        total_gpus = None
+    return cluster_roles, model_name, device_type, reconstructed
+
+
+def _reconstruct_from_config(
+    config: dict[str, Any], sys_arch: str
+) -> tuple[list[str], str, str, int | None]:
+    """Reconstruct roles, model, device, and total GPUs from config.json when metrics lack them."""
+    cluster_roles, model_name, device_type, reconstructed = _build_config_cluster_map(
+        config, sys_arch
+    )
+    if not cluster_roles:
+        return [], model_name, device_type, None
+    cluster_cfg = _as_dict(config.get("cluster_config"))
+    base_replica = _as_dict(cluster_cfg.get("replica_config"))
+    shared_dp = max(_safe_int(base_replica.get("attn_dp")) or 1, 1)
+    total_gpus = _compute_total_gpus(reconstructed, shared_dp, expected_roles=cluster_roles)
     return cluster_roles, model_name, device_type, total_gpus
 
 
@@ -331,7 +363,29 @@ class RunIndexer:
                 model_name = str(replica.get("model_name") or "unknown")
             if device_type == "unknown":
                 device_type = str(replica.get("device") or "unknown")
-            total_gpus = _compute_total_gpus(cluster_cfgs, shared_dp)
+            arch_role_specs = _ARCH_TO_ROLES.get(sys_arch.strip().lower())
+            expected_roles = [r for _, r in arch_role_specs] if arch_role_specs else None
+            total_gpus = _compute_total_gpus(
+                cluster_cfgs, shared_dp, expected_roles=expected_roles
+            )
+            if total_gpus is None and config:
+                _, _, _, cfg_cluster_map = _build_config_cluster_map(config, sys_arch)
+                if cfg_cluster_map:
+                    merged_cfgs: dict[str, Any] = {}
+                    for role_name in set(cluster_cfgs.keys()) | set(cfg_cluster_map.keys()):
+                        entry = cluster_cfgs.get(role_name)
+                        if (
+                            isinstance(entry, dict)
+                            and (_safe_int(entry.get("num_replicas")) or 0) > 0
+                        ):
+                            merged_cfgs[role_name] = entry
+                        elif role_name in cfg_cluster_map:
+                            merged_cfgs[role_name] = cfg_cluster_map[role_name]
+                        else:
+                            merged_cfgs[role_name] = entry
+                    total_gpus = _compute_total_gpus(
+                        merged_cfgs, shared_dp, expected_roles=expected_roles
+                    )
         else:
             cluster_roles, model_name, device_type, total_gpus = _reconstruct_from_config(
                 config, sys_arch
@@ -754,10 +808,13 @@ class RunIndexer:
             if col not in df.columns:
                 return []
             raw_ys = pd.to_numeric(df[col], errors="coerce").to_numpy(dtype=np.float64)
-            finite_ys = raw_ys[np.isfinite(raw_ys)]
-            if finite_ys.size == 0:
+            pts = [
+                (float(i), float(v))
+                for i, v in enumerate(raw_ys.tolist())
+                if math.isfinite(v)
+            ]
+            if not pts:
                 return []
-            pts = [(float(i), float(v)) for i, v in enumerate(finite_ys.tolist())]
             labels = {
                 "run_id": run.run_id,
                 "model": run.summary["model"],
@@ -793,15 +850,18 @@ class RunIndexer:
 
                         val: float | None = None
                         if metric == "batch_tokens":
-                            val = _safe_float(sum(rec.get("request_num_tokens") or []))
+                            val = _safe_int_sum(rec.get("request_num_tokens"))
                         elif metric == "batch_prefill_tokens":
-                            val = _safe_float(sum(rec.get("request_num_prefill_tokens") or []))
+                            val = _safe_int_sum(rec.get("request_num_prefill_tokens"))
                         elif metric == "batch_decode_tokens":
-                            tot = sum(rec.get("request_num_tokens") or [])
-                            pre = sum(rec.get("request_num_prefill_tokens") or [])
-                            val = _safe_float(max(tot - pre, 0))
+                            tot = _safe_int_sum(rec.get("request_num_tokens"))
+                            pre = _safe_int_sum(rec.get("request_num_prefill_tokens"))
+                            if tot is not None and pre is not None:
+                                val = max(tot - pre, 0.0)
                         elif metric == "batch_size":
-                            val = float(len(rec.get("request_ids") or []))
+                            req_ids = rec.get("request_ids")
+                            if isinstance(req_ids, list):
+                                val = float(len(req_ids))
                         elif metric == "stage_execution_time_ms":
                             val = _safe_float(_as_dict(rec.get("execution_time")).get("total_time_ms"))
                         elif metric == "stage_model_time_ms":

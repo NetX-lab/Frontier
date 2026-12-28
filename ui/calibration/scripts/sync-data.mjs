@@ -48,11 +48,15 @@ function summarizeReadings(readings) {
 }
 
 function main() {
-  const readingsSrc = path.join(CASES_DIR, "published_readings.json");
-  const matrixSrc = path.join(CASES_DIR, "scenario_matrix.json");
+  const readingsSrc = process.env.HEAD_READINGS
+    ? path.resolve(process.env.HEAD_READINGS)
+    : path.join(CASES_DIR, "published_readings.json");
+  const matrixSrc = process.env.HEAD_MATRIX
+    ? path.resolve(process.env.HEAD_MATRIX)
+    : path.join(CASES_DIR, "scenario_matrix.json");
 
   if (!fs.existsSync(readingsSrc) || !fs.existsSync(matrixSrc)) {
-    throw new Error(`Missing e2e_gate JSON files in ${CASES_DIR}`);
+    throw new Error(`Missing e2e_gate JSON files: ${readingsSrc}, ${matrixSrc}`);
   }
 
   fs.mkdirSync(LATEST_DIR, { recursive: true });

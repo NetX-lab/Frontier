@@ -113,6 +113,21 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
   const activeValidation = isValidationCurrent ? validation : null;
   const validationPending = !isValidationCurrent && !validationError;
 
+  // Reconcile fixed topology fields (e.g. dense PDD requires replica_config_attn_dp=1)
+  // once backend validation resolves model_is_moe after a model switch, while preserving
+  // MoE-to-MoE attention DP settings.
+  useEffect(() => {
+    if (!isValidationCurrent || validation?.model_is_moe === undefined) return;
+    const required = fixedFields(params.sys_arch, validation.model_is_moe);
+    const needsReconcile = Object.entries(required).some(([k, v]) => params[k] !== v);
+    if (!needsReconcile) return;
+    setParams((prev) => {
+      const nextRequired = fixedFields(prev.sys_arch, validation.model_is_moe!);
+      const changed = Object.entries(nextRequired).some(([k, v]) => prev[k] !== v);
+      return changed ? { ...prev, ...nextRequired } : prev;
+    });
+  }, [isValidationCurrent, validation?.model_is_moe, params]);
+
   const moe = validation?.model_is_moe ??
     Number(
       params.cluster_config_prefill_replica_config_total_expert_num ??
@@ -352,13 +367,15 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
             <button
               type="button"
               className="fr-btn"
-              disabled={!isValidationCurrent || !activeValidation?.cli_command}
+              disabled={!isValidationCurrent || !activeValidation?.valid || !activeValidation?.cli_command}
               title={
                 validationError
                   ? `Validation failed: ${validationError}`
                   : validationPending
                     ? "Waiting for latest configuration validation..."
-                    : "Copy validated Frontier CLI command"
+                    : activeValidation?.valid === false
+                      ? "Resolve configuration guard errors before copying CLI command"
+                      : "Copy validated Frontier CLI command"
               }
               onClick={handleCopyCli}
             >
@@ -368,7 +385,12 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
             <button
               type="button"
               className="fr-btn fr-btn-warning"
-              disabled={submitting || Boolean(validationError) || activeValidation?.valid === false || Boolean(dummyCheckDisabledReason)}
+              disabled={
+                submitting ||
+                !isValidationCurrent ||
+                activeValidation?.valid === false ||
+                Boolean(dummyCheckDisabledReason)
+              }
               title={dummyCheckDisabledReason ?? "Runs a short check with fixed timing, regardless of the selected predictor."}
               onClick={() => handleLaunch("dummy_check")}
             >
@@ -378,7 +400,7 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
             <button
               type="button"
               className="fr-btn fr-btn-success"
-              disabled={submitting || Boolean(validationError) || activeValidation?.valid === false}
+              disabled={submitting || !isValidationCurrent || activeValidation?.valid === false}
               onClick={() => handleLaunch("run")}
             >
               <Play size={14} />

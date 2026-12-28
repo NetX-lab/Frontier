@@ -49,4 +49,3 @@ def test_lttb_filters_non_finite_values():
     assert all(np.isfinite(x) and np.isfinite(y) for x, y in out)
     assert out[0] == (0.0, 1.0)
     assert out[-1] == (7.0, 3.0)
-

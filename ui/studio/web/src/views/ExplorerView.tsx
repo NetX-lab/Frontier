@@ -674,6 +674,33 @@ export const ExplorerView: React.FC<ExplorerViewProps> = ({
               sublabel: `${primaryRun.model} · ${primaryRun.cluster_roles.join(", ")}`,
               tone: "neutral",
             },
+            ...(primaryRun.utilization_summaries &&
+            Object.keys(primaryRun.utilization_summaries).length > 0
+              ? [
+                  {
+                    label: "Utilization (Mean)",
+                    value: Object.entries(primaryRun.utilization_summaries)
+                      .filter(([, s]) => s.weighted_mean !== null)
+                      .slice(0, 2)
+                      .map(([k, s]) =>
+                        k === "mfu"
+                          ? `MFU ${s.weighted_mean!.toFixed(2)}`
+                          : `${k.replace(/_percent$/, "").replace(/_/g, " ")} ${s.weighted_mean!.toFixed(1)}%`,
+                      )
+                      .join(" · ") || "—",
+                    sublabel: Object.entries(primaryRun.utilization_summaries)
+                      .filter(([, s]) => s.max !== null)
+                      .slice(0, 2)
+                      .map(([k, s]) =>
+                        k === "mfu"
+                          ? `max MFU ${s.max!.toFixed(2)}`
+                          : `max ${k.replace(/_percent$/, "").replace(/_/g, " ")} ${s.max!.toFixed(1)}%`,
+                      )
+                      .join(" · "),
+                    tone: "neutral" as const,
+                  },
+                ]
+              : []),
           ]}
         />
       )}

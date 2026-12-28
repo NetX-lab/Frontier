@@ -297,12 +297,22 @@ def build_cli_args(
                 for item in val:
                     if isinstance(item, (list, tuple, dict)) or item is None:
                         raise ValueError(f"Field '{key}' contains invalid array item {item!r}.")
+                    if item_type == "boolean":
+                        if not isinstance(item, bool):
+                            raise ValueError(f"Field '{key}' expects boolean array items, got {item!r}.")
+                        serialized_items.append("true" if item else "false")
+                        continue
                     if item_type == "integer":
                         if isinstance(item, bool) or not isinstance(item, int):
                             raise ValueError(f"Field '{key}' expects integer array items, got {item!r}.")
                     elif item_type == "number":
                         if isinstance(item, bool) or not isinstance(item, (int, float)) or not math.isfinite(item):
                             raise ValueError(f"Field '{key}' expects finite numeric array items, got {item!r}.")
+                    elif item_type == "string":
+                        if not isinstance(item, str):
+                            raise ValueError(f"Field '{key}' expects string array items, got {item!r}.")
+                        if _is_flag_like_string(item):
+                            raise ValueError(f"Field '{key}' cannot contain flag-like operand {item!r}.")
                     elif _is_flag_like_string(item):
                         raise ValueError(f"Field '{key}' cannot contain flag-like operand {item!r}.")
                     serialized_items.append(str(item))
@@ -311,7 +321,25 @@ def build_cli_args(
         elif field_type == "object":
             if not isinstance(val, dict):
                 raise ValueError(f"Field '{key}' expects a JSON object, got {type(val).__name__}.")
-            args.extend([f"--{key}", json.dumps(val)])
+            value_type = meta.get("value_type")
+            for k, v in val.items():
+                if not isinstance(k, str):
+                    raise ValueError(f"Field '{key}' expects string object keys, got {k!r}.")
+                if value_type == "boolean":
+                    if not isinstance(v, bool):
+                        raise ValueError(f"Field '{key}' expects boolean object values, got {v!r}.")
+                elif value_type == "integer":
+                    if isinstance(v, bool) or not isinstance(v, int):
+                        raise ValueError(f"Field '{key}' expects integer object values, got {v!r}.")
+                elif value_type == "number":
+                    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                        raise ValueError(f"Field '{key}' expects finite numeric object values, got {v!r}.")
+                elif value_type == "string":
+                    if not isinstance(v, str):
+                        raise ValueError(f"Field '{key}' expects string object values, got {v!r}.")
+                elif isinstance(v, (list, tuple, dict)) or (isinstance(v, float) and not math.isfinite(v)):
+                    raise ValueError(f"Field '{key}' contains invalid object value {v!r}.")
+            args.extend([f"--{key}", json.dumps(val, allow_nan=False)])
         else:
             if not isinstance(val, str):
                 raise ValueError(f"Field '{key}' expects a string, got {type(val).__name__}.")

@@ -18,12 +18,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-preview:
+  validate-and-extract:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout PR head
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
 
       - name: Setup Node.js
@@ -37,91 +38,43 @@ jobs:
         working-directory: ui
         run: npm ci
 
-      - name: Run calibration tests
+      - name: Run Track A calibration unit tests
         working-directory: ui
         run: npm run test:shared && npm run test:calibration
 
-      - name: Extract immutable base readings and matrix for PR diff
+      - name: Extract raw calibration JSON inputs (data-only)
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          SHORT_BASE_SHA="${BASE_SHA:0:7}"
-          echo "BASE_SHA=${SHORT_BASE_SHA}" >> "${GITHUB_ENV}"
-          rm -f /tmp/base_readings.json /tmp/base_matrix.json
-          if git show "${BASE_SHA}:tests/comparison/e2e_gate/cases/published_readings.json" > /tmp/base_readings.json 2>/dev/null; then
-            echo "BASE_AVAILABLE=true" >> "${GITHUB_ENV}"
-            git show "${BASE_SHA}:tests/comparison/e2e_gate/cases/scenario_matrix.json" > /tmp/base_matrix.json 2>/dev/null || rm -f /tmp/base_matrix.json
-          else
-            rm -f /tmp/base_readings.json /tmp/base_matrix.json
-            echo "BASE_AVAILABLE=false" >> "${GITHUB_ENV}"
+          set -euo pipefail
+          DATA_DIR="/tmp/calibration_pr_data"
+          rm -rf "${DATA_DIR}"
+          mkdir -p "${DATA_DIR}"
+
+          HEAD_READINGS="tests/comparison/e2e_gate/cases/published_readings.json"
+          HEAD_MATRIX="tests/comparison/e2e_gate/cases/scenario_matrix.json"
+          if [ -L "${HEAD_READINGS}" ] || [ ! -f "${HEAD_READINGS}" ]; then
+            echo "Invalid or missing ${HEAD_READINGS}" >&2
+            exit 1
+          fi
+          if [ -L "${HEAD_MATRIX}" ] || [ ! -f "${HEAD_MATRIX}" ]; then
+            echo "Invalid or missing ${HEAD_MATRIX}" >&2
+            exit 1
           fi
 
-      - name: Build PR preview bundle (with base & PR head snapshots)
-        working-directory: ui
-        env:
-          REPO_NAME: ${{ github.event.repository.name }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BASE_REF: ${{ github.base_ref }}
-          BASE_SHA_SHORT: ${{ env.BASE_SHA }}
-          BASE_AVAILABLE: ${{ env.BASE_AVAILABLE }}
-        run: |
-          SHORT_SHA="${HEAD_SHA:0:7}"
-          export VITE_BASE_PATH="/${REPO_NAME}/pr-${PR_NUMBER}/e2e-accuracy/"
-          export FRONTIER_GIT_BRANCH="pr-${PR_NUMBER}"
-          export ARCHIVE_SNAPSHOT_ID="pr-${PR_NUMBER}"
-          export EXTRA_BASE_ID="main"
-          export EXTRA_BASE_BRANCH="${BASE_REF}"
-          export EXTRA_BASE_SHA="${BASE_SHA_SHORT}"
-          if [ "${BASE_AVAILABLE}" = "true" ]; then
-            export EXTRA_BASE_READINGS="/tmp/base_readings.json"
-            export EXTRA_BASE_MATRIX="/tmp/base_matrix.json"
+          cp "${HEAD_READINGS}" "${DATA_DIR}/head_readings.json"
+          cp "${HEAD_MATRIX}" "${DATA_DIR}/head_matrix.json"
+
+          if git show "${BASE_SHA}:tests/comparison/e2e_gate/cases/published_readings.json" > "${DATA_DIR}/base_readings.json" 2>/dev/null; then
+            git show "${BASE_SHA}:tests/comparison/e2e_gate/cases/scenario_matrix.json" > "${DATA_DIR}/base_matrix.json" 2>/dev/null || rm -f "${DATA_DIR}/base_matrix.json"
           else
-            export EXTRA_BASE_READINGS=""
-            export EXTRA_BASE_MATRIX=""
+            rm -f "${DATA_DIR}/base_readings.json" "${DATA_DIR}/base_matrix.json"
           fi
-          FRONTIER_GIT_SHA="${SHORT_SHA}" npm run build:calibration
 
-      - name: Generate PR diff Markdown and preview metadata
-        env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BASE_REF: ${{ github.base_ref }}
-          REPO_OWNER: ${{ github.repository_owner }}
-          REPO_NAME: ${{ github.event.repository.name }}
-        run: |
-          SHORT_SHA="${HEAD_SHA:0:7}"
-          PREVIEW_URL="https://${REPO_OWNER}.github.io/${REPO_NAME}/pr-${PR_NUMBER}/e2e-accuracy/"
-          mkdir -p /tmp/pr_preview_meta
-          node ui/calibration/scripts/pr-diff-comment.mjs \
-            --base /tmp/base_readings.json \
-            --head tests/comparison/e2e_gate/cases/published_readings.json \
-            --pr "${PR_NUMBER}" \
-            --sha "${SHORT_SHA}" \
-            --base-ref "${BASE_REF}" \
-            --preview-url "${PREVIEW_URL}" \
-            --output /tmp/pr_preview_meta/pr_diff_comment.md
-          node -e '
-            const fs = require("fs");
-            const meta = {
-              pr_number: Number(process.env.PR_NUMBER),
-              head_sha: process.env.HEAD_SHA,
-              short_sha: process.env.HEAD_SHA.slice(0, 7),
-            };
-            fs.writeFileSync("/tmp/pr_preview_meta/metadata.json", JSON.stringify(meta, null, 2) + "\n");
-          '
-
-      - name: Upload PR comment artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: calibration-pr-comment
-          path: /tmp/pr_preview_meta
-          retention-days: 7
-
-      - name: Upload PR preview dist artifact
+      - name: Upload raw calibration data artifact (data-only, no dist or Markdown)
         if: github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/upload-artifact@v4
         with:
-          name: calibration-pr-dist
-          path: ui/calibration/dist
+          name: calibration-pr-data
+          path: /tmp/calibration_pr_data
           retention-days: 7

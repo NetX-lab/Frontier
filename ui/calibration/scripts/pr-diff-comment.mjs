@@ -46,11 +46,20 @@ function fmtPct(v) {
   return v === null || Number.isNaN(v) ? "—" : `${(v * 100).toFixed(2)}%`;
 }
 
-function escapeMdCell(value) {
+export function escapeMdCell(value) {
   return String(value ?? "")
-    .replace(/\r?\n/g, " ")
+    .replace(/\r\n/g, " ")
+    .replace(/[\r\n]/g, " ")
     .replace(/\|/g, "\\|")
-    .replace(/`/g, "'");
+    .replace(/`/g, "'")
+    .replace(/\[/g, "\\[")
+    .replace(/\]/g, "\\]")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function sanitizeUrlPart(value) {
+  return encodeURIComponent(String(value ?? "").replace(/[\r\n]/g, ""));
 }
 
 function metricStatusChanges(baseCell, headCell) {
@@ -76,9 +85,15 @@ function metricStatusChanges(baseCell, headCell) {
 
 export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
   const { prNumber = "0", sha = "head", previewUrl = "", baseRef = "main" } = opts;
-  const deepLink = previewUrl
-    ? `${previewUrl.replace(/\/+$/, "")}/?tab=diff&base=main&head=pr-${prNumber}&v=${sha}`
-    : `?tab=diff&base=main&head=pr-${prNumber}&v=${sha}`;
+  const safePrNumber = escapeMdCell(prNumber);
+  const safeSha = escapeMdCell(sha);
+  const safeBaseRef = escapeMdCell(baseRef);
+  const safePreviewBase =
+    typeof previewUrl === "string" && /^https?:\/\/[^\s()<>]+$/i.test(previewUrl.trim())
+      ? previewUrl.trim().replace(/\/+$/, "")
+      : "";
+  const queryTail = `?tab=diff&base=main&head=pr-${sanitizeUrlPart(prNumber)}&v=${sanitizeUrlPart(sha)}`;
+  const deepLink = safePreviewBase ? `${safePreviewBase}/${queryTail}` : queryTail;
 
   const headPass = (headReadings?.cells ?? []).filter((c) => c.verdict === "PASS").length;
   const headTotal = (headReadings?.cells ?? []).length;
@@ -86,13 +101,13 @@ export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
   if (!baseReadings || !Array.isArray(baseReadings.cells)) {
     const unavailableLines = [
       "<!-- frontier-calibration-pr-preview -->",
-      `### Frontier E2E Calibration Accuracy Preview (\`${sha}\`)`,
+      `### Frontier E2E Calibration Accuracy Preview (\`${safeSha}\`)`,
       "",
       `- **Claimed Cells:** ${headPass}/${headTotal} PASS`,
-      `- **Comparison Status:** Unavailable — base calibration readings (\`${baseRef}\`) were not found.`,
-      `- **Interactive Dashboard:** [Open PR #${prNumber} Calibration Preview](${deepLink})`,
+      `- **Comparison Status:** Unavailable — base calibration readings (\`${safeBaseRef}\`) were not found.`,
+      `- **Interactive Dashboard:** [Open PR #${safePrNumber} Calibration Preview](${deepLink})`,
       "",
-      `Base comparison is unavailable because \`published_readings.json\` could not be loaded from \`${baseRef}\`. No diff claims are made.`,
+      `Base comparison is unavailable because \`published_readings.json\` could not be loaded from \`${safeBaseRef}\`. No diff claims are made.`,
     ];
     return unavailableLines.join("\n") + "\n";
   }
@@ -224,17 +239,17 @@ export function generatePrDiffMarkdown(baseReadings, headReadings, opts = {}) {
 
   const lines = [
     "<!-- frontier-calibration-pr-preview -->",
-    `### Frontier E2E Calibration Accuracy Preview (\`${sha}\`)`,
+    `### Frontier E2E Calibration Accuracy Preview (\`${safeSha}\`)`,
     "",
     `- **Claimed Cells:** ${headPass}/${headTotal} PASS`,
     `- **Summary:** REGRESSION=${counts.REGRESSION} · STATUS_CHANGE=${counts.STATUS_CHANGE} · DRIFT=${counts.DRIFT} · GAIN=${counts.GAIN} · ADDED=${counts.CELL_ADDED} · REMOVED=${counts.CELL_REMOVED}`,
-    `- **Interactive Dashboard Diff:** [Open PR #${prNumber} Calibration Diff](${deepLink})`,
+    `- **Interactive Dashboard Diff:** [Open PR #${safePrNumber} Calibration Diff](${deepLink})`,
     "",
   ];
 
   if (rows.length === 0) {
     lines.push(
-      `No calibration regressions, coverage changes, removed metrics, or accuracy deltas (≥0.5%) detected relative to \`${baseRef}\`.`,
+      `No calibration regressions, coverage changes, removed metrics, or accuracy deltas (≥0.5%) detected relative to \`${safeBaseRef}\`.`,
     );
   } else {
     lines.push("| Category | Cell ID | Verdict | Base Peak | Head Peak | Delta | Details |");

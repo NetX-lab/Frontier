@@ -17,7 +17,11 @@ from typing import Any, AsyncIterator, Callable
 
 from frontier.utils.output_paths import validate_run_id
 from ui.studio.server.guards import effective_predictor, is_forbidden_override_field
-from ui.studio.server.path_safety import resolve_contained_file
+from ui.studio.server.path_safety import (
+    resolve_contained_file,
+    resolve_contained_path,
+    validate_safe_filename_token,
+)
 from ui.studio.server.presets import build_cli_args
 from ui.studio.server.runtime_timeline import (
     RuntimeTimelineReader,
@@ -72,46 +76,79 @@ def _take_log_segments(buf: str, *, limit: int, final: bool) -> tuple[list[str],
     return lines, buf
 
 
-def _signal_process_tree(proc: asyncio.subprocess.Process, sig: int) -> None:
-    """Signal the child process group on POSIX so descendant processes are reaped too."""
-    pid = getattr(proc, "pid", None)
-    if os.name == "posix" and isinstance(pid, int) and pid > 0:
+def _signal_process_group(pgid: int | None, sig: int) -> bool:
+    """Send ``sig`` to POSIX process group ``pgid``; return True if delivered."""
+    if os.name == "posix" and isinstance(pgid, int) and pgid > 0:
         try:
-            os.killpg(pid, sig)
-            return
+            os.killpg(pgid, sig)
+            return True
+        except ProcessLookupError:
+            return False
+        except PermissionError:
+            return False
+    return False
+
+
+def _signal_process_tree(
+    proc: asyncio.subprocess.Process | None,
+    sig: int,
+    *,
+    pgid: int | None = None,
+) -> None:
+    """Signal the child process group on POSIX so descendant processes are reaped too."""
+    target_pgid = pgid if pgid is not None else getattr(proc, "pid", None)
+    if _signal_process_group(target_pgid, sig):
+        return
+    if proc is None or proc.returncode is not None:
+        return
+    try:
+        if sig == signal.SIGKILL:
+            proc.kill()
+        else:
+            proc.terminate()
+    except ProcessLookupError:
+        pass
+
+
+async def _reap_process_group_descendants(pgid: int | None, *, grace_s: float = 0.6) -> None:
+    """Terminate and escalate-kill any surviving descendants in ``pgid`` even after leader exit."""
+    if os.name != "posix" or not isinstance(pgid, int) or pgid <= 0:
+        return
+    if not _signal_process_group(pgid, signal.SIGTERM):
+        return
+    deadline = time.monotonic() + max(grace_s, 0.05)
+    while time.monotonic() < deadline:
+        try:
+            os.killpg(pgid, 0)
         except ProcessLookupError:
             return
         except PermissionError:
+            return
+        await asyncio.sleep(0.05)
+    _signal_process_group(pgid, signal.SIGKILL)
+
+
+async def _stop_process(
+    proc: asyncio.subprocess.Process | None,
+    *,
+    pgid: int | None = None,
+) -> None:
+    """Terminate a child process tree (including orphaned descendants) and wait until reaped."""
+    target_pgid = pgid if pgid is not None else (getattr(proc, "pid", None) if os.name == "posix" else None)
+    if proc is not None and proc.returncode is None:
+        _signal_process_tree(proc, signal.SIGTERM, pgid=target_pgid)
+        try:
+            await asyncio.wait_for(proc.wait(), timeout=3.0)
+        except asyncio.TimeoutError:
+            _signal_process_tree(proc, signal.SIGKILL, pgid=target_pgid)
+            try:
+                await asyncio.wait_for(proc.wait(), timeout=2.0)
+            except (asyncio.TimeoutError, ProcessLookupError):
+                pass
+        except ProcessLookupError:
             pass
-    if sig == signal.SIGKILL:
-        proc.kill()
-    else:
-        proc.terminate()
-
-
-async def _stop_process(proc: asyncio.subprocess.Process) -> None:
-    """Terminate a child process tree, escalate to kill, and wait until it is reaped."""
-    if proc.returncode is not None:
-        return
-    try:
-        _signal_process_tree(proc, signal.SIGTERM)
-    except ProcessLookupError:
-        pass
-    try:
-        await asyncio.wait_for(proc.wait(), timeout=3.0)
-        return
-    except asyncio.TimeoutError:
-        pass
-    except ProcessLookupError:
-        return
-    try:
-        _signal_process_tree(proc, signal.SIGKILL)
-    except ProcessLookupError:
-        return
-    try:
-        await proc.wait()
-    except ProcessLookupError:
-        return
+    # Always verify no descendants survive in the process group even after leader exit.
+    await _reap_process_group_descendants(target_pgid)
 
 
 @dataclass
@@ -126,13 +163,20 @@ class JobRecord:
     exit_code: int | None = None
     cli_command: str = ""
     params: dict[str, Any] = field(default_factory=dict)
-    logs: list[str] = field(default_factory=list)
+    _log_entries: list[tuple[int, str]] = field(default_factory=list, repr=False)
+    _next_log_seq: int = field(default=1, repr=False)
     timeline_pointer_path: Path | None = field(default=None, repr=False)
     timeline_path: Path | None = field(default=None, repr=False)
     _timeline_reader: RuntimeTimelineReader | None = field(default=None, repr=False)
     _process: asyncio.subprocess.Process | None = field(default=None, repr=False)
-    _subscribers: list[asyncio.Queue[str | None]] = field(default_factory=list, repr=False)
+    _pgid: int | None = field(default=None, repr=False)
+    _task: asyncio.Task[Any] | None = field(default=None, repr=False)
+    _subscribers: list[asyncio.Queue[tuple[int, str] | None]] = field(default_factory=list, repr=False)
     _cancel_requested: bool = field(default=False, repr=False)
+
+    @property
+    def logs(self) -> list[str]:
+        return [line for _, line in self._log_entries]
 
     def to_dict(self) -> dict[str, Any]:
         duration = None
@@ -151,19 +195,22 @@ class JobRecord:
             "duration_s": duration,
             "exit_code": self.exit_code,
             "cli_command": self.cli_command,
-            "log_lines": len(self.logs),
+            "log_lines": len(self._log_entries),
             "has_runtime_timeline": bool(
                 self.status != "queued" and self.timeline_path and self.timeline_path.is_file()
             ),
         }
 
     def append_log(self, line: str) -> None:
-        self.logs.append(line)
-        if len(self.logs) > 5000:
-            self.logs = self.logs[-4000:]
+        seq = self._next_log_seq
+        self._next_log_seq += 1
+        entry = (seq, line)
+        self._log_entries.append(entry)
+        if len(self._log_entries) > 5000:
+            self._log_entries = self._log_entries[-4000:]
         for q in list(self._subscribers):
             try:
-                q.put_nowait(line)
+                q.put_nowait(entry)
             except asyncio.QueueFull:
                 pass
 
@@ -291,7 +338,7 @@ class SimulationRunner:
             return
         terminal.sort(key=lambda j: (j.finished_at if j.finished_at is not None else j.created_at, j.created_at))
         for stale in terminal[:excess]:
-            stale.logs.clear()
+            stale._log_entries.clear()
             stale._timeline_reader = None
             stale.close_subscribers()
             self._jobs.pop(stale.job_id, None)
@@ -319,6 +366,7 @@ class SimulationRunner:
         raw_run_id = str(raw_value).strip() if raw_value is not None else ""
         if not raw_run_id:
             raw_run_id = f"studio_{job_id}"
+        validate_safe_filename_token(raw_run_id, "metrics_config_run_id")
         base_run_id = validate_run_id(raw_run_id)
         if mode == "dummy_check":
             effective = prepare_dummy_check_params(effective)
@@ -359,9 +407,36 @@ class SimulationRunner:
         self._jobs[job_id] = record
 
         task = asyncio.create_task(self._execute(record, cmd))
+        record._task = task
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
         return record
+
+    def _prepare_live_pointer_path(self, job_id: str) -> Path:
+        """Create ``outputs_dir/.live_runtime`` and return a safe pointer path inside it.
+
+        Rejects any symlinked ``.live_runtime`` directory or symlinked pointer file
+        before performing ``mkdir``, ``unlink``, or passing the path to a child process.
+        """
+        outputs_root = self.outputs_dir.resolve()
+        live_dir = self.outputs_dir / ".live_runtime"
+        if live_dir.is_symlink():
+            raise ValueError("Refusing to use symlinked .live_runtime directory.")
+        resolved_live_dir = resolve_contained_path(live_dir, outputs_root)
+        if resolved_live_dir != (outputs_root / ".live_runtime"):
+            raise ValueError(".live_runtime resolves outside outputs_dir.")
+        resolved_live_dir.mkdir(parents=True, exist_ok=True)
+        if live_dir.is_symlink() or not resolved_live_dir.is_dir():
+            raise ValueError("Refusing to use non-directory or symlinked .live_runtime.")
+        pointer_path = resolved_live_dir / f"{job_id}.path"
+        if pointer_path.is_symlink():
+            raise ValueError("Refusing to modify symlinked runtime timeline pointer.")
+        resolved_pointer = resolve_contained_path(pointer_path, resolved_live_dir)
+        try:
+            resolved_pointer.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return resolved_pointer
 
     async def _execute(self, record: JobRecord, cmd: list[str]) -> None:
         sem = self._get_semaphore()
@@ -385,13 +460,7 @@ class SimulationRunner:
                 env["VIDUR_DISABLE_WANDB"] = "1"
                 env["FRONTIER_RUNTIME_TIMELINE"] = "1"
                 env.setdefault("FRONTIER_RUNTIME_TIMELINE_WINDOW_S", "0.5")
-                live_dir = self.outputs_dir / ".live_runtime"
-                live_dir.mkdir(parents=True, exist_ok=True)
-                pointer_path = live_dir / f"{record.job_id}.path"
-                try:
-                    pointer_path.unlink(missing_ok=True)
-                except OSError:
-                    pass
+                pointer_path = self._prepare_live_pointer_path(record.job_id)
                 record.timeline_path = None
                 record._timeline_reader = None
                 record.timeline_pointer_path = pointer_path
@@ -414,10 +483,15 @@ class SimulationRunner:
                     **spawn_kwargs,
                 )
                 record._process = proc
+                if os.name == "posix" and isinstance(proc.pid, int) and proc.pid > 0:
+                    try:
+                        record._pgid = os.getpgid(proc.pid)
+                    except OSError:
+                        record._pgid = proc.pid
                 # cancel() can land after the queued check and before _process
                 # is visible. Reap the child process group before touching stdout.
                 if record._cancel_requested:
-                    await _stop_process(proc)
+                    await _stop_process(proc, pgid=record._pgid)
                     record.exit_code = proc.returncode
                     record.finished_at = time.time()
                     record.status = "cancelled"
@@ -432,6 +506,7 @@ class SimulationRunner:
                 record.exit_code = rc
                 record.finished_at = time.time()
                 if record._cancel_requested:
+                    await _stop_process(proc, pgid=record._pgid)
                     record.status = "cancelled"
                     record.append_log("[frontier-ui] Job cancelled.")
                 elif rc == 0:
@@ -446,15 +521,15 @@ class SimulationRunner:
                     record.status = "failed"
                     record.append_log(f"[frontier-ui] Simulation failed with exit code {rc}.")
         except asyncio.CancelledError:
-            if proc is not None and proc.returncode is None:
-                await _stop_process(proc)
+            if proc is not None or record._pgid is not None:
+                await _stop_process(proc, pgid=record._pgid)
             if record.status not in _TERMINAL_STATUSES:
                 record.status = "cancelled"
                 record.finished_at = time.time()
                 record.append_log("[frontier-ui] Job cancelled.")
         except Exception as exc:
-            if proc is not None and proc.returncode is None:
-                await _stop_process(proc)
+            if proc is not None or record._pgid is not None:
+                await _stop_process(proc, pgid=record._pgid)
             record.status = "failed"
             record.finished_at = time.time()
             record.append_log(f"[frontier-ui] Runner error: {exc}")
@@ -462,11 +537,19 @@ class SimulationRunner:
             self._resolve_record_timeline_path(record)
             if record.timeline_pointer_path is not None:
                 try:
-                    record.timeline_pointer_path.unlink(missing_ok=True)
-                except OSError:
+                    live_dir = self.outputs_dir / ".live_runtime"
+                    if not live_dir.is_symlink() and not record.timeline_pointer_path.is_symlink():
+                        safe_live_dir = resolve_contained_path(live_dir, self.outputs_dir)
+                        safe_ptr = resolve_contained_path(
+                            record.timeline_pointer_path, safe_live_dir
+                        )
+                        safe_ptr.unlink(missing_ok=True)
+                except (OSError, ValueError):
                     pass
                 record.timeline_pointer_path = None
             record._process = None
+            record._pgid = None
+            record._task = None
             if record.status not in _TERMINAL_STATUSES:
                 record.status = "failed"
                 record.finished_at = time.time()
@@ -479,8 +562,29 @@ class SimulationRunner:
         """Read child output in chunks so a long ``\\r`` line cannot overrun readline."""
         decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
         buf = ""
+        cancel_drain_deadline: float | None = None
         while True:
-            chunk = await stream.read(_LOG_READ_BYTES)
+            if record._cancel_requested:
+                if cancel_drain_deadline is None:
+                    cancel_drain_deadline = time.monotonic() + 1.0
+                remaining = cancel_drain_deadline - time.monotonic()
+                if remaining <= 0:
+                    buf += decoder.decode(b"", final=True)
+                    lines, _buf = _take_log_segments(buf, limit=_LOG_SEGMENT_LIMIT, final=True)
+                    for line in lines:
+                        record.append_log(line)
+                    break
+                try:
+                    chunk = await asyncio.wait_for(
+                        stream.read(_LOG_READ_BYTES), timeout=min(remaining, 0.2)
+                    )
+                except asyncio.TimeoutError:
+                    continue
+            else:
+                try:
+                    chunk = await asyncio.wait_for(stream.read(_LOG_READ_BYTES), timeout=0.5)
+                except asyncio.TimeoutError:
+                    continue
             if not chunk:
                 buf += decoder.decode(b"", final=True)
                 lines, _buf = _take_log_segments(buf, limit=_LOG_SEGMENT_LIMIT, final=True)
@@ -578,11 +682,15 @@ class SimulationRunner:
             return record
         record._cancel_requested = True
         proc = record._process
-        if proc is not None and proc.returncode is None:
-            await _stop_process(proc)
+        pgid = record._pgid
+        if proc is not None or pgid is not None:
+            await _stop_process(proc, pgid=pgid)
         elif record.status == "queued":
             record.status = "cancelled"
             record.finished_at = time.time()
+            task = record._task
+            if task is not None and not task.done():
+                task.cancel()
             record.close_subscribers()
             self._prune_terminal_jobs()
         return record
@@ -593,28 +701,47 @@ class SimulationRunner:
                 await self.cancel(job_id)
         tasks = list(self._tasks)
         if tasks:
-            await asyncio.gather(*tasks, return_exceptions=True)
+            try:
+                await asyncio.wait_for(
+                    asyncio.gather(*tasks, return_exceptions=True),
+                    timeout=5.0,
+                )
+            except asyncio.TimeoutError:
+                for task in tasks:
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(*tasks, return_exceptions=True)
 
-    async def stream_logs(self, job_id: str) -> AsyncIterator[str]:
+    async def stream_logs(
+        self, job_id: str, *, after_seq: int = 0
+    ) -> AsyncIterator[str]:
         record = self.get_job(job_id)
-        q: asyncio.Queue[str | None] = asyncio.Queue(maxsize=1000)
+        q: asyncio.Queue[tuple[int, str] | None] = asyncio.Queue(maxsize=1000)
 
         # Snapshot existing lines first
-        existing = list(record.logs)
+        existing = list(record._log_entries)
         is_terminal = record.status in _TERMINAL_STATUSES
         if not is_terminal:
             record._subscribers.append(q)
 
+        last_sent_seq = max(int(after_seq), 0)
         try:
-            for line in existing:
-                yield f"data: {json.dumps({'line': line})}\n\n"
+            for seq, line in existing:
+                if seq <= last_sent_seq:
+                    continue
+                last_sent_seq = seq
+                yield f"data: {json.dumps({'seq': seq, 'line': line})}\n\n"
 
             if not is_terminal:
                 while True:
                     item = await q.get()
                     if item is None:
                         break
-                    yield f"data: {json.dumps({'line': item})}\n\n"
+                    seq, line = item
+                    if seq <= last_sent_seq:
+                        continue
+                    last_sent_seq = seq
+                    yield f"data: {json.dumps({'seq': seq, 'line': line})}\n\n"
 
             yield f"event: status\ndata: {json.dumps(record.to_dict())}\n\n"
         finally:

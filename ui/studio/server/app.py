@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import hmac
+import secrets
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Sequence
@@ -29,7 +31,8 @@ DEFAULT_ALLOWED_ORIGINS: tuple[str, ...] = (
 )
 _LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1", "testserver"})
 _MUTATING_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
-_QUERY_TOKEN_GET_SUFFIXES = ("/logs", "/runtime/stream", "/trace", "/requests.csv")
+_SESSION_COOKIE_NAME = "frontier_studio_session"
+_SESSION_COOKIE_GET_SUFFIXES = ("/logs", "/runtime/stream", "/trace", "/requests.csv")
 
 
 class ValidateRequest(BaseModel):
@@ -81,6 +84,15 @@ def create_app(
     )
     origin_set = set(origin_list)
     expected_token = (auth_token or "").strip() or None
+    expected_session_cookie = (
+        hmac.new(
+            secrets.token_bytes(32),
+            expected_token.encode("utf-8"),
+            hashlib.sha256,
+        ).hexdigest()
+        if expected_token is not None
+        else None
+    )
 
     indexer = RunIndexer(outputs_path)
     runner = SimulationRunner(
@@ -116,14 +128,24 @@ def create_app(
                 )
 
         # Optional bearer token authentication (required when binding to non-loopback hosts).
+        # Streaming/download GET routes also accept the HttpOnly session cookie minted by
+        # POST /api/auth/session so bearer tokens never appear in URLs or access logs.
         if expected_token is not None:
             auth_header = (request.headers.get("authorization") or "").strip()
-            provided = ""
+            authorized = False
             if auth_header.lower().startswith("bearer "):
                 provided = auth_header[7:].strip()
-            elif request.method == "GET" and any(path.endswith(s) for s in _QUERY_TOKEN_GET_SUFFIXES):
-                provided = (request.query_params.get("token") or "").strip()
-            if not provided or not hmac.compare_digest(provided, expected_token):
+                authorized = bool(provided) and hmac.compare_digest(provided, expected_token)
+            elif (
+                expected_session_cookie is not None
+                and request.method == "GET"
+                and any(path.endswith(s) for s in _SESSION_COOKIE_GET_SUFFIXES)
+            ):
+                cookie_val = (request.cookies.get(_SESSION_COOKIE_NAME) or "").strip()
+                authorized = bool(cookie_val) and hmac.compare_digest(
+                    cookie_val, expected_session_cookie
+                )
+            if not authorized:
                 return JSONResponse(
                     status_code=401,
                     content={"detail": "Unauthorized: valid bearer token required."},
@@ -164,6 +186,24 @@ def create_app(
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["Content-Type", STUDIO_CSRF_HEADER, "Authorization"],
     )
+
+    @app.post("/api/auth/session")
+    def create_auth_session(request: Request) -> JSONResponse:
+        resp = JSONResponse({"authenticated": True})
+        if expected_session_cookie is not None:
+            is_https = (
+                request.url.scheme == "https"
+                or (request.headers.get("x-forwarded-proto") or "").strip().lower() == "https"
+            )
+            resp.set_cookie(
+                key=_SESSION_COOKIE_NAME,
+                value=expected_session_cookie,
+                httponly=True,
+                samesite="strict",
+                secure=is_https,
+                path="/api/",
+            )
+        return resp
 
     @app.get("/api/health")
     def health() -> dict[str, Any]:
@@ -384,13 +424,16 @@ def create_app(
         return {"jobs": runner.list_jobs()}
 
     @app.get("/api/jobs/{job_id}/logs")
-    async def job_logs(job_id: str) -> StreamingResponse:
+    async def job_logs(
+        job_id: str,
+        after_seq: int = Query(default=0, ge=0),
+    ) -> StreamingResponse:
         try:
             runner.get_job(job_id)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         return StreamingResponse(
-            runner.stream_logs(job_id),
+            runner.stream_logs(job_id, after_seq=after_seq),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )

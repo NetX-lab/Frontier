@@ -18,7 +18,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: frontier-gh-pages-publish
+  group: frontier-calibration-pages
   cancel-in-progress: false
 
 jobs:
@@ -39,13 +39,28 @@ jobs:
         working-directory: ui
         run: npm ci
 
-      - name: Fetch existing gh-pages history (best-effort)
-        continue-on-error: true
+      - name: Fetch existing gh-pages history (fail-closed when branch exists)
         run: |
-          git fetch origin gh-pages --depth=1 || true
+          set -euo pipefail
           mkdir -p ui/calibration/public/data/history
-          git archive origin/gh-pages e2e-accuracy/data/history 2>/dev/null \
-            | tar -x --strip-components=3 -C ui/calibration/public/data/history || true
+          set +e
+          git ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1
+          LS_RC=$?
+          set -e
+          if [ "${LS_RC}" -eq 2 ]; then
+            echo "gh-pages branch does not exist yet; starting fresh history."
+            exit 0
+          elif [ "${LS_RC}" -ne 0 ]; then
+            echo "Failed to query origin gh-pages (exit ${LS_RC}); aborting to preserve history." >&2
+            exit "${LS_RC}"
+          fi
+          git fetch --no-tags --depth=1 origin gh-pages
+          if git cat-file -e origin/gh-pages:e2e-accuracy/data/history 2>/dev/null; then
+            git archive origin/gh-pages e2e-accuracy/data/history \
+              | tar -x --strip-components=3 -C ui/calibration/public/data/history
+          else
+            echo "gh-pages exists without e2e-accuracy/data/history yet; initializing history."
+          fi
 
       - name: Run Track A unit tests
         working-directory: ui
@@ -58,17 +73,63 @@ jobs:
           FULL_SHA: "${{ github.sha }}"
           FRONTIER_GIT_BRANCH: "${{ github.ref_name }}"
         run: |
+          set -euo pipefail
           SHORT_SHA="${FULL_SHA:0:7}"
           TODAY="$(date -u +%Y-%m-%d)"
           ARCHIVE_SNAPSHOT_ID="${TODAY}_${SHORT_SHA}" \
           FRONTIER_GIT_SHA="${SHORT_SHA}" \
           npm run build:calibration
 
-      - name: Deploy to gh-pages (/e2e-accuracy)
-        uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ui/calibration/dist
-          destination_dir: e2e-accuracy
-          keep_files: true
-          commit_message: "ci(calibration): publish snapshot ${{ github.sha }}"
+      - name: Deploy to gh-pages (/e2e-accuracy) with conflict retry
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FULL_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          DEST_DIR="e2e-accuracy"
+          SRC_DIR="${GITHUB_WORKSPACE}/ui/calibration/dist"
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 -w0)"
+          REMOTE_URL="https://github.com/${GITHUB_REPOSITORY}.git"
+          trap 'rm -rf /tmp/gh-pages-deploy' EXIT
+
+          for attempt in 1 2 3; do
+            rm -rf /tmp/gh-pages-deploy
+            mkdir -p /tmp/gh-pages-deploy
+            set +e
+            git -c "http.https://github.com/.extraheader=${AUTH_HEADER}" ls-remote --exit-code --heads "${REMOTE_URL}" gh-pages >/dev/null 2>&1
+            LS_RC=$?
+            set -e
+            if [ "${LS_RC}" -eq 0 ]; then
+              if ! git -c "http.https://github.com/.extraheader=${AUTH_HEADER}" clone --depth=1 --branch gh-pages "${REMOTE_URL}" /tmp/gh-pages-deploy; then
+                echo "gh-pages clone failed on attempt ${attempt}/3; retrying..." >&2
+                sleep $((attempt * 2))
+                continue
+              fi
+            elif [ "${LS_RC}" -eq 2 ]; then
+              git -C /tmp/gh-pages-deploy init -b gh-pages
+              git -C /tmp/gh-pages-deploy remote add origin "${REMOTE_URL}"
+            else
+              echo "gh-pages ls-remote failed (exit ${LS_RC}) on attempt ${attempt}/3; retrying..." >&2
+              sleep $((attempt * 2))
+              continue
+            fi
+            rm -rf "/tmp/gh-pages-deploy/${DEST_DIR}"
+            mkdir -p "/tmp/gh-pages-deploy/${DEST_DIR}"
+            cp -a "${SRC_DIR}/." "/tmp/gh-pages-deploy/${DEST_DIR}/"
+            touch /tmp/gh-pages-deploy/.nojekyll
+            git -C /tmp/gh-pages-deploy config user.name "github-actions[bot]"
+            git -C /tmp/gh-pages-deploy config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C /tmp/gh-pages-deploy add -- "${DEST_DIR}" .nojekyll
+            if git -C /tmp/gh-pages-deploy diff --cached --quiet; then
+              echo "No gh-pages changes for ${DEST_DIR}."
+              exit 0
+            fi
+            git -C /tmp/gh-pages-deploy commit -m "ci(calibration): publish snapshot ${FULL_SHA}"
+            if git -C /tmp/gh-pages-deploy -c "http.https://github.com/.extraheader=${AUTH_HEADER}" push origin gh-pages; then
+              exit 0
+            fi
+            echo "gh-pages push conflict on attempt ${attempt}/3; retrying..." >&2
+            sleep $((attempt * 2))
+          done
+          echo "Failed to push ${DEST_DIR} to gh-pages after 3 attempts." >&2
+          exit 1

@@ -60,25 +60,30 @@ export const RunMonitorView: React.FC<RunMonitorViewProps> = ({
     let es: EventSource | null = null;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let reconnectAttempts = 0;
-    let acceptedCount = 0;
+    let lastSeq = 0;
+    let fallbackAccepted = 0;
     const MAX_RECONNECTS = 5;
 
     const connect = () => {
       if (!alive || done) return;
-      let connLineIndex = 0;
-      const source = new EventSource(api.logsUrl(activeJobId));
+      let connFallbackIndex = 0;
+      const source = new EventSource(api.logsUrl(activeJobId, lastSeq));
       es = source;
       source.onmessage = (ev) => {
         if (!alive || es !== source) return;
         try {
-          const parsed = JSON.parse(ev.data) as { line?: string };
+          const parsed = JSON.parse(ev.data) as { seq?: number; line?: string };
           if (parsed.line !== undefined) {
-            connLineIndex += 1;
-            if (connLineIndex > acceptedCount) {
-              acceptedCount = connLineIndex;
-              reconnectAttempts = 0;
-              setLogLines((prev) => [...prev.slice(-1500), parsed.line!]);
+            if (typeof parsed.seq === "number" && Number.isFinite(parsed.seq)) {
+              if (parsed.seq <= lastSeq) return;
+              lastSeq = parsed.seq;
+            } else {
+              connFallbackIndex += 1;
+              if (connFallbackIndex <= fallbackAccepted) return;
+              fallbackAccepted = connFallbackIndex;
             }
+            reconnectAttempts = 0;
+            setLogLines((prev) => [...prev.slice(-1500), parsed.line!]);
           }
         } catch {
           // Ignore malformed SSE payload

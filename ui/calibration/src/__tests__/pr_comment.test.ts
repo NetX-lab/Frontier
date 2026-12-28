@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generatePrDiffMarkdown } from "../../scripts/pr-diff-comment.mjs";
+import { escapeMdCell, generatePrDiffMarkdown } from "../../scripts/pr-diff-comment.mjs";
 import { FIXED_PUBLISHED_READINGS } from "./fixtures";
 
 describe("pr-diff-comment.mjs", () => {
@@ -124,5 +124,29 @@ describe("pr-diff-comment.mjs", () => {
     expect(md).toContain("REGRESSION=1");
     expect(md).toContain("metric PASS → FAIL: tpot_ms");
     expect(md).toContain("`case\\|pipe newline/qps1`");
+  });
+
+  it("hardens escapeMdCell against bare CR, links, HTML tags, pipes, and backticks (G2-P0-1)", () => {
+    expect(escapeMdCell("a\rb\r\nc\nd|e`f[g](h)<img src=x>")).toBe(
+      "a b c d\\|e'f\\[g\\](h)&lt;img src=x&gt;",
+    );
+    const base = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
+    const head = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
+    head.cells.push({
+      cell_id: "x\r[link](https://evil.example)<script>alert(1)</script>",
+      gate: "single",
+      routing_status: "NOT_APPLICABLE",
+      coverage: { class: "in_profile", gaps: [], checked_runs: ["x4"] },
+      verdict: "PASS",
+      gated: { ttft_ms: { relative_error: 0.01, status: "PASS" } },
+    });
+    const md = generatePrDiffMarkdown(base, head, {
+      prNumber: "108",
+      sha: "abcd123",
+      previewUrl: "https://netx-lab.github.io/Frontier/pr-108/e2e-accuracy/",
+    });
+    expect(md).not.toContain("\r");
+    expect(md).not.toContain("<script>");
+    expect(md).toContain("\\[link\\](https://evil.example)&lt;script&gt;alert(1)&lt;/script&gt;");
   });
 });

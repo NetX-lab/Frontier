@@ -10,8 +10,8 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: frontier-gh-pages-publish
-  cancel-in-progress: false
+  group: frontier-calibration-pr-publish-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
 
 jobs:
   publish-preview:
@@ -21,60 +21,309 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - name: Download PR comment artifact
-        uses: actions/download-artifact@v4
+      - name: Checkout trusted default branch
+        uses: actions/checkout@v4
         with:
-          name: calibration-pr-comment
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: /tmp/pr_preview_meta
+          ref: ${{ github.event.repository.default_branch }}
 
-      - name: Download PR preview dist artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: calibration-pr-dist
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: /tmp/pr_preview_dist
-
-      - name: Validate PR preview metadata
-        id: meta
+      - name: Resolve and corroborate PR from trusted GitHub API (fail-closed)
+        id: pr
         uses: actions/github-script@v7
         with:
           script: |
-            const fs = require("fs");
-            const meta = JSON.parse(fs.readFileSync("/tmp/pr_preview_meta/metadata.json", "utf8"));
-            const prNumber = Number(meta.pr_number);
-            if (!Number.isInteger(prNumber) || prNumber <= 0) {
-              core.setFailed(`Invalid PR number in artifact metadata: ${meta.pr_number}`);
-              return;
-            }
-            const runPrs = context.payload.workflow_run?.pull_requests ?? [];
-            if (runPrs.length > 0 && !runPrs.some((p) => p.number === prNumber)) {
-              core.setFailed(`Artifact PR #${prNumber} does not match workflow_run pull_requests.`);
-              return;
-            }
-            core.setOutput("pr_number", String(prNumber));
-            core.setOutput("head_sha", String(meta.head_sha || context.payload.workflow_run.head_sha));
+            const wf = context.payload.workflow_run;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const fullRepo = `${owner}/${repo}`;
+            const headSha = String(wf?.head_sha || "");
+            const headBranch = String(wf?.head_branch || "");
 
-      - name: Deploy PR preview to gh-pages
-        uses: peaceiris/actions-gh-pages@v4
+            if (!headSha || !headBranch) {
+              core.setFailed("workflow_run missing head_sha or head_branch.");
+              return;
+            }
+            if (wf?.head_repository?.full_name !== fullRepo) {
+              core.setFailed(`Refusing cross-repository head: ${wf?.head_repository?.full_name}`);
+              return;
+            }
+
+            const matchesTrustedHead = (pr) =>
+              pr &&
+              pr.state === "open" &&
+              pr.head?.sha === headSha &&
+              pr.head?.ref === headBranch &&
+              pr.head?.repo?.full_name === fullRepo;
+
+            const matched = [];
+            const runPrs = Array.isArray(wf?.pull_requests) ? wf.pull_requests : [];
+            if (runPrs.length > 0) {
+              for (const candidate of runPrs) {
+                const num = Number(candidate?.number);
+                if (!Number.isInteger(num) || num <= 0) continue;
+                const { data: pr } = await github.rest.pulls.get({
+                  owner,
+                  repo,
+                  pull_number: num,
+                });
+                if (matchesTrustedHead(pr)) {
+                  matched.push(pr);
+                }
+              }
+            } else {
+              const { data: candidates } = await github.rest.pulls.list({
+                owner,
+                repo,
+                state: "open",
+                head: `${owner}:${headBranch}`,
+                per_page: 20,
+              });
+              for (const pr of candidates) {
+                if (matchesTrustedHead(pr)) {
+                  matched.push(pr);
+                }
+              }
+            }
+
+            if (matched.length !== 1) {
+              core.setFailed(
+                `Expected exactly 1 open same-repo PR matching ${headBranch}@${headSha}, found ${matched.length}. Failing closed.`,
+              );
+              return;
+            }
+
+            const pr = matched[0];
+            core.setOutput("number", String(pr.number));
+            core.setOutput("head_sha", pr.head.sha);
+            core.setOutput("short_sha", pr.head.sha.slice(0, 7));
+            core.setOutput("base_ref", pr.base.ref);
+            core.setOutput("base_sha", pr.base.sha);
+            core.setOutput("short_base_sha", pr.base.sha.slice(0, 7));
+
+      - name: Download raw calibration data artifact
+        uses: actions/download-artifact@v4
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: /tmp/pr_preview_dist
-          destination_dir: pr-${{ steps.meta.outputs.pr_number }}/e2e-accuracy
-          keep_files: true
-          commit_message: "ci(calibration): preview PR #${{ steps.meta.outputs.pr_number }}"
+          name: calibration-pr-data
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: /tmp/calibration_pr_data
+
+      - name: Validate downloaded calibration JSON inputs
+        run: |
+          node - <<'NODE'
+          const fs = require("node:fs");
+          const path = require("node:path");
+
+          const DATA_DIR = "/tmp/calibration_pr_data";
+          const ALLOWED = new Set([
+            "head_readings.json",
+            "head_matrix.json",
+            "base_readings.json",
+            "base_matrix.json",
+          ]);
+          const MAX_BYTES = 20 * 1024 * 1024;
+
+          const entries = fs.readdirSync(DATA_DIR);
+          for (const name of entries) {
+            if (!ALLOWED.has(name)) {
+              throw new Error(`Unexpected file in calibration-pr-data artifact: ${name}`);
+            }
+            const fullPath = path.join(DATA_DIR, name);
+            const stat = fs.lstatSync(fullPath);
+            if (stat.isSymbolicLink() || !stat.isFile()) {
+              throw new Error(`Refusing non-regular or symlinked artifact entry: ${name}`);
+            }
+            if (stat.size > MAX_BYTES) {
+              throw new Error(`Artifact file exceeds size limit (${MAX_BYTES} bytes): ${name}`);
+            }
+          }
+
+          function readValidatedJson(name, required) {
+            const fullPath = path.join(DATA_DIR, name);
+            if (!fs.existsSync(fullPath)) {
+              if (required) throw new Error(`Missing required artifact file: ${name}`);
+              return null;
+            }
+            const parsed = JSON.parse(fs.readFileSync(fullPath, "utf8"));
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+              throw new Error(`Expected JSON object in ${name}`);
+            }
+            return parsed;
+          }
+
+          function validateReadings(doc, name) {
+            if (!Array.isArray(doc.cells)) {
+              throw new Error(`${name}: expected array 'cells'`);
+            }
+            for (const cell of doc.cells) {
+              if (!cell || typeof cell !== "object" || Array.isArray(cell)) {
+                throw new Error(`${name}: cell must be an object`);
+              }
+              if (typeof cell.cell_id !== "string" || typeof cell.verdict !== "string") {
+                throw new Error(`${name}: cell must have string cell_id and verdict`);
+              }
+              if (!cell.gated || typeof cell.gated !== "object" || Array.isArray(cell.gated)) {
+                throw new Error(`${name}: cell ${cell.cell_id} must have object 'gated'`);
+              }
+            }
+          }
+
+          function validateMatrix(doc, name) {
+            if (!doc.cases || typeof doc.cases !== "object" || Array.isArray(doc.cases)) {
+              throw new Error(`${name}: expected object 'cases'`);
+            }
+            if (!Array.isArray(doc.cells)) {
+              throw new Error(`${name}: expected array 'cells'`);
+            }
+          }
+
+          validateReadings(readValidatedJson("head_readings.json", true), "head_readings.json");
+          validateMatrix(readValidatedJson("head_matrix.json", true), "head_matrix.json");
+
+          const baseReadings = readValidatedJson("base_readings.json", false);
+          if (baseReadings) {
+            validateReadings(baseReadings, "base_readings.json");
+          }
+          const baseMatrix = readValidatedJson("base_matrix.json", false);
+          if (baseMatrix) {
+            validateMatrix(baseMatrix, "base_matrix.json");
+          }
+
+          fs.appendFileSync(
+            process.env.GITHUB_ENV,
+            `BASE_AVAILABLE=${baseReadings ? "true" : "false"}\n`,
+          );
+          console.log(
+            `Validated calibration-pr-data (files=${entries.sort().join(",")}, base_available=${Boolean(baseReadings)})`,
+          );
+          NODE
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Install trusted UI dependencies
+        working-directory: ui
+        run: npm ci
+
+      - name: Build PR preview SPA from trusted default branch source
+        working-directory: ui
+        env:
+          REPO_NAME: ${{ github.event.repository.name }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          SHORT_SHA: ${{ steps.pr.outputs.short_sha }}
+          BASE_REF: ${{ steps.pr.outputs.base_ref }}
+          SHORT_BASE_SHA: ${{ steps.pr.outputs.short_base_sha }}
+          BASE_AVAILABLE: ${{ env.BASE_AVAILABLE }}
+        run: |
+          set -euo pipefail
+          export VITE_BASE_PATH="/${REPO_NAME}/pr-${PR_NUMBER}/e2e-accuracy/"
+          export FRONTIER_GIT_BRANCH="pr-${PR_NUMBER}"
+          export ARCHIVE_SNAPSHOT_ID="pr-${PR_NUMBER}"
+          export FRONTIER_GIT_SHA="${SHORT_SHA}"
+          export HEAD_READINGS="/tmp/calibration_pr_data/head_readings.json"
+          export HEAD_MATRIX="/tmp/calibration_pr_data/head_matrix.json"
+          export EXTRA_BASE_ID="main"
+          export EXTRA_BASE_BRANCH="${BASE_REF}"
+          export EXTRA_BASE_SHA="${SHORT_BASE_SHA}"
+          if [ "${BASE_AVAILABLE}" = "true" ]; then
+            export EXTRA_BASE_READINGS="/tmp/calibration_pr_data/base_readings.json"
+            if [ -f "/tmp/calibration_pr_data/base_matrix.json" ]; then
+              export EXTRA_BASE_MATRIX="/tmp/calibration_pr_data/base_matrix.json"
+            else
+              export EXTRA_BASE_MATRIX=""
+            fi
+          else
+            export EXTRA_BASE_READINGS=""
+            export EXTRA_BASE_MATRIX=""
+          fi
+          npm run build:calibration
+
+      - name: Generate PR diff Markdown from trusted default branch script
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          SHORT_SHA: ${{ steps.pr.outputs.short_sha }}
+          BASE_REF: ${{ steps.pr.outputs.base_ref }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          PREVIEW_URL="https://${REPO_OWNER}.github.io/${REPO_NAME}/pr-${PR_NUMBER}/e2e-accuracy/"
+          node ui/calibration/scripts/pr-diff-comment.mjs \
+            --base /tmp/calibration_pr_data/base_readings.json \
+            --head /tmp/calibration_pr_data/head_readings.json \
+            --pr "${PR_NUMBER}" \
+            --sha "${SHORT_SHA}" \
+            --base-ref "${BASE_REF}" \
+            --preview-url "${PREVIEW_URL}" \
+            --output /tmp/pr_diff_comment.md
+
+      - name: Deploy PR preview to gh-pages with conflict retry
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          SHORT_SHA: ${{ steps.pr.outputs.short_sha }}
+        run: |
+          set -euo pipefail
+          DEST_DIR="pr-${PR_NUMBER}/e2e-accuracy"
+          SRC_DIR="${GITHUB_WORKSPACE}/ui/calibration/dist"
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 -w0)"
+          REMOTE_URL="https://github.com/${GITHUB_REPOSITORY}.git"
+          trap 'rm -rf /tmp/gh-pages-deploy' EXIT
+
+          for attempt in 1 2 3; do
+            rm -rf /tmp/gh-pages-deploy
+            mkdir -p /tmp/gh-pages-deploy
+            set +e
+            git -c "http.https://github.com/.extraheader=${AUTH_HEADER}" ls-remote --exit-code --heads "${REMOTE_URL}" gh-pages >/dev/null 2>&1
+            LS_RC=$?
+            set -e
+            if [ "${LS_RC}" -eq 0 ]; then
+              if ! git -c "http.https://github.com/.extraheader=${AUTH_HEADER}" clone --depth=1 --branch gh-pages "${REMOTE_URL}" /tmp/gh-pages-deploy; then
+                echo "gh-pages clone failed on attempt ${attempt}/3; retrying..." >&2
+                sleep $((attempt * 2))
+                continue
+              fi
+            elif [ "${LS_RC}" -eq 2 ]; then
+              git -C /tmp/gh-pages-deploy init -b gh-pages
+              git -C /tmp/gh-pages-deploy remote add origin "${REMOTE_URL}"
+            else
+              echo "gh-pages ls-remote failed (exit ${LS_RC}) on attempt ${attempt}/3; retrying..." >&2
+              sleep $((attempt * 2))
+              continue
+            fi
+            rm -rf "/tmp/gh-pages-deploy/${DEST_DIR}"
+            mkdir -p "/tmp/gh-pages-deploy/${DEST_DIR}"
+            cp -a "${SRC_DIR}/." "/tmp/gh-pages-deploy/${DEST_DIR}/"
+            touch /tmp/gh-pages-deploy/.nojekyll
+            git -C /tmp/gh-pages-deploy config user.name "github-actions[bot]"
+            git -C /tmp/gh-pages-deploy config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C /tmp/gh-pages-deploy add -- "${DEST_DIR}" .nojekyll
+            if git -C /tmp/gh-pages-deploy diff --cached --quiet; then
+              echo "No gh-pages changes for ${DEST_DIR}."
+              exit 0
+            fi
+            git -C /tmp/gh-pages-deploy commit -m "ci(calibration): preview PR #${PR_NUMBER} (${SHORT_SHA})"
+            if git -C /tmp/gh-pages-deploy -c "http.https://github.com/.extraheader=${AUTH_HEADER}" push origin gh-pages; then
+              exit 0
+            fi
+            echo "gh-pages push conflict on attempt ${attempt}/3; retrying..." >&2
+            sleep $((attempt * 2))
+          done
+          echo "Failed to push ${DEST_DIR} to gh-pages after 3 attempts." >&2
+          exit 1
 
       - name: Post or update PR calibration comment
         uses: actions/github-script@v7
         env:
-          PR_NUMBER: ${{ steps.meta.outputs.pr_number }}
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
         with:
           script: |
-            const fs = require("fs");
+            const fs = require("node:fs");
             const prNumber = Number(process.env.PR_NUMBER);
-            const body = fs.readFileSync("/tmp/pr_preview_meta/pr_diff_comment.md", "utf8");
+            const body = fs.readFileSync("/tmp/pr_diff_comment.md", "utf8");
             const marker = "<!-- frontier-calibration-pr-preview -->";
             const comments = await github.paginate(github.rest.issues.listComments, {
               owner: context.repo.owner,

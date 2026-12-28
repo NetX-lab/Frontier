@@ -3,6 +3,7 @@ import typing
 from argparse import (
     ArgumentDefaultsHelpFormatter,
     ArgumentParser,
+    ArgumentTypeError,
     BooleanOptionalAction,
 )
 from collections import defaultdict, deque
@@ -151,6 +152,15 @@ def reconstruct_original_dataclass(self) -> Any:
     return instances[sorted_classes[0]]
 
 
+def _parse_cli_bool(raw: str) -> bool:
+    normalized = str(raw).strip().lower()
+    if normalized in {"true", "1", "yes", "on"}:
+        return True
+    if normalized in {"false", "0", "no", "off"}:
+        return False
+    raise ArgumentTypeError(f"Expected boolean value (true/false), got {raw!r}")
+
+
 @classmethod
 def create_from_cli_args(cls) -> Any:
     """
@@ -169,6 +179,8 @@ def create_from_cli_args(cls) -> Any:
             field_type = get_args(field.type)[0]
             if is_primitive_type(field_type):
                 nargs = "+"
+                if is_bool(field_type):
+                    field_type = _parse_cli_bool
             else:
                 field_type = json.loads
         elif is_dict(field.type):

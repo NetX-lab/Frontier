@@ -897,3 +897,242 @@ def test_moe_domain_handles_explicit_none_role_fields():
     assert not res["valid"]
     assert any(e["code"] == "MOE_SHARED_DOMAIN_INVARIANT" for e in res["errors"])
 
+
+def test_g2_p1_1_nixl_read_profile_containment_vllm_version_and_preflight():
+    """G2-P1-1: nixl_read_profile must be contained under repo_root, rejected on v0.10.2, and preflighted on v0.28.0."""
+    from ui.studio.server.guards import is_input_path_field
+
+    assert is_input_path_field("measured_kv_cache_transfer_config_nixl_read_profile")
+
+    escaped = validate_config(
+        {
+            "sys_arch": "pd-disaggregation",
+            "enable_parallel_clusters": False,
+            "vllm_version": "v0.28.0",
+            "cluster_config_prefill_cluster_num_replicas": 1,
+            "cluster_config_decode_cluster_num_replicas": 1,
+            "kv_cache_transfer_config_type": "measured",
+            "measured_kv_cache_transfer_config_nixl_read_profile": "/etc/passwd",
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    assert not escaped["valid"]
+    assert any(e["code"] == "PATH_OUTSIDE_REPO" for e in escaped["errors"])
+
+    v010_nixl = validate_config(
+        {
+            "sys_arch": "pd-disaggregation",
+            "enable_parallel_clusters": False,
+            "vllm_version": "v0.10.2",
+            "cluster_config_prefill_cluster_num_replicas": 1,
+            "cluster_config_decode_cluster_num_replicas": 1,
+            "kv_cache_transfer_config_type": "measured",
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    assert not v010_nixl["valid"]
+    assert any(e["code"] == "KV_CONNECTOR_UNSUPPORTED" for e in v010_nixl["errors"])
+
+    v028_nixl = validate_config(
+        {
+            "sys_arch": "pd-disaggregation",
+            "enable_parallel_clusters": False,
+            "vllm_version": "v0.28.0",
+            "cluster_config_prefill_cluster_num_replicas": 1,
+            "cluster_config_decode_cluster_num_replicas": 1,
+            "kv_cache_transfer_config_type": "measured",
+            "measured_kv_cache_transfer_config_nixl_read_profile": "data/profiling/vllm/{VLLM_VERSION}/network/nonexistent_nixl.json",
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    assert v028_nixl["valid"], v028_nixl["errors"]
+    assert any("nonexistent_nixl.json" in f["path"] and not f["exists"] for f in v028_nixl["profiling_files"])
+    assert any(w["code"] == "MISSING_NETWORK_PROFILES" for w in v028_nixl["warnings"])
+
+
+def test_g2_p1_2_cyclic_symlink_and_output_filename_length_nul_guards(tmp_path):
+    """G2-P1-2: Cyclic symlinks raise ValueError (not RuntimeError), and output filenames/run_id reject NUL and >255 bytes."""
+    import pytest
+    from ui.studio.server.path_safety import resolve_contained_path
+
+    loop_a = tmp_path / "loop_a"
+    loop_b = tmp_path / "loop_b"
+    loop_a.symlink_to(loop_b)
+    loop_b.symlink_to(loop_a)
+    with pytest.raises(ValueError):
+        resolve_contained_path(loop_a, tmp_path)
+
+    res_loop = validate_config(
+        {
+            "sys_arch": "co-location",
+            "trace_request_generator_config_trace_file": "loop_a",
+        },
+        tmp_path,
+    )
+    assert not res_loop["valid"]
+    assert any(e["code"] == "PATH_OUTSIDE_REPO" for e in res_loop["errors"])
+
+    for bad_name in ("ok\x00evil.json", "a" * 260 + ".json"):
+        res_out = validate_config(
+            {
+                "sys_arch": "co-location",
+                "metrics_config_trace_output_file": bad_name,
+                "performance_profiling_output_file": bad_name,
+            },
+            REPO_ROOT,
+        )
+        assert not res_out["valid"]
+        out_fields = {e["field"] for e in res_out["errors"] if e["code"] == "INVALID_OUTPUT_FILENAME"}
+        assert {"metrics_config_trace_output_file", "performance_profiling_output_file"} <= out_fields
+
+    for bad_run_id in ("run\x00id", "r" * 260):
+        res_run = validate_config(
+            {"sys_arch": "co-location", "metrics_config_run_id": bad_run_id},
+            REPO_ROOT,
+        )
+        assert not res_run["valid"]
+        assert any(e["code"] == "INVALID_RUN_ID" for e in res_run["errors"])
+
+
+def test_g2_p1_4_schema_callable_defaults_poly_choices_typed_arrays_and_list_bool_cli_roundtrip(
+    monkeypatch,
+):
+    """G2-P1-4: Evaluate callable defaults, reflect poly choices, enforce typed arrays/objects, and parse List[bool] CLI."""
+    import sys
+    import pytest
+    from frontier.config import SimulationConfig
+    from frontier.config.flat_dataclass import create_flat_dataclass
+
+    schema = get_studio_schema()["fields"]
+    for name, meta in schema.items():
+        default = meta["default"]
+        if isinstance(default, str):
+            assert not default.startswith("<function "), f"Unevaluated lambda default on {name}: {default}"
+            assert not default.startswith("<class "), f"Unevaluated class default on {name}: {default}"
+
+    assert schema["linear_regression_execution_time_predictor_config_polynomial_include_bias"]["default"] == [
+        True,
+        False,
+    ]
+    assert schema["speculative_decoding_config_proposer_overhead_ms_by_method"]["default"] == {}
+    assert set(schema["execution_time_predictor_config_type"]["choices"]) == {
+        "linear_regression",
+        "random_forrest",
+        "roofline",
+    }
+    assert set(schema["kv_cache_transfer_config_type"]["choices"]) == {"analytical", "measured"}
+
+    # Reject string/int items in List[bool] and bad value types in Dict[str, float]
+    bad_bool_arr = validate_config(
+        {
+            "sys_arch": "co-location",
+            "linear_regression_execution_time_predictor_config_polynomial_include_bias": ["False"],
+            "speculative_decoding_config_proposer_overhead_ms_by_method": {"mtp": "not-a-float"},
+        },
+        REPO_ROOT,
+    )
+    assert not bad_bool_arr["valid"]
+    bad_fields = {e["field"] for e in bad_bool_arr["errors"] if e["code"] == "INVALID_CONFIG_TYPE"}
+    assert {
+        "linear_regression_execution_time_predictor_config_polynomial_include_bias",
+        "speculative_decoding_config_proposer_overhead_ms_by_method",
+    } <= bad_fields
+
+    with pytest.raises(ValueError):
+        build_cli_args(
+            {"linear_regression_execution_time_predictor_config_polynomial_include_bias": ["False"]},
+            schema,
+        )
+
+    # Round-trip [False] through build_cli_args -> flat_dataclass.create_from_cli_args()
+    cli_args = build_cli_args(
+        {"linear_regression_execution_time_predictor_config_polynomial_include_bias": [False]},
+        schema,
+    )
+    assert cli_args == [
+        "--linear_regression_execution_time_predictor_config_polynomial_include_bias",
+        "false",
+    ]
+    flat_cls = create_flat_dataclass(SimulationConfig)
+    monkeypatch.setattr(sys, "argv", ["frontier.main", *cli_args])
+    parsed = flat_cls.create_from_cli_args()
+    assert parsed.linear_regression_execution_time_predictor_config_polynomial_include_bias == [False]
+
+
+def test_g2_p1_8_pdaf_thinking_mode_and_checkpoint_observer_guards():
+    """G2-P1-8: Reject enable_thinking_mode under PD-AF and reject enable_sequential_checkpoint_observer in Studio."""
+    pdaf_thinking = validate_config(
+        {
+            "sys_arch": "pd-af-disaggregation",
+            "enable_parallel_clusters": False,
+            "cluster_config_prefill_cluster_num_replicas": 1,
+            "cluster_config_decode_attn_cluster_num_replicas": 1,
+            "cluster_config_decode_ffn_cluster_num_replicas": 1,
+            "cluster_config_decode_attn_af_pipeline_num_micro_batch": 1,
+            "cluster_config_decode_ffn_af_pipeline_num_micro_batch": 1,
+            "cluster_config_decode_attn_micro_batch_size": 4,
+            "cluster_scheduler_config_type": "round_robin",
+            "enable_thinking_mode": True,
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    assert not pdaf_thinking["valid"]
+    assert any(e["code"] == "PD_AF_THINKING_MODE_UNSUPPORTED" for e in pdaf_thinking["errors"])
+    assert pdaf_thinking["locks"]["enable_thinking_mode"]["value"] is False
+
+    observer_res = validate_config(
+        {
+            "sys_arch": "co-location",
+            "enable_sequential_checkpoint_observer": True,
+        },
+        REPO_ROOT,
+    )
+    assert not observer_res["valid"]
+    assert any(
+        e["code"] == "FORBIDDEN_CONFIG_OVERRIDE"
+        and e["field"] == "enable_sequential_checkpoint_observer"
+        for e in observer_res["errors"]
+    )
+
+
+def test_g2_p1_9_role_cc_profiling_data_dir_inheritance_and_collective_sim_measured_preflight():
+    """G2-P1-9: Role CC backends inherit base profiling_data_dir; collective_sim measured price_source preflights summary_csv_path."""
+    inherited = validate_config(
+        {
+            "sys_arch": "pd-disaggregation",
+            "enable_parallel_clusters": False,
+            "cluster_config_prefill_cluster_num_replicas": 1,
+            "cluster_config_decode_cluster_num_replicas": 1,
+            "cc_backend_config_type": "analytical",
+            "analytical_cc_backend_config_profiling_data_dir": "data/custom_inherited_net",
+            "cluster_config_decode_cc_backend_config_type": "measured",
+            "replica_config_network_device": "h800_dgx",
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    assert any(
+        "data/custom_inherited_net/h800_dgx/summary.csv" in f["path"]
+        for f in inherited["profiling_files"]
+    )
+    assert any(w["code"] == "MISSING_NETWORK_PROFILES" for w in inherited["warnings"])
+
+    csim_measured = validate_config(
+        {
+            "sys_arch": "co-location",
+            "cc_backend_config_type": "collective_sim",
+            "collective_sim_cc_backend_config_single_server_price_source": "measured",
+            "collective_sim_cc_backend_config_summary_csv_path": "data/profiling/vllm/{VLLM_VERSION}/network/nonexistent_csim/summary.csv",
+            "random_forrest_execution_time_predictor_config_enable_dummy_mode": True,
+        },
+        REPO_ROOT,
+    )
+    assert any(
+        "nonexistent_csim/summary.csv" in f["path"] and not f["exists"]
+        for f in csim_measured["profiling_files"]
+    )
+    assert any(w["code"] == "MISSING_NETWORK_PROFILES" for w in csim_measured["warnings"])

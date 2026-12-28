@@ -491,21 +491,27 @@ describe("ConfigStudioView & ExplorerView PR85 review fixes", () => {
 
     const dummyBtn = screen.getByRole("button", { name: /Dummy Check/i });
     const runBtn = screen.getByRole("button", { name: /Run Sim/i });
-    expect(dummyBtn).toBeEnabled();
-    expect(runBtn).toBeEnabled();
+    await waitFor(() => {
+      expect(dummyBtn).toBeEnabled();
+      expect(runBtn).toBeEnabled();
+    });
 
     fireEvent.change(screen.getByDisplayValue("synthetic"), {
       target: { value: "trace_replay" },
     });
 
     expect(dummyBtn).toBeDisabled();
-    expect(runBtn).toBeEnabled();
+    await waitFor(() => {
+      expect(runBtn).toBeEnabled();
+    });
     expect(screen.getByText(/Dummy Check is disabled for trace_replay/i)).toBeInTheDocument();
 
     fireEvent.change(screen.getByDisplayValue("trace_replay"), {
       target: { value: "synthetic" },
     });
-    expect(dummyBtn).toBeEnabled();
+    await waitFor(() => {
+      expect(dummyBtn).toBeEnabled();
+    });
     expect(screen.queryByText(/Dummy Check is disabled for trace_replay/i)).not.toBeInTheDocument();
   });
 
@@ -719,6 +725,98 @@ describe("ConfigStudioView & ExplorerView PR85 review fixes", () => {
     await waitFor(() => {
       expect(screen.getByText(/PERSISTED · completed/i)).toBeInTheDocument();
       expect(screen.queryByText(/LIVE · running/i)).not.toBeInTheDocument();
+    });
+    vi.unstubAllGlobals();
+  });
+
+  it("resets streamStatus when switching from a completed saved run to a running live job (G2-P1-13)", async () => {
+    MockEventSource.instances = [];
+    vi.stubGlobal("EventSource", MockEventSource);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/api/runs/saved_done/runtime")) {
+          return new Response(
+            JSON.stringify({
+              source: "run",
+              run_id: "saved_done",
+              status: "completed",
+              available: true,
+              has_scheduler_state: true,
+              meta: { sys_arch: "co-location", roles: ["MONOLITHIC"], replicas: [] },
+              samples: [SAMPLE_0],
+              next_index: 1,
+            }),
+            { status: 200 },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            source: "job",
+            job_id: "live_running_job",
+            run_id: "live_running_run",
+            status: "running",
+            available: true,
+            has_scheduler_state: true,
+            meta: { sys_arch: "co-location", roles: ["MONOLITHIC"], replicas: [] },
+            samples: [SAMPLE_0],
+            next_index: 1,
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const liveJob: JobRecord = {
+      job_id: "live_running_job",
+      mode: "run",
+      run_id: "live_running_run",
+      status: "running",
+      created_at: 10,
+      started_at: 10,
+      finished_at: null,
+      duration_s: 1,
+      exit_code: null,
+      cli_command: "python -m frontier.main",
+      log_lines: 1,
+      has_runtime_timeline: true,
+    };
+
+    const { rerender } = render(
+      <LiveRuntimeView
+        jobs={[liveJob]}
+        runs={[{ ...SAVED_RUN, run_id: "saved_done" }]}
+        selectedJobId={null}
+        selectedRunId="saved_done"
+        onSelectJob={() => {}}
+        onSelectRun={() => {}}
+        onOpenStudio={() => {}}
+        resolvedTheme="light"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/PERSISTED · completed/i)).toBeInTheDocument();
+    });
+
+    // Switch from the completed run to the running job
+    rerender(
+      <LiveRuntimeView
+        jobs={[liveJob]}
+        runs={[{ ...SAVED_RUN, run_id: "saved_done" }]}
+        selectedJobId="live_running_job"
+        selectedRunId={null}
+        onSelectJob={() => {}}
+        onSelectRun={() => {}}
+        onOpenStudio={() => {}}
+        resolvedTheme="light"
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(/LIVE · running/i)).toBeInTheDocument();
+      expect(screen.queryByText(/PERSISTED · completed/i)).not.toBeInTheDocument();
     });
     vi.unstubAllGlobals();
   });

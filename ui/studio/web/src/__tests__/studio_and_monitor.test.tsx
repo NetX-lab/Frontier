@@ -170,7 +170,10 @@ describe("Track B Studio components & RunMonitorView", () => {
     const mode = screen.getByLabelText("Compute Predictor");
     const submit = async () => {
       const launch = screen.getByRole("button", { name: /Run Sim/ });
+      const before = submissions.length;
+      await waitFor(() => expect(launch).toBeEnabled());
       fireEvent.click(launch);
+      await waitFor(() => expect(submissions.length).toBeGreaterThan(before));
       await waitFor(() => expect(launch).toBeEnabled());
       return submissions.at(-1);
     };
@@ -1028,6 +1031,322 @@ describe("Track B Studio components & RunMonitorView", () => {
       expect(window.location.search).toContain("runs=my_run__abc123");
     });
     window.history.replaceState({}, "", "/");
+    vi.unstubAllGlobals();
+  });
+
+  it("parses boolean and string array inputs according to schema item_type (G2-P1-4)", async () => {
+    const { parseArrayInput } = await import("../components/AdvancedDrawer");
+    expect(parseArrayInput("true, false, 1, 0", "boolean")).toEqual([true, false, true, false]);
+    expect(parseArrayInput("123, foo", "string")).toEqual(["123", "foo"]);
+    expect(parseArrayInput("8, 16, 32", "integer")).toEqual([8, 16, 32]);
+    expect(parseArrayInput("0.5, 1.25", "number")).toEqual([0.5, 1.25]);
+  });
+
+  it("bootstraps bearer token session via POST /api/auth/session on HTTP 401 and never puts tokens in URLs (G2-P1-5)", async () => {
+    const { App } = await import("../App");
+    const { api, clearAuthToken } = await import("../api/client");
+    clearAuthToken();
+    window.history.replaceState({}, "", "/");
+
+    let authed = false;
+    let sessionCalls = 0;
+    const calledUrls: string[] = [];
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        calledUrls.push(url);
+        const headers = new Headers(init?.headers ?? {});
+        if (url === "/api/auth/session") {
+          sessionCalls += 1;
+          if (
+            headers.get("Authorization") === "Bearer my-secret" &&
+            headers.get("X-Frontier-Studio") === "1"
+          ) {
+            authed = true;
+            return new Response(JSON.stringify({ authenticated: true }), { status: 200 });
+          }
+          return new Response("Unauthorized", { status: 401 });
+        }
+        if (!authed) {
+          return new Response("Unauthorized", { status: 401 });
+        }
+        if (url.includes("/api/health")) {
+          return new Response(
+            JSON.stringify({ status: "ok", outputs_dir: "outputs", repo_root: ".", indexed_runs: 0, active_jobs: 0 }),
+            { status: 200 },
+          );
+        }
+        if (url.includes("/api/runs")) {
+          return new Response(JSON.stringify({ runs: [], outputs_dir: "outputs" }), { status: 200 });
+        }
+        if (url.includes("/api/jobs")) {
+          return new Response(JSON.stringify({ jobs: [] }), { status: 200 });
+        }
+        if (url.includes("/api/presets")) {
+          return new Response(JSON.stringify({ presets: [] }), { status: 200 });
+        }
+        if (url.includes("/api/schema")) {
+          return new Response(JSON.stringify({ total_fields: 0, groups: [], fields: {} }), { status: 200 });
+        }
+        return new Response("{}", { status: 200 });
+      }),
+    );
+
+    render(<App />);
+    expect(await screen.findByText(/Authentication Required/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Bearer Token/i), {
+      target: { value: "my-secret" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Sign In/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/0 runs indexed/i)).toBeInTheDocument();
+    });
+    expect(sessionCalls).toBeGreaterThanOrEqual(1);
+    expect(calledUrls.some((u) => u.includes("/api/schema"))).toBe(true);
+    expect(calledUrls.some((u) => u.includes("/api/presets"))).toBe(true);
+    // Streaming and download URLs must NEVER include ?token=
+    expect(api.logsUrl("j1")).not.toContain("token=");
+    expect(api.traceUrl("r1")).not.toContain("token=");
+    expect(api.requestsCsvUrl("r1")).not.toContain("token=");
+    expect(api.jobRuntimeStreamUrl("j1")).not.toContain("token=");
+
+    clearAuthToken();
+    vi.unstubAllGlobals();
+  });
+
+  it("reconciles hidden replica_config_attn_dp to 1 when switching PDD from MoE to dense while preserving MoE-to-MoE attn_dp (G2-P1-12)", async () => {
+    const validatedParams: Array<Record<string, unknown>> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body ?? "{}")).params as Record<string, unknown>;
+        validatedParams.push(body);
+        const model = String(body.replica_config_model_name ?? "");
+        const isMoe = model.includes("MoE") || model.includes("Qwen3-30B-A3B");
+        const valid = !(body.sys_arch === "pd-disaggregation" && !isMoe && Number(body.replica_config_attn_dp ?? 1) > 1);
+        return new Response(
+          JSON.stringify({
+            valid,
+            model_is_moe: isMoe,
+            errors: valid ? [] : [{ code: "FIXED_TOPOLOGY", field: "replica_config_attn_dp", message: "Dense PDD requires Attention DP = 1." }],
+            warnings: [],
+            locks: body.sys_arch === "pd-disaggregation" && !isMoe
+              ? { replica_config_attn_dp: { value: 1, reason: "Dense PDD requires Attention DP = 1." } }
+              : {},
+            profiling_files: [],
+            cli_args: [],
+            cli_command: "python -m frontier.main",
+          }),
+          { status: 200 },
+        );
+      }),
+    );
+
+    const schema: StudioSchemaResponse = {
+      total_fields: 3,
+      groups: [
+        {
+          id: "topology",
+          title: "Topology",
+          description: "",
+          fields: ["sys_arch", "replica_config_model_name", "replica_config_attn_dp"],
+        },
+      ],
+      fields: {
+        sys_arch: {
+          name: "sys_arch",
+          label: "Architecture",
+          cli_flag: "--sys_arch",
+          type: "string",
+          default: "pd-disaggregation",
+          choices: ["co-location", "pd-disaggregation"],
+          group: "topology",
+          is_core: true,
+        },
+        replica_config_model_name: {
+          name: "replica_config_model_name",
+          label: "Model Name",
+          cli_flag: "--replica_config_model_name",
+          type: "string",
+          default: "Phi-tiny-MoE-instruct",
+          choices: null,
+          group: "topology",
+          is_core: true,
+        },
+        replica_config_attn_dp: {
+          name: "replica_config_attn_dp",
+          label: "Attention DP",
+          cli_flag: "--replica_config_attn_dp",
+          type: "integer",
+          default: 1,
+          choices: null,
+          group: "topology",
+          is_core: true,
+        },
+      },
+    };
+    const pddMoePreset = {
+      id: "pdd/online/moe_dp",
+      title: "PDD MoE DP2",
+      category: "pdd",
+      mode: "online",
+      description: "",
+      script_path: "pdd_moe.sh",
+      params: {
+        sys_arch: "pd-disaggregation",
+        enable_parallel_clusters: false,
+        replica_config_model_name: "Phi-tiny-MoE-instruct",
+        replica_config_attn_dp: 2,
+        replica_config_total_expert_num: 8,
+      },
+    };
+
+    render(<ConfigStudioView schema={schema} presets={[pddMoePreset]} onJobLaunched={() => {}} />);
+    await waitFor(() => {
+      expect(validatedParams.at(-1)?.replica_config_attn_dp).toBe(2);
+    });
+
+    // Switch to another MoE model -> preserves attn_dp = 2
+    fireEvent.change(screen.getByLabelText("Model Name"), {
+      target: { value: "Qwen3-30B-A3B" },
+    });
+    await waitFor(() => {
+      expect(validatedParams.at(-1)?.replica_config_model_name).toBe("Qwen3-30B-A3B");
+      expect(validatedParams.at(-1)?.replica_config_attn_dp).toBe(2);
+    });
+
+    // Switch to dense model -> backend reports model_is_moe=false, ConfigStudioView reconciles attn_dp=1
+    fireEvent.change(screen.getByLabelText("Model Name"), {
+      target: { value: "meta-llama/Llama-2-7b-hf" },
+    });
+    await waitFor(() => {
+      expect(validatedParams.at(-1)?.replica_config_model_name).toBe("meta-llama/Llama-2-7b-hf");
+      expect(validatedParams.at(-1)?.replica_config_attn_dp).toBe(1);
+    });
+    // Copy CLI Cmd must be enabled only after reconciled validation is valid
+    const copyBtn = screen.getByRole("button", { name: /Copy CLI Cmd/i });
+    await waitFor(() => expect(copyBtn).toBeEnabled());
+    vi.unstubAllGlobals();
+  });
+
+  it("uses monotonic after_seq cursor when reconnecting RunMonitorView SSE after server truncation (G2-P1-14)", async () => {
+    vi.useFakeTimers();
+    try {
+      class SeqES {
+        static instances: SeqES[] = [];
+        onmessage: ((ev: MessageEvent) => void) | null = null;
+        onerror: ((ev: Event) => void) | null = null;
+        listeners: Record<string, Array<(ev: MessageEvent) => void>> = {};
+        closed = false;
+        constructor(public url: string) {
+          SeqES.instances.push(this);
+        }
+        addEventListener(type: string, cb: (ev: MessageEvent) => void) {
+          (this.listeners[type] ??= []).push(cb);
+        }
+        close() {
+          this.closed = true;
+        }
+      }
+      vi.stubGlobal("EventSource", SeqES);
+
+      const jobs: JobRecord[] = [
+        {
+          job_id: "job_trunc",
+          mode: "run",
+          run_id: "run_trunc",
+          status: "running",
+          created_at: 1,
+          started_at: 1,
+          finished_at: null,
+          duration_s: 1,
+          exit_code: null,
+          cli_command: "python -m frontier.main",
+          log_lines: 5000,
+        },
+      ];
+
+      const { container } = render(
+        <RunMonitorView
+          jobs={jobs}
+          runs={[]}
+          selectedJobId="job_trunc"
+          onSelectJob={() => {}}
+          onCancelJob={() => {}}
+          onInspectRun={() => {}}
+        />,
+      );
+
+      expect(SeqES.instances[0].url).toBe("/api/jobs/job_trunc/logs");
+      act(() => {
+        SeqES.instances[0].onmessage?.(
+          new MessageEvent("message", { data: JSON.stringify({ seq: 5000, line: "line-5000" }) }),
+        );
+        SeqES.instances[0].onerror?.(new Event("error"));
+      });
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+      expect(SeqES.instances).toHaveLength(2);
+      expect(SeqES.instances[1].url).toBe("/api/jobs/job_trunc/logs?after_seq=5000");
+      act(() => {
+        SeqES.instances[1].onmessage?.(
+          new MessageEvent("message", { data: JSON.stringify({ seq: 5000, line: "dup-5000" }) }),
+        );
+        SeqES.instances[1].onmessage?.(
+          new MessageEvent("message", { data: JSON.stringify({ seq: 5001, line: "line-5001" }) }),
+        );
+      });
+      expect(container.querySelector("pre")?.textContent).toBe("line-5000\nline-5001");
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("keeps Copy CLI Cmd disabled when validation returns valid=false", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            valid: false,
+            errors: [{ code: "BAD", field: "sys_arch", message: "Invalid" }],
+            warnings: [],
+            locks: {},
+            profiling_files: [],
+            cli_args: [],
+            cli_command: "python -m frontier.main --bad",
+          }),
+          { status: 200 },
+        ),
+      ),
+    );
+    const schema: StudioSchemaResponse = {
+      total_fields: 1,
+      groups: [{ id: "architecture", title: "Arch", description: "", fields: ["sys_arch"] }],
+      fields: {
+        sys_arch: {
+          name: "sys_arch",
+          label: "Architecture",
+          cli_flag: "--sys_arch",
+          type: "string",
+          default: "co-location",
+          choices: ["co-location"],
+          group: "architecture",
+          is_core: true,
+        },
+      },
+    };
+    render(<ConfigStudioView schema={schema} presets={[]} onJobLaunched={() => {}} />);
+    await waitFor(() => {
+      expect(screen.getByText(/Invalid/i)).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: /Copy CLI Cmd/i })).toBeDisabled();
     vi.unstubAllGlobals();
   });
 });
