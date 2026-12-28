@@ -285,17 +285,20 @@ export const DiffView: React.FC<DiffViewProps> = ({
                       )}
                     </td>
                     <td className="fr-mono" style={{ padding: "8px 12px" }}>
-                      {row.baseVerdict ?? "∅"} → {row.headVerdict ?? "∅"}
+                      {typeof row.baseVerdict === "string" ? row.baseVerdict : "∅"} →{" "}
+                      {typeof row.headVerdict === "string" ? row.headVerdict : "∅"}
                     </td>
                     <td className="fr-mono" style={{ padding: "8px 12px" }}>
                       {row.coverageChanged ? (
                         <StatusBadge
-                          label={`${row.baseCoverage ?? "∅"} → ${row.headCoverage ?? "∅"}`}
+                          label={`${typeof row.baseCoverage === "string" ? row.baseCoverage : "∅"} → ${typeof row.headCoverage === "string" ? row.headCoverage : "∅"}`}
                           tone={row.coverageRegressed ? "danger" : "info"}
                         />
                       ) : (
                         <span style={{ fontSize: 12, color: "var(--fr-text-muted)" }}>
-                          {row.headCoverage ?? row.baseCoverage ?? "—"}
+                          {(typeof row.headCoverage === "string" ? row.headCoverage : null) ??
+                            (typeof row.baseCoverage === "string" ? row.baseCoverage : null) ??
+                            "—"}
                         </span>
                       )}
                     </td>

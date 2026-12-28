@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { parseCalibrationDataset } from "../data/parser";
+import { parseUploadedReadings } from "../data/loader";
 import { diffDatasets } from "../data/diff";
 import { MatrixView } from "../views/MatrixView";
 import { CellInspector } from "../views/CellInspector";
@@ -311,5 +312,62 @@ describe("Track A calibration views", () => {
     expect(screen.getByText(/run=r2/)).toBeInTheDocument();
     expect(screen.getByText(/0\.0 ms/)).toBeInTheDocument();
     expect(screen.queryByText(/Manifest SHA/)).not.toBeInTheDocument();
+  });
+
+  it("rejects object verdict and duplicate cell_id on local upload and guards DiffView rendering (R5-P1-1)", () => {
+    const { dataset: base } = loadFixedDataset();
+    expect(() =>
+      parseUploadedReadings(
+        JSON.stringify({ cells: [{ cell_id: "a/b", verdict: { x: 1 }, gated: {} }] }),
+      ),
+    ).toThrow(/invalid verdict/i);
+
+    expect(() =>
+      parseUploadedReadings(
+        JSON.stringify({
+          cells: [
+            { cell_id: "a/b", verdict: "PASS", gated: {} },
+            { cell_id: "a/b", verdict: "FAIL", gated: {} },
+          ],
+        }),
+      ),
+    ).toThrow(/duplicate cell_id/i);
+
+    expect(() =>
+      parseUploadedReadings(JSON.stringify({ cells: [null] })),
+    ).toThrow(/must be an object/i);
+
+    // Also verify DiffView itself does not crash with React error #31 if given non-string verdicts directly
+    const validDiff = diffDatasets(base, base);
+    const corruptedDiff = {
+      ...validDiff,
+      rows: [
+        {
+          ...validDiff.rows[0],
+          category: "STATUS_CHANGE" as const,
+          baseVerdict: { bad: "base" } as unknown as string,
+          headVerdict: { x: 1 } as unknown as string,
+          baseCoverage: { bad: "cov" } as unknown as string,
+          headCoverage: { bad: "cov2" } as unknown as string,
+          coverageChanged: true,
+        },
+      ],
+      counts: { ...validDiff.counts, STATUS_CHANGE: 1 },
+    };
+    render(
+      <DiffView
+        baseLabel="main"
+        headLabel="uploaded.json"
+        diff={corruptedDiff}
+        snapshots={[]}
+        baseId="latest"
+        headId="uploaded"
+        onChangeBase={() => {}}
+        onChangeHead={() => {}}
+        onUploadFile={() => {}}
+        uploadError={null}
+      />,
+    );
+    expect(screen.getAllByText("∅ → ∅").length).toBeGreaterThanOrEqual(2);
   });
 });

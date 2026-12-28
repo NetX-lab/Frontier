@@ -15,6 +15,7 @@ import type {
 
 export const GATE_THRESHOLD = 0.1;
 export const WARN_THRESHOLD = 0.05;
+const ALLOWED_VERDICTS = new Set(["PASS", "FAIL", "INSUFFICIENT_EVIDENCE"]);
 
 export function classifyErrorBand(relErr: number | null): ErrorBand {
   if (typeof relErr !== "number" || !Number.isFinite(relErr)) return "none";
@@ -253,11 +254,33 @@ export function parseCalibrationDataset(
   readings: RawPublishedReadings,
   matrix?: RawScenarioMatrix,
 ): CalibrationDataset {
-  if (!readings || !Array.isArray(readings.cells)) {
+  if (!readings || typeof readings !== "object" || Array.isArray(readings) || !Array.isArray(readings.cells)) {
     throw new Error("Invalid published_readings JSON: expected top-level `cells` array.");
   }
 
-  const casesMap = matrix?.cases ?? {};
+  const seenCellIds = new Set<string>();
+  for (const raw of readings.cells) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      throw new Error("Invalid published_readings JSON: each entry in `cells` must be an object.");
+    }
+    if (typeof raw.cell_id !== "string" || !raw.cell_id.trim()) {
+      throw new Error("Invalid published_readings JSON: each cell must have a non-empty string `cell_id`.");
+    }
+    if (seenCellIds.has(raw.cell_id)) {
+      throw new Error(`Invalid published_readings JSON: duplicate cell_id '${raw.cell_id}'.`);
+    }
+    seenCellIds.add(raw.cell_id);
+    if (typeof raw.verdict !== "string" || !ALLOWED_VERDICTS.has(raw.verdict)) {
+      throw new Error(
+        `Invalid published_readings JSON: cell '${raw.cell_id}' has invalid verdict (expected PASS, FAIL, or INSUFFICIENT_EVIDENCE).`,
+      );
+    }
+  }
+
+  const casesMap =
+    matrix?.cases && typeof matrix.cases === "object" && !Array.isArray(matrix.cases)
+      ? matrix.cases
+      : {};
   const cells = readings.cells.map((raw) => normalizeCell(raw, casesMap));
 
   const excludedCells: ExcludedCell[] = (Array.isArray(matrix?.cells) ? matrix.cells : [])

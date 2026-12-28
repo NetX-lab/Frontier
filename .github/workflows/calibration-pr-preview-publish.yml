@@ -17,12 +17,12 @@ jobs:
       pull-requests: read
     concurrency:
       group: frontier-calibration-pr-publish-${{ github.event.workflow_run.head_branch }}
-      cancel-in-progress: true
+      cancel-in-progress: false
+      queue: max
     outputs:
       pr_number: ${{ steps.pr.outputs.number }}
       short_sha: ${{ steps.pr.outputs.short_sha }}
       base_ref: ${{ steps.pr.outputs.base_ref }}
-      base_available: ${{ steps.extract.outputs.base_available }}
     steps:
       - name: Checkout trusted default branch
         uses: actions/checkout@v4
@@ -165,7 +165,6 @@ jobs:
           BASE_RC=0
           extract_regular_blob "${BASE_SHA}" "tests/comparison/e2e_gate/cases/published_readings.json" "${DATA_DIR}/base_readings.json" "false" || BASE_RC=$?
           if [ "${BASE_RC}" -eq 0 ]; then
-            echo "base_available=true" >> "${GITHUB_OUTPUT}"
             echo "BASE_AVAILABLE=true" >> "${GITHUB_ENV}"
             BM_RC=0
             extract_regular_blob "${BASE_SHA}" "tests/comparison/e2e_gate/cases/scenario_matrix.json" "${DATA_DIR}/base_matrix.json" "false" || BM_RC=$?
@@ -176,7 +175,6 @@ jobs:
             fi
           elif [ "${BASE_RC}" -eq 1 ]; then
             rm -f "${DATA_DIR}/base_readings.json" "${DATA_DIR}/base_matrix.json"
-            echo "base_available=false" >> "${GITHUB_OUTPUT}"
             echo "BASE_AVAILABLE=false" >> "${GITHUB_ENV}"
           else
             exit "${BASE_RC}"
@@ -343,7 +341,6 @@ jobs:
           PR_NUMBER: ${{ needs.build-and-push.outputs.pr_number }}
           SHORT_SHA: ${{ needs.build-and-push.outputs.short_sha }}
           BASE_REF: ${{ needs.build-and-push.outputs.base_ref }}
-          BASE_AVAILABLE: ${{ needs.build-and-push.outputs.base_available }}
           REPO_OWNER: ${{ github.repository_owner }}
           REPO_NAME: ${{ github.event.repository.name }}
         run: |
