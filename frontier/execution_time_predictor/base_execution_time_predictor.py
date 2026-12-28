@@ -1,4 +1,6 @@
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
+from types import MappingProxyType
 from typing import Dict, List, Optional, TYPE_CHECKING
 
 from frontier.config import (
@@ -92,9 +94,23 @@ class BaseExecutionTimePredictor(ABC):
         family_ids = {
             spec.family_id for spec in self._model_config.get_layer_attention_specs()
         }
-        self.requires_forward_start_agreement = (
+        self.uses_step5_role_measurement_families = (
             "step5_attention" in family_ids and not predictor_config.enable_dummy_mode
         )
+        if self.uses_step5_role_measurement_families:
+            from frontier.config import global_vars
+            from frontier.config.vllm_versions import resolve_model_runner
+
+            version_or_spec = (
+                self._vllm_spec
+                if self._vllm_spec is not None
+                else global_vars.get_vllm_version()
+            )
+            runner = getattr(replica_config, "model_runner", None) or resolve_model_runner(
+                version_or_spec, replica_config
+            )
+            if runner.name != "V2":
+                raise ValueError("Measured step5_attention requires the V2 model runner")
         for family_id in sorted(family_ids):
             family = get_attention_family(family_id)
             family.require_enabled_for_execution(
@@ -589,3 +605,131 @@ class BaseExecutionTimePredictor(ABC):
             ValueError: If parameters are invalid
         """
         pass
+
+    supports_retained_stage_attention: bool = False
+    _RETENTION_CONTRACT_METHODS = (
+        "predict_stage_execution_time",
+        "predict_stage_attention_layer_execution_time",
+        "assemble_stage_attention_execution_time",
+        "terminal_stage_attention_execution_time",
+    )
+    _RETENTION_CONTRACT_ATTRS = (
+        *_RETENTION_CONTRACT_METHODS,
+        "supports_retained_stage_attention",
+    )
+    _CANONICAL_RETENTION_CLASS_NAMES = frozenset(
+        {
+            "SklearnMoEExecutionTimePredictor",
+            "SklearnDisaggregationExecutionTimePredictor",
+        }
+    )
+    _RETENTION_CLASS_SNAPSHOT_STORE: Dict[type, Dict[str, object]] = {}
+    _CANONICAL_RETENTION_CLASS_SNAPSHOTS = MappingProxyType(
+        _RETENTION_CLASS_SNAPSHOT_STORE
+    )
+
+    def __init_subclass__(cls, **kwargs) -> None:
+        super().__init_subclass__(**kwargs)
+        if (
+            cls.__name__ not in BaseExecutionTimePredictor._CANONICAL_RETENTION_CLASS_NAMES
+            or cls.__dict__.get("supports_retained_stage_attention", False) is False
+        ):
+            return
+        own_marked = []
+        for name in BaseExecutionTimePredictor._RETENTION_CONTRACT_METHODS:
+            if name not in cls.__dict__:
+                continue
+            fn = cls.__dict__[name]
+            if (
+                getattr(fn, "_retained_stage_attention_owner_fn", None) is not fn
+                or "_retained_stage_attention_owner_cls" in fn.__dict__
+            ):
+                return
+            own_marked.append((name, fn))
+        if not own_marked:
+            return
+        resolved_methods = []
+        for name in BaseExecutionTimePredictor._RETENTION_CONTRACT_METHODS:
+            fn = getattr(cls, name, None)
+            if getattr(fn, "_retained_stage_attention_owner_fn", None) is not fn:
+                return
+            kwdefaults = (
+                dict(fn.__kwdefaults__) if fn.__kwdefaults__ is not None else None
+            )
+            resolved_methods.append(
+                (name, fn, fn.__code__, fn.__defaults__, kwdefaults, fn.__closure__)
+            )
+        for name, fn in own_marked:
+            fn._retained_stage_attention_owner_cls = cls
+            fn._retained_stage_attention_method_name = name
+        ancestor_owners = tuple(
+            anc
+            for anc in cls.__mro__[1:]
+            if anc in BaseExecutionTimePredictor._RETENTION_CLASS_SNAPSHOT_STORE
+        )
+        own_dict = tuple(
+            (attr, attr in cls.__dict__, cls.__dict__.get(attr))
+            for attr in BaseExecutionTimePredictor._RETENTION_CONTRACT_ATTRS
+        )
+        BaseExecutionTimePredictor._RETENTION_CLASS_SNAPSHOT_STORE[cls] = {
+            "mro_tail": cls.__mro__,
+            "owner_chain": (cls, *ancestor_owners),
+            "own_dict": own_dict,
+            "resolved_methods": tuple(resolved_methods),
+        }
+
+    @staticmethod
+    def _validate_stage_attention_bounds(
+        stage_layer_start: int,
+        stage_num_layers: int,
+        *,
+        layer_id: Optional[int] = None,
+    ) -> None:
+        if type(stage_layer_start) is not int or stage_layer_start < 0:
+            raise ValueError("stage_layer_start must be a non-negative int")
+        if type(stage_num_layers) is not int or stage_num_layers < 1:
+            raise ValueError("stage_num_layers must be a positive int")
+        if layer_id is not None:
+            if (
+                type(layer_id) is not int
+                or layer_id < stage_layer_start
+                or layer_id >= stage_layer_start + stage_num_layers
+            ):
+                raise ValueError(
+                    f"layer_id={layer_id!r} must lie within "
+                    f"[{stage_layer_start}, {stage_layer_start + stage_num_layers})"
+                )
+
+    @classmethod
+    def _validate_stage_attention_layers(
+        cls,
+        layer_stages: Sequence[StageExecutionTime],
+        *,
+        stage_layer_start: int,
+        stage_num_layers: int,
+    ) -> None:
+        cls._validate_stage_attention_bounds(stage_layer_start, stage_num_layers)
+        if len(layer_stages) != stage_num_layers:
+            raise ValueError(
+                f"Expected {stage_num_layers} per-layer stage attention timings, "
+                f"got {len(layer_stages)}"
+            )
+        for offset, stage_timing in enumerate(layer_stages):
+            if not isinstance(stage_timing, StageExecutionTime) or stage_timing.num_layers != 1:
+                raise ValueError(
+                    "Each retained stage attention entry must be a single-layer StageExecutionTime"
+                )
+            expected_layer_id = stage_layer_start + offset
+            if stage_timing.global_layer_ids != (expected_layer_id,):
+                raise ValueError(
+                    f"Retained stage attention entry at offset {offset} has "
+                    f"global_layer_ids={stage_timing.global_layer_ids}, "
+                    f"expected ({expected_layer_id},)"
+                )
+
+
+def mark_retained_stage_attention_method(method):
+    """Bind a canonical predictor method to its own function and code identity."""
+    method._retained_stage_attention_owner_fn = method
+    method._retained_stage_attention_owner_code = method.__code__
+    return method

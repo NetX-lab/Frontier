@@ -30,12 +30,43 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping, Optional, Tuple, TypeVar
 
-# Direct submodule import keeps this module pure-CPU stdlib without importing
+# Direct submodule imports keep this module pure-CPU stdlib without importing
 # frontier.config.__init__.
 from frontier.config.calibration_presets import collective_scaling_preset
+from frontier.provenance.pep440 import Pep440Version
 
 
 PROFILING_DATA_ROOT = "data/profiling/vllm"
+
+#: First upstream vLLM release enabling cross-DP ``forward-start`` agreement
+#: (``min(cudagraph_mode)`` + DP token-padding sync) by default (PR #30173,
+#: commit ``56037dfa2fc1``). ``uses_forward_start_agreement`` compares using
+#: strict PEP 440 ordering (so ``0.13.0.dev1 < 0.13.0`` and
+#: ``0.13.0rc1 < 0.13.0``), while ``parsed_upstream_version`` returns the
+#: numeric ``(major, minor, patch)`` release tuple. Model Runner V2 default
+#: rollout for allowlisted MoE models began in ``v0.24.0``.
+FORWARD_START_MIN_VLLM_VERSION: Tuple[int, int, int] = (0, 13, 0)
+_FORWARD_START_MIN_PEP440 = Pep440Version(
+    ".".join(map(str, FORWARD_START_MIN_VLLM_VERSION))
+)
+
+
+def parse_vllm_version(version_str: str) -> Pep440Version:
+    """Parse a vLLM release string using PEP 440, enforcing ``major.minor[.patch]``."""
+    if not isinstance(version_str, str) or not version_str.strip():
+        raise ValueError(f"Invalid vLLM version string: {version_str!r}")
+    parsed = Pep440Version(version_str)
+    if parsed.epoch != 0 or not (2 <= len(parsed.release) <= 3):
+        raise ValueError(
+            f"vLLM version must use epoch 0 and major.minor[.patch]: {version_str!r}"
+        )
+    return parsed
+
+
+def parse_vllm_version_tuple(version_str: str) -> Tuple[int, int, int]:
+    """Return ``(major, minor, patch)`` for a vLLM release string."""
+    release = parse_vllm_version(version_str).release
+    return (release[0], release[1], release[2] if len(release) == 3 else 0)
 
 Implementation = TypeVar("Implementation")
 
@@ -125,6 +156,38 @@ class VllmSimulatorSpec:
     collective_scaling_factors: Mapping[str, float]
     #: Documented simulator-vs-vLLM deviations or qualification limits.
     known_deviations: Tuple[KnownDeviation, ...] = ()
+    #: Upstream vLLM release baseline when ``installed_version`` is a fork dev string.
+    upstream_version: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        parse_vllm_version(self._effective_upstream_version_str)
+
+    @property
+    def _effective_upstream_version_str(self) -> str:
+        return (
+            self.installed_version
+            if self.upstream_version is None
+            else self.upstream_version
+        )
+
+    @property
+    def parsed_upstream_version(self) -> Tuple[int, int, int]:
+        """Return the numeric ``(major, minor, patch)`` release tuple of the
+        effective upstream vLLM release (pre/dev tags are excluded; see
+        ``uses_forward_start_agreement`` for strict PEP 440 comparison).
+        """
+        return parse_vllm_version_tuple(self._effective_upstream_version_str)
+
+    @property
+    def uses_forward_start_agreement(self) -> bool:
+        """True for vLLM ``>= 0.13.0`` (upstream PR #30173) under strict PEP 440
+        ordering (``0.13.0.dev1 < 0.13.0``, ``0.13.0rc1 < 0.13.0``), where DP
+        ranks synchronize ``min(cudagraph_mode)`` and DP padding before layer-0.
+        """
+        return (
+            parse_vllm_version(self._effective_upstream_version_str)
+            >= _FORWARD_START_MIN_PEP440
+        )
 
     @property
     def profiling_data_root(self) -> str:
@@ -211,6 +274,7 @@ VLLM_VERSIONS = {
             label="v0.10.2",
             installed_version="0.10.2",
             variants={
+                "model_runner": "v1_only",
                 "dp_placement": "weighted_waiting",
                 "cudagraph_capture_sizes": "explicit_only",
                 "dp_finish_check": "every_32_steps",
@@ -250,14 +314,27 @@ VLLM_VERSIONS = {
                     ),
                     doc_path="docs/general/vllm-v0.10.2.md",
                 ),
+                KnownDeviation(
+                    component="simai_cc_backend",
+                    summary=(
+                        "Optional SimAI ns-3 CC backend covers single-node H800 "
+                        "uniform TP2/TP4/TP8 collectives only (PAT disabled) and "
+                        "has not been validated for end-to-end inference accuracy."
+                    ),
+                    doc_path="docs/cli/README.md",
+                ),
             ),
         ),
         VllmSimulatorSpec(
             label="v0.28.0",
             installed_version="0.28.0",
             variants={
+                "model_runner": "v2_for_supported_models",
+                "v2_row_rule": "no_prefilling_row",
+                "multi_token_full_attention": "upstream_cuda_backends",
                 "dp_placement": "inflight_floor",
                 "nixl_read_completion": "engine_step",
+                "nixl_submission": "pre_forward",
                 "cudagraph_capture_sizes": "token_grid",
                 "dp_finish_check": "every_32_steps",
             },
@@ -281,14 +358,43 @@ VLLM_VERSIONS = {
                     ),
                     doc_path="docs/general/vllm-v0.28.0.md",
                 ),
+                KnownDeviation(
+                    component="collective_sim_h800_calibration",
+                    summary=(
+                        "Cross-server H800 collective_sim h800_rail (16 channels) "
+                        "achieves 833/990 (84.14%, 157 misses) within 20% overall "
+                        "across v0.28.0 (216 rows) and step-5-preview (774 rows). "
+                        "Historical evaluation under the original split (matching "
+                        "h800_service.py at bf66ae09): Fit 500/573 (87.26%), "
+                        "Held-out 333/417 (79.86%), uneven EP32 ReduceScatter "
+                        "held-out median error 38.63%. Revised de-leaked diagnostic "
+                        "split is 588/402 (123/93 on v0.28.0, 465/309 on "
+                        "step-5-preview, 0 scenario overlap; h800_service.py not "
+                        "re-fitted). Further H800 calibration is paused by decision."
+                    ),
+                    doc_path="docs/general/vllm-v0.28.0.md",
+                ),
+                KnownDeviation(
+                    component="simai_cc_backend",
+                    summary=(
+                        "Optional SimAI ns-3 CC backend covers single-node H800 "
+                        "uniform TP2/TP4/TP8 collectives only (PAT disabled) and "
+                        "has not been validated for end-to-end inference accuracy."
+                    ),
+                    doc_path="docs/cli/README.md",
+                ),
             ),
         ),
         VllmSimulatorSpec(
             label="step-5-preview",
             installed_version="0.1.dev22912+g8224bb82f",
+            upstream_version="0.28.0",
             variants={
+                "model_runner": "v2_unless_unsupported",
+                "v2_row_rule": "allow_one_token_prompt_extension",
                 "dp_placement": "inflight_floor",
                 "nixl_read_completion": "engine_step",
+                "nixl_submission": "async_post_forward",
                 "cudagraph_capture_sizes": "token_grid_and_decode_widths",
                 "dp_finish_check": "first_step_then_every_16_steps",
             },
@@ -310,6 +416,31 @@ VLLM_VERSIONS = {
                         "while leaving other collectives unscaled (1.0x)."
                     ),
                     doc_path="docs/general/vllm-step-5-preview.md",
+                ),
+                KnownDeviation(
+                    component="collective_sim_h800_calibration",
+                    summary=(
+                        "Cross-server H800 collective_sim h800_rail (16 channels) "
+                        "achieves 833/990 (84.14%, 157 misses) within 20% overall "
+                        "across v0.28.0 (216 rows) and step-5-preview (774 rows). "
+                        "Historical evaluation under the original split (matching "
+                        "h800_service.py at bf66ae09): Fit 500/573 (87.26%), "
+                        "Held-out 333/417 (79.86%), uneven EP32 ReduceScatter "
+                        "held-out median error 38.63%. Revised de-leaked diagnostic "
+                        "split is 588/402 (123/93 on v0.28.0, 465/309 on "
+                        "step-5-preview, 0 scenario overlap; h800_service.py not "
+                        "re-fitted). Further H800 calibration is paused by decision."
+                    ),
+                    doc_path="docs/general/vllm-step-5-preview.md",
+                ),
+                KnownDeviation(
+                    component="simai_cc_backend",
+                    summary=(
+                        "Optional SimAI ns-3 CC backend covers single-node H800 "
+                        "uniform TP2/TP4/TP8 collectives only (PAT disabled) and "
+                        "has not been validated for end-to-end inference accuracy."
+                    ),
+                    doc_path="docs/cli/README.md",
                 ),
             ),
         ),
@@ -397,3 +528,74 @@ def setting_values(name: str) -> Tuple[Optional[str], ...]:
             if value not in values:
                 values.append(value)
     return tuple(values)
+
+
+@dataclass(frozen=True)
+class ModelRunner:
+    name: str
+    row_rule: str
+    mode_first: bool = False
+
+
+V1_REQUEST_PHASE_RUNNER = ModelRunner("V1", "request_phase")
+UPSTREAM_V2 = ModelRunner("V2", "no_prefilling_row")
+STEP_V2 = ModelRunner("V2", "allow_one_token_prompt_extension", mode_first=True)
+_V2_ARCHITECTURES = frozenset({
+    "DeepseekV2ForCausalLM", "DeepseekV4ForCausalLM", "GraniteMoeForCausalLM",
+    "InklingForCausalLM", "InklingForConditionalGeneration", "KimiK3ForConditionalGeneration",
+    "LongcatFlashNgramForCausalLM", "Qwen2MoeForCausalLM",
+})
+
+
+def _supported_runner(replica, method):
+    model = replica.model_config
+    architectures = _V2_ARCHITECTURES
+    if replica.device_config.gpu_platform == "rocm":
+        architectures = architectures - {"DeepseekV4ForCausalLM"}
+    supported = bool(architectures.intersection(model.architectures or ())) or (
+        not model.is_moe and not model.get_num_gdn_layers()
+    )
+    if (supported and method in (None, "eagle", "eagle3", "mtp")
+            and not (method == "eagle3" and replica.num_pipeline_stages > 1)):
+        return UPSTREAM_V2
+    return ModelRunner("V1", "query_length")
+
+
+_RUNNERS = {
+    "v1_only": lambda replica, method: ModelRunner("V1", "query_length"),
+    "v2_for_supported_models": _supported_runner,
+    "v2_unless_unsupported": lambda replica, method: (
+        ModelRunner("V1", "no_prefilling_row") if method == "medusa" else STEP_V2
+    ),
+}
+
+
+_V2_ROW_RULES = {
+    "no_prefilling_row": "no_prefilling_row",
+    "allow_one_token_prompt_extension": "allow_one_token_prompt_extension",
+}
+
+
+def resolve_model_runner(version_or_spec, replica):
+    vllm_spec = (
+        version_or_spec
+        if isinstance(version_or_spec, VllmSimulatorSpec)
+        else get_vllm_simulator_spec(version_or_spec)
+    )
+    rule = vllm_spec.variant("model_runner")
+    runner_factory = registered_variant("model_runner", rule, _RUNNERS)
+    if not vllm_spec.uses_forward_start_agreement:
+        return V1_REQUEST_PHASE_RUNNER
+    spec_cfg = getattr(replica, "speculative_decoding_config", None)
+    method = spec_cfg.method if spec_cfg and spec_cfg.enabled else None
+    # qwen3_moe_mtp is native on pre-0.13 lines. This mapping on >= 0.13
+    # engines chooses the target runner only; it does not validate a drafter.
+    if method in {"deepseek_mtp", "ernie_mtp", "qwen3_moe_mtp", "qwen3_next_mtp"}:
+        method = "mtp"
+    runner = runner_factory(replica, method)
+    if runner.name == "V2":
+        row_rule = registered_variant(
+            "v2_row_rule", vllm_spec.variant("v2_row_rule"), _V2_ROW_RULES
+        )
+        return ModelRunner("V2", row_rule, mode_first=runner.mode_first)
+    return runner

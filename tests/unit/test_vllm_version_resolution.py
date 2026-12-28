@@ -24,9 +24,15 @@ from frontier.config.kv_cache_transfer_config import AnalyticalKVCacheTransferCo
 from frontier.config.utils import dataclass_to_dict
 from frontier.config.vllm_versions import (
     DEFAULT_VLLM_VERSION,
+    FORWARD_START_MIN_VLLM_VERSION,
     VLLM_VERSIONS,
+    VllmSimulatorSpec,
+    get_vllm_simulator_spec,
+    parse_vllm_version,
+    parse_vllm_version_tuple,
     profiling_data_dir,
     registered_variant,
+    resolve_model_runner,
     setting_values,
 )
 from frontier.scheduler.replica_scheduler.vllm_dp_busy_loop import DP_FINISH_CHECKS
@@ -89,7 +95,8 @@ def test_version_table_declares_one_shape_for_every_version():
     # components that select their behavior by version today.
     assert {
         component for version in VLLM_VERSIONS.values() for component in version.variants
-    } == {"cudagraph_capture_sizes", "dp_finish_check", "dp_placement", "nixl_read_completion"}
+    } == {"cudagraph_capture_sizes", "dp_finish_check", "dp_placement", "nixl_read_completion",
+          "model_runner", "multi_token_full_attention", "nixl_submission", "v2_row_rule"}
     registries = {
         "cudagraph_capture_sizes": CAPTURE_SIZE_RULES,
         "dp_finish_check": DP_FINISH_CHECKS,
@@ -483,3 +490,151 @@ assert vv.resolve_setting("v0.28.0", "decode_cuda_graph_mode", vv.UNSET, active=
         env=env,
         check=True,
     )
+
+
+@pytest.mark.parametrize("raw,expected_tuple", [
+    ("0.10.2", (0, 10, 2)),
+    ("v0.10.2", (0, 10, 2)),
+    ("0.12.0", (0, 12, 0)),
+    ("0.13", (0, 13, 0)),
+    ("0.13.0", (0, 13, 0)),
+    ("v0.13.0rc1", (0, 13, 0)),
+    ("0.13.0.dev1", (0, 13, 0)),
+    ("0.24.0", (0, 24, 0)),
+    ("0.28.0+cu128", (0, 28, 0)),
+    ("0.1.dev22912+g8224bb82f", (0, 1, 0)),
+])
+def test_parse_vllm_version_tuple_valid_inputs(raw, expected_tuple):
+    assert parse_vllm_version_tuple(raw) == expected_tuple
+    assert parse_vllm_version(raw).epoch == 0
+
+
+@pytest.mark.parametrize("invalid", [
+    "",
+    "   ",
+    "step-5-preview",
+    "v",
+    "1",
+    "0.13.0.1",
+    "1!0.13.0",
+    "0.13foo",
+    None,
+])
+def test_parse_vllm_version_rejects_invalid_strings(invalid):
+    with pytest.raises(ValueError):
+        parse_vllm_version_tuple(invalid)
+
+
+@pytest.mark.parametrize("installed,upstream,expected_tuple,expected_agreement", [
+    ("0.10.2", None, (0, 10, 2), False),
+    ("0.12.0", None, (0, 12, 0), False),
+    ("0.13.0.dev1", None, (0, 13, 0), False),
+    ("0.13.0rc1", None, (0, 13, 0), False),
+    ("0.13.0", None, (0, 13, 0), True),
+    ("0.13", None, (0, 13, 0), True),
+    ("0.17.0", None, (0, 17, 0), True),
+    ("0.24.0", None, (0, 24, 0), True),
+    ("0.28.0", None, (0, 28, 0), True),
+    ("0.1.dev22912+g8224bb82f", "0.28.0", (0, 28, 0), True),
+    ("0.1.dev22912+g8224bb82f", None, (0, 1, 0), False),
+])
+def test_forward_start_version_cutoff_gate(installed, upstream, expected_tuple, expected_agreement):
+    from dataclasses import replace
+
+    assert FORWARD_START_MIN_VLLM_VERSION == (0, 13, 0)
+    base = get_vllm_simulator_spec("v0.10.2")
+    spec = replace(base, installed_version=installed, upstream_version=upstream)
+    assert spec.parsed_upstream_version == expected_tuple
+    assert spec.uses_forward_start_agreement is expected_agreement
+
+
+def test_builtin_specs_and_empty_upstream_version_fail_closed():
+    from dataclasses import replace
+
+    assert get_vllm_simulator_spec("v0.10.2").uses_forward_start_agreement is False
+    assert get_vllm_simulator_spec("v0.28.0").uses_forward_start_agreement is True
+    step_spec = get_vllm_simulator_spec("step-5-preview")
+    assert step_spec.installed_version == "0.1.dev22912+g8224bb82f"
+    assert step_spec.upstream_version == "0.28.0"
+    assert step_spec.parsed_upstream_version == (0, 28, 0)
+    assert step_spec.uses_forward_start_agreement is True
+
+    with pytest.raises(ValueError):
+        replace(step_spec, upstream_version="")
+    with pytest.raises(ValueError):
+        replace(step_spec, upstream_version="not-a-version")
+
+
+def test_resolve_model_runner_across_version_cutoff():
+    from dataclasses import replace
+
+    replica = ReplicaConfig(model_name=DENSE_MODEL)
+    base_old = get_vllm_simulator_spec("v0.10.2")
+    spec_012 = replace(base_old, installed_version="0.12.0", upstream_version=None)
+    spec_013 = replace(base_old, installed_version="0.13.0", upstream_version=None)
+    assert resolve_model_runner(spec_012, replica).row_rule == "request_phase"
+    runner_013 = resolve_model_runner(spec_013, replica)
+    assert (runner_013.name, runner_013.row_rule) == ("V1", "query_length")
+
+    # Unknown model_runner variant must fail closed even below 0.13.0.
+    bad_old = replace(base_old, variants={**base_old.variants, "model_runner": "bogus"})
+    with pytest.raises(ValueError, match="Unknown model_runner variant"):
+        resolve_model_runner(bad_old, replica)
+
+
+def test_pr81_new_variants_fail_closed_via_registered_variant(monkeypatch):
+    """P2-4: v2_row_rule and nixl_submission validate every declared version and fail closed on unknown keys."""
+    from dataclasses import replace
+
+    from frontier.scheduler.replica_scheduler.vllm_v1_nixl_reads import _NIXL_SUBMISSION_DEFERRED
+    from frontier.config.vllm_versions import _V2_ROW_RULES, registered_variant
+    from tests.unit.test_nixl_read_completion import _batch, _lane, _read
+
+    for version in ("v0.28.0", "step-5-preview"):
+        spec = get_vllm_simulator_spec(version)
+        assert registered_variant("v2_row_rule", spec.variant("v2_row_rule"), _V2_ROW_RULES) in _V2_ROW_RULES
+        assert registered_variant("nixl_submission", spec.variant("nixl_submission"), _NIXL_SUBMISSION_DEFERRED) in (False, True)
+
+    v2_replica = ReplicaConfig(model_name="deepseek-ai/DeepSeek-V4-Flash")
+    bad_v2 = replace(
+        get_vllm_simulator_spec("v0.28.0"),
+        variants={**get_vllm_simulator_spec("v0.28.0").variants, "v2_row_rule": "bogus_rule"},
+    )
+    with pytest.raises(ValueError, match="Unknown v2_row_rule variant"):
+        resolve_model_runner(bad_v2, v2_replica)
+
+    monkeypatch.setattr(global_vars, "KV_CONNECTOR", "nixl")
+    bad_nixl = replace(
+        get_vllm_simulator_spec("step-5-preview"),
+        variants={**get_vllm_simulator_spec("step-5-preview").variants, "nixl_submission": "bogus_sub"},
+    )
+    lane = _lane(depth=2)
+    lane._vllm_spec = bad_nixl
+    batch = _batch(1)
+    lane.register_nixl_read(_read(1, 1.0))
+    lane._issue_connector_outputs([batch], 0.1, zero_output=False)
+    with pytest.raises(ValueError, match="Unknown nixl_submission variant"):
+        lane.on_connector_forward(batch, 0.1, 0.005)
+
+
+def test_h800_collective_calibration_and_simai_known_deviations_registered() -> None:
+    from pathlib import Path
+
+    from frontier.config.vllm_versions import VLLM_SPECS
+
+    repo_root = Path(__file__).resolve().parents[2]
+    for label in ("v0.28.0", "step-5-preview"):
+        by_component = {d.component: d for d in VLLM_SPECS[label].known_deviations}
+        assert "collective_sim_h800_calibration" in by_component
+        h800 = by_component["collective_sim_h800_calibration"]
+        for token in ("833/990", "84.14%", "500/573", "333/417", "38.63%", "588/402"):
+            assert token in h800.summary
+        assert h800.doc_path == f"docs/general/vllm-{label}.md"
+        assert (repo_root / h800.doc_path).is_file()
+
+    for label, spec in VLLM_SPECS.items():
+        by_component = {d.component: d for d in spec.known_deviations}
+        assert "simai_cc_backend" in by_component, f"{label} missing simai_cc_backend deviation"
+        simai = by_component["simai_cc_backend"]
+        assert simai.doc_path == "docs/cli/README.md"
+        assert (repo_root / simai.doc_path).is_file()

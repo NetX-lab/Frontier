@@ -41,7 +41,7 @@ class CurveCoveragePredictor(SklearnMoEExecutionTimePredictor):
         self._cluster_type = role
         self._model_manager = manager
         self._config = config
-        self.requires_forward_start_agreement = True
+        self.uses_step5_role_measurement_families = True
         path = resolve_measurement_input_paths(config, self._event_measurement_type_for_replica(),
             device=replica.device, model=MODEL, network_device=replica.network_device, cluster_type=role)
         self._two_stream_eager_pricing = uses_two_stream_eager_pricing(

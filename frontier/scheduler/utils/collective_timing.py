@@ -1,8 +1,15 @@
 """Pure timing and request-selection helpers for collective completion handlers."""
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
+from types import FunctionType
 from typing import Any, Iterable
+
+from frontier.entities.stage_execution_time import StageExecutionTime
+
+
+_STAGE_ATTENTION_TIMINGS_ATTR = "_stage_attention_layer_timings_by_stage"
 
 
 @dataclass(frozen=True)
@@ -154,4 +161,287 @@ def prepare_decode_final_timing(
         total_time=(
             final_residual_time + pipeline_time + cpu_overhead + forward_launch_stall_time + draft_proposer_time
         ),
+    )
+
+
+_RETENTION_CHECKED_METHODS = (
+    "predict_stage_execution_time",
+    "predict_stage_attention_layer_execution_time",
+    "assemble_stage_attention_execution_time",
+    "terminal_stage_attention_execution_time",
+)
+_RETENTION_DISALLOWED_INSTANCE_ATTRS = (
+    *_RETENTION_CHECKED_METHODS,
+    "supports_retained_stage_attention",
+)
+_RETENTION_DISALLOWED_SUBCLASS_ATTRS = (
+    *_RETENTION_DISALLOWED_INSTANCE_ATTRS,
+    "__getattribute__",
+    "__getattr__",
+)
+
+
+def _can_retain_stage_attention(predictor: Any, batch: Any) -> bool:
+    """Return whether ``predictor`` holds an unmodified canonical stage-attention contract.
+
+    Batches carrying ``spec_decode_metadata`` bypass retention so stage-owned
+    MTP replay allocates the exact baseline sequence of synthetic ``Batch`` IDs
+    and ``[OP-TRACE][SPEC_DECODE]`` records. Predictors participate only when
+    their class MRO and active bound methods match the exact import-time
+    ``(owner_cls, method_name) -> (function, code, defaults, closure)`` snapshot
+    recorded on ``BaseExecutionTimePredictor``, keeping ``unittest.mock.Mock``
+    instances, ``functools.wraps`` wrappers, cross-class canonical method swaps,
+    instance- or class-level monkey-patches, and custom subclasses on the
+    original ``predict_stage_execution_time`` path.
+    """
+
+    if getattr(batch, "spec_decode_metadata", None) is not None:
+        return False
+    if isinstance(predictor, type):
+        return False
+    mro = type(predictor).__mro__
+    snapshots = None
+    for cls in mro:
+        if "_CANONICAL_RETENTION_CLASS_SNAPSHOTS" in cls.__dict__:
+            snapshots = cls.__dict__["_CANONICAL_RETENTION_CLASS_SNAPSHOTS"]
+            break
+    if not isinstance(snapshots, Mapping):
+        return False
+    owner_index = -1
+    owner_cls = None
+    for idx, cls in enumerate(mro):
+        if cls in snapshots:
+            owner_index = idx
+            owner_cls = cls
+            break
+    if owner_cls is None:
+        return False
+    for above_cls in mro[:owner_index]:
+        above_dict = above_cls.__dict__
+        if any(attr in above_dict for attr in _RETENTION_DISALLOWED_SUBCLASS_ATTRS):
+            return False
+    snap = snapshots[owner_cls]
+    if owner_cls.__mro__ != snap["mro_tail"]:
+        return False
+    for checked_cls in snap["owner_chain"]:
+        checked_snap = snapshots.get(checked_cls)
+        if checked_snap is None:
+            return False
+        checked_dict = checked_cls.__dict__
+        for attr, expected_present, expected_raw in checked_snap["own_dict"]:
+            if (attr in checked_dict) != expected_present:
+                return False
+            if expected_present and checked_dict[attr] is not expected_raw:
+                return False
+    try:
+        predictor_dict = object.__getattribute__(predictor, "__dict__")
+    except AttributeError:
+        predictor_dict = None
+    if isinstance(predictor_dict, dict) and any(
+        attr in predictor_dict for attr in _RETENTION_DISALLOWED_INSTANCE_ATTRS
+    ):
+        return False
+    if getattr(predictor, "supports_retained_stage_attention", False) is not True:
+        return False
+    for (
+        name,
+        expected_fn,
+        expected_code,
+        expected_defaults,
+        expected_kwdefaults,
+        expected_closure,
+    ) in snap["resolved_methods"]:
+        if (
+            not isinstance(expected_fn, FunctionType)
+            or expected_fn.__code__ is not expected_code
+            or expected_fn.__defaults__ != expected_defaults
+            or expected_fn.__kwdefaults__ != expected_kwdefaults
+            or expected_fn.__closure__ != expected_closure
+        ):
+            return False
+        bound = getattr(predictor, name, None)
+        if (
+            getattr(bound, "__self__", None) is not predictor
+            or getattr(bound, "__func__", None) is not expected_fn
+        ):
+            return False
+    return True
+
+
+def _invoke_stage_execution_time_fallback(
+    predictor: Any,
+    batch: Any,
+    stage_id: int,
+    cluster_type: Any,
+    *,
+    num_layers: int,
+    layer_id: int,
+    cluster_type_as_keyword: bool,
+) -> Any:
+    if cluster_type_as_keyword:
+        return predictor.predict_stage_execution_time(
+            batch,
+            stage_id,
+            cluster_type=cluster_type,
+            num_layers=num_layers,
+            layer_id=layer_id,
+            include_ffn=False,
+        )
+    return predictor.predict_stage_execution_time(
+        batch,
+        stage_id,
+        cluster_type,
+        num_layers=num_layers,
+        layer_id=layer_id,
+        include_ffn=False,
+    )
+
+
+def clear_stage_attention_timings(batch: Any, stage_id: int) -> None:
+    """Drop any retained per-layer attention timings for ``stage_id`` on ``batch``."""
+
+    by_stage = getattr(batch, _STAGE_ATTENTION_TIMINGS_ATTR, None)
+    if isinstance(by_stage, dict):
+        by_stage.pop(stage_id, None)
+
+
+def predict_and_record_stage_attention_layer(
+    predictor: Any,
+    batch: Any,
+    stage_id: int,
+    cluster_type: Any,
+    *,
+    layer_id: int,
+    stage_layer_start: int,
+    stage_num_layers: int,
+    cluster_type_as_keyword: bool = False,
+) -> Any:
+    """Predict one layer's attention scope and retain it when supported."""
+
+    if not _can_retain_stage_attention(predictor, batch):
+        clear_stage_attention_timings(batch, stage_id)
+        return _invoke_stage_execution_time_fallback(
+            predictor,
+            batch,
+            stage_id,
+            cluster_type,
+            num_layers=1,
+            layer_id=layer_id,
+            cluster_type_as_keyword=cluster_type_as_keyword,
+        )
+
+    execution_time = predictor.predict_stage_attention_layer_execution_time(
+        batch,
+        stage_id,
+        cluster_type,
+        layer_id=layer_id,
+        stage_layer_start=stage_layer_start,
+        stage_num_layers=stage_num_layers,
+    )
+
+    by_stage = getattr(batch, _STAGE_ATTENTION_TIMINGS_ATTR, None)
+    if not isinstance(by_stage, dict):
+        by_stage = {}
+        setattr(batch, _STAGE_ATTENTION_TIMINGS_ATTR, by_stage)
+    if layer_id == stage_layer_start or not isinstance(by_stage.get(stage_id), dict):
+        stage_map = {}
+        by_stage[stage_id] = stage_map
+    else:
+        stage_map = by_stage[stage_id]
+    stage_map[layer_id] = execution_time
+    return execution_time
+
+
+def pop_stage_attention_timings(
+    batch: Any,
+    stage_id: int,
+    *,
+    stage_layer_start: int,
+    stage_num_layers: int,
+) -> list[StageExecutionTime] | None:
+    """Pop retained single-layer attention timings when the full stage was recorded."""
+
+    by_stage = getattr(batch, _STAGE_ATTENTION_TIMINGS_ATTR, None)
+    if not isinstance(by_stage, dict):
+        return None
+    stage_map = by_stage.pop(stage_id, None)
+    if not by_stage:
+        try:
+            delattr(batch, _STAGE_ATTENTION_TIMINGS_ATTR)
+        except AttributeError:
+            pass
+    if not isinstance(stage_map, dict) or len(stage_map) != stage_num_layers:
+        return None
+    ordered: list[StageExecutionTime] = []
+    for offset in range(stage_num_layers):
+        entry = stage_map.get(stage_layer_start + offset)
+        if not isinstance(entry, StageExecutionTime) or entry.num_layers != 1:
+            return None
+        ordered.append(entry)
+    return ordered
+
+
+def resolve_terminal_stage_attention_timing(
+    predictor: Any,
+    batch: Any,
+    stage_id: int,
+    cluster_type: Any,
+    *,
+    stage_layer_start: int,
+    stage_num_layers: int,
+    retained_layers: list[StageExecutionTime] | None,
+    cluster_type_as_keyword: bool = False,
+) -> Any:
+    """Resolve the terminal single-layer completion view without re-predicting layers."""
+
+    if retained_layers is not None and _can_retain_stage_attention(predictor, batch):
+        return predictor.terminal_stage_attention_execution_time(
+            batch,
+            stage_id,
+            cluster_type,
+            stage_layer_start=stage_layer_start,
+            stage_num_layers=stage_num_layers,
+            layer_stages=retained_layers,
+        )
+    return _invoke_stage_execution_time_fallback(
+        predictor,
+        batch,
+        stage_id,
+        cluster_type,
+        num_layers=1,
+        layer_id=stage_layer_start + stage_num_layers - 1,
+        cluster_type_as_keyword=cluster_type_as_keyword,
+    )
+
+
+def resolve_full_stage_attention_timing(
+    predictor: Any,
+    batch: Any,
+    stage_id: int,
+    cluster_type: Any,
+    *,
+    stage_layer_start: int,
+    stage_num_layers: int,
+    retained_layers: list[StageExecutionTime] | None,
+    cluster_type_as_keyword: bool = False,
+) -> Any:
+    """Assemble full-stage attention timing from retained layers or fall back cleanly."""
+
+    if retained_layers is not None and _can_retain_stage_attention(predictor, batch):
+        return predictor.assemble_stage_attention_execution_time(
+            batch,
+            stage_id,
+            cluster_type,
+            stage_layer_start=stage_layer_start,
+            stage_num_layers=stage_num_layers,
+            layer_stages=retained_layers,
+        )
+    return _invoke_stage_execution_time_fallback(
+        predictor,
+        batch,
+        stage_id,
+        cluster_type,
+        num_layers=stage_num_layers,
+        layer_id=stage_layer_start,
+        cluster_type_as_keyword=cluster_type_as_keyword,
     )

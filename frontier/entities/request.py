@@ -1,6 +1,7 @@
-from dataclasses import dataclass
-from typing import NamedTuple, Tuple, Dict, List, Optional, Sequence
 from collections import defaultdict
+from dataclasses import dataclass
+from functools import cached_property
+from typing import NamedTuple, Tuple, Dict, List, Optional, Sequence
 
 from frontier.entities.base_entity import BaseEntity
 from frontier.logger import init_logger
@@ -23,6 +24,29 @@ class PreemptedStep(NamedTuple):
     # Output tokens the step appends when its output arrives.
     num_sampled_tokens: int
     recompute: bool
+
+
+def _false() -> bool:
+    return False
+
+
+class _LazyAttr:
+    """Materialize a per-instance mutable container on first attribute read."""
+
+    __slots__ = ("_factory", "_args", "_name")
+
+    def __init__(self, factory, *args):
+        self._factory, self._args, self._name = factory, args, ""
+
+    def __set_name__(self, owner, name: str) -> None:
+        self._name = name
+
+    def __get__(self, instance, owner=None):
+        if instance is None:
+            return self
+        value = self._factory(*self._args)
+        instance.__dict__[self._name] = value
+        return value
 
 
 # a decorator which checks if the request has been scheduled
@@ -60,6 +84,68 @@ def validate_inter_cluster_transfer_request_cohort(
 
 
 class Request(BaseEntity):
+    # Immutable initial defaults live on the class until mutated on an instance.
+    _thinking_depth = 1
+    _tool_call_latency = 0.001
+    _current_thinking_round_index = _num_processed_tokens = _priority = 0
+    _block_hash_ids = _session_id = _cohort = _latest_iteration_round_class = None
+    _num_prefill_tokens_cached = _completed_at = _prefill_completed_at = 0
+    _latest_stage_scheduled_at = _latest_stage_completed_at = 0
+    _latest_iteration_scheduled_at = _latest_iteration_completed_at = 0
+    _latest_iteration_scheduling_delay = 0
+    _scheduled = _preempted = _completed = _is_prefill_complete = False
+    _num_recomputed_tokens = _preempted_step = None
+    _num_restarts = _runtime_epoch = _execution_epoch = 0
+    _current_decode_token_index = 1
+    _completed_layer_count = _num_handoff_emitted_decode_tokens = 0
+    _af_roundtrip_inflight = _metrics_recorded = _end_metrics_recorded = False
+    _kv_cache_transfer_time = _decode_ffn_residence_time = 0.0
+    _kv_cache_transfer_start_time = _kv_cache_transfer_end_time = _decode_ffn_enter_time = None
+    _m2n_transfer_time_attn_to_ffn = _m2n_transfer_time_ffn_to_attn = 0.0
+    _first_decode_token_completed_at = _decode_first_token_completed_at = 0.0
+    _spec_decode_enabled = _spec_method_uses_lookahead_slots = False
+    _spec_method = None
+    _spec_num_speculative_tokens = _spec_next_planned_draft_tokens = 0
+    _spec_current_verify_tokens = _spec_last_committed_tokens = 1
+    _spec_total_iterations = _spec_total_accepted_drafts = 0
+    _spec_total_rejected_drafts = _spec_total_committed_tokens = 0
+    _spec_post_first_service_delay = 0.0
+    _thinking_home_cluster_type = _thinking_home_replica_id = _thinking_home_replica_local_id = None
+    _pending_thinking_requeue = False
+    _thinking_tool_wait_started_at = None
+    _thinking_time_total = _tool_call_time_total = 0.0
+    _completed_thinking_rounds = 0
+
+    @cached_property
+    def _thinking_round_plans(self) -> Tuple[RequestRoundPlan, ...]:
+        return (
+            RequestRoundPlan(
+                self._user_facing_num_prefill_tokens,
+                self._user_facing_num_decode_tokens,
+            ),
+        )
+
+    # Per-cluster lifecycle and preemption containers materialize on first access.
+    _cluster_arrival_times = _LazyAttr(defaultdict, list)
+    _scheduled_at = _LazyAttr(defaultdict, list)
+    _execution_time = _LazyAttr(defaultdict, list)
+    _model_execution_time = _LazyAttr(defaultdict, list)
+    _scheduling_delay = _LazyAttr(defaultdict, list)
+    _preempted_time = _LazyAttr(defaultdict, list)
+    _preemption_count = _LazyAttr(defaultdict, int)
+    _tokens_at_preemption = _LazyAttr(defaultdict, list)
+    _cluster_waiting_time = _LazyAttr(defaultdict, float)
+    _queue_entry_time = _LazyAttr(defaultdict, float)
+    _is_waiting = _LazyAttr(defaultdict, _false)
+    _queue_entry_round_class = _LazyAttr(dict)
+    _queue_entry_round_number = _LazyAttr(dict)
+    _round_class_waiting_time = _LazyAttr(defaultdict, float)
+    _round_class_service_time = _LazyAttr(defaultdict, float)
+    _round_class_cluster_waiting_time = _LazyAttr(defaultdict, float)
+    _round_class_cluster_service_time = _LazyAttr(defaultdict, float)
+    _round_number_cluster_waiting_time = _LazyAttr(defaultdict, float)
+    _round_class_preemption_count = _LazyAttr(defaultdict, int)
+
     def __init__(
         self,
         arrived_at: float,
@@ -74,151 +160,43 @@ class Request(BaseEntity):
         tool_call_latency: float = 0.001,
         thinking_round_plans: Optional[Sequence[RequestRoundPlan]] = None,
     ):
-        resolved_round_plans = self._resolve_thinking_round_plans(
-            num_prefill_tokens=num_prefill_tokens,
-            num_decode_tokens=num_decode_tokens,
-            thinking_depth=thinking_depth,
-            thinking_round_plans=thinking_round_plans,
-        )
+        if thinking_round_plans is None and thinking_depth == 1:
+            self._user_facing_num_prefill_tokens = num_prefill_tokens
+            self._user_facing_num_decode_tokens = num_decode_tokens
+            self._num_prefill_tokens = num_prefill_tokens
+            self._prefill_compute_target = num_prefill_tokens
+            self._num_decode_tokens = num_decode_tokens
+        else:
+            resolved_round_plans = self._resolve_thinking_round_plans(
+                num_prefill_tokens=num_prefill_tokens,
+                num_decode_tokens=num_decode_tokens,
+                thinking_depth=thinking_depth,
+                thinking_round_plans=thinking_round_plans,
+            )
+            if thinking_depth != 1:
+                self._thinking_depth = thinking_depth
+            self._thinking_round_plans = tuple(resolved_round_plans)
+            self._user_facing_num_prefill_tokens = resolved_round_plans[-1].num_prefill_tokens
+            self._user_facing_num_decode_tokens = resolved_round_plans[-1].num_decode_tokens
+            first_prefill = resolved_round_plans[0].num_prefill_tokens
+            self._num_prefill_tokens = first_prefill
+            self._prefill_compute_target = first_prefill
+            self._num_decode_tokens = resolved_round_plans[0].num_decode_tokens
         self._id = Request.generate_id()
         self._arrived_at = arrived_at
-        self._thinking_depth = thinking_depth
-        self._tool_call_latency = tool_call_latency
-        self._thinking_round_plans = tuple(resolved_round_plans)
-        self._current_thinking_round_index = 0
-        self._user_facing_num_prefill_tokens = resolved_round_plans[-1].num_prefill_tokens
-        self._user_facing_num_decode_tokens = resolved_round_plans[-1].num_decode_tokens
-        self._num_prefill_tokens = resolved_round_plans[0].num_prefill_tokens
-        self._prefill_compute_target = self._num_prefill_tokens
-        self._num_decode_tokens = resolved_round_plans[0].num_decode_tokens
-        self._num_processed_tokens = num_processed_tokens
-        self._priority = priority  # Lower value = higher priority (matches vLLM v1)
-        self._block_hash_ids = (
-            list(block_hash_ids) if block_hash_ids is not None else None
-        )
-        self._session_id = session_id
-        self._cohort = cohort
-        self._num_prefill_tokens_cached = 0
 
-        # Multi-round scheduling support for pingpong-pipeline mode
-        # Each cluster can have multiple scheduling rounds (for different layers)
-        self._cluster_arrival_times: Dict[ClusterType, List[float]] = defaultdict(list)
-        self._scheduled_at: Dict[ClusterType, List[float]] = defaultdict(list)
-        self._execution_time: Dict[ClusterType, List[float]] = defaultdict(list)
-        self._model_execution_time: Dict[ClusterType, List[float]] = defaultdict(list)
-        self._scheduling_delay: Dict[ClusterType, List[float]] = defaultdict(list)
-        self._preempted_time: Dict[ClusterType, List[float]] = defaultdict(list)
-
-        # Preemption tracking attributes
-        # Track how many times this request has been preempted in each cluster type
-        self._preemption_count: Dict[ClusterType, int] = defaultdict(int)
-
-        # Track the number of tokens completed (num_processed_tokens) at each preemption event
-        # Only tracked for DECODE clusters (DECODE, DECODE_ATTN)
-        # Each list contains the token count at each preemption event in chronological order
-        self._tokens_at_preemption: Dict[ClusterType, List[int]] = defaultdict(list)
-
-        # Per-cluster waiting time tracking for preemption analysis
-        # Tracks cumulative time spent waiting in each cluster's queue
-        self._cluster_waiting_time: Dict[ClusterType, float] = defaultdict(float)
-        # Records the time when request entered the waiting queue (for current waiting period)
-        self._queue_entry_time: Dict[ClusterType, float] = defaultdict(float)
-        # Tracks whether request is currently waiting in each cluster's queue
-        self._is_waiting: Dict[ClusterType, bool] = defaultdict(lambda: False)
-        # Minimal round-class ledger for use case3 observability
-        self._queue_entry_round_class: Dict[ClusterType, str] = {}
-        self._queue_entry_round_number: Dict[ClusterType, int] = {}
-        self._round_class_waiting_time: Dict[str, float] = defaultdict(float)
-        self._round_class_service_time: Dict[str, float] = defaultdict(float)
-        self._round_class_cluster_waiting_time: Dict[Tuple[str, ClusterType], float] = (
-            defaultdict(float)
-        )
-        self._round_class_cluster_service_time: Dict[Tuple[str, ClusterType], float] = (
-            defaultdict(float)
-        )
-        self._round_number_cluster_waiting_time: Dict[
-            Tuple[int, ClusterType], float
-        ] = defaultdict(float)
-        self._round_class_preemption_count: Dict[str, int] = defaultdict(int)
-
-        self._completed_at = 0
-        self._prefill_completed_at = 0
-        self._latest_stage_scheduled_at = 0
-        self._latest_stage_completed_at = 0
-        self._latest_iteration_scheduled_at = 0
-        self._latest_iteration_completed_at = 0
-        self._latest_iteration_scheduling_delay = 0
-        self._latest_iteration_round_class: Optional[str] = None
-
-        self._scheduled = False
-        self._preempted = False
-        # Recompute cursor for retained tokens; None when no recompute is pending.
-        self._num_recomputed_tokens: Optional[int] = None
-        self._preempted_step: Optional[PreemptedStep] = None
-        self._completed = False
-        self._is_prefill_complete = False
-
-        self._num_restarts = 0
-        self._runtime_epoch = 0
-        # Monotonic execution epoch for stale-event detection. This advances
-        # whenever the request re-enters any waiting queue, which covers initial
-        # arrival, cross-cluster handoff, preemption recovery, and thinking-mode
-        # requeue within the same round.
-        self._execution_epoch = 0
-
-        # Decode-attn cluster ping-pong pipeline state tracking
-        self._current_decode_token_index = 1  # Start from 1 (token 0 generated by prefill)
-        self._completed_layer_count = 0  # Number of layers completed for current decode token
-        self._af_roundtrip_inflight = False  # True from A->F transfer start until F->A transfer end
-
-        # Transfer time tracking for disaggregated architectures
-        self._kv_cache_transfer_time: float = 0.0  # Total KV cache transfer time
-        self._kv_cache_transfer_start_time: Optional[float] = None
-        self._kv_cache_transfer_end_time: Optional[float] = None
-        self._m2n_transfer_time_attn_to_ffn: float = 0.0  # Total A→F transfer time
-        self._m2n_transfer_time_ffn_to_attn: float = 0.0  # Total F→A transfer time
-
-        # First decode token tracking for TTFT metric
-        self._first_decode_token_completed_at: float = 0.0
-        # First token generated by decode process (second token in full forward).
-        self._decode_first_token_completed_at: float = 0.0
-        # In PD+AF mode, the prefill-to-decode handoff already exposes the first
-        # output token while request-level processed-token accounting remains
-        # anchored at the prompt length.  Keep this observation separate from
-        # processed tokens so the decode scheduler executes exactly N-1 real
-        # decode stacks for N output tokens.
-        self._num_handoff_emitted_decode_tokens: int = 0
-
-        # Request-level DECODE_FFN residence timing (A→F arrival to F→A departure)
-        self._decode_ffn_enter_time: Optional[float] = None
-        self._decode_ffn_residence_time: float = 0.0
-
-        # Metrics recording flags to prevent duplicate recording in disaggregated mode
-        self._metrics_recorded: bool = False  # For arrival metrics (histogram)
-        self._end_metrics_recorded: bool = False  # For completion metrics (time distributions)
-
-        # Speculative decoding runtime state (Phase 1).
-        self._spec_decode_enabled: bool = False
-        self._spec_method: Optional[str] = None
-        self._spec_method_uses_lookahead_slots: bool = False
-        self._spec_num_speculative_tokens: int = 0
-        self._spec_next_planned_draft_tokens: int = 0
-        self._spec_current_verify_tokens: int = 1
-        self._spec_last_committed_tokens: int = 1
-        self._spec_total_iterations: int = 0
-        self._spec_total_accepted_drafts: int = 0
-        self._spec_total_rejected_drafts: int = 0
-        self._spec_total_committed_tokens: int = 0
-        self._spec_post_first_service_delay: float = 0.0
-
-        self._thinking_home_cluster_type: Optional[ClusterType] = None
-        self._thinking_home_replica_id: Optional[int] = None
-        self._thinking_home_replica_local_id: Optional[int] = None
-        self._pending_thinking_requeue: bool = False
-        self._thinking_tool_wait_started_at: Optional[float] = None
-        self._thinking_time_total: float = 0.0
-        self._tool_call_time_total: float = 0.0
-        self._completed_thinking_rounds: int = 0
+        if num_processed_tokens:
+            self._num_processed_tokens = num_processed_tokens
+        if priority:
+            self._priority = priority
+        if block_hash_ids is not None:
+            self._block_hash_ids = list(block_hash_ids)
+        if session_id is not None:
+            self._session_id = session_id
+        if cohort is not None:
+            self._cohort = cohort
+        if tool_call_latency != 0.001:
+            self._tool_call_latency = tool_call_latency
 
     @staticmethod
     def _resolve_thinking_round_plans(

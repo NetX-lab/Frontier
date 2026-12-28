@@ -159,3 +159,16 @@ def test_dsa_frozen_fails_fast_in_dummy_mode(monkeypatch: pytest.MonkeyPatch) ->
             layer_id=0,
             cluster_type=ClusterType.MONOLITHIC,
         )
+
+
+def test_dense_attention_skips_trace_payload_when_info_disabled(monkeypatch, caplog):
+    predictor = _build_predictor(monkeypatch)
+    batch = _build_batch(num_prefill_tokens=5, num_decode_tokens=4)
+    with caplog.at_level(logging.INFO, logger="frontier"):
+        expected = predictor.predict_attention_layer_time(batch, 0, ClusterType.MONOLITHIC)
+
+    # Request lengths are used only for the trace. Work counts live on the batch.
+    batch.requests = [object() for _ in batch.requests]
+    with caplog.at_level(logging.WARNING, logger="frontier"):
+        actual = predictor.predict_attention_layer_time(batch, 0, ClusterType.MONOLITHIC)
+    assert actual == expected

@@ -639,3 +639,26 @@ def test_each_best_fit_logs_its_terms_and_conditioning(tmp_path, caplog, monkeyp
     for line in messages:
         assert "fixed_time=1.0" in line
         assert float(line.split("conditioning=")[1]) == pytest.approx(expected)
+
+
+def test_single_row_forest_ratio_matches_batch_prediction():
+    rng = np.random.default_rng(11)
+    names = ["work_0", "work_1", "extra_0"]
+    work_0 = rng.integers(1, 32, size=40).astype(float)
+    work_1 = rng.integers(0, 64, size=40).astype(float)
+    extra_0 = rng.uniform(0.0, 1.0, size=40)
+    train_df = pd.DataFrame({"work_0": work_0, "work_1": work_1, "extra_0": extra_0})
+    measured = (0.5 + 0.05 * work_0 + 0.02 * work_1) * (0.85 + 0.3 * extra_0)
+    calls = {"smallest": np.array([1.0, 0.0])}
+    model = PerUnitTimeRegressor.from_work_counts(
+        train_df,
+        measured,
+        calls,
+        lambda x, y: RandomForestRegressor(n_estimators=50, random_state=0).fit(x, y),
+        "op",
+        ratio_only_columns=1,
+    )
+    queries = pd.DataFrame([[9.5, 13.25, 0.5], [128.0, 256.0, 0.75]], columns=names)
+    expected = model.predict(queries)
+    for index, value in enumerate(expected):
+        assert model.predict(queries.iloc[[index]])[0] == value

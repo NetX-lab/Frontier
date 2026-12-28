@@ -13,7 +13,6 @@ import v4_replay_census as replay
 import v4_runtime_census as native
 from frontier.types import ClusterType
 from test_dsv4_dp_sync import decode_lane, dummy_lane, prefill_lane, native_graphs, policy, lane_scheduler
-from frontier.scheduler.utils.dp_dummy_forward import _synchronize_dp_descriptors
 
 SCRIPT_ROOT = Path(__file__).resolve().parents[1] / "integration/dsv4_operator_costs"
 FIXTURE_ROOT = Path(__file__).resolve().parents[1] / "fixtures/vllm_versions/v0.28.0/dsv4_operator_costs"
@@ -173,7 +172,9 @@ def test_observer_snapshots_final_descriptor_and_records_end_once(tmp_path, nati
             formed = {"formed_s": .5, "formation_index": 0, "queued_ahead_at_formation": 0,
                       "request_ids": [request.id for request in batch.requests]}
             record._formed[record._key(ClusterType.DECODE, batch)] = formed
-            dp_dummy_forward._synchronize_dp_descriptors(scheduler, 0, {0: batch, 1: dummy})
+            batch._first_layer_pricing_deferred = True
+            with patch.object(dp_dummy_forward, "_price_dp_rendezvous"):
+                dp_dummy_forward.resolve_first_layer_inputs(scheduler, 0, 0, 0, {"batches": {0: batch, 1: dummy}, "provisional_cohort_id": 0})
             stage = BatchStage(batch.id, 0, 0, .01, .01, batch.requests, batch.num_tokens,
                                batch.request_is_decoding, ClusterType.DECODE)
             stage.on_schedule(1.)

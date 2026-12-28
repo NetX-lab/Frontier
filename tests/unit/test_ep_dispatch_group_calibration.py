@@ -13,6 +13,7 @@ from tests.unit.test_ep_dispatch_group import BINARY
 ROOT = Path(__file__).resolve().parents[2]
 CALL = 'moe_dispatch_all_gatherv'
 GROUP = 'predict_allgather_group'
+RANKED = 'predict_ranked_collective'
 SHAPE = dict(columns='4096/6/6', dtypes='bfloat16;float32;int64')
 
 
@@ -34,15 +35,16 @@ def test_shipped_h800_dispatches_price_physical_rows_and_keep_the_holdout_note()
         row = selected[i]
         assert (row.method, row.arguments['tensor_bytes'], row.note) == (GROUP, (12288, 32, 32), tool.SINGLE_ACTIVE_ROW)
     assert selected[21].method == GROUP and selected[21].arguments['tensor_bytes'] == (393216, 1024, 1024)
-    assert selected[10].method == 'predict_allgather'
-    assert selected[10].note == '; '.join((tool.SINGLE_ACTIVE_ROW, tool.UNEQUAL_EP_ROW))
+    assert selected[10].method == RANKED and selected[10].note == tool.SINGLE_ACTIVE_ROW
+    assert selected[10].arguments['rank_tensor_bytes'] == ((1572864, 4096, 4096),) * 8 + ((12288, 32, 32),) * 24
 
 
 def test_shipped_h200_equal_and_unequal_dispatches():
     equal, unequal = calls('h200', (6, 12)).values()
-    assert equal.method == GROUP and equal.arguments['tensor_bytes'] == (16384, 48, 96)
-    assert unequal.method == 'predict_allgather' and unequal.arguments['data_size_bytes'] == 6346752
-    assert unequal.note == tool.UNEQUAL_EP_ROW
+    assert equal.method == unequal.method == RANKED
+    assert equal.arguments['cuda_graph'] and not unequal.arguments['cuda_graph']
+    assert equal.arguments['rank_tensor_bytes'] == ((16384, 48, 96),) * 16
+    assert unequal.arguments['rank_tensor_bytes'] == ((6291456, 18432, 36864),) * 8 + ((8192, 24, 48),) * 8
 
 
 def clean_row(**changes):
@@ -95,7 +97,7 @@ def test_inconsistent_shape_names_the_table_and_physical_line(tmp_path, mutation
 @pytest.mark.parametrize('call', ['moe_dispatch_packed_all_gatherv', 'moe_dispatch_hidden_all_gatherv'])
 def test_controls_keep_the_existing_scalar_call(call):
     row = clean_row(call=call)
-    mapped = tool.map_row(2, row, {}, tool.DispatchShapeSource(Path('typed.csv'), ''))
+    mapped = tool.map_row(2, row, {}, tool.DispatchShapeSource(Path('h200_dgx/typed.csv'), ''))
     assert mapped.method == 'predict_allgather' and mapped.arguments['data_size_bytes'] == 8264
 
 
@@ -116,14 +118,16 @@ def test_rows_report_the_same_profile_after_a_cache_hit(tmp_path, monkeypatch):
     [backend] = instances
     stats = backend.get_prediction_cache_stats()
     assert (stats['requests'], stats['hits'], stats['misses']) == (3, 1, 2)
-    assert [r['method'] for r in results] == [GROUP, 'predict_allgather', GROUP]
+    assert [r['method'] for r in results] == [RANKED, 'predict_allgather', RANKED]
     assert [r['protocol_source'] for r in results] == ['tuning_record', '', 'tuning_record']
     assert [r['overridden_hardware_fields'] for r in results] == [
         'network.cwnd,network.linkspeed_mbps', '', 'network.cwnd,network.linkspeed_mbps',
     ]
     assert results[0]['predicted_us'] == results[2]['predicted_us']
     for i in (0, 2):
-        assert results[i]['call'] == CALL and json.loads(results[i]['tensor_bytes']) == [8192, 24, 48]
+        assert results[i]['call'] == CALL and results[i]['cuda_graph']
+        assert results[i]['ranked_mode'] == 'uniform_grouped'
+        assert results[i]['tensor_bytes'] == '' and json.loads(results[i]['rank_tensor_bytes']) == [[8192, 24, 48]] * 16
     assert results[1]['tensor_bytes'] == ''
 
     pinned_cwnd = price(path, tmp_path / 'pinned', scenario_profile='h200_rail', nchannels=16,
@@ -133,6 +137,7 @@ def test_rows_report_the_same_profile_after_a_cache_hit(tmp_path, monkeypatch):
     ]
 
 
+@pytest.mark.skipif(not (BINARY.parents[2] / 'python/collective_sim_core').is_dir(), reason='initialize collective-sim')
 def test_measured_group_rows_have_no_protocol_source(tmp_path):
     path = sample_table(tmp_path, [clean_row(group_size='8', tokens_per_dp_rank='4/4', max_output_bytes='66112',
         cuda_graph='False', scenario='eager_uniform', group_ranks=json.dumps([list(range(8))]))])

@@ -24,10 +24,15 @@ from frontier.scheduler.replica_scheduler.vllm_v1_iteration_policy import (
     IterationSchedulingPolicy,
 )
 from frontier.scheduler.utils.dp_dummy_forward import (
-    _synchronize_dp_descriptors,
     defer_first_layer,
     resolve_first_layer_inputs,
 )
+from frontier.config.vllm_versions import (
+    UPSTREAM_V2,
+    get_vllm_simulator_spec,
+    resolve_model_runner,
+)
+from frontier.scheduler.utils.forward_start_agreement import ForwardDispatch, bind_forward_start
 from frontier.types import ClusterType
 
 FIXTURE = json.loads(
@@ -44,11 +49,14 @@ V4_MODEL = SimpleNamespace(
 
 
 def v4_config():
-    return SimpleNamespace(replica_config=SimpleNamespace(model_config=V4_MODEL))
+    return SimpleNamespace(
+        replica_config=SimpleNamespace(model_config=V4_MODEL, model_runner=UPSTREAM_V2)
+    )
 
 
 @pytest.fixture
 def native_graphs(monkeypatch):
+    monkeypatch.setattr(global_vars, "VLLM_VERSION", "v0.28.0")
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
 
 
@@ -57,7 +65,7 @@ def policy(cluster_type=ClusterType.DECODE):
     owner._cluster_type = cluster_type
     owner._max_num_running_reqs = FIXTURE["max_full_num_reqs"]
     owner._cudagraph_capture_sizes = FIXTURE["capture_sizes"]
-    owner._replica_config = SimpleNamespace(model_config=V4_MODEL)
+    owner._replica_config = SimpleNamespace(model_config=V4_MODEL, model_runner=UPSTREAM_V2)
     return owner
 
 
@@ -74,6 +82,8 @@ class RecordedLane:
     """A DP lane known only through the native all-reduce vectors."""
 
     def __init__(self, size, metadata):
+        self.forward_dispatch = ForwardDispatch(UPSTREAM_V2, "full_and_piecewise", tuple(FIXTURE["capture_sizes"]), FIXTURE["max_full_num_reqs"])
+        self.local_forward_metadata = metadata
         self.size = size
         self.decode_cuda_graph_metadata = metadata
 
@@ -130,7 +140,7 @@ def test_synchronization_reproduces_every_recorded_descriptor(native_graphs):
         ]
         assert all(lane.size == lane.decode_cuda_graph_metadata.original_total_tokens
                    for lane in uniform_lanes)
-        _synchronize_dp_descriptors(owner, 0, lanes)
+        bind_forward_start(lanes.values(), group_id=0)
         recorder = lanes[row["recording_dp_rank"]]
         widths = [
             lane.decode_cuda_graph_metadata.get_effective_total_tokens_for_compute()
@@ -219,7 +229,7 @@ def synchronized_forward(lanes, cluster_type=ClusterType.DECODE):
         lane._cluster_type = cluster_type
         lane.decode_cuda_graph_metadata = owner._build_decode_cuda_graph_metadata(lane)
     native = native_tuples(lanes)
-    _synchronize_dp_descriptors(lane_scheduler(owner), 0, lanes)
+    bind_forward_start(lanes.values(), group_id=0)
     for row in native:
         assert [lane.get_decode_cuda_graph_runtime_mode() for lane in lanes.values()] == (
             [row["descriptor_mode"]] * len(lanes)
@@ -357,7 +367,7 @@ def rendezvous_room(lanes, cluster_type=ClusterType.DECODE):
         _config=v4_config(),
         _predictor=SimpleNamespace(
             _num_layers_per_pipeline_stage=4, predict_stage_execution_time=predict,
-            requires_forward_start_agreement=False,
+            uses_step5_role_measurement_families=False,
         ),
         get_pipeline_stage_layer_bounds=lambda stage_id, num_layers: (0, num_layers),
     )
@@ -434,8 +444,15 @@ def test_only_real_prefill_lanes_extend_the_prefill_ledger():
     "deepseek-ai/DeepSeek-V4-Flash", "stepfun-ai/Step-5-Preview",
 ])
 @pytest.mark.parametrize("version", ["v0.10.2", "v0.28.0", "step-5-preview"])
-def test_lanes_keep_their_own_launch_start_through_the_room(monkeypatch, model_name, version):
-    """Every model and version prepares each lane after the same DP rendezvous."""
+@pytest.mark.parametrize("preps,launches,attention,layers,v2_end,v1_end", [
+    ((2, 1), (4, 0), 10, 4, .112, .111),  # device arrivals bind
+    ((0, 2), (10, 1), 0, 1, .110, .112),  # V2 crossed maxima: not .112; V1 syncs at .102
+    ((0, 2), (1, 10), 0, 1, .112, .112),  # same lane has both maxima
+])
+def test_lanes_keep_their_own_launch_start_through_the_room(monkeypatch, model_name, version,
+                                                            preps, launches, attention, layers,
+                                                            v2_end, v1_end):
+    """V2 prepares after the DP rendezvous; V1 prepares before the DP rendezvous (F01)."""
     from frontier.scheduler.cluster_scheduler.round_robin_cluster_scheduler import (
         RoundRobinClusterScheduler,
     )
@@ -444,8 +461,9 @@ def test_lanes_keep_their_own_launch_start_through_the_room(monkeypatch, model_n
 
     monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "none")
     monkeypatch.setattr(global_vars, "VLLM_VERSION", version)
+    vllm_spec = get_vllm_simulator_spec(version)
     real, dummy = decode_lane(4), dummy_lane()
-    costs = {id(real): (0.0, 10.0, 2.0, 4.0), id(dummy): (0.0, 10.0, 1.0, 0.0)}
+    costs = {id(b): (0., attention, p, duration) for b, p, duration in zip((real, dummy), preps, launches)}
 
     def predict(batch, *args, **kwargs):
         pre_dp, attention, preparation, launch = costs[id(batch)]
@@ -458,16 +476,22 @@ def test_lanes_keep_their_own_launch_start_through_the_room(monkeypatch, model_n
 
     scheduler = object.__new__(RoundRobinClusterScheduler)
     scheduler._cluster_type = ClusterType.DECODE
-    scheduler._config = SimpleNamespace(
-        vllm_version=version,
-        replica_config=SimpleNamespace(model_config=BaseModelConfig.create_from_name(model_name)),
-    )
+    scheduler._vllm_spec = vllm_spec
+    replica = SimpleNamespace(model_config=BaseModelConfig.create_from_name(model_name),
+                              device_config=SimpleNamespace(gpu_platform="cuda"), num_pipeline_stages=1)
+    runner = resolve_model_runner(vllm_spec, replica)
+    replica.model_runner = runner
+    scheduler._config = SimpleNamespace(vllm_version=version, replica_config=replica)
+    if vllm_spec.uses_forward_start_agreement:
+        dispatch = ForwardDispatch(runner, "none", (), 16)
+        for batch in (real, dummy):
+            batch.decode_cuda_graph_metadata = dispatch.snapshot(batch)
     initialize_sync_waiting_rooms(scheduler)
     scheduler._forward_sync_state = ForwardSyncState()
     scheduler._replica_dp_size = 2
     scheduler._predictor = SimpleNamespace(
-        _num_layers_per_pipeline_stage=4, predict_stage_execution_time=predict,
-        requires_forward_start_agreement=False,
+        _num_layers_per_pipeline_stage=layers, predict_stage_execution_time=predict,
+        uses_step5_role_measurement_families=False,
     )
     scheduler._uses_shared_decode_layer_path = lambda *_: True
     scheduler._replica_schedulers = {
@@ -485,10 +509,121 @@ def test_lanes_keep_their_own_launch_start_through_the_room(monkeypatch, model_n
         assert event.time == entry
     for lane_id, (batch, entry) in entries.items():
         scheduler.on_decode_sync(entry, 0, 0, batch, lane_id, "pre_moe", 0, 0.0)
-    assert real._forward_launch_start_time == pytest.approx(0.102)
-    assert dummy._forward_launch_start_time == pytest.approx(0.101)
-    # Device arrival 0.112 s; the launch bound, 0.102 + 1/4 * 4 ms, is earlier.
-    assert waves == [pytest.approx(0.112)]
+    expected_v1_rendezvous = max(0.0 + preps[0] / 1000, 0.1 + preps[1] / 1000)
+    for batch, prep in zip((real, dummy), preps):
+        assert (batch.forward_start_descriptor is None) == (not vllm_spec.uses_forward_start_agreement)
+        if runner.name == "V2":
+            assert batch._forward_launch_start_time == pytest.approx(.1 + prep / 1000)
+        else:
+            assert batch._forward_launch_start_time == pytest.approx(expected_v1_rendezvous)
+    assert waves == [pytest.approx(v2_end if runner.name == "V2" else v1_end)]
+
+
+@pytest.mark.parametrize("runner_name,expected_launch,expected_arrivals", [
+    ("V1", [0.020, 0.020], [0.027, 0.023]),
+    ("V2", [0.030, 0.011], [0.032, 0.014]),
+])
+def test_dp_rendezvous_discriminates_v1_pre_vs_v2_post_preparation_with_retention(
+    runner_name, expected_launch, expected_arrivals
+):
+    """P1-1: V1 prepares before rendezvous while V2 prepares after, with single-call retention."""
+    from frontier.attention.gdn.config import LayerAttentionSpec
+    from frontier.config.vllm_versions import ModelRunner
+    from frontier.entities import ExecutionTime
+    from frontier.profiling.other_overhead.engine_step_ops.schema import ZERO_SCOPE
+    from frontier.scheduler.utils.collective_timing import (
+        pop_stage_attention_timings,
+        predict_and_record_stage_attention_layer,
+    )
+    from tests.unit.test_stage_attention_retention import _make_disagg_predictor
+
+    predictor = _make_disagg_predictor("Qwen3-30B-A3B-tiny", role=ClusterType.DECODE, num_pipeline_stages=1)
+    predictor._num_layers_per_pipeline_stage = 2
+    predictor._model_config.get_layer_attention_spec = lambda lid: LayerAttentionSpec(
+        lid, "deepseek_v4_attention", "deepseek_v4_attention"
+    )
+    calls = []
+    lane_specs = {
+        0: (25.0, 2.0, 20.0),  # pre_dp_ms, attn_ms, prep_ms
+        1: (0.0, 3.0, 1.0),
+    }
+
+    def price(_predict, batch, _stage, _role, layer_id, *args, include_stage_owned):
+        lane_idx = batch.global_id
+        calls.append((lane_idx, layer_id, include_stage_owned))
+        pre_dp, attn, prep = lane_specs[lane_idx]
+        et = ExecutionTime(
+            num_layers_per_pipeline_stage=1,
+            attention_rope_execution_time=0.0,
+            attention_kv_cache_save_execution_time=0.0,
+            attention_decode_execution_time=0.0,
+            attention_prefill_execution_time=0.0,
+            attention_layer_pre_proj_execution_time=0.0,
+            attention_layer_post_proj_execution_time=0.0,
+            mlp_layer_up_proj_execution_time=0.0,
+            mlp_layer_down_proj_execution_time=0.0,
+            mlp_layer_act_execution_time=0.0,
+            attn_norm_time=0.0,
+            mlp_norm_time=0.0,
+            add_time=0.0,
+            tensor_parallel_communication_time=0.0,
+            pipeline_parallel_communication_time=0.0,
+            expert_parallel_communication_time=0.0,
+            moe_gating_time=0.0,
+            moe_shuffling_time=0.0,
+            schedule_time=0.0,
+            sampler_e2e_time=0.0,
+            prepare_inputs_e2e_time=prep,
+            process_model_outputs_time=0.0,
+            ray_comm_time=0.0,
+            forward_launch_time=0.0,
+            is_moe=True,
+            global_layer_id=layer_id,
+            attention_family_id="deepseek_v4_attention",
+            attention_variant_id="deepseek_v4_attention",
+            op_times={ZERO_SCOPE: pre_dp},
+        )
+        et._dsv4_attention_schedule = SimpleNamespace(elapsed_ms=attn)
+        return et
+
+    predictor._predict_layer_with_kernel_gap = price
+    runner = ModelRunner(runner_name, "no_prefilling_row" if runner_name == "V2" else "query_length")
+    scheduler = SimpleNamespace(
+        _cluster_type=ClusterType.DECODE,
+        _sync_kind="decode",
+        _config=SimpleNamespace(
+            replica_config=SimpleNamespace(model_config=V4_MODEL, model_runner=runner)
+        ),
+        _predictor=predictor,
+        get_pipeline_stage_layer_bounds=lambda stage_id, num_layers: (0, num_layers),
+    )
+    batches = {0: decode_lane(4), 1: decode_lane(2)}
+    batches[0].set_global_id(0)
+    batches[1].set_global_id(1)
+    room = {"batches": batches, "arrival_times": {0: 0.0, 1: 0.010}, "provisional_cohort_id": 7}
+    for lane_id, entry in ((0, 0.0), (1, 0.010)):
+        defer_first_layer(scheduler, entry, 0, 0, batches[lane_id], lane_id, prefill=False)
+    resolve_first_layer_inputs(scheduler, 0, 0, 0, room)
+
+    assert [batches[0]._forward_launch_start_time, batches[1]._forward_launch_start_time] == pytest.approx(expected_launch)
+    assert [room["arrival_times"][0], room["arrival_times"][1]] == pytest.approx(expected_arrivals)
+    # Single prediction per lane at layer 0, retained for stage-end assembly, then completed with layer 1.
+    assert calls == [(0, 0, True), (1, 0, True)]
+    for lane_id in (0, 1):
+        retained_map = getattr(batches[lane_id], "_stage_attention_layer_timings_by_stage", None)
+        assert retained_map is not None and 0 in retained_map and 0 in retained_map[0]
+        assert retained_map[0][0].global_layer_ids == (0,)
+        predict_and_record_stage_attention_layer(
+            predictor, batches[lane_id], 0, ClusterType.DECODE,
+            layer_id=1, stage_layer_start=0, stage_num_layers=2,
+        )
+        retained = pop_stage_attention_timings(
+            batches[lane_id], 0, stage_layer_start=0, stage_num_layers=2
+        )
+        assert retained is not None and len(retained) == 2
+        assert [layer.global_layer_ids for layer in retained] == [(0,), (1,)]
+        assert not hasattr(batches[lane_id], "_stage_attention_layer_timings_by_stage")
+    assert calls == [(0, 0, True), (1, 0, True), (0, 1, False), (1, 1, False)]
 
 
 def validation_owner(model_name, *, spec_decode=False):

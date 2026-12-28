@@ -28,8 +28,8 @@
       "ttft_max_ms": 83.01330639774098,
       "tpot_mean_ms": 7.1570804433328,
       "tpot_max_ms": 7.157080443332887,
-      "request_e2e_time_mean_ms": 76.5508838291384,
-      "request_e2e_time_max_ms": 111.63972929107359,
+      "request_e2e_time_mean_ms": 83.70702219247133,
+      "request_e2e_time_max_ms": 118.79586765440685,
       "resolved_decode_cuda_graph_mode": "full_and_piecewise"
     },
     "measured_cc": {
