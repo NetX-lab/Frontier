@@ -60,10 +60,7 @@ from frontier.execution_time_predictor.required_compute_inputs import (
 from frontier.kv_cache_transfer.measured_kv_cache_transfer_predictor import (
     MeasuredKVCacheTransferPredictor,
 )
-from frontier.scheduler.utils.forward_start_agreement import (
-    bind_forward_start,
-    local_forward_mode,
-)
+from frontier.scheduler.utils.forward_start_agreement import bind_forward_start
 from frontier.simulator import Simulator
 from frontier.types import CCBackendType, ClusterType, MeasurementType
 
@@ -480,19 +477,124 @@ def test_forward_start_agreement_ignores_global_leak(monkeypatch):
     spec_old = get_vllm_simulator_spec("v0.10.2")
 
     with pytest.raises(ValueError, match="v0.10.2"):
-        local_forward_mode(batch, request_capacity=4, capture_sizes=(), vllm_spec=spec_old)
-
-    with pytest.raises(ValueError, match="v0.10.2"):
         bind_forward_start([batch], group_id=1, request_capacity=4, capture_sizes=(), vllm_spec=spec_old)
 
     with pytest.raises(ValueError, match="Conflicting"):
-        local_forward_mode(
-            batch,
+        bind_forward_start(
+            [batch],
+            group_id=1,
             request_capacity=4,
             capture_sizes=(4,),
             vllm_version="v0.28.0",
             vllm_spec=spec_old,
         )
+
+
+def test_pr81_control_sites_honor_injected_vllm_spec_over_global_vars(monkeypatch):
+    from frontier.config.graph_policy import resolve_replica_graph_mode
+    from frontier.config.replica_scheduler_config import resolve_replica_scheduler_config
+    from frontier.config.speculative_decoding_config import SpeculativeDecodingConfig
+    from frontier.config.vllm_versions import resolve_model_runner
+    from frontier.execution_time_predictor.forward_measurement_families import forward_families
+    from frontier.scheduler.replica_scheduler.vllm_v1_engine_replica_scheduler import (
+        VLLMv1EngineReplicaScheduler,
+    )
+    from tests.unit.test_nixl_read_completion import _batch, _lane, _read
+
+    global_vars.set_vllm_version("v0.28.0")
+    monkeypatch.setattr(global_vars, "SYS_ARCH", "co-location")
+    monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "full_and_piecewise")
+
+    spec_old = get_vllm_simulator_spec("v0.10.2")
+    spec_step = get_vllm_simulator_spec("step-5-preview")
+    replica = ReplicaConfig(model_name="meta-llama/Llama-2-7b-hf", device="h200")
+    scheduler_cfg = VllmV1SchedulerConfig(batch_size_cap=8, max_tokens_in_batch=32)
+
+    # resolve_model_runner & forward_families honor injected v0.10.2 spec despite v0.28.0 global.
+    assert resolve_model_runner(spec_old, replica).row_rule == "request_phase"
+    assert forward_families(
+        ClusterType.MONOLITHIC, replica, scheduler_cfg, MeasurementType.CUDA_EVENT, False,
+        vllm_spec=spec_old,
+    ) is None
+
+    # resolve_replica_graph_mode accepts unhashable VllmSimulatorSpec directly.
+    spec_replica = ReplicaConfig(
+        model_name="meta-llama/Llama-2-7b-hf",
+        device="h200",
+        attention_backend="FLASH_ATTN",
+        speculative_decoding_config=SpeculativeDecodingConfig(
+            enabled=True, method="eagle", num_speculative_tokens=2,
+        ),
+    )
+    assert resolve_replica_graph_mode(
+        get_vllm_simulator_spec("v0.28.0"), spec_replica, 128, "full_and_piecewise"
+    ) == "full_and_piecewise"
+    with pytest.raises(ValueError, match="step-5-preview"):
+        resolve_replica_graph_mode(spec_step, spec_replica, 128, "full_and_piecewise")
+
+    # resolve_replica_scheduler_config preserves all 5 private M2 attrs across deepcopy/replace/override.
+    sentinel_policy, sentinel_snap, sentinel_rep, sentinel_dig = object(), object(), object(), "dig-1"
+    mono_cfg = ClusterConfig(
+        replica_config=replica,
+        replica_scheduler_config=scheduler_cfg,
+    )
+    pd_cfg = ClusterConfig(
+        prefill_cluster_num_replicas=1,
+        decode_cluster_num_replicas=1,
+        replica_config=replica,
+        replica_scheduler_config=scheduler_cfg,
+        decode_replica_scheduler_config_batch_size_cap=16,
+    )
+    for role, cfg in ((ClusterType.MONOLITHIC, mono_cfg), (ClusterType.DECODE, pd_cfg)):
+        cfg._vllm_spec = spec_step
+        cfg._admission_policy = sentinel_policy
+        cfg._admission_snapshot = sentinel_snap
+        cfg._uniformity_report = sentinel_rep
+        cfg._uniformity_digest = sentinel_dig
+        resolved = resolve_replica_scheduler_config(cfg, role)
+        assert getattr(resolved, "_vllm_spec", None) is spec_step
+        assert getattr(resolved, "_admission_policy", None) is sentinel_policy
+        assert getattr(resolved, "_admission_snapshot", None) is sentinel_snap
+        assert getattr(resolved, "_uniformity_report", None) is sentinel_rep
+        assert getattr(resolved, "_uniformity_digest", None) == sentinel_dig
+
+    # NixlReadCompletion._nixl_submission_variant honors injected step-5-preview over v0.28.0 global.
+    monkeypatch.setattr(global_vars, "KV_CONNECTOR", "nixl")
+    lane = _lane(depth=2)
+    lane._vllm_spec = spec_step
+    assert lane._nixl_submission_variant() == "async_post_forward"
+    batch = _batch(1)
+    lane.register_nixl_read(_read(1, 2.0))
+    lane._issue_connector_outputs([batch], 0.1, zero_output=False)
+    lane.on_connector_forward(batch, 0.1, 0.005)
+    # async_post_forward submits at poll (0.105), so 2ms wire ends at 0.107 (not 0.102).
+    assert lane.next_nixl_read_end == pytest.approx(0.107)
+
+    # VllmDPBusyLoop dummy query_len honors injected v0.10.2 spec over v0.28.0 global.
+    dp_lane = object.__new__(VLLMv1EngineReplicaScheduler)
+    dp_lane._vllm_spec = spec_old
+    dp_lane._replica_id = 0
+    dp_lane._cluster_type = ClusterType.DECODE
+    dp_lane._num_stages = 1
+    dp_lane._in_flight_batch_ids = []
+    dp_lane._batch_creation_counter = 0
+    dp_lane._spec_decode_enabled = True
+    dp_lane._spec_decode_config = SimpleNamespace(num_speculative_tokens=3)
+    dp_lane._build_decode_cuda_graph_metadata = lambda b: None
+    dp_lane._assign_lane_identity = lambda *a: None
+    dp_lane._clear_followup_polls = lambda: None
+    dp_lane._record_forward_issue = lambda *a: None
+    dp_lane._running_requests = []
+    dp_lane._request_queue = []
+    dp_lane._waiting_requests = []
+    dp_lane._preempted_requests = []
+    dp_lane._nixl_reads_requested = []
+    dp_lane._nixl_reads_posted = []
+    dp_lane._nixl_reads_reported = []
+    dp_lane._connector_outputs = []
+    dp_lane._engine_batch_queue = []
+    [dummy] = dp_lane._issue_dummy_pass(0.0)
+    assert dummy.num_tokens == [1]
 
 
 def test_sequential_a_b_a_simulator_isolation_in_single_process(tmp_path):

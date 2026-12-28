@@ -559,3 +559,14 @@ operator registry. For a later split, extract the trace formatting and its
 tests first, then separate stage composition from the model-specific pricing
 functions. Keep measurement selection and kernel-gap accounting with the
 predictors.
+
+## Unified DP forward-start rendezvous and measurement inputs (PR #81 port, 2026-12-28)
+
+Against `main` (`a3a63989`), two modules above 2,000 lines change.
+
+| Module | Before (`a3a63989`) | After | Change |
+| --- | ---: | ---: | --- |
+| `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 6,827 | 6,857 | Resolves manager-injected `_vllm_spec` before `super().__init__`, consumes `forward_families` and `replica_graph_mode` to skip unreachable metadata/model families, renames `requires_forward_start_agreement` to `uses_step5_role_measurement_families`, and includes `ClusterType.PREFILL` in `_build_cuda_graph_activation_records` when `config_mode != "none"`. |
+| `frontier/execution_time_predictor/prediction_family_trainers.py` | 2,112 | 2,133 | Splits `_train_attention_projections` out of `_train_attn_models_for_cluster` with independent provenance-suffixed projection and core-attention signatures so core-only families train without requiring linear projection inputs or leaking projection bindings. |
+
+All reachable-family calculation lives in `frontier/execution_time_predictor/forward_measurement_families.py`, shared by both the standalone predictor and `ExecutionTimePredictionModelManager`. The planned splits above remain unchanged.

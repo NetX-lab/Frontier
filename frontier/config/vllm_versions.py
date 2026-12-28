@@ -30,12 +30,38 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping, Optional, Tuple, TypeVar
 
-# Direct submodule import keeps this module pure-CPU stdlib without importing
+# Direct submodule imports keep this module pure-CPU stdlib without importing
 # frontier.config.__init__.
 from frontier.config.calibration_presets import collective_scaling_preset
+from frontier.provenance.pep440 import Pep440Version
 
 
 PROFILING_DATA_ROOT = "data/profiling/vllm"
+
+#: First upstream vLLM release enabling cross-DP ``forward-start`` agreement
+#: (``min(cudagraph_mode)`` + DP token-padding sync) by default (PR #30173,
+#: commit ``56037dfa2fc1``). Model Runner V2 default rollout for allowlisted
+#: MoE models began in ``v0.24.0``.
+FORWARD_START_MIN_VLLM_VERSION: Tuple[int, int, int] = (0, 13, 0)
+_FORWARD_START_MIN_PEP440 = Pep440Version("0.13.0")
+
+
+def parse_vllm_version(version_str: str) -> Pep440Version:
+    """Parse a vLLM release string using PEP 440, enforcing ``major.minor[.patch]``."""
+    if not isinstance(version_str, str) or not version_str.strip():
+        raise ValueError(f"Invalid vLLM version string: {version_str!r}")
+    parsed = Pep440Version(version_str)
+    if parsed.epoch != 0 or not (2 <= len(parsed.release) <= 3):
+        raise ValueError(
+            f"vLLM version must use epoch 0 and major.minor[.patch]: {version_str!r}"
+        )
+    return parsed
+
+
+def parse_vllm_version_tuple(version_str: str) -> Tuple[int, int, int]:
+    """Return ``(major, minor, patch)`` for a vLLM release string."""
+    release = parse_vllm_version(version_str).release
+    return (release[0], release[1], release[2] if len(release) == 3 else 0)
 
 Implementation = TypeVar("Implementation")
 
@@ -125,6 +151,34 @@ class VllmSimulatorSpec:
     collective_scaling_factors: Mapping[str, float]
     #: Documented simulator-vs-vLLM deviations or qualification limits.
     known_deviations: Tuple[KnownDeviation, ...] = ()
+    #: Upstream vLLM release baseline when ``installed_version`` is a fork dev string.
+    upstream_version: Optional[str] = None
+
+    def __post_init__(self) -> None:
+        parse_vllm_version(self._effective_upstream_version_str)
+
+    @property
+    def _effective_upstream_version_str(self) -> str:
+        return (
+            self.installed_version
+            if self.upstream_version is None
+            else self.upstream_version
+        )
+
+    @property
+    def parsed_upstream_version(self) -> Tuple[int, int, int]:
+        """Return ``(major, minor, patch)`` of the effective upstream vLLM release."""
+        return parse_vllm_version_tuple(self._effective_upstream_version_str)
+
+    @property
+    def uses_forward_start_agreement(self) -> bool:
+        """True for vLLM ``>= 0.13.0`` (upstream PR #30173), where DP ranks
+        synchronize ``min(cudagraph_mode)`` and DP padding before layer-0 by default.
+        """
+        return (
+            parse_vllm_version(self._effective_upstream_version_str)
+            >= _FORWARD_START_MIN_PEP440
+        )
 
     @property
     def profiling_data_root(self) -> str:
@@ -211,6 +265,7 @@ VLLM_VERSIONS = {
             label="v0.10.2",
             installed_version="0.10.2",
             variants={
+                "model_runner": "v1_only",
                 "dp_placement": "weighted_waiting",
                 "cudagraph_capture_sizes": "explicit_only",
                 "dp_finish_check": "every_32_steps",
@@ -256,8 +311,12 @@ VLLM_VERSIONS = {
             label="v0.28.0",
             installed_version="0.28.0",
             variants={
+                "model_runner": "v2_for_supported_models",
+                "v2_row_rule": "no_prefilling_row",
+                "multi_token_full_attention": "upstream_cuda_backends",
                 "dp_placement": "inflight_floor",
                 "nixl_read_completion": "engine_step",
+                "nixl_submission": "pre_forward",
                 "cudagraph_capture_sizes": "token_grid",
                 "dp_finish_check": "every_32_steps",
             },
@@ -286,9 +345,13 @@ VLLM_VERSIONS = {
         VllmSimulatorSpec(
             label="step-5-preview",
             installed_version="0.1.dev22912+g8224bb82f",
+            upstream_version="0.28.0",
             variants={
+                "model_runner": "v2_unless_unsupported",
+                "v2_row_rule": "allow_one_token_prompt_extension",
                 "dp_placement": "inflight_floor",
                 "nixl_read_completion": "engine_step",
+                "nixl_submission": "async_post_forward",
                 "cudagraph_capture_sizes": "token_grid_and_decode_widths",
                 "dp_finish_check": "first_step_then_every_16_steps",
             },
@@ -397,3 +460,65 @@ def setting_values(name: str) -> Tuple[Optional[str], ...]:
             if value not in values:
                 values.append(value)
     return tuple(values)
+
+
+@dataclass(frozen=True)
+class ModelRunner:
+    name: str
+    row_rule: str
+    mode_first: bool = False
+
+
+V1_REQUEST_PHASE_RUNNER = ModelRunner("V1", "request_phase")
+UPSTREAM_V2 = ModelRunner("V2", "no_prefilling_row")
+STEP_V2 = ModelRunner("V2", "allow_one_token_prompt_extension", mode_first=True)
+_V2_ARCHITECTURES = frozenset({
+    "DeepseekV2ForCausalLM", "DeepseekV4ForCausalLM", "GraniteMoeForCausalLM",
+    "InklingForCausalLM", "InklingForConditionalGeneration", "KimiK3ForConditionalGeneration",
+    "LongcatFlashNgramForCausalLM", "Qwen2MoeForCausalLM",
+})
+
+
+def _supported_runner(replica, method):
+    model = replica.model_config
+    architectures = _V2_ARCHITECTURES
+    if replica.device_config.gpu_platform == "rocm":
+        architectures = architectures - {"DeepseekV4ForCausalLM"}
+    supported = bool(architectures.intersection(model.architectures or ())) or (
+        not model.is_moe and not model.get_num_gdn_layers()
+    )
+    if (supported and method in (None, "eagle", "eagle3", "mtp")
+            and not (method == "eagle3" and replica.num_pipeline_stages > 1)):
+        return UPSTREAM_V2
+    return ModelRunner("V1", "query_length")
+
+
+_RUNNERS = {
+    "v1_only": lambda replica, method: ModelRunner("V1", "query_length"),
+    "v2_for_supported_models": _supported_runner,
+    "v2_unless_unsupported": lambda replica, method: (
+        ModelRunner("V1", "no_prefilling_row") if method == "medusa" else STEP_V2
+    ),
+}
+
+
+def resolve_model_runner(version_or_spec, replica):
+    vllm_spec = (
+        version_or_spec
+        if isinstance(version_or_spec, VllmSimulatorSpec)
+        else get_vllm_simulator_spec(version_or_spec)
+    )
+    rule = vllm_spec.variant("model_runner")
+    runner_factory = registered_variant("model_runner", rule, _RUNNERS)
+    if not vllm_spec.uses_forward_start_agreement:
+        return V1_REQUEST_PHASE_RUNNER
+    spec_cfg = getattr(replica, "speculative_decoding_config", None)
+    method = spec_cfg.method if spec_cfg and spec_cfg.enabled else None
+    # qwen3_moe_mtp is native on pre-0.13 lines. This mapping on >= 0.13
+    # engines chooses the target runner only; it does not validate a drafter.
+    if method in {"deepseek_mtp", "ernie_mtp", "qwen3_moe_mtp", "qwen3_next_mtp"}:
+        method = "mtp"
+    runner = runner_factory(replica, method)
+    if runner.name == "V2":
+        return ModelRunner("V2", vllm_spec.variant("v2_row_rule"), mode_first=runner.mode_first)
+    return runner

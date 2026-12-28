@@ -122,7 +122,7 @@ def train_dsv4_for_manager(manager, cluster_type, cluster_config, linear, attent
     return train_dsv4_models(
         replica.model_config,
         replica,
-        cluster_config.replica_scheduler_config.block_size,
+        manager._scheduler_config_for_cluster(cluster_type).block_size,
         linear,
         attention,
         moe,

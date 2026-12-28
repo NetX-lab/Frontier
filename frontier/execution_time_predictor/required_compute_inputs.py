@@ -320,7 +320,7 @@ def validate_manager_compute_inputs(manager):
 
 def validate_predictor_compute_inputs(role, replica, config, event_measurement_type,
                                       should_load_event, should_load_kernel_only, *, overrides=None,
-                                      vllm_version=None, vllm_spec=None,
+                                      families=None, vllm_version=None, vllm_spec=None,
                                       admission_policy=None, admission_snapshot=None):
     """Validate exactly the families selected by the independent predictor."""
     admitted = tuple(measurement for measurement, enabled in (
@@ -352,8 +352,15 @@ def validate_predictor_compute_inputs(role, replica, config, event_measurement_t
     )
     validate_required_compute_inputs(
         required_compute_inputs(
-            role, replica, config, admitted, admitted, overrides=overrides, independent=True,
-            vllm_version=vllm_version, vllm_spec=vllm_spec,
+            role,
+            replica,
+            config,
+            families.compute if families else admitted,
+            families.attention if families else admitted,
+            overrides=overrides,
+            independent=True,
+            vllm_version=vllm_version,
+            vllm_spec=vllm_spec,
         ),
         vllm_version=resolved_version,
         admission_policy=policy,
