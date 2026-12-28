@@ -125,7 +125,6 @@ def _schedule_stage_one(
     stage_scheduler = SimpleNamespace(
         is_busy=False,
         get_queue_batches=Mock(return_value=[batch]),
-        take_forward_start_batch=Mock(return_value=None),
         pop_batch_if_not_busy=Mock(return_value=batch),
         consume_last_stale_drops=Mock(return_value=[]),
         _execution_time_predictor=predictor,

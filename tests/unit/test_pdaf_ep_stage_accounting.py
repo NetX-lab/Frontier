@@ -187,8 +187,6 @@ def _run_ep_stage(
     )
     stage_scheduler = Mock()
     stage_scheduler.get_queue_batches.return_value = [batch]
-    stage_scheduler.take_forward_start_batch.return_value = None
-    stage_scheduler._execution_time_predictor.requires_forward_start_agreement = False
     stage_scheduler.pop_batch_if_not_busy.return_value = batch
     stage_scheduler.consume_last_stale_drops.return_value = []
     stage_scheduler.predict_and_create_stage.return_value = (

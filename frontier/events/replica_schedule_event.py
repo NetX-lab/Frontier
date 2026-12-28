@@ -104,8 +104,7 @@ class ReplicaScheduleEvent(BaseEvent):
                 ReplicaScheduleEvent(tick_time, self._replica_id, self._cluster_type, lane_id)
                 for lane_id, tick_time in replica_scheduler.consume_dp_dispatch_host_ticks()
             )
-            if replica_scheduler.engine_loop_idle:
-                events.extend(self._connector_step_events(scheduler, metrics_store, replica_scheduler))
+            events.extend(self._connector_step_events(scheduler, metrics_store, replica_scheduler))
         return events
 
     def _connector_step_events(self, scheduler, metrics_store, replica_scheduler) -> List[BaseEvent]:
@@ -118,9 +117,9 @@ class ReplicaScheduleEvent(BaseEvent):
 
         events = report_nixl_reads(scheduler, metrics_store, replica_scheduler, self.time)
         wire_end = replica_scheduler.next_nixl_read_end
-        if wire_end is not None:
+        if wire_end is not None and replica_scheduler.engine_loop_idle:
             events.append(
-                ReplicaScheduleEvent(wire_end, self._replica_id, self._cluster_type, self._replica_local_id)
+                ReplicaScheduleEvent(max(self.time, wire_end), self._replica_id, self._cluster_type, self._replica_local_id)
             )
         return events
 

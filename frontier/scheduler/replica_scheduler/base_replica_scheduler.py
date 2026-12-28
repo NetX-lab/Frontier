@@ -626,7 +626,7 @@ class BaseReplicaScheduler(ABC):
     def decrement_num_running_batches(self) -> None:
         self._num_running_batches -= 1
 
-    def on_stale_batch_drop(self, batch: Batch) -> None:
+    def on_stale_batch_drop(self, batch: Batch, time: Optional[float] = None) -> None:
         """A stage dropped the batch: every one of its requests was preempted."""
         self._num_running_batches -= 1
 

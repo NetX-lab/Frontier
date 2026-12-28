@@ -94,9 +94,23 @@ class BaseExecutionTimePredictor(ABC):
         family_ids = {
             spec.family_id for spec in self._model_config.get_layer_attention_specs()
         }
-        self.requires_forward_start_agreement = (
+        self.uses_step5_role_measurement_families = (
             "step5_attention" in family_ids and not predictor_config.enable_dummy_mode
         )
+        if self.uses_step5_role_measurement_families:
+            from frontier.config import global_vars
+            from frontier.config.vllm_versions import resolve_model_runner
+
+            version_or_spec = (
+                self._vllm_spec
+                if self._vllm_spec is not None
+                else global_vars.get_vllm_version()
+            )
+            runner = getattr(replica_config, "model_runner", None) or resolve_model_runner(
+                version_or_spec, replica_config
+            )
+            if runner.name != "V2":
+                raise ValueError("Measured step5_attention requires the V2 model runner")
         for family_id in sorted(family_ids):
             family = get_attention_family(family_id)
             family.require_enabled_for_execution(

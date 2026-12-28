@@ -80,6 +80,8 @@ from frontier.execution_time_predictor.dsv4_measurement import dsv4_measurement_
 from frontier.execution_time_predictor.dsv4_training import train_dsv4_for_predictor, dsv4_predictions
 from frontier.execution_time_predictor.prediction_family_trainers import dense_attention_kernel_fits, fit_operator_model, operator_training_rows
 from frontier.execution_time_predictor.per_unit_times import PredictionUndefined, SmallestCalls
+from frontier.config.graph_policy import replica_graph_mode
+from frontier.execution_time_predictor.forward_measurement_families import forward_families
 from frontier.execution_time_predictor.required_compute_inputs import validate_predictor_compute_inputs
 from frontier.execution_time_predictor.shared_prediction_model_manager import (
     ExecutionTimePredictionModelManager,
@@ -305,6 +307,12 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
     ) -> None:
         self._replica_scheduler_config = replica_scheduler_config
         self._cluster_type = cluster_type
+        resolved_vllm_spec = (
+            getattr(predictor_config, "_vllm_spec", None)
+            or getattr(replica_scheduler_config, "_vllm_spec", None)
+            or getattr(replica_config, "_vllm_spec", None)
+            or (getattr(model_manager, "_vllm_spec", None) if model_manager is not None else None)
+        )
         super().__init__(
             predictor_config=predictor_config,
             replica_config=replica_config,
@@ -312,6 +320,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             metrics_config=metrics_config,
             cluster_type=cluster_type,
             training_file_paths=training_file_paths,
+            vllm_spec=resolved_vllm_spec,
         )
         # Resolving it validates the model config, so it is done once here and not per batch.
         self._dsv4_measurement_type = dsv4_measurement_type(self._model_config)
@@ -464,6 +473,14 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             admission_policy=self._admission_policy,
             admission_snapshot=self._admission_snapshot,
         )
+        self._forward_families = forward_families(
+            cluster_type,
+            replica_config,
+            self._replica_scheduler_config,
+            self._event_measurement_type_for_replica(),
+            self._two_stream_eager_pricing,
+            vllm_spec=getattr(self, "_vllm_spec", None),
+        )
         if self._two_stream_eager_pricing:
             logger.info(
                 "Cluster %s prices eager forward steps in two streams: the device stream "
@@ -522,6 +539,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                     cluster_type, replica_config, self._config,
                     event_measurement_type, should_load_event, should_load_kernel_only,
                     overrides=training_file_paths,
+                    families=self._forward_families,
                     vllm_spec=getattr(self, "_vllm_spec", None),
                     admission_policy=self._admission_policy,
                     admission_snapshot=self._admission_snapshot,
@@ -755,7 +773,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
     def _is_kernel_only_measurement_enabled_for_cluster(self) -> bool:
         if self._dsv4_measurement_type is not None:
             return True
-        decode_cuda_graph_mode = str(global_vars.get_decode_cuda_graph_mode()).lower()
+        decode_cuda_graph_mode = str(replica_graph_mode(getattr(self, "_replica_config", None))).lower()
         use_cuda_graph = bool(global_vars.get_use_cuda_graph())
 
         if self._cluster_type == ClusterType.PREFILL:
@@ -792,13 +810,16 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
     def _should_enable_measurement_family(
         self, measurement_type: MeasurementType
     ) -> bool:
+        families = getattr(self, "_forward_families", None)
+        if families is not None:
+            return measurement_type in families.all
         if self._dsv4_measurement_type is not None:
             return measurement_type is self._dsv4_measurement_type
-        if getattr(self, "requires_forward_start_agreement", False):
+        if getattr(self, "uses_step5_role_measurement_families", False):
             from frontier.execution_time_predictor.step5_cost import step5_measurements_for_role
 
             if measurement_type in step5_measurements_for_role(
-                self._cluster_type, global_vars.get_decode_cuda_graph_mode(),
+                self._cluster_type, replica_graph_mode(getattr(self, "_replica_config", None)),
             ):
                 return True
         return self._should_enable_compute_measurement_family(measurement_type)
@@ -819,7 +840,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 return measurement_type == MeasurementType.KERNEL_ONLY
             return measurement_type == event_measurement_type
 
-        decode_graph_mode = str(global_vars.get_decode_cuda_graph_mode()).strip().lower()
+        decode_graph_mode = str(replica_graph_mode(getattr(self, "_replica_config", None))).strip().lower()
         use_cuda_graph = bool(global_vars.get_use_cuda_graph())
 
         if measurement_type == event_measurement_type:
@@ -844,7 +865,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 return use_cuda_graph
             return self._two_stream_eager_pricing or (
                 self._cluster_type == ClusterType.PREFILL
-                and getattr(self, "requires_forward_start_agreement", False)
+                and getattr(self, "uses_step5_role_measurement_families", False)
                 and decode_graph_mode != "none"
             )
 
@@ -856,10 +877,8 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         event_measurement_type = self._event_measurement_type_for_replica()
         from frontier.entities import DummyForwardBatch
 
-        # A vLLM DP dummy forward carries its own decode metadata and is priced
-        # from it. A Step dummy instead holds a bound forward-start descriptor,
-        # so its family follows the role policy and the agreement below.
-        if isinstance(batch, DummyForwardBatch) and batch.forward_start_descriptor is None:
+        # A generic dummy uses its agreed graph mode. Measured Step retains its role policy.
+        if isinstance(batch, DummyForwardBatch) and not getattr(self, "uses_step5_role_measurement_families", False):
             return (
                 MeasurementType.KERNEL_ONLY
                 if batch.get_decode_cuda_graph_runtime_mode() != "NONE"
@@ -878,7 +897,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 return self._get_default_measurement_type_for_cluster()
 
         if self._cluster_type == ClusterType.PREFILL and getattr(
-            self, "requires_forward_start_agreement", False
+            self, "uses_step5_role_measurement_families", False
         ):
             step_batch = self._forward_step_batch(batch)
             if self._get_decode_cuda_graph_runtime_mode(step_batch) in ("FULL", "PIECEWISE"):
@@ -981,9 +1000,14 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         cluster_type: ClusterType,
     ) -> List[Dict[str, Any]]:
         decode_metadata = getattr(batch, "decode_cuda_graph_metadata", None)
-        if decode_metadata is not None and cluster_type in (
-            ClusterType.MONOLITHIC,
-            ClusterType.DECODE,
+        if (
+            decode_metadata is not None
+            and decode_metadata.config_mode != "none"
+            and cluster_type in (
+                ClusterType.MONOLITHIC,
+                ClusterType.DECODE,
+                ClusterType.PREFILL,
+            )
         ):
             measurement_family = (
                 SklearnExecutionTimePredictor._measurement_family_name(
@@ -1136,6 +1160,12 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         previous_measurement_type = getattr(self, "_active_measurement_type", None)
         self._activate_measurement_type(measurement_type)
         try:
+            families = getattr(self, "_forward_families", None)
+            if families is not None and measurement_type not in families.compute:
+                models = self._train_attention_layer_models() if measurement_type in families.attention else {}
+                if measurement_type in families.cpu:
+                    models.update(self._train_cpu_overhead_models())
+                return models
             return self._train_models()
         finally:
             if previous_measurement_type is not None:
@@ -2422,16 +2452,48 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         return
 
     def _register_profiling_metadata_from_files(self) -> None:
-        self._register_profiling_metadata_from_file(
-            self._compute_input_file, self._get_compute_model_names()
+        families = getattr(self, "_forward_families", None)
+        can_register_attention = (
+            self._cluster_type != ClusterType.DECODE_FFN
+            and self._get_attention_family().family_id != STEP5_ATTENTION_FAMILY.family_id
         )
-        # Step's composite root carries typed source identity, not GEMM quant metadata.
-        if (self._cluster_type != ClusterType.DECODE_FFN
-                and self._get_attention_family().family_id != STEP5_ATTENTION_FAMILY.family_id):
+        if families is None:
             self._register_profiling_metadata_from_file(
-                self._attention_input_file, self._get_attention_model_names()
+                self._compute_input_file, self._get_compute_model_names()
             )
-        self._register_additional_profiling_metadata_from_files()
+            # Step's composite root carries typed source identity, not GEMM quant metadata.
+            if can_register_attention:
+                self._register_profiling_metadata_from_file(
+                    self._attention_input_file, self._get_attention_model_names()
+                )
+            self._register_additional_profiling_metadata_from_files()
+            return
+
+        previous_measurement_type = self._active_measurement_type
+        try:
+            if families.compute:
+                compute_mt = (
+                    previous_measurement_type
+                    if previous_measurement_type in families.compute
+                    else families.compute[0]
+                )
+                self._activate_measurement_type(compute_mt)
+                self._register_profiling_metadata_from_file(
+                    self._compute_input_file, self._get_compute_model_names()
+                )
+                self._register_additional_profiling_metadata_from_files()
+            if can_register_attention and families.attention:
+                attention_mt = (
+                    previous_measurement_type
+                    if previous_measurement_type in families.attention
+                    else families.attention[0]
+                )
+                self._activate_measurement_type(attention_mt)
+                self._register_profiling_metadata_from_file(
+                    self._attention_input_file, self._get_attention_model_names()
+                )
+        finally:
+            self._activate_measurement_type(previous_measurement_type)
 
     def _get_compute_df_with_derived_features(self, df: pd.DataFrame) -> pd.DataFrame:
         df_with_derived_features = df.copy()
@@ -3101,45 +3163,6 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 target_col=target_col,
             )
 
-        model_names = self._get_attention_model_names()
-        if (
-            model_names
-            and self._get_attention_family().family_id
-            == DENSE_ATTENTION_FAMILY.family_id
-        ):
-            attention_df = self._load_attention_df(self._attention_input_file)
-            attention_df = self._get_attention_df_with_derived_features(attention_df)
-            target_columns = dict(
-                zip(
-                    model_names,
-                    get_enabled_predictor_median_columns(DENSE_ATTENTION_FAMILY),
-                )
-            )
-            feature_columns = get_enabled_shared_predictor_feature_columns(
-                DENSE_ATTENTION_FAMILY
-            )
-            kv_cache_model_name = get_enabled_predictor_metric_name_by_role(
-                DENSE_ATTENTION_FAMILY,
-                AttentionOperatorRole.CACHE_WRITE,
-            )
-
-            kv_cache_feature_cols = list(feature_columns[kv_cache_model_name])
-            missing_cols = [
-                col for col in kv_cache_feature_cols if col not in attention_df.columns
-            ]
-            if missing_cols:
-                raise ValueError(
-                    f"Missing columns for {kv_cache_model_name} training: {missing_cols}. "
-                    "Re-run attention profiling with mixed-batch metadata."
-                )
-            models[kv_cache_model_name] = self._train_model(
-                model_name=kv_cache_model_name,
-                df=attention_df,
-                feature_cols=kv_cache_feature_cols,
-                target_col=target_columns[kv_cache_model_name],
-                persist_exact_lookup=True,
-            )
-
         # NOTE: Communication models (all_reduce, send_recv) are no longer trained here.
         # Communication predictions are now delegated to CC Backend.
         # See: _get_tensor_parallel_communication_time() and _get_pipeline_parallel_communication_time()
@@ -3223,7 +3246,7 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
             self._active_measurement_type == MeasurementType.KERNEL_ONLY
             and global_vars.get_sys_arch() != "pd-af-disaggregation"
             and self._cluster_type in (None, ClusterType.MONOLITHIC, ClusterType.DECODE)
-            and str(global_vars.get_decode_cuda_graph_mode()).strip().lower() == "none"
+            and str(replica_graph_mode(getattr(self, "_replica_config", None))).strip().lower() == "none"
         ):
             # Without decode graphs, kernel-only tables price only the device stream
             # of eager steps; every step's CPU-overhead terms come from its own family.
@@ -3274,16 +3297,55 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
         attention_df = self._load_attention_df(self._attention_input_file)
         attention_df = self._get_attention_df_with_derived_features(attention_df)
-        return {
+        models = {
             fit["model_name"]: self._train_model(**fit, input_file=self._attention_input_file)
             for fit in dense_attention_kernel_fits(attention_df, self._active_measurement_type)
         }
+        model_names = self._get_attention_model_names()
+        if (
+            model_names
+            and self._get_attention_family().family_id
+            == DENSE_ATTENTION_FAMILY.family_id
+        ):
+            target_columns = dict(
+                zip(
+                    model_names,
+                    get_enabled_predictor_median_columns(DENSE_ATTENTION_FAMILY),
+                )
+            )
+            feature_columns = get_enabled_shared_predictor_feature_columns(
+                DENSE_ATTENTION_FAMILY
+            )
+            kv_cache_model_name = get_enabled_predictor_metric_name_by_role(
+                DENSE_ATTENTION_FAMILY,
+                AttentionOperatorRole.CACHE_WRITE,
+            )
+            kv_cache_feature_cols = list(feature_columns[kv_cache_model_name])
+            missing_cols = [
+                col for col in kv_cache_feature_cols if col not in attention_df.columns
+            ]
+            if missing_cols:
+                raise ValueError(
+                    f"Missing columns for {kv_cache_model_name} training: {missing_cols}. "
+                    "Re-run attention profiling with mixed-batch metadata."
+                )
+            models[kv_cache_model_name] = self._train_model(
+                model_name=kv_cache_model_name,
+                df=attention_df,
+                feature_cols=kv_cache_feature_cols,
+                target_col=target_columns[kv_cache_model_name],
+                persist_exact_lookup=True,
+                input_file=self._attention_input_file,
+            )
+        return models
 
     def _train_models(self) -> Dict[str, BaseEstimator]:
         if self._dsv4_measurement_type is not None:
             return train_dsv4_for_predictor(self)
         models = self._train_compute_models()
-        models.update(self._train_cpu_overhead_models())
+        families = getattr(self, "_forward_families", None)
+        if families is None or self._active_measurement_type in families.cpu:
+            models.update(self._train_cpu_overhead_models())
         models.update(self._train_attention_layer_models())
 
         return models
@@ -5301,9 +5363,6 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
         if self._active_measurement_type == self._step_measurement_type:
             return 0.0
         return self._get_cpu_overhead_prediction_or_default("forward_drain", batch, stage_id)
-
-    # Phase 2.5: Removed deprecated get_moe_stage_execution_details() method
-    # MoE models now use predict_moe_layer_time() and other fine-grained APIs
 
     def to_dict(self) -> dict:
         return {

@@ -105,7 +105,7 @@ class _ExecutionTime:
 
 
 class _LanePredictor:
-    requires_forward_start_agreement = False
+    uses_step5_role_measurement_families = False
     _num_layers_per_pipeline_stage = STAGE_LAYERS
 
     def __init__(self) -> None:

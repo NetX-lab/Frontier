@@ -580,7 +580,7 @@ def test_decode_and_dummy_forwards_price_each_layer_once_and_clear_batch_state()
         "Qwen3-30B-A3B-tiny", role=ClusterType.DECODE, num_pipeline_stages=1
     )
     predictor._num_layers_per_pipeline_stage = 4
-    predictor.requires_forward_start_agreement = True
+    predictor.uses_step5_role_measurement_families = True
     layer_calls: list[tuple[int, bool]] = []
 
     def price(_predict, _batch, _stage, _role, layer_id, *args, include_stage_owned):
