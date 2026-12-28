@@ -165,7 +165,8 @@ def _build_config_cluster_map(
         else:
             return [], "unknown", "unknown", {}
 
-    shared_dp = max(_safe_int(base_replica.get("attn_dp")) or 1, 1)
+    raw_shared_dp = _safe_int(base_replica.get("attn_dp"))
+    shared_dp = raw_shared_dp if (raw_shared_dp is not None and raw_shared_dp > 0) else None
     model_name = str(base_replica.get("model_name") or "").strip() or "unknown"
     device_type = str(base_replica.get("device") or "").strip() or "unknown"
 
@@ -200,17 +201,27 @@ def _build_config_cluster_map(
             if cand_dev:
                 device_type = cand_dev
 
+        pp_params: dict[str, int] = {}
+        for param_key, field_name in (
+            ("PP", "num_pipeline_stages"),
+            ("ATTN_TP", "attn_tensor_parallel_size"),
+            ("ATTN_DP", "attn_dp"),
+            ("MOE_TP", "moe_tensor_parallel_size"),
+            ("MOE_EP", "moe_expert_parallel_size"),
+        ):
+            val = _safe_int(_pick(field_name))
+            if val is not None and val > 0:
+                pp_params[param_key] = val
+        if "ATTN_DP" not in pp_params and shared_dp is not None:
+            pp_params["ATTN_DP"] = shared_dp
+
+        entry: dict[str, Any] = {}
         if num_replicas is not None and num_replicas > 0:
-            reconstructed[role_name] = {
-                "num_replicas": num_replicas,
-                "parallel_parameters": {
-                    "PP": _safe_int(_pick("num_pipeline_stages", 1)) or 1,
-                    "ATTN_TP": _safe_int(_pick("attn_tensor_parallel_size", 1)) or 1,
-                    "ATTN_DP": _safe_int(_pick("attn_dp", shared_dp)) or shared_dp,
-                    "MOE_TP": _safe_int(_pick("moe_tensor_parallel_size", 1)) or 1,
-                    "MOE_EP": _safe_int(_pick("moe_expert_parallel_size", 1)) or 1,
-                },
-            }
+            entry["num_replicas"] = num_replicas
+        if pp_params:
+            entry["parallel_parameters"] = pp_params
+        if entry:
+            reconstructed[role_name] = entry
 
     cluster_roles = sorted(role_name for _, role_name in role_specs)
     return cluster_roles, model_name, device_type, reconstructed
@@ -227,7 +238,8 @@ def _reconstruct_from_config(
         return [], model_name, device_type, None
     cluster_cfg = _as_dict(config.get("cluster_config"))
     base_replica = _as_dict(cluster_cfg.get("replica_config"))
-    shared_dp = max(_safe_int(base_replica.get("attn_dp")) or 1, 1)
+    raw_shared_dp = _safe_int(base_replica.get("attn_dp"))
+    shared_dp = raw_shared_dp if (raw_shared_dp is not None and raw_shared_dp > 0) else None
     total_gpus = _compute_total_gpus(reconstructed, shared_dp, expected_roles=cluster_roles)
     return cluster_roles, model_name, device_type, total_gpus
 
@@ -364,7 +376,8 @@ class RunIndexer:
 
         cluster_cfg = _as_dict(config.get("cluster_config"))
         replica = _as_dict(cluster_cfg.get("replica_config"))
-        shared_dp = max(_safe_int(replica.get("attn_dp")) or 1, 1)
+        raw_shared_dp = _safe_int(replica.get("attn_dp"))
+        shared_dp = raw_shared_dp if (raw_shared_dp is not None and raw_shared_dp > 0) else None
 
         if cluster_cfgs:
             cluster_roles = sorted(str(k) for k in cluster_cfgs.keys())

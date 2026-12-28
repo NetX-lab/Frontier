@@ -114,10 +114,16 @@ export const ConfigStudioView: React.FC<ConfigStudioViewProps> = ({
   const validationPending = !isValidationCurrent && !validationError;
 
   // Reconcile fixed topology fields (e.g. dense PDD requires replica_config_attn_dp=1)
-  // ONLY when backend validation explicitly resolves model_is_moe to a boolean (never
-  // when model_is_moe is null/unresolved while the user is mid-typing a model name).
+  // ONLY when backend validation explicitly resolves model_is_moe to a boolean AND the
+  // active model input is not blank (never while clearing or mid-typing a model name).
   useEffect(() => {
     if (!isValidationCurrent || typeof validation?.model_is_moe !== "boolean") return;
+    if (
+      typeof params.replica_config_model_name === "string" &&
+      params.replica_config_model_name.trim() === ""
+    ) {
+      return;
+    }
     const resolvedMoe = validation.model_is_moe;
     const required = fixedFields(params.sys_arch, resolvedMoe);
     const needsReconcile = Object.entries(required).some(([k, v]) => params[k] !== v);

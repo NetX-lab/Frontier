@@ -1137,21 +1137,36 @@ def validate_config(params: dict[str, Any], repo_root: Path) -> dict[str, Any]:
         ),
         "",
     )
-    effective_model_name = (
-        _first_nonempty(
-            safe_params,
-            (
-                "replica_config_model_name",
-                *(
-                    f"cluster_config_{role}_replica_config_model_name"
-                    for role, _ in roles_for_moe
-                    if role is not None
-                ),
-            ),
-        )
-        or _DEFAULT_MODEL_NAME
+    active_model_keys = (
+        "replica_config_model_name",
+        *(
+            f"cluster_config_{role}_replica_config_model_name"
+            for role, _ in roles_for_moe
+            if role is not None
+        ),
     )
-    model_is_moe = _is_moe_model(effective_model_name, model_experts)
+    nonempty_model_name = _first_nonempty(safe_params, active_model_keys)
+    first_blank_model_key = next(
+        (
+            k
+            for k in active_model_keys
+            if isinstance(params.get(k), str) and params.get(k).strip() == ""
+        ),
+        None,
+    )
+    if not nonempty_model_name and first_blank_model_key is not None:
+        effective_model_name = ""
+        model_is_moe: bool | None = True if _as_int(model_experts, 1) > 1 else None
+        errors.append(
+            {
+                "code": "MODEL_NAME_REQUIRED",
+                "field": first_blank_model_key,
+                "message": "Model name must not be empty.",
+            }
+        )
+    else:
+        effective_model_name = nonempty_model_name or _DEFAULT_MODEL_NAME
+        model_is_moe = _is_moe_model(effective_model_name, model_experts)
 
     # Replica counts: reject inactive roles, require positive active-role counts in disaggregated modes (P1-9(b))
     active_roles = {role for role, _ in _ACTIVE_ROLES_BY_ARCH.get(sys_arch, ())}

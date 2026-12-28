@@ -48,6 +48,10 @@ function maxNullable(values: Array<number | null | undefined>): number | null {
   return maxVal;
 }
 
+function asString(value: unknown, fallback = ""): string {
+  return typeof value === "string" ? value : fallback;
+}
+
 function normalizeCell(
   raw: RawPublishedCell,
   casesMap: Record<string, RawScenarioCase>,
@@ -116,16 +120,17 @@ function normalizeCell(
     cellId: raw.cell_id,
     caseId,
     cellLabel,
-    architecture: caseMeta?.architecture ?? inferArchFromCaseId(caseId),
-    modelName: caseMeta?.model?.frontier_model_name ?? caseMeta?.model?.name ?? caseId,
-    devices: caseMeta?.devices ?? "Unknown",
-    vllmTopology: caseMeta?.parallel?.vllm_topology ?? "",
-    gate: raw.gate,
-    routingStatus: raw.routing_status ?? "NOT_APPLICABLE",
-    coverageClass: raw.coverage?.class ?? "in_profile",
-    coverageGaps: raw.coverage?.gaps ?? [],
-    coverageSource: raw.coverage?.source ?? "",
-    checkedRuns: raw.coverage?.checked_runs ?? [],
+    architecture: asString(caseMeta?.architecture) || inferArchFromCaseId(caseId),
+    modelName:
+      asString(caseMeta?.model?.frontier_model_name) || asString(caseMeta?.model?.name) || caseId,
+    devices: asString(caseMeta?.devices, "Unknown"),
+    vllmTopology: asString(caseMeta?.parallel?.vllm_topology),
+    gate: asString(raw.gate),
+    routingStatus: asString(raw.routing_status, "NOT_APPLICABLE"),
+    coverageClass: asString(raw.coverage?.class, "in_profile"),
+    coverageGaps: Array.isArray(raw.coverage?.gaps) ? raw.coverage.gaps : [],
+    coverageSource: asString(raw.coverage?.source),
+    checkedRuns: Array.isArray(raw.coverage?.checked_runs) ? raw.coverage.checked_runs : [],
     verdict: raw.verdict,
     gated,
     ttftErr,
@@ -154,13 +159,13 @@ export function parseCalibrationDataset(
   const casesMap = matrix?.cases ?? {};
   const cells = readings.cells.map((raw) => normalizeCell(raw, casesMap));
 
-  const excludedCells: ExcludedCell[] = (matrix?.cells ?? [])
-    .filter((c) => c.status !== "claimed")
+  const excludedCells: ExcludedCell[] = (Array.isArray(matrix?.cells) ? matrix.cells : [])
+    .filter((c) => Boolean(c) && typeof c === "object" && c.status !== "claimed")
     .map((c) => ({
-      cellId: c.cell_id,
-      caseId: c.case_id,
-      cellLabel: c.cell,
-      reason: c.reason ?? "Excluded from claimed gate matrix.",
+      cellId: asString(c.cell_id),
+      caseId: asString(c.case_id),
+      cellLabel: asString(c.cell),
+      reason: asString(c.reason, "Excluded from claimed gate matrix."),
     }));
 
   // Group cells by caseId preserving original appearance order
@@ -213,8 +218,8 @@ export function parseCalibrationDataset(
   }
 
   return {
-    description: readings.description ?? "",
-    platform: matrix?.platform ?? "H200",
+    description: asString(readings.description),
+    platform: asString(matrix?.platform, "H200"),
     cells,
     excludedCells,
     cases,

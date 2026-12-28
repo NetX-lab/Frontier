@@ -1,10 +1,16 @@
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   escapeMdCell,
   generatePrDiffMarkdown,
+  validateMatrixDocument,
   validateReadingsDocument,
 } from "../../scripts/pr-diff-comment.mjs";
-import { FIXED_PUBLISHED_READINGS } from "./fixtures";
+import { parseCalibrationDataset } from "../data/parser";
+import { FIXED_PUBLISHED_READINGS, FIXED_SCENARIO_MATRIX } from "./fixtures";
 
 describe("pr-diff-comment.mjs", () => {
   it("reports no regressions for identical snapshots with deep link", () => {
@@ -170,5 +176,65 @@ describe("pr-diff-comment.mjs", () => {
     const badMetric = JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS));
     badMetric.cells[0].gated.ttft_ms.relative_error = Number.NaN;
     expect(() => validateReadingsDocument(badMetric, "head")).toThrow(/finite number/i);
+  });
+
+  it("rejects non-string description/platform and duplicate matrix cell_id, and parser guards non-strings (R3-P1-3)", () => {
+    const objDesc = { ...JSON.parse(JSON.stringify(FIXED_PUBLISHED_READINGS)), description: { bad: 1 } };
+    expect(() => validateReadingsDocument(objDesc, "head")).toThrow(/'description' must be a string/i);
+
+    const objPlat = { ...JSON.parse(JSON.stringify(FIXED_SCENARIO_MATRIX)), platform: { bad: 1 } };
+    expect(() => validateMatrixDocument(objPlat, "matrix")).toThrow(/'platform' must be a string/i);
+
+    const dupMatrix = JSON.parse(JSON.stringify(FIXED_SCENARIO_MATRIX));
+    dupMatrix.cells.push({ ...dupMatrix.cells[0] });
+    expect(() => validateMatrixDocument(dupMatrix, "matrix")).toThrow(/duplicate matrix cell_id/i);
+
+    // Defensive parser guard ensures non-string description/platform never reach JSX
+    const parsed = parseCalibrationDataset(objDesc as never, objPlat as never);
+    expect(parsed.description).toBe("");
+    expect(parsed.platform).toBe("H200");
+  });
+
+  it("omits BASE scenario_matrix.json in sync-data.mjs when EXTRA_BASE_MATRIX is unset (R3-P1-2)", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "cal-sync-test-"));
+    try {
+      const headReadings = path.join(tmpDir, "head_readings.json");
+      const headMatrix = path.join(tmpDir, "head_matrix.json");
+      const baseReadings = path.join(tmpDir, "base_readings.json");
+      fs.writeFileSync(headReadings, JSON.stringify(FIXED_PUBLISHED_READINGS));
+      fs.writeFileSync(headMatrix, JSON.stringify(FIXED_SCENARIO_MATRIX));
+      fs.writeFileSync(baseReadings, JSON.stringify(FIXED_PUBLISHED_READINGS));
+
+      const calRoot = path.resolve(__dirname, "..", "..");
+      const scriptPath = path.join(calRoot, "scripts", "sync-data.mjs");
+      const baseId = `r3_p1_2_test_${Date.now()}`;
+      const baseDir = path.join(calRoot, "public", "data", "history", baseId);
+      // Plant a stale scenario_matrix.json to prove sync-data removes it when EXTRA_BASE_MATRIX is absent
+      fs.mkdirSync(baseDir, { recursive: true });
+      fs.writeFileSync(path.join(baseDir, "scenario_matrix.json"), "{}");
+
+      try {
+        execFileSync(process.execPath, [scriptPath], {
+          cwd: calRoot,
+          env: {
+            ...process.env,
+            HEAD_READINGS: headReadings,
+            HEAD_MATRIX: headMatrix,
+            EXTRA_BASE_ID: baseId,
+            EXTRA_BASE_READINGS: baseReadings,
+            EXTRA_BASE_MATRIX: "",
+            FRONTIER_GIT_SHA: "abc1234",
+            FRONTIER_GIT_BRANCH: "pr-test",
+          },
+          stdio: "pipe",
+        });
+        expect(fs.existsSync(path.join(baseDir, "published_readings.json"))).toBe(true);
+        expect(fs.existsSync(path.join(baseDir, "scenario_matrix.json"))).toBe(false);
+      } finally {
+        fs.rmSync(baseDir, { recursive: true, force: true });
+      }
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

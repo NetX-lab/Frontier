@@ -268,7 +268,7 @@ export const App: React.FC = () => {
           <EmptyState title="No calibration snapshot available" />
         ) : (
           <>
-            {dataset.description && (
+            {typeof dataset.description === "string" && dataset.description.length > 0 && (
               <p
                 style={{
                   margin: "0 0 14px",
@@ -280,7 +280,7 @@ export const App: React.FC = () => {
                   color: "var(--fr-text-secondary)",
                 }}
               >
-                <strong>{dataset.platform}</strong> · {dataset.description}
+                <strong>{typeof dataset.platform === "string" ? dataset.platform : ""}</strong> · {dataset.description}
               </p>
             )}
 

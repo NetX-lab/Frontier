@@ -89,6 +89,28 @@ export const RunMonitorView: React.FC<RunMonitorViewProps> = ({
           // Ignore malformed SSE payload
         }
       };
+      source.addEventListener("gap", (ev) => {
+        if (!alive || es !== source) return;
+        try {
+          const parsed = JSON.parse((ev as MessageEvent).data) as {
+            dropped_from?: number;
+            dropped_to?: number;
+            dropped_count?: number;
+          };
+          if (typeof parsed.dropped_to === "number" && parsed.dropped_to > lastSeq) {
+            lastSeq = parsed.dropped_to;
+          }
+          const count = parsed.dropped_count ?? 0;
+          const from = parsed.dropped_from ?? "?";
+          const to = parsed.dropped_to ?? "?";
+          setLogLines((prev) => [
+            ...prev.slice(-1500),
+            `[frontier-ui] Log gap: skipped ${count} truncated lines (seq ${from}..${to})`,
+          ]);
+        } catch {
+          // Ignore malformed gap payload
+        }
+      });
       source.addEventListener("status", () => {
         done = true;
         source.close();

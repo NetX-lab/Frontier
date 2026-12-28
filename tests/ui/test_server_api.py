@@ -456,7 +456,7 @@ def test_close_subscribers_unblocks_full_queue_and_stream(tmp_path: Path):
     record = _runner_record("queue")
     ev1 = asyncio.Event()
     ev2 = asyncio.Event()
-    record._log_events.extend([ev1, ev2])
+    record._log_subscribers.extend([(ev1, [0]), (ev2, [0])])
     record.close_subscribers()
     assert ev1.is_set() and ev2.is_set()
     assert record._log_closed is True
@@ -472,10 +472,10 @@ def test_close_subscribers_unblocks_full_queue_and_stream(tmp_path: Path):
 
         task = asyncio.create_task(consume())
         for _ in range(50):
-            if live._log_events:
+            if live._log_subscribers:
                 break
             await asyncio.sleep(0.01)
-        assert live._log_events, "stream_logs did not subscribe"
+        assert live._log_subscribers, "stream_logs did not subscribe"
         live.append_log("burst-line")
         live.close_subscribers()
         chunks = await asyncio.wait_for(task, timeout=2.0)
@@ -698,7 +698,7 @@ def test_setup_error_transitions_job_to_failed_and_closes_subscribers(tmp_path: 
         )
         runner._jobs[rec.job_id] = rec
         ev = asyncio.Event()
-        rec._log_events.append(ev)
+        rec._log_subscribers.append((ev, [0]))
 
         orig_mkdir = Path.mkdir
 
@@ -1104,5 +1104,114 @@ def test_r2_p1_14_slow_live_subscriber_drops_zero_lines_across_1002_burst(tmp_pa
                 payload = json.loads(chunk.removeprefix("data: ").strip())
                 received.append(payload["seq"])
         assert received == list(range(1, 1003))
+
+    asyncio.run(scenario())
+
+
+def test_r3_p1_6_subscriber_pinned_ring_buffer_trim_disconnect_and_explicit_gap(
+    tmp_path: Path, monkeypatch
+):
+    """R3-P1-6: Active SSE subscribers pin unread lines across 5000+ trims, release on catch-up/disconnect, and emit event: gap when truncated."""
+    import ui.studio.server.runner as runner_mod
+
+    async def scenario() -> None:
+        runner = SimulationRunner(REPO_ROOT, tmp_path)
+
+        # (a) 5,001-line burst while subscriber is paused -> 0 lines dropped
+        rec_a = _runner_record("pin5001")
+        rec_a.status = "running"
+        runner._jobs[rec_a.job_id] = rec_a
+        stream_a = runner.stream_logs("pin5001")
+        rec_a.append_log("line-1")
+        first = await stream_a.__anext__()
+        assert json.loads(first.removeprefix("data: ").strip())["seq"] == 1
+        for seq in range(2, 5002):
+            rec_a.append_log(f"line-{seq}")
+        rec_a.status = "completed"
+        rec_a.close_subscribers()
+        seqs_a = [1]
+        async for chunk in stream_a:
+            if chunk.startswith("data: "):
+                seqs_a.append(json.loads(chunk.removeprefix("data: ").strip())["seq"])
+            assert not chunk.startswith("event: gap")
+        assert seqs_a == list(range(1, 5002))
+        # After subscriber finishes/disconnects, buffer trims back to 4,000
+        assert len(rec_a._log_entries) == 4000
+
+        # (b) Multiple trims (>10,000 lines) + post-catch-up trim
+        rec_b = _runner_record("pin10500")
+        rec_b.status = "running"
+        runner._jobs[rec_b.job_id] = rec_b
+        stream_b = runner.stream_logs("pin10500")
+        rec_b.append_log("line-1")
+        assert json.loads((await stream_b.__anext__()).removeprefix("data: ").strip())["seq"] == 1
+        for seq in range(2, 10501):
+            rec_b.append_log(f"line-{seq}")
+        assert len(rec_b._log_entries) >= 10499
+        seqs_b = [1]
+        for _ in range(10499):
+            chunk = await stream_b.__anext__()
+            seqs_b.append(json.loads(chunk.removeprefix("data: ").strip())["seq"])
+        assert seqs_b == list(range(1, 10501))
+        # Once caught up, buffer trims back to 4,000 even while still connected
+        await asyncio.sleep(0)
+        rec_b.status = "completed"
+        rec_b.close_subscribers()
+        _ = [c async for c in stream_b]
+        assert len(rec_b._log_entries) == 4000
+
+        # (c) Concurrent fast + slow subscribers + (d) slow disconnect frees memory back to 4,000
+        rec_c = _runner_record("fast_slow")
+        rec_c.status = "running"
+        runner._jobs[rec_c.job_id] = rec_c
+        fast = runner.stream_logs("fast_slow")
+        slow = runner.stream_logs("fast_slow")
+        rec_c.append_log("line-1")
+        assert json.loads((await fast.__anext__()).removeprefix("data: ").strip())["seq"] == 1
+        assert json.loads((await slow.__anext__()).removeprefix("data: ").strip())["seq"] == 1
+        for seq in range(2, 6002):
+            rec_c.append_log(f"line-{seq}")
+        # Fast consumer catches up while slow stays pinned at seq=1
+        fast_seqs = [1]
+        for _ in range(6000):
+            chunk = await fast.__anext__()
+            fast_seqs.append(json.loads(chunk.removeprefix("data: ").strip())["seq"])
+        assert fast_seqs == list(range(1, 6002))
+        assert len(rec_c._log_entries) >= 6000  # still pinned for slow
+        # Disconnect slow consumer -> memory immediately trims back to 4,000
+        await slow.aclose()
+        assert len(rec_c._log_entries) == 4000
+        rec_c.status = "completed"
+        rec_c.close_subscribers()
+        _ = [c async for c in fast]
+
+        # (e) Explicit event: gap on stale after_seq AND on hard cap overflow
+        stale_chunks = [c async for c in runner.stream_logs("fast_slow", after_seq=10)]
+        gap_chunks = [c for c in stale_chunks if c.startswith("event: gap")]
+        assert len(gap_chunks) == 1
+        gap_data = json.loads(gap_chunks[0].split("data: ", 1)[1].strip())
+        assert gap_data == {"dropped_from": 11, "dropped_to": 2001, "dropped_count": 1991}
+        first_data_after_gap = next(c for c in stale_chunks if c.startswith("data: "))
+        assert json.loads(first_data_after_gap.removeprefix("data: ").strip())["seq"] == 2002
+
+        # Hard cap overflow emits explicit event: gap
+        monkeypatch.setattr(runner_mod, "MAX_PINNED_LOG_ENTRIES", 4500)
+        rec_cap = _runner_record("hardcap")
+        rec_cap.status = "running"
+        runner._jobs[rec_cap.job_id] = rec_cap
+        cap_stream = runner.stream_logs("hardcap")
+        rec_cap.append_log("line-1")
+        assert json.loads((await cap_stream.__anext__()).removeprefix("data: ").strip())["seq"] == 1
+        for seq in range(2, 5502):
+            rec_cap.append_log(f"line-{seq}")
+        assert len(rec_cap._log_entries) <= 4500
+        rec_cap.status = "completed"
+        rec_cap.close_subscribers()
+        cap_chunks = [c async for c in cap_stream]
+        cap_gaps = [c for c in cap_chunks if c.startswith("event: gap")]
+        assert len(cap_gaps) == 1
+        cap_gap = json.loads(cap_gaps[0].split("data: ", 1)[1].strip())
+        assert cap_gap["dropped_from"] == 2
+        assert cap_gap["dropped_count"] > 0
 
     asyncio.run(scenario())

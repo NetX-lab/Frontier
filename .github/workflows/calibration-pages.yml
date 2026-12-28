@@ -12,21 +12,14 @@ on:
     - cron: "0 3 * * *"
   workflow_dispatch:
 
-permissions:
-  contents: write
-  pages: write
-  id-token: write
-
-concurrency:
-  group: frontier-calibration-pages
-  cancel-in-progress: false
-
 jobs:
-  build-and-publish:
+  build-and-push:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: write
+    concurrency:
+      group: frontier-calibration-pages
+      cancel-in-progress: false
     steps:
       - name: Checkout Frontier
         uses: actions/checkout@v4
@@ -83,7 +76,7 @@ jobs:
           FRONTIER_GIT_SHA="${SHORT_SHA}" \
           npm run build:calibration
 
-      - name: Persist merged gh-pages store and prepare Pages artifact directory
+      - name: Persist snapshot to gh-pages branch with conflict retry
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FULL_SHA: ${{ github.sha }}
@@ -91,16 +84,9 @@ jobs:
           set -euo pipefail
           DEST_DIR="e2e-accuracy"
           SRC_DIR="${GITHUB_WORKSPACE}/ui/calibration/dist"
-          SITE_DIR="/tmp/gh-pages-site"
           AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 -w0)"
           REMOTE_URL="https://github.com/${GITHUB_REPOSITORY}.git"
           trap 'rm -rf /tmp/gh-pages-deploy' EXIT
-
-          export_site_tree() {
-            rm -rf "${SITE_DIR}"
-            mkdir -p "${SITE_DIR}"
-            tar -C /tmp/gh-pages-deploy --exclude='.git' -cf - . | tar -C "${SITE_DIR}" -xf -
-          }
 
           for attempt in 1 2 3; do
             rm -rf /tmp/gh-pages-deploy
@@ -131,13 +117,11 @@ jobs:
             git -C /tmp/gh-pages-deploy config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git -C /tmp/gh-pages-deploy add -- "${DEST_DIR}" .nojekyll
             if git -C /tmp/gh-pages-deploy diff --cached --quiet; then
-              echo "No gh-pages changes for ${DEST_DIR}; exporting current site tree for Pages deployment."
-              export_site_tree
+              echo "No gh-pages changes for ${DEST_DIR}."
               exit 0
             fi
             git -C /tmp/gh-pages-deploy commit -m "ci(calibration): publish snapshot ${FULL_SHA}"
             if git -C /tmp/gh-pages-deploy -c "http.https://github.com/.extraheader=${AUTH_HEADER}" push origin gh-pages; then
-              export_site_tree
               exit 0
             fi
             echo "gh-pages push conflict on attempt ${attempt}/3; retrying..." >&2
@@ -145,6 +129,33 @@ jobs:
           done
           echo "Failed to push ${DEST_DIR} to gh-pages after 3 attempts." >&2
           exit 1
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: frontier-github-pages-deploy
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Export latest gh-pages HEAD for Pages deployment
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 -w0)"
+          REMOTE_URL="https://github.com/${GITHUB_REPOSITORY}.git"
+          trap 'rm -rf /tmp/gh-pages-deploy' EXIT
+          rm -rf /tmp/gh-pages-deploy /tmp/gh-pages-site
+          mkdir -p /tmp/gh-pages-site
+          git -c "http.https://github.com/.extraheader=${AUTH_HEADER}" clone --depth=1 --branch gh-pages "${REMOTE_URL}" /tmp/gh-pages-deploy
+          tar -C /tmp/gh-pages-deploy --exclude='.git' -cf - . | tar -C /tmp/gh-pages-site -xf -
 
       - name: Upload merged GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3

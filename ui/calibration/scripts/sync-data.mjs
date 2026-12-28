@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { validateMatrixDocument, validateReadingsDocument } from "./validate-data.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CALIBRATION_DIR = path.resolve(__dirname, "..");
@@ -59,13 +60,17 @@ function main() {
     throw new Error(`Missing e2e_gate JSON files: ${readingsSrc}, ${matrixSrc}`);
   }
 
+  const readings = JSON.parse(fs.readFileSync(readingsSrc, "utf8"));
+  const matrix = JSON.parse(fs.readFileSync(matrixSrc, "utf8"));
+  validateReadingsDocument(readings, path.basename(readingsSrc));
+  validateMatrixDocument(matrix, path.basename(matrixSrc));
+
   fs.mkdirSync(LATEST_DIR, { recursive: true });
   fs.mkdirSync(HISTORY_DIR, { recursive: true });
 
   fs.copyFileSync(readingsSrc, path.join(LATEST_DIR, "published_readings.json"));
   fs.copyFileSync(matrixSrc, path.join(LATEST_DIR, "scenario_matrix.json"));
 
-  const readings = JSON.parse(fs.readFileSync(readingsSrc, "utf8"));
   const commitSha = process.env.FRONTIER_GIT_SHA || git("git rev-parse --short HEAD", "local");
   const branch = process.env.FRONTIER_GIT_BRANCH || git("git rev-parse --abbrev-ref HEAD", "main");
   const timestamp = process.env.FRONTIER_SNAPSHOT_TS || new Date().toISOString();
@@ -95,20 +100,26 @@ function main() {
     );
   }
 
-  // Optionally bundle an extra base snapshot (e.g. `main`) for self-contained PR diff previews
+  // Optionally bundle an extra base snapshot (e.g. `main`) for self-contained PR diff previews.
+  // Never copy HEAD's scenario_matrix.json into BASE when BASE lacks a matrix (R3-P1-2);
+  // loader.ts already handles missing scenario_matrix.json cleanly.
   const extraBaseId = process.env.EXTRA_BASE_ID;
   const extraBaseReadings = process.env.EXTRA_BASE_READINGS;
   const extraBaseMatrix = process.env.EXTRA_BASE_MATRIX;
   if (extraBaseId && extraBaseReadings && fs.existsSync(extraBaseReadings)) {
+    const baseParsed = JSON.parse(fs.readFileSync(extraBaseReadings, "utf8"));
+    validateReadingsDocument(baseParsed, path.basename(extraBaseReadings));
     const baseSnapDir = path.join(HISTORY_DIR, extraBaseId);
     fs.mkdirSync(baseSnapDir, { recursive: true });
     fs.copyFileSync(extraBaseReadings, path.join(baseSnapDir, "published_readings.json"));
+    const baseMatrixDest = path.join(baseSnapDir, "scenario_matrix.json");
     if (extraBaseMatrix && fs.existsSync(extraBaseMatrix)) {
-      fs.copyFileSync(extraBaseMatrix, path.join(baseSnapDir, "scenario_matrix.json"));
+      const baseMatrixParsed = JSON.parse(fs.readFileSync(extraBaseMatrix, "utf8"));
+      validateMatrixDocument(baseMatrixParsed, path.basename(extraBaseMatrix));
+      fs.copyFileSync(extraBaseMatrix, baseMatrixDest);
     } else {
-      fs.copyFileSync(matrixSrc, path.join(baseSnapDir, "scenario_matrix.json"));
+      fs.rmSync(baseMatrixDest, { force: true });
     }
-    const baseParsed = JSON.parse(fs.readFileSync(extraBaseReadings, "utf8"));
     const baseBranch = process.env.EXTRA_BASE_BRANCH || extraBaseId;
     const baseSha = process.env.EXTRA_BASE_SHA || baseBranch;
     const baseManifest = {

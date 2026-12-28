@@ -5,26 +5,24 @@ on:
     workflows: ["Calibration PR Accuracy Preview"]
     types: [completed]
 
-permissions:
-  contents: write
-  pull-requests: write
-  pages: write
-  id-token: write
-
-concurrency:
-  group: frontier-calibration-pr-publish-${{ github.event.workflow_run.head_branch }}
-  cancel-in-progress: true
-
 jobs:
-  publish-preview:
+  build-and-push:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      contents: write
+      pull-requests: read
+    concurrency:
+      group: frontier-calibration-pr-publish-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: true
+    outputs:
+      pr_number: ${{ steps.pr.outputs.number }}
+      short_sha: ${{ steps.pr.outputs.short_sha }}
+      base_ref: ${{ steps.pr.outputs.base_ref }}
+      base_available: ${{ steps.extract.outputs.base_available }}
     steps:
       - name: Checkout trusted default branch
         uses: actions/checkout@v4
@@ -105,6 +103,7 @@ jobs:
             core.setOutput("short_base_sha", pr.base.sha.slice(0, 7));
 
       - name: Extract verified regular JSON blobs directly from immutable Git SHAs
+        id: extract
         env:
           HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
           BASE_SHA: ${{ steps.pr.outputs.base_sha }}
@@ -124,11 +123,14 @@ jobs:
             local required="$4"
 
             local entry
-            entry="$(git ls-tree "${sha}" -- "${rel_path}")"
+            if ! entry="$(git ls-tree "${sha}" -- "${rel_path}")"; then
+              echo "git ls-tree failed for ${rel_path} at ${sha}" >&2
+              return 2
+            fi
             if [ -z "${entry}" ]; then
               if [ "${required}" = "true" ]; then
                 echo "Missing required path ${rel_path} at ${sha}" >&2
-                exit 1
+                return 2
               fi
               return 1
             fi
@@ -137,158 +139,48 @@ jobs:
             read -r mode obj_type oid _ <<<"${entry}"
             if [ "${mode}" != "100644" ] || [ "${obj_type}" != "blob" ]; then
               echo "Refusing non-regular Git entry (${mode} ${obj_type}) for ${rel_path} at ${sha}" >&2
-              exit 1
+              return 2
             fi
 
             local blob_size
-            blob_size="$(git cat-file -s "${oid}")"
+            if ! blob_size="$(git cat-file -s "${oid}")"; then
+              echo "git cat-file -s failed for ${rel_path} (${oid})" >&2
+              return 2
+            fi
             if [ "${blob_size}" -gt "${MAX_BYTES}" ]; then
               echo "Blob ${rel_path} at ${sha} exceeds ${MAX_BYTES} bytes (${blob_size})" >&2
-              exit 1
+              return 2
             fi
 
-            git cat-file blob "${oid}" > "${out_path}"
+            if ! git cat-file blob "${oid}" > "${out_path}"; then
+              echo "git cat-file blob failed for ${rel_path} (${oid})" >&2
+              return 2
+            fi
             return 0
           }
 
           extract_regular_blob "${HEAD_SHA}" "tests/comparison/e2e_gate/cases/published_readings.json" "${DATA_DIR}/head_readings.json" "true"
           extract_regular_blob "${HEAD_SHA}" "tests/comparison/e2e_gate/cases/scenario_matrix.json" "${DATA_DIR}/head_matrix.json" "true"
 
-          if extract_regular_blob "${BASE_SHA}" "tests/comparison/e2e_gate/cases/published_readings.json" "${DATA_DIR}/base_readings.json" "false"; then
-            extract_regular_blob "${BASE_SHA}" "tests/comparison/e2e_gate/cases/scenario_matrix.json" "${DATA_DIR}/base_matrix.json" "false" || rm -f "${DATA_DIR}/base_matrix.json"
-          else
+          BASE_RC=0
+          extract_regular_blob "${BASE_SHA}" "tests/comparison/e2e_gate/cases/published_readings.json" "${DATA_DIR}/base_readings.json" "false" || BASE_RC=$?
+          if [ "${BASE_RC}" -eq 0 ]; then
+            echo "base_available=true" >> "${GITHUB_OUTPUT}"
+            echo "BASE_AVAILABLE=true" >> "${GITHUB_ENV}"
+            BM_RC=0
+            extract_regular_blob "${BASE_SHA}" "tests/comparison/e2e_gate/cases/scenario_matrix.json" "${DATA_DIR}/base_matrix.json" "false" || BM_RC=$?
+            if [ "${BM_RC}" -eq 1 ]; then
+              rm -f "${DATA_DIR}/base_matrix.json"
+            elif [ "${BM_RC}" -ne 0 ]; then
+              exit "${BM_RC}"
+            fi
+          elif [ "${BASE_RC}" -eq 1 ]; then
             rm -f "${DATA_DIR}/base_readings.json" "${DATA_DIR}/base_matrix.json"
+            echo "base_available=false" >> "${GITHUB_OUTPUT}"
+            echo "BASE_AVAILABLE=false" >> "${GITHUB_ENV}"
+          else
+            exit "${BASE_RC}"
           fi
-
-      - name: Strictly validate extracted calibration JSON inputs
-        run: |
-          node - <<'NODE'
-          const fs = require("node:fs");
-          const path = require("node:path");
-
-          const DATA_DIR = "/tmp/calibration_pr_data";
-          const ALLOWED_FILES = new Set([
-            "head_readings.json",
-            "head_matrix.json",
-            "base_readings.json",
-            "base_matrix.json",
-          ]);
-          const ALLOWED_VERDICTS = new Set(["PASS", "FAIL", "INSUFFICIENT_EVIDENCE"]);
-          const isPlainObject = (v) => Boolean(v) && typeof v === "object" && !Array.isArray(v);
-
-          const entries = fs.readdirSync(DATA_DIR);
-          for (const name of entries) {
-            if (!ALLOWED_FILES.has(name)) {
-              throw new Error(`Unexpected file in ${DATA_DIR}: ${name}`);
-            }
-            const stat = fs.lstatSync(path.join(DATA_DIR, name));
-            if (stat.isSymbolicLink() || !stat.isFile()) {
-              throw new Error(`Refusing non-regular entry: ${name}`);
-            }
-          }
-
-          function readJsonObject(name, required) {
-            const fullPath = path.join(DATA_DIR, name);
-            if (!fs.existsSync(fullPath)) {
-              if (required) throw new Error(`Missing required file: ${name}`);
-              return null;
-            }
-            const parsed = JSON.parse(fs.readFileSync(fullPath, "utf8"));
-            if (!isPlainObject(parsed)) {
-              throw new Error(`Expected JSON object in ${name}`);
-            }
-            return parsed;
-          }
-
-          function validateReadings(doc, name) {
-            if (!Array.isArray(doc.cells)) {
-              throw new Error(`${name}: expected array 'cells'`);
-            }
-            const seenIds = new Set();
-            for (const cell of doc.cells) {
-              if (!isPlainObject(cell)) {
-                throw new Error(`${name}: cell must be a plain object`);
-              }
-              if (typeof cell.cell_id !== "string" || !cell.cell_id.trim()) {
-                throw new Error(`${name}: cell must have non-empty string 'cell_id'`);
-              }
-              if (seenIds.has(cell.cell_id)) {
-                throw new Error(`${name}: duplicate cell_id '${cell.cell_id}'`);
-              }
-              seenIds.add(cell.cell_id);
-              if (typeof cell.verdict !== "string" || !ALLOWED_VERDICTS.has(cell.verdict)) {
-                throw new Error(`${name}: cell '${cell.cell_id}' has unsupported verdict '${cell.verdict}'`);
-              }
-              if (!isPlainObject(cell.gated)) {
-                throw new Error(`${name}: cell '${cell.cell_id}' must have plain object 'gated'`);
-              }
-              for (const [metric, entry] of Object.entries(cell.gated)) {
-                if (!metric.trim() || !isPlainObject(entry)) {
-                  throw new Error(`${name}: cell '${cell.cell_id}' gated metric '${metric}' must be an object`);
-                }
-                if (typeof entry.relative_error !== "number" || !Number.isFinite(entry.relative_error)) {
-                  throw new Error(`${name}: cell '${cell.cell_id}' gated metric '${metric}' relative_error must be finite number`);
-                }
-                if (typeof entry.status !== "string" || !ALLOWED_VERDICTS.has(entry.status)) {
-                  throw new Error(`${name}: cell '${cell.cell_id}' gated metric '${metric}' has unsupported status '${entry.status}'`);
-                }
-              }
-              if (cell.coverage !== undefined && cell.coverage !== null) {
-                if (!isPlainObject(cell.coverage)) {
-                  throw new Error(`${name}: cell '${cell.cell_id}' coverage must be an object`);
-                }
-                if (cell.coverage.class !== undefined && typeof cell.coverage.class !== "string") {
-                  throw new Error(`${name}: cell '${cell.cell_id}' coverage.class must be a string`);
-                }
-              }
-            }
-          }
-
-          function validateMatrix(doc, name) {
-            if (!isPlainObject(doc.cases)) {
-              throw new Error(`${name}: expected plain object 'cases'`);
-            }
-            for (const [caseId, caseMeta] of Object.entries(doc.cases)) {
-              if (!isPlainObject(caseMeta)) {
-                throw new Error(`${name}: case '${caseId}' must be a plain object`);
-              }
-            }
-            if (!Array.isArray(doc.cells)) {
-              throw new Error(`${name}: expected array 'cells'`);
-            }
-            for (const cell of doc.cells) {
-              if (!isPlainObject(cell)) {
-                throw new Error(`${name}: matrix cell entry must be a non-null plain object`);
-              }
-              if (typeof cell.cell_id !== "string" || !cell.cell_id.trim()) {
-                throw new Error(`${name}: matrix cell must have non-empty string 'cell_id'`);
-              }
-              if (typeof cell.status !== "string" || !cell.status.trim()) {
-                throw new Error(`${name}: matrix cell '${cell.cell_id}' must have non-empty string 'status'`);
-              }
-            }
-          }
-
-          validateReadings(readJsonObject("head_readings.json", true), "head_readings.json");
-          validateMatrix(readJsonObject("head_matrix.json", true), "head_matrix.json");
-
-          const baseReadings = readJsonObject("base_readings.json", false);
-          if (baseReadings) {
-            validateReadings(baseReadings, "base_readings.json");
-          }
-          const baseMatrix = readJsonObject("base_matrix.json", false);
-          if (baseMatrix) {
-            validateMatrix(baseMatrix, "base_matrix.json");
-          }
-
-          fs.appendFileSync(
-            process.env.GITHUB_ENV,
-            `BASE_AVAILABLE=${baseReadings ? "true" : "false"}\n`,
-          );
-          console.log(
-            `Validated immutable Git calibration inputs (files=${entries.sort().join(",")}, base_available=${Boolean(baseReadings)})`,
-          );
-          NODE
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -296,6 +188,15 @@ jobs:
           node-version: "22"
           cache: "npm"
           cache-dependency-path: ui/package-lock.json
+
+      - name: Strictly validate extracted calibration JSON inputs
+        run: |
+          set -euo pipefail
+          node ui/calibration/scripts/validate-data.mjs \
+            --readings /tmp/calibration_pr_data/head_readings.json \
+            --matrix /tmp/calibration_pr_data/head_matrix.json \
+            --base-readings /tmp/calibration_pr_data/base_readings.json \
+            --base-matrix /tmp/calibration_pr_data/base_matrix.json
 
       - name: Install trusted UI dependencies
         working-directory: ui
@@ -334,26 +235,7 @@ jobs:
           fi
           npm run build:calibration
 
-      - name: Generate PR diff Markdown from trusted default branch script
-        env:
-          PR_NUMBER: ${{ steps.pr.outputs.number }}
-          SHORT_SHA: ${{ steps.pr.outputs.short_sha }}
-          BASE_REF: ${{ steps.pr.outputs.base_ref }}
-          REPO_OWNER: ${{ github.repository_owner }}
-          REPO_NAME: ${{ github.event.repository.name }}
-        run: |
-          set -euo pipefail
-          PREVIEW_URL="https://${REPO_OWNER}.github.io/${REPO_NAME}/pr-${PR_NUMBER}/e2e-accuracy/"
-          node ui/calibration/scripts/pr-diff-comment.mjs \
-            --base /tmp/calibration_pr_data/base_readings.json \
-            --head /tmp/calibration_pr_data/head_readings.json \
-            --pr "${PR_NUMBER}" \
-            --sha "${SHORT_SHA}" \
-            --base-ref "${BASE_REF}" \
-            --preview-url "${PREVIEW_URL}" \
-            --output /tmp/pr_diff_comment.md
-
-      - name: Persist merged gh-pages store and prepare Pages artifact directory
+      - name: Persist PR preview to gh-pages branch with conflict retry
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
@@ -362,16 +244,9 @@ jobs:
           set -euo pipefail
           DEST_DIR="pr-${PR_NUMBER}/e2e-accuracy"
           SRC_DIR="${GITHUB_WORKSPACE}/ui/calibration/dist"
-          SITE_DIR="/tmp/gh-pages-site"
           AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 -w0)"
           REMOTE_URL="https://github.com/${GITHUB_REPOSITORY}.git"
           trap 'rm -rf /tmp/gh-pages-deploy' EXIT
-
-          export_site_tree() {
-            rm -rf "${SITE_DIR}"
-            mkdir -p "${SITE_DIR}"
-            tar -C /tmp/gh-pages-deploy --exclude='.git' -cf - . | tar -C "${SITE_DIR}" -xf -
-          }
 
           for attempt in 1 2 3; do
             rm -rf /tmp/gh-pages-deploy
@@ -402,13 +277,11 @@ jobs:
             git -C /tmp/gh-pages-deploy config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git -C /tmp/gh-pages-deploy add -- "${DEST_DIR}" .nojekyll
             if git -C /tmp/gh-pages-deploy diff --cached --quiet; then
-              echo "No gh-pages changes for ${DEST_DIR}; exporting current site tree for Pages deployment."
-              export_site_tree
+              echo "No gh-pages changes for ${DEST_DIR}."
               exit 0
             fi
             git -C /tmp/gh-pages-deploy commit -m "ci(calibration): preview PR #${PR_NUMBER} (${SHORT_SHA})"
             if git -C /tmp/gh-pages-deploy -c "http.https://github.com/.extraheader=${AUTH_HEADER}" push origin gh-pages; then
-              export_site_tree
               exit 0
             fi
             echo "gh-pages push conflict on attempt ${attempt}/3; retrying..." >&2
@@ -416,6 +289,39 @@ jobs:
           done
           echo "Failed to push ${DEST_DIR} to gh-pages after 3 attempts." >&2
           exit 1
+
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+      pull-requests: write
+    concurrency:
+      group: frontier-github-pages-deploy
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout trusted default branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Export latest gh-pages HEAD for Pages deployment
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          AUTH_HEADER="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 -w0)"
+          REMOTE_URL="https://github.com/${GITHUB_REPOSITORY}.git"
+          trap 'rm -rf /tmp/gh-pages-deploy' EXIT
+          rm -rf /tmp/gh-pages-deploy /tmp/gh-pages-site
+          mkdir -p /tmp/gh-pages-site
+          git -c "http.https://github.com/.extraheader=${AUTH_HEADER}" clone --depth=1 --branch gh-pages "${REMOTE_URL}" /tmp/gh-pages-deploy
+          tar -C /tmp/gh-pages-deploy --exclude='.git' -cf - . | tar -C /tmp/gh-pages-site -xf -
 
       - name: Upload merged GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
@@ -426,10 +332,50 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
+      - name: Generate PR diff Markdown from trusted default branch script
+        env:
+          PR_NUMBER: ${{ needs.build-and-push.outputs.pr_number }}
+          SHORT_SHA: ${{ needs.build-and-push.outputs.short_sha }}
+          BASE_REF: ${{ needs.build-and-push.outputs.base_ref }}
+          BASE_AVAILABLE: ${{ needs.build-and-push.outputs.base_available }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          PREVIEW_URL="https://${REPO_OWNER}.github.io/${REPO_NAME}/pr-${PR_NUMBER}/e2e-accuracy/"
+          HEAD_JSON="/tmp/gh-pages-site/pr-${PR_NUMBER}/e2e-accuracy/data/latest/published_readings.json"
+          HEAD_MANIFEST="/tmp/gh-pages-site/pr-${PR_NUMBER}/e2e-accuracy/data/latest/manifest.json"
+          BASE_JSON="/tmp/gh-pages-site/pr-${PR_NUMBER}/e2e-accuracy/data/history/main/published_readings.json"
+          DEPLOYED_SHA="${SHORT_SHA}"
+          if [ -f "${HEAD_MANIFEST}" ]; then
+            MANIFEST_SHA="$(node -e 'const fs=require("node:fs"); const m=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if (typeof m.commitSha==="string" && m.commitSha) process.stdout.write(m.commitSha);' "${HEAD_MANIFEST}")"
+            if [ -n "${MANIFEST_SHA}" ]; then
+              DEPLOYED_SHA="${MANIFEST_SHA}"
+            fi
+          fi
+          if [ "${BASE_AVAILABLE}" = "true" ] && [ -f "${BASE_JSON}" ]; then
+            node ui/calibration/scripts/pr-diff-comment.mjs \
+              --base "${BASE_JSON}" \
+              --head "${HEAD_JSON}" \
+              --pr "${PR_NUMBER}" \
+              --sha "${DEPLOYED_SHA}" \
+              --base-ref "${BASE_REF}" \
+              --preview-url "${PREVIEW_URL}" \
+              --output /tmp/pr_diff_comment.md
+          else
+            node ui/calibration/scripts/pr-diff-comment.mjs \
+              --head "${HEAD_JSON}" \
+              --pr "${PR_NUMBER}" \
+              --sha "${DEPLOYED_SHA}" \
+              --base-ref "${BASE_REF}" \
+              --preview-url "${PREVIEW_URL}" \
+              --output /tmp/pr_diff_comment.md
+          fi
+
       - name: Post or update PR calibration comment
         uses: actions/github-script@v7
         env:
-          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          PR_NUMBER: ${{ needs.build-and-push.outputs.pr_number }}
         with:
           script: |
             const fs = require("node:fs");

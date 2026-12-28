@@ -270,13 +270,13 @@ def test_indexer_multi_arch_cdf_pareto_and_utilization(tmp_path: Path):
         cluster_configs={
             "PREFILL": {
                 "num_replicas": 1,
-                "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "MOE_TP": 1, "MOE_EP": 2},
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "ATTN_DP": 1, "MOE_TP": 1, "MOE_EP": 2},
                 "model_name": "Qwen3-30B-A3B",
                 "device_type": "H200",
             },
             "DECODE": {
                 "num_replicas": 2,
-                "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "MOE_TP": 1, "MOE_EP": 2},
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "ATTN_DP": 1, "MOE_TP": 1, "MOE_EP": 2},
                 "model_name": "Qwen3-30B-A3B",
                 "device_type": "H200",
             },
@@ -294,19 +294,19 @@ def test_indexer_multi_arch_cdf_pareto_and_utilization(tmp_path: Path):
         cluster_configs={
             "PREFILL": {
                 "num_replicas": 1,
-                "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "MOE_TP": 1, "MOE_EP": 2},
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "ATTN_DP": 1, "MOE_TP": 1, "MOE_EP": 2},
                 "model_name": "Qwen3-30B-A3B",
                 "device_type": "H200",
             },
             "DECODE_ATTN": {
                 "num_replicas": 1,
-                "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "MOE_TP": 1, "MOE_EP": 1},
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 2, "ATTN_DP": 1, "MOE_TP": 1, "MOE_EP": 1},
                 "model_name": "Qwen3-30B-A3B",
                 "device_type": "H200",
             },
             "DECODE_FFN": {
                 "num_replicas": 1,
-                "parallel_parameters": {"PP": 1, "ATTN_TP": 1, "MOE_TP": 2, "MOE_EP": 2},
+                "parallel_parameters": {"PP": 1, "ATTN_TP": 1, "ATTN_DP": 1, "MOE_TP": 2, "MOE_EP": 2},
                 "model_name": "Qwen3-30B-A3B",
                 "device_type": "H200",
             },
@@ -697,6 +697,7 @@ def test_indexer_config_only_disaggregated_and_unknown_gpu_pareto_exclusion(tmp_
                         "model_name": "Qwen3-30B-A3B",
                         "device": "h200",
                         "attn_tensor_parallel_size": 2,
+                        "attn_dp": 1,
                         "num_pipeline_stages": 1,
                     },
                 },
@@ -836,7 +837,7 @@ def test_g2_p1_10_partial_system_metrics_cluster_configs_supplements_or_unknown(
                 "cluster_config": {
                     "prefill_cluster_num_replicas": 2,
                     "decode_cluster_num_replicas": 3,
-                    "replica_config": {"attn_tensor_parallel_size": 2, "num_pipeline_stages": 1},
+                    "replica_config": {"attn_tensor_parallel_size": 2, "attn_dp": 1, "num_pipeline_stages": 1},
                 },
             }
         )
@@ -932,7 +933,7 @@ def test_r2_p1_11_partial_parallel_parameters_merges_from_config_or_returns_none
                 "cluster_config": {
                     "prefill_cluster_num_replicas": 2,
                     "decode_cluster_num_replicas": 3,
-                    "replica_config": {"attn_tensor_parallel_size": 2, "num_pipeline_stages": 1},
+                    "replica_config": {"attn_tensor_parallel_size": 2, "attn_dp": 1, "num_pipeline_stages": 1},
                 },
             }
         )
@@ -964,3 +965,81 @@ def test_r2_p1_11_partial_parallel_parameters_merges_from_config_or_returns_none
     assert by_id["pdd_missing_pp_no_cfg"]["total_gpus"] is None
     batch_series = indexer.query_series(run_ids=["pdd_missing_pp_no_cfg"], metric="batch_tokens")
     assert batch_series["series"][0]["points"] == [[0.0, 64.0], [2.0, 128.0]]
+
+
+def test_r3_p1_4_missing_dp_or_parallel_params_never_default_to_one_and_complementary_merge_works(
+    tmp_path: Path,
+):
+    """R3-P1-4: Never default missing ATTN_DP/TP/PP to 1; merge complementary metrics num_replicas + config parallel_parameters."""
+    # Case 1: metrics-only MoE run omits ATTN_DP (no config.json) -> total_gpus MUST be None (not 4!)
+    metrics_only = tmp_path / "metrics_no_dp"
+    metrics_only.mkdir()
+    (metrics_only / "system_metrics.json").write_text(
+        json.dumps(
+            {
+                "system_architecture_info": {
+                    "system_architecture": "co-location",
+                    "cluster_configurations": {
+                        "MONOLITHIC": {
+                            "num_replicas": 1,
+                            "parallel_parameters": {"PP": 1, "ATTN_TP": 4, "MOE_EP": 8},
+                        }
+                    },
+                },
+                "throughput_metrics": {"tokens_per_second": 800.0},
+            }
+        )
+    )
+
+    # Case 2: config-only run has num_replicas=2 but omits parallel params -> total_gpus MUST be None
+    cfg_only_incomplete = tmp_path / "cfg_missing_tp"
+    cfg_only_incomplete.mkdir()
+    (cfg_only_incomplete / "config.json").write_text(
+        json.dumps(
+            {
+                "sys_arch": "co-location",
+                "cluster_config": {
+                    "num_replicas": 2,
+                    "replica_config": {"num_pipeline_stages": 1},
+                },
+            }
+        )
+    )
+
+    # Case 3: Complementary merge — metrics has num_replicas without parallel_parameters,
+    # config has parallel_parameters without num_replicas -> merges cleanly to 16 GPUs!
+    complementary = tmp_path / "complementary_merge"
+    complementary.mkdir()
+    (complementary / "system_metrics.json").write_text(
+        json.dumps(
+            {
+                "system_architecture_info": {
+                    "system_architecture": "co-location",
+                    "cluster_configurations": {
+                        "MONOLITHIC": {"num_replicas": 2, "error": "partial"},
+                    },
+                }
+            }
+        )
+    )
+    (complementary / "config.json").write_text(
+        json.dumps(
+            {
+                "sys_arch": "co-location",
+                "cluster_config": {
+                    "replica_config": {
+                        "num_pipeline_stages": 2,
+                        "attn_tensor_parallel_size": 2,
+                        "attn_dp": 2,
+                    }
+                },
+            }
+        )
+    )
+
+    indexer = RunIndexer(tmp_path)
+    by_id = {r["run_id"]: r for r in indexer.list_runs()}
+    assert by_id["metrics_no_dp"]["total_gpus"] is None
+    assert by_id["metrics_no_dp"]["tokens_per_second_per_gpu"] is None
+    assert by_id["cfg_missing_tp"]["total_gpus"] is None
+    assert by_id["complementary_merge"]["total_gpus"] == 16

@@ -1444,7 +1444,17 @@ describe("Track B Studio components & RunMonitorView", () => {
       expect(validatedParams.at(-1)?.replica_config_attn_dp).toBe(2);
     });
 
-    // Cycle 1: user types a partial MoE model name -> backend returns model_is_moe: null
+    // Cycle 1: user clears Model Name to "" -> backend returns model_is_moe: null & MODEL_NAME_REQUIRED
+    fireEvent.change(screen.getByLabelText("Model Name"), {
+      target: { value: "" },
+    });
+    await waitFor(() => {
+      expect(validatedParams.at(-1)?.replica_config_model_name).toBe("");
+    });
+    expect(validatedParams.at(-1)?.replica_config_attn_dp).toBe(2);
+    expect(screen.getByLabelText("Attention DP")).toBeEnabled();
+
+    // Cycle 2: user types a partial MoE model name -> backend returns model_is_moe: null
     fireEvent.change(screen.getByLabelText("Model Name"), {
       target: { value: "Qwen3-30B-A3B-ti" },
     });
@@ -1454,7 +1464,7 @@ describe("Track B Studio components & RunMonitorView", () => {
     expect(validatedParams.at(-1)?.replica_config_attn_dp).toBe(2);
     expect(screen.getByLabelText("Attention DP")).toBeEnabled();
 
-    // Cycle 2: user completes the full MoE model name -> attn_dp is still 2!
+    // Cycle 3: user completes the full MoE model name -> attn_dp is still 2!
     fireEvent.change(screen.getByLabelText("Model Name"), {
       target: { value: "Qwen3-30B-A3B" },
     });
@@ -1462,6 +1472,64 @@ describe("Track B Studio components & RunMonitorView", () => {
       expect(validatedParams.at(-1)?.replica_config_model_name).toBe("Qwen3-30B-A3B");
       expect(validatedParams.at(-1)?.replica_config_attn_dp).toBe(2);
     });
+    vi.unstubAllGlobals();
+  });
+
+  it("renders a visible log gap notice in RunMonitorView when SSE emits event: gap (R3-P1-6)", async () => {
+    class GapES {
+      static instances: GapES[] = [];
+      onmessage: ((ev: MessageEvent) => void) | null = null;
+      onerror: ((ev: Event) => void) | null = null;
+      listeners: Record<string, Array<(ev: MessageEvent) => void>> = {};
+      constructor(public url: string) {
+        GapES.instances.push(this);
+      }
+      addEventListener(type: string, cb: (ev: MessageEvent) => void) {
+        (this.listeners[type] ??= []).push(cb);
+      }
+      emit(type: string, data: unknown) {
+        const ev = new MessageEvent(type, { data: JSON.stringify(data) });
+        for (const cb of this.listeners[type] ?? []) cb(ev);
+      }
+      close() {}
+    }
+    vi.stubGlobal("EventSource", GapES);
+
+    const jobs: JobRecord[] = [
+      {
+        job_id: "job_gap",
+        mode: "run",
+        run_id: "run_gap",
+        status: "running",
+        created_at: 1,
+        started_at: 1,
+        finished_at: null,
+        duration_s: 1,
+        exit_code: null,
+        cli_command: "python -m frontier.main",
+        log_lines: 4000,
+      },
+    ];
+
+    const { container } = render(
+      <RunMonitorView
+        jobs={jobs}
+        runs={[]}
+        selectedJobId="job_gap"
+        onSelectJob={() => {}}
+        onCancelJob={() => {}}
+        onInspectRun={() => {}}
+      />,
+    );
+
+    const es = GapES.instances[0];
+    act(() => {
+      es.emit("gap", { dropped_from: 11, dropped_to: 1001, dropped_count: 991 });
+      es.onmessage?.(new MessageEvent("message", { data: JSON.stringify({ seq: 1002, line: "line-1002" }) }));
+    });
+    const text = container.querySelector("pre")?.textContent ?? "";
+    expect(text).toContain("[frontier-ui] Log gap: skipped 991 truncated lines (seq 11..1001)");
+    expect(text).toContain("line-1002");
     vi.unstubAllGlobals();
   });
 });

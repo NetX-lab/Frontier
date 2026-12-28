@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import codecs
+from collections import deque
+from itertools import islice
 import json
 import os
 import shlex
@@ -31,6 +33,9 @@ from ui.studio.server.schema import get_studio_schema
 
 _LOG_READ_BYTES = 4096
 _LOG_SEGMENT_LIMIT = 16 * 1024
+_LOG_HISTORY_TRIGGER = 5000
+_LOG_HISTORY_RETAIN = 4000
+MAX_PINNED_LOG_ENTRIES = 50_000
 _SSE_TIMELINE_BATCH_SIZE = 256
 _DEFAULT_MAX_RETAINED_TERMINAL_JOBS = 50
 _TERMINAL_STATUSES = frozenset({"completed", "failed", "cancelled"})
@@ -163,7 +168,7 @@ class JobRecord:
     exit_code: int | None = None
     cli_command: str = ""
     params: dict[str, Any] = field(default_factory=dict)
-    _log_entries: list[tuple[int, str]] = field(default_factory=list, repr=False)
+    _log_entries: deque[tuple[int, str]] = field(default_factory=deque, repr=False)
     _next_log_seq: int = field(default=1, repr=False)
     timeline_pointer_path: Path | None = field(default=None, repr=False)
     timeline_path: Path | None = field(default=None, repr=False)
@@ -171,7 +176,7 @@ class JobRecord:
     _process: asyncio.subprocess.Process | None = field(default=None, repr=False)
     _pgid: int | None = field(default=None, repr=False)
     _task: asyncio.Task[Any] | None = field(default=None, repr=False)
-    _log_events: list[asyncio.Event] = field(default_factory=list, repr=False)
+    _log_subscribers: list[tuple[asyncio.Event, list[int]]] = field(default_factory=list, repr=False)
     _log_closed: bool = field(default=False, repr=False)
     _cancel_requested: bool = field(default=False, repr=False)
 
@@ -202,18 +207,44 @@ class JobRecord:
             ),
         }
 
+    def _trim_log_entries(self, *, force: bool = False) -> None:
+        total = len(self._log_entries)
+        if total <= _LOG_HISTORY_RETAIN:
+            return
+        if not self._log_subscribers:
+            if not force and total <= _LOG_HISTORY_TRIGGER:
+                return
+            drop = total - _LOG_HISTORY_RETAIN
+        else:
+            if not force and total <= min(_LOG_HISTORY_TRIGGER, MAX_PINNED_LOG_ENTRIES):
+                return
+            # Pin unread entries for active SSE subscribers up to MAX_PINNED_LOG_ENTRIES.
+            # _log_entries holds contiguous strictly increasing sequence numbers.
+            min_cursor = min(cursor_ref[0] for _, cursor_ref in self._log_subscribers)
+            first_seq = self._log_entries[0][0]
+            tail_start = max(total - _LOG_HISTORY_RETAIN, 0)
+            pin_start = max((min_cursor + 1) - first_seq, 0)
+            hard_floor = max(total - MAX_PINNED_LOG_ENTRIES, 0)
+            drop = max(min(tail_start, pin_start), hard_floor)
+        for _ in range(drop):
+            self._log_entries.popleft()
+
     def append_log(self, line: str) -> None:
         seq = self._next_log_seq
         self._next_log_seq += 1
         self._log_entries.append((seq, line))
-        if len(self._log_entries) > 5000:
-            self._log_entries = self._log_entries[-4000:]
-        for ev in list(self._log_events):
+        total = len(self._log_entries)
+        if total > MAX_PINNED_LOG_ENTRIES or (
+            total > _LOG_HISTORY_TRIGGER
+            and (not self._log_subscribers or (total - _LOG_HISTORY_RETAIN) % 1000 == 0)
+        ):
+            self._trim_log_entries()
+        for ev, _cursor in list(self._log_subscribers):
             ev.set()
 
     def close_subscribers(self) -> None:
         self._log_closed = True
-        for ev in list(self._log_events):
+        for ev, _cursor in list(self._log_subscribers):
             ev.set()
 
 
@@ -760,30 +791,61 @@ class SimulationRunner:
     ) -> AsyncIterator[str]:
         record = self.get_job(job_id)
         event = asyncio.Event()
-        record._log_events.append(event)
         last_sent_seq = max(int(after_seq), 0)
+        cursor_ref = [last_sent_seq]
+        sub = (event, cursor_ref)
+        record._log_subscribers.append(sub)
+
+        def _take_pending() -> tuple[dict[str, int] | None, list[tuple[int, str]]]:
+            nonlocal last_sent_seq
+            entries = record._log_entries
+            gap_payload: dict[str, int] | None = None
+            if entries:
+                oldest_seq = entries[0][0]
+                if last_sent_seq + 1 < oldest_seq:
+                    dropped_from = last_sent_seq + 1
+                    dropped_to = oldest_seq - 1
+                    gap_payload = {
+                        "dropped_from": dropped_from,
+                        "dropped_to": dropped_to,
+                        "dropped_count": dropped_to - dropped_from + 1,
+                    }
+                    last_sent_seq = dropped_to
+                    cursor_ref[0] = last_sent_seq
+                start_idx = max((last_sent_seq + 1) - oldest_seq, 0)
+                count = len(entries) - start_idx
+                if count <= 0:
+                    pending = []
+                elif count <= start_idx:
+                    pending = list(islice(reversed(entries), count))
+                    pending.reverse()
+                else:
+                    pending = list(islice(entries, start_idx, None))
+            else:
+                pending = []
+            return gap_payload, pending
 
         try:
             while True:
                 event.clear()
-                pending = [
-                    (seq, line)
-                    for seq, line in record._log_entries
-                    if seq > last_sent_seq
-                ]
+                gap_payload, pending = _take_pending()
+                if gap_payload is not None:
+                    yield f"event: gap\ndata: {json.dumps(gap_payload)}\n\n"
                 for seq, line in pending:
                     last_sent_seq = seq
+                    cursor_ref[0] = seq
                     yield f"data: {json.dumps({'seq': seq, 'line': line})}\n\n"
+                if pending and len(record._log_entries) > _LOG_HISTORY_RETAIN:
+                    record._trim_log_entries(force=True)
 
                 if record._log_closed or record.status in _TERMINAL_STATUSES:
                     # Final drain in case lines arrived while yielding above
-                    final_pending = [
-                        (seq, line)
-                        for seq, line in record._log_entries
-                        if seq > last_sent_seq
-                    ]
+                    final_gap, final_pending = _take_pending()
+                    if final_gap is not None:
+                        yield f"event: gap\ndata: {json.dumps(final_gap)}\n\n"
                     for seq, line in final_pending:
                         last_sent_seq = seq
+                        cursor_ref[0] = seq
                         yield f"data: {json.dumps({'seq': seq, 'line': line})}\n\n"
                     break
 
@@ -793,5 +855,7 @@ class SimulationRunner:
 
             yield f"event: status\ndata: {json.dumps(record.to_dict())}\n\n"
         finally:
-            if event in record._log_events:
-                record._log_events.remove(event)
+            if sub in record._log_subscribers:
+                record._log_subscribers.remove(sub)
+            if len(record._log_entries) > _LOG_HISTORY_RETAIN:
+                record._trim_log_entries(force=True)

@@ -1,9 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { validateMatrixDocument, validateReadingsDocument } from "./validate-data.mjs";
+
+export { validateMatrixDocument, validateReadingsDocument };
 
 const DRIFT_THRESHOLD = 0.005;
-const ALLOWED_VERDICTS = new Set(["PASS", "FAIL", "INSUFFICIENT_EVIDENCE"]);
 const CATEGORY_ORDER = {
   REGRESSION: 0,
   STATUS_CHANGE: 1,
@@ -13,54 +15,6 @@ const CATEGORY_ORDER = {
   GAIN: 5,
   UNCHANGED: 6,
 };
-
-function isPlainObject(value) {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-
-export function validateReadingsDocument(doc, label = "readings") {
-  if (!isPlainObject(doc) || !Array.isArray(doc.cells)) {
-    throw new Error(`${label}: expected JSON object with array 'cells'`);
-  }
-  const seenIds = new Set();
-  for (const cell of doc.cells) {
-    if (!isPlainObject(cell)) {
-      throw new Error(`${label}: cell entry must be a plain object`);
-    }
-    if (typeof cell.cell_id !== "string" || !cell.cell_id.trim()) {
-      throw new Error(`${label}: cell must have non-empty string 'cell_id'`);
-    }
-    if (seenIds.has(cell.cell_id)) {
-      throw new Error(`${label}: duplicate cell_id '${cell.cell_id}'`);
-    }
-    seenIds.add(cell.cell_id);
-    if (typeof cell.verdict !== "string" || !ALLOWED_VERDICTS.has(cell.verdict)) {
-      throw new Error(`${label}: cell '${cell.cell_id}' has unsupported verdict '${cell.verdict}'`);
-    }
-    if (!isPlainObject(cell.gated)) {
-      throw new Error(`${label}: cell '${cell.cell_id}' must have plain object 'gated'`);
-    }
-    for (const [metric, entry] of Object.entries(cell.gated)) {
-      if (!metric.trim() || !isPlainObject(entry)) {
-        throw new Error(`${label}: cell '${cell.cell_id}' gated metric '${metric}' must be an object`);
-      }
-      if (typeof entry.relative_error !== "number" || !Number.isFinite(entry.relative_error)) {
-        throw new Error(`${label}: cell '${cell.cell_id}' gated metric '${metric}' relative_error must be a finite number`);
-      }
-      if (typeof entry.status !== "string" || !ALLOWED_VERDICTS.has(entry.status)) {
-        throw new Error(`${label}: cell '${cell.cell_id}' gated metric '${metric}' has unsupported status '${entry.status}'`);
-      }
-    }
-    if (cell.coverage !== undefined && cell.coverage !== null) {
-      if (!isPlainObject(cell.coverage)) {
-        throw new Error(`${label}: cell '${cell.cell_id}' coverage must be a plain object`);
-      }
-      if (cell.coverage.class !== undefined && typeof cell.coverage.class !== "string") {
-        throw new Error(`${label}: cell '${cell.cell_id}' coverage.class must be a string`);
-      }
-    }
-  }
-}
 
 function peakErrorOf(cell) {
   let peak = null;

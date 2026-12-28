@@ -41,9 +41,9 @@ Features:
 - **Branch / PR Diff**: Snapshot-to-snapshot or local drag-and-drop `published_readings.json` comparator classifying `REGRESSION`, `STATUS_CHANGE`, `DRIFT`, `GAIN`, `CELL_ADDED`, `CELL_REMOVED`.
 
 GitHub Actions workflows (requires Repository Settings → Pages → Source = **GitHub Actions**):
-- `.github/workflows/calibration-pages.yml` (daily cron + `main` archival to persistent `gh-pages` branch, deployed via `actions/upload-pages-artifact` + `actions/deploy-pages` to `/e2e-accuracy`)
+- `.github/workflows/calibration-pages.yml` (2-job pipeline: `build-and-push` archives daily/`main` snapshots to persistent `gh-pages:/e2e-accuracy`, followed by serialized `deploy` via `actions/upload-pages-artifact` + `actions/deploy-pages`)
 - `.github/workflows/calibration-pr-preview.yml` (read-only PR test gate running Track A shared + calibration Vitest suites)
-- `.github/workflows/calibration-pr-preview-publish.yml` (trusted `workflow_run` publisher that corroborates the open same-repo PR via GitHub API, extracts verified regular JSON blobs directly from immutable `pr.head.sha`/`pr.base.sha` Git objects, builds `/pr-<num>/e2e-accuracy/` from `main`, deploys via GitHub Pages Actions, and posts the PR diff comment)
+- `.github/workflows/calibration-pr-preview-publish.yml` (trusted 2-job `workflow_run` publisher: `build-and-push` corroborates the open same-repo PR via GitHub API, extracts verified regular JSON blobs directly from immutable `pr.head.sha`/`pr.base.sha` Git objects, validates via `validate-data.mjs`, builds `/pr-<num>/e2e-accuracy/` from `main`, and pushes to `gh-pages`; serialized `deploy` exports latest `gh-pages` HEAD to GitHub Pages Actions and posts the PR diff comment)
 
 ### 3. Track B — Local Telemetry Explorer, Live Runtime & Config Studio (`ui/studio/`)
 
