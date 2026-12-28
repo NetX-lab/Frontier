@@ -14,7 +14,10 @@ from frontier.config import global_vars
 from frontier.config.graph_policy import graph_policy, resolve_capture_size, replica_graph_mode
 from frontier.config.replica_scheduler_config import supports_phase_aware_thinking_profile
 from frontier.config.vllm_versions import get_vllm_simulator_spec, resolve_model_runner
-from frontier.scheduler.utils.forward_start_agreement import ForwardDispatch
+from frontier.scheduler.utils.forward_start_agreement import (
+    ForwardDispatch,
+    validate_forward_dispatch,
+)
 from frontier.entities.batch import (
     Batch,
     DecodeCudaGraphMetadata,
@@ -56,10 +59,26 @@ class IterationSchedulingPolicy:
             or getattr(cfg, "_vllm_spec", None)
             or getattr(replica, "_vllm_spec", None)
         )
-        runner = getattr(replica, "model_runner", None) or resolve_model_runner(
-            vllm_spec if vllm_spec is not None else get_vllm_simulator_spec(global_vars.get_vllm_version()),
-            replica,
+        effective_spec = (
+            vllm_spec
+            if vllm_spec is not None
+            else get_vllm_simulator_spec(global_vars.get_vllm_version())
         )
+        cached_runner = getattr(replica, "model_runner", None)
+        cached_spec_label = getattr(replica, "_model_runner_spec_label", None)
+        if (
+            cached_runner is not None
+            and (
+                vllm_spec is None
+                or (
+                    cached_spec_label in (None, vllm_spec.label)
+                    and (vllm_spec.uses_forward_start_agreement or cached_runner.row_rule == "request_phase")
+                )
+            )
+        ):
+            runner = cached_runner
+        else:
+            runner = resolve_model_runner(effective_spec, replica)
         uses_forward_start = runner.row_rule != "request_phase"
         graph_roles = (ClusterType.MONOLITHIC, ClusterType.DECODE)
         if uses_forward_start:
@@ -71,9 +90,12 @@ class IterationSchedulingPolicy:
             # A thinking phase can change this iteration's limits without recapturing graphs.
             capture_cap = (int(cfg.batch_size_cap) if getattr(cfg, "batch_size_cap", None) is not None
                            else int(self._max_num_running_reqs))
-            dispatch = ForwardDispatch(
-                runner, config_mode, tuple(self._cudagraph_capture_sizes or ()), capture_cap, width,
-                getattr(getattr(self, "_predictor", None), "uses_step5_role_measurement_families", False),
+            dispatch = validate_forward_dispatch(
+                ForwardDispatch(
+                    runner, config_mode, tuple(self._cudagraph_capture_sizes or ()), capture_cap, width,
+                    getattr(getattr(self, "_predictor", None), "uses_step5_role_measurement_families", False),
+                ),
+                vllm_spec=vllm_spec,
             )
             return dispatch.snapshot(batch)
         if (

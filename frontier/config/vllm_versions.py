@@ -40,10 +40,15 @@ PROFILING_DATA_ROOT = "data/profiling/vllm"
 
 #: First upstream vLLM release enabling cross-DP ``forward-start`` agreement
 #: (``min(cudagraph_mode)`` + DP token-padding sync) by default (PR #30173,
-#: commit ``56037dfa2fc1``). Model Runner V2 default rollout for allowlisted
-#: MoE models began in ``v0.24.0``.
+#: commit ``56037dfa2fc1``). ``uses_forward_start_agreement`` compares using
+#: strict PEP 440 ordering (so ``0.13.0.dev1 < 0.13.0`` and
+#: ``0.13.0rc1 < 0.13.0``), while ``parsed_upstream_version`` returns the
+#: numeric ``(major, minor, patch)`` release tuple. Model Runner V2 default
+#: rollout for allowlisted MoE models began in ``v0.24.0``.
 FORWARD_START_MIN_VLLM_VERSION: Tuple[int, int, int] = (0, 13, 0)
-_FORWARD_START_MIN_PEP440 = Pep440Version("0.13.0")
+_FORWARD_START_MIN_PEP440 = Pep440Version(
+    ".".join(map(str, FORWARD_START_MIN_VLLM_VERSION))
+)
 
 
 def parse_vllm_version(version_str: str) -> Pep440Version:
@@ -167,13 +172,17 @@ class VllmSimulatorSpec:
 
     @property
     def parsed_upstream_version(self) -> Tuple[int, int, int]:
-        """Return ``(major, minor, patch)`` of the effective upstream vLLM release."""
+        """Return the numeric ``(major, minor, patch)`` release tuple of the
+        effective upstream vLLM release (pre/dev tags are excluded; see
+        ``uses_forward_start_agreement`` for strict PEP 440 comparison).
+        """
         return parse_vllm_version_tuple(self._effective_upstream_version_str)
 
     @property
     def uses_forward_start_agreement(self) -> bool:
-        """True for vLLM ``>= 0.13.0`` (upstream PR #30173), where DP ranks
-        synchronize ``min(cudagraph_mode)`` and DP padding before layer-0 by default.
+        """True for vLLM ``>= 0.13.0`` (upstream PR #30173) under strict PEP 440
+        ordering (``0.13.0.dev1 < 0.13.0``, ``0.13.0rc1 < 0.13.0``), where DP
+        ranks synchronize ``min(cudagraph_mode)`` and DP padding before layer-0.
         """
         return (
             parse_vllm_version(self._effective_upstream_version_str)
@@ -502,6 +511,12 @@ _RUNNERS = {
 }
 
 
+_V2_ROW_RULES = {
+    "no_prefilling_row": "no_prefilling_row",
+    "allow_one_token_prompt_extension": "allow_one_token_prompt_extension",
+}
+
+
 def resolve_model_runner(version_or_spec, replica):
     vllm_spec = (
         version_or_spec
@@ -520,5 +535,8 @@ def resolve_model_runner(version_or_spec, replica):
         method = "mtp"
     runner = runner_factory(replica, method)
     if runner.name == "V2":
-        return ModelRunner("V2", vllm_spec.variant("v2_row_rule"), mode_first=runner.mode_first)
+        row_rule = registered_variant(
+            "v2_row_rule", vllm_spec.variant("v2_row_rule"), _V2_ROW_RULES
+        )
+        return ModelRunner("V2", row_rule, mode_first=runner.mode_first)
     return runner

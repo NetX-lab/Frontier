@@ -566,7 +566,7 @@ Against `main` (`a3a63989`), two modules above 2,000 lines change.
 
 | Module | Before (`a3a63989`) | After | Change |
 | --- | ---: | ---: | --- |
-| `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 6,827 | 6,857 | Resolves manager-injected `_vllm_spec` before `super().__init__`, consumes `forward_families` and `replica_graph_mode` to skip unreachable metadata/model families, renames `requires_forward_start_agreement` to `uses_step5_role_measurement_families`, and includes `ClusterType.PREFILL` in `_build_cuda_graph_activation_records` when `config_mode != "none"`. |
+| `frontier/execution_time_predictor/sklearn_execution_time_predictor.py` | 6,827 | 6,877 | Resolves manager-injected `_vllm_spec` before `super().__init__`, consumes `forward_families` and `replica_graph_mode` to skip unreachable metadata/model families (activating each reachable family for metadata registration and fitting dense `attn_kv_cache_save` inside `_train_attention_layer_models`), renames `requires_forward_start_agreement` to `uses_step5_role_measurement_families`, and includes `ClusterType.PREFILL` in `_build_cuda_graph_activation_records` when `config_mode != "none"`. |
 | `frontier/execution_time_predictor/prediction_family_trainers.py` | 2,112 | 2,133 | Splits `_train_attention_projections` out of `_train_attn_models_for_cluster` with independent provenance-suffixed projection and core-attention signatures so core-only families train without requiring linear projection inputs or leaking projection bindings. |
 
 All reachable-family calculation lives in `frontier/execution_time_predictor/forward_measurement_families.py`, shared by both the standalone predictor and `ExecutionTimePredictionModelManager`. The planned splits above remain unchanged.

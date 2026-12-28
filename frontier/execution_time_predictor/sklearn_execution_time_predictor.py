@@ -2453,16 +2453,38 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
     def _register_profiling_metadata_from_files(self) -> None:
         families = getattr(self, "_forward_families", None)
-        if families is None or self._active_measurement_type in families.compute:
-            self._register_profiling_metadata_from_file(self._compute_input_file, self._get_compute_model_names())
-        # Step's composite root carries typed source identity, not GEMM quant metadata.
-        if (self._cluster_type != ClusterType.DECODE_FFN
-                and self._get_attention_family().family_id != STEP5_ATTENTION_FAMILY.family_id
-                and (families is None or self._active_measurement_type in families.attention)):
+        can_register_attention = (
+            self._cluster_type != ClusterType.DECODE_FFN
+            and self._get_attention_family().family_id != STEP5_ATTENTION_FAMILY.family_id
+        )
+        if families is None:
             self._register_profiling_metadata_from_file(
-                self._attention_input_file, self._get_attention_model_names()
+                self._compute_input_file, self._get_compute_model_names()
             )
-        self._register_additional_profiling_metadata_from_files()
+            # Step's composite root carries typed source identity, not GEMM quant metadata.
+            if can_register_attention:
+                self._register_profiling_metadata_from_file(
+                    self._attention_input_file, self._get_attention_model_names()
+                )
+            self._register_additional_profiling_metadata_from_files()
+            return
+
+        previous_measurement_type = self._active_measurement_type
+        try:
+            for measurement_type in families.compute:
+                self._activate_measurement_type(measurement_type)
+                self._register_profiling_metadata_from_file(
+                    self._compute_input_file, self._get_compute_model_names()
+                )
+                self._register_additional_profiling_metadata_from_files()
+            if can_register_attention:
+                for measurement_type in families.attention:
+                    self._activate_measurement_type(measurement_type)
+                    self._register_profiling_metadata_from_file(
+                        self._attention_input_file, self._get_attention_model_names()
+                    )
+        finally:
+            self._activate_measurement_type(previous_measurement_type)
 
     def _get_compute_df_with_derived_features(self, df: pd.DataFrame) -> pd.DataFrame:
         df_with_derived_features = df.copy()
@@ -3132,45 +3154,6 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
                 target_col=target_col,
             )
 
-        model_names = self._get_attention_model_names()
-        if (
-            model_names
-            and self._get_attention_family().family_id
-            == DENSE_ATTENTION_FAMILY.family_id
-        ):
-            attention_df = self._load_attention_df(self._attention_input_file)
-            attention_df = self._get_attention_df_with_derived_features(attention_df)
-            target_columns = dict(
-                zip(
-                    model_names,
-                    get_enabled_predictor_median_columns(DENSE_ATTENTION_FAMILY),
-                )
-            )
-            feature_columns = get_enabled_shared_predictor_feature_columns(
-                DENSE_ATTENTION_FAMILY
-            )
-            kv_cache_model_name = get_enabled_predictor_metric_name_by_role(
-                DENSE_ATTENTION_FAMILY,
-                AttentionOperatorRole.CACHE_WRITE,
-            )
-
-            kv_cache_feature_cols = list(feature_columns[kv_cache_model_name])
-            missing_cols = [
-                col for col in kv_cache_feature_cols if col not in attention_df.columns
-            ]
-            if missing_cols:
-                raise ValueError(
-                    f"Missing columns for {kv_cache_model_name} training: {missing_cols}. "
-                    "Re-run attention profiling with mixed-batch metadata."
-                )
-            models[kv_cache_model_name] = self._train_model(
-                model_name=kv_cache_model_name,
-                df=attention_df,
-                feature_cols=kv_cache_feature_cols,
-                target_col=target_columns[kv_cache_model_name],
-                persist_exact_lookup=True,
-            )
-
         # NOTE: Communication models (all_reduce, send_recv) are no longer trained here.
         # Communication predictions are now delegated to CC Backend.
         # See: _get_tensor_parallel_communication_time() and _get_pipeline_parallel_communication_time()
@@ -3305,10 +3288,47 @@ class SklearnExecutionTimePredictor(KernelCountTraining, KernelGapPricing, BaseE
 
         attention_df = self._load_attention_df(self._attention_input_file)
         attention_df = self._get_attention_df_with_derived_features(attention_df)
-        return {
+        models = {
             fit["model_name"]: self._train_model(**fit, input_file=self._attention_input_file)
             for fit in dense_attention_kernel_fits(attention_df, self._active_measurement_type)
         }
+        model_names = self._get_attention_model_names()
+        if (
+            model_names
+            and self._get_attention_family().family_id
+            == DENSE_ATTENTION_FAMILY.family_id
+        ):
+            target_columns = dict(
+                zip(
+                    model_names,
+                    get_enabled_predictor_median_columns(DENSE_ATTENTION_FAMILY),
+                )
+            )
+            feature_columns = get_enabled_shared_predictor_feature_columns(
+                DENSE_ATTENTION_FAMILY
+            )
+            kv_cache_model_name = get_enabled_predictor_metric_name_by_role(
+                DENSE_ATTENTION_FAMILY,
+                AttentionOperatorRole.CACHE_WRITE,
+            )
+            kv_cache_feature_cols = list(feature_columns[kv_cache_model_name])
+            missing_cols = [
+                col for col in kv_cache_feature_cols if col not in attention_df.columns
+            ]
+            if missing_cols:
+                raise ValueError(
+                    f"Missing columns for {kv_cache_model_name} training: {missing_cols}. "
+                    "Re-run attention profiling with mixed-batch metadata."
+                )
+            models[kv_cache_model_name] = self._train_model(
+                model_name=kv_cache_model_name,
+                df=attention_df,
+                feature_cols=kv_cache_feature_cols,
+                target_col=target_columns[kv_cache_model_name],
+                persist_exact_lookup=True,
+                input_file=self._attention_input_file,
+            )
+        return models
 
     def _train_models(self) -> Dict[str, BaseEstimator]:
         if self._dsv4_measurement_type is not None:

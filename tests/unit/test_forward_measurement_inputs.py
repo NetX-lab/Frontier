@@ -473,18 +473,19 @@ def test_predictors_import_config_resolver_from_defining_module():
     ((P, True), (D, False)),
 ])
 def test_split_attention_signatures_avoid_refits_and_projection_leakage(tmp_path, monkeypatch, order):
-    """P1-2: core-only and full attention roles share core models without leaking projections."""
+    """P1-2 / P3-2: core-only and full attention roles share core models under strict admission without leakage."""
     import pandas as pd
 
     from frontier.config.vllm_versions import get_vllm_simulator_spec
     from frontier.execution_time_predictor import prediction_family_trainers as pft
+    from frontier.provenance.admission import AdmissionPolicy
 
     c = cluster(tmp_path)
     replica, cfg, limits = c.replica_config, c.execution_time_predictor_config, c.replica_scheduler_config
     linear_path = tmp_path / "linear_op.csv"
     attn_path = tmp_path / "attention.csv"
-    linear_path.write_text("stub\n")
-    attn_path.write_text("stub\n")
+    linear_path.write_text("stub_v1\n")
+    attn_path.write_text("stub_v1\n")
     stage_existing_test_files(
         [linear_path],
         producer_family="linear_op",
@@ -504,9 +505,9 @@ def test_split_attention_signatures_avoid_refits_and_projection_leakage(tmp_path
     manager._all_dummy_mode = False
     manager._active_measurement_type = E
     manager._vllm_spec = get_vllm_simulator_spec("v0.28.0")
-    manager._admission_policy = None
+    manager._admission_policy = AdmissionPolicy.strict(expected_vllm_version="v0.28.0")
     manager._admission_snapshot = None
-    manager._has_explicit_admission_policy = False
+    manager._has_explicit_admission_policy = True
     manager._uniformity_digest = None
     manager._cluster_configs = {P: c, D: c}
     manager._two_stream_eager_clusters = frozenset()
@@ -585,3 +586,179 @@ def test_split_attention_signatures_avoid_refits_and_projection_leakage(tmp_path
     prefill_models = set(manager.get_models_for_cluster(P)["eager"])
     assert decode_models == set(ATTENTION)
     assert prefill_models == set(ATTENTION) | set(PROJECTIONS)
+
+    # Changing only linear_op.csv provenance retrains projections while reusing core attention.
+    train_calls.clear()
+    linear_path.write_text("stub_v2_linear\n")
+    stage_existing_test_files(
+        [linear_path],
+        producer_family="linear_op",
+        vllm_version_label="v0.28.0",
+        device_sku=replica.device,
+        measurement_family="cuda_event",
+    )
+    with manager._cluster_training_scope(P):
+        manager._train_attn_models_for_cluster(
+            P, replica, cfg, limits, str(linear_path), str(attn_path), trained_signatures,
+        )
+    assert [name for _, name in train_calls] == list(PROJECTIONS)
+
+    # Changing only attention.csv provenance retrains core attention while reusing projections.
+    train_calls.clear()
+    attn_path.write_text("stub_v2_attention\n")
+    stage_existing_test_files(
+        [attn_path],
+        producer_family="attention",
+        vllm_version_label="v0.28.0",
+        device_sku=replica.device,
+        measurement_family="cuda_event",
+    )
+    with manager._cluster_training_scope(P):
+        manager._train_attn_models_for_cluster(
+            P, replica, cfg, limits, str(linear_path), str(attn_path), trained_signatures,
+        )
+    assert sorted(name for _, name in train_calls) == sorted(ATTENTION)
+
+
+def test_standalone_piecewise_spec_decode_trains_kv_cache_save_without_compute_family(
+    tmp_path, monkeypatch
+):
+    """P1-1: standalone PIECEWISE speculative decoding trains attn_kv_cache_save inside attention-only family."""
+    from frontier.config.vllm_versions import get_vllm_simulator_spec
+
+    monkeypatch.setattr(global_vars, "VLLM_VERSION", "v0.28.0")
+    monkeypatch.setattr(global_vars, "SYS_ARCH", "pd-disaggregation")
+    monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "piecewise")
+    monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", [12])
+
+    c = cluster(tmp_path, moe=False)
+    replica, cfg, limits = c.replica_config, c.execution_time_predictor_config, c.replica_scheduler_config
+    limits.batch_size_cap, limits.max_tokens_in_batch = 4, 12
+    replica.speculative_decoding_config.enabled = True
+    replica.speculative_decoding_config.method = "eagle"
+    replica.speculative_decoding_config.num_speculative_tokens = 2
+    replica.model_runner = resolve_model_runner("v0.28.0", replica)
+    replica.resolved_decode_cuda_graph_mode = "piecewise"
+    c._vllm_spec = get_vllm_simulator_spec("v0.28.0")
+
+    for suffix in ("", "_kernel_only"):
+        for field in ("linear_op", "atten", "moe"):
+            setattr(cfg, f"{field}{suffix}_input_file", str(tmp_path / f"{field}{suffix}.csv"))
+
+    # Write real-schema CSVs for DECODE PIECEWISE spec-decode: compute=(KERNEL_ONLY,), attention=(CUDA_EVENT, KERNEL_ONLY).
+    model = replica.model_config
+    profile_id = model.get_model_architecture_profile().profile_id
+    staged = {}
+    for entry in required_compute_inputs(D, replica, cfg, (K,), (E, K), vllm_spec=c._vllm_spec):
+        val = 10.0 if entry.measurement_type == E else 1.0
+        if entry.kind == "attention":
+            header = (
+                "n_embd,n_q_head,n_kv_head,block_size,num_tensor_parallel_workers,"
+                "kv_cache_size,prefill_chunk_size,batch_size,is_prefill,is_true_mixed_batch,"
+                "total_tokens,time_stats.attn_kv_cache_save.median,time_stats.attn_prefill.median,"
+                "time_stats.attn_decode.median,profiling_precision,model_arch,"
+                "model_architecture_profile,quant_signature,measurement_type\n"
+            )
+            row = (
+                f"{model.embedding_dim},{model.num_q_heads},{model.num_kv_heads},{limits.block_size},"
+                f"{replica.attn_tensor_parallel_size},64,2,2,True,True,4,{val},{val},{val},FP16,"
+                f"{model.model_arch},{profile_id},none,{entry.measurement_type.name}\n"
+            )
+        else:
+            header = (
+                "n_head,n_kv_head,n_embd,n_expanded_embd,use_gated_mlp,vocab_size,num_tensor_parallel_workers,"
+                "num_tokens,time_stats.input_layernorm.median,"
+                "time_stats.attn_pre_proj.median,time_stats.attn_post_proj.median,"
+                "time_stats.attn_rope.median,time_stats.post_attention_layernorm.median,"
+                "time_stats.mlp_up_proj.median,time_stats.mlp_down_proj.median,"
+                "time_stats.mlp_act.median,time_stats.add.median,"
+                "time_stats.emb.median,time_stats.lm_head_linear.median,"
+                "profiling_precision,model_arch,model_architecture_profile,quant_signature,measurement_type\n"
+            )
+            row = (
+                f"{model.num_q_heads},{model.num_kv_heads},{model.embedding_dim},{model.mlp_hidden_dim},"
+                f"{model.use_gated_mlp},{model.vocab_size},{replica.attn_tensor_parallel_size},4,"
+                f"{val},{val},{val},{val},{val},{val},{val},{val},{val},{val},{val},"
+                f"FP16,{model.model_arch},{profile_id},none,{entry.measurement_type.name}\n"
+            )
+        Path(entry.path).write_text(header + row)
+        staged.setdefault(_KIND_TO_FAMILY[entry.kind], []).append(entry.path)
+    for producer_family, paths in staged.items():
+        stage_existing_test_files(
+            paths, producer_family=producer_family, vllm_version_label="v0.28.0", device_sku=replica.device,
+        )
+
+    # Stub only estimator fitting and prediction cache generation; exercise real _train_attention_layer_models!
+    trained_by_family = {E: [], K: []}
+
+    def fake_train_model(self, model_name, df, feature_cols, target_col, **kwargs):
+        trained_by_family[self._active_measurement_type].append(model_name)
+        return float(df[target_col].iloc[0])
+
+    monkeypatch.setattr(_DummyPredictor, "_train_model", fake_train_model)
+    monkeypatch.setattr(_DummyPredictor, "_train_cpu_overhead_models", lambda p: {})
+    monkeypatch.setattr(_DummyPredictor, "_predict_from_models", lambda p: {
+        name: {"_on_demand_prediction": True, "_feature_names": (), "value": value}
+        for name, value in p._models.items()
+    })
+    monkeypatch.setattr(standalone, "dense_attention_kernel_fits", lambda df, mt: [
+        {"model_name": "attn_prefill", "df": df, "feature_cols": ["kv_cache_size"], "target_col": "time_stats.attn_prefill.median"},
+        {"model_name": "attn_decode", "df": df, "feature_cols": ["kv_cache_size"], "target_col": "time_stats.attn_decode.median"},
+    ])
+    monkeypatch.setattr(standalone, "uses_two_stream_eager_pricing", lambda *a, **kw: False)
+
+    m = MetricsConfig(cache_dir=str(tmp_path / "cache"), output_dir=str(tmp_path / "metrics"))
+
+    def predictor(**kwargs):
+        for field in ("cluster_config", "actual_replica_ids"):
+            kwargs.pop(field)
+        return _DummyPredictor(**kwargs)
+
+    monkeypatch.setitem(ExecutionTimePredictorRegistry._registry, cfg.get_type(), predictor)
+    p = ExecutionTimePredictorRegistry.get_for_cluster(D, c, metrics_config=m, model_manager=None)
+    costs = p._operator_costs
+    costs._time_for_features = lambda name, *a, **kw: costs._predictions[name]["value"]
+    costs._get_prediction_for_features = costs._time_for_features
+    p._attention_decode_batching_overhead_fraction = p._attention_prefill_batching_overhead_fraction = 0.0
+
+    # CUDA_EVENT skipped _train_compute_models, yet _train_attention_layer_models still trained attn_kv_cache_save.
+    assert "attn_kv_cache_save" in trained_by_family[E]
+    assert "attn_pre_proj" not in trained_by_family[E]
+    assert "attn_kv_cache_save" in p._operator_costs._tables[E]
+    b = rows("v", "n")
+    ForwardDispatch(replica.model_runner, "piecewise", (12,), 4, 3).snapshot(b)
+    bind_forward_start([b], group_id=1)
+    t = p.predict_attention_layer_time(b, 0, D)
+    assert t.attention_kv_cache_save_execution_time == pytest.approx(10.0)
+
+
+def test_shared_two_stream_registers_compute_and_attention_profiling_metadata(tmp_path, monkeypatch):
+    """P2-2: shared two-stream predictor registers metadata for KERNEL_ONLY compute/attention despite CUDA_EVENT active."""
+    monkeypatch.setattr(global_vars, "VLLM_VERSION", "v0.28.0")
+    monkeypatch.setattr(global_vars, "SYS_ARCH", "co-location")
+    monkeypatch.setattr(global_vars, "DECODE_CUDA_GRAPH_MODE", "piecewise")
+    monkeypatch.setattr(global_vars, "CUDAGRAPH_CAPTURE_SIZES", [12])
+
+    c = cluster(tmp_path, moe=False)
+    replica, cfg, limits = c.replica_config, c.execution_time_predictor_config, c.replica_scheduler_config
+    limits.batch_size_cap, limits.max_tokens_in_batch = 4, 12
+    replica.model_runner = resolve_model_runner("v0.28.0", replica)
+    replica.resolved_decode_cuda_graph_mode = "piecewise"
+
+    recorded_meta_reads = []
+    orig_reg = standalone.SklearnExecutionTimePredictor._register_profiling_metadata_from_file
+
+    def spy_reg(self, file_path, operation_names):
+        recorded_meta_reads.append((self._active_measurement_type, Path(file_path).name))
+        return orig_reg(self, file_path, operation_names)
+
+    monkeypatch.setattr(
+        standalone.SklearnExecutionTimePredictor,
+        "_register_profiling_metadata_from_file",
+        spy_reg,
+    )
+    p = _load_tables("shared", tmp_path, monkeypatch, M, c, (K,), (K,), two=True)
+    assert (K, "linear_op_kernel_only.csv") in recorded_meta_reads
+    assert (K, "atten_kernel_only.csv") in recorded_meta_reads
+    assert all(mt == K for mt, _ in recorded_meta_reads)
+    assert p._active_measurement_type == E

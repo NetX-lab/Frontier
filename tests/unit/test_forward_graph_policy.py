@@ -419,6 +419,31 @@ def test_dp1_v1_prefill_prices_the_physical_width(monkeypatch, version, mode, ph
     assert request.num_processed_tokens == 3
 
 
+def test_measured_step_engine_rejects_empty_capture_grid(monkeypatch):
+    """P2-3: measured Step engine fails closed like bind_forward_start when no capture sizes fit."""
+    from frontier.config.vllm_versions import get_vllm_simulator_spec
+    from frontier.scheduler.replica_scheduler.vllm_v1_iteration_policy import IterationSchedulingPolicy
+
+    monkeypatch.setattr(global_vars, "VLLM_VERSION", "v0.10.2")
+    step_spec = get_vllm_simulator_spec("step-5-preview")
+    replica = ReplicaConfig(model_name="stepfun-ai/Step-5-Preview", device="h200")
+    replica.model_runner = resolve_model_runner(step_spec, replica)
+    replica.resolved_decode_cuda_graph_mode = "full_and_piecewise"
+    lane = SimpleNamespace(
+        _replica_config=replica,
+        _vllm_spec=step_spec,
+        _cluster_type=ClusterType.DECODE,
+        _cudagraph_capture_sizes=[],
+        _max_num_running_reqs=8,
+        _predictor=SimpleNamespace(uses_step5_role_measurement_families=True),
+    )
+    req = Request(0, 4, 4, num_processed_tokens=4)
+    req._is_prefill_complete = True
+    batch = Batch(0, [req], [1], is_moe=True)
+    with pytest.raises(ValueError, match="vLLM step-5-preview"):
+        IterationSchedulingPolicy._build_decode_cuda_graph_metadata(lane, batch)
+
+
 @pytest.mark.parametrize('shape,mode,width', [
     ([5], 'NONE', 5), ([3, 1, 1], 'NONE', 5), ([3, 3], 'FULL', 6), ([1, 1, 1], 'PIECEWISE', 4),
 ])

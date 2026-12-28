@@ -4,7 +4,13 @@ from collections import deque
 from dataclasses import dataclass, field
 
 from frontier.config import global_vars
+from frontier.config.vllm_versions import registered_variant
 from frontier.types import ClusterType
+
+_NIXL_SUBMISSION_DEFERRED = {
+    "pre_forward": False,
+    "async_post_forward": True,
+}
 
 
 @dataclass(eq=False)
@@ -74,7 +80,11 @@ class NixlReadCompletion:
             poll = entry + output.span
             # Step stores async load arguments on entry, then submits just before
             # polling. Frontier's WAITING_FOR_REMOTE_KVS reads are asynchronous.
-            deferred = self._nixl_submission_variant() == "async_post_forward"
+            deferred = registered_variant(
+                "nixl_submission",
+                self._nixl_submission_variant(),
+                _NIXL_SUBMISSION_DEFERRED,
+            )
             self._post_nixl_reads(output, poll if deferred else entry)
             self._poll_nixl_reads(output, poll)
             self._worker_available = poll

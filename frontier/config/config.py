@@ -166,6 +166,13 @@ def _attach_vllm_spec_to_cluster_config(
     if cluster_config is None:
         return
     cluster_config._vllm_spec = spec
+    replica_attr_names = {
+        "replica_config",
+        "prefill_replica_config",
+        "decode_replica_config",
+        "decode_attn_replica_config",
+        "decode_ffn_replica_config",
+    }
     for attr_name in (
         "cc_backend_config",
         "execution_time_predictor_config",
@@ -179,6 +186,16 @@ def _attach_vllm_spec_to_cluster_config(
     ):
         child = getattr(cluster_config, attr_name, None)
         if child is not None:
+            if attr_name in replica_attr_names:
+                prev_spec = getattr(child, "_vllm_spec", None)
+                cached_label = getattr(child, "_model_runner_spec_label", None)
+                if (
+                    (prev_spec is not None and prev_spec.label != spec.label)
+                    or (cached_label is not None and cached_label != spec.label)
+                ):
+                    child.model_runner = None
+                    child.resolved_decode_cuda_graph_mode = None
+                    child._model_runner_spec_label = None
             child._vllm_spec = spec
 
 
@@ -1124,6 +1141,7 @@ class SimulationConfig(ABC):
                 )
             replica.model_runner = runner
             replica.resolved_decode_cuda_graph_mode = mode
+            replica._model_runner_spec_label = vllm_spec.label
 
     def _validate_version_settings(self) -> None:
         """Check the child-config settings whose values the version decides."""

@@ -42,7 +42,12 @@ def forward_families(role, replica, scheduler, event, two_stream, *, vllm_spec=N
         return None
     mode = replica_graph_mode(replica)
     policy = graph_policy(mode)
-    runner = getattr(replica, "model_runner", None) or resolve_model_runner(resolved_spec, replica)
+    cached_runner = getattr(replica, "model_runner", None)
+    cached_spec_label = getattr(replica, "_model_runner_spec_label", None)
+    if cached_runner is not None and cached_spec_label in (None, resolved_spec.label):
+        runner = cached_runner
+    else:
+        runner = resolve_model_runner(resolved_spec, replica)
     spec_cfg = replica.speculative_decoding_config
     width = 1 + (spec_cfg.num_speculative_tokens if spec_cfg.enabled else 0)
     capture_cap = int(scheduler.batch_size_cap)

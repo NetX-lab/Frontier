@@ -580,3 +580,38 @@ def test_resolve_model_runner_across_version_cutoff():
     bad_old = replace(base_old, variants={**base_old.variants, "model_runner": "bogus"})
     with pytest.raises(ValueError, match="Unknown model_runner variant"):
         resolve_model_runner(bad_old, replica)
+
+
+def test_pr81_new_variants_fail_closed_via_registered_variant(monkeypatch):
+    """P2-4: v2_row_rule and nixl_submission validate every declared version and fail closed on unknown keys."""
+    from dataclasses import replace
+
+    from frontier.scheduler.replica_scheduler.vllm_v1_nixl_reads import _NIXL_SUBMISSION_DEFERRED
+    from frontier.config.vllm_versions import _V2_ROW_RULES, registered_variant
+    from tests.unit.test_nixl_read_completion import _batch, _lane, _read
+
+    for version in ("v0.28.0", "step-5-preview"):
+        spec = get_vllm_simulator_spec(version)
+        assert registered_variant("v2_row_rule", spec.variant("v2_row_rule"), _V2_ROW_RULES) in _V2_ROW_RULES
+        assert registered_variant("nixl_submission", spec.variant("nixl_submission"), _NIXL_SUBMISSION_DEFERRED) in (False, True)
+
+    v2_replica = ReplicaConfig(model_name="deepseek-ai/DeepSeek-V4-Flash")
+    bad_v2 = replace(
+        get_vllm_simulator_spec("v0.28.0"),
+        variants={**get_vllm_simulator_spec("v0.28.0").variants, "v2_row_rule": "bogus_rule"},
+    )
+    with pytest.raises(ValueError, match="Unknown v2_row_rule variant"):
+        resolve_model_runner(bad_v2, v2_replica)
+
+    monkeypatch.setattr(global_vars, "KV_CONNECTOR", "nixl")
+    bad_nixl = replace(
+        get_vllm_simulator_spec("step-5-preview"),
+        variants={**get_vllm_simulator_spec("step-5-preview").variants, "nixl_submission": "bogus_sub"},
+    )
+    lane = _lane(depth=2)
+    lane._vllm_spec = bad_nixl
+    batch = _batch(1)
+    lane.register_nixl_read(_read(1, 1.0))
+    lane._issue_connector_outputs([batch], 0.1, zero_output=False)
+    with pytest.raises(ValueError, match="Unknown nixl_submission variant"):
+        lane.on_connector_forward(batch, 0.1, 0.005)

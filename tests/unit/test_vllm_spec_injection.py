@@ -627,3 +627,66 @@ def test_sequential_a_b_a_simulator_isolation_in_single_process(tmp_path):
         ClusterType.DECODE, "DP", "allgather"
     ) == pytest.approx(1.0)
     sim_a2.run()
+
+
+def test_reused_cluster_config_a_b_a_clears_stale_runner_and_graph_mode(tmp_path):
+    """P2-1: reusing one ClusterConfig across v0.28.0 -> v0.10.2 -> v0.28.0 never keeps stale runner/graph mode."""
+    from frontier.entities import Batch, Request
+    from frontier.execution_time_predictor.forward_measurement_families import forward_families
+    from frontier.scheduler.replica_scheduler.vllm_v1_iteration_policy import IterationSchedulingPolicy
+    from frontier.types import MeasurementType
+
+    replica = ReplicaConfig(model_name="meta-llama/Llama-2-7b-hf", device="h200")
+    scheduler_cfg = VllmV1SchedulerConfig(batch_size_cap=8, max_tokens_in_batch=32)
+    shared_cluster = ClusterConfig(
+        replica_config=replica,
+        replica_scheduler_config=scheduler_cfg,
+    )
+
+    def make_sim(version: str, tag: str, **extra) -> SimulationConfig:
+        return SimulationConfig(
+            vllm_version=version,
+            cluster_config=shared_cluster,
+            metrics_config=MetricsConfig(output_dir=str(tmp_path / tag), write_metrics=False),
+            **extra,
+        )
+
+    sim_28 = make_sim("v0.28.0", "r1")
+    assert replica.model_runner.row_rule != "request_phase"
+    assert replica.resolved_decode_cuda_graph_mode == "full_and_piecewise"
+    assert forward_families(
+        ClusterType.MONOLITHIC, replica, scheduler_cfg, MeasurementType.CUDA_EVENT, False,
+        vllm_spec=sim_28._get_vllm_spec(),
+    ) is not None
+
+    # Reusing shared_cluster on v0.10.2 must clear stale v0.28.0 runner/graph mode so scheduler & predictor agree.
+    sim_10 = make_sim("v0.10.2", "r2", decode_cuda_graph_mode="full_decode_only")
+    assert replica.model_runner.row_rule == "request_phase"
+    assert replica.resolved_decode_cuda_graph_mode == "full_decode_only"
+    assert forward_families(
+        ClusterType.MONOLITHIC, replica, scheduler_cfg, MeasurementType.CUDA_EVENT, False,
+        vllm_spec=sim_10._get_vllm_spec(),
+    ) is None
+    lane = SimpleNamespace(
+        _replica_config=replica,
+        _config=scheduler_cfg,
+        _vllm_spec=sim_10._get_vllm_spec(),
+        _cluster_type=ClusterType.MONOLITHIC,
+        _cudagraph_capture_sizes=[8],
+        _max_num_running_reqs=8,
+        _resolve_decode_cuda_graph_capture_size=lambda tokens: (tokens <= 8, 8 if tokens <= 8 else None),
+    )
+    req = Request(0, 4, 4, num_processed_tokens=4)
+    req._is_prefill_complete = True
+    batch = Batch(0, [req], [1], is_moe=False)
+    meta = IterationSchedulingPolicy._build_decode_cuda_graph_metadata(lane, batch)
+    assert meta is not None and batch.forward_dispatch is None
+
+    # Reusing shared_cluster back to v0.28.0 restores modern forward-start runner & mode.
+    sim_28_again = make_sim("v0.28.0", "r3")
+    assert replica.model_runner.row_rule != "request_phase"
+    assert replica.resolved_decode_cuda_graph_mode == "full_and_piecewise"
+    assert forward_families(
+        ClusterType.MONOLITHIC, replica, scheduler_cfg, MeasurementType.CUDA_EVENT, False,
+        vllm_spec=sim_28_again._get_vllm_spec(),
+    ) is not None

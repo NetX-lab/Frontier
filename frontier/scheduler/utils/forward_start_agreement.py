@@ -101,6 +101,30 @@ def _resolve_vllm_version_label(*, vllm_version: str | None = None, vllm_spec=No
     return None
 
 
+def validate_forward_dispatch(
+    dispatch: ForwardDispatch,
+    *,
+    vllm_version: str | None = None,
+    vllm_spec=None,
+) -> ForwardDispatch:
+    """Reject measured-Step graph modes whose engine built no capture sizes."""
+    if dispatch.measured_step and dispatch.mode != "none" and not dispatch.capture_sizes:
+        version_label = _resolve_vllm_version_label(
+            vllm_version=vllm_version, vllm_spec=vllm_spec
+        )
+        resolved_version = (
+            version_label
+            if version_label is not None
+            else global_vars.get_vllm_version()
+        )
+        raise ValueError(
+            "The DP forward-start agreement needs CUDA graph capture sizes, and vLLM "
+            f"{resolved_version} builds none for this engine; set "
+            "cudagraph_capture_sizes with at least one size within max_tokens_in_batch"
+        )
+    return dispatch
+
+
 def bind_forward_start(
     batches,
     *,
@@ -118,24 +142,16 @@ def bind_forward_start(
     for batch in batches:
         if request_capacity is not None:
             # Standalone measured-Step pricing has no engine to take the snapshot.
-            dispatch = ForwardDispatch(
-                STEP_V2,
-                global_vars.get_decode_cuda_graph_mode(),
-                tuple(capture_sizes or ()),
-                request_capacity,
-                measured_step=True,
+            dispatch = validate_forward_dispatch(
+                ForwardDispatch(
+                    STEP_V2,
+                    global_vars.get_decode_cuda_graph_mode(),
+                    tuple(capture_sizes or ()),
+                    request_capacity,
+                    measured_step=True,
+                ),
+                vllm_version=version_label,
             )
-            if dispatch.mode != "none" and not capture_sizes:
-                resolved_version = (
-                    version_label
-                    if version_label is not None
-                    else global_vars.get_vllm_version()
-                )
-                raise ValueError(
-                    "The DP forward-start agreement needs CUDA graph capture sizes, and vLLM "
-                    f"{resolved_version} builds none for this engine; set "
-                    "cudagraph_capture_sizes with at least one size within max_tokens_in_batch"
-                )
             metadata = dispatch.snapshot(batch)
         else:
             dispatch = batch.forward_dispatch

@@ -531,7 +531,10 @@ def test_dp_rendezvous_discriminates_v1_pre_vs_v2_post_preparation_with_retentio
     from frontier.config.vllm_versions import ModelRunner
     from frontier.entities import ExecutionTime
     from frontier.profiling.other_overhead.engine_step_ops.schema import ZERO_SCOPE
-    from frontier.scheduler.utils.collective_timing import pop_stage_attention_timings
+    from frontier.scheduler.utils.collective_timing import (
+        pop_stage_attention_timings,
+        predict_and_record_stage_attention_layer,
+    )
     from tests.unit.test_stage_attention_retention import _make_disagg_predictor
 
     predictor = _make_disagg_predictor("Qwen3-30B-A3B-tiny", role=ClusterType.DECODE, num_pipeline_stages=1)
@@ -604,12 +607,23 @@ def test_dp_rendezvous_discriminates_v1_pre_vs_v2_post_preparation_with_retentio
 
     assert [batches[0]._forward_launch_start_time, batches[1]._forward_launch_start_time] == pytest.approx(expected_launch)
     assert [room["arrival_times"][0], room["arrival_times"][1]] == pytest.approx(expected_arrivals)
-    # Single prediction per lane at layer 0, retained for stage-end assembly, and cleaned on pop.
+    # Single prediction per lane at layer 0, retained for stage-end assembly, then completed with layer 1.
     assert calls == [(0, 0, True), (1, 0, True)]
     for lane_id in (0, 1):
-        retained = pop_stage_attention_timings(batches[lane_id], 0, stage_layer_start=0, stage_num_layers=2)
-        assert retained is None  # Only layer 0 recorded so far (2-layer stage incomplete); store cleared.
+        retained_map = getattr(batches[lane_id], "_stage_attention_layer_timings_by_stage", None)
+        assert retained_map is not None and 0 in retained_map and 0 in retained_map[0]
+        assert retained_map[0][0].global_layer_ids == (0,)
+        predict_and_record_stage_attention_layer(
+            predictor, batches[lane_id], 0, ClusterType.DECODE,
+            layer_id=1, stage_layer_start=0, stage_num_layers=2,
+        )
+        retained = pop_stage_attention_timings(
+            batches[lane_id], 0, stage_layer_start=0, stage_num_layers=2
+        )
+        assert retained is not None and len(retained) == 2
+        assert [layer.global_layer_ids for layer in retained] == [(0,), (1,)]
         assert not hasattr(batches[lane_id], "_stage_attention_layer_timings_by_stage")
+    assert calls == [(0, 0, True), (1, 0, True), (0, 1, False), (1, 1, False)]
 
 
 def validation_owner(model_name, *, spec_decode=False):
