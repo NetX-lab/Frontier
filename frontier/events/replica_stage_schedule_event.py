@@ -272,14 +272,19 @@ class ReplicaStageScheduleEvent(BaseEvent):
                             prefill=True,
                         )
 
-                    # Predict first-layer timing directly (avoid using aggregated stage prediction).
-                    execution_time = stage_scheduler._execution_time_predictor.predict_stage_execution_time(
+                    # Predict first-layer timing directly and retain it for stage-end assembly.
+                    from frontier.scheduler.utils.collective_timing import (
+                        predict_and_record_stage_attention_layer,
+                    )
+
+                    execution_time = predict_and_record_stage_attention_layer(
+                        stage_scheduler._execution_time_predictor,
                         batch,
                         self._stage_id,
                         self._cluster_type,
-                        num_layers=1,
                         layer_id=first_layer_id,
-                        include_ffn=False,
+                        stage_layer_start=first_layer_id,
+                        stage_num_layers=num_layers,
                     )
                     # The host prepares the forward before its kernels launch.
                     preparation_time = execution_time.forward_preparation_time * 1e-3
@@ -567,14 +572,19 @@ class ReplicaStageScheduleEvent(BaseEvent):
                             prefill=False,
                         )
 
-                    # Predict the first layer owned by this pipeline stage.
-                    execution_time = stage_scheduler._execution_time_predictor.predict_stage_execution_time(
+                    # Predict the first layer owned by this pipeline stage and retain it.
+                    from frontier.scheduler.utils.collective_timing import (
+                        predict_and_record_stage_attention_layer,
+                    )
+
+                    execution_time = predict_and_record_stage_attention_layer(
+                        stage_scheduler._execution_time_predictor,
                         batch,
                         self._stage_id,
                         self._cluster_type,
-                        num_layers=1,
                         layer_id=first_layer_id,
-                        include_ffn=False,
+                        stage_layer_start=first_layer_id,
+                        stage_num_layers=num_layers,
                     )
 
                     # Use layer-by-layer DP sync path for MoE processing.

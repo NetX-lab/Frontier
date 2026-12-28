@@ -20,7 +20,13 @@ from frontier.entities import BatchStage, DummyForwardBatch
 from frontier.scheduler.replica_stage_scheduler.stage_execution_context import (
     FULL_STAGE_WORLD,
 )
-from frontier.scheduler.utils.collective_timing import attention_delay_seconds
+from frontier.scheduler.utils.collective_timing import (
+    attention_delay_seconds,
+    clear_stage_attention_timings,
+    pop_stage_attention_timings,
+    predict_and_record_stage_attention_layer,
+    resolve_terminal_stage_attention_timing,
+)
 from frontier.scheduler.utils.ep_wave_schedule import _source_mode
 from frontier.types import ClusterType
 
@@ -42,16 +48,41 @@ def runs_dp_rendezvous(scheduler: Any) -> bool:
     )
 
 
+def _stage_attention_bounds(
+    scheduler: Any, stage_id: int
+) -> tuple[int, int] | None:
+    num_layers = getattr(
+        scheduler._predictor, "_num_layers_per_pipeline_stage", None
+    )
+    bounds_getter = getattr(scheduler, "get_pipeline_stage_layer_bounds", None)
+    if type(num_layers) is int and num_layers > 0 and callable(bounds_getter):
+        stage_layer_start, _ = bounds_getter(stage_id, num_layers)
+        return stage_layer_start, num_layers
+    return None
+
+
 def _predict_layer(
     scheduler: Any, stage_id: int, dummy_forward: DummyForwardBatch, layer_id: int
 ) -> Any:
-    return scheduler._predictor.predict_stage_execution_time(
+    bounds = _stage_attention_bounds(scheduler, stage_id)
+    if bounds is None:
+        return scheduler._predictor.predict_stage_execution_time(
+            dummy_forward,
+            stage_id,
+            scheduler._cluster_type,
+            num_layers=1,
+            layer_id=layer_id,
+            include_ffn=False,
+        )
+    stage_layer_start, num_layers = bounds
+    return predict_and_record_stage_attention_layer(
+        scheduler._predictor,
         dummy_forward,
         stage_id,
         scheduler._cluster_type,
-        num_layers=1,
         layer_id=layer_id,
-        include_ffn=False,
+        stage_layer_start=stage_layer_start,
+        stage_num_layers=num_layers,
     )
 
 
@@ -113,6 +144,7 @@ def defer_first_layer(
 
     num_layers = scheduler._predictor._num_layers_per_pipeline_stage
     first_layer_id, _ = scheduler.get_pipeline_stage_layer_bounds(stage_id, num_layers)
+    clear_stage_attention_timings(batch, stage_id)
     batch._first_layer_pricing_deferred = True
     batch._forward_launch_start_time = time
     batch._forward_launch_time = 0.0
@@ -296,7 +328,28 @@ def advance_dummy_forward(
             _predict_layer(scheduler, stage_id, dummy_forward, next_layer_id),
         )
 
-    execution_time = _predict_layer(scheduler, stage_id, dummy_forward, stage_layer_end - 1)
+    bounds = _stage_attention_bounds(scheduler, stage_id)
+    if bounds is None:
+        execution_time = _predict_layer(
+            scheduler, stage_id, dummy_forward, stage_layer_end - 1
+        )
+    else:
+        stage_layer_start, num_layers = bounds
+        retained_layers = pop_stage_attention_timings(
+            dummy_forward,
+            stage_id,
+            stage_layer_start=stage_layer_start,
+            stage_num_layers=num_layers,
+        )
+        execution_time = resolve_terminal_stage_attention_timing(
+            scheduler._predictor,
+            dummy_forward,
+            stage_id,
+            scheduler._cluster_type,
+            stage_layer_start=stage_layer_start,
+            stage_num_layers=num_layers,
+            retained_layers=retained_layers,
+        )
     completion_time = time + (
         execution_time.final_residual_time + execution_time.final_residual_kernel_gap_time
     ) * 1e-3

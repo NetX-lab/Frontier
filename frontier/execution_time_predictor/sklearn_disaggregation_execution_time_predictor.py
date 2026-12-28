@@ -27,6 +27,7 @@ from frontier.entities.time_components import (
     CommunicationOperatorTimes,
     OverheadTime,
 )
+from frontier.execution_time_predictor.base_execution_time_predictor import mark_retained_stage_attention_method
 from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import (
     SklearnMoEExecutionTimePredictor,
 )
@@ -1384,6 +1385,7 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
             **self._get_zero_moe_params(),
         )
 
+    @mark_retained_stage_attention_method
     def predict_stage_execution_time(
         self,
         batch: Batch,
@@ -1444,6 +1446,61 @@ class SklearnDisaggregationExecutionTimePredictor(SklearnMoEExecutionTimePredict
             for offset in range(num_layers)
         ]
         return self._assemble_stage(layers, first_layer_id=layer_id)
+
+    @property
+    def supports_retained_stage_attention(self) -> bool:
+        return bool(
+            getattr(self, "_model_config", None) is not None
+            and self._model_config.is_moe
+        )
+
+    @mark_retained_stage_attention_method
+    def predict_stage_attention_layer_execution_time(
+        self,
+        batch: Batch,
+        stage_id: int,
+        cluster_type: ClusterType,
+        *,
+        layer_id: int,
+        stage_layer_start: int,
+        stage_num_layers: int,
+    ) -> StageExecutionTime:
+        if not self.supports_retained_stage_attention:
+            raise ValueError("Stage-attention retention requires an MoE model")
+        if getattr(batch, "spec_decode_metadata", None) is not None:
+            raise ValueError(
+                "Stage-attention retention is unsupported when batch.spec_decode_metadata is set"
+            )
+        self._validate_stage_attention_bounds(
+            stage_layer_start, stage_num_layers, layer_id=layer_id
+        )
+        if (
+            cluster_type in (ClusterType.PREFILL, ClusterType.DECODE)
+            and self._model_config.get_model_architecture_profile().profile_id == "deepseek_v4"
+        ) or (
+            self._model_config.get_layer_attention_spec(layer_id).family_id
+            == STEP5_ATTENTION_FAMILY.family_id
+        ):
+            return super().predict_stage_attention_layer_execution_time(
+                batch,
+                stage_id,
+                cluster_type,
+                layer_id=layer_id,
+                stage_layer_start=stage_layer_start,
+                stage_num_layers=stage_num_layers,
+            )
+        layer = self._predict_layer_with_kernel_gap(
+            self._predict_disaggregated_layer_execution_time,
+            batch,
+            stage_id,
+            cluster_type,
+            layer_id,
+            None,
+            False,
+            True,
+            include_stage_owned=layer_id == stage_layer_start,
+        )
+        return self._assemble_stage([layer], first_layer_id=layer_id)
 
     def _predict_disaggregated_layer_execution_time(
         self,

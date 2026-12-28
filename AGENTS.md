@@ -145,10 +145,10 @@ Core `frontier/` subpackages (high-level):
 - `frontier/config/`: dataclass-based configuration system + CLI flattening
 - `frontier/entities/`: `Request`, `Batch`, `Cluster`, `Replica`, etc.
 - `frontier/events/`: DES events that drive the simulation
-- `frontier/scheduler/`: hierarchical schedulers (global/cluster/replica/stage)
+- `frontier/scheduler/`: hierarchical schedulers (global/cluster/replica/stage). See [expert parallelism and scheduling](frontier/scheduler/README.md).
 - `frontier/execution_time_predictor/`: sklearn-based latency predictors and MoE support
 - `frontier/cc_backend/`: communication-cost backend (`collective_sim`, `astra_sim_analytical`, `analytical`, `vidur`)
-- `frontier/metrics/`: metrics store, plots, traces
+- `frontier/metrics/`: metrics store, plots, traces. See [stage and request metrics](frontier/metrics/README.md).
 - `frontier/training/`: model training CLI for predictors
 - `frontier/profiling/`: utilities for collecting profiling data
 - `frontier/spec_decode/`: speculative decoding / MTP helpers and runtime contracts
@@ -719,6 +719,8 @@ Latency fields such as TTFT, TPOT, and request E2E time are reported in millisec
 
 Note: Metrics plotting imports `plotly` unconditionally, so `plotly` must be installed to run the main simulator. The example scripts disable plot and trace outputs by default while still writing CSV/JSON metrics.
 
+Time `Simulator.run()` with configured outputs enabled. Report initialization and full command time separately. Compare simulated latencies, throughput, placement and event order at the same log level. The [paired timing guide](tests/performance/README.md) includes a measured online MoE PDD example. See [stage accounting and MFU](frontier/metrics/README.md) and [predictor cache management](docs/training/README.md#cache-management) for the reuse rules.
+
 ### Canonical TTFT Contract for Frontier vs vLLM V1 Online Alignment
 
 For the online alignment suite under `tests/comparison/chunked_prefill_online/`, the canonical `TTFT` definition is frozen to:
@@ -885,3 +887,4 @@ These checked-in docs are useful follow-up references:
 - `docs/general/vllm-v0.10.2.md`, `docs/general/vllm-v0.28.0.md`, `docs/general/vllm-step-5-preview.md` - behavior, measured data and limits of each simulated vLLM version
 - `docs/general/module-size-exceptions.md` - modules above 2,000 lines, their boundary reasons, and planned splits
 - `tests/comparison/e2e_gate/README.md` - Frontier vs vLLM accuracy gate
+- [`tests/performance/README.md`](tests/performance/README.md) - measuring simulator wall time with paired runs and checking simulated outputs and scheduling

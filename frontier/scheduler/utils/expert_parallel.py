@@ -136,11 +136,11 @@ def predict_ep_wave_phase_times(
     gathers rows only for the routed experts.
 
     Lanes of one wave share the source batch and layer, so two lanes with the
-    same local expert loads and pre-routing tokens have the same prediction,
-    which is computed once. Lanes with a native routing source read their own
-    source rows and are always predicted. On the V4 operator path without
-    lane records, lanes with the same prediction key share the first lane's
-    phases.
+    same local expert loads and pre-routing tokens share one prediction and
+    its validated phases. Lanes with a native routing source read their own
+    source rows and are always predicted and validated. On the V4 operator
+    path without lane records, lanes with the same prediction key share the
+    first lane's phases.
     """
     values = [[] for _ in range(6)]
     lane_records = [] if capture_lane_timings else None
@@ -165,15 +165,19 @@ def predict_ep_wave_phase_times(
             lane_batch.dp_forward_shape = dp_forward_shape
             lane_batch.moe_pre_routing_effective_total_tokens = dp_forward_shape.num_tokens_across_dp[dp_rank]
         phases = None
+        lane_key = None
         if source_batches is None:
             lane = lane_batch.lane_workload
-            key = (lane.local_token_counts, lane_batch.moe_pre_routing_effective_total_tokens)
-            if lane.routing_source is not None or key not in lane_predictions:
-                lane_predictions[key] = predictor.predict_stage_execution_time(
+            if lane.routing_source is None:
+                lane_key = (lane.local_token_counts, lane_batch.moe_pre_routing_effective_total_tokens)
+                cached = lane_predictions.get(lane_key)
+                if cached is not None:
+                    execution_time, phases = cached
+            if phases is None:
+                execution_time = predictor.predict_stage_execution_time(
                     lane_batch, stage_id, cluster_type=cluster_type, num_layers=1,
                     layer_id=layer_id, include_attention=False,
                 )
-            execution_time = lane_predictions[key]
         else:
             from frontier.execution_time_predictor.deepseek_v4 import serving_context
 
@@ -197,7 +201,9 @@ def predict_ep_wave_phase_times(
                 execution_time, cluster_type=cluster_type, batch_id=int(batch_id),
                 layer_id=layer_id, ep_id=int(ep_id),
             )
-            if phase_memo is not None:
+            if lane_key is not None:
+                lane_predictions[lane_key] = (execution_time, phases)
+            elif phase_memo is not None:
                 phase_memo[key] = phases
         if lane_records is not None:
             if not isinstance(execution_time, StageExecutionTime) or execution_time.num_layers != 1:

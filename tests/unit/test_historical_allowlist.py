@@ -485,3 +485,31 @@ def test_audited_amendment_admits_exact_file_and_rejects_tampered_bytes(
         verify_historical_file(added_rel, added_path, reloaded)
     with pytest.raises(HistoricalAllowlistError, match="Byte-size mismatch"):
         verify_historical_inventory(root, reloaded)
+
+
+def test_allowlist_reuses_only_identical_validated_text(tmp_path: Path) -> None:
+    root = tmp_path / "vllm"
+    _create_synthetic_inventory(root)
+    path = root / HISTORICAL_ALLOWLIST_FILENAME
+    first = load_historical_allowlist(path)
+    assert load_historical_allowlist(path) is first
+
+    link = tmp_path / "link.json"
+    link.symlink_to(path)
+    with pytest.raises(HistoricalAllowlistError, match="Symlink forbidden"):
+        load_historical_allowlist(link)
+
+    # File size and timestamps alone cannot establish that the manifest is unchanged.
+    relative = "v0.10.2/compute/h200/demo/attention.csv"
+    digest = first.files[relative].sha256
+    stat = path.stat()
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace(digest, "0" * len(digest)), encoding="utf-8")
+    os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    updated = load_historical_allowlist(path)
+    with pytest.raises(HistoricalAllowlistError, match="SHA-256 mismatch"):
+        verify_historical_file(relative, root / relative, updated)
+
+    path.write_text("{", encoding="utf-8")
+    with pytest.raises(HistoricalAllowlistError, match="Malformed JSON"):
+        load_historical_allowlist(path)
