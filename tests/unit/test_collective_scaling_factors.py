@@ -13,6 +13,7 @@ from frontier.cc_backend.cc_backend_config import (
     AnalyticalCCBackendConfig,
     AstraSimAnalyticalCCBackendConfig,
     MeasuredCCBackendConfig,
+    SimaiCCBackendConfig,
     VidurCCBackendConfig,
     collective_scaling_key,
 )
@@ -209,7 +210,8 @@ def test_measured_sequence_parallel_collective_scales_once(tmp_path):
 
 
 @pytest.mark.parametrize("config_class", [AnalyticalCCBackendConfig, VidurCCBackendConfig,
-                                          AstraSimAnalyticalCCBackendConfig, MeasuredCCBackendConfig])
+                                          AstraSimAnalyticalCCBackendConfig, MeasuredCCBackendConfig,
+                                          SimaiCCBackendConfig])
 @pytest.mark.parametrize("role", ["prefill", "decode", "decode_attn", "decode_ffn"])
 @pytest.mark.parametrize("factors", [None, {}, {"decode_dp_allgather": 1.25, "prefill_tp_allreduce": 1.1}])
 def test_every_role_holds_its_own_copy_of_the_base_factors(config_class, role, factors):
@@ -275,3 +277,101 @@ def test_calibration_presets_are_single_source_of_truth_and_valid() -> None:
         )
     finally:
         global_vars.reset_global_vars()
+
+
+def test_collective_scaling_key_normalizes_whitespace_and_case():
+    assert collective_scaling_key(ClusterType.DECODE, " attn_dp ", "allgather") == "decode_dp_allgather"
+    assert collective_scaling_key(ClusterType.MONOLITHIC, " tp ", "allreduce") == "monolithic_tp_allreduce"
+    with pytest.raises(ValueError, match="Unknown communication domain"):
+        collective_scaling_key(ClusterType.DECODE, 123, "allreduce")
+
+
+@pytest.mark.parametrize("raw_ms,launch_ms,scale,expected_ms", [
+    (0.710, 0.700, 2.0, 0.020),
+    (0.500, 0.700, 2.0, 0.0),
+    (0.710, 0.700, 0.5, 0.005),
+    (0.710, 0.700, 1.0, 0.010),
+])
+def test_allreduce_launch_overhead_strip_applies_before_collective_scaling(
+    raw_ms, launch_ms, scale, expected_ms
+):
+    from unittest.mock import MagicMock
+
+    from frontier.execution_time_predictor.sklearn_moe_execution_time_predictor import (
+        SklearnMoEExecutionTimePredictor,
+    )
+    from frontier.operators.families import get_comm_operator
+    from frontier.operators.spec import CommPayloadContext
+
+    class _LaunchBackend(FixedTimeBackend):
+        def _predict_allreduce(self, data_size_bytes, num_devices, cluster_type=None,
+                               comm_domain=None, *, cuda_graph):
+            return raw_ms
+
+        def estimate_intra_server_allreduce_launch_overhead_ms(self, *, num_devices, comm_domain=None):
+            return launch_ms
+
+    batch = SimpleNamespace(
+        total_num_tokens=4,
+        num_decode_tokens=4,
+        num_prefill_tokens=0,
+        get_effective_total_tokens_rounded=lambda _ct: 4,
+        get_decode_cuda_graph_runtime_mode=lambda: "FULL",
+    )
+
+    def _make_predictor(cluster_type, factors):
+        cfg = AnalyticalCCBackendConfig(collective_scaling_factors=factors)
+        cc = _LaunchBackend(cfg, cluster_type, "h800", "h800_dgx", 8)
+        predictor = SklearnMoEExecutionTimePredictor.__new__(SklearnMoEExecutionTimePredictor)
+        predictor._cc_backend = cc
+        predictor._cluster_type = cluster_type
+        predictor._enable_dummy_mode = False
+        predictor._moe_ep_size = 8
+        predictor._model_config = SimpleNamespace(embedding_dim=4096)
+        predictor._replica_config = SimpleNamespace(
+            attn_tensor_parallel_size=8,
+            moe_tensor_parallel_size=8,
+            moe_all2all_backend=None,
+        )
+        predictor._should_strip_collective_sim_allreduce_launch_overhead = lambda _b: True
+        predictor._replays_cuda_graph = lambda _b: True
+        predictor._supports_operation = lambda _op: True
+        return predictor
+
+    # 1. CommOperator path (sklearn_execution_time_predictor._predict_comm_operator_with_context)
+    pred_op = _make_predictor(ClusterType.DECODE, {"decode_tp_allreduce": scale})
+    ctx = CommPayloadContext(
+        batch=batch,
+        model_config=pred_op._model_config,
+        replica_config=pred_op._replica_config,
+        cluster_type=ClusterType.DECODE,
+        quantization_manager=SimpleNamespace(adjust_tensor_size=lambda _op, sz, _ct: sz),
+    )
+    op_ms = pred_op._predict_comm_operator_with_context(
+        get_comm_operator("attn_tensor_parallel_allreduce"), ctx
+    )
+    assert op_ms == pytest.approx(expected_ms)
+
+    # 2. Direct TP allreduce path (sklearn_execution_time_predictor._get_tensor_parallel_communication_time)
+    tp_ms = pred_op._get_tensor_parallel_communication_time(batch)
+    assert tp_ms == pytest.approx(expected_ms)
+
+    # 3. Direct EP allreduce path (moe_operator_times._get_expert_parallel_communication_time)
+    pred_ep = _make_predictor(ClusterType.DECODE, {"decode_ep_allreduce": scale})
+    pred_ep._use_expert_parallel_alltoall_path = lambda _batch: False
+    ep_ms = pred_ep._get_expert_parallel_communication_time(batch)
+    assert ep_ms == pytest.approx(expected_ms)
+
+    # Mock safety (P2-1): MagicMock subclass with class-level launch estimator must not
+    # auto-fabricate _scaled via instance __getattr__.
+    mock_pred = _make_predictor(ClusterType.DECODE, {})
+
+    class _MagicLaunchStub(MagicMock):
+        def estimate_intra_server_allreduce_launch_overhead_ms(self, *, num_devices, comm_domain=None):
+            return 0.1
+
+    stub = _MagicLaunchStub()
+    mock_pred._cc_backend = stub
+    assert mock_pred._strip_collective_sim_allreduce_launch_overhead_if_needed(
+        batch=batch, predicted_ms=0.5, num_devices=8, comm_domain="ATTN_TP"
+    ) == pytest.approx(0.4)

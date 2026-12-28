@@ -615,3 +615,26 @@ def test_pr81_new_variants_fail_closed_via_registered_variant(monkeypatch):
     lane._issue_connector_outputs([batch], 0.1, zero_output=False)
     with pytest.raises(ValueError, match="Unknown nixl_submission variant"):
         lane.on_connector_forward(batch, 0.1, 0.005)
+
+
+def test_h800_collective_calibration_and_simai_known_deviations_registered() -> None:
+    from pathlib import Path
+
+    from frontier.config.vllm_versions import VLLM_SPECS
+
+    repo_root = Path(__file__).resolve().parents[2]
+    for label in ("v0.28.0", "step-5-preview"):
+        by_component = {d.component: d for d in VLLM_SPECS[label].known_deviations}
+        assert "collective_sim_h800_calibration" in by_component
+        h800 = by_component["collective_sim_h800_calibration"]
+        for token in ("833/990", "84.14%", "500/573", "333/417", "38.63%", "588/402"):
+            assert token in h800.summary
+        assert h800.doc_path == f"docs/general/vllm-{label}.md"
+        assert (repo_root / h800.doc_path).is_file()
+
+    for label, spec in VLLM_SPECS.items():
+        by_component = {d.component: d for d in spec.known_deviations}
+        assert "simai_cc_backend" in by_component, f"{label} missing simai_cc_backend deviation"
+        simai = by_component["simai_cc_backend"]
+        assert simai.doc_path == "docs/cli/README.md"
+        assert (repo_root / simai.doc_path).is_file()

@@ -814,6 +814,14 @@ ROOFLINE_PREDICTOR_UNWRITTEN = tuple(
     for name in ("kernel_launch_time_ms", "compute_efficiency", "memory_efficiency")
 )
 
+SIMAI_CC_BACKEND_UNWRITTEN = tuple(
+    UnwrittenField(
+        f"simai_cc_backend_config_{name}",
+        "the optional SimAI CC backend type; type simai, selected by no reference",
+    )
+    for name in ("cache_dir", "collective_scaling_factors", "no_cache", "profiling_data_dir")
+)
+
 
 STEP2_F7CBE66B = ConfigSchemaMap(
     source_revision="f7cbe66b9f503d4647dc81e275eaa6a588615181",
@@ -855,6 +863,7 @@ STEP2_F7CBE66B = ConfigSchemaMap(
         *_measured_kv_cache_transfer_unwritten(),
         *STEP_PORT_UNWRITTEN,
         *ROOFLINE_PREDICTOR_UNWRITTEN,
+        *SIMAI_CC_BACKEND_UNWRITTEN,
     ),
     added_columns=CLIENT_TTFT_COLUMNS,
 )
@@ -894,6 +903,7 @@ GLM_00D7E15A = ConfigSchemaMap(
         *_measured_kv_cache_transfer_unwritten(),
         *STEP_PORT_UNWRITTEN,
         *ROOFLINE_PREDICTOR_UNWRITTEN,
+        *SIMAI_CC_BACKEND_UNWRITTEN,
     ),
     templates=BRANCH_DATA_MOVE_TEMPLATES,
     added_columns=CLIENT_TTFT_COLUMNS,
@@ -935,6 +945,7 @@ STEP_EFAA67F0 = ConfigSchemaMap(
         _omitted("replica_config_moe_gating_routing_runtime_path"),
         *STEP_PORT_UNWRITTEN,
         *ROOFLINE_PREDICTOR_UNWRITTEN,
+        *SIMAI_CC_BACKEND_UNWRITTEN,
     ),
     templates=BRANCH_DATA_MOVE_TEMPLATES,
 )
@@ -954,7 +965,12 @@ START_F0AEDACB = ConfigSchemaMap(
         *ASYNC_SCHEDULING_REPLACED,
         *(_role_async_scheduling_replaced(role) for role in ROLES_WITH_SCHEDULER_OVERRIDES),
     ),
-    unwritten=(*STEP_PORT_UNWRITTEN, *SINGLE_SERVER_PRICE_UNWRITTEN, *ROOFLINE_PREDICTOR_UNWRITTEN),
+    unwritten=(
+        *STEP_PORT_UNWRITTEN,
+        *SINGLE_SERVER_PRICE_UNWRITTEN,
+        *ROOFLINE_PREDICTOR_UNWRITTEN,
+        *SIMAI_CC_BACKEND_UNWRITTEN,
+    ),
     case_definition_changes=(
         CaseDefinitionChange(
             "step5_workload_h200_32", "d37caa93c882fd94", "f5276516bc71617d", STEP_WORKLOAD_COMMANDS,
@@ -1047,6 +1063,7 @@ STEP_148F771B = ConfigSchemaMap(
         _omitted("replica_config_moe_gating_routing_runtime_path"),
         *(entry for entry in STEP_PORT_UNWRITTEN if entry.flat_field.endswith("_collective_scaling_factors")),
         *ROOFLINE_PREDICTOR_UNWRITTEN,
+        *SIMAI_CC_BACKEND_UNWRITTEN,
     ),
     templates=BRANCH_DATA_MOVE_TEMPLATES,
 )

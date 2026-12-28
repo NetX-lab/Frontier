@@ -314,6 +314,15 @@ VLLM_VERSIONS = {
                     ),
                     doc_path="docs/general/vllm-v0.10.2.md",
                 ),
+                KnownDeviation(
+                    component="simai_cc_backend",
+                    summary=(
+                        "Optional SimAI ns-3 CC backend covers single-node H800 "
+                        "uniform TP2/TP4/TP8 collectives only (PAT disabled) and "
+                        "has not been validated for end-to-end inference accuracy."
+                    ),
+                    doc_path="docs/cli/README.md",
+                ),
             ),
         ),
         VllmSimulatorSpec(
@@ -349,6 +358,31 @@ VLLM_VERSIONS = {
                     ),
                     doc_path="docs/general/vllm-v0.28.0.md",
                 ),
+                KnownDeviation(
+                    component="collective_sim_h800_calibration",
+                    summary=(
+                        "Cross-server H800 collective_sim h800_rail (16 channels) "
+                        "achieves 833/990 (84.14%, 157 misses) within 20% overall "
+                        "across v0.28.0 (216 rows) and step-5-preview (774 rows). "
+                        "Historical evaluation under the original split (matching "
+                        "h800_service.py at bf66ae09): Fit 500/573 (87.26%), "
+                        "Held-out 333/417 (79.86%), uneven EP32 ReduceScatter "
+                        "held-out median error 38.63%. Revised de-leaked diagnostic "
+                        "split is 588/402 (123/93 on v0.28.0, 465/309 on "
+                        "step-5-preview, 0 scenario overlap; h800_service.py not "
+                        "re-fitted). Further H800 calibration is paused by decision."
+                    ),
+                    doc_path="docs/general/vllm-v0.28.0.md",
+                ),
+                KnownDeviation(
+                    component="simai_cc_backend",
+                    summary=(
+                        "Optional SimAI ns-3 CC backend covers single-node H800 "
+                        "uniform TP2/TP4/TP8 collectives only (PAT disabled) and "
+                        "has not been validated for end-to-end inference accuracy."
+                    ),
+                    doc_path="docs/cli/README.md",
+                ),
             ),
         ),
         VllmSimulatorSpec(
@@ -382,6 +416,31 @@ VLLM_VERSIONS = {
                         "while leaving other collectives unscaled (1.0x)."
                     ),
                     doc_path="docs/general/vllm-step-5-preview.md",
+                ),
+                KnownDeviation(
+                    component="collective_sim_h800_calibration",
+                    summary=(
+                        "Cross-server H800 collective_sim h800_rail (16 channels) "
+                        "achieves 833/990 (84.14%, 157 misses) within 20% overall "
+                        "across v0.28.0 (216 rows) and step-5-preview (774 rows). "
+                        "Historical evaluation under the original split (matching "
+                        "h800_service.py at bf66ae09): Fit 500/573 (87.26%), "
+                        "Held-out 333/417 (79.86%), uneven EP32 ReduceScatter "
+                        "held-out median error 38.63%. Revised de-leaked diagnostic "
+                        "split is 588/402 (123/93 on v0.28.0, 465/309 on "
+                        "step-5-preview, 0 scenario overlap; h800_service.py not "
+                        "re-fitted). Further H800 calibration is paused by decision."
+                    ),
+                    doc_path="docs/general/vllm-step-5-preview.md",
+                ),
+                KnownDeviation(
+                    component="simai_cc_backend",
+                    summary=(
+                        "Optional SimAI ns-3 CC backend covers single-node H800 "
+                        "uniform TP2/TP4/TP8 collectives only (PAT disabled) and "
+                        "has not been validated for end-to-end inference accuracy."
+                    ),
+                    doc_path="docs/cli/README.md",
                 ),
             ),
         ),

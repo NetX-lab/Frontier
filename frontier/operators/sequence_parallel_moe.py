@@ -131,6 +131,35 @@ def _dispatch_tensor_bytes(model, topk, rows, ids_dtype):
             rows * topk * np.dtype(ids_dtype).itemsize)
 
 
+def supports_ranked_collectives(backend):
+    from frontier.cc_backend.base_cc_backend import BaseCCBackend
+
+    return isinstance(backend, BaseCCBackend) and callable(getattr(type(backend), "predict_ranked_collective", None))
+
+
+def rank_tensor_bytes(rows, tensor_row_bytes, tp=1):
+    """Expand each DP lane's row count into physical rank order (DP outer, TP inner)."""
+    lanes = (tuple(n * width for width in tensor_row_bytes) for n in rows)
+    return tuple(entry for entry in lanes for _ in range(tp))
+
+
+def ep_rank_tensor_bytes(operator, alias, ctx, cuda_graph):
+    from frontier.config.precision_type import PrecisionType
+
+    if operator.sp_rows_builder is None or alias not in ("allgather", "reduce_scatter"):
+        return None
+    rows = operator.sp_rows_builder(ctx)
+    if rows is None or (not cuda_graph and min(rows) == max(rows) > 0):
+        return None
+    model = ctx.model_config
+    if alias == "reduce_scatter":
+        widths = (model.embedding_dim * int(PrecisionType.BF16.bytes_per_element),)
+    else:
+        widths = _dispatch_tensor_bytes(model, ctx.replica_config.router_topk, 1,
+                                        model.get_model_architecture_profile().require_gathered_topk_ids_dtype())
+    return rank_tensor_bytes(rows, widths, ctx.replica_config.attn_tensor_parallel_size)
+
+
 def ep_dispatch_group_bytes(name, collective_alias, ctx):
     if name not in _EP_DISPATCH or collective_alias != "allgather":
         return None

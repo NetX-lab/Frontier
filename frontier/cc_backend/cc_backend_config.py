@@ -78,12 +78,13 @@ def _hardware_field(name: str, help_text: str):
 
 def collective_scaling_key(cluster_type: ClusterType, comm_domain: str, operation: str) -> str:
     """Return the ``<role>_<domain>_<operation>`` key of one collective."""
-    if comm_domain not in COLLECTIVE_DOMAIN_LABELS:
+    normalized = comm_domain.strip().upper() if isinstance(comm_domain, str) else comm_domain
+    if normalized not in COLLECTIVE_DOMAIN_LABELS:
         raise ValueError(
             f"Unknown communication domain {comm_domain!r}; "
             f"known: {sorted(COLLECTIVE_DOMAIN_LABELS)}"
         )
-    return f"{cluster_type.name.lower()}_{COLLECTIVE_DOMAIN_LABELS[comm_domain]}_{operation}"
+    return f"{cluster_type.name.lower()}_{COLLECTIVE_DOMAIN_LABELS[normalized]}_{operation}"
 
 
 @dataclass
@@ -718,3 +719,20 @@ class MeasuredCCBackendConfig(BaseCCBackendConfig):
     @staticmethod
     def get_name() -> str:
         return "measured"
+
+
+@dataclass
+class SimaiCCBackendConfig(BaseCCBackendConfig):
+    """Use the optional SimAI ns-3 simulator for tensor parallel collectives."""
+
+    @staticmethod
+    def get_type() -> CCBackendType:
+        return CCBackendType.SIMAI
+
+    @staticmethod
+    def get_name() -> str:
+        return "simai"
+
+
+#: Backwards-compatible alias for Python callers importing the original casing.
+SimAICCBackendConfig = SimaiCCBackendConfig

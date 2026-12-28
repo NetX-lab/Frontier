@@ -12,6 +12,7 @@ This subpackage contains concrete implementations of the BaseCCBackend interface
 from frontier.cc_backend.backends.vidur_cc_backend import VidurCCBackend
 from frontier.cc_backend.backends.analytical_cc_backend import AnalyticalCCBackend
 from frontier.cc_backend.backends.collective_sim_cc_backend import CollectiveSimCCBackend
+from frontier.cc_backend.backends.simai_cc_backend import SimAICCBackend
 from frontier.cc_backend.backends.astra_sim_analytical_cc_backend import (
     AstraSimAnalyticalCCBackend,
 )
@@ -21,6 +22,7 @@ __all__ = [
     "VidurCCBackend",
     "AnalyticalCCBackend",
     "CollectiveSimCCBackend",
+    "SimAICCBackend",
     "AstraSimAnalyticalCCBackend",
     "MeasuredCCBackend",
 ]
